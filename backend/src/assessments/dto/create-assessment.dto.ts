@@ -6,6 +6,7 @@ import {
   IsUUID,
   IsEnum,
   IsDateString,
+  MaxLength,
   Min,
   Max,
 } from 'class-validator';
@@ -44,6 +45,7 @@ export class CreateAssessmentDto {
 
   @ApiProperty({ description: 'Assessment name' })
   @IsString()
+  @MaxLength(255)
   name!: string;
 
   @ApiPropertyOptional({ description: 'Assessment description' })

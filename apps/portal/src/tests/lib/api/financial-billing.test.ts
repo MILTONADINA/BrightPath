@@ -268,7 +268,7 @@ describe('Financial API — Bank Accounts', () => {
   });
 
   it('createBankAccountManual calls POST', async () => {
-    const input = { name: 'Savings', bank_name: 'Equity', account_number: '123', account_type: 'savings', currency: 'KES', balance: 0 };
+    const input = { account_name: 'Savings', bank_name: 'Equity', account_number: '123', currency: 'KES' };
     mockPost.mockResolvedValue({ data: { id: 'ba2', ...input } });
     const result = await createBankAccountManual(input);
     expect(mockPost).toHaveBeenCalledWith('/finance/bank-accounts', input);

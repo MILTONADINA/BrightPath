@@ -3,6 +3,7 @@ import {
   IsOptional,
   IsObject,
   IsDateString,
+  IsUUID,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -10,8 +11,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class CreateDelegationDto {
   @ApiProperty({
     description: 'User ID of the delegate (person receiving delegation)',
+    format: 'uuid',
   })
-  @IsString()
+  @IsUUID()
   delegate_id!: string;
 
   @ApiProperty({

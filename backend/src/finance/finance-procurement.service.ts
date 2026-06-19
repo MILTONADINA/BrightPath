@@ -8,9 +8,9 @@ import {
   CreateRequisitionDto,
   UpdateRequisitionDto,
 } from './dto/requisition.dto';
+import { findRecentDuplicateRequisition } from './finance-procurement.helpers';
 
 const n = (v: unknown) => Number(v ?? 0);
-
 type ReqRow = {
   id: string;
   tenant_id: string;
@@ -22,12 +22,10 @@ type ReqRow = {
   status: string | null;
   created_at: Date | null;
 };
-
 /** Procurement: requisitions (CRUD-lite), purchase orders, suppliers, stats. */
 @Injectable()
 export class FinanceProcurementService {
   constructor(private readonly prisma: PrismaService) {}
-
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -35,7 +33,6 @@ export class FinanceProcurementService {
     });
     return u?.tenant_id ?? null;
   }
-
   private reqDto(r: ReqRow) {
     return {
       id: r.id,
@@ -49,7 +46,6 @@ export class FinanceProcurementService {
       created_at: r.created_at,
     };
   }
-
   async stats(userId: string) {
     const t = await this.tenant(userId);
     const empty = {
@@ -78,7 +74,6 @@ export class FinanceProcurementService {
       suppliers,
     };
   }
-
   async listRequisitions(userId: string, limit = 20) {
     const t = await this.tenant(userId);
     if (!t) return [];
@@ -93,6 +88,13 @@ export class FinanceProcurementService {
   async createRequisition(userId: string, dto: CreateRequisitionDto) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
+    const dup = await findRecentDuplicateRequisition(
+      this.prisma,
+      t,
+      userId,
+      dto,
+    );
+    if (dup) return this.reqDto(dup);
     const row = await this.prisma.purchase_requisitions.create({
       data: {
         tenant_id: t,
@@ -144,8 +146,7 @@ export class FinanceProcurementService {
       orderBy: { created_at: 'desc' },
     });
     // purchase_orders carries only a scalar supplier_id (no @relation), so the
-    // supplier name is resolved here and attached so the portal's read of
-    // `po.suppliers?.name` renders instead of a blank cell.
+    // supplier name is resolved here so the portal's `po.suppliers?.name` reads.
     const ids = [
       ...new Set(
         rows.map((o) => o.supplier_id).filter((id): id is string => !!id),
@@ -154,10 +155,9 @@ export class FinanceProcurementService {
     const names = new Map<string, string>();
     if (ids.length) {
       const sups = await this.prisma.suppliers.findMany({
-        // prisma-scan-allow-unbounded: bounded by `id: { in: ids }`, and ids is
-        // derived from `rows` which is already capped at take:200 — so this
-        // resolves at most 200 supplier names. A blanket take would risk
-        // silently dropping a name and rendering a blank supplier cell.
+        // prisma-scan-allow-unbounded: bounded by `id: { in: ids }`, derived
+        // from `rows` already capped at take:200 — at most 200 supplier names.
+        // A blanket take would risk dropping a name (blank supplier cell).
         where: { id: { in: ids }, tenant_id: t },
         select: { id: true, name: true },
       });

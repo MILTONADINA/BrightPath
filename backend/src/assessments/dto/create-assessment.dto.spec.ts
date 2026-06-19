@@ -48,4 +48,25 @@ describe('CreateAssessmentDto', () => {
     const errors = await validate(dto);
     expect(errors.filter((e) => e.property === 'weight')).toHaveLength(0);
   });
+
+  // name maps to assessments.name VarChar(255). Over-length input must 400 at
+  // the boundary, not 500 inside the insert (Postgres 22001 string-too-long).
+  it('accepts a name of exactly 255 chars', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      name: 'n'.repeat(255),
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'name')).toHaveLength(0);
+  });
+
+  it('rejects a name longer than 255 chars', async () => {
+    const dto = plainToInstance(CreateAssessmentDto, {
+      ...baseValid,
+      name: 'n'.repeat(256),
+    });
+    const errors = await validate(dto);
+    const err = errors.find((e) => e.property === 'name');
+    expect(err?.constraints).toHaveProperty('maxLength');
+  });
 });

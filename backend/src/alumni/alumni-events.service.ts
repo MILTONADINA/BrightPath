@@ -5,13 +5,15 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertAlumniEventOrganizerInTenant } from './alumni-events-tenant-guard';
+import {
+  assertAlumniEventOrganizerInTenant,
+  findRecentDuplicateContribution,
+} from './alumni-events-tenant-guard';
 
 @Injectable()
 export class AlumniEventsService {
   constructor(private prisma: PrismaService) {}
 
-  // ========== CONTRIBUTIONS/DONATIONS ==========
   async addContribution(data: Prisma.alumni_contributionsUncheckedCreateInput) {
     // 404 a foreign alumni_id before writing the contribution (cross-tenant FK).
     const alumni = await this.prisma.alumni.findFirst({
@@ -19,6 +21,8 @@ export class AlumniEventsService {
       select: { id: true },
     });
     if (!alumni) throw new NotFoundException('Alumni not found');
+    const dup = await findRecentDuplicateContribution(this.prisma, data);
+    if (dup) return dup;
     return this.prisma.alumni_contributions.create({ data });
   }
 
@@ -34,7 +38,6 @@ export class AlumniEventsService {
     const where: Prisma.alumni_contributionsWhereInput = {
       tenant_id: tenantId,
     };
-
     if (filters?.alumniId) where.alumni_id = filters.alumniId;
     if (filters?.type) where.contribution_type = filters.type;
     if (filters?.fromDate || filters?.toDate) {
@@ -51,7 +54,6 @@ export class AlumniEventsService {
     });
   }
 
-  // ========== EVENTS ==========
   async createEvent(data: Prisma.alumni_eventsUncheckedCreateInput) {
     // R9-03-sib: validate the optional client-supplied organizer_id is in-tenant.
     await assertAlumniEventOrganizerInTenant(
@@ -108,7 +110,6 @@ export class AlumniEventsService {
     });
   }
 
-  // ========== EVENT REGISTRATIONS ==========
   async registerForEvent(alumniId: string, eventId: string, tenantId: string) {
     const alumni = await this.prisma.alumni.findFirst({
       where: { id: alumniId, tenant_id: tenantId },
@@ -160,7 +161,6 @@ export class AlumniEventsService {
     });
   }
 
-  // ========== STATS ==========
   async getAlumniStats(tenantId: string) {
     const [totalAlumni, activeAlumni, totalContributions, upcomingEvents] =
       await Promise.all([

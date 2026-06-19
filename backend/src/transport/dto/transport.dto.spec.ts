@@ -20,6 +20,30 @@ describe('CreateVehicleDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  // vehicle_type is VarChar(50); make is VarChar(100). Reject over-width.
+  it('rejects vehicle_type over VarChar(50)', async () => {
+    const dto = plainToInstance(CreateVehicleDto, {
+      vehicle_registration: 'KAA 123B',
+      vehicle_type: 'b'.repeat(51),
+      capacity: 30,
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'vehicle_type')).toBe(true);
+  });
+
+  it('rejects make over VarChar(100)', async () => {
+    const dto = plainToInstance(CreateVehicleDto, {
+      vehicle_registration: 'KAA 123B',
+      vehicle_type: 'bus',
+      capacity: 30,
+      make: 'M'.repeat(101),
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'make')).toBe(true);
+  });
 });
 
 describe('CreateDriverDto', () => {
@@ -35,6 +59,36 @@ describe('CreateDriverDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  // VarChar bounds mirror the schema: phone VarChar(20); national_id/
+  // license_number VarChar(100). An over-width string would be truncated or
+  // rejected at the DB layer — the DTO must reject it first.
+  it('rejects phone over VarChar(20)', async () => {
+    const dto = plainToInstance(CreateDriverDto, {
+      first_name: 'John',
+      last_name: 'Doe',
+      phone: '+'.padEnd(21, '2'),
+      license_number: 'DL-12345',
+      license_expiry: '2027-12-31',
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'phone')).toBe(true);
+  });
+
+  it('rejects national_id over VarChar(100)', async () => {
+    const dto = plainToInstance(CreateDriverDto, {
+      first_name: 'John',
+      last_name: 'Doe',
+      phone: '+254712345678',
+      license_number: 'DL-12345',
+      license_expiry: '2027-12-31',
+      national_id: 'X'.repeat(101),
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'national_id')).toBe(true);
+  });
 });
 
 describe('CreateRouteDto', () => {
@@ -45,6 +99,17 @@ describe('CreateRouteDto', () => {
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
+  });
+
+  // route_code is VarChar(50); driver_phone is VarChar(20). Reject over-width.
+  it('rejects route_code over VarChar(50)', async () => {
+    const dto = plainToInstance(CreateRouteDto, {
+      route_name: 'Westlands Route',
+      route_code: 'R'.repeat(51),
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'route_code')).toBe(true);
   });
 
   it('should validate nested', async () => {

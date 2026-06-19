@@ -158,9 +158,9 @@ export async function createDelegationSimple(input: {
     `/hod/department/${input.departmentId}/delegations`,
     {
       delegate_id: input.delegateId,
-      permission: input.permission,
-      expires_at: input.expiresAt,
-      notes: input.notes,
+      permission_scope: { permission: input.permission },
+      end_date: input.expiresAt ?? undefined,
+      reason: input.notes ?? undefined,
     }
   );
 }

@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { TransportAssignmentsService } from './transport-assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -157,6 +158,71 @@ describe('TransportAssignmentsService', () => {
       expect(
         mockPrismaService.transport_assignments.create,
       ).not.toHaveBeenCalled();
+    });
+
+    it('serialises the check+create inside one transaction (R81 race fix)', async () => {
+      ok();
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.transport_assignments.create.mockResolvedValue({
+        id: 'a1',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+
+      await service.assignStudentToRoute({
+        studentId: 's1',
+        routeId: 'r1',
+        stopId: 'st1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.transport_assignments.create).toHaveBeenCalled();
+    });
+
+    it('maps a lost-race P2002 (partial unique index) to a 400 (R81)', async () => {
+      ok();
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      const conflict = new Prisma.PrismaClientKnownRequestError(
+        'Unique constraint failed',
+        { code: 'P2002', clientVersion: 'test' },
+      );
+      mockPrismaService.transport_assignments.create.mockRejectedValue(
+        conflict,
+      );
+
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          stopId: 'st1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('rethrows a non-P2002 error from the transaction (R81)', async () => {
+      ok();
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.transport_assignments.create.mockRejectedValue(
+        new Error('db down'),
+      );
+
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          stopId: 'st1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow('db down');
     });
   });
 

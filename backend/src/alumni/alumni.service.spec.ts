@@ -711,6 +711,7 @@ describe('AlumniService', () => {
         contribution_date: new Date(),
       };
       mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1' });
+      mockPrismaService.alumni_contributions.findFirst.mockResolvedValue(null);
       mockPrismaService.alumni_contributions.create.mockResolvedValue({
         id: 'cont-1',
         ...data,
@@ -750,6 +751,33 @@ describe('AlumniService', () => {
         where: { id: 'foreign-alumni', tenant_id: 'tenant-1' },
         select: { id: true },
       });
+      expect(
+        mockPrismaService.alumni_contributions.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    // IDEMPOTENCY: a double-submit within the recent window must NOT write a
+    // second donation row — return the prior contribution on the natural key.
+    it('should return the existing contribution on a recent duplicate (no double-count)', async () => {
+      const data = {
+        alumni_id: 'alumni-1',
+        tenant_id: 'tenant-1',
+        amount: 1000,
+        contribution_type: 'donation',
+        contribution_date: new Date(),
+      };
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1' });
+      mockPrismaService.alumni_contributions.findFirst.mockResolvedValue({
+        id: 'cont-prior',
+        ...data,
+      });
+
+      const result = await service.addContribution(data as any);
+
+      expect(result.id).toBe('cont-prior');
+      expect(
+        mockPrismaService.alumni_contributions.findFirst,
+      ).toHaveBeenCalled();
       expect(
         mockPrismaService.alumni_contributions.create,
       ).not.toHaveBeenCalled();

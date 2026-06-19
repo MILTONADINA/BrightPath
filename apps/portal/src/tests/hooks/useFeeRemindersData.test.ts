@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import * as financialApi from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
   fetchFeeReminderRules: vi.fn().mockResolvedValue([]),
@@ -92,16 +94,54 @@ describe('useFeeRemindersData', () => {
     expect(result.current.isAddTemplateOpen).toBe(false);
   });
 
-  it('newRule has expected initial shape', () => {
+  it('newRule has the backend-DTO initial shape', () => {
     const { result } = renderHook(() => useFeeRemindersData(), { wrapper });
-    expect(result.current.newRule).toHaveProperty('name');
-    expect(result.current.newRule).toHaveProperty('trigger_type');
-    expect(result.current.newRule).toHaveProperty('trigger_days');
-    expect(result.current.newRule).toHaveProperty('channel');
+    expect(result.current.newRule).toEqual({
+      name: '',
+      trigger_type: 'before_due',
+      days_offset: 7,
+      channels: ['sms'],
+      message_template_id: '',
+      is_enabled: true,
+    });
+    // Legacy keys that the backend ValidationPipe would reject must be absent.
+    expect(result.current.newRule).not.toHaveProperty('trigger_days');
+    expect(result.current.newRule).not.toHaveProperty('channel');
+    expect(result.current.newRule).not.toHaveProperty('min_amount_due');
+    expect(result.current.newRule).not.toHaveProperty('template_id');
   });
 
   it('createRule mutation is accessible', () => {
     const { result } = renderHook(() => useFeeRemindersData(), { wrapper });
     expect(result.current).toHaveProperty('createRule');
+  });
+
+  it('handleCreateRule posts the DTO-aligned payload (no rejected keys)', async () => {
+    vi.mocked(financialApi.createFeeReminderRule).mockClear();
+    const { result } = renderHook(() => useFeeRemindersData(), { wrapper });
+
+    await act(async () => {
+      result.current.handleCreateRule();
+    });
+
+    await waitFor(() =>
+      expect(financialApi.createFeeReminderRule).toHaveBeenCalled()
+    );
+    const payload = vi.mocked(financialApi.createFeeReminderRule).mock.calls[0][0];
+    expect(payload).toMatchObject({
+      name: '',
+      trigger_type: 'before_due',
+      days_offset: 7,
+      channels: ['sms'],
+      is_enabled: true,
+    });
+    // Empty template id is dropped (DTO validates it as a UUID).
+    expect(payload).not.toHaveProperty('message_template_id');
+    // Wrong-enum / wrong-name keys must never reach the wire.
+    expect(payload).not.toHaveProperty('trigger_days');
+    expect(payload).not.toHaveProperty('channel');
+    expect(payload).not.toHaveProperty('min_amount_due');
+    expect(payload).not.toHaveProperty('template_id');
+    expect(payload).not.toHaveProperty('is_active');
   });
 });

@@ -135,32 +135,31 @@ export default function FeeRemindersPage() {
                   </TableHeader>
                   <TableBody>
                     {rules?.map((rule) => {
-                      const ChannelIcon = channelIcons[rule.channel as keyof typeof channelIcons];
+                      const primaryChannel = rule.channels?.[0] ?? "sms";
+                      const ChannelIcon = channelIcons[primaryChannel as keyof typeof channelIcons];
                       return (
                         <TableRow key={rule.id}>
                           <TableCell sx={{ fontWeight: 500 }}>{rule.name}</TableCell>
                           <TableCell>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                               <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                              {rule.trigger_type === "on_due_date"
+                              {rule.trigger_type === "on_due"
                                 ? "On due date"
-                                : rule.trigger_type === "days_before_due"
-                                ? `${rule.trigger_days}d before`
-                                : `${rule.trigger_days}d after`}
+                                : rule.trigger_type === "before_due"
+                                ? `${rule.days_offset}d before`
+                                : `${rule.days_offset}d after`}
                             </Box>
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>
                               <ChannelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                              {rule.channel}
+                              {rule.channels?.join(", ") || primaryChannel}
                             </Badge>
                           </TableCell>
-                          <TableCell>
-                            {rule.min_amount_due > 0 ? `KES ${rule.min_amount_due.toLocaleString()}` : "Any"}
-                          </TableCell>
+                          <TableCell>-</TableCell>
                           <TableCell>-</TableCell>
                           <TableCell>
-                            <Switch checked={rule.is_active} onCheckedChange={() => handleToggleRule(rule.id, rule.is_active)} />
+                            <Switch checked={rule.is_enabled} onCheckedChange={() => handleToggleRule(rule.id, rule.is_enabled)} />
                           </TableCell>
                           <TableCell>
                             <Button variant="ghost" size="icon" aria-label={`Delete ${rule.name}`} onClick={() => handleDeleteRule(rule.id)} disabled={deleteRule.isPending}>

@@ -80,9 +80,9 @@ export function ReminderRuleDialog({
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="days_before_due">Days Before Due</SelectItem>
-                  <SelectItem value="days_after_due">Days After Due</SelectItem>
-                  <SelectItem value="on_due_date">On Due Date</SelectItem>
+                  <SelectItem value="before_due">Days Before Due</SelectItem>
+                  <SelectItem value="on_due">On Due Date</SelectItem>
+                  <SelectItem value="after_due">Days After Due</SelectItem>
                 </SelectContent>
               </Select>
             </Box>
@@ -90,47 +90,35 @@ export function ReminderRuleDialog({
               <Label>Days</Label>
               <Input
                 type="number"
-                value={newRule.trigger_days}
+                value={newRule.days_offset}
                 onChange={(e) =>
-                  onRuleChange({ ...newRule, trigger_days: parseInt(e.target.value) })
+                  onRuleChange({ ...newRule, days_offset: parseInt(e.target.value) || 0 })
                 }
-                disabled={newRule.trigger_type === "on_due_date"}
-              />
-            </Box>
-          </Box>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-            <Box sx={{ display: 'grid', gap: 1 }}>
-              <Label>Channel</Label>
-              <Select
-                value={newRule.channel}
-                onValueChange={(v) =>
-                  onRuleChange({ ...newRule, channel: v as typeof newRule.channel })
-                }
-              >
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="sms">SMS</SelectItem>
-                  <SelectItem value="email">Email</SelectItem>
-                  <SelectItem value="whatsapp">WhatsApp</SelectItem>
-                </SelectContent>
-              </Select>
-            </Box>
-            <Box sx={{ display: 'grid', gap: 1 }}>
-              <Label>Min. Amount (KES)</Label>
-              <Input
-                type="number"
-                value={newRule.min_amount_due}
-                onChange={(e) =>
-                  onRuleChange({ ...newRule, min_amount_due: parseInt(e.target.value) })
-                }
+                disabled={newRule.trigger_type === "on_due"}
               />
             </Box>
           </Box>
           <Box sx={{ display: 'grid', gap: 1 }}>
+            <Label>Channel</Label>
+            <Select
+              value={newRule.channels[0] ?? "sms"}
+              onValueChange={(v) =>
+                onRuleChange({ ...newRule, channels: [v] })
+              }
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="sms">SMS</SelectItem>
+                <SelectItem value="email">Email</SelectItem>
+                <SelectItem value="whatsapp">WhatsApp</SelectItem>
+              </SelectContent>
+            </Select>
+          </Box>
+          <Box sx={{ display: 'grid', gap: 1 }}>
             <Label>Message Template</Label>
             <Select
-              value={newRule.template_id}
-              onValueChange={(v) => onRuleChange({ ...newRule, template_id: v })}
+              value={newRule.message_template_id}
+              onValueChange={(v) => onRuleChange({ ...newRule, message_template_id: v })}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select a template" />

@@ -8,18 +8,19 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import type { FeeReminderRule } from "@/lib/api/financial";
 
-export interface CreateRuleInput {
-  name: string;
-  description?: string;
-  trigger_type: "days_before_due" | "days_after_due" | "on_due_date";
-  trigger_days: number;
-  channel: string[];
-  template_id?: string;
-  min_amount_due?: number;
-  fee_category_ids?: string[];
-  is_active?: boolean;
-}
+/**
+ * Mirrors the backend CreateFeeReminderRuleDto exactly. Typing this as the
+ * `Omit` of the canonical entity (the same shape `createFeeReminderRule`
+ * accepts) makes any future field drift fail at compile time rather than at
+ * runtime with a 400 from the global ValidationPipe (whitelist +
+ * forbidNonWhitelisted).
+ */
+export type CreateRuleInput = Omit<
+  FeeReminderRule,
+  "id" | "tenant_id" | "created_at"
+>;
 
 export function useFeeReminderRules() {
   const { profile } = useAuth();
@@ -44,13 +45,11 @@ export function useCreateFeeReminderRule() {
 
       await requirePermission(profile.id, "create", "fee_reminder_rules");
 
-      // createFeeReminderRule(rule) derives tenant from the JWT — passing tenant_id
-      // leading sent the UUID as the body and dropped the real rule payload.
-      const result = await financialApi.createFeeReminderRule({
-        ...input,
-        min_amount_due: input.min_amount_due || 0,
-        is_active: input.is_active ?? true,
-      });
+      // createFeeReminderRule(rule) derives tenant from the JWT and posts the
+      // body straight through. `input` already matches the backend DTO
+      // (trigger_type/days_offset/channels/message_template_id/is_enabled), so
+      // forward it verbatim — adding non-whitelisted keys would 400.
+      const result = await financialApi.createFeeReminderRule(input);
 
       await logAuditEvent({
         userId: profile.id,

@@ -11,6 +11,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 
 @ApiTags('Organization')
@@ -52,7 +53,7 @@ export class OrganizationDetailController {
     );
   }
 
-  @SkipRoles()
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @Get('schools/:schoolId/parents')
   @ApiOperation({ summary: 'List guardians of students at a school' })
   @ApiResponse({
@@ -60,6 +61,7 @@ export class OrganizationDetailController {
     description: 'School parents returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
   getSchoolParents(
     @CurrentUser() user: AuthUser,
     @Param('schoolId') schoolId: string,

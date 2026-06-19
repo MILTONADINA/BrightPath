@@ -1937,3 +1937,14 @@ The broadest net: every family swept this session in one round. **9 of 10 lenses
 | HIGH | **A *second* teacher material-upload chain still 404'd** — `teacher/classes-and-materials.ts uploadCourseMaterial` POSTed to the non-existent `/teacher/materials/upload` (R102 repointed the *other* hook `useCourseMaterials.ts`; this `useTeacher/mutations.ts` chain was missed), reachable from `/teacher/materials` + `/teacher/course-materials`. | Repointed to the served `/course-materials` chain via `storageService` (mirroring R102 + the working `UploadMaterialDialog`); aligned the `{file, metadata}` param shape end-to-end; extracted `materials.ts` to keep the file ≤300. |
 
 **Central-verify:** portal-only — portal tsc 0, lint 0/0, ci-local-gates PASS, teacher api + mutation tests green (74); backend unchanged (14,048 from R109). **Streak still 0; R114 = re-run the same comprehensive union — first-zero candidate.**
+
+## Round 114 — comprehensive union re-run — 2 confirmed (both HIGH), all fixed
+
+Re-ran the 10-lens union. **8 of 10 lenses EMPTY**; 2 genuine HIGH (one portal contract drift, one real backend PII/authz).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Parent-PII enumeration** — `GET /organization/schools/:id/parents` was `@SkipRoles()`, so any student/parent could enumerate every guardian's email+phone for the whole school (the per-class sibling is staff-gated). | `@SkipRoles()` → `@Roles(ADMIN,PRINCIPAL,TEACHER,HOD)`; narrowed the guardian `include:{guardians:true}` to a 6-field safe select (drops national_id/address/occupation/employer/work_phone). |
+| HIGH | **Fee-reminder-rule create fully broken** — the dialog sent `trigger_type:'days_before_due'…` + wrong field names (`trigger_days`/`channel`/`template_id`/`is_active`) the backend `@IsIn(['before_due','on_due','after_due'])` + whitelist reject → every "Create Rule" 400'd. | Aligned the whole chain to `CreateFeeReminderRuleDto` (`before_due`/`days_offset`/`channels`/`message_template_id`/`is_enabled`); typed `CreateRuleInput` as the canonical Omit so future drift fails at compile. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,051 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (the `@Roles` change); portal tsc 0 + fee-reminder tests green. **Streak still 0** — even the broadest net catches ~1–2 narrow-but-real items/round on a codebase this size. **R115 = re-run the union; the loop continues until two consecutive genuinely-zero rounds.**

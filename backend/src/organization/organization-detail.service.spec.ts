@@ -202,6 +202,34 @@ describe('OrganizationDetailService', () => {
         where: { id: 'school-1', tenant_id: 'tenant-1' },
         select: { organization_id: true },
       });
+
+      // HIGH PII clamp: the guardians projection must be a narrow `select`
+      // (never a bare `include`) and must EXCLUDE the sensitive columns so
+      // national_id / address / occupation / employer / work_phone never load.
+      const linkArgs = mockPrisma.student_guardians.findMany.mock.calls[0][0];
+      expect(linkArgs.include).toBeUndefined();
+      expect(linkArgs.select.guardians.select).toEqual({
+        id: true,
+        user_id: true,
+        first_name: true,
+        last_name: true,
+        email: true,
+        phone_primary: true,
+      });
+      const projected = Object.keys(linkArgs.select.guardians.select);
+      for (const banned of [
+        'national_id',
+        'address',
+        'city',
+        'postal_code',
+        'occupation',
+        'employer',
+        'work_phone',
+        'phone_secondary',
+      ]) {
+        expect(projected).not.toContain(banned);
+      }
+
       expect(result).toEqual([
         {
           id: 'g1',

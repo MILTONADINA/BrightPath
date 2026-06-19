@@ -18,11 +18,11 @@ import { toast } from "sonner";
 
 const INITIAL_RULE = {
   name: "",
-  trigger_type: "days_before_due" as const,
-  trigger_days: 7,
-  channel: "sms" as const,
-  min_amount_due: 0,
-  template_id: "",
+  trigger_type: "before_due" as "before_due" | "on_due" | "after_due",
+  days_offset: 7,
+  channels: ["sms"] as string[],
+  message_template_id: "",
+  is_enabled: true,
 };
 
 const INITIAL_TEMPLATE = {
@@ -51,13 +51,19 @@ export function useFeeRemindersData() {
   const [newTemplate, setNewTemplate] = useState(INITIAL_TEMPLATE);
 
   const handleCreateRule = () => {
-    createRule.mutate(newRule, {
-      onSuccess: () => {
-        setIsAddRuleOpen(false);
-        setNewRule(INITIAL_RULE);
-        toast.success("Reminder rule created");
+    // Empty template id must be dropped, not sent as "" — the backend DTO
+    // validates message_template_id as a UUID (400 on empty string).
+    const { message_template_id, ...rest } = newRule;
+    createRule.mutate(
+      message_template_id ? { ...rest, message_template_id } : rest,
+      {
+        onSuccess: () => {
+          setIsAddRuleOpen(false);
+          setNewRule(INITIAL_RULE);
+          toast.success("Reminder rule created");
+        },
       },
-    });
+    );
   };
 
   const handleCreateTemplate = () => {
@@ -71,7 +77,7 @@ export function useFeeRemindersData() {
   };
 
   const handleToggleRule = (ruleId: string, currentStatus: boolean) => {
-    updateRule.mutate({ id: ruleId, is_active: !currentStatus });
+    updateRule.mutate({ id: ruleId, is_enabled: !currentStatus });
   };
 
   const handleDeleteRule = (ruleId: string) => {

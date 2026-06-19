@@ -72,11 +72,11 @@ const wrap = (ui: React.ReactElement) => render(
 
 const baseRule = {
   name: 'Weekly Reminder',
-  trigger_type: 'days_before_due' as const,
-  trigger_days: 7,
-  channel: 'sms' as const,
-  min_amount_due: 100,
-  template_id: '',
+  trigger_type: 'before_due' as 'before_due' | 'on_due' | 'after_due',
+  days_offset: 7,
+  channels: ['sms'] as string[],
+  message_template_id: '',
+  is_enabled: true,
 };
 
 describe('ReminderRuleDialog', () => {
@@ -222,8 +222,8 @@ describe('ReminderRuleDialog', () => {
     expect(screen.getByText('Email Template')).toBeTruthy();
   });
 
-  it('disables days input when trigger_type is on_due_date', () => {
-    const rule = { ...baseRule, trigger_type: 'on_due_date' as const };
+  it('disables days input when trigger_type is on_due', () => {
+    const rule = { ...baseRule, trigger_type: 'on_due' as const };
     wrap(
       <ReminderRuleDialog
         open={true}
@@ -237,5 +237,88 @@ describe('ReminderRuleDialog', () => {
     );
     const daysInputs = screen.getAllByRole('spinbutton');
     expect(daysInputs.some(i => (i as HTMLInputElement).disabled)).toBeTruthy();
+  });
+
+  it('offers the DTO trigger enum values (before_due/on_due/after_due)', () => {
+    wrap(
+      <ReminderRuleDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        newRule={baseRule}
+        onRuleChange={vi.fn()}
+        onSubmit={vi.fn()}
+        isPending={false}
+        templates={[]}
+      />
+    );
+    const options = screen.getAllByRole('option').map(o => (o as HTMLOptionElement).value);
+    expect(options).toContain('before_due');
+    expect(options).toContain('on_due');
+    expect(options).toContain('after_due');
+    // Legacy enum values must be gone — they 400 against the backend DTO.
+    expect(options).not.toContain('days_before_due');
+    expect(options).not.toContain('on_due_date');
+  });
+
+  it('emits days_offset (not trigger_days) when the days input changes', () => {
+    const onRuleChange = vi.fn();
+    wrap(
+      <ReminderRuleDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        newRule={baseRule}
+        onRuleChange={onRuleChange}
+        onSubmit={vi.fn()}
+        isPending={false}
+        templates={[]}
+      />
+    );
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '5' } });
+    const payload = onRuleChange.mock.calls[0][0];
+    expect(payload).toHaveProperty('days_offset', 5);
+    expect(payload).not.toHaveProperty('trigger_days');
+    expect(payload).not.toHaveProperty('min_amount_due');
+  });
+
+  it('emits channels as a string[] (not a channel string)', () => {
+    const onRuleChange = vi.fn();
+    wrap(
+      <ReminderRuleDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        newRule={baseRule}
+        onRuleChange={onRuleChange}
+        onSubmit={vi.fn()}
+        isPending={false}
+        templates={[]}
+      />
+    );
+    const selects = screen.getAllByRole('combobox');
+    // Trigger select is first, channel select is second.
+    fireEvent.change(selects[1], { target: { value: 'email' } });
+    const payload = onRuleChange.mock.calls[0][0];
+    expect(payload.channels).toEqual(['email']);
+    expect(payload).not.toHaveProperty('channel');
+  });
+
+  it('emits message_template_id (not template_id) when a template is chosen', () => {
+    const onRuleChange = vi.fn();
+    wrap(
+      <ReminderRuleDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        newRule={baseRule}
+        onRuleChange={onRuleChange}
+        onSubmit={vi.fn()}
+        isPending={false}
+        templates={[{ id: 't-1', name: 'SMS Template' }]}
+      />
+    );
+    const selects = screen.getAllByRole('combobox');
+    // Template select is the last one.
+    fireEvent.change(selects[selects.length - 1], { target: { value: 't-1' } });
+    const payload = onRuleChange.mock.calls[0][0];
+    expect(payload).toHaveProperty('message_template_id', 't-1');
+    expect(payload).not.toHaveProperty('template_id');
   });
 });

@@ -140,9 +140,26 @@ export class OrganizationDetailService {
     const studentIds = students.map((s) => s.id);
     if (!studentIds.length) return [];
 
+    // Narrow guardian projection (HIGH PII clamp): only the columns serialized
+    // into SchoolParentInfo are loaded, so the sensitive guardians columns
+    // (national_id / address / city / postal_code / occupation / employer /
+    // work_phone / phone_secondary) never leave the database. Mirrors
+    // STUDENT_GUARDIANS_DETAIL_INCLUDE.
     const links = await this.prisma.student_guardians.findMany({
       where: { student_id: { in: studentIds }, tenant_id: tenantId },
-      include: { guardians: true },
+      select: {
+        relationship: true,
+        guardians: {
+          select: {
+            id: true,
+            user_id: true,
+            first_name: true,
+            last_name: true,
+            email: true,
+            phone_primary: true,
+          },
+        },
+      },
       take: 1000,
     });
 

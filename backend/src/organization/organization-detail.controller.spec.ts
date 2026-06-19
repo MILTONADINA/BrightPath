@@ -3,6 +3,8 @@ import { OrganizationDetailController } from './organization-detail.controller';
 import { OrganizationDetailService } from './organization-detail.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 
 describe('OrganizationDetailController', () => {
@@ -38,6 +40,39 @@ describe('OrganizationDetailController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // ── authz: getSchoolParents must be staff-only (HIGH PII exposure fix) ──
+  describe('@Roles metadata', () => {
+    it('getSchoolParents is role-gated to ADMIN/PRINCIPAL/TEACHER/HOD (no @SkipRoles)', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        OrganizationDetailController.prototype.getSchoolParents,
+      );
+      expect(roles).toEqual([
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+        UserRole.TEACHER,
+        UserRole.HOD,
+      ]);
+    });
+
+    it('getSchoolParents no longer carries @SkipRoles (any-tenant-user bypass removed)', () => {
+      const skip = Reflect.getMetadata(
+        SKIP_ROLES_KEY,
+        OrganizationDetailController.prototype.getSchoolParents,
+      );
+      expect(skip).toBeUndefined();
+    });
+
+    it('getSchoolParents must NOT include STUDENT or PARENT', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        OrganizationDetailController.prototype.getSchoolParents,
+      );
+      expect(roles).not.toContain(UserRole.STUDENT);
+      expect(roles).not.toContain(UserRole.PARENT);
+    });
   });
 
   describe('getDetailedConfig', () => {

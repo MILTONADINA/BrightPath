@@ -23,7 +23,7 @@ export default function LibraryManagement() {
     author: "",
     isbn: "",
     category: "",
-    copies_total: 1,
+    total_copies: 1,
   });
 
   const { data: books, isLoading } = useQuery({
@@ -37,7 +37,7 @@ export default function LibraryManagement() {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book added successfully" });
       setIsDialogOpen(false);
-      setNewBook({ title: "", author: "", isbn: "", category: "", copies_total: 1 });
+      setNewBook({ title: "", author: "", isbn: "", category: "", total_copies: 1 });
     },
     onError: (error: Error) => {
       toast({ title: "Error adding book", description: error.message, variant: "destructive" });
@@ -99,8 +99,8 @@ export default function LibraryManagement() {
                 <Input
                   type="number"
                   min="1"
-                  value={newBook.copies_total}
-                  onChange={(e) => setNewBook({ ...newBook, copies_total: parseInt(e.target.value) })}
+                  value={newBook.total_copies}
+                  onChange={(e) => setNewBook({ ...newBook, total_copies: parseInt(e.target.value) })}
                 />
               </div>
               <Button onClick={() => addBookMutation.mutate(newBook)} disabled={addBookMutation.isPending} sx={{ width: '100%' }}>

@@ -32,7 +32,7 @@ const assetSchema = z.object({
     manufacturer: z.string().optional(),
     model: z.string().optional(),
     purchase_date: z.string().optional(),
-    purchase_cost: z.coerce.number().optional(),
+    purchase_price: z.coerce.number().optional(),
     supplier: z.string().optional(),
     location: z.string().optional(),
     condition: z.enum(['new', 'good', 'fair', 'poor', 'damaged', 'disposed']),
@@ -181,7 +181,7 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
 
                     <FormField
                         control={form.control}
-                        name="purchase_cost"
+                        name="purchase_price"
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Purchase Cost</FormLabel>

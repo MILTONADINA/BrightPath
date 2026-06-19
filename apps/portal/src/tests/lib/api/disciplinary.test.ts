@@ -134,8 +134,29 @@ describe('Disciplinary API', () => {
 
       const result = await createIncident(input);
 
-      expect(mockPost).toHaveBeenCalledWith('/disciplinary/incidents', input);
+      // `category` is mapped onto the DTO's `incident_type` and dropped; the
+      // present `incident_type` wins so the explicit value is preserved.
+      const { category: _category, ...expected } = input;
+      expect(mockPost).toHaveBeenCalledWith('/disciplinary/incidents', expected);
       expect(result).toEqual(created);
+    });
+
+    it('maps category onto incident_type when no incident_type is supplied', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'inc-c' } } as any);
+      await createIncident({
+        student_id: 'stu-1',
+        incident_date: '2025-01-15',
+        category: 'tardiness',
+        severity: 'minor',
+        description: 'Late to class',
+      } as any);
+      expect(mockPost).toHaveBeenCalledWith('/disciplinary/incidents', {
+        student_id: 'stu-1',
+        incident_date: '2025-01-15',
+        incident_type: 'tardiness',
+        severity: 'minor',
+        description: 'Late to class',
+      });
     });
   });
 
@@ -154,7 +175,8 @@ describe('Disciplinary API', () => {
 
       const result = await createIncidentWithTenant(input);
 
-      expect(mockPost).toHaveBeenCalledWith('/disciplinary/incidents', input);
+      const { category: _category, ...expected } = input;
+      expect(mockPost).toHaveBeenCalledWith('/disciplinary/incidents', expected);
       expect(result).toEqual(created);
     });
   });
@@ -178,7 +200,8 @@ describe('Disciplinary API', () => {
 
       const result = await updateIncidentById('inc-1', { category: 'vandalism' });
 
-      expect(mockPatch).toHaveBeenCalledWith('/disciplinary/incidents/inc-1', { category: 'vandalism' });
+      // `category` is mapped onto the DTO's `incident_type` on edit too.
+      expect(mockPatch).toHaveBeenCalledWith('/disciplinary/incidents/inc-1', { incident_type: 'vandalism' });
       expect(result).toEqual(updated);
     });
   });

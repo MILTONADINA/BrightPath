@@ -222,8 +222,20 @@ export async function fetchPaymentPlans(studentId?: string): Promise<PaymentPlan
   return data;
 }
 
+// Aligned to CreatePaymentPlanDto (backend/src/finance/dto/create-payment-plan.dto.ts):
+// camelCase keys only, no `status` (server-derived). tenant_id is resolved
+// server-side from req.user — never sent by the portal.
+export interface CreatePaymentPlanInput {
+  studentId: string;
+  totalAmount: number;
+  installmentsCount: number;
+  frequency: string;
+  startDate: string;
+  currency: string;
+}
+
 export async function createPaymentPlan(
-  plan: Omit<PaymentPlan, 'id' | 'tenant_id' | 'created_at'>
+  plan: CreatePaymentPlanInput
 ): Promise<PaymentPlan> {
   const { data } = await backendApi.post<PaymentPlan>('/finance/payment-plans', plan);
   return data;

@@ -21,6 +21,7 @@ import {
 import { useDropzone } from "react-dropzone";
 
 import type { AssignmentType } from "@/types/database";
+import type { AssignmentFormData as CreateAssignmentBody } from "@/lib/api/assignments";
 import { assignmentSchema, type AssignmentFormData } from "../createAssignmentSchema";
 
 export type { AssignmentFormData };
@@ -170,28 +171,19 @@ export function useCreateAssignmentForm() {
       const [hours, minutes] = data.due_time.split(":");
       dueDateWithTime.setHours(parseInt(hours), parseInt(minutes));
 
-      const assignmentData = {
+      // Build the body STRICTLY to the backend CreateAssignmentDto
+      // (whitelist + forbidNonWhitelisted). Only DTO-recognized keys, with
+      // class_section_id mapped from the form's class_id.
+      const assignmentData: CreateAssignmentBody = {
         title: data.title,
         description: data.description,
         instructions: data.instructions,
         assignment_type: data.assignment_type as AssignmentType,
         course_id: data.course_id,
-        class_id: data.class_id,
+        class_section_id: data.class_id,
         term_id: data.term_id,
         due_date: dueDateWithTime.toISOString(),
-        close_date: data.close_date?.toISOString(),
         total_points: data.total_points,
-        passing_points: data.passing_points,
-        weight: data.weight,
-        allow_late_submission: data.allow_late_submission,
-        late_penalty_percent: data.late_penalty_percent,
-        max_late_days: data.max_late_days,
-        allow_resubmission: data.allow_resubmission,
-        max_resubmissions: data.max_resubmissions,
-        require_file_upload: data.require_file_upload,
-        require_text_entry: data.require_text_entry,
-        max_files: data.max_files,
-        max_file_size_mb: data.max_file_size_mb,
       };
 
       let resultId: string;

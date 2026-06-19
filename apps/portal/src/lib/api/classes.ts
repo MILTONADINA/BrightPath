@@ -163,7 +163,21 @@ export async function updateCourse(
   id: string,
   input: { code?: string; name?: string; credits?: number | null; program_id?: string; department_id?: string | null }
 ): Promise<void> {
-  await backendApi.patch(`/academic/courses/${id}`, input);
+  // Map portal field names to the backend UpdateCourseDto contract. The DTO
+  // whitelists course_code/course_name/credit_hours/program_id only (no
+  // department_id), and @IsInt rejects null for credit_hours — so build a body
+  // that includes only the keys actually provided.
+  const body: {
+    course_code?: string;
+    course_name?: string;
+    credit_hours?: number;
+    program_id?: string;
+  } = {};
+  if (input.code !== undefined) body.course_code = input.code;
+  if (input.name !== undefined) body.course_name = input.name;
+  if (input.credits !== undefined && input.credits !== null) body.credit_hours = input.credits;
+  if (input.program_id !== undefined) body.program_id = input.program_id;
+  await backendApi.patch(`/academic/courses/${id}`, body);
 }
 
 /**

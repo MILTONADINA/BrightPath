@@ -64,7 +64,30 @@ export interface TransportOfficerStats { totalVehicles: number; activeRoutes: nu
 
 export async function fetchTransportRoutes(_tenantId?: string): Promise<TransportRoute[]> { const { data } = await backendApi.get<TransportRoute[]>('/transport/routes'); return data; }
 export async function fetchTransportRoute(routeId: string): Promise<TransportRoute> { const { data } = await backendApi.get<TransportRoute>(`/transport/routes/${routeId}`); return data; }
-export async function createTransportRoute(input: CreateRouteInput, _tenantId?: string): Promise<TransportRoute> { const { data } = await backendApi.post<TransportRoute>('/transport/routes', input); return data; }
+/**
+ * Build a CreateRouteDto-only body. The form carries legacy `vehicle_number` /
+ * `fee_amount` keys that the DTO does not whitelist (forbidNonWhitelisted would
+ * 400) — map them onto the real `vehicle_registration` / `monthly_fee` fields
+ * and drop the originals. organization_id is server-derived from the caller's
+ * tenant, so it is optional and only forwarded when explicitly provided.
+ */
+export async function createTransportRoute(
+  input: CreateRouteInput & { vehicle_number?: string; fee_amount?: number },
+  _tenantId?: string
+): Promise<TransportRoute> {
+  const { vehicle_number, fee_amount, vehicle_registration, monthly_fee, ...rest } = input;
+  const payload: CreateRouteInput = {
+    ...rest,
+    ...(vehicle_registration ?? vehicle_number
+      ? { vehicle_registration: vehicle_registration ?? vehicle_number }
+      : {}),
+    ...(monthly_fee ?? fee_amount
+      ? { monthly_fee: monthly_fee ?? fee_amount }
+      : {}),
+  };
+  const { data } = await backendApi.post<TransportRoute>('/transport/routes', payload);
+  return data;
+}
 export async function updateTransportRoute(id: string, updates: Partial<TransportRoute>): Promise<TransportRoute> { const { data } = await backendApi.patch<TransportRoute>(`/transport/routes/${id}`, updates); return data; }
 export async function deleteTransportRoute(routeId: string): Promise<void> { await backendApi.delete(`/transport/routes/${routeId}`); }
 

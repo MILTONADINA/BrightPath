@@ -24,6 +24,9 @@ describe('BoardingRoomsService', () => {
     bed_allocations: {
       count: jest.fn().mockResolvedValue(0),
     },
+    organizations: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+    },
   };
 
   beforeEach(async () => {
@@ -50,6 +53,19 @@ describe('BoardingRoomsService', () => {
         data,
       });
       expect(result).toEqual({ id: 'd1' });
+    });
+
+    it('createDormitory validates a supplied organization_id belongs to the tenant', async () => {
+      mockPrismaService.organizations.findFirst.mockResolvedValueOnce(null);
+      const data = {
+        name: 'Block B',
+        tenant_id: 'tenant-1',
+        organization_id: 'org-foreign',
+      } as never;
+      await expect(service.createDormitory(data)).rejects.toThrow(
+        'Organization not found',
+      );
+      expect(mockPrismaService.dormitories.create).not.toHaveBeenCalled();
     });
 
     it('findAllDormitories scopes by tenant only when no filters', async () => {

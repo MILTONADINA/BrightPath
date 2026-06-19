@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
@@ -14,8 +15,19 @@ export class GuardiansLinksService {
   constructor(private prisma: PrismaService) {}
 
   async linkToStudent(linkDto: LinkGuardianToStudentDto) {
+    // tenant_id is server-derived: the controller always overwrites it from
+    // req.user.tenant_id before calling. The DTO field is @IsOptional (so the
+    // client may omit it), so narrow it to a non-undefined string here and
+    // fail closed if the tenant context is somehow missing.
+    const tenantId = linkDto.tenant_id;
+    if (!tenantId) {
+      throw new ForbiddenException(
+        'User not found or not associated with a tenant',
+      );
+    }
+
     const guardian = await this.prisma.guardians.findFirst({
-      where: { id: linkDto.guardian_id, tenant_id: linkDto.tenant_id },
+      where: { id: linkDto.guardian_id, tenant_id: tenantId },
     });
     if (!guardian) {
       throw new NotFoundException('Guardian not found');
@@ -24,7 +36,7 @@ export class GuardiansLinksService {
     const student = await this.prisma.students.findFirst({
       where: {
         id: linkDto.student_id,
-        tenant_id: linkDto.tenant_id,
+        tenant_id: tenantId,
         deleted_at: null,
       },
     });
@@ -58,7 +70,7 @@ export class GuardiansLinksService {
       }
 
       return tx.student_guardians.create({
-        data: { ...linkDto, updated_at: new Date() },
+        data: { ...linkDto, tenant_id: tenantId, updated_at: new Date() },
       });
     });
   }

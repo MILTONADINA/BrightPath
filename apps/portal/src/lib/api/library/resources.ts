@@ -171,6 +171,8 @@ export async function fetchLibraryBooksList(search?: string): Promise<LibraryBoo
     const { data } = await backendApi.get<LibraryBookListItem[]>('/library/books', { params: search ? { search } : undefined }); return data;
 }
 
-export async function addLibraryBook(book: { title: string; author: string; isbn: string; category: string; copies_total: number }): Promise<LibraryBookListItem> {
+export async function addLibraryBook(book: { title: string; author: string; isbn: string; category: string; total_copies: number }): Promise<LibraryBookListItem> {
+    // CreateBookDto whitelists `total_copies` (not `copies_total`); the field name
+    // must match exactly or forbidNonWhitelisted 400s the request.
     const { data } = await backendApi.post<LibraryBookListItem>('/library/books', book); return data;
 }

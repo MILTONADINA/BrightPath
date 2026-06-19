@@ -53,10 +53,18 @@ export function EnrollStudentDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // grade_level_id is required by the backend CreateEnrollmentDto (@IsNotEmpty
+    // @IsUUID). The dialog only collects the class section, so derive the grade
+    // level from the chosen section (the classes row carries grade_level_id).
+    const selectedSection = classSections?.find(
+      (section: ClassSectionWithDetails) => section.id === formData.class_section_id
+    );
+
     // tenant_id is automatically added by useCreateEnrollment hook
     await createEnrollment.mutateAsync({
       student_id: studentId,
       class_section_id: formData.class_section_id,
+      grade_level_id: selectedSection?.grade_level_id ?? "",
       academic_year_id: formData.academic_year_id || currentYear?.id || "",
       enrollment_date: formData.enrollment_date,
       status: "active",

@@ -11,6 +11,23 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Dormitory, DormitoryRoom } from './types';
 import { mapDormitory, mapDormitoryRoom } from './mappers';
 
+/**
+ * The dialog form names the gender field `gender`, but CreateDormitoryDto /
+ * UpdateDormitoryDto whitelist `gender_restriction` only — rename it (and drop
+ * the unknown `gender` key) so forbidNonWhitelisted does not 400 the request.
+ * organization_id is server-derived from the caller's tenant by the controller,
+ * so the portal never sends it (tenant isolation).
+ */
+function toDormitoryDtoPayload(
+  dormitory: Partial<Dormitory> & { gender?: string }
+): Record<string, unknown> {
+  const { gender, ...rest } = dormitory;
+  return {
+    ...rest,
+    ...(gender !== undefined ? { gender_restriction: gender } : {}),
+  };
+}
+
 export function useDormitories(filters?: { type?: string; status?: string }) {
   return useQuery({
     queryKey: ["dormitories", filters],
@@ -51,7 +68,10 @@ export function useCreateDormitory() {
 
       await requirePermission(profile.id, "create", "dormitories");
 
-      const { data } = await backendApi.post("/boarding/dormitories", dormitory);
+      const { data } = await backendApi.post(
+        "/boarding/dormitories",
+        toDormitoryDtoPayload(dormitory),
+      );
 
       await logAuditEvent({
         userId: profile.id,
@@ -85,7 +105,10 @@ export function useUpdateDormitory() {
 
       await requirePermission(profile.id, "update", "dormitories", id);
 
-      const { data } = await backendApi.patch(`/boarding/dormitories/${id}`, dormitory);
+      const { data } = await backendApi.patch(
+        `/boarding/dormitories/${id}`,
+        toDormitoryDtoPayload(dormitory),
+      );
 
       await logAuditEvent({
         userId: profile.id,

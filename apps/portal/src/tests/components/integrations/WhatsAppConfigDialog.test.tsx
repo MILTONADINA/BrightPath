@@ -146,4 +146,33 @@ describe('WhatsAppConfigDialog', () => {
     const testBtn = screen.getByText('Test Connection') as HTMLButtonElement;
     expect(testBtn.disabled).toBe(true);
   });
+
+  it('saves only UpsertWhatsappSettingsDto fields (access_token→api_key, no tenant_id)', async () => {
+    const settingsApi = await import('@/lib/api/settings');
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+
+    // Inputs render only after the settings query resolves (spinner shows first).
+    fireEvent.change(await screen.findByTestId('input-phone_number_id'), { target: { value: '12345' } });
+    fireEvent.change(screen.getByTestId('input-business_account_id'), { target: { value: 'biz-1' } });
+    fireEvent.change(screen.getByTestId('input-access_token'), { target: { value: 'tok-secret' } });
+
+    fireEvent.click(screen.getByText('Save Configuration'));
+
+    await vi.waitFor(() =>
+      expect(settingsApi.upsertWhatsappDialogSettings).toHaveBeenCalledWith({
+        phone_number_id: '12345',
+        business_account_id: 'biz-1',
+        api_key: 'tok-secret',
+        is_active: false,
+      }),
+    );
+    const payload = (settingsApi.upsertWhatsappDialogSettings as ReturnType<typeof vi.fn>).mock
+      .calls[0][0] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty('tenant_id');
+    expect(payload).not.toHaveProperty('is_enabled');
+    expect(payload).not.toHaveProperty('is_sandbox');
+    expect(payload).not.toHaveProperty('access_token');
+    expect(payload).not.toHaveProperty('webhook_verify_token');
+  });
 });

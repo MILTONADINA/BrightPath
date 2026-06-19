@@ -1,0 +1,143 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Capture the mutateAsync spies so we can assert the exact body sent.
+const createMutateAsync = vi.fn().mockResolvedValue({ id: 'new-assignment-1' });
+const updateMutateAsync = vi.fn().mockResolvedValue({ id: 'edit-assignment-1' });
+const uploadMutateAsync = vi.fn().mockResolvedValue(undefined);
+const deleteMutateAsync = vi.fn().mockResolvedValue(undefined);
+const navigateMock = vi.fn();
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual('react-router-dom');
+  return {
+    ...actual,
+    useNavigate: () => navigateMock,
+    useParams: () => ({}),
+  };
+});
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1' } }),
+}));
+
+vi.mock('@/lib/api/teacher-portal', () => ({
+  teacherPortalService: {
+    getTeacherCourses: vi.fn().mockResolvedValue([]),
+    getTerms: vi.fn().mockResolvedValue([]),
+  },
+}));
+
+vi.mock('@/hooks/useAssignments', () => ({
+  useCreateAssignment: () => ({ mutateAsync: createMutateAsync }),
+  useUpdateAssignment: () => ({ mutateAsync: updateMutateAsync }),
+  useAssignment: () => ({ data: null, isLoading: false }),
+  useUploadAssignmentFile: () => ({ mutateAsync: uploadMutateAsync }),
+  useDeleteFile: () => ({ mutateAsync: deleteMutateAsync }),
+}));
+
+vi.mock('react-dropzone', () => ({
+  useDropzone: () => ({ getRootProps: () => ({}), getInputProps: () => ({}), isDragActive: false }),
+}));
+
+import { useCreateAssignmentForm } from '@/pages/teacher/hooks/useCreateAssignmentForm';
+
+const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={qc}>
+    <MemoryRouter>{children}</MemoryRouter>
+  </QueryClientProvider>
+);
+
+// A full form payload — includes every key the OLD onSubmit used to forward,
+// so the test proves the 12 extra (non-whitelisted) keys are dropped.
+const fullFormData: any = {
+  title: 'Algebra HW',
+  description: 'desc',
+  instructions: 'inst',
+  assignment_type: 'homework',
+  course_id: 'course-1',
+  class_id: 'class-section-9',
+  term_id: 'term-1',
+  due_date: new Date('2026-05-01T00:00:00.000Z'),
+  due_time: '14:30',
+  close_date: new Date('2026-05-08T00:00:00.000Z'),
+  total_points: 80,
+  passing_points: 40,
+  weight: 2,
+  allow_late_submission: true,
+  late_penalty_percent: 10,
+  max_late_days: 3,
+  allow_resubmission: true,
+  max_resubmissions: 2,
+  require_file_upload: true,
+  require_text_entry: false,
+  max_files: 4,
+  max_file_size_mb: 8,
+};
+
+const DTO_KEYS = [
+  'title',
+  'description',
+  'instructions',
+  'assignment_type',
+  'course_id',
+  'class_section_id',
+  'term_id',
+  'due_date',
+  'total_points',
+];
+
+describe('useCreateAssignmentForm.onSubmit', () => {
+  beforeEach(() => {
+    createMutateAsync.mockClear();
+    updateMutateAsync.mockClear();
+  });
+
+  it('sends a body strictly matching CreateAssignmentDto (maps class_id -> class_section_id, drops extras)', async () => {
+    const { result } = renderHook(() => useCreateAssignmentForm(), { wrapper });
+
+    await result.current.onSubmit(fullFormData);
+
+    expect(createMutateAsync).toHaveBeenCalledTimes(1);
+    const body = createMutateAsync.mock.calls[0][0];
+
+    // Only DTO-whitelisted keys present
+    expect(Object.keys(body).sort()).toEqual([...DTO_KEYS].sort());
+
+    // class_id mapped to class_section_id; no raw class_id leaks through
+    expect(body.class_section_id).toBe('class-section-9');
+    expect(body).not.toHaveProperty('class_id');
+
+    // due_date is an ISO string combining date + time
+    expect(typeof body.due_date).toBe('string');
+    expect(body.due_date).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+
+    expect(body.title).toBe('Algebra HW');
+    expect(body.course_id).toBe('course-1');
+    expect(body.term_id).toBe('term-1');
+    expect(body.total_points).toBe(80);
+
+    // None of the 12 non-whitelisted keys are forwarded
+    for (const extra of [
+      'close_date',
+      'passing_points',
+      'weight',
+      'allow_late_submission',
+      'late_penalty_percent',
+      'max_late_days',
+      'allow_resubmission',
+      'max_resubmissions',
+      'require_file_upload',
+      'require_text_entry',
+      'max_files',
+      'max_file_size_mb',
+      'due_time',
+    ]) {
+      expect(body).not.toHaveProperty(extra);
+    }
+  });
+});

@@ -213,12 +213,15 @@ export async function revokeSession(_sessionId: string): Promise<void> {
 // ============================================================================
 
 export async function upsertSystemSetting(
-  tenantId: string,
+  _tenantId: string,
   key: string,
   value: Record<string, unknown>
 ): Promise<void> {
+  // UpsertSystemSettingDto whitelists ONLY setting_key/setting_value/category
+  // (forbidNonWhitelisted rejects anything else). tenant_id is derived from the
+  // caller's JWT, never trusted from the body — keep the param for the call site
+  // signature but do not send it.
   await backendApi.post('/settings/system', {
-    tenant_id: tenantId,
     setting_key: key,
     setting_value: value,
   });

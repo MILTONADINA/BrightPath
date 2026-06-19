@@ -74,14 +74,14 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
         throw new Error("Tenant information not found");
       }
 
+      // DTO whitelist: provider/api_key/phone_number_id/business_account_id/
+      // is_active (mirror SMSConfigDialog). access_token→api_key,
+      // is_enabled→is_active; tenant_id/webhook_verify_token/is_sandbox dropped.
       await upsertWhatsappDialogSettings({
-        tenant_id: profile.tenant_id,
         phone_number_id: formData.phone_number_id.trim() || undefined,
         business_account_id: formData.business_account_id.trim() || undefined,
-        access_token: formData.access_token.trim() || undefined,
-        webhook_verify_token: formData.webhook_verify_token.trim() || undefined,
-        is_enabled: formData.is_enabled,
-        is_sandbox: formData.is_sandbox,
+        api_key: formData.access_token.trim() || undefined,
+        is_active: formData.is_enabled,
       });
     },
     onSuccess: () => {

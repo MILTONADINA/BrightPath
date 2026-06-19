@@ -1968,3 +1968,15 @@ Audited all 45 `@SkipRoles` controllers (4 partitioned agents + verify). **3 of 
 | HIGH | **Pre-primary Record-Activity-Assessment broken + data-loss** — the form sent 5 non-whitelisted fields (`activity_name`/`engagement_level`/`skill_demonstrated`/`observations`/`assessed_by`) → every save 400'd; AND the service mis-mapped (`activity_name`=`activity_type`, `observations`=`notes`, `score`→`engagement_level`). | Extended `CreateActivityAssessmentDto` with the 4 structured fields (`@IsIn` on engagement_level); fixed the service to persist each to its **correct** column; dropped client `assessed_by` (server-derived from JWT). |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,057 tests PASS, coverage 99.32/99.16/99.09/81.43** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (+4 DTO fields); portal tsc 0. **The dialog-vs-DTO family is the persistent residual (R112×3 + R114×1 + R116×1 via sampling). R117 = an EXHAUSTIVE dialog-vs-DTO sweep** (partition every portal create/edit form vs its backend DTO) to drain it in one campaign, as the soft-delete (R109) and `@SkipRoles` (R115) sweeps did.
+
+## Round 117 — EXHAUSTIVE dialog-vs-DTO sweep — 18 confirmed, all fixed (family drained)
+
+7 agents swept every POST/PATCH across all ~80 portal API modules vs the bound backend DTO. Sampling (R112–R116) had found 5; the exhaustive sweep found **18 more broken create/edit forms** (7 CRIT, 7 HIGH, 2 MED, 2 LOW) — each 400-ing every submit.
+
+| Sev | Forms fixed |
+|-----|-------------|
+| CRIT | teacher Create/Edit Assignment (`class_id`→`class_section_id` + drop 12 non-DTO keys); guardians create + link (DTO `tenant_id`→`@IsOptional`, server-derived); Enroll Student (empty `grade_level_id`); disciplinary incident (`category`→`incident_type`); Add Dormitory (`gender`→`gender_restriction`, org server-derived); Owner Add/Edit School (`school_type`→`type`); Calendar createEvent (snake→DTO camelCase). |
+| HIGH | updateCourse (`code/name/credits`→`course_code/course_name/credit_hours`); createPaymentPlan (snake→camelCase DTO); transport route; library Add Book (`copies_total`→`total_copies`); bank-account; WhatsApp settings; M-Pesa settings (`is_enabled`). |
+| MED/LOW | AssetForm (`purchase_cost`→`purchase_price`); backup-settings (drop `tenant_id`); createCounselingSession (`reason`). |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,061 tests PASS, coverage 99.32/99.15/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (guardians/boarding DTOs); portal tsc 0. Backend fixes (guardians + dormitory `tenant_id`/`organization_id`) made server-derived (`@IsOptional` + fail-closed), preserving tenant isolation. **The dialog-vs-DTO family is now exhaustively drained** (sampling 5 + sweep 18 = 23 forms repaired). **R118 = re-run the comprehensive union — with ALL high-yield families now drained, the genuine first-zero candidate.**

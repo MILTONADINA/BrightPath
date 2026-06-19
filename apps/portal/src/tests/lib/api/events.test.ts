@@ -69,16 +69,56 @@ describe('api/events', () => {
   });
 
   describe('createEvent', () => {
-    it('calls POST /calendar/events with input', async () => {
+    it('maps the snake_case input to the CreateCalendarEventDto contract', async () => {
       const input = {
         organization_id: 'org1',
         title: 'Annual Day',
+        description: 'School celebration',
         event_type: 'cultural' as const,
         start_date: '2026-05-01',
         end_date: '2026-05-01',
+        location: 'Main Hall',
       };
       await createEvent(input);
-      expect(mockPost).toHaveBeenCalledWith('/calendar/events', input);
+      expect(mockPost).toHaveBeenCalledWith('/calendar/events', {
+        title: 'Annual Day',
+        description: 'School celebration',
+        startDate: '2026-05-01',
+        endDate: '2026-05-01',
+        type: 'cultural',
+        location: 'Main Hall',
+        metadata: { organization_id: 'org1' },
+      });
+    });
+
+    it('falls back to the generic event type for portal-only types', async () => {
+      await createEvent({
+        organization_id: 'org1',
+        title: 'PTA Night',
+        event_type: 'parent_teacher',
+        start_date: '2026-06-01',
+        end_date: '2026-06-01',
+      });
+      const [, body] = mockPost.mock.calls[0];
+      expect(body.type).toBe('meeting');
+      expect(body.startDate).toBe('2026-06-01');
+      expect(body.endDate).toBe('2026-06-01');
+      // No raw snake_case keys leak into the whitelisted DTO body.
+      expect(body).not.toHaveProperty('start_date');
+      expect(body).not.toHaveProperty('event_type');
+      expect(body).not.toHaveProperty('organization_id');
+    });
+
+    it('maps the unknown "other" type to the generic event type', async () => {
+      await createEvent({
+        organization_id: 'org1',
+        title: 'Misc',
+        event_type: 'other',
+        start_date: '2026-07-01',
+        end_date: '2026-07-01',
+      });
+      const [, body] = mockPost.mock.calls[0];
+      expect(body.type).toBe('event');
     });
 
     it('returns created event', async () => {

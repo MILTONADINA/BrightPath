@@ -278,7 +278,12 @@ describe('Students API', () => {
 
   describe('createCounselingSession', () => {
     it('should create a counseling session', async () => {
-      const input = { student_id: 's1', counselor_id: 'c1', session_date: '2024-01-01' };
+      const input = {
+        student_id: 's1',
+        counselor_id: 'c1',
+        session_date: '2024-01-01',
+        reason: 'Academic support follow-up',
+      };
       mockPost.mockResolvedValue({ data: { id: 'cs1', ...input } } as never);
       const result = await createCounselingSession(input);
       expect(mockPost).toHaveBeenCalledWith('/students/counseling-sessions', input);

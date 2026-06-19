@@ -305,12 +305,14 @@ describe('Settings API', () => {
   // ============================================================================
 
   describe('upsertSystemSetting', () => {
-    it('should post system setting', async () => {
+    it('posts only UpsertSystemSettingDto fields (tenant_id is JWT-derived)', async () => {
       mockPost.mockResolvedValue({ data: undefined });
       await upsertSystemSetting('t1', 'theme', { mode: 'dark' });
       expect(mockPost).toHaveBeenCalledWith('/settings/system', {
-        tenant_id: 't1', setting_key: 'theme', setting_value: { mode: 'dark' },
+        setting_key: 'theme', setting_value: { mode: 'dark' },
       });
+      const payload = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(payload).not.toHaveProperty('tenant_id');
     });
   });
 

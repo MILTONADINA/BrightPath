@@ -14,6 +14,16 @@ describe('CreateGuardianDto', () => {
     expect(errors).toHaveLength(0);
   });
 
+  it('should pass when tenant_id is omitted (server-derived from JWT)', async () => {
+    const dto = plainToInstance(CreateGuardianDto, {
+      first_name: 'James',
+      last_name: 'Kamau',
+      phone_primary: '+254712345678',
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+
   it('should fail without required fields', async () => {
     const dto = plainToInstance(CreateGuardianDto, {});
     const errors = await validate(dto);

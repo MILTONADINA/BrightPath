@@ -97,6 +97,22 @@ describe('Transport API', () => {
       expect(mockPost).toHaveBeenCalledWith('/transport/routes', input);
       expect(result.route_name).toBe('Route C');
     });
+
+    it('maps legacy vehicle_number/fee_amount onto the DTO fields and drops them', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'r4' } });
+      await createTransportRoute({
+        route_name: 'Route D',
+        organization_id: 'org-1',
+        vehicle_number: 'KAA 123B',
+        fee_amount: 2500,
+      } as any);
+      expect(mockPost).toHaveBeenCalledWith('/transport/routes', {
+        route_name: 'Route D',
+        organization_id: 'org-1',
+        vehicle_registration: 'KAA 123B',
+        monthly_fee: 2500,
+      });
+    });
   });
 
   describe('updateTransportRoute', () => {

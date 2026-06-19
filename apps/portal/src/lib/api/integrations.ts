@@ -59,13 +59,15 @@ export async function saveMpesaSettings(
   // means "keep the stored value". Omit blank secrets rather than overwriting them.
   const consumerSecret = formData.consumer_secret.trim();
   const passkey = formData.passkey.trim();
+  // UpsertMpesaSettingsDto whitelists ONLY consumer_key/consumer_secret/passkey/
+  // environment/shortcode (forbidNonWhitelisted rejects anything else). There is
+  // no `is_enabled` column — drop it. tenant_id is derived from the JWT.
   const payload = {
     shortcode: formData.shortcode.trim(),
     consumer_key: formData.consumer_key.trim(),
     ...(consumerSecret ? { consumer_secret: consumerSecret } : {}),
     ...(passkey ? { passkey } : {}),
     environment: formData.is_sandbox ? 'sandbox' : 'production',
-    is_enabled: formData.is_enabled,
   };
 
   // Backend endpoint is an upsert keyed by tenant; no per-id PATCH route exists.
@@ -151,7 +153,21 @@ export async function fetchBankAccountSettings(
 export async function saveBankAccountSettings(
   settings: Omit<BankAccountSettings, 'id'>
 ): Promise<void> {
-  await backendApi.post('/finance/bank-accounts', settings);
+  // CreateBankAccountDto whitelists ONLY account_name/account_number/bank_name/
+  // bank_code/swift_code/currency/is_primary (forbidNonWhitelisted rejects
+  // anything else). tenant_id is derived from the JWT; branch_name maps to the
+  // DTO's bank_code; payment_instructions/country_code/is_active/is_default have
+  // no backing DTO column and are dropped.
+  const payload: Record<string, string | boolean> = {
+    account_name: settings.account_name,
+    account_number: settings.account_number,
+    bank_name: settings.bank_name,
+    is_primary: settings.is_default,
+  };
+  if (settings.branch_name?.trim()) payload.bank_code = settings.branch_name.trim();
+  if (settings.swift_code?.trim()) payload.swift_code = settings.swift_code.trim();
+  if (settings.currency?.trim()) payload.currency = settings.currency.trim();
+  await backendApi.post('/finance/bank-accounts', payload);
 }
 
 // ============================================================================

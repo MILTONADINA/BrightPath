@@ -49896,7 +49896,7 @@
         "properties": {
           "tenant_id": {
             "type": "string",
-            "description": "Tenant UUID",
+            "description": "Tenant UUID. Server-derived from the authenticated JWT — the controller always overwrites this from req.user.tenant_id, so the client may (and should) omit it.",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
           },
           "user_id": {
@@ -50027,7 +50027,6 @@
           }
         },
         "required": [
-          "tenant_id",
           "first_name",
           "last_name",
           "phone_primary"
@@ -50038,7 +50037,7 @@
         "properties": {
           "tenant_id": {
             "type": "string",
-            "description": "Tenant UUID",
+            "description": "Tenant UUID. Server-derived from the authenticated JWT — the controller always overwrites this from req.user.tenant_id, so the client may (and should) omit it.",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
           },
           "user_id": {
@@ -50174,7 +50173,7 @@
         "properties": {
           "tenant_id": {
             "type": "string",
-            "description": "Tenant UUID",
+            "description": "Tenant UUID. Server-derived from the authenticated JWT — the controller always overwrites this from req.user.tenant_id, so the client may (and should) omit it.",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
           },
           "student_id": {
@@ -50238,7 +50237,6 @@
           }
         },
         "required": [
-          "tenant_id",
           "student_id",
           "guardian_id",
           "relationship"
@@ -53298,7 +53296,6 @@
           }
         },
         "required": [
-          "organization_id",
           "name",
           "capacity"
         ]

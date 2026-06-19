@@ -21,6 +21,16 @@ describe('LinkGuardianToStudentDto', () => {
     expect(errors).toHaveLength(0);
   });
 
+  it('should pass when tenant_id is omitted (server-derived from JWT)', async () => {
+    const dto = plainToInstance(LinkGuardianToStudentDto, {
+      student_id: validUuid2,
+      guardian_id: validUuid3,
+      relationship: GuardianRelationship.FATHER,
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+
   it('should fail with invalid relationship', async () => {
     const dto = plainToInstance(LinkGuardianToStudentDto, {
       tenant_id: validUuid1,

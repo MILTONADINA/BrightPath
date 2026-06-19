@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { toCreateEventBody } from './events.mappers';
 
 // ============================================================================
 // TYPES
@@ -105,12 +106,20 @@ export interface EventListParams {
 
 /**
  * Create event
+ *
+ * The snake_case CreateEventInput is mapped to the backend
+ * CreateCalendarEventDto (camelCase startDate/endDate/type, whitelisted keys
+ * only) via toCreateEventBody — see events.mappers.ts. Sending the raw input
+ * would 400 under the global forbidNonWhitelisted ValidationPipe.
  */
 export async function createEvent(
   input: CreateEventInput,
   _createdBy?: string
 ): Promise<Event> {
-  const { data } = await backendApi.post<Event>('/calendar/events', input);
+  const { data } = await backendApi.post<Event>(
+    '/calendar/events',
+    toCreateEventBody(input)
+  );
   return data;
 }
 

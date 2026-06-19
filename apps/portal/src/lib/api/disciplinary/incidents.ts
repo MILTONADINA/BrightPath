@@ -61,6 +61,23 @@ export async function fetchIncidentById(
 }
 
 /**
+ * Map the portal form shape onto the backend CreateIncidentDto/UpdateIncidentDto:
+ * the form names the type field `category`, but the DTO whitelists only
+ * `incident_type` (required on create) — so rename it and drop `category`,
+ * otherwise forbidNonWhitelisted 400s the request.
+ */
+function toIncidentDtoPayload<T extends { category?: string; incident_type?: string }>(
+  input: T
+): Omit<T, 'category'> {
+  const { category, incident_type, ...rest } = input;
+  const mappedType = incident_type ?? category;
+  return {
+    ...(rest as Omit<T, 'category' | 'incident_type'>),
+    ...(mappedType !== undefined ? { incident_type: mappedType } : {}),
+  } as Omit<T, 'category'>;
+}
+
+/**
  * Create a disciplinary incident.
  */
 export async function createIncident(
@@ -68,7 +85,7 @@ export async function createIncident(
 ): Promise<DisciplinaryIncident> {
   const { data } = await backendApi.post<DisciplinaryIncident>(
     '/disciplinary/incidents',
-    input
+    toIncidentDtoPayload(input)
   );
   return data;
 }
@@ -91,7 +108,7 @@ export async function updateIncident(
 ): Promise<DisciplinaryIncident> {
   const { data } = await backendApi.patch<DisciplinaryIncident>(
     `/disciplinary/incidents/${id}`,
-    input
+    toIncidentDtoPayload(input)
   );
   return data;
 }

@@ -28,12 +28,16 @@ export enum ContactMethod {
 }
 
 export class CreateGuardianDto {
-  @ApiProperty({
-    description: 'Tenant UUID',
+  @ApiPropertyOptional({
+    description:
+      'Tenant UUID. Server-derived from the authenticated JWT — the ' +
+      'controller always overwrites this from req.user.tenant_id, so the ' +
+      'client may (and should) omit it.',
     example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
   })
   @IsUUID()
-  tenant_id!: string;
+  @IsOptional()
+  tenant_id?: string;
 
   @ApiPropertyOptional({
     description: 'Linked user UUID',

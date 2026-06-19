@@ -58,13 +58,12 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
         setIsCreating(true);
         try {
             await createPaymentPlan({
-                student_id: data.student_id,
-                total_amount: data.total_amount,
-                installment_count: data.installments_count,
+                studentId: data.student_id,
+                totalAmount: data.total_amount,
+                installmentsCount: data.installments_count,
                 frequency: data.frequency,
-                start_date: format(data.start_date, 'yyyy-MM-dd'),
+                startDate: format(data.start_date, 'yyyy-MM-dd'),
                 currency: data.currency,
-                status: 'active',
             });
 
             toast({

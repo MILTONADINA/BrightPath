@@ -147,6 +147,30 @@ describe('useBoarding — mutation hooks', () => {
     expect(typeof result.current.mutate).toBe('function');
   });
 
+  it('useCreateDormitory renames gender → gender_restriction and drops gender', async () => {
+    const { result } = renderHook(() => useCreateDormitory(), { wrapper });
+    await result.current.mutateAsync({
+      name: 'Eagle Hall',
+      capacity: 100,
+      gender: 'male',
+      is_active: true,
+    } as never);
+    expect(backendApi.post).toHaveBeenCalledWith('/boarding/dormitories', {
+      name: 'Eagle Hall',
+      capacity: 100,
+      gender_restriction: 'male',
+      is_active: true,
+    });
+  });
+
+  it('useUpdateDormitory renames gender → gender_restriction on patch', async () => {
+    const { result } = renderHook(() => useUpdateDormitory(), { wrapper });
+    await result.current.mutateAsync({ id: 'd1', gender: 'female' } as never);
+    expect(backendApi.patch).toHaveBeenCalledWith('/boarding/dormitories/d1', {
+      gender_restriction: 'female',
+    });
+  });
+
   it('useCreateRoom returns mutation', () => {
     const { result } = renderHook(() => useCreateRoom(), { wrapper });
     expect(result.current).toBeDefined();

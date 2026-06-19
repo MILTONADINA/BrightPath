@@ -13,8 +13,25 @@ import { fetchNetworkStats, fetchNetworkMetrics } from './network-and-analytics'
 // ============================================================================
 
 /**
+ * Map the portal SchoolFormData onto the backend CreateSchoolDto/UpdateSchoolDto
+ * shape. The DTOs whitelist ONLY name/address/phone/email/type (+ is_active on
+ * update) and reject unknown keys (forbidNonWhitelisted) — so `school_type` must
+ * be renamed to `type`, and empty optional strings are omitted rather than sent
+ * (an empty string fails @IsEmail on `email`).
+ */
+function toSchoolDto(data: Partial<SchoolFormData>): Record<string, string> {
+  const dto: Record<string, string> = {};
+  if (data.name?.trim()) dto.name = data.name.trim();
+  if (data.address?.trim()) dto.address = data.address.trim();
+  if (data.phone?.trim()) dto.phone = data.phone.trim();
+  if (data.email?.trim()) dto.email = data.email.trim();
+  if (data.school_type?.trim()) dto.type = data.school_type.trim();
+  return dto;
+}
+
+/**
  * Create a new school in an organization.
- * Backend endpoint: POST /owner/organizations/:id/schools (exists)
+ * Backend endpoint: POST /owner/organizations/:id/schools (CreateSchoolDto)
  */
 export async function createSchool(
   organizationId: string,
@@ -22,14 +39,14 @@ export async function createSchool(
 ): Promise<{ id: string }> {
   const { data: result } = await backendApi.post<{ id: string }>(
     `/owner/organizations/${organizationId}/schools`,
-    data
+    toSchoolDto(data)
   );
   return result;
 }
 
 /**
  * Update a school's details.
- * Backend endpoint: PATCH /owner/schools/:id (exists)
+ * Backend endpoint: PATCH /owner/schools/:id (UpdateSchoolDto)
  */
 export async function updateSchool(
   schoolId: string,
@@ -37,7 +54,7 @@ export async function updateSchool(
 ): Promise<OrganizationSchool> {
   const { data: result } = await backendApi.patch<OrganizationSchool>(
     `/owner/schools/${schoolId}`,
-    data
+    toSchoolDto(data)
   );
   return result;
 }
@@ -52,7 +69,9 @@ export async function deleteSchool(schoolId: string): Promise<void> {
 
 /**
  * Suspend or reactivate a school.
- * Backend endpoint: PATCH /owner/schools/:id (exists - sets status field)
+ * Backend endpoint: PATCH /owner/schools/:id. UpdateSchoolDto exposes the boolean
+ * `is_active` (not a free-text `status`) — sending `status` would be rejected by
+ * forbidNonWhitelisted, so suspension maps to is_active=false.
  */
 export async function suspendSchool(
   schoolId: string,
@@ -60,7 +79,7 @@ export async function suspendSchool(
 ): Promise<OrganizationSchool> {
   const { data } = await backendApi.patch<OrganizationSchool>(
     `/owner/schools/${schoolId}`,
-    { status: suspend ? 'suspended' : 'active' }
+    { is_active: !suspend }
   );
   return data;
 }

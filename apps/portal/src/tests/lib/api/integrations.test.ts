@@ -91,7 +91,6 @@ describe('Integrations API', () => {
         consumer_secret: 'secret',
         passkey: 'passkey',
         environment: 'sandbox',
-        is_enabled: true,
       });
     });
 
@@ -116,7 +115,6 @@ describe('Integrations API', () => {
         consumer_secret: 'secret',
         passkey: 'passkey',
         environment: 'production',
-        is_enabled: true,
       });
     });
 
@@ -139,11 +137,11 @@ describe('Integrations API', () => {
         shortcode: '174379',
         consumer_key: 'key',
         environment: 'sandbox',
-        is_enabled: true,
       });
       const payload = mockPost.mock.calls[0][1] as Record<string, unknown>;
       expect(payload).not.toHaveProperty('consumer_secret');
       expect(payload).not.toHaveProperty('passkey');
+      expect(payload).not.toHaveProperty('is_enabled');
     });
 
     it('saveMpesaSettings trims whitespace from fields', async () => {
@@ -269,25 +267,41 @@ describe('Integrations API', () => {
       expect(result).toBeNull();
     });
 
-    it('saveBankAccountSettings posts settings', async () => {
+    it('saveBankAccountSettings posts only CreateBankAccountDto-whitelisted fields', async () => {
       mockPost.mockResolvedValue({ data: {} });
 
       await saveBankAccountSettings({
+        tenant_id: 't-1',
         bank_name: 'KCB',
         account_name: 'BrightPath School',
         account_number: '123456789',
+        branch_name: 'Westlands',
+        swift_code: 'KCBLKENX',
+        payment_instructions: 'Pay early',
         currency: 'KES',
         country_code: 'KE',
         is_active: true,
         is_default: true,
       });
 
-      // Canonical write route is POST /finance/bank-accounts (the finance
-      // module owns bank-account persistence).
-      expect(mockPost).toHaveBeenCalledWith('/finance/bank-accounts', expect.objectContaining({
-        bank_name: 'KCB',
+      // Canonical write route is POST /finance/bank-accounts. branch_name maps to
+      // the DTO's bank_code; tenant_id (JWT-derived) and non-DTO keys are dropped.
+      expect(mockPost).toHaveBeenCalledWith('/finance/bank-accounts', {
+        account_name: 'BrightPath School',
         account_number: '123456789',
-      }));
+        bank_name: 'KCB',
+        is_primary: true,
+        bank_code: 'Westlands',
+        swift_code: 'KCBLKENX',
+        currency: 'KES',
+      });
+      const payload = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(payload).not.toHaveProperty('tenant_id');
+      expect(payload).not.toHaveProperty('branch_name');
+      expect(payload).not.toHaveProperty('payment_instructions');
+      expect(payload).not.toHaveProperty('country_code');
+      expect(payload).not.toHaveProperty('is_active');
+      expect(payload).not.toHaveProperty('is_default');
     });
   });
 

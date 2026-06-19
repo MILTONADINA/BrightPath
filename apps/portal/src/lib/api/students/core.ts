@@ -216,6 +216,7 @@ export interface CounselingSessionInput {
   student_id: string;
   counselor_id: string;
   session_date: string;
+  reason: string; // required by backend CreateCounselingSessionDto
   session_type?: string;
   notes?: string;
   [key: string]: unknown;

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 
 @Injectable()
@@ -13,6 +14,11 @@ export class BoardingRoomsService {
 
   // ========== DORMITORIES ==========
   async createDormitory(data: Prisma.dormitoriesUncheckedCreateInput) {
+    await assertOrganizationInTenant(
+      this.prisma,
+      data.tenant_id,
+      data.organization_id,
+    );
     return this.prisma.dormitories.create({ data });
   }
 

@@ -343,12 +343,24 @@ describe('Owner API', () => {
   // ============================================================================
 
   describe('createSchool', () => {
-    it('should create school', async () => {
+    it('maps school_type to the CreateSchoolDto `type` field and drops blanks', async () => {
       mockPost.mockResolvedValue({ data: { id: 's1' } });
       const data = { name: 'New School', address: '123 Main', phone: '555-0000', email: 'school@test.com', school_type: 'secondary' };
       const res = await createSchool('o1', data);
-      expect(mockPost).toHaveBeenCalledWith('/owner/organizations/o1/schools', data);
+      expect(mockPost).toHaveBeenCalledWith('/owner/organizations/o1/schools', {
+        name: 'New School',
+        address: '123 Main',
+        phone: '555-0000',
+        email: 'school@test.com',
+        type: 'secondary',
+      });
       expect(res.id).toBe('s1');
+    });
+
+    it('omits empty optional fields (no empty email fails @IsEmail)', async () => {
+      mockPost.mockResolvedValue({ data: { id: 's2' } });
+      await createSchool('o1', { name: 'Bare', address: '', phone: '', email: '', school_type: '' });
+      expect(mockPost).toHaveBeenCalledWith('/owner/organizations/o1/schools', { name: 'Bare' });
     });
   });
 
@@ -358,6 +370,12 @@ describe('Owner API', () => {
       const res = await updateSchool('s1', { name: 'Updated' });
       expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', { name: 'Updated' });
       expect(res.name).toBe('Updated');
+    });
+
+    it('maps school_type to `type` on update', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 's1' } });
+      await updateSchool('s1', { school_type: 'primary' });
+      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', { type: 'primary' });
     });
   });
 
@@ -370,17 +388,17 @@ describe('Owner API', () => {
   });
 
   describe('suspendSchool', () => {
-    it('should suspend school', async () => {
+    it('suspends via is_active=false (UpdateSchoolDto has no status field)', async () => {
       mockPatch.mockResolvedValue({ data: { id: 's1', status: 'suspended' } });
       const res = await suspendSchool('s1', true);
-      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', { status: 'suspended' });
+      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', { is_active: false });
       expect(res.status).toBe('suspended');
     });
 
-    it('should reactivate school', async () => {
+    it('reactivates via is_active=true', async () => {
       mockPatch.mockResolvedValue({ data: { id: 's1', status: 'active' } });
       const res = await suspendSchool('s1', false);
-      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', { status: 'active' });
+      expect(mockPatch).toHaveBeenCalledWith('/owner/schools/s1', { is_active: true });
       expect(res.status).toBe('active');
     });
   });

@@ -159,10 +159,10 @@ describe('assignments API', () => {
   });
 
   describe('submitAssignment', () => {
-    it('should POST to /assignments/:id/submit', async () => {
+    it('should POST to /assignments/:id/submit with the text/notes payload', async () => {
       mockPost.mockResolvedValue({ data: { id: 'sub1', status: 'submitted' } });
-      const result = await submitAssignment('a1', { notes: 'Done' });
-      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/submit', { notes: 'Done' });
+      const result = await submitAssignment('a1', { text_content: 'Answer', submission_notes: 'Done' });
+      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/submit', { text_content: 'Answer', submission_notes: 'Done' });
       expect(result.status).toBe('submitted');
     });
   });
@@ -320,10 +320,11 @@ describe('assignments API', () => {
   });
 
   describe('submitAssignmentRPC', () => {
-    it('should delegate to submitAssignment', async () => {
+    it('should delegate to submitAssignment with (tenantId, assignmentId, payload)', async () => {
       mockPost.mockResolvedValue({ data: { id: 'sub1' } });
-      await submitAssignmentRPC('ten1', 'a1', { notes: 'Done' });
-      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/submit', { notes: 'Done' });
+      await submitAssignmentRPC('ten1', 'a1', { text_content: 'Answer', submission_notes: 'Done' });
+      // assignmentId comes through as the route param — never undefined.
+      expect(mockPost).toHaveBeenCalledWith('/assignments/a1/submit', { text_content: 'Answer', submission_notes: 'Done' });
     });
   });
 

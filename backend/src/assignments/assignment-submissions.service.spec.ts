@@ -14,8 +14,18 @@ describe('AssignmentSubmissionsService', () => {
     assignment_submissions: {
       findFirst: jest.fn(),
       update: jest.fn(),
+      upsert: jest.fn(),
     },
     class_subjects: {
+      findFirst: jest.fn(),
+    },
+    students: {
+      findFirst: jest.fn(),
+    },
+    lms_assignments: {
+      findFirst: jest.fn(),
+    },
+    student_enrollments: {
       findFirst: jest.fn(),
     },
   };
@@ -44,6 +54,188 @@ describe('AssignmentSubmissionsService', () => {
     }).compile();
     service = module.get(AssignmentSubmissionsService);
     jest.clearAllMocks();
+  });
+
+  describe('create (student submit)', () => {
+    const ASG_ID = 'asg-1';
+    const STUDENT_USER = 'student-user';
+    const STUDENT_ID = 'student-1';
+
+    const arrangeHappyPath = (
+      assignment: Partial<{
+        is_published: boolean;
+        due_date: Date | null;
+        allow_late_submission: boolean;
+        class_id: string | null;
+      }> = {},
+    ) => {
+      prisma.students.findFirst.mockResolvedValue({ id: STUDENT_ID });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: ASG_ID,
+        class_id: 'class-1',
+        due_date: null,
+        is_published: true,
+        allow_late_submission: false,
+        ...assignment,
+      });
+      prisma.student_enrollments.findFirst.mockResolvedValue({ id: 'enr-1' });
+      prisma.assignment_submissions.upsert.mockResolvedValue({
+        id: 'sub-new',
+        status: 'submitted',
+      });
+    };
+
+    it('upserts with server-derived tenant + student, never the body', async () => {
+      arrangeHappyPath();
+
+      await service.create(
+        ASG_ID,
+        TENANT,
+        { text_content: 'My answer' },
+        STUDENT_USER,
+      );
+
+      // Student resolved from the JWT sub via profile_id, scoped to the tenant.
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          profile_id: STUDENT_USER,
+          tenant_id: TENANT,
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      const arg = prisma.assignment_submissions.upsert.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        assignment_id_student_id: {
+          assignment_id: ASG_ID,
+          student_id: STUDENT_ID,
+        },
+      });
+      expect(arg.create.tenant_id).toBe(TENANT);
+      expect(arg.create.student_id).toBe(STUDENT_ID);
+      expect(arg.create.assignment_id).toBe(ASG_ID);
+      expect(arg.create.submission_text).toBe('My answer');
+      expect(arg.create.status).toBe('submitted');
+      expect(arg.update.status).toBe('submitted');
+      expect(arg.create.submitted_at).toBeInstanceOf(Date);
+    });
+
+    it('flags status=late when past due but late submission is allowed', async () => {
+      arrangeHappyPath({
+        due_date: new Date('2000-01-01T00:00:00Z'),
+        allow_late_submission: true,
+      });
+
+      await service.create(ASG_ID, TENANT, {}, STUDENT_USER);
+      expect(
+        prisma.assignment_submissions.upsert.mock.calls[0][0].create.status,
+      ).toBe('late');
+    });
+
+    it('rejects a submission past due when late submission is not allowed', async () => {
+      arrangeHappyPath({
+        due_date: new Date('2000-01-01T00:00:00Z'),
+        allow_late_submission: false,
+      });
+
+      await expect(
+        service.create(ASG_ID, TENANT, {}, STUDENT_USER),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.assignment_submissions.upsert).not.toHaveBeenCalled();
+    });
+
+    it('403s when the caller is not a student in the tenant', async () => {
+      prisma.students.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(ASG_ID, TENANT, {}, STUDENT_USER),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('404s when the assignment is not in the caller tenant', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: STUDENT_ID });
+      prisma.lms_assignments.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(ASG_ID, TENANT, {}, STUDENT_USER),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('rejects submitting to an unpublished assignment', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: STUDENT_ID });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: ASG_ID,
+        class_id: 'class-1',
+        due_date: null,
+        is_published: false,
+        allow_late_submission: false,
+      });
+      await expect(
+        service.create(ASG_ID, TENANT, {}, STUDENT_USER),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('403s a student not enrolled in the assignment class', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: STUDENT_ID });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: ASG_ID,
+        class_id: 'class-1',
+        due_date: null,
+        is_published: true,
+        allow_late_submission: false,
+      });
+      prisma.student_enrollments.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(ASG_ID, TENANT, {}, STUDENT_USER),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.assignment_submissions.upsert).not.toHaveBeenCalled();
+    });
+
+    it('403s when the assignment is not bound to any class', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: STUDENT_ID });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: ASG_ID,
+        class_id: null,
+        due_date: null,
+        is_published: true,
+        allow_late_submission: false,
+      });
+      await expect(
+        service.create(ASG_ID, TENANT, {}, STUDENT_USER),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.student_enrollments.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('403s when no authenticated student id is present', async () => {
+      await expect(
+        service.create(ASG_ID, TENANT, {}, undefined),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('a double-submit updates the existing row (idempotent upsert)', async () => {
+      arrangeHappyPath();
+      prisma.assignment_submissions.upsert
+        .mockResolvedValueOnce({ id: 'sub-x', status: 'submitted' })
+        .mockResolvedValueOnce({ id: 'sub-x', status: 'submitted' });
+
+      await service.create(
+        ASG_ID,
+        TENANT,
+        { text_content: 'v1' },
+        STUDENT_USER,
+      );
+      await service.create(
+        ASG_ID,
+        TENANT,
+        { text_content: 'v2' },
+        STUDENT_USER,
+      );
+
+      // Both calls target the same natural key — upsert, never a duplicate create.
+      const first = prisma.assignment_submissions.upsert.mock.calls[0][0];
+      const second = prisma.assignment_submissions.upsert.mock.calls[1][0];
+      expect(first.where).toEqual(second.where);
+      expect(second.update.submission_text).toBe('v2');
+    });
   });
 
   describe('grade', () => {

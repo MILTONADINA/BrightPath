@@ -127,7 +127,16 @@ export function useSubmitAssignment() {
 
       await requirePermission(profile.id, "create", "assignment_submissions");
 
-      const result = await assignmentsApi.submitAssignmentRPC(data);
+      // Pass (tenantId, assignmentId, payload) — the RPC declares all three, so
+      // the assignmentId must come from data.assignment_id (not be undefined).
+      const result = await assignmentsApi.submitAssignmentRPC(
+        profile.tenant_id,
+        data.assignment_id,
+        {
+          text_content: data.text_content,
+          submission_notes: data.submission_notes,
+        },
+      );
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,

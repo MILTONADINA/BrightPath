@@ -9,6 +9,7 @@ describe('AssignmentSubmissionsController', () => {
   let controller: AssignmentSubmissionsController;
 
   const service = {
+    create: jest.fn(),
     grade: jest.fn(),
     returnToStudent: jest.fn(),
   };
@@ -35,6 +36,28 @@ describe('AssignmentSubmissionsController', () => {
 
   it('is defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('submit delegates with the JWT tenant + student, never the body', async () => {
+    service.create.mockResolvedValue({ id: 'sub-1', status: 'submitted' });
+    const result = await controller.submit(
+      'asg-1',
+      { text_content: 'My answer', submission_notes: 'note' },
+      req,
+    );
+    expect(service.create).toHaveBeenCalledWith(
+      'asg-1',
+      't1',
+      { text_content: 'My answer', submission_notes: 'note' },
+      'u1',
+    );
+    expect(result).toEqual({ id: 'sub-1', status: 'submitted' });
+  });
+
+  it('submit falls back to empty tenant/undefined user when req.user absent', async () => {
+    service.create.mockResolvedValue({ id: 'sub-1' });
+    await controller.submit('asg-1', {}, {} as AuthenticatedRequest);
+    expect(service.create).toHaveBeenCalledWith('asg-1', '', {}, undefined);
   });
 
   it('grade delegates with tenant, dto, user and roles', async () => {

@@ -3,6 +3,16 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import {
+  isReportPrivileged,
+  type SafeAttendanceRow,
+  type SafeFeeRow,
+  type SafeFinancialSummary,
+  type SafeGradeRow,
+  type SafeReportData,
+  type SafeStudentRow,
+  toSafeReportData,
+} from "./report-projection.ts";
 
 interface ReportRequest {
   type:
@@ -45,9 +55,16 @@ serve(async (req: Request) => {
       });
     }
 
+    // Resolve the caller's tenant AND role. This function runs under the
+    // service-role key (RLS bypassed — passing the JWT in global.headers does
+    // NOT subject service-role queries to RLS), so this in-code check is the
+    // only authZ backstop. Without a role gate any tenant member
+    // (student/parent/nurse) could POST {"type":"student_list"} and dump every
+    // student's PII — a same-tenant info-disclosure hole. Mirror the
+    // bulk-create-users role-gate convention.
     const { data: profile } = await supabase
       .from("profiles")
-      .select("tenant_id")
+      .select("tenant_id, school_id, role")
       .eq("id", user.id)
       .single();
 
@@ -56,6 +73,21 @@ serve(async (req: Request) => {
         status: 400,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
+    }
+
+    // Fail-closed report-privilege gate: only management-tier-or-above accounts
+    // (admin/school_admin/principal/finance/bursar/exam_officer — all at the
+    // MAX_INVITER_LEVEL=35 tier or stronger) may generate institution-wide
+    // reports. End users (parent/student) and weaker support staff (nurse,
+    // librarian, etc.) are denied outright. Unknown roles -> denied.
+    if (!isReportPrivileged(profile.role)) {
+      return new Response(
+        JSON.stringify({ error: "Insufficient privilege to generate reports" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
     }
 
     const body: ReportRequest = await req.json();
@@ -84,10 +116,16 @@ serve(async (req: Request) => {
 
       case "student_list": {
         reportTitle = "Student List Report";
+        // PII clamp (R-edge): identity-only projection + soft-delete filter.
+        // NEVER select('*') here — the raw students row carries national_id,
+        // date_of_birth, nationality, special_needs, guardian_* etc. and this
+        // report's payload is returned to the caller. Only id + admission_number
+        // + first/last name leave the function.
         const { data: students } = await supabase
           .from("students")
-          .select("*")
+          .select("id, admission_number, first_name, last_name")
           .eq("tenant_id", profile.tenant_id)
+          .is("deleted_at", null)
           .order("last_name");
         reportData = students;
         break;
@@ -130,9 +168,11 @@ serve(async (req: Request) => {
 
       case "financial": {
         reportTitle = "Financial Summary";
+        // Narrow projection: only the two columns the aggregate needs. The raw
+        // invoice rows are never echoed (output is the computed summary below).
         const { data: invoices } = await supabase
           .from("invoices")
-          .select("*")
+          .select("total_amount, balance_due")
           .eq("tenant_id", profile.tenant_id);
 
         const totalAmount =
@@ -160,14 +200,18 @@ serve(async (req: Request) => {
         });
     }
 
-    const reportHtml = generateReportHtml(reportTitle, type, reportData);
+    // Whitelist the payload before it leaves the function: only the columns we
+    // explicitly render are returned. This prevents the raw students/payments/
+    // grades rows (and any PII columns) from being echoed back in `data`.
+    const safeData = toSafeReportData(type, reportData);
+    const reportHtml = generateReportHtml(reportTitle, type, safeData);
 
     return new Response(
       JSON.stringify({
         success: true,
         title: reportTitle,
         reportHtml,
-        data: reportData,
+        data: safeData,
         generated_at: new Date().toISOString(),
       }),
       {
@@ -187,11 +231,90 @@ serve(async (req: Request) => {
   }
 });
 
+/** Escape a value for safe interpolation into the returned HTML document. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Render a whitelisted, escaped HTML table per report type — no raw row dump. */
+function renderReportBody(type: string, data: SafeReportData): string {
+  const table = (head: string, body: string): string =>
+    `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+
+  if (type === "student_list") {
+    const rows = data as SafeStudentRow[];
+    return table(
+      "<th>Admission No</th><th>Name</th>",
+      rows
+        .map(
+          (r) =>
+            `<tr><td>${escapeHtml(r.admission_number)}</td><td>${escapeHtml(r.name)}</td></tr>`
+        )
+        .join("") || `<tr><td colspan="2">No records</td></tr>`
+    );
+  }
+  if (type === "fee_collection") {
+    const rows = data as SafeFeeRow[];
+    return table(
+      "<th>Student</th><th>Amount</th><th>Date</th>",
+      rows
+        .map(
+          (r) =>
+            `<tr><td>${escapeHtml(r.student)}</td><td>${escapeHtml(r.amount)}</td><td>${escapeHtml(r.date)}</td></tr>`
+        )
+        .join("") || `<tr><td colspan="3">No records</td></tr>`
+    );
+  }
+  if (type === "attendance") {
+    const rows = data as SafeAttendanceRow[];
+    return table(
+      "<th>Student</th><th>Status</th><th>Date</th>",
+      rows
+        .map(
+          (r) =>
+            `<tr><td>${escapeHtml(r.student)}</td><td>${escapeHtml(r.status)}</td><td>${escapeHtml(r.date)}</td></tr>`
+        )
+        .join("") || `<tr><td colspan="3">No records</td></tr>`
+    );
+  }
+  if (type === "grades") {
+    const rows = data as SafeGradeRow[];
+    return table(
+      "<th>Student</th><th>Subject</th><th>Grade</th>",
+      rows
+        .map(
+          (r) =>
+            `<tr><td>${escapeHtml(r.student)}</td><td>${escapeHtml(r.subject)}</td><td>${escapeHtml(r.grade)}</td></tr>`
+        )
+        .join("") || `<tr><td colspan="3">No records</td></tr>`
+    );
+  }
+  // financial
+  const s = data as SafeFinancialSummary;
+  return table(
+    "<th>Metric</th><th>Value</th>",
+    [
+      ["Total Invoices", s.total_invoices],
+      ["Total Amount", s.total_amount],
+      ["Total Paid", s.total_paid],
+      ["Outstanding", s.outstanding],
+    ]
+      .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`)
+      .join("")
+  );
+}
+
 function generateReportHtml(
   title: string,
   type: string,
-  data: unknown
+  data: SafeReportData
 ): string {
+  const recordCount = Array.isArray(data) ? data.length : "N/A";
   return `
 <!DOCTYPE html>
 <html>
@@ -206,13 +329,11 @@ function generateReportHtml(
   </style>
 </head>
 <body>
-  <h1>${title}</h1>
-  <p class="meta">Generated: ${new Date().toLocaleString()}</p>
-  <p>Report Type: ${type}</p>
-  <p>Records: ${Array.isArray(data) ? data.length : "N/A"}</p>
-  <pre style="background: #f5f5f5; padding: 10px; overflow-x: auto;">
-${JSON.stringify(data, null, 2).substring(0, 5000)}
-  </pre>
+  <h1>${escapeHtml(title)}</h1>
+  <p class="meta">Generated: ${escapeHtml(new Date().toLocaleString())}</p>
+  <p>Report Type: ${escapeHtml(type)}</p>
+  <p>Records: ${escapeHtml(recordCount)}</p>
+  ${renderReportBody(type, data)}
 </body>
 </html>
   `;

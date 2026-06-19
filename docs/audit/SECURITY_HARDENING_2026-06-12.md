@@ -2036,3 +2036,14 @@ A fresh re-run of the 17-lens net (independent re-sampling) caught 3 that R123's
 | MED | **Leave-form enum** — a *second* leave dialog (`LeaveManagementComponents`) offered `leave_type:'compassionate'` the backend `@IsEnum(LeaveType)` rejects. | `compassionate`→`bereavement` + added `other`; aligned the union to the DTO enum. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,078 tests PASS, coverage 99.31/99.14/99.1/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged (allowlist consts not swagger-surfaced). **Streak resets** — even the 17-lens net, re-sampled, found a real HIGH (stored-XSS). **R125 = re-run the mega-sweep; the loop continues to two consecutive genuinely-zero rounds.**
+
+## Round 125 — mega-sweep re-run — 2 confirmed (both HIGH), all fixed
+
+The 17-lens net, re-sampled, exposed two surfaces prior runs missed.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Students couldn't submit assignments** — the portal POSTed `/assignments/:id/submit` but NO backend route existed → 404, work lost (and the portal call chain passed `assignmentId` undefined). | **Built** `POST /assignments/:id/submit` (`@Roles(STUDENT…)`, `CreateSubmissionDto`, tenant/student from JWT, enrollment check, late-vs-submitted, idempotent upsert on `(assignment_id, student_id)`); fixed the 3-arg portal call chain. |
+| HIGH | **Supabase edge-function PII leak** — `generate-pdf-report` (service-role, no role check) did `students.select('*')` and echoed the raw row → any tenant member got every student's national_id/DOB/guardian PII. **A whole surface (`supabase/functions/**`) prior NestJS-focused sweeps never covered.** | Identity-only select + `deleted_at` filter; fail-closed role gate (`isReportPrivileged`, mirroring `bulk-create-users`); stopped echoing raw rows (`escapeHtml`). |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,090 tests PASS, coverage 99.31/99.15/99.1/81.43** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (new `/submit` route); edge function read-verified (role gate + narrow select). **The edge functions are an untargeted surface.** **R126 = an exhaustive `supabase/functions/**` audit** (every function: `select('*')`/PII, role gate, client-`tenant_id` trust) to drain it.

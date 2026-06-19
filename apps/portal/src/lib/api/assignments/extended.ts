@@ -11,7 +11,7 @@ import type {
   AssignmentFile,
   AssignmentStatus,
 } from '@/types/database';
-import type { AssignmentWithDetails, SubmissionWithDetails, AssignmentFormData, GradeSubmissionData } from './core';
+import type { AssignmentWithDetails, SubmissionWithDetails, AssignmentFormData, GradeSubmissionData, SubmissionPayload } from './core';
 import { fetchTeacherAssignments, createAssignment, fetchAssignmentSubmissions, gradeSubmission, returnSubmission, submitAssignment, deleteAssignmentFile, deleteSubmissionFile } from './core';
 
 // ============================================================================
@@ -65,7 +65,7 @@ export async function fetchStudentSubmission(assignmentId: string, studentId: st
   }
 }
 
-export async function submitAssignmentRPC(_tenantId: string, assignmentId: string, submissionData: { notes?: string }): Promise<AssignmentSubmission> {
+export async function submitAssignmentRPC(_tenantId: string, assignmentId: string, submissionData: SubmissionPayload): Promise<AssignmentSubmission> {
   return submitAssignment(assignmentId, submissionData);
 }
 

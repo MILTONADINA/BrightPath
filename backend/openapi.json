@@ -32397,6 +32397,54 @@
         ]
       }
     },
+    "/api/v1/assignments/{id}/submit": {
+      "post": {
+        "operationId": "AssignmentSubmissionsController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSubmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Submission created or updated"
+          },
+          "400": {
+            "description": "Assignment not open / past due"
+          },
+          "403": {
+            "description": "Not enrolled in the class"
+          },
+          "404": {
+            "description": "Assignment not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Student submits work for an assignment",
+        "tags": [
+          "Assignments"
+        ]
+      }
+    },
     "/api/v1/assignments/submissions/{id}/grade": {
       "post": {
         "operationId": "AssignmentSubmissionsController_grade",
@@ -57365,6 +57413,19 @@
             "type": "string",
             "description": "Assignment status (e.g. draft, published)",
             "maxLength": 50
+          }
+        }
+      },
+      "CreateSubmissionDto": {
+        "type": "object",
+        "properties": {
+          "text_content": {
+            "type": "string",
+            "description": "The text body of the submission."
+          },
+          "submission_notes": {
+            "type": "string",
+            "description": "Optional note shown to the grader."
           }
         }
       },

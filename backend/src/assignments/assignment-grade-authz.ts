@@ -85,6 +85,42 @@ export async function assertCanGradeAssignment(
 }
 
 /**
+ * Throw ForbiddenException unless the student is enrolled in the assignment's
+ * class. lms_assignments.class_id -> classes.id, while student_enrollments bind
+ * a student to a class_section (a section of that class). A student may only
+ * submit to an assignment for a class they are actively enrolled in; the Prisma
+ * DB role bypasses RLS so this is enforced in code. tenantId comes from the JWT.
+ */
+export async function assertStudentEnrolledInAssignmentClass(
+  prisma: PrismaService,
+  params: { tenantId: string; studentId: string; classId: string | null },
+): Promise<void> {
+  const { tenantId, studentId, classId } = params;
+  // An assignment with no class cannot scope enrollment — refuse rather than
+  // silently let any student in the tenant submit.
+  if (!classId) {
+    throw new ForbiddenException(
+      'This assignment is not bound to a class you can submit to',
+    );
+  }
+  const enrolled = await prisma.student_enrollments.findFirst({
+    where: {
+      tenant_id: tenantId,
+      student_id: studentId,
+      status: 'enrolled',
+      deleted_at: null,
+      class_sections: { class_id: classId },
+    },
+    select: { id: true },
+  });
+  if (!enrolled) {
+    throw new ForbiddenException(
+      'You are not enrolled in the class for this assignment',
+    );
+  }
+}
+
+/**
  * 404 unless the submission is in `tenantId`, then assert the caller may grade
  * its parent assignment (own/teach; privileged roles bypass). One-call entry
  * point for the rubric-scoring WRITE path so the RLS-bypassing Prisma role can

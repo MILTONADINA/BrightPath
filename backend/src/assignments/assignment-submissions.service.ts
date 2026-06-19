@@ -7,7 +7,9 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradeSubmissionDto } from './dto/grade-submission.dto';
 import { ReturnSubmissionDto } from './dto/return-submission.dto';
+import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { assertCanGradeAssignment } from './assignment-grade-authz';
+import { submitStudentAssignment } from './assignment-submit.helper';
 
 /**
  * AssignmentSubmissionsService — teacher/HOD/admin grading of student work.
@@ -58,6 +60,26 @@ export class AssignmentSubmissionsService {
     });
 
     return { submission, assignment };
+  }
+
+  /**
+   * Student submits (or re-submits) their own work. Delegates to
+   * submitStudentAssignment (extracted to keep this service under its line
+   * limit): JWT-derived tenant + student, published+enrollment checks, late
+   * flagging, and an idempotent upsert on (assignment_id, student_id).
+   */
+  async create(
+    assignmentId: string,
+    tenantId: string,
+    dto: CreateSubmissionDto,
+    userId?: string,
+  ) {
+    return submitStudentAssignment(this.prisma, {
+      assignmentId,
+      tenantId,
+      dto,
+      userId,
+    });
   }
 
   async grade(

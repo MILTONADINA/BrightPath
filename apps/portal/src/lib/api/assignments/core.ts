@@ -119,7 +119,17 @@ export async function fetchStudentSubmissions(studentId: string): Promise<Submis
   return data;
 }
 
-export async function submitAssignment(assignmentId: string, submissionData: { notes?: string }): Promise<AssignmentSubmission> {
+export interface SubmissionPayload {
+  text_content?: string;
+  submission_notes?: string;
+}
+
+/** Form state a student fills in before submitting an assignment. */
+export interface SubmissionFormData extends SubmissionPayload {
+  assignment_id: string;
+}
+
+export async function submitAssignment(assignmentId: string, submissionData: SubmissionPayload): Promise<AssignmentSubmission> {
   const { data } = await backendApi.post<AssignmentSubmission>(`/assignments/${assignmentId}/submit`, submissionData);
   return data;
 }

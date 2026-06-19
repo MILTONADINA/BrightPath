@@ -1,44 +1,26 @@
 import {
   Injectable,
   NotFoundException,
-  ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradeSubmissionDto } from './dto/grade-submission.dto';
 import { ReturnSubmissionDto } from './dto/return-submission.dto';
-
-// Roles that may grade/return ANY submission in the tenant. A plain teacher is
-// bound to the assignments they created OR the class+subject they teach.
-const PRIVILEGED_GRADER_ROLES = [
-  'admin',
-  'school_admin',
-  'principal',
-  'deputy_principal',
-  'owner',
-  'org_admin',
-  'platform_admin',
-  'hod',
-  'hod_tvet',
-  'exam_officer',
-];
+import { assertCanGradeAssignment } from './assignment-grade-authz';
 
 /**
  * AssignmentSubmissionsService — teacher/HOD/admin grading of student work.
  *
  * The Prisma DB role bypasses RLS, so every read tenant-scopes the submission
  * via its parent assignment, and a non-privileged caller must additionally own
- * the assignment (created_by) or teach its (class, subject) pair — mirroring the
- * R83 assessment-ownership precedent. tenant_id always comes from the JWT.
+ * the assignment (created_by) or teach its (class, subject) pair — enforced by
+ * the shared assignment-grade-authz helper (also used by RubricsScoringService
+ * so the two grading paths can never drift). tenant_id always comes from the JWT.
  */
 @Injectable()
 export class AssignmentSubmissionsService {
   constructor(private readonly prisma: PrismaService) {}
-
-  private isPrivileged(roles?: string[]): boolean {
-    return (roles ?? []).some((r) => PRIVILEGED_GRADER_ROLES.includes(r));
-  }
 
   /**
    * Load the submission (tenant-scoped via its assignment) and assert the caller
@@ -68,30 +50,12 @@ export class AssignmentSubmissionsService {
     }
     const assignment = submission.lms_assignments;
 
-    if (userId && !this.isPrivileged(roles)) {
-      const ownsAssignment = assignment.created_by === userId;
-      let teaches = false;
-      if (!ownsAssignment && assignment.class_id && assignment.subject_id) {
-        // lms_assignments.class_id -> classes.id (the parent class), while
-        // class_subjects binds a TEACHER to a (class_section, subject). Resolve
-        // the teaching assignment via any section of this class + the subject.
-        const assigned = await this.prisma.class_subjects.findFirst({
-          where: {
-            tenant_id: tenantId,
-            subject_id: assignment.subject_id,
-            teacher_id: userId,
-            class_sections: { class_id: assignment.class_id },
-          },
-          select: { id: true },
-        });
-        teaches = !!assigned;
-      }
-      if (!ownsAssignment && !teaches) {
-        throw new ForbiddenException(
-          'You can only grade submissions for assignments you own or teach',
-        );
-      }
-    }
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment,
+      userId,
+      roles,
+    });
 
     return { submission, assignment };
   }

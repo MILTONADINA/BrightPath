@@ -69,6 +69,9 @@ export class MiscEventsService {
             tenant_id: tenantId,
             event_id: eventId,
             user_id: { in: userIds },
+            // R105: match listAttendees/updateAttendee (both filter deleted_at)
+            // so a soft-deleted attendee can still be re-added — parity.
+            deleted_at: null,
           },
           select: { user_id: true },
         })

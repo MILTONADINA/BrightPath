@@ -69,8 +69,11 @@ export class FeeStructuresService {
       return [];
     }
 
+    // R105: keep all three fee_structures readers identical (financial-fees +
+    // finance-invoice-ops both filter deleted_at) — defense-in-depth parity.
     const where: Prisma.fee_structuresWhereInput = {
       tenant_id: user.tenant_id,
+      deleted_at: null,
     };
 
     if (academicYearId) {
@@ -104,8 +107,8 @@ export class FeeStructuresService {
       return null;
     }
 
-    return this.prisma.fee_structures.findUnique({
-      where: { id, tenant_id: user.tenant_id },
+    return this.prisma.fee_structures.findFirst({
+      where: { id, tenant_id: user.tenant_id, deleted_at: null },
       include: {
         grade_levels: true,
       },

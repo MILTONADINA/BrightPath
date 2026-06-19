@@ -276,13 +276,19 @@ describe('FeeStructuresService', () => {
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       };
-      mockPrismaService.fee_structures.findUnique.mockResolvedValue({
+      mockPrismaService.fee_structures.findFirst.mockResolvedValue({
         id: 'fs-1',
       });
 
       const result = await service.findOne('user-1', 'fs-1');
 
       expect(result).toEqual({ id: 'fs-1' });
+      // R105: detail read now filters deleted_at:null (findFirst), matching siblings.
+      expect(mockPrismaService.fee_structures.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'fs-1', tenant_id: 'tenant-1', deleted_at: null },
+        }),
+      );
     });
 
     it('should return null when user has no tenant', async () => {

@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { RubricsScoringService } from './rubrics-scoring.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveRubricScoreDto } from './dto/save-rubric-score.dto';
@@ -13,12 +17,26 @@ describe('RubricsScoringService', () => {
     points_awarded: 8,
   };
 
+  // saveScore now object-level-authorizes: the WRITE path loads the submission
+  // WITH its parent lms_assignments (created_by/class_id/subject_id). 'u1' owns
+  // this assignment, so the existing happy-path saveScore tests still pass.
+  const gradableSubmission = (assignment: Record<string, unknown> = {}) => ({
+    id: 's1',
+    lms_assignments: {
+      created_by: 'u1',
+      class_id: 'class-1',
+      subject_id: 'subj-1',
+      ...assignment,
+    },
+  });
+
   beforeEach(async () => {
     prisma = {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },
       assignment_submissions: { findFirst: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
       rubric_criteria: { findFirst: jest.fn(), findMany: jest.fn() },
       rubric_levels: { findFirst: jest.fn(), findMany: jest.fn() },
       submission_rubric_scores: {
@@ -96,8 +114,74 @@ describe('RubricsScoringService', () => {
       expect(prisma.submission_rubric_scores.update).not.toHaveBeenCalled();
     });
 
+    it('403s a non-privileged teacher who neither owns nor teaches (no write)', async () => {
+      // Parent assignment is owned by another teacher and the caller does not
+      // teach its (class, subject) — the shared authz must block the write.
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission({ created_by: 'someone-else' }),
+      );
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.saveScore('s1', baseDto, 'intruder', ['teacher']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.rubric_criteria.findFirst).not.toHaveBeenCalled();
+      expect(prisma.submission_rubric_scores.create).not.toHaveBeenCalled();
+      expect(prisma.submission_rubric_scores.update).not.toHaveBeenCalled();
+    });
+
+    it('allows the owning teacher to score even with a teacher role', async () => {
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission({ created_by: 'u1' }),
+      );
+      prisma.rubric_criteria.findFirst.mockResolvedValue({
+        id: 'c1',
+        max_points: 10,
+      });
+      prisma.submission_rubric_scores.findFirst.mockResolvedValue(null);
+      prisma.submission_rubric_scores.create.mockResolvedValue({ id: 'new' });
+
+      await service.saveScore('s1', baseDto, 'u1', ['teacher']);
+      expect(prisma.submission_rubric_scores.create).toHaveBeenCalled();
+      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('allows a teacher who teaches the assignment class/subject', async () => {
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission({ created_by: 'someone-else' }),
+      );
+      prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
+      prisma.rubric_criteria.findFirst.mockResolvedValue({
+        id: 'c1',
+        max_points: 10,
+      });
+      prisma.submission_rubric_scores.findFirst.mockResolvedValue(null);
+      prisma.submission_rubric_scores.create.mockResolvedValue({ id: 'new' });
+
+      await service.saveScore('s1', baseDto, 'teaching-teacher', ['teacher']);
+      expect(prisma.submission_rubric_scores.create).toHaveBeenCalled();
+    });
+
+    it('lets a privileged role (hod) score any assignment, no ownership query', async () => {
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission({ created_by: 'someone-else' }),
+      );
+      prisma.rubric_criteria.findFirst.mockResolvedValue({
+        id: 'c1',
+        max_points: 10,
+      });
+      prisma.submission_rubric_scores.findFirst.mockResolvedValue(null);
+      prisma.submission_rubric_scores.create.mockResolvedValue({ id: 'new' });
+
+      await service.saveScore('s1', baseDto, 'hod-user', ['hod']);
+      expect(prisma.submission_rubric_scores.create).toHaveBeenCalled();
+      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+
     it('rejects a cross-tenant criteria_id', async () => {
-      prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission(),
+      );
       prisma.rubric_criteria.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -107,7 +191,9 @@ describe('RubricsScoringService', () => {
     });
 
     it('rejects a cross-tenant level_id when one is supplied', async () => {
-      prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission(),
+      );
       prisma.rubric_criteria.findFirst.mockResolvedValue({
         id: 'c1',
         max_points: 10,
@@ -121,7 +207,9 @@ describe('RubricsScoringService', () => {
     });
 
     it('rejects points_awarded above the criterion max_points (no write)', async () => {
-      prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission(),
+      );
       prisma.rubric_criteria.findFirst.mockResolvedValue({
         id: 'c1',
         max_points: 10,
@@ -136,7 +224,9 @@ describe('RubricsScoringService', () => {
     });
 
     it('rejects points_awarded that disagrees with the selected level (no write)', async () => {
-      prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission(),
+      );
       prisma.rubric_criteria.findFirst.mockResolvedValue({
         id: 'c1',
         max_points: 10,
@@ -154,7 +244,9 @@ describe('RubricsScoringService', () => {
     });
 
     it('creates a new score, stamping graded_by/graded_at server-side', async () => {
-      prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission(),
+      );
       prisma.rubric_criteria.findFirst.mockResolvedValue({
         id: 'c1',
         max_points: 10,
@@ -183,7 +275,9 @@ describe('RubricsScoringService', () => {
     });
 
     it('updates the existing score on the (submission, criteria) key', async () => {
-      prisma.assignment_submissions.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        gradableSubmission(),
+      );
       prisma.rubric_criteria.findFirst.mockResolvedValue({
         id: 'c1',
         max_points: 10,

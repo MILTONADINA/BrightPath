@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SaveRubricScoreDto } from './dto/save-rubric-score.dto';
+import { assertSubmissionGradable } from '../assignments/assignment-grade-authz';
 
 /**
  * RubricsScoringService — per-criterion scoring of an assignment submission.
@@ -51,15 +52,13 @@ export class RubricsScoringService {
     await this.assertSubmissionInTenant(submissionId, tenantId);
 
     const scores = await this.prisma.submission_rubric_scores.findMany({
-      // prisma-scan-allow-unbounded: all per-criterion scores of this one
-      // submission are needed to render the grading sheet; a cap would hide rows.
+      // prisma-scan-allow-unbounded: all of this submission's per-criterion scores are needed to render the grading sheet.
       where: { submission_id: submissionId, tenant_id: tenantId },
     });
     if (!scores.length) return [];
 
-    // R72-16: batch the criteria + level lookups into ONE query each (keyed by
-    // the score set) instead of a per-score findFirst pair (was 2N sequential
-    // round trips against the prod pooler).
+    // R72-16: batch the criteria + level lookups into ONE query each instead of
+    // a per-score findFirst pair (was 2N sequential round trips on the pooler).
     const criteriaIds = [...new Set(scores.map((s) => s.criteria_id))];
     const levelIds = [
       ...new Set(
@@ -88,18 +87,24 @@ export class RubricsScoringService {
   }
 
   /**
-   * Upsert one criterion score for a submission. submission_id (route param),
-   * criteria_id and (when present) level_id are all tenant-validated before the
-   * write; graded_by/graded_at are stamped server-side from the JWT. There is
-   * no DB unique on (submission_id, criteria_id), so we match-then-update.
+   * Upsert one criterion score for a submission. The caller must own/teach the
+   * parent assignment; submission_id/criteria_id/level_id are tenant-validated
+   * before the write; graded_by/graded_at are stamped server-side from the JWT.
+   * No DB unique on (submission_id, criteria_id), so we match-then-update.
    */
   async saveScore(
     submissionId: string,
     dto: SaveRubricScoreDto,
     userId: string,
+    roles?: string[],
   ) {
     const tenantId = await this.resolveTenantId(userId);
-    await this.assertSubmissionInTenant(submissionId, tenantId);
+    await assertSubmissionGradable(this.prisma, {
+      submissionId,
+      tenantId,
+      userId,
+      roles,
+    });
 
     const criteria = await this.prisma.rubric_criteria.findFirst({
       where: { id: dto.criteria_id, tenant_id: tenantId },
@@ -128,9 +133,8 @@ export class RubricsScoringService {
       if (!level) {
         throw new NotFoundException('Rubric level not found');
       }
-      // When a level is selected its points define the score for this criterion;
-      // a mismatched points_awarded would let the level label and the awarded
-      // value disagree on the grading sheet.
+      // When a level is selected its points define the criterion score; a
+      // mismatched points_awarded would disagree with the level on the sheet.
       if (level.points != null && Number(level.points) !== dto.points_awarded) {
         throw new BadRequestException(
           `Points awarded (${dto.points_awarded}) must match the selected level's points (${Number(level.points)})`,
@@ -146,7 +150,6 @@ export class RubricsScoringService {
       },
       select: { id: true },
     });
-
     const data = {
       level_id: dto.level_id ?? null,
       points_awarded: dto.points_awarded,
@@ -182,8 +185,7 @@ export class RubricsScoringService {
     await this.assertSubmissionInTenant(submissionId, tenantId);
 
     const scores = await this.prisma.submission_rubric_scores.findMany({
-      // prisma-scan-allow-unbounded: the total is the sum over ALL of this
-      // submission's scores; a cap would silently undercount the grade.
+      // prisma-scan-allow-unbounded: the total sums ALL of this submission's scores; a cap would silently undercount the grade.
       where: { submission_id: submissionId, tenant_id: tenantId },
       select: { points_awarded: true },
     });

@@ -1843,3 +1843,15 @@ The enumerator is NOT draining to zero — the parallel-path seam is deep (8→2
 | LOW | finance `avg_payment_time` raw join omitted `i.deleted_at`. | `AND i.deleted_at IS NULL`. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,038 tests PASS, coverage 99.32/99.15/99.09/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged. (Note: two fix-agents concurrently edited `grades.service.spec.ts` — both test sets coexisted cleanly via non-overlapping Edits; verified intact.) **Convergence …2→8→2→6** — the parallel-path family is deep; the loop keeps finding genuine twins (3 HIGH this round). **R105 = continue draining.**
+
+## Round 105 — parallel-path enumerator (4th run) — 3 confirmed, all fixed
+
+4th run, R104 in ledger. **6→3, trending down** — and 2 of the 3 are DORMANT (no write path tombstones those columns today). twin-authz-strip, twin-pii, twin-validation-fk, sensitive-data, business-logic, dead-UI all EMPTY.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Rubric-scoring let a teacher grade ANY teacher's submission** — `RubricsScoringService.saveScore` did only a tenant check, while the sibling `AssignmentSubmissionsService.grade` requires assignment ownership (created_by OR teaches the class/subject). | Extracted a shared `assignment-grade-authz.ts` (`assertCanGradeAssignment`/`assertSubmissionGradable`); **both** paths now call it (can't drift again); roles threaded through the controller. |
+| LOW (dormant) | fee-structures `findAll`/`findOne` omitted `deleted_at:null` that both sibling readers enforce — no write path tombstones fee_structures today. | `deleted_at:null` (findOne→findFirst) — defense-in-depth parity. |
+| LOW (dormant) | misc-events `addAttendees` dedup omitted `deleted_at:null` that `listAttendees`/`updateAttendee` enforce — event_attendees never soft-deleted today. | `deleted_at:null` — parity. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,043 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged. **Convergence …8→2→6→3** — the parallel-path vein is thinning and the residual is shifting from active HIGHs to dormant defense-in-depth parity (still fixed per no-deferred-items). **R106 = continue — the active findings are draining.**

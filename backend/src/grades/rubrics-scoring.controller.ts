@@ -83,6 +83,7 @@ export class RubricsScoringController {
       submissionId,
       dto,
       req.user?.sub ?? '',
+      req.userRoles ?? [],
     );
   }
 

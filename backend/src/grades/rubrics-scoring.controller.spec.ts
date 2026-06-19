@@ -17,6 +17,7 @@ describe('RubricsScoringController', () => {
 
   const req = {
     user: { sub: 'u1', tenant_id: 't1' },
+    userRoles: ['teacher'],
   } as unknown as AuthenticatedRequest;
 
   beforeEach(async () => {
@@ -48,12 +49,29 @@ describe('RubricsScoringController', () => {
     expect(result).toEqual([]);
   });
 
-  it('delegates saveScore with the submission id, dto and JWT subject', async () => {
+  it('delegates saveScore with the submission id, dto, JWT subject and roles', async () => {
     mockScoringService.saveScore.mockResolvedValue({ id: 'sc1' });
     const dto = { criteria_id: 'c1', points_awarded: 5 } as SaveRubricScoreDto;
     const result = await controller.saveScore('s1', dto, req);
-    expect(mockScoringService.saveScore).toHaveBeenCalledWith('s1', dto, 'u1');
+    expect(mockScoringService.saveScore).toHaveBeenCalledWith('s1', dto, 'u1', [
+      'teacher',
+    ]);
     expect(result).toEqual({ id: 'sc1' });
+  });
+
+  it('passes an empty roles array when userRoles is absent', async () => {
+    mockScoringService.saveScore.mockResolvedValue({ id: 'sc1' });
+    const dto = { criteria_id: 'c1', points_awarded: 5 } as SaveRubricScoreDto;
+    const noRoles = {
+      user: { sub: 'u1' },
+    } as unknown as AuthenticatedRequest;
+    await controller.saveScore('s1', dto, noRoles);
+    expect(mockScoringService.saveScore).toHaveBeenCalledWith(
+      's1',
+      dto,
+      'u1',
+      [],
+    );
   });
 
   it('delegates calculate with the submission id and JWT subject', async () => {

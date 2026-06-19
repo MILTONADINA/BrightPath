@@ -452,6 +452,53 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).not.toHaveBeenCalled();
   });
 
+  // ---- grade UPDATE-by-id object-level ownership (mirrors online PATCH
+  // /grades/:id assertCanMutate). HIGH (teacher-vs-teacher IDOR): a teacher
+  // ASSIGNED to (class_section, subject) — so the assignment gate passes —
+  // still may NOT overwrite a grade a co-teacher entered for the SAME
+  // class/subject; the online PATCH 403s via entered_by ownership.
+  it('rejects a grade UPDATE by an assigned-but-non-owning teacher (entered_by IDOR)', async () => {
+    // Assigned (assignment gate passes), but the existing row was entered by
+    // a different teacher.
+    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' });
+    tx.grades.findFirst.mockResolvedValueOnce({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+      entered_by: 'co-teacher-b',
+    });
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT, ['teacher']),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.grades.update).not.toHaveBeenCalled();
+  });
+
+  it('allows a grade UPDATE by the teacher who entered it (owner)', async () => {
+    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' });
+    tx.grades.findFirst.mockResolvedValueOnce({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+      entered_by: USER, // owner
+    });
+    const res = await service.upsert('grades', gradeRaw(), USER, TENANT, [
+      'teacher',
+    ]);
+    expect(res.created).toBe(false);
+    expect(tx.grades.update).toHaveBeenCalled();
+  });
+
+  it('lets a privileged role (admin) UPDATE a grade entered by someone else', async () => {
+    tx.grades.findFirst.mockResolvedValueOnce({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+      entered_by: 'co-teacher-b',
+    });
+    const res = await service.upsert('grades', gradeRaw(), USER, TENANT, [
+      'admin',
+    ]);
+    expect(res.created).toBe(false);
+    expect(tx.grades.update).toHaveBeenCalled();
+  });
+
   // BDB-3/BDB-5 regression: the grades unique index
   // (student, subject, assessment, term) is NOT partial, so a soft-deleted
   // tombstone still occupies the slot. The dedup lookups must therefore see

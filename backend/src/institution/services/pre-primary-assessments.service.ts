@@ -28,7 +28,9 @@ export class PrePrimaryAssessmentsService {
         students: {
           select: { id: true, first_name: true, last_name: true },
         },
-        profiles: true,
+        // PII clamp: the assessor profile must expose ONLY id + full_name —
+        // NEVER email / phone / consents to the assessment UI.
+        profiles: { select: { id: true, full_name: true } },
       },
       orderBy: { assessment_date: 'desc' },
       take: 100,

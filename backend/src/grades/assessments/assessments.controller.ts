@@ -88,7 +88,10 @@ export class AssessmentsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.updateAssessment(id, tenantId, updateDto);
+    return this.gradesService.updateAssessment(id, tenantId, updateDto, {
+      userId: req.user.sub,
+      roles: req.userRoles,
+    });
   }
 
   @Delete(':id')
@@ -128,6 +131,9 @@ export class AssessmentsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.updateAssessmentStatus(id, tenantId, dto.status);
+    return this.gradesService.updateAssessmentStatus(id, tenantId, dto.status, {
+      userId: req.user.sub,
+      roles: req.userRoles,
+    });
   }
 }

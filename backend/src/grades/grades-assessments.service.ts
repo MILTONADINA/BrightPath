@@ -9,6 +9,10 @@ import { GradesCrudService } from './grades-crud.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
 import {
+  assertCallerCanMutateAssessment,
+  type AssessmentCaller,
+} from '../assessments/assessment-ownership';
+import {
   scopeAssessmentToCaller,
   assertAssessmentRefsInTenant,
   dedupeOrCreateAssessment,
@@ -73,8 +77,11 @@ export class GradesAssessmentsService {
     id: string,
     tenantId: string,
     data: UpdateAssessmentDto,
+    caller?: AssessmentCaller,
   ) {
-    await this.findAssessmentById(id, tenantId);
+    const a = await this.findAssessmentById(id, tenantId);
+    // Object-level auth (R88 parity): plain teacher bound to taught class/subject.
+    await assertCallerCanMutateAssessment(this.prisma, a, tenantId, caller);
     // R16-03: the row is the caller's, but re-pointing subject/class/term at a
     // foreign tenant's id is the same cross-tenant FK hole R10-05 closed on the
     // assessments/ path — the list join would leak that tenant's names. Validate

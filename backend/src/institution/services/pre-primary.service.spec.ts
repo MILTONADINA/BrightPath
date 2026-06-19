@@ -120,6 +120,23 @@ describe('PrePrimaryService', () => {
         }),
       );
     });
+
+    it('clamps the assessor profile to id+full_name (no email/phone/consents)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.activity_assessments.findMany.mockResolvedValue([]);
+
+      await service.findAll('user-1');
+
+      const arg =
+        mockPrismaService.activity_assessments.findMany.mock.calls[0][0];
+      const profilesInc = arg.include.profiles;
+      expect(profilesInc).toEqual({ select: { id: true, full_name: true } });
+      for (const banned of ['email', 'phone', 'consents']) {
+        expect(profilesInc.select[banned]).toBeUndefined();
+      }
+    });
   });
 
   // =========================================================================

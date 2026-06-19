@@ -11,6 +11,7 @@ import { UpdateGradeDto } from './dto/update-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
 import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
+import { type AssessmentCaller } from '../assessments/assessment-ownership';
 
 /**
  * GradesService — thin facade that delegates to focused sub-services.
@@ -103,12 +104,8 @@ export class GradesService {
     subjectId: string,
     assessmentId: string,
   ) {
-    return this.reads.getGradeStatistics(
-      tenantId,
-      classId,
-      subjectId,
-      assessmentId,
-    );
+    const r = this.reads;
+    return r.getGradeStatistics(tenantId, classId, subjectId, assessmentId);
   }
   // ---- ASSESSMENTS ----
   createAssessment(data: CreateAssessmentDto, userId: string) {
@@ -123,8 +120,13 @@ export class GradesService {
   findAssessmentById(id: string, tenantId: string) {
     return this.assessments.findAssessmentById(id, tenantId);
   }
-  updateAssessment(id: string, tenantId: string, data: UpdateAssessmentDto) {
-    return this.assessments.updateAssessment(id, tenantId, data);
+  updateAssessment(
+    id: string,
+    tenantId: string,
+    data: UpdateAssessmentDto,
+    caller?: AssessmentCaller,
+  ) {
+    return this.assessments.updateAssessment(id, tenantId, data, caller);
   }
   deleteAssessment(id: string, tenantId: string) {
     return this.assessments.deleteAssessment(id, tenantId);
@@ -132,12 +134,14 @@ export class GradesService {
   getAssessmentStatistics(id: string, tenantId: string) {
     return this.assessments.getAssessmentStatistics(id, tenantId);
   }
-  updateAssessmentStatus(id: string, tenantId: string, status: string) {
-    return this.assessmentsWorkflow.updateAssessmentStatus(
-      id,
-      tenantId,
-      status,
-    );
+  updateAssessmentStatus(
+    id: string,
+    tenantId: string,
+    status: string,
+    caller?: AssessmentCaller,
+  ) {
+    const w = this.assessmentsWorkflow;
+    return w.updateAssessmentStatus(id, tenantId, status, caller);
   }
   getAssessmentGrades(id: string, tenantId: string) {
     return this.assessments.getAssessmentGrades(id, tenantId);
@@ -152,13 +156,8 @@ export class GradesService {
     userId: string,
     tenantId: string,
   ) {
-    return this.assessmentsWorkflow.verifyAssessmentAsHOD(
-      id,
-      approved,
-      notes,
-      userId,
-      tenantId,
-    );
+    const w = this.assessmentsWorkflow;
+    return w.verifyAssessmentAsHOD(id, approved, notes, userId, tenantId);
   }
   verifyAssessmentAsExamOfficer(
     id: string,
@@ -167,7 +166,8 @@ export class GradesService {
     userId: string,
     tenantId: string,
   ) {
-    return this.assessmentsWorkflow.verifyAssessmentAsExamOfficer(
+    const w = this.assessmentsWorkflow;
+    return w.verifyAssessmentAsExamOfficer(
       id,
       approved,
       notes,

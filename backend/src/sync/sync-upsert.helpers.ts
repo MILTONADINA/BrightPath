@@ -189,3 +189,26 @@ export async function assertSyncGradeAuthorized(
     );
   }
 }
+
+/**
+ * Object-level authorization for a synced grade UPDATE-by-id, mirroring the
+ * online PATCH /grades/:id path (GradesOwnershipService.assertCanMutate). The
+ * assignment gate (assertSyncGradeAuthorized) is NOT enough on UPDATE: a teacher
+ * assigned to (class_section, subject) could otherwise overwrite a grade a
+ * co-teacher entered for the SAME class/subject — the online PATCH 403s via
+ * entered_by ownership. A non-privileged caller may only mutate a grade whose
+ * entered_by === userId; privileged roles bypass. Mirrors the entered_by check
+ * the sync DELETE path (sync-delete-authz.service) already enforces.
+ */
+export function assertSyncGradeMutable(
+  existingEnteredBy: string | null | undefined,
+  userId: string | undefined,
+  roles: string[] | undefined,
+): void {
+  if ((roles ?? []).some((r) => PRIVILEGED_GRADE_ROLES.includes(r))) {
+    return;
+  }
+  if (existingEnteredBy && existingEnteredBy !== userId) {
+    throw new ForbiddenException('You can only modify grades you entered');
+  }
+}

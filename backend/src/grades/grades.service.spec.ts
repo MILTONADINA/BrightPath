@@ -1543,6 +1543,72 @@ describe('GradesService', () => {
       expect(result.id).toBe('a1');
       expect((mockPrismaService.assessments as any).update).toHaveBeenCalled();
     });
+
+    // R88 parity (object-level auth): a plain TEACHER not assigned to the
+    // assessment's class/subject must be forbidden — the @Roles gate alone
+    // would let any teacher edit any tenant assessment.
+    it('forbids a non-owner teacher (no teaching assignment) and never updates', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      (mockPrismaService.assessments as any).update = jest.fn();
+      mockPrismaService.class_subjects.findFirst.mockResolvedValueOnce(null);
+
+      await expect(
+        service.updateAssessment('a1', 'tenant-1', { name: 'X' } as any, {
+          userId: 'intruder',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(
+        (mockPrismaService.assessments as any).update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('allows the owning teacher (teaching assignment present)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValueOnce({
+        id: 'cs-assigned',
+      });
+      (mockPrismaService.assessments as any).update = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1', name: 'Updated' });
+
+      const result = await service.updateAssessment(
+        'a1',
+        'tenant-1',
+        { name: 'Updated' } as any,
+        { userId: 'owner', roles: ['teacher'] },
+      );
+      expect(result.name).toBe('Updated');
+    });
+
+    it('lets a privileged role (admin) bypass the ownership check', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      // Admin bypasses before any class_subjects lookup (privileged bypass);
+      // intentionally do NOT queue a class_subjects result here.
+      (mockPrismaService.assessments as any).update = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1', name: 'Updated' });
+
+      const result = await service.updateAssessment(
+        'a1',
+        'tenant-1',
+        { name: 'Updated' } as any,
+        { userId: 'admin-user', roles: ['admin'] },
+      );
+      expect(result.name).toBe('Updated');
+    });
   });
 
   describe('deleteAssessment', () => {
@@ -1658,6 +1724,65 @@ describe('GradesService', () => {
       await expect(
         service.updateAssessmentStatus('a1', 'tenant-1', 'published'),
       ).rejects.toThrow('changed concurrently');
+    });
+
+    // R88 parity (object-level auth) for status flips.
+    it('forbids a non-owner teacher and never flips status', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValueOnce(null);
+
+      await expect(
+        service.updateAssessmentStatus('a1', 'tenant-1', 'published', {
+          userId: 'intruder',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('allows the owning teacher to flip status', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValueOnce({
+        id: 'cs-assigned',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.updateAssessmentStatus(
+        'a1',
+        'tenant-1',
+        'published',
+        { userId: 'owner', roles: ['teacher'] },
+      );
+      expect(result.status).toBe('draft');
+      expect(mockPrismaService.assessments.updateMany).toHaveBeenCalled();
+    });
+
+    it('lets a privileged role (admin) flip status without assignment', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      // Admin bypasses ownership before any class_subjects lookup.
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.updateAssessmentStatus('a1', 'tenant-1', 'published', {
+        userId: 'admin-user',
+        roles: ['admin'],
+      });
+      expect(mockPrismaService.assessments.updateMany).toHaveBeenCalled();
     });
   });
 

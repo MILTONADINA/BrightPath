@@ -75,7 +75,9 @@ export class JssAssessmentsService {
       include: {
         jss_practical_assessments: true,
         students: { select: { id: true, first_name: true, last_name: true } },
-        profiles: true,
+        // PII clamp: STUDENT/PARENT callers reach this. The grader profile must
+        // expose ONLY id + full_name — NEVER email / phone / consents.
+        profiles: { select: { id: true, full_name: true } },
       },
       take: 100,
     });

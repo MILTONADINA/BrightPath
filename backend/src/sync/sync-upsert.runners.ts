@@ -10,6 +10,7 @@ import {
   assertOwnedInTenant,
   assertGradeRefsOwned,
   assertSyncGradeAuthorized,
+  assertSyncGradeMutable,
 } from './sync-upsert.helpers';
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
 
@@ -191,6 +192,12 @@ export async function upsertGrade(
     };
     if (existing) {
       assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
+      // Object-level authz for UPDATE-by-id: mirror the online PATCH
+      // /grades/:id ownership gate (assertCanMutate). The assignment gate above
+      // (assertSyncGradeAuthorized) is the CREATE/import mirror; on update a
+      // non-privileged teacher may only overwrite a grade THEY entered, so a
+      // co-teacher on the same (class, subject) cannot clobber it via /sync.
+      assertSyncGradeMutable(existing.entered_by, userId, roles);
       const u = await tx.grades.update({
         where: { id: existing.id },
         data: { ...data, updated_at: new Date() },

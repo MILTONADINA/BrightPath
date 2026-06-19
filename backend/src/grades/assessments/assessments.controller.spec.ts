@@ -94,6 +94,21 @@ describe('AssessmentsController', () => {
       );
       expect(result.name).toBe('Updated');
     });
+
+    it('threads the caller (sub + roles) for object-level auth', async () => {
+      mockGradesService.updateAssessment.mockResolvedValue({ id: 'a1' });
+      const callerReq: any = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      await controller.update('a1', { name: 'X' } as any, callerReq);
+      expect(mockGradesService.updateAssessment).toHaveBeenCalledWith(
+        'a1',
+        't1',
+        { name: 'X' },
+        { userId: 'u1', roles: ['teacher'] },
+      );
+    });
   });
 
   describe('remove', () => {
@@ -125,6 +140,24 @@ describe('AssessmentsController', () => {
         req,
       );
       expect(result.status).toBe('published');
+    });
+
+    it('threads the caller (sub + roles) for object-level auth', async () => {
+      const spy = jest.fn().mockResolvedValue({ id: 'a1' });
+      (mockGradesService as any).updateAssessmentStatus = spy;
+      const callerReq: any = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      await controller.updateStatus(
+        'a1',
+        { status: 'released' } as any,
+        callerReq,
+      );
+      expect(spy).toHaveBeenCalledWith('a1', 't1', 'released', {
+        userId: 'u1',
+        roles: ['teacher'],
+      });
     });
   });
 

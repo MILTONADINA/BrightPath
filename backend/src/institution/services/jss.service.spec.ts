@@ -199,6 +199,20 @@ describe('JssService', () => {
     }
   });
 
+  it('getScores: grader profile is clamped to id+full_name (no email/phone/consents)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.jss_practical_scores.findMany.mockResolvedValue([]);
+    await service.getScores(userId);
+    const arg = mockPrisma.jss_practical_scores.findMany.mock.calls[0][0];
+    const profilesInc = arg.include.profiles;
+    // STUDENT/PARENT reach this endpoint — the grader profile must expose ONLY
+    // id + full_name, never the staff member's email/phone/consents.
+    expect(profilesInc).toEqual({ select: { id: true, full_name: true } });
+    for (const banned of ['email', 'phone', 'consents']) {
+      expect(profilesInc.select[banned]).toBeUndefined();
+    }
+  });
+
   it('findAllCareerActivities scopes to tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.career_exploration_activities.findMany.mockResolvedValue([]);

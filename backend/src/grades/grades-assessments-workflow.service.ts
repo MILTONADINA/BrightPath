@@ -2,6 +2,10 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  assertCallerCanMutateAssessment,
+  type AssessmentCaller,
+} from '../assessments/assessment-ownership';
 
 // Assessment status-transition workflow extracted from
 // GradesAssessmentsService for Q-10. Each method is a status change
@@ -52,8 +56,22 @@ export class GradesAssessmentsWorkflowService {
     });
   }
 
-  async updateAssessmentStatus(id: string, tenantId: string, status: string) {
+  async updateAssessmentStatus(
+    id: string,
+    tenantId: string,
+    status: string,
+    caller?: AssessmentCaller,
+  ) {
     const current = await this.ensureExists(id, tenantId);
+    // Object-level auth (R88 parity): bind a plain teacher to the assessments
+    // they teach; privileged roles bypass. The @Roles gate alone lets ANY
+    // teacher flip ANY tenant assessment's status — this closes that hole.
+    await assertCallerCanMutateAssessment(
+      this.prisma,
+      current,
+      tenantId,
+      caller,
+    );
     return this.transition(id, tenantId, [current.status ?? 'draft'], status);
   }
 

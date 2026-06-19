@@ -40,11 +40,7 @@ export class InstitutionPrePrimaryLogsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get daily activity reports' })
-  @ApiResponse({
-    status: 200,
-    description: 'Activity reports returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 200, description: 'Activity reports returned' })
   @ApiResponse({
     status: 403,
     description: 'Parent not linked to this student',
@@ -117,20 +113,26 @@ export class InstitutionPrePrimaryLogsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get feeding logs for a student' })
-  @ApiResponse({
-    status: 200,
-    description: 'Feeding logs returned successfully',
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({
-    status: 403,
-    description: 'Parent not linked to this student',
-  })
+  @ApiResponse({ status: 200, description: 'Feeding logs returned' })
+  @ApiResponse({ status: 403, description: 'Parent not linked to student' })
   getFeedingLogs(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
     return this.prePrimaryService.getFeedingLogs(req.user.sub, studentId);
+  }
+
+  @Get('pre-primary/students/:studentId/nap-logs')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
+  @ApiOperation({ summary: 'Get nap logs for a student' })
+  @ApiResponse({ status: 200, description: 'Nap logs returned' })
+  @ApiResponse({ status: 403, description: 'Parent not linked to student' })
+  getNapLogs(
+    @Request() req: AuthenticatedRequest,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+  ) {
+    return this.prePrimaryService.getNapLogs(req.user.sub, studentId);
   }
 
   @Post('pre-primary/nap-logs')

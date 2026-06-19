@@ -19,15 +19,31 @@ export class PrePrimaryLogsService {
     return assertStudentInTenant(this.prisma, tenantId, studentId);
   }
 
-  async getDailyReports(userId: string, studentId?: string, date?: string) {
+  // Resolve the caller's tenant_id from their profile; 403 if absent. Shared by
+  // the read methods so every tenant-scoped query funnels through one check.
+  private async resolveTenantId(userId: string): Promise<string> {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    return profile.tenant_id;
+  }
+
+  // Resolve the recording staff row id, falling back to the user id when the
+  // caller has no staff row (e.g. an admin acting directly).
+  private async resolveStaffId(userId: string): Promise<string> {
+    const staff = await this.prisma.staff.findFirst({
+      where: { user_id: userId },
+    });
+    return staff?.id || userId;
+  }
+
+  async getDailyReports(userId: string, studentId?: string, date?: string) {
+    const tenantId = await this.resolveTenantId(userId);
 
     return this.prisma.daily_activity_reports.findMany({
       where: {
-        tenant_id: profile.tenant_id,
+        tenant_id: tenantId,
         student_id: studentId || undefined,
         report_date: date ? new Date(date) : undefined,
       },
@@ -37,20 +53,13 @@ export class PrePrimaryLogsService {
   }
 
   async createDailyReport(userId: string, data: CreateDailyReportDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-    await this.assertStudent(profile.tenant_id, data.student_id);
-
-    const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
-    });
-    const staffId = staff?.id || userId;
+    const tenantId = await this.resolveTenantId(userId);
+    await this.assertStudent(tenantId, data.student_id);
+    const staffId = await this.resolveStaffId(userId);
 
     return this.prisma.daily_activity_reports.create({
       data: {
-        tenant_id: profile.tenant_id,
+        tenant_id: tenantId,
         student_id: data.student_id,
         report_date: new Date(data.report_date),
         mood: data.mood,
@@ -72,20 +81,13 @@ export class PrePrimaryLogsService {
   }
 
   async recordFeedingLog(userId: string, data: RecordFeedingLogDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-    await this.assertStudent(profile.tenant_id, data.student_id);
-
-    const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
-    });
-    const staffId = staff?.id || userId;
+    const tenantId = await this.resolveTenantId(userId);
+    await this.assertStudent(tenantId, data.student_id);
+    const staffId = await this.resolveStaffId(userId);
 
     return this.prisma.feeding_logs.create({
       data: {
-        tenant_id: profile.tenant_id,
+        tenant_id: tenantId,
         student_id: data.student_id,
         log_date: new Date(data.log_date),
         meal_type: data.meal_type,
@@ -96,33 +98,33 @@ export class PrePrimaryLogsService {
   }
 
   async getFeedingLogs(userId: string, studentId: string) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await this.resolveTenantId(userId);
 
     return this.prisma.feeding_logs.findMany({
-      where: { tenant_id: profile.tenant_id, student_id: studentId },
+      where: { tenant_id: tenantId, student_id: studentId },
+      orderBy: { log_date: 'desc' },
+      take: 100,
+    });
+  }
+
+  async getNapLogs(userId: string, studentId: string) {
+    const tenantId = await this.resolveTenantId(userId);
+
+    return this.prisma.nap_logs.findMany({
+      where: { tenant_id: tenantId, student_id: studentId },
       orderBy: { log_date: 'desc' },
       take: 100,
     });
   }
 
   async recordNapLog(userId: string, data: RecordNapLogDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-    await this.assertStudent(profile.tenant_id, data.student_id);
-
-    const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
-    });
-    const staffId = staff?.id || userId;
+    const tenantId = await this.resolveTenantId(userId);
+    await this.assertStudent(tenantId, data.student_id);
+    const staffId = await this.resolveStaffId(userId);
 
     return this.prisma.nap_logs.create({
       data: {
-        tenant_id: profile.tenant_id,
+        tenant_id: tenantId,
         student_id: data.student_id,
         log_date: new Date(data.log_date),
         // R70-08: start_time/end_time are full @IsDateString ISO datetimes (per
@@ -141,20 +143,13 @@ export class PrePrimaryLogsService {
   }
 
   async recordToiletLog(userId: string, data: RecordToiletLogDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
-    await this.assertStudent(profile.tenant_id, data.student_id);
-
-    const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
-    });
-    const staffId = staff?.id || userId;
+    const tenantId = await this.resolveTenantId(userId);
+    await this.assertStudent(tenantId, data.student_id);
+    const staffId = await this.resolveStaffId(userId);
 
     return this.prisma.toilet_training_logs.create({
       data: {
-        tenant_id: profile.tenant_id,
+        tenant_id: tenantId,
         student_id: data.student_id,
         log_date: new Date(data.log_date),
         // R70-08: log_time is a full @IsDateString ISO datetime — use directly
@@ -175,10 +170,7 @@ export class PrePrimaryLogsService {
     startDate?: string,
     endDate?: string,
   ) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await this.resolveTenantId(userId);
 
     const dateFilter: Prisma.DateTimeFilter = {};
     if (startDate) dateFilter.gte = new Date(startDate);
@@ -186,7 +178,7 @@ export class PrePrimaryLogsService {
 
     return this.prisma.toilet_training_logs.findMany({
       where: {
-        tenant_id: profile.tenant_id,
+        tenant_id: tenantId,
         student_id: studentId,
         log_date: startDate || endDate ? dateFilter : undefined,
       },

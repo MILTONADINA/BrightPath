@@ -7,9 +7,7 @@
 
 import { backendApi } from './backendApi';
 
-// ============================================================================
-// TYPES
-// ============================================================================
+// --- TYPES ---
 
 export interface ChildInfo {
   id: string;
@@ -55,12 +53,14 @@ export interface NapFormData {
   notes: string;
 }
 
-// ============================================================================
-// MEALS & NAPS PAGE
-// ============================================================================
+// --- MEALS & NAPS PAGE ---
 
 export async function fetchEcdChildren(_tenantId?: string): Promise<ChildInfo[]> {
-  const { data } = await backendApi.get<ChildInfo[]>('/preprimary/children');
+  // Canonical roster read pre-primary/active-students (old /preprimary/children
+  // 404s); projects id/first_name/last_name (+admission_number), a ChildInfo superset.
+  const { data } = await backendApi.get<ChildInfo[]>(
+    '/institution/pre-primary/active-students'
+  );
   return data;
 }
 
@@ -69,7 +69,7 @@ export async function fetchFeedingLogs(
   date: string
 ): Promise<FeedingLog[]> {
   const { data } = await backendApi.get<FeedingLog[]>(
-    `/preprimary/students/${studentId}/feeding-logs`,
+    `/institution/pre-primary/students/${studentId}/feeding-logs`,
     { params: { date } }
   );
   return data;
@@ -77,7 +77,7 @@ export async function fetchFeedingLogs(
 
 export async function fetchNapLogs(studentId: string, date: string): Promise<NapLog[]> {
   const { data } = await backendApi.get<NapLog[]>(
-    `/preprimary/students/${studentId}/nap-logs`,
+    `/institution/pre-primary/students/${studentId}/nap-logs`,
     { params: { date } }
   );
   return data;
@@ -147,8 +147,10 @@ export async function fetchTodaysReports(
   _tenantId: string,
   date: string
 ): Promise<DailyActivityReport[]> {
+  // Canonical list read (old /preprimary/daily-reports 404s). Staff may omit
+  // studentId to pull the whole tenant's reports for the day.
   const { data } = await backendApi.get<DailyActivityReport[]>(
-    '/preprimary/daily-reports',
+    '/institution/pre-primary/activity-reports',
     { params: { date } }
   );
   return data;
@@ -158,11 +160,13 @@ export async function fetchChildReport(
   studentId: string,
   date: string
 ): Promise<DailyActivityReport | null> {
-  const { data } = await backendApi.get<DailyActivityReport | null>(
-    `/preprimary/students/${studentId}/daily-report`,
-    { params: { date } }
+  // No single-report GET; reuse the list read filtered to one student+date
+  // (@@unique[student_id, report_date] → ≤1 row) and collapse to first|null.
+  const { data } = await backendApi.get<DailyActivityReport[]>(
+    '/institution/pre-primary/activity-reports',
+    { params: { studentId, date } }
   );
-  return data;
+  return data?.[0] ?? null;
 }
 
 export async function saveDailyActivityReport(
@@ -185,9 +189,7 @@ export async function sendDailyReportToParent(
   await backendApi.post(`/preprimary/students/${studentId}/daily-report/send`, { date });
 }
 
-// ============================================================================
-// DEVELOPMENTAL MILESTONES PAGE
-// ============================================================================
+// --- DEVELOPMENTAL MILESTONES PAGE ---
 
 export interface DevelopmentalMilestone {
   id: string;
@@ -212,8 +214,9 @@ export interface ChildMilestoneProgress {
 export async function fetchDevelopmentalMilestones(
   _tenantId?: string
 ): Promise<DevelopmentalMilestone[]> {
+  // Canonical read (old /preprimary/developmental-milestones 404s).
   const { data } = await backendApi.get<DevelopmentalMilestone[]>(
-    '/preprimary/developmental-milestones'
+    '/institution/pre-primary/milestones'
   );
   return data;
 }
@@ -221,8 +224,9 @@ export async function fetchDevelopmentalMilestones(
 export async function fetchChildMilestoneProgress(
   studentId: string
 ): Promise<ChildMilestoneProgress[]> {
+  // Canonical read (old /preprimary/students/:id/milestone-progress 404s).
   const { data } = await backendApi.get<ChildMilestoneProgress[]>(
-    `/preprimary/students/${studentId}/milestone-progress`
+    `/institution/pre-primary/students/${studentId}/milestones`
   );
   return data;
 }
@@ -249,16 +253,16 @@ export async function fetchDailyReportStats(
   _tenantId: string,
   date: string
 ): Promise<{ completed: number }> {
+  // Canonical read, built to back this dashboard tile (old
+  // /preprimary/daily-reports/stats 404s).
   const { data } = await backendApi.get<{ completed: number }>(
-    '/preprimary/daily-reports/stats',
+    '/institution/pre-primary/activity-reports/stats',
     { params: { date } }
   );
   return data;
 }
 
-// ============================================================================
-// ECD ATTENDANCE
-// ============================================================================
+// --- ECD ATTENDANCE ---
 
 export interface ECDAttendanceStats {
   total: number;
@@ -270,16 +274,13 @@ export interface ECDAttendanceStats {
 export async function fetchECDAttendanceToday(
   date: string
 ): Promise<ECDAttendanceStats> {
-  const { data } = await backendApi.get<ECDAttendanceStats>(
-    '/preprimary/attendance/today',
-    { params: { date } }
-  );
-  return data;
+  // Build-decision (GUARD): no teacher-callable ECD attendance-summary route
+  // (the school-wide /attendance/stats/school is ADMIN/PRINCIPAL-only → 403).
+  // Return an honest empty summary; ECDDashboard falls back to children.length.
+  return { total: 0, present: 0, absent: 0, date };
 }
 
-// ============================================================================
-// ECD DAILY SCHEDULE
-// ============================================================================
+// --- ECD DAILY SCHEDULE ---
 
 export interface ECDScheduleItem {
   time: string;
@@ -288,12 +289,10 @@ export interface ECDScheduleItem {
 }
 
 export async function fetchECDSchedule(
-  date: string
+  _date: string
 ): Promise<ECDScheduleItem[]> {
-  const { data } = await backendApi.get<ECDScheduleItem[]>(
-    '/preprimary/schedule',
-    { params: { date } }
-  );
-  return data;
+  // Build-decision (GUARD): no backing table/service (no schedule model), so
+  // /preprimary/schedule 404s. Return empty; ECDDashboard renders defaultSchedule.
+  return [];
 }
 

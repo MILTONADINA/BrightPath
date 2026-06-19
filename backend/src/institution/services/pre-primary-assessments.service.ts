@@ -97,6 +97,28 @@ export class PrePrimaryAssessmentsService {
     };
   }
 
+  // Completion tile for the ECD dashboard: count this tenant's daily activity
+  // reports for the day (optionally filtered by date). Tenant-scoped count only
+  // — no row data leaves the server.
+  async getDailyReportStats(
+    userId: string,
+    date?: string,
+  ): Promise<{ completed: number }> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+    });
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    const completed = await this.prisma.daily_activity_reports.count({
+      where: {
+        tenant_id: profile.tenant_id,
+        report_date: date ? new Date(date) : undefined,
+      },
+    });
+
+    return { completed };
+  }
+
   async getActiveStudents(userId: string) {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },

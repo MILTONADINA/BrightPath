@@ -1751,3 +1751,13 @@ Strict sweep, R95 in ledger. **update-invariant, soft-delete, business-logic, de
 | HIGH | **Duplicate grades/assessments controller** lacked the object-level auth R88 added to the parallel `/assessments` path — any teacher could update/flip-status ANY assessment. | Threaded the caller through `grades.service`→`grades-assessments.service` to the **same** `assertCallerCanMutateAssessment` helper. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,001 tests PASS, coverage 99.33/99.17/99.14/81.43** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged (internal authz/select only); no facade ripples. **Convergence …12→5** — the strict sweep keeps catching genuine, increasingly-narrow security nuances (a sync UPDATE-vs-CREATE auth asymmetry, a `profiles`-relation PII sub-pattern, a duplicate-controller auth gap). Deep families + both tail mini-patterns drained; 4 of 8 lenses empty. **R97 = continue the strict sweep toward two-consecutive-zero.**
+
+## Round 97 — strict confirmation sweep — 2 confirmed, all fixed (7 of 8 lenses EMPTY)
+
+Strict sweep, R96 in ledger. **sync-push-authz, embedded-relation-PII, sensitive-data, permission-escalation, update-invariant, soft-delete, business-logic ALL EMPTY (7 of 8 lenses).** The only lens to fire (dead-UI) surfaced one cluster.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH (cluster) | **The entire pre-primary READ layer 404'd** — the portal `preprimary.ts` API called a `/preprimary/*` prefix that no backend handler serves (portal-compat wired only the 3 POSTs), so ~10 GET reads 404'd, breaking the Meals&Naps / DailyReports / Milestones / ECD-dashboard child-selectors (empty list → every downstream submit unreachable). | Mapped each GET to its real `institution/pre-primary/*` route: **7 repointed** (children→active-students, feeding/nap-logs, daily-reports→activity-reports, child-report, milestones, milestone-progress→students/:id/milestones), **1 built** (`GET activity-reports/stats`, backed by the existing `daily_activity_reports` table), **2 guarded** as honest-empty build-decisions (ECD attendance-today — no teacher-callable summary route; ECD schedule — no backing table). |
+
+**Central-verify (Node 24 Docker, final state):** backend **777 suites / 14,006 tests PASS, coverage 99.32/99.16/99.09/81.41** (≥ gate); ci-local-gates PASS (trimmed the logs controller 156→150 + `preprimary.ts` 320→298 after the additions); lint 0/0; openapi regenerated (+`GET /institution/pre-primary/activity-reports/stats`); portal preprimary tests 16/16. **Convergence …12→5→2 — 7 of 8 lenses now EMPTY.** The pre-primary read-layer was the last dead-UI cluster. **R98 = strict sweep — the strongest first-zero candidate yet.**

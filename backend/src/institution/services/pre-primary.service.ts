@@ -45,6 +45,9 @@ export class PrePrimaryService {
   getDailyReports(userId: string, studentId?: string, date?: string) {
     return this.logs.getDailyReports(userId, studentId, date);
   }
+  getDailyReportStats(userId: string, date?: string) {
+    return this.assessments.getDailyReportStats(userId, date);
+  }
   createDailyReport(userId: string, data: CreateDailyReportDto) {
     return this.logs.createDailyReport(userId, data);
   }
@@ -53,6 +56,9 @@ export class PrePrimaryService {
   }
   getFeedingLogs(userId: string, studentId: string) {
     return this.logs.getFeedingLogs(userId, studentId);
+  }
+  getNapLogs(userId: string, studentId: string) {
+    return this.logs.getNapLogs(userId, studentId);
   }
   recordNapLog(userId: string, data: RecordNapLogDto) {
     return this.logs.recordNapLog(userId, data);

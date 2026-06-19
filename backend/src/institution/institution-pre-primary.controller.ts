@@ -85,6 +85,18 @@ export class InstitutionPrePrimaryController {
     return this.prePrimaryService.getActiveStudents(req.user.sub);
   }
 
+  @Get('pre-primary/activity-reports/stats')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get daily activity report completion stats' })
+  @ApiResponse({ status: 200, description: 'Report stats returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getDailyReportStats(
+    @Request() req: AuthenticatedRequest,
+    @Query('date') date?: string,
+  ) {
+    return this.prePrimaryService.getDailyReportStats(req.user.sub, date);
+  }
+
   @Get('pre-primary/milestones')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get developmental milestones' })

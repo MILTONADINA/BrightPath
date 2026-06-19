@@ -270,6 +270,58 @@ describe('PrePrimaryService', () => {
   });
 
   // =========================================================================
+  // getDailyReportStats
+  // =========================================================================
+  describe('getDailyReportStats', () => {
+    it('should throw when user has no tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
+
+      await expect(service.getDailyReportStats('user-1')).rejects.toThrow(
+        'Tenant not found',
+      );
+    });
+
+    it('should return the completed count for the tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const count = jest.fn().mockResolvedValue(7);
+      (mockPrismaService as any).daily_activity_reports = { count };
+
+      const result = await service.getDailyReportStats('user-1', '2024-06-15');
+
+      expect(result).toEqual({ completed: 7 });
+      expect(count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            report_date: expect.any(Date),
+          }),
+        }),
+      );
+    });
+
+    it('should omit the date filter when no date is provided', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      const count = jest.fn().mockResolvedValue(0);
+      (mockPrismaService as any).daily_activity_reports = { count };
+
+      const result = await service.getDailyReportStats('user-1');
+
+      expect(result).toEqual({ completed: 0 });
+      expect(count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', report_date: undefined },
+        }),
+      );
+    });
+  });
+
+  // =========================================================================
   // getActiveStudents
   // =========================================================================
   describe('getActiveStudents', () => {

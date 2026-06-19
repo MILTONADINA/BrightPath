@@ -26025,6 +26025,38 @@
         ]
       }
     },
+    "/api/v1/institution/pre-primary/activity-reports/stats": {
+      "get": {
+        "operationId": "InstitutionPrePrimaryController_getDailyReportStats",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Report stats returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get daily activity report completion stats",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
     "/api/v1/institution/pre-primary/milestones": {
       "get": {
         "operationId": "InstitutionPrePrimaryController_getDevelopmentalMilestones",
@@ -26151,10 +26183,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Activity reports returned successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
+            "description": "Activity reports returned"
           },
           "403": {
             "description": "Parent not linked to this student"
@@ -26256,10 +26285,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Feeding logs returned successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
+            "description": "Feeding logs returned"
           },
           "403": {
             "description": "Parent not linked to this student"
@@ -26271,6 +26297,38 @@
           }
         ],
         "summary": "Get feeding logs for a student",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/institution/pre-primary/students/{studentId}/nap-logs": {
+      "get": {
+        "operationId": "InstitutionPrePrimaryLogsController_getNapLogs",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nap logs returned"
+          },
+          "403": {
+            "description": "Parent not linked to this student"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get nap logs for a student",
         "tags": [
           "Institution"
         ]

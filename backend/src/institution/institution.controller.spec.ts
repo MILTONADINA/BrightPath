@@ -33,6 +33,7 @@ describe('InstitutionController', () => {
     getMilestoneProgress: jest.fn(),
     recordMilestoneProgress: jest.fn(),
     getDailyReports: jest.fn(),
+    getDailyReportStats: jest.fn(),
     createDailyReport: jest.fn(),
     recordFeedingLog: jest.fn(),
     getFeedingLogs: jest.fn(),
@@ -246,6 +247,24 @@ describe('InstitutionController', () => {
         'user-1',
         's1',
         '2024-06-01',
+      );
+    });
+  });
+
+  describe('getDailyReportStats', () => {
+    it('should call service with user sub and date', () => {
+      controller.getDailyReportStats(mockReq(), '2024-06-01');
+      expect(mockPrePrimaryService.getDailyReportStats).toHaveBeenCalledWith(
+        'user-1',
+        '2024-06-01',
+      );
+    });
+
+    it('should call service with undefined date when omitted', () => {
+      controller.getDailyReportStats(mockReq());
+      expect(mockPrePrimaryService.getDailyReportStats).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
       );
     });
   });

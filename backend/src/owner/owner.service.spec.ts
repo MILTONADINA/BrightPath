@@ -495,6 +495,9 @@ describe('OwnerService', () => {
       );
 
       expect(result).toEqual({ success: true, staffId: 'staff-1' });
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', tenant_id: mockTenantId, deleted_at: null },
+      });
       expect(mockPrisma.schools.update).toHaveBeenCalledWith({
         where: { id: 'school-1', tenant_id: mockTenantId },
         data: { principal_id: 'profile-1' },

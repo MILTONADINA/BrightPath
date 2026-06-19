@@ -1890,3 +1890,14 @@ The systematic-inventory instruction surfaced a deeper batch — **soft-delete-p
 | MED ×2 | **Two portal assessment-type dropdowns** offered options (test/homework/practical) the backend `@IsEnum(AssessmentType)` rejects (400 on submit). | Aligned both to the 7 canonical backend values via a single shared `ASSESSMENT_TYPES`. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,048 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0 (fixed an unnecessary-type-assertion); openapi unchanged. **Convergence …3→2→8** — the soft-delete-parity sub-family is large; the enumerator oscillates by sampling depth. **R109 = ONE exhaustive soft-delete-parity sweep** (enumerate every read on every soft-deleting table vs the `deleted_at` convention) to drain the dominant sub-family in a single campaign.
+
+## Round 109 — EXHAUSTIVE soft-delete-parity sweep — 10 confirmed, all fixed
+
+Strategic drain: 6 area-enumerators checked every read on every soft-deleting table vs the `deleted_at` convention. **3 of 6 areas EMPTY** (students-grades, institution, sync-HR-assets — already drained); the residual concentrated in finance + activities.
+
+| Area | Gaps | Fix |
+|------|------|-----|
+| **finance (6)** | HIGH `payments` findOne (`GET /finance/payments/:id`) + `resolveChargeContext` (gateways could charge against a **soft-deleted invoice**); MED receipt-PDF + receipt-email for a soft-deleted payment; LOW getInvoiceTenant + getCreditNotes. | `deleted_at:null` on each (findUnique→findFirst for the payment detail). |
+| **activities/owner (4)** | LOW staff-FK guards (house_master, activity coordinator ×2, assignPrincipal) accepted a soft-deleted/former staff member. | `deleted_at:null` on each FK check. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,048 tests PASS, coverage 99.32/99.16/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged. Fixed one facade ripple (`financial.service.spec` M-Pesa-initiate asserted the old `resolveChargeContext` where — the agent updated the momo facade but missed the mpesa one). **The exhaustive sweep confirms the soft-delete-parity sub-family is now largely drained** (half the backend areas already clean; finance/activities residual closed). **R110 = re-confirm soft-delete drained + the other parallel-path lenses → candidate approaching-zero.**

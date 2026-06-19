@@ -106,7 +106,7 @@ export class FinanceStudentsService {
     const t = await this.tenant(userId);
     if (!t) return { tenant_id: null };
     const inv = await this.prisma.invoices.findFirst({
-      where: { id: invoiceId, tenant_id: t },
+      where: { id: invoiceId, tenant_id: t, deleted_at: null },
       select: { tenant_id: true },
     });
     return { tenant_id: inv?.tenant_id ?? null };

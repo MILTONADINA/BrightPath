@@ -40,7 +40,11 @@ export class ActivitiesHousesService {
     if (!org) throw new NotFoundException('Organization not found for tenant');
     if (data.house_master_id) {
       const staff = await this.prisma.staff.findFirst({
-        where: { id: data.house_master_id, tenant_id: data.tenant_id },
+        where: {
+          id: data.house_master_id,
+          tenant_id: data.tenant_id,
+          deleted_at: null,
+        },
         select: { id: true },
       });
       if (!staff) throw new NotFoundException('House master not found');

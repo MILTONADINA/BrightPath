@@ -99,6 +99,11 @@ describe('FinanceStudentsService', () => {
     expect(await service.getInvoiceTenant(U, 'inv-1')).toEqual({
       tenant_id: T,
     });
+    expect(prisma.invoices.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ deleted_at: null }),
+      }),
+    );
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
     expect(await service.getInvoiceTenant(U, 'inv-x')).toEqual({
       tenant_id: null,

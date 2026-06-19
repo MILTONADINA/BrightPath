@@ -57,6 +57,11 @@ describe('FinancePdfService', () => {
     });
     const res = await service.receiptPdf(U, 'pay-1');
     expect(res?.url.startsWith('data:application/pdf;base64,')).toBe(true);
+    expect(prisma.payments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ deleted_at: null }),
+      }),
+    );
   });
 
   it('invoicePdf renders without a student, items, or due date', async () => {

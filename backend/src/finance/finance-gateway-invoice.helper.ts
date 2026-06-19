@@ -20,7 +20,7 @@ export async function resolveChargeContext(
   invoiceId: string,
 ): Promise<ChargeContext | null> {
   const inv = await prisma.invoices.findFirst({
-    where: { id: invoiceId, tenant_id: tenantId },
+    where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
     select: {
       student_id: true,
       total_amount: true,

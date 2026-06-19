@@ -82,7 +82,7 @@ export class FinancePdfService {
     const t = await this.tenant(userId);
     if (!t) return null;
     const pay = await this.prisma.payments.findFirst({
-      where: { id: paymentId, tenant_id: t },
+      where: { id: paymentId, tenant_id: t, deleted_at: null },
       include: {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },

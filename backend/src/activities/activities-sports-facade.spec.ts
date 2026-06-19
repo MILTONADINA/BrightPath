@@ -192,7 +192,7 @@ describe('ActivitiesSportsFacadeService', () => {
       });
 
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'staff-1', tenant_id: 'tenant-1' },
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
         select: { id: true },
       });
       expect(mockPrismaService.houses.create).toHaveBeenCalledWith({

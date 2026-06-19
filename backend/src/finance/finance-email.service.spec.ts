@@ -67,6 +67,11 @@ describe('FinanceEmailService', () => {
         subject: 'Payment Receipt RCT1',
       }),
     );
+    expect(prisma.payments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ deleted_at: null }),
+      }),
+    );
   });
 
   it('throws Forbidden without a tenant, NotFound for a missing payment', async () => {

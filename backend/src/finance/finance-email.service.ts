@@ -31,7 +31,7 @@ export class FinanceEmailService {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     const pay = await this.prisma.payments.findFirst({
-      where: { id: paymentId, tenant_id: t },
+      where: { id: paymentId, tenant_id: t, deleted_at: null },
       select: {
         receipt_number: true,
         amount: true,

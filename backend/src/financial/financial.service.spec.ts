@@ -1103,7 +1103,7 @@ describe('FinancialService', () => {
         // Tenant-scoped lookup — never a bare-id lookup.
         expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: { id: 'inv-other-tenant', tenant_id: 't1' },
+            where: { id: 'inv-other-tenant', tenant_id: 't1', deleted_at: null },
           }),
         );
       });

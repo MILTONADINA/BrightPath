@@ -148,7 +148,7 @@ export class OwnerSchoolsService {
   async assignPrincipal(schoolId: string, userId: string, tenantId: string) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId, tenant_id: tenantId },
+      where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
     });
     if (!staff) throw new NotFoundException('Staff member not found');
     await this.prisma.schools.update({

@@ -389,14 +389,14 @@ describe('PaymentsService', () => {
   describe('findOne', () => {
     it('should return payment by id scoped to tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
-      mockPrisma.payments.findUnique.mockResolvedValue({ id: 'p1' });
+      mockPrisma.payments.findFirst.mockResolvedValue({ id: 'p1' });
 
       const result = await service.findOne(userId, 'p1');
 
       expect(result).toEqual({ id: 'p1' });
-      expect(mockPrisma.payments.findUnique).toHaveBeenCalledWith(
+      expect(mockPrisma.payments.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'p1', tenant_id: tenantId },
+          where: { id: 'p1', tenant_id: tenantId, deleted_at: null },
         }),
       );
     });

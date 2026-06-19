@@ -118,8 +118,8 @@ export class PaymentsQueryService {
     });
     if (!user?.tenant_id) return null;
 
-    return this.prisma.payments.findUnique({
-      where: { id, tenant_id: user.tenant_id },
+    return this.prisma.payments.findFirst({
+      where: { id, tenant_id: user.tenant_id, deleted_at: null },
       include: { students: { select: STUDENT_SUMMARY_SELECT }, invoices: true },
     });
   }

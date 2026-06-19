@@ -433,7 +433,7 @@ describe('ActivitiesService', () => {
         }),
       ).rejects.toThrow(/coordinator/i);
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-staff', tenant_id: 'tenant-1' },
+        where: { id: 'foreign-staff', tenant_id: 'tenant-1', deleted_at: null },
         select: { id: true },
       });
       expect(

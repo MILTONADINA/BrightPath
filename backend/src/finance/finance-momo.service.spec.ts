@@ -151,7 +151,7 @@ describe('FinanceMomoService', () => {
     // invoice resolved tenant-scoped (id + tenant_id), never by bare id
     expect(prisma.invoices.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: INV, tenant_id: 'tenant-1' },
+        where: { id: INV, tenant_id: 'tenant-1', deleted_at: null },
       }),
     );
     // pending payments row created, keyed by payment_reference = dto.reference

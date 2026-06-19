@@ -45,6 +45,7 @@ export class ReconciliationCreditService {
         tenant_id: tenantId,
         status: 'active',
         remaining_balance: { gt: 0 },
+        deleted_at: null,
       },
       orderBy: { created_at: 'desc' },
       take: 100,

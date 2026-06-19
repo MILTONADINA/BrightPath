@@ -34,7 +34,11 @@ export class ActivitiesCoreService {
     if (!org) throw new NotFoundException('Organization not found for tenant');
     if (data.coordinator_id) {
       const staff = await this.prisma.staff.findFirst({
-        where: { id: data.coordinator_id, tenant_id: data.tenant_id },
+        where: {
+          id: data.coordinator_id,
+          tenant_id: data.tenant_id,
+          deleted_at: null,
+        },
         select: { id: true },
       });
       if (!staff) throw new NotFoundException('Coordinator not found');
@@ -126,7 +130,11 @@ export class ActivitiesCoreService {
     // must be validated in-tenant (Prisma bypasses RLS) before the write.
     if (typeof data.coordinator_id === 'string') {
       const staff = await this.prisma.staff.findFirst({
-        where: { id: data.coordinator_id, tenant_id: tenantId },
+        where: {
+          id: data.coordinator_id,
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
         select: { id: true },
       });
       if (!staff) throw new NotFoundException('Coordinator not found');

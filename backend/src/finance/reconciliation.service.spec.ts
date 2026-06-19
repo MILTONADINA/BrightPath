@@ -770,6 +770,13 @@ describe('ReconciliationService', () => {
       };
       const result = await service.getCreditNotes('s1', 'tenant-1');
       expect(result).toHaveLength(1);
+      expect(
+        (mockPrismaService as any).credit_notes.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ deleted_at: null }),
+        }),
+      );
     });
   });
 

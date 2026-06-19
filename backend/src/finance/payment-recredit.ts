@@ -38,7 +38,7 @@ export async function applyPaymentUpdate(
 ) {
   const existing = await tx.payments.findFirst({
     where: { id, tenant_id: tenantId },
-    select: { amount: true, status: true, invoice_id: true },
+    select: { amount: true, status: true, invoice_id: true, student_id: true },
   });
   if (!existing) throw new NotFoundException('Payment not found');
 
@@ -69,9 +69,17 @@ export async function applyPaymentUpdate(
   if (newInvoiceId && newInvoiceId !== oldInvoiceId) {
     const target = await tx.invoices.findFirst({
       where: { id: newInvoiceId, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, student_id: true },
     });
     if (!target) throw new NotFoundException('Invoice not found');
+    // R118: mirror the create-path invariant (payments-write) — a payment may
+    // only be re-pointed to an invoice for the SAME student, else student A's
+    // cash would settle student B's balance (ledger pollution).
+    if (target.student_id !== existing.student_id) {
+      throw new BadRequestException(
+        'Payment student_id does not match the invoice student',
+      );
+    }
   }
 
   // 1. Reverse the old contribution.

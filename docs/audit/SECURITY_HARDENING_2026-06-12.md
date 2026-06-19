@@ -1980,3 +1980,14 @@ Audited all 45 `@SkipRoles` controllers (4 partitioned agents + verify). **3 of 
 | MED/LOW | AssetForm (`purchase_cost`→`purchase_price`); backup-settings (drop `tenant_id`); createCounselingSession (`reason`). |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,061 tests PASS, coverage 99.32/99.15/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (guardians/boarding DTOs); portal tsc 0. Backend fixes (guardians + dormitory `tenant_id`/`organization_id`) made server-derived (`@IsOptional` + fail-closed), preserving tenant isolation. **The dialog-vs-DTO family is now exhaustively drained** (sampling 5 + sweep 18 = 23 forms repaired). **R118 = re-run the comprehensive union — with ALL high-yield families now drained, the genuine first-zero candidate.**
+
+## Round 118 — comprehensive union (post dialog-DTO drain) — 2 confirmed, all fixed
+
+Re-ran the 10-lens union after R117's dialog-vs-DTO sweep. **The dialog-vs-DTO lenses came back EMPTY** (the drain held); 8 of 10 lenses empty. 2 narrow backend MEDs.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **Money DTO missing `maxDecimalPlaces:2`** — `CreatePendingPaymentDto.amount` was bare `@IsNumber()` (the only money DTO in finance without the guard); a sub-cent value (JS-float balance arithmetic) silently truncates in the `Decimal(_,2)` column → ledger drift. | `@IsNumber({ maxDecimalPlaces: 2 })`, mirroring `create-payment.dto`. |
+| MED | **Payment-PATCH update-invariant** — `applyPaymentUpdate` re-points `invoice_id` after re-checking the tenant + over-balance guards, but NOT the create-path **student↔invoice** match, so a FINANCE/ADMIN could re-point a payment to a same-tenant *foreign-student* invoice (student A's cash settles student B's balance). | Added the `target.student_id !== existing.student_id` → 400 check on the re-point branch (mirrors `payments-write` create); +regression test. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,062 tests PASS, coverage 99.32/99.15/99.09/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged. **The convergence is real — the dialog-DTO family is drained; the residual is now occasional narrow backend findings.** **R119 = re-run the union — first-zero candidate.**

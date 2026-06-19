@@ -20,7 +20,8 @@ export class CreatePendingPaymentDto {
 
   @ApiProperty({ description: 'Payment amount', example: 5000 })
   @IsNotEmpty()
-  @IsNumber()
+  // Money is stored to 2dp — reject sub-cent precision (mirrors create-payment).
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(1)
   @Max(10000000)
   amount!: number;

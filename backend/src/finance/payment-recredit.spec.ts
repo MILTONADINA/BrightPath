@@ -88,6 +88,23 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(tx.payments.update).not.toHaveBeenCalled();
   });
 
+  it('R118: rejects re-pointing invoice_id to a same-tenant FOREIGN-student invoice', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'inv-old',
+        student_id: 'stu-A',
+      },
+      // the re-pointed target invoice belongs to a DIFFERENT student
+      target: { id: 'inv-new', student_id: 'stu-B' },
+    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { invoice_id: 'inv-new' }),
+    ).rejects.toThrow('Payment student_id does not match the invoice student');
+    expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
   it('defaults every field to the OLD state when the patch omits them', async () => {
     // existing is completed+credits inv-1; patch only touches notes, so
     // invoice_id/amount/status all take the `=== undefined` (old) branch.

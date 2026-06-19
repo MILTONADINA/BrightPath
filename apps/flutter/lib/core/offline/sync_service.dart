@@ -5,10 +5,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import '../auth/auth_service.dart';
+import '../../features/messaging/data/message_replay.dart'
+    show MessageReplay, messageReplayProvider;
 import '../services/file_upload_service.dart'
     show FileUploadReplay, FileUploadNonRetryableException, fileUploadServiceProvider;
 import 'sync_queue.dart';
 import 'sync_retry_policy.dart';
+
+// SyncState/syncStateProvider live in sync_state.dart (file-size budget);
+// re-exported so existing `import '.../sync_service.dart'` sites keep working.
+export 'sync_state.dart' show SyncState, syncStateProvider;
 
 /// Resolves the id of the currently signed-in user, or null when signed out.
 /// F-008: the drain fences on this so a second user on a shared device never
@@ -20,7 +26,8 @@ typedef CurrentUserIdProvider = String? Function();
 /// (F-007). After [SyncQueueManager.maxRetries] (5) failures → `failed`; a 409
 /// → `conflicted`; a non-retryable upload replay (source file gone) →
 /// dead-lettered `failed` at once (R4-44). Fenced to the signed-in user (F-008).
-/// R4-05: `file_uploads` replay the presigned protocol via [_uploadReplay].
+/// R4-05: `file_uploads`/`messages` replay via [_uploadReplay]/[_messageReplay]
+/// (the backend's generic `/sync/record` rejects both tables).
 class SyncService {
   final ApiClient _api;
   final SyncQueueManager _queue;
@@ -29,6 +36,7 @@ class SyncService {
   /// when supplied, the drain pauses while signed out + skips foreign-user ops.
   final CurrentUserIdProvider? _currentUserId;
   final FileUploadReplay? _uploadReplay; // R4-05: replays queued file uploads
+  final MessageReplay? _messageReplay; // replays queued offline chat messages
   Timer? _periodicSync;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   bool _isSyncing = false;
@@ -39,10 +47,12 @@ class SyncService {
     required SyncQueueManager queue,
     CurrentUserIdProvider? currentUserId,
     FileUploadReplay? uploadReplay,
+    MessageReplay? messageReplay,
   })  : _api = api,
         _queue = queue,
         _currentUserId = currentUserId,
-        _uploadReplay = uploadReplay;
+        _uploadReplay = uploadReplay,
+        _messageReplay = messageReplay;
 
   /// Start periodic sync (every 30 seconds) + connectivity listener.
   /// When device transitions from offline → online, triggers immediate sync.
@@ -58,8 +68,7 @@ class SyncService {
         Connectivity().onConnectivityChanged.listen((results) async {
       final isOnline = !results.contains(ConnectivityResult.none);
       if (isOnline && _wasOffline) {
-        debugPrint(
-            '[SyncService] Connectivity restored — triggering immediate sync',);
+        debugPrint('[SyncService] Connectivity restored — immediate sync');
         await processQueue();
       }
       _wasOffline = !isOnline;
@@ -132,6 +141,7 @@ class SyncService {
 
   Future<void> _executeOperation(SyncOperation op) async {
     if (op.table == 'file_uploads') return _uploadReplay!(op); // R4-05
+    if (op.table == 'messages') return _messageReplay!(op); // offline chat send
     switch (op.type) {
       case SyncOperationType.create:
         await _api.post<void>('/sync/record/${op.table}', data: op.data);
@@ -167,34 +177,9 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     // F-008: fence the drain to the signed-in user (shared-device safety).
     currentUserId: () => ref.read(authProvider).user?.id,
     uploadReplay: ref.read(fileUploadServiceProvider).replayQueued, // R4-05
+    messageReplay: ref.read(messageReplayProvider), // offline chat send replay
   );
   ref.onDispose(() => service.dispose());
   return service;
 });
 
-/// Sync status for UI
-class SyncState {
-  final int pendingCount;
-  final int failedCount;
-  final int conflictedCount;
-  final bool isSyncing;
-
-  const SyncState(
-      {this.pendingCount = 0,
-      this.failedCount = 0,
-      this.conflictedCount = 0,
-      this.isSyncing = false,});
-}
-
-final syncStateProvider = Provider<SyncState>((ref) {
-  final queue = ref.watch(syncQueueProvider);
-  // FLT-3: rebuild on every queue mutation so badge/banner track it live.
-  void onChange() => ref.invalidateSelf();
-  queue.addListener(onChange);
-  ref.onDispose(() => queue.removeListener(onChange));
-  return SyncState(
-    pendingCount: queue.pendingCount,
-    failedCount: queue.failedCount,
-    conflictedCount: queue.conflictedCount,
-  );
-});

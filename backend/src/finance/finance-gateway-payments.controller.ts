@@ -17,10 +17,12 @@ import { Request } from 'express';
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
 import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
+import { BankTransferService } from './bank-transfer.service';
 import {
   MpesaInitiateDto,
   StripeIntentDto,
   MobileMoneyInitiateDto,
+  BankTransferDto,
 } from './dto/gateway-payment.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -52,6 +54,7 @@ export class FinanceGatewayPaymentsController {
     private readonly pay: FinanceGatewayPaymentsService,
     private readonly stripeSvc: FinanceGatewayStripeService,
     private readonly momo: FinanceMomoService,
+    private readonly bankTransfer: BankTransferService,
   ) {}
 
   private sub(req: Request): string {
@@ -95,5 +98,16 @@ export class FinanceGatewayPaymentsController {
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
   airtel(@Req() req: Request, @Body() dto: MobileMoneyInitiateDto) {
     return this.momo.initiate(this.sub(req), 'airtel', dto);
+  }
+
+  // Parent/student self-service: record a PENDING bank transfer for admin
+  // reconciliation. Ownership is enforced per-charge server-side (the same
+  // assertCallerLinkedToInvoiceStudent the gateway initiators use), so a
+  // parent/student can only record against their OWN child/self invoice.
+  @Post('bank-transfer')
+  @Roles(...PAY_ROLES)
+  @ApiOperation({ summary: 'Record a pending bank-transfer payment' })
+  bankTransferRecord(@Req() req: Request, @Body() dto: BankTransferDto) {
+    return this.bankTransfer.recordBankTransfer(this.sub(req), dto, Date.now());
   }
 }

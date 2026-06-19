@@ -8,6 +8,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
 import { OverageInvoiceDto } from './dto/overage-invoice.dto';
+import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
+import { runGenerateInvoice } from './owner-invoice.helper';
 
 /**
  * Owner-level billing / principal-transfer / live-usage reads and writes.
@@ -177,5 +179,14 @@ export class OwnerBillingService {
         line_items: dto.items as unknown as Prisma.InputJsonValue,
       },
     });
+  }
+
+  /**
+   * Create (or idempotently return) a draft subscription invoice for a single
+   * plan instance over an explicit billing period. Cross-tenant plan instances
+   * 404. Delegates to runGenerateInvoice to stay under the god-file limit.
+   */
+  generateInvoice(tenantId: string, dto: GenerateInvoiceDto) {
+    return runGenerateInvoice(this.prisma, tenantId, dto);
   }
 }

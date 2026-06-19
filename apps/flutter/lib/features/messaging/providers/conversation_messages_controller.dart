@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../models/message_models.dart';
+import '../data/message_mappers.dart';
+import '../data/message_offline_queue.dart';
 import '../repositories/messages_repository.dart';
 import 'conversation_messages_state.dart';
 
@@ -8,6 +9,10 @@ export 'conversation_messages_state.dart' show ConversationMessagesState;
 
 class ConversationMessagesController {
   final MessagesRepository _repo;
+
+  /// Queues an offline send so the typed message is retried, not dropped.
+  /// Null → legacy remove+rethrow on any error (offline-unwired tests).
+  final MessageOfflineEnqueue? _offlineEnqueue;
   final String conversationId;
   final String currentUserId;
 
@@ -17,12 +22,13 @@ class ConversationMessagesController {
   final List<void Function()> _listeners = [];
   String? _nextCursor;
   RealtimeChannel? _realtimeChannel;
-
   ConversationMessagesController({
     required MessagesRepository repo,
     required this.conversationId,
     required this.currentUserId,
-  }) : _repo = repo {
+    MessageOfflineEnqueue? offlineEnqueue,
+  })  : _repo = repo,
+        _offlineEnqueue = offlineEnqueue {
     _loadInitial();
     _subscribeToRealtime();
   }
@@ -33,7 +39,9 @@ class ConversationMessagesController {
     required MessagesRepository repo,
     required this.conversationId,
     required this.currentUserId,
-  }) : _repo = repo;
+    MessageOfflineEnqueue? offlineEnqueue,
+  })  : _repo = repo,
+        _offlineEnqueue = offlineEnqueue;
 
   void addListener(void Function() listener) => _listeners.add(listener);
   void removeListener(void Function() listener) => _listeners.remove(listener);
@@ -91,19 +99,15 @@ class ConversationMessagesController {
   }) async {
     final clientMessageId =
         '${currentUserId}_${DateTime.now().millisecondsSinceEpoch}';
-
-    final optimistic = Message(
-      id: 'pending_$clientMessageId',
+    final optimistic = buildOptimisticMessage(
       conversationId: conversationId,
-      sender: MessageSender(id: currentUserId),
+      senderId: currentUserId,
       content: content,
       contentType: contentType,
       attachmentUrl: attachmentUrl,
       clientMessageId: clientMessageId,
       replyToId: replyToId,
-      createdAt: DateTime.now(),
     );
-
     _updateState(_state.copyWith(messages: [..._state.messages, optimistic]));
 
     try {
@@ -115,13 +119,27 @@ class ConversationMessagesController {
         attachmentUrl: attachmentUrl,
         replyToId: replyToId,
       );
-
       _updateState(_state.copyWith(
         messages: _state.messages
             .map((m) => m.clientMessageId == clientMessageId ? sent : m)
             .toList(),
       ),);
     } catch (e) {
+      // DATA-LOSS FIX: a connectivity-only failure never reached the server —
+      // KEEP the optimistic bubble + queue for replay, don't drop the text.
+      final enqueue = _offlineEnqueue;
+      if (enqueue != null && isOfflineSendError(e)) {
+        await enqueue(
+          conversationId: conversationId,
+          content: content,
+          clientMessageId: clientMessageId,
+          contentType: contentType,
+          attachmentUrl: attachmentUrl,
+          replyToId: replyToId,
+        );
+        return; // optimistic stays; syncs when back online
+      }
+      // Real server error (4xx/5xx) — keep the existing rollback + rethrow.
       _updateState(_state.copyWith(
         messages: _state.messages
             .where((m) => m.clientMessageId != clientMessageId)
@@ -145,9 +163,7 @@ class ConversationMessagesController {
             column: 'conversation_id',
             value: conversationId,
           ),
-          callback: (payload) {
-            _handleRealtimeInsert(payload.newRecord);
-          },
+          callback: (payload) => _handleRealtimeInsert(payload.newRecord),
         )
         .subscribe();
   }
@@ -157,22 +173,8 @@ class ConversationMessagesController {
       _handleRealtimeInsert(newRecord);
 
   void _handleRealtimeInsert(Map<String, dynamic> newRecord) {
-    final senderId = newRecord['sender_id'] as String?;
-    if (senderId == currentUserId) return;
-
-    final message = Message(
-      id: newRecord['id'] as String,
-      conversationId: newRecord['conversation_id'] as String,
-      sender: MessageSender(id: senderId ?? ''),
-      content: newRecord['content'] as String? ?? '',
-      contentType: newRecord['message_type'] as String? ?? 'text',
-      replyToId: newRecord['reply_to_id'] as String?,
-      isEdited: newRecord['is_edited'] as bool? ?? false,
-      createdAt: newRecord['created_at'] != null
-          ? DateTime.parse(newRecord['created_at'] as String)
-          : DateTime.now(),
-    );
-
+    if ((newRecord['sender_id'] as String?) == currentUserId) return;
+    final message = messageFromRealtimeRecord(newRecord);
     if (_state.messages.any((m) => m.id == message.id)) return;
     _updateState(_state.copyWith(messages: [..._state.messages, message]));
   }
@@ -181,7 +183,6 @@ class ConversationMessagesController {
     if (_state.messages.isEmpty) return;
     final lastMessage = _state.messages.last;
     if (lastMessage.id.startsWith('pending_')) return;
-
     try {
       await _repo.markAsRead(
         conversationId: conversationId,

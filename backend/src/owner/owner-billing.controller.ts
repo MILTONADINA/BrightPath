@@ -18,6 +18,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
 import { OverageInvoiceDto } from './dto/overage-invoice.dto';
+import { GenerateInvoiceDto } from './dto/generate-invoice.dto';
 
 /**
  * Owner-only eligible-principals / principal-transfer / live-usage endpoints.
@@ -71,5 +72,16 @@ export class OwnerBillingController {
   generateOverageInvoice(@Body() dto: OverageInvoiceDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.billing.generateOverageInvoice(tenantId, dto);
+  }
+
+  @Post('billing/generate-invoice')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Generate a draft invoice for a single plan instance',
+  })
+  @Roles(UserRole.OWNER)
+  generateInvoice(@Body() dto: GenerateInvoiceDto, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.billing.generateInvoice(tenantId, dto);
   }
 }

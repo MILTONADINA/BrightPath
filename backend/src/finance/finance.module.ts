@@ -65,6 +65,7 @@ import { FinanceGatewayPaymentsController } from './finance-gateway-payments.con
 import { FinanceGatewayPaymentsService } from './finance-gateway-payments.service';
 import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
+import { BankTransferService } from './bank-transfer.service';
 import { FinanceDocumentsController } from './finance-documents.controller';
 import { FinancePdfService } from './finance-pdf.service';
 import { FinanceEmailService } from './finance-email.service';
@@ -142,6 +143,7 @@ import { FinanceIdempotencyService } from './finance-idempotency.service';
     FinanceGatewayPaymentsService,
     FinanceGatewayStripeService,
     FinanceMomoService,
+    BankTransferService,
     FinancePdfService,
     FinanceEmailService,
     FinanceProcurementService,

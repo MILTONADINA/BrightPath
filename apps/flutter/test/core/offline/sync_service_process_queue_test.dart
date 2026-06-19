@@ -126,7 +126,7 @@ void main() {
       final queue = await makeQueue([
         makeOp(id: 'op-1', table: 'attendance'),
         makeOp(id: 'op-2', table: 'grades'),
-        makeOp(id: 'op-3', table: 'messages'),
+        makeOp(id: 'op-3', table: 'timetable'),
       ]);
       final service = SyncService(api: api, queue: queue);
 

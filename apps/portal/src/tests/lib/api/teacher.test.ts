@@ -304,11 +304,43 @@ describe('Teacher API', () => {
   // ============================================================================
 
   describe('fetchTeacherClassesFromTimetable', () => {
-    it('should get classes from timetable', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'tc1' }] });
+    // R99: repointed from the dead /teacher/classes/timetable (404) to the live
+    // /teacher/classes; maps timetable rows → class list, de-duped by section.
+    it('should derive distinct classes from /teacher/classes', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          {
+            class_section_id: 'cs1',
+            class_sections: {
+              id: 'cs1',
+              name: 'Grade 5A',
+              grade_levels: { name: 'Grade 5' },
+            },
+            subjects: { name: 'Math' },
+          },
+          {
+            class_section_id: 'cs1', // same section, 2nd subject → de-duped
+            class_sections: {
+              id: 'cs1',
+              name: 'Grade 5A',
+              grade_levels: { name: 'Grade 5' },
+            },
+            subjects: { name: 'English' },
+          },
+        ],
+      });
       const res = await fetchTeacherClassesFromTimetable('staff1', 't1');
-      expect(mockGet).toHaveBeenCalledWith('/teacher/classes/timetable');
-      expect(res).toEqual([{ id: 'tc1' }]);
+      expect(mockGet).toHaveBeenCalledWith('/teacher/classes');
+      expect(res).toEqual([
+        {
+          id: 'cs1',
+          class_id: 'cs1',
+          class_name: 'Grade 5A',
+          name: 'Grade 5A',
+          grade_level: 'Grade 5',
+          subject_name: 'Math',
+        },
+      ]);
     });
   });
 

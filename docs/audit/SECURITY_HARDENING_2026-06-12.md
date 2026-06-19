@@ -1772,3 +1772,14 @@ Strict sweep, R97 in ledger. **sync-push-authz, embedded-PII, sensitive-data, pe
 | MED | **Update-invariant** — `ProgramsService.update()` skipped the create-path R42-02 org-FK guard, so a PATCH could re-point `organization_id` at another tenant's organization (Prisma bypasses RLS; the FK only requires the org to exist in *some* tenant). | Mirror `assertOrganizationInTenant(tenantId, data.organization_id)` on the update path (no-op when omitted); +2 specs (in-tenant accept / foreign-tenant reject). |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,008 tests PASS, coverage 99.32/99.16/99.09/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged (raw-SQL + service-guard only). **Convergence …5→2→2** — 6 of 8 lenses empty; the two items were a raw-SQL soft-delete instance the ORM sweep couldn't see and a missed update-invariant site. Both narrow, both real. **R99 = strict sweep continues toward two-consecutive-zero.**
+
+## Round 99 — strict confirmation sweep — 2 confirmed, all fixed
+
+Strict sweep (soft-delete lens now greps raw SQL), R98 in ledger. **sync-push-authz, embedded-PII, sensitive-data, permission-escalation, update-invariant, business-logic all EMPTY (6 of 8 lenses).** 2 genuine items.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Teacher class-selector 404'd, blocking assessment creation** — `fetchTeacherClassesFromTimetable` called `GET /teacher/classes/timetable` (no such route), so the Create-Assessment class dropdown came up empty and the form (requires `class_id`) was unsubmittable. | Repointed to the live `GET /teacher/classes`; map timetable rows → distinct class list (de-duped by section), shape satisfying both the type and the dialog's `ClassSection`. |
+| MED | **Raw-SQL soft-delete (2nd instance)** — `ClassesService.getStudentCount` (`GET /classes/:id/student-count`) ran a raw `COUNT(*)` with no `deleted_at IS NULL`; a soft-delete stamps `deleted_at` without clearing `status`, so tombstoned-but-active enrollments inflated the roster count (every parallel ORM count path filters it). | `AND deleted_at IS NULL` + aligned status to the full `ENROLLED_STATUSES` set ('active','enrolled'), mirroring `enrollments-query.getActiveCount`. |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,008 tests PASS, coverage 99.32/99.16/99.09/81.41** (≥ gate); ci-local-gates PASS (trimmed classes.service 201→200 + classes-and-materials.ts 303→299); lint 0/0; openapi unchanged; portal teacher tests 60. **Convergence …2→2→2** — 6 of 8 lenses empty; the two were a 2nd raw-SQL soft-delete instance (the R98-exposed surface) and a teacher dead-route. (Noted out-of-scope: `useStudentCountForClasses` is unused-by-any-page dead code — not a reachable defect.) **R100 = strict sweep continues toward two-consecutive-zero.**

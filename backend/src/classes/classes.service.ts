@@ -156,12 +156,16 @@ export class ClassesService {
 
   async getStudentCount(classId: string, tenantId: string) {
     try {
+      // R99: mirror the ORM count paths (enrollments-query getActiveCount) —
+      // exclude soft-deleted rows (a soft-delete stamps deleted_at without
+      // clearing status) and use ENROLLED_STATUSES, not just legacy 'active'.
       const result = await this.prisma.$queryRaw<{ count: bigint }[]>`
             SELECT COUNT(*)::int as count
             FROM "student_enrollments"
             WHERE "class_id" = ${classId}::uuid
             AND "tenant_id" = ${tenantId}::uuid
-            AND "status" = 'active'
+            AND "deleted_at" IS NULL
+            AND "status" IN ('active', 'enrolled')
         `;
       return Number(result[0]?.count || 0);
     } catch (e) {

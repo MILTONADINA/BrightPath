@@ -5,9 +5,7 @@
 import { backendApi } from '../backendApi';
 import type { TeacherClass, TeacherMaterial, Term } from './core';
 
-// ============================================================================
-// HOMEWORK ASSIGNMENTS
-// ============================================================================
+// --- HOMEWORK ASSIGNMENTS ---
 
 export interface HomeworkAssignment {
   id: string;
@@ -41,13 +39,44 @@ export interface TeacherClassFromTimetable {
   id: string;
   class_id: string;
   class_name: string;
+  name?: string; // dialog consumers read cls.name
   subject_name?: string;
   grade_level?: string;
 }
 
+interface TeacherClassRow {
+  class_section_id?: string;
+  class_sections?: {
+    id: string;
+    name: string;
+    grade_levels?: { name?: string } | null;
+  } | null;
+  subjects?: { name?: string } | null;
+}
+
+// R99: the old GET /teacher/classes/timetable 404s (no such route). Derive the
+// teacher's distinct classes from the live GET /teacher/classes (timetable_entries
+// distinct on class_section+subject) and de-dupe by class section so the
+// assessment class-selector populates. Shape satisfies both the
+// TeacherClassFromTimetable type and the dialog's ClassSection (id + name).
 export async function fetchTeacherClassesFromTimetable(_staffId: string, _tenantId: string): Promise<TeacherClassFromTimetable[]> {
-  const { data } = await backendApi.get<TeacherClassFromTimetable[]>('/teacher/classes/timetable');
-  return data;
+  const { data } = await backendApi.get<TeacherClassRow[]>('/teacher/classes');
+  const seen = new Set<string>();
+  const out: TeacherClassFromTimetable[] = [];
+  for (const row of data || []) {
+    const cs = row.class_sections;
+    if (!cs?.id || seen.has(cs.id)) continue;
+    seen.add(cs.id);
+    out.push({
+      id: cs.id,
+      class_id: cs.id,
+      class_name: cs.name,
+      name: cs.name,
+      grade_level: cs.grade_levels?.name,
+      subject_name: row.subjects?.name,
+    });
+  }
+  return out;
 }
 
 export async function fetchStudentCountForClasses(classIds: string[]): Promise<Record<string, number>> {
@@ -55,9 +84,7 @@ export async function fetchStudentCountForClasses(classIds: string[]): Promise<R
   return data;
 }
 
-// ============================================================================
-// MY CLASSES EXTENDED
-// ============================================================================
+// --- MY CLASSES EXTENDED ---
 
 export interface TeacherClassWithDetails extends TeacherClass {
   student_count?: number;

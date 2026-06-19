@@ -164,6 +164,11 @@ describe('FinanceStudentsService', () => {
         _sum: { total_amount: true },
       }),
     );
+    expect(prisma.payments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: T, student_id: 's-1', deleted_at: null },
+      }),
+    );
     expect(res.summary).toEqual({
       totalInvoiced: 250000,
       totalPaid: 100000,

@@ -30,6 +30,7 @@ export class OwnerAnalyticsService {
     const invoices = await this.prisma.invoices.findMany({
       where: {
         tenant_id: tenantId,
+        deleted_at: null,
         created_at: { gte: startDate, lte: endDate },
       },
       select: { total_amount: true, amount_paid: true },

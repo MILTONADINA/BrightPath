@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -170,6 +171,40 @@ export async function transitionAttachmentStatus(
       attachment_logbooks: { orderBy: { entry_date: 'desc' } },
     },
   });
+}
+
+/**
+ * R91: an industry attachment must not end before it starts. start_date/end_date
+ * are real DATE columns and a placement always spans at least the start day, so
+ * equality (start == end) is legal — only end < start is rejected. Shared by the
+ * create path (resolved dates) and the update path (patch merged over the stored
+ * row) so a PATCH touching one bound can't invert the span.
+ */
+export function assertAttachmentDateOrder(
+  startDate: Date,
+  endDate: Date,
+): void {
+  if (endDate.getTime() < startDate.getTime()) {
+    throw new BadRequestException('end_date must be on or after start_date');
+  }
+}
+
+/**
+ * R91 (update path): merge the patched bound(s) over the stored span and reject
+ * an inverted result, so a PATCH moving only start or only end can't produce
+ * end < start. No-op when the patch touches neither date.
+ */
+export function assertMergedAttachmentDateOrder(
+  existing: { start_date: Date; end_date: Date },
+  patch: { start_date?: string; end_date?: string },
+): void {
+  if (patch.start_date === undefined && patch.end_date === undefined) return;
+  assertAttachmentDateOrder(
+    patch.start_date !== undefined
+      ? new Date(patch.start_date)
+      : existing.start_date,
+    patch.end_date !== undefined ? new Date(patch.end_date) : existing.end_date,
+  );
 }
 
 export interface AttachmentCreateInput {

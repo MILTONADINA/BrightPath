@@ -69,6 +69,7 @@ export class StatsTrendsService {
     const invoices = await this.prisma.invoices.findMany({
       where: {
         tenant_id: tenantId,
+        deleted_at: null,
         created_at: { gte: startDate },
         status: { not: 'canceled' },
       },

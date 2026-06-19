@@ -165,7 +165,7 @@ export class FinanceStudentsService {
         orderBy: { issue_date: 'desc' },
       }),
       this.prisma.payments.findMany({
-        where: { tenant_id: t, student_id: studentId },
+        where: { tenant_id: t, student_id: studentId, deleted_at: null },
         take: 100,
         orderBy: { created_at: 'desc' },
       }),

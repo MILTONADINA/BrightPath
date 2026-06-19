@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { SyncRecordController } from './sync-record.controller';
 import { SyncHelperService } from './sync-helper.service';
 import { SyncUpsertService } from './sync-upsert.service';
+import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -15,6 +16,8 @@ describe('SyncRecordController', () => {
     queryTableSafe: jest.fn(),
   };
   const mockUpsert = { upsert: jest.fn() };
+  // assertCanDelete resolves (authorized) by default; tests override to reject.
+  const mockDeleteAuthz = { assertCanDelete: jest.fn() };
 
   const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
   const mockReqNoTenant = {
@@ -27,6 +30,7 @@ describe('SyncRecordController', () => {
       providers: [
         { provide: SyncHelperService, useValue: mockHelper },
         { provide: SyncUpsertService, useValue: mockUpsert },
+        { provide: SyncDeleteAuthzService, useValue: mockDeleteAuthz },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -36,6 +40,10 @@ describe('SyncRecordController', () => {
       .compile();
 
     controller = module.get<SyncRecordController>(SyncRecordController);
+    // Default: authorized. Delete tests that assert rejection override this with
+    // mockRejectedValueOnce so the implementation does not leak across tests
+    // (clearAllMocks resets calls, not mockRejectedValue implementations).
+    mockDeleteAuthz.assertCanDelete.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -145,15 +153,52 @@ describe('SyncRecordController', () => {
   // ── syncRecordDelete (DELETE /sync/record/:table/:id) ───────────────
 
   describe('syncRecordDelete', () => {
-    it('should soft-delete for allowed table', async () => {
+    it('should soft-delete for allowed table (authorized owner)', async () => {
+      mockDeleteAuthz.assertCanDelete.mockResolvedValue(undefined);
       mockHelper.softDeleteSafe.mockResolvedValue(undefined);
+      const reqWithRoles = {
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        userRoles: ['teacher'],
+      } as any;
       const result = await controller.syncRecordDelete(
-        mockReq,
+        reqWithRoles,
         'attendance_records',
         'rec-1',
       );
       expect(result).toEqual({ success: true });
+      // Per-table authz runs BEFORE the delete, with server-derived ids/roles.
+      expect(mockDeleteAuthz.assertCanDelete).toHaveBeenCalledWith(
+        'attendance_records',
+        'rec-1',
+        'tenant-1',
+        'user-1',
+        ['teacher'],
+      );
       expect(mockHelper.softDeleteSafe).toHaveBeenCalled();
+    });
+
+    // SECURITY (broken access control): a foreign-tenant id must NOT be deleted.
+    // assertCanDelete resolves the row tenant-scoped → NotFoundException, which
+    // propagates and the soft-delete never runs.
+    it('does NOT delete a foreign-tenant id (authz rejects → no delete)', async () => {
+      mockDeleteAuthz.assertCanDelete.mockRejectedValueOnce(
+        new Error('Record not found'),
+      );
+      await expect(
+        controller.syncRecordDelete(mockReq, 'students', 'other-tenant-id'),
+      ).rejects.toThrow('Record not found');
+      expect(mockHelper.softDeleteSafe).not.toHaveBeenCalled();
+    });
+
+    // An unauthorized role / non-owner delete is rejected before the delete.
+    it('does NOT delete when the role/ownership gate rejects', async () => {
+      mockDeleteAuthz.assertCanDelete.mockRejectedValueOnce(
+        new Error('Your role may not delete'),
+      );
+      await expect(
+        controller.syncRecordDelete(mockReq, 'classes', 'rec-1'),
+      ).rejects.toThrow('Your role may not delete');
+      expect(mockHelper.softDeleteSafe).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException for disallowed table', async () => {

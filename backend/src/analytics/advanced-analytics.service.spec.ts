@@ -723,6 +723,14 @@ describe('AdvancedAnalyticsService', () => {
       expect(result!.overview.attendanceRate).toBeCloseTo(66.7, 0);
       expect(result!.overview.collectionRate).toBeCloseTo(66.7, 0);
       expect(result!.overview.passRate).toBe(50); // 80% passes, 50% doesn't
+      expect((mockPrismaService as any).invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
     });
 
     it('should handle zero grades', async () => {

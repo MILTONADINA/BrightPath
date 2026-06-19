@@ -26,9 +26,13 @@ import {
   SyncableTable,
 } from './sync-helper.service';
 import { SyncUpsertService, SyncUpsertResult } from './sync-upsert.service';
+import { SyncDeleteAuthzService } from './sync-delete-authz.service';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
+  // Normalized roles attached by RolesGuard — used to mirror the per-table
+  // online DELETE authorization in the sync delete path.
+  userRoles?: string[];
 }
 
 /**
@@ -50,11 +54,10 @@ export class SyncRecordController {
   constructor(
     private readonly helper: SyncHelperService,
     private readonly upsertService: SyncUpsertService,
+    private readonly deleteAuthz: SyncDeleteAuthzService,
   ) {}
 
-  /**
-   * Flutter sync: POST /sync/record/:table (create)
-   */
+  // Flutter sync: POST /sync/record/:table (create)
   @Post('record/:table')
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync record (Flutter create)' })
@@ -72,9 +75,7 @@ export class SyncRecordController {
     return this.handleSyncPush(req, table, data);
   }
 
-  /**
-   * Flutter sync: PATCH /sync/record/:table/:id (update)
-   */
+  // Flutter sync: PATCH /sync/record/:table/:id (update)
   @Patch('record/:table/:id')
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync update (Flutter update)' })
@@ -90,9 +91,7 @@ export class SyncRecordController {
     return this.handleSyncPush(req, table, { ...data, id });
   }
 
-  /**
-   * Flutter sync: DELETE /sync/record/:table/:id (delete)
-   */
+  // Flutter sync: DELETE /sync/record/:table/:id (delete)
   @Delete('record/:table/:id')
   @Throttle({ long: { limit: 120, ttl: 60000 } }) // 120 sync writes/min/client
   @ApiOperation({ summary: 'Push offline sync delete (Flutter delete)' })
@@ -109,10 +108,18 @@ export class SyncRecordController {
     if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
       throw new BadRequestException(`Table '${table}' not allowed for sync`);
     }
-    // Let DB/DomainException errors propagate to the global exception filter so
-    // the client receives a real non-2xx status and the Flutter sync queue can
-    // retry — previously the error was swallowed into a {success:false} 200
-    // envelope that the client treated as success, silently dropping the delete.
+    // The coarse @Roles(...SYNC_WRITE_ROLES) allowlist is NOT authorization for
+    // THIS row: mirror the online REST DELETE per-table role gate + per-record
+    // ownership (and tenant scope) before deleting (foreign-tenant id → 404).
+    await this.deleteAuthz.assertCanDelete(
+      table as SyncableTable,
+      id,
+      tenantId,
+      req.user.sub,
+      req.userRoles,
+    );
+    // Errors propagate to the global filter so the client gets a real non-2xx
+    // status and the queue can retry (no {success:false} swallow).
     await this.helper.softDeleteSafe(table as SyncableTable, id, tenantId);
     return { success: true };
   }

@@ -94,7 +94,7 @@ export class OwnerDashboardService {
     // ordering that makes it correct. groupBy aggregates the WHOLE set.
     const invoiceSums = await this.prisma.invoices.groupBy({
       by: ['organization_id'],
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, deleted_at: null },
       _sum: { total_amount: true, amount_paid: true },
     });
 

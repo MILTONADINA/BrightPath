@@ -95,18 +95,15 @@ export function MTNMoMoIntegration({
 
             // Save integration configuration via API
             await backendApi.post('/integrations/credentials', {
-                tenant_id: profile.tenant_id,
-                service: "mtn_momo",
-                config: {
+                type: "payment",
+                provider: "mtn_momo",
+                credentials: {
                     product: data.product,
                     environment: data.environment,
-                    credentials: {
-                        subscription_key: data.subscriptionKey,
-                        api_user: data.apiUser,
-                        api_key: data.apiKey,
-                    },
+                    subscription_key: data.subscriptionKey,
+                    api_user: data.apiUser,
+                    api_key: data.apiKey,
                 },
-                is_active: true,
             });
 
             await Analytics.trackOnboardingStepCompleted(

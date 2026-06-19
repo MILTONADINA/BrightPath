@@ -18,6 +18,19 @@ export class CalendarEventsService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * R91: reject an event whose end falls before its start. Columns are
+   * @db.Date (date-only) with all_day defaulting true, so a single-day event
+   * has start == end — equality is legal, only end < start is rejected.
+   * Shared by createEvent and updateEvent (the update merges the patch over the
+   * stored dates before checking).
+   */
+  private assertDateOrder(startDate: Date, endDate: Date): void {
+    if (endDate.getTime() < startDate.getTime()) {
+      throw new BadRequestException('end_date must be on or after start_date');
+    }
+  }
+
   rowToEvent(row: CalendarEventRow): CalendarEvent {
     return {
       id: row.id,
@@ -39,6 +52,7 @@ export class CalendarEventsService {
   }
 
   async createEvent(event: Omit<CalendarEvent, 'id'>): Promise<CalendarEvent> {
+    this.assertDateOrder(event.startDate, event.endDate);
     const recurrencePattern = event.recurrence
       ? (event.recurrence as unknown as Prisma.InputJsonValue)
       : undefined;
@@ -133,6 +147,18 @@ export class CalendarEventsService {
     if (updates.startDate !== undefined)
       updateData.start_date = updates.startDate;
     if (updates.endDate !== undefined) updateData.end_date = updates.endDate;
+    // R91: merge the patched start/end over the stored dates and re-validate
+    // ordering — a PATCH touching only one bound must not produce end < start.
+    if (updates.startDate !== undefined || updates.endDate !== undefined) {
+      const existing = await this.getEventById(eventId, tenantId);
+      if (!existing) {
+        throw new NotFoundException('Calendar event not found');
+      }
+      this.assertDateOrder(
+        updates.startDate ?? existing.startDate,
+        updates.endDate ?? existing.endDate,
+      );
+    }
     if (updates.location !== undefined) updateData.location = updates.location;
     if (updates.recurrence !== undefined) {
       updateData.recurrence_pattern = updates.recurrence;

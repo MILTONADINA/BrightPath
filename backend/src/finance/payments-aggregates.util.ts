@@ -34,6 +34,7 @@ export async function paymentsByMethod(
     where: {
       tenant_id: user.tenant_id,
       status: 'completed',
+      deleted_at: null,
       created_at: startDate || endDate ? dateFilter : undefined,
     },
     _sum: { amount: true },

@@ -17,6 +17,7 @@ describe('TvetAttachmentsService', () => {
     industry_attachments: {
       findFirst: jest.fn(),
       create: jest.fn(),
+      update: jest.fn(),
       updateMany: jest.fn(),
     },
     students: {
@@ -157,6 +158,92 @@ describe('TvetAttachmentsService', () => {
       expect(
         mockPrismaService.industry_attachments.create,
       ).not.toHaveBeenCalled();
+    });
+  });
+
+  // R91: an industry attachment must not end before it starts. Both the create
+  // and update paths enforce end_date >= start_date (equality legal: a one-day
+  // placement). A bad span is rejected BEFORE any persistence.
+  describe('date-order guard (R91, end_date >= start_date)', () => {
+    it('createAttachment rejects end before start (no idempotency read, no insert)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
+        { id: 'enr-1' },
+      );
+
+      await expect(
+        service.createAttachment({
+          tenant_id: 'tenant-a',
+          student_id: 'stu-1',
+          company_name: 'Acme Ltd',
+          start_date: '2026-03-01',
+          end_date: '2026-01-01',
+        }),
+      ).rejects.toThrow(/end_date must be on or after start_date/);
+
+      expect(
+        mockPrismaService.industry_attachments.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.industry_attachments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('createAttachment allows a single-day placement (start == end)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
+        { id: 'enr-1' },
+      );
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue(null);
+      mockPrismaService.industry_attachments.create.mockResolvedValue({
+        id: 'att-1',
+      });
+
+      await expect(
+        service.createAttachment({
+          tenant_id: 'tenant-a',
+          student_id: 'stu-1',
+          company_name: 'Acme Ltd',
+          start_date: '2026-02-01',
+          end_date: '2026-02-01',
+        }),
+      ).resolves.toEqual({ id: 'att-1' });
+    });
+
+    it('updateAttachment rejects when only end_date is patched below the stored start', async () => {
+      // Stored span starts 2026-02-01; patch pulls end back to 2026-01-01.
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'att-1',
+        start_date: new Date('2026-02-01'),
+        end_date: new Date('2026-03-01'),
+      });
+
+      await expect(
+        service.updateAttachment('att-1', 'tenant-a', {
+          end_date: '2026-01-01',
+        }),
+      ).rejects.toThrow(/end_date must be on or after start_date/);
+
+      expect(
+        mockPrismaService.industry_attachments.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('updateAttachment allows a status-only patch (dates untouched)', async () => {
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'att-1',
+        start_date: new Date('2026-02-01'),
+        end_date: new Date('2026-03-01'),
+      });
+      mockPrismaService.industry_attachments.update.mockResolvedValue({
+        id: 'att-1',
+        status: 'ongoing',
+      });
+
+      await expect(
+        service.updateAttachment('att-1', 'tenant-a', { status: 'ongoing' }),
+      ).resolves.toEqual({ id: 'att-1', status: 'ongoing' });
+      expect(mockPrismaService.industry_attachments.update).toHaveBeenCalled();
     });
   });
 

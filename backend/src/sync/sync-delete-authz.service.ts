@@ -1,0 +1,167 @@
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { SyncableTable } from './sync-helper.service';
+
+/**
+ * Object-level authorization for the offline-sync DELETE path
+ * (DELETE /sync/record/:table/:id).
+ *
+ * The sync controller's coarse @Roles(...SYNC_WRITE_ROLES) allowlist is NOT a
+ * substitute for the per-table authorization the online REST DELETE handlers
+ * enforce: a TEACHER (an allowed sync-write role) must not be able to delete a
+ * class, a student, or a clinic visit through /sync just because the flat
+ * allowlist lets them push grades/attendance. This service mirrors, per table,
+ * the EXACT role gate (and per-record ownership) of the corresponding REST
+ * DELETE so the offline path can never perform a delete the online path would
+ * have rejected.
+ *
+ * Per-table rules (mirrored from the online controllers):
+ *  - attendance_records → ADMIN | TEACHER          (attendance.controller @Delete)
+ *  - grades             → admin|school_admin|principal|hod|owner|exam_officer,
+ *                         or a plain teacher ONLY for grades they entered
+ *                         (grades-ownership.service)
+ *  - students           → ADMIN                     (students.controller @Delete)
+ *  - classes            → ADMIN                     (classes.controller @Delete)
+ *  - clinic_visits      → ADMIN | PRINCIPAL         (clinic-visits.controller @Delete;
+ *                         NURSE may create but NOT delete)
+ *  - security_rounds    → SECURITY | ADMIN | PRINCIPAL (no online DELETE exists;
+ *                         mirrors the rounds create roles), and a plain SECURITY
+ *                         officer may delete ONLY their own rounds (officer_id)
+ *
+ * Tenant scoping: every lookup is by (id, tenant_id) with tenant_id derived from
+ * the JWT, so a foreign-tenant id resolves to no row → NotFoundException (never a
+ * cross-tenant delete).
+ */
+
+// Privileged roles that may delete ANY grade in the tenant (a plain teacher is
+// confined to grades they entered). Mirrors grades-ownership.service.
+const PRIVILEGED_GRADE_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'owner',
+  'hod',
+  'exam_officer',
+];
+
+// Per-table role allowlists mirroring each online REST DELETE handler. A table
+// whose entry includes a role here is the SAME set @Roles guards that endpoint.
+const DELETE_ROLE_MAP: Record<SyncableTable, string[]> = {
+  attendance_records: ['admin', 'teacher'],
+  grades: ['teacher', 'admin', 'school_admin', 'principal', 'hod'],
+  students: ['admin'],
+  classes: ['admin'],
+  clinic_visits: ['admin', 'principal'],
+  security_rounds: ['security', 'admin', 'principal'],
+};
+
+@Injectable()
+export class SyncDeleteAuthzService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private hasAnyRole(roles: string[] | undefined, allowed: string[]): boolean {
+    return (roles ?? []).some((r) => allowed.includes(r));
+  }
+
+  /**
+   * Throw unless the caller may delete this record through the sync path. Loads
+   * the row tenant-scoped (foreign-tenant id → NotFoundException), then applies
+   * the per-table role gate and, where the REST path enforces it, per-record
+   * ownership. Returns silently when the op is authorized.
+   */
+  async assertCanDelete(
+    table: SyncableTable,
+    id: string,
+    tenantId: string,
+    userId: string | undefined,
+    roles: string[] | undefined,
+  ): Promise<void> {
+    // (a) per-table role gate — the SAME allowlist as the online DELETE.
+    if (!this.hasAnyRole(roles, DELETE_ROLE_MAP[table])) {
+      throw new ForbiddenException(
+        `Your role may not delete '${table}' records`,
+      );
+    }
+    // (b) tenant-scope + (c) per-record ownership per table.
+    switch (table) {
+      case 'grades':
+        return this.assertGrade(id, tenantId, userId, roles);
+      case 'security_rounds':
+        return this.assertSecurityRound(id, tenantId, userId, roles);
+      default:
+        // attendance_records | students | classes | clinic_visits: the online
+        // DELETE enforces no per-record ownership, only tenant scope.
+        return this.assertInTenant(table, id, tenantId);
+    }
+  }
+
+  /** Tenant-scope a row whose REST DELETE has no per-record ownership. */
+  private async assertInTenant(
+    table: SyncableTable,
+    id: string,
+    tenantId: string,
+  ): Promise<void> {
+    const where = { id, tenant_id: tenantId };
+    const found =
+      table === 'attendance_records'
+        ? await this.prisma.attendance_records.findFirst({
+            where,
+            select: { id: true },
+          })
+        : table === 'students'
+          ? await this.prisma.students.findFirst({
+              where,
+              select: { id: true },
+            })
+          : table === 'classes'
+            ? await this.prisma.classes.findFirst({
+                where,
+                select: { id: true },
+              })
+            : await this.prisma.clinic_visits.findFirst({
+                where,
+                select: { id: true },
+              });
+    if (!found) throw new NotFoundException('Record not found');
+  }
+
+  /** grades: privileged roles bypass; a plain teacher only their own entries. */
+  private async assertGrade(
+    id: string,
+    tenantId: string,
+    userId: string | undefined,
+    roles: string[] | undefined,
+  ): Promise<void> {
+    const grade = await this.prisma.grades.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { entered_by: true },
+    });
+    if (!grade) throw new NotFoundException('Record not found');
+    if (this.hasAnyRole(roles, PRIVILEGED_GRADE_ROLES)) return;
+    if (userId && grade.entered_by !== userId) {
+      throw new ForbiddenException('You can only delete grades you entered');
+    }
+  }
+
+  /** security_rounds: ADMIN/PRINCIPAL any; a plain SECURITY only their own. */
+  private async assertSecurityRound(
+    id: string,
+    tenantId: string,
+    userId: string | undefined,
+    roles: string[] | undefined,
+  ): Promise<void> {
+    const round = await this.prisma.security_rounds.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { officer_id: true },
+    });
+    if (!round) throw new NotFoundException('Record not found');
+    if (this.hasAnyRole(roles, ['admin', 'principal'])) return;
+    if (userId && round.officer_id !== userId) {
+      throw new ForbiddenException('You can only delete your own rounds');
+    }
+  }
+}

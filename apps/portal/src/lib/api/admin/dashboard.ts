@@ -219,17 +219,6 @@ export async function updateIntegration(id: string, config: Partial<Integration>
 }
 
 /**
- * Connect a new integration
- */
-export async function connectIntegration(tenantId: string, provider: string, config?: Record<string, unknown>) {
-    await backendApi.post('/integrations/credentials', {
-        tenant_id: tenantId,
-        provider,
-        config
-    });
-}
-
-/**
  * Test M-Pesa connection
  */
 export async function testMpesaConnection(config: Record<string, unknown>) {

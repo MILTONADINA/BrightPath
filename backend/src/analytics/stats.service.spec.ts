@@ -363,6 +363,15 @@ describe('StatsService', () => {
         collected: 1000,
         outstanding: 1000,
       });
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            status: { not: 'canceled' },
+          }),
+        }),
+      );
     });
 
     it('should return empty array when no invoices exist', async () => {

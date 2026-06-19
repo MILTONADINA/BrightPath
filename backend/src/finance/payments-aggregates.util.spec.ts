@@ -53,6 +53,7 @@ describe('payments-aggregates.util', () => {
           where: expect.objectContaining({
             tenant_id: tenantId,
             status: 'completed',
+            deleted_at: null,
           }),
           _sum: { amount: true },
         }),

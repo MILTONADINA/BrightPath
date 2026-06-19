@@ -109,7 +109,7 @@ describe('FinanceAnalyticsService', () => {
     await service.paymentMethods(U);
     expect(prisma.payments.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, status: 'completed' },
+        where: { tenant_id: T, status: 'completed', deleted_at: null },
       }),
     );
   });
@@ -138,7 +138,7 @@ describe('FinanceAnalyticsService', () => {
     // The method breakdown is a collected-money rollup: only settled rows.
     expect(prisma.payments.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, status: 'completed' },
+        where: { tenant_id: T, status: 'completed', deleted_at: null },
       }),
     );
   });

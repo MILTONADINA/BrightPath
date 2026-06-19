@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
+  assertAttachmentDateOrder,
+  assertMergedAttachmentDateOrder,
   resolveAttachmentCreateData,
   transitionAttachmentStatus,
   AttachmentCreateInput,
@@ -28,6 +30,11 @@ export class TvetAttachmentsService {
   // + unknown supervisor_id/notes args).
   async createAttachment(data: AttachmentCreateInput) {
     const createData = await resolveAttachmentCreateData(this.prisma, data);
+    // R91: reject an inverted span (end before start) before any persistence.
+    assertAttachmentDateOrder(
+      new Date(createData.start_date),
+      new Date(createData.end_date),
+    );
     // R86-03: idempotency BEFORE the create — industry_attachments has no natural
     // @@unique, so a retry/double-click/offline-replay would insert a duplicate
     // attachment for the same placement. Dedup on the tenant-scoped natural key
@@ -97,7 +104,9 @@ export class TvetAttachmentsService {
     tenantId: string,
     data: AttachmentUpdateInput,
   ) {
-    await this.findAttachmentById(id, tenantId);
+    const existing = await this.findAttachmentById(id, tenantId);
+    // R91: a PATCH moving only one bound must not invert the stored span.
+    assertMergedAttachmentDateOrder(existing, data);
     // R55-sib: explicit allowlist of the real industry_attachments columns — a
     // raw `...data` spread previously passed unknown fields (e.g. the phantom
     // `notes`) straight to Prisma and 500'd. Only set fields actually supplied.

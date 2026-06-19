@@ -92,17 +92,14 @@ export function AirtelMoneyIntegration({
 
             // Save integration configuration via API
             await backendApi.post('/integrations/credentials', {
-                tenant_id: profile.tenant_id,
-                service: "airtel_money",
-                config: {
+                type: "payment",
+                provider: "airtel_money",
+                credentials: {
                     merchant_id: data.merchantId,
                     environment: data.environment,
-                    credentials: {
-                        api_key: data.apiKey,
-                        api_secret: data.apiSecret,
-                    },
+                    api_key: data.apiKey,
+                    api_secret: data.apiSecret,
                 },
-                is_active: true,
             });
 
             await Analytics.trackOnboardingStepCompleted(

@@ -63,6 +63,7 @@ export class FinanceAnalyticsService {
         where: {
           tenant_id: t,
           status: 'completed',
+          deleted_at: null,
           payment_date: lt ? { gte, lt } : { gte },
         },
         _sum: { amount: true },
@@ -126,7 +127,7 @@ export class FinanceAnalyticsService {
     // initiations don't inflate each method's total.
     const groups = await this.prisma.payments.groupBy({
       by: ['payment_method'],
-      where: { tenant_id: t, status: 'completed' },
+      where: { tenant_id: t, status: 'completed', deleted_at: null },
       _count: { _all: true },
       _sum: { amount: true },
     });
@@ -154,7 +155,7 @@ export class FinanceAnalyticsService {
     const base = { tenant_id: t, deleted_at: null };
     const [collected, pending, overdue, methods, timing] = await Promise.all([
       this.prisma.payments.aggregate({
-        where: { tenant_id: t, status: 'completed' },
+        where: { ...base, status: 'completed' },
         _sum: { amount: true },
       }),
       this.prisma.invoices.aggregate({
@@ -167,14 +168,14 @@ export class FinanceAnalyticsService {
       }),
       this.prisma.payments.groupBy({
         by: ['payment_method'],
-        where: { tenant_id: t, status: 'completed' },
+        where: { ...base, status: 'completed' },
         _count: { _all: true },
         _sum: { amount: true },
       }),
       this.prisma.$queryRaw<Array<{ days: unknown }>>(Prisma.sql`
         SELECT COALESCE(AVG(p.payment_date - i.issue_date), 0) AS days
         FROM payments p JOIN invoices i ON p.invoice_id = i.id
-        WHERE p.tenant_id = ${t}::uuid AND p.status = 'completed'
+        WHERE p.tenant_id = ${t}::uuid AND p.status = 'completed' AND p.deleted_at IS NULL
       `),
     ]);
     const total_collected = n(collected._sum.amount);

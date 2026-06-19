@@ -269,6 +269,14 @@ describe('OwnerService', () => {
       expect(result.collection_rate).toBe(77); // 2300/3000
       expect(result.total_revenue).toBe(2300);
       expect(result.total_invoiced).toBe(3000);
+      expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: mockTenantId,
+            deleted_at: null,
+          }),
+        }),
+      );
     });
 
     it('should return 0 rates when no data', async () => {
@@ -805,7 +813,7 @@ describe('OwnerService', () => {
       expect(mockPrisma.invoices.groupBy).toHaveBeenCalledWith(
         expect.objectContaining({
           by: ['organization_id'],
-          where: { tenant_id: mockTenantId },
+          where: { tenant_id: mockTenantId, deleted_at: null },
           _sum: { total_amount: true, amount_paid: true },
         }),
       );

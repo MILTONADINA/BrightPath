@@ -235,6 +235,50 @@ describe('CalendarService', () => {
         }),
       ).rejects.toThrow('Failed to create calendar event');
     });
+
+    // R91: an event must not end before it starts (date-only columns, single-day
+    // events have start == end, so equality is legal — only end < start fails).
+    it('rejects end_date before start_date (no insert)', async () => {
+      await expect(
+        service.createEvent({
+          tenantId: 'tenant-1',
+          title: 'Inverted',
+          startDate: new Date('2026-06-10'),
+          endDate: new Date('2026-06-01'),
+          type: 'meeting',
+        }),
+      ).rejects.toThrow('end_date must be on or after start_date');
+      expect(mockPrismaService.calendar_events.create).not.toHaveBeenCalled();
+    });
+
+    it('allows a single-day event (start == end)', async () => {
+      mockPrismaService.calendar_events.create.mockResolvedValue({
+        id: 'ev-day',
+        tenant_id: 'tenant-1',
+        title: 'Sports Day',
+        description: null,
+        start_date: new Date('2026-06-01'),
+        end_date: new Date('2026-06-01'),
+        event_type: 'event',
+        location: null,
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: null,
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await expect(
+        service.createEvent({
+          tenantId: 'tenant-1',
+          title: 'Sports Day',
+          startDate: new Date('2026-06-01'),
+          endDate: new Date('2026-06-01'),
+          type: 'event',
+        }),
+      ).resolves.toHaveProperty('id', 'ev-day');
+    });
   });
 
   describe('getEvents (with filters)', () => {
@@ -401,6 +445,23 @@ describe('CalendarService', () => {
     it('should update type, startDate and endDate when supplied', async () => {
       const newStart = new Date('2026-09-01T08:00:00');
       const newEnd = new Date('2026-09-01T10:00:00');
+      // R91: patching dates triggers a merge-and-validate read of the stored row.
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        title: 'unchanged',
+        description: null,
+        start_date: new Date('2026-09-01T07:00:00'),
+        end_date: new Date('2026-09-01T09:00:00'),
+        event_type: 'meeting',
+        location: null,
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: null,
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
       mockPrismaService.calendar_events.update.mockResolvedValue({
         id: 'ev-1',
         tenant_id: 'tenant-1',
@@ -463,6 +524,45 @@ describe('CalendarService', () => {
           is_recurring: true,
         }),
       });
+    });
+
+    // R91: a PATCH moving only one bound must not invert the stored span — the
+    // patched value is merged over the stored dates before the update.
+    it('rejects a patch that pulls end_date before the stored start_date', async () => {
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+        tenant_id: 'tenant-1',
+        title: 'Stored',
+        description: null,
+        start_date: new Date('2026-06-10'),
+        end_date: new Date('2026-06-20'),
+        event_type: 'meeting',
+        location: null,
+        is_recurring: false,
+        recurrence_pattern: null,
+        created_by: null,
+        meeting_url: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      });
+
+      await expect(
+        service.updateEvent('ev-1', 'tenant-1', {
+          endDate: new Date('2026-06-01'),
+        }),
+      ).rejects.toThrow('end_date must be on or after start_date');
+      expect(mockPrismaService.calendar_events.update).not.toHaveBeenCalled();
+    });
+
+    it('404s a date patch when the event is absent in the tenant', async () => {
+      mockPrismaService.calendar_events.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateEvent('ghost', 'tenant-1', {
+          startDate: new Date('2026-06-01'),
+        }),
+      ).rejects.toThrow('Calendar event not found');
+      expect(mockPrismaService.calendar_events.update).not.toHaveBeenCalled();
     });
   });
 

@@ -7,12 +7,22 @@ import {
   IsInt,
   IsBoolean,
   IsDateString,
+  IsIn,
   IsNotEmpty,
   IsEmail,
   Min,
   Max,
   MaxLength,
 } from 'class-validator';
+
+// R91: the persisted competency result vocabulary. tvet-assessments.service
+// derives overall_result purely from `=== 'competent'`, so a free-text result
+// silently degraded every record to not_yet_competent. Constrain at the edge.
+const COMPETENCY_RESULTS = [
+  'competent',
+  'not_yet_competent',
+  'absent',
+] as const;
 
 // ============ COMPETENCY UNITS ============
 
@@ -179,18 +189,20 @@ export class CreateCompetencyAssessmentDto {
   enrollment_id!: string;
   @ApiPropertyOptional({
     description: 'Theory result',
-    enum: ['competent', 'not_yet_competent', 'absent'],
+    enum: COMPETENCY_RESULTS,
   })
   @IsOptional()
   @IsString()
+  @IsIn(COMPETENCY_RESULTS)
   @MaxLength(50)
   theory_result?: string;
   @ApiPropertyOptional({
     description: 'Practical result',
-    enum: ['competent', 'not_yet_competent', 'absent'],
+    enum: COMPETENCY_RESULTS,
   })
   @IsOptional()
   @IsString()
+  @IsIn(COMPETENCY_RESULTS)
   @MaxLength(50)
   practical_result?: string;
   @ApiPropertyOptional({ description: 'Assessment date' })
@@ -217,18 +229,20 @@ export class CreateCompetencyAssessmentDto {
 export class UpdateCompetencyAssessmentDto {
   @ApiPropertyOptional({
     description: 'Theory result',
-    enum: ['competent', 'not_yet_competent', 'absent'],
+    enum: COMPETENCY_RESULTS,
   })
   @IsOptional()
   @IsString()
+  @IsIn(COMPETENCY_RESULTS)
   @MaxLength(50)
   theory_result?: string;
   @ApiPropertyOptional({
     description: 'Practical result',
-    enum: ['competent', 'not_yet_competent', 'absent'],
+    enum: COMPETENCY_RESULTS,
   })
   @IsOptional()
   @IsString()
+  @IsIn(COMPETENCY_RESULTS)
   @MaxLength(50)
   practical_result?: string;
   @ApiPropertyOptional({ description: 'Assessment date' })

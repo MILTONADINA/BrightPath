@@ -142,7 +142,7 @@ export class AdvancedPerformanceService {
     const averageGPA = validGrades > 0 ? totalScore / validGrades : 0;
 
     const invoices = await this.prisma.invoices.findMany({
-      where: { tenant_id: user.tenant_id },
+      where: { tenant_id: user.tenant_id, deleted_at: null },
       select: { total_amount: true, status: true },
       take: 500,
     });

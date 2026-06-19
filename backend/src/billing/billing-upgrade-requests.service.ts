@@ -33,6 +33,20 @@ export class BillingUpgradeRequestsService {
   /** Tenant raises a pending upgrade request for their own tenant. */
   async create(userId: string, dto: CreateUpgradeRequestDto) {
     const tenantId = await this.tenant(userId);
+    // R91: idempotency BEFORE the create — a double-click / offline replay would
+    // otherwise file a 2nd PENDING request for the same target plan that an
+    // owner could approve twice. Dedup on the tenant-scoped natural key
+    // (tenant + requested template + current plan) limited to pending. Tenant-
+    // scoped because the Prisma DB role bypasses RLS. Return the prior row on hit.
+    const existing = await this.prisma.plan_upgrade_requests.findFirst({
+      where: {
+        tenant_id: tenantId,
+        status: 'pending',
+        requested_template_id: dto.requested_template_id ?? null,
+        current_plan_id: dto.current_plan_id ?? null,
+      },
+    });
+    if (existing) return existing;
     return this.prisma.plan_upgrade_requests.create({
       data: {
         tenant_id: tenantId,

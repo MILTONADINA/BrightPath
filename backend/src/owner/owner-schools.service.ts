@@ -123,6 +123,10 @@ export class OwnerSchoolsService {
 
   async getAvailablePrincipals(organizationId: string, tenantId: string) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
+    // PII clamp: project only the identity fields the principal picker renders,
+    // mirroring StaffByUserService. The bare `include` previously returned every
+    // staff scalar (salary / bank_account_number / national_id / tax_pin / nssf
+    // / nhif / date_of_birth) to the owner client.
     return this.prisma.staff.findMany({
       where: {
         organization_id: organizationId,
@@ -130,7 +134,13 @@ export class OwnerSchoolsService {
         designation: { contains: 'principal', mode: 'insensitive' },
         deleted_at: null,
       },
-      include: { profiles: { select: { full_name: true, email: true } } },
+      select: {
+        id: true,
+        user_id: true,
+        staff_number: true,
+        designation: true,
+        profiles: { select: { full_name: true, email: true } },
+      },
       take: 100,
     });
   }

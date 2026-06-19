@@ -1,16 +1,26 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/lms', () => ({
   fetchCourseMaterialsWithDetails: vi.fn().mockResolvedValue([]),
-  uploadCourseMaterialFile: vi.fn().mockResolvedValue('path/to/file'),
-  createCourseMaterialRecord: vi.fn().mockResolvedValue({ id: 'mat-1' }),
-  removeCourseMaterialFile: vi.fn().mockResolvedValue(undefined),
   updateCourseMaterialPublishStatus: vi.fn().mockResolvedValue({ id: 'mat-1', is_published: true }),
   deleteCourseMaterialWithStorage: vi.fn().mockResolvedValue(undefined),
   downloadCourseMaterial: vi.fn().mockResolvedValue('https://example.com/file'),
+}));
+
+// The upload flow now mirrors the hardened UploadMaterialDialog: it uploads via
+// storageService (served presigned-URL flow) then POSTs the record to the served
+// /course-materials route — NOT the unserved /lms/materials* routes.
+const uploadCourseMaterialMock = vi.fn().mockResolvedValue({ filePath: 'path/to/file', fileName: 'notes.pdf' });
+vi.mock('@/lib/services/storageService', () => ({
+  uploadCourseMaterial: (...args: unknown[]) => uploadCourseMaterialMock(...args),
+}));
+
+const backendPostMock = vi.fn().mockResolvedValue({ data: { id: 'mat-1' } });
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: { post: (...args: unknown[]) => backendPostMock(...args) },
 }));
 
 vi.mock('@/lib/input-sanitization', () => ({
@@ -68,6 +78,12 @@ describe('useCourseMaterials', () => {
 });
 
 describe('useUploadCourseMaterial', () => {
+  beforeEach(() => {
+    uploadCourseMaterialMock.mockClear();
+    backendPostMock.mockClear();
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+  });
+
   it('returns mutation with mutate function', () => {
     const { result } = renderHook(() => useUploadCourseMaterial(), { wrapper });
     expect(typeof result.current.mutate).toBe('function');
@@ -76,6 +92,41 @@ describe('useUploadCourseMaterial', () => {
   it('isPending starts as false', () => {
     const { result } = renderHook(() => useUploadCourseMaterial(), { wrapper });
     expect(result.current.isPending).toBe(false);
+  });
+
+  it('uploads via storageService then POSTs the record to the served /course-materials route', async () => {
+    const { result } = renderHook(() => useUploadCourseMaterial(), { wrapper });
+    const file = new File(['x'], 'notes.pdf', { type: 'application/pdf' });
+
+    result.current.mutate({
+      file,
+      metadata: {
+        course_id: 'c1',
+        class_id: null,
+        title: 'Lecture 1',
+        description: 'desc',
+        category: 'notes',
+        term_id: null,
+        is_published: true,
+        published_at: '2026-01-01T00:00:00.000Z',
+        uploaded_by: 'u1',
+      },
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    // Served presigned-URL upload (POST /files/upload-url → PUT → POST /files/confirm)
+    expect(uploadCourseMaterialMock).toHaveBeenCalledWith('t1', file);
+    // Served record create — NOT the unserved /lms/materials
+    expect(backendPostMock).toHaveBeenCalledWith('/course-materials', expect.objectContaining({
+      title: 'Lecture 1',
+      course_id: 'c1',
+      category: 'notes',
+      file_name: 'notes.pdf',
+      file_path: 'path/to/file',
+      file_type: 'application/pdf',
+      is_published: true,
+    }));
   });
 });
 

@@ -449,6 +449,35 @@ describe('OwnerService', () => {
         ForbiddenException,
       );
     });
+
+    it('PII clamp: projects identity-only fields via select (no bare include, no salary/bank/national_id/DOB)', async () => {
+      mockPrisma.staff.findMany.mockResolvedValue([]);
+
+      await service.getAvailablePrincipals('org-1', 'tenant-1');
+
+      const arg = mockPrisma.staff.findMany.mock.calls[0][0];
+      expect(arg.include).toBeUndefined();
+      expect(arg.select).toEqual({
+        id: true,
+        user_id: true,
+        staff_number: true,
+        designation: true,
+        profiles: { select: { full_name: true, email: true } },
+      });
+      for (const banned of [
+        'salary',
+        'bank_account_number',
+        'bank_name',
+        'bank_branch',
+        'national_id',
+        'tax_pin',
+        'nssf_number',
+        'nhif_number',
+        'date_of_birth',
+      ]) {
+        expect(arg.select).not.toHaveProperty(banned);
+      }
+    });
   });
 
   describe('assignPrincipal', () => {

@@ -51,7 +51,11 @@ describe('TeacherController', () => {
     getClassStudentCount: jest.fn(),
   };
 
-  const mockReq = { user: { sub: 'user-1' }, tenantId: 'tenant-1' } as any;
+  const mockReq = {
+    user: { sub: 'user-1' },
+    tenantId: 'tenant-1',
+    userRoles: ['teacher'],
+  } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -440,6 +444,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.deleteAssessment).toHaveBeenCalledWith(
         'assess-1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
       );
       expect(result).toEqual({ deleted: true });
     });
@@ -481,6 +486,7 @@ describe('TeacherController', () => {
         dto.grades,
         'user-1',
         'tenant-1',
+        ['teacher'],
       );
       expect(result).toEqual({ saved: 1 });
     });
@@ -865,6 +871,10 @@ describe('TeacherController', () => {
       expect(mockTeacherService.deleteAssessment).toHaveBeenCalledWith(
         'a1',
         '',
+        {
+          userId: 'u1',
+          roles: undefined,
+        },
       );
     });
 
@@ -894,6 +904,7 @@ describe('TeacherController', () => {
         [],
         'u1',
         '',
+        undefined,
       );
     });
 
@@ -1272,6 +1283,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.deleteAssessment).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
       );
     });
 
@@ -1301,6 +1313,7 @@ describe('TeacherController', () => {
         [],
         'user-1',
         'tenant-1',
+        ['teacher'],
       );
     });
 

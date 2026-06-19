@@ -113,8 +113,12 @@ export class TeacherService {
   }) {
     return this.assessments.createAssessment(data);
   }
-  deleteAssessment(assessmentId: string, tenantId: string) {
-    return this.assessments.deleteAssessment(assessmentId, tenantId);
+  deleteAssessment(
+    assessmentId: string,
+    tenantId: string,
+    caller?: { userId: string; roles?: string[] },
+  ) {
+    return this.assessments.deleteAssessment(assessmentId, tenantId, caller);
   }
   getAssessmentDetail(assessmentId: string, tenantId: string) {
     return this.assessments.getAssessmentDetail(assessmentId, tenantId);
@@ -127,12 +131,14 @@ export class TeacherService {
     grades: { student_id: string; marks: number; grade?: string }[],
     enteredBy: string,
     tenantId: string,
+    roles?: string[],
   ) {
     return this.assessments.saveGrades(
       assessmentId,
       grades,
       enteredBy,
       tenantId,
+      roles,
     );
   }
   getTermAssessments(tenantId: string) {

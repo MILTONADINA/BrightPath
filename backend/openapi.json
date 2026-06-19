@@ -26288,7 +26288,7 @@
             "description": "Feeding logs returned"
           },
           "403": {
-            "description": "Parent not linked to this student"
+            "description": "Parent not linked to student"
           }
         },
         "security": [
@@ -26320,7 +26320,7 @@
             "description": "Nap logs returned"
           },
           "403": {
-            "description": "Parent not linked to this student"
+            "description": "Parent not linked to student"
           }
         },
         "security": [

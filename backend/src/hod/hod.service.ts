@@ -7,6 +7,7 @@ import {
   assertCanRevokeDelegation,
   createDelegationIdempotent,
 } from './hod-headship';
+import { DEPARTMENT_STAFF_SELECT } from './department-staff-select';
 
 /** Caller identity used for object-level (headship) authorization. */
 export interface HodCaller {
@@ -24,9 +25,8 @@ export class HodService {
   // ========== DEPARTMENT INFO ==========
 
   async findHodDepartment(staffId: string, tenantId: string) {
-    return this.prisma.departments.findFirst({
-      where: { tenant_id: tenantId, head_of_department_id: staffId },
-    });
+    const where = { tenant_id: tenantId, head_of_department_id: staffId };
+    return this.prisma.departments.findFirst({ where });
   }
 
   async findDepartmentById(departmentId: string, tenantId: string) {
@@ -47,7 +47,7 @@ export class HodService {
         deleted_at: null,
         department: department.name,
       },
-      include: { profiles: { select: { full_name: true, email: true } } },
+      select: DEPARTMENT_STAFF_SELECT, // PII clamp: identity-only (no salary/bank/national_id/tax/DOB)
       orderBy: { created_at: 'asc' },
       take: 100,
     });

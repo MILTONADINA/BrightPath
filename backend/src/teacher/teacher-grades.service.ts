@@ -3,15 +3,19 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { GradesOwnershipService } from '../grades/grades-ownership.service';
 // prettier-ignore
-import { assertGradeStudentsInTenant, CLASS_GRADES_INCLUDE, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
+import { assertGradeStudentsInTenant, loadTeacherAssignmentStats, CLASS_GRADES_INCLUDE, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
 
 /**
  * TeacherGradesService — grade/assessment entry operations split from TeacherAssessmentsService.
  */
 @Injectable()
 export class TeacherGradesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private ownership: GradesOwnershipService,
+  ) {}
 
   async getClassGrades(
     classId: string,
@@ -80,6 +84,7 @@ export class TeacherGradesService {
     grades: { student_id: string; marks: number; grade?: string }[],
     enteredBy: string,
     tenantId: string,
+    roles?: string[],
   ) {
     const assessment = await this.prisma.assessments.findFirst({
       where: { id: assessmentId, tenant_id: tenantId },
@@ -90,6 +95,15 @@ export class TeacherGradesService {
     if (!termId || !subjectId || !classSectionId) {
       throw new NotFoundException('Assessment missing required fields');
     }
+    // Object-level auth (R88 parity with importGrades): a plain teacher may
+    // only save grades for a (class_section, subject) they teach; privileged bypass.
+    await this.ownership.assertCanImport(
+      classSectionId,
+      subjectId,
+      tenantId,
+      enteredBy,
+      roles,
+    );
     // Cross-tenant FK guard on the client-supplied student_ids (Prisma bypasses RLS).
     await assertGradeStudentsInTenant(
       this.prisma,
@@ -179,22 +193,7 @@ export class TeacherGradesService {
     });
   }
 
-  async getAssignmentStats(userId: string, tenantId: string) {
-    const total = await this.prisma.lms_assignments.count({
-      where: { created_by: userId, tenant_id: tenantId },
-    });
-    const graded = await this.prisma.assignment_submissions.count({
-      where: {
-        lms_assignments: { created_by: userId, tenant_id: tenantId },
-        status: 'graded',
-      },
-    });
-    const pending = await this.prisma.assignment_submissions.count({
-      where: {
-        lms_assignments: { created_by: userId, tenant_id: tenantId },
-        status: 'pending',
-      },
-    });
-    return { total, graded, pending };
+  getAssignmentStats(userId: string, tenantId: string) {
+    return loadTeacherAssignmentStats(this.prisma, userId, tenantId);
   }
 }

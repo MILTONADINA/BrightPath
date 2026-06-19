@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { TeacherGradesService } from './teacher-grades.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -26,7 +27,15 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
       },
       $transaction: txImpl,
     } as any;
-    return { service: new TeacherGradesService(prisma), prisma };
+    // Object-level authz helper (R88 parity with importGrades). Default: allow.
+    const ownership = {
+      assertCanImport: jest.fn().mockResolvedValue(undefined),
+    } as any;
+    return {
+      service: new TeacherGradesService(prisma, ownership),
+      prisma,
+      ownership,
+    };
   }
 
   it('rejects an entry whose marks exceed assessment.max_marks', async () => {
@@ -87,5 +96,57 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     ).rejects.toMatchObject({ code: ErrorCode.AUTH_TENANT_MISMATCH });
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.grades.upsert).not.toHaveBeenCalled();
+  });
+
+  // SECURITY (object-level authz, R88 parity with importGrades): a non-owner
+  // teacher (not assigned to the class+subject) must get 403 and NEVER write.
+  it('rejects a non-owner teacher (assertCanImport throws) with no write', async () => {
+    const { service, prisma, ownership } = makeService();
+    ownership.assertCanImport.mockRejectedValue(
+      new ForbiddenException(
+        'You can only import grades for a class/subject you are assigned to',
+      ),
+    );
+
+    await expect(
+      service.saveGrades(
+        'a1',
+        [{ student_id: 's1', marks: 50 }],
+        'other-teacher',
+        't1',
+        ['teacher'],
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(ownership.assertCanImport).toHaveBeenCalledWith(
+      'cls1',
+      'subj1',
+      't1',
+      'other-teacher',
+      ['teacher'],
+    );
+    // 403 fires before the tenant FK guard and the transaction.
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.grades.upsert).not.toHaveBeenCalled();
+  });
+
+  // Owner/privileged caller: assertCanImport resolves → the save proceeds.
+  it('allows the assigned/privileged caller to persist', async () => {
+    const { service, prisma, ownership } = makeService();
+    const result = await service.saveGrades(
+      'a1',
+      [{ student_id: 's1', marks: 80 }],
+      'owner-teacher',
+      't1',
+      ['admin'],
+    );
+    expect(result).toEqual({ success: true });
+    expect(ownership.assertCanImport).toHaveBeenCalledWith(
+      'cls1',
+      'subj1',
+      't1',
+      'owner-teacher',
+      ['admin'],
+    );
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 });

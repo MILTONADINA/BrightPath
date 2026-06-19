@@ -1,10 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { TeacherService } from './teacher.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
 import { TeacherLmsService } from './teacher-lms.service';
 import { TeacherGradesService } from './teacher-grades.service';
+import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherStudentsService } from './teacher-students.service';
 import { TeacherParentsService } from './teacher-parents.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -77,6 +82,11 @@ describe('TeacherService', () => {
         return Promise.resolve(ids.map((id: string) => ({ id })));
       }),
     },
+    // Object-level authz (R88): saveGrades/deleteAssessment derive teacher
+    // ownership from class_subjects.teacher_id. Default: assigned (truthy).
+    class_subjects: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+    },
     $transaction: jest.fn(),
   };
 
@@ -90,6 +100,7 @@ describe('TeacherService', () => {
         TeacherGradesService,
         TeacherStudentsService,
         TeacherParentsService,
+        GradesOwnershipService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -103,6 +114,10 @@ describe('TeacherService', () => {
     mockPrismaService.students.findMany.mockImplementation(({ where }: any) => {
       const ids = where.id?.in ?? [];
       return Promise.resolve(ids.map((id: string) => ({ id })));
+    });
+    // R88: re-establish the "teacher is assigned" default cleared in afterEach.
+    mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+      id: 'cs-1',
     });
   });
 
@@ -292,6 +307,56 @@ describe('TeacherService', () => {
       // The transaction receives an array of 2 upsert PrismaPromises
       const transactionArg = mockPrismaService.$transaction.mock.calls[0][0];
       expect(transactionArg).toHaveLength(2);
+    });
+
+    // R88 object-level authz: a teacher NOT assigned to the class+subject
+    // (class_subjects.findFirst → null) gets 403 and NEVER writes.
+    it('rejects a non-owner teacher (403) and never writes', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'assessment-1',
+        tenant_id: 'tenant-1',
+        term_id: 'term-1',
+        subject_id: 'subj-1',
+        class_section_id: 'class-1',
+        max_marks: 100,
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.saveGrades(
+          'assessment-1',
+          [{ student_id: 'student-1', marks: 80 }],
+          'other-teacher',
+          'tenant-1',
+          ['teacher'],
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.grades.upsert).not.toHaveBeenCalled();
+    });
+
+    // Privileged role bypasses the assignment check.
+    it('allows an admin (privileged) to save even if unassigned', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'assessment-1',
+        tenant_id: 'tenant-1',
+        term_id: 'term-1',
+        subject_id: 'subj-1',
+        class_section_id: 'class-1',
+        max_marks: 100,
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.$transaction.mockResolvedValue([{}]);
+
+      const result = await service.saveGrades(
+        'assessment-1',
+        [{ student_id: 'student-1', marks: 80 }],
+        'admin-user',
+        'tenant-1',
+        ['admin'],
+      );
+      expect(result).toEqual({ success: true });
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -963,6 +1028,10 @@ describe('TeacherService', () => {
 
   describe('deleteAssessment', () => {
     it('should delete assessment scoped to tenant', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        class_section_id: 'class-1',
+        subject_id: 'subj-1',
+      });
       mockPrismaService.grades.count.mockResolvedValue(0);
       mockPrismaService.assessments.deleteMany.mockResolvedValue({ count: 1 });
 
@@ -976,6 +1045,10 @@ describe('TeacherService', () => {
 
     // F-003: teacher delete path must NOT cascade-destroy grades.
     it('is blocked (no cascade) when grades exist', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        class_section_id: 'class-1',
+        subject_id: 'subj-1',
+      });
       mockPrismaService.grades.count.mockResolvedValue(4);
 
       await expect(service.deleteAssessment('a-1', 'tenant-1')).rejects.toThrow(
@@ -985,6 +1058,10 @@ describe('TeacherService', () => {
     });
 
     it('counts ALL grades incl. tombstoned (no deleted_at filter)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        class_section_id: 'class-1',
+        subject_id: 'subj-1',
+      });
       mockPrismaService.grades.count.mockResolvedValue(0);
       mockPrismaService.assessments.deleteMany.mockResolvedValue({ count: 1 });
 
@@ -993,6 +1070,42 @@ describe('TeacherService', () => {
       expect(mockPrismaService.grades.count).toHaveBeenCalledWith({
         where: { assessment_id: 'a-1', tenant_id: 'tenant-1' },
       });
+    });
+
+    // R88 object-level authz: a teacher NOT assigned to the assessment's
+    // class+subject gets 403 and the deleteMany never runs.
+    it('rejects a non-owner teacher caller (403) and never deletes', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        class_section_id: 'class-1',
+        subject_id: 'subj-1',
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.deleteAssessment('a-1', 'tenant-1', {
+          userId: 'other-teacher',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.assessments.deleteMany).not.toHaveBeenCalled();
+    });
+
+    // Privileged caller bypasses the assignment check.
+    it('allows an admin caller to delete even if unassigned', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        class_section_id: 'class-1',
+        subject_id: 'subj-1',
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.grades.count.mockResolvedValue(0);
+      mockPrismaService.assessments.deleteMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.deleteAssessment('a-1', 'tenant-1', {
+        userId: 'admin-user',
+        roles: ['admin'],
+      });
+      expect(result.count).toBe(1);
+      expect(mockPrismaService.assessments.deleteMany).toHaveBeenCalled();
     });
   });
 

@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as lmsApi from "@/lib/api/lms";
+import { uploadCourseMaterial } from "@/lib/services/storageService";
+import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -88,37 +90,31 @@ export function useUploadCourseMaterial() {
         throw new Error("You're offline. Please check your connection and try again.");
       }
 
-      let filePath: string | null = null;
-      try {
-        // Upload file to storage
-        filePath = await lmsApi.uploadCourseMaterialFile(profile.tenant_id, file);
+      // Upload file to storage via the served presigned-URL flow
+      // (POST /files/upload-url → PUT presigned → POST /files/confirm),
+      // mirroring the hardened UploadMaterialDialog. The previous
+      // lmsApi.uploadCourseMaterialFile POSTed to the UNSERVED /lms/materials/upload.
+      const { filePath } = await uploadCourseMaterial(profile.tenant_id, file);
 
-        // Create metadata record
-        const data = await lmsApi.createCourseMaterialRecord(
-          profile.tenant_id,
-          profile.id,
-          file,
-          filePath,
-          {
-            title: metadata.title,
-            description: metadata.description,
-            course_id: metadata.course_id,
-            class_id: metadata.class_id,
-            category: metadata.category,
-            term_id: metadata.term_id,
-            is_published: metadata.is_published,
-            published_at: metadata.published_at,
-          }
-        );
+      // Create the metadata record via the served POST /course-materials.
+      // tenant_id + uploaded_by are NOT sent: CreateCourseMaterialDto does not
+      // whitelist them (forbidNonWhitelisted would 400), so the backend derives
+      // both from req.user (JWT). The previous lmsApi.createCourseMaterialRecord
+      // POSTed to the UNSERVED /lms/materials.
+      const { data } = await backendApi.post("/course-materials", {
+        title: metadata.title,
+        description: metadata.description || undefined,
+        course_id: metadata.course_id || undefined,
+        class_id: metadata.class_id || undefined,
+        category: metadata.category,
+        file_name: file.name,
+        file_path: filePath,
+        file_type: file.type,
+        file_size: file.size,
+        is_published: metadata.is_published,
+      });
 
-        return data;
-      } catch (uploadError: unknown) {
-        // Clean up uploaded file if metadata insert fails
-        if (filePath) {
-          await lmsApi.removeCourseMaterialFile(filePath);
-        }
-        throw uploadError;
-      }
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course_materials"] });

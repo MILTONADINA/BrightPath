@@ -155,6 +155,7 @@ export class InvoicesAnalyticsService {
     const invoices = await this.prisma.invoices.findMany({
       where: {
         tenant_id: user.tenant_id,
+        deleted_at: null,
         status: { in: ['paid', 'partial'] },
       },
       take: 100,

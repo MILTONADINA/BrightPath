@@ -1804,3 +1804,17 @@ Strict sweep, R100 in ledger. **sync-push-authz, embedded-PII, sensitive-data, u
 | MED | **Soft-delete (raw analytics)** — `InsightsGeminiService.gatherTenantData` invoices read omitted `deleted_at:null` (its in-method sibling grades read has it), so soft-deleted invoices inflated the AI collection-rate / outstanding / overdue metrics. | `where: { tenant_id, deleted_at: null }`. |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,008 tests PASS, coverage 99.32/99.16/99.09/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; openapi unchanged (service-layer strip + where clause). **Convergence …2→1→2** — 6 of 8 lenses empty; both items were parallel-path inconsistencies (a flat-vs-nested controller, an in-method sibling read). **R102 = strict sweep continues toward two-consecutive-zero.**
+
+## Round 102 — EXHAUSTIVE parallel-path-consistency enumerator — 8 confirmed, all fixed
+
+Strategic shift: rather than another generic sweep, enumerated the **parallel-path meta-pattern** (the source of the persistent 1–2/round tail) — every resource's hardened path vs its twin. The spike-then-drain landed: 8 confirmed (4 HIGH), then sensitive-data/business-logic empty.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Teacher `saveGrades` skipped object-level authz** — a teacher could write grades into a (class,subject) they aren't assigned to; the hardened `importGrades` twin calls `assertCanImport`. | Injected `GradesOwnershipService`; `assertCanImport` before the upsert; threaded `roles` controller→service. |
+| HIGH | **Teacher `deleteAssessment` skipped object-level authz** — a teacher could delete any tenant assessment; the sibling `updateAssessment` calls `assertCallerCanMutateAssessment`. | Threaded caller; `assertCallerCanMutateAssessment` before delete. |
+| HIGH | **HOD department-staff list leaked the FULL staff row** (salary/bank/national_id) — bare `include`, no `select`. | Narrow `DEPARTMENT_STAFF_SELECT` (id/staff_number/designation/department/employment_status + profiles{full_name,email}). |
+| HIGH | **Course-material upload 404'd** — `useUploadCourseMaterial` POSTed to unserved `/lms/materials/upload`; the hardened `UploadMaterialDialog` uses `storageService` (`/files/upload-url`+`/files/confirm`). | Rewired the hook to the served storage flow. |
+| MED ×4 | Owner `getAvailablePrincipals` full staff row → narrow; clinic-visit online create/update trusted client `attended_by` (sync twin server-derives) → `assertStaffInTenant`; activities `updateActivity` missed the create-path coordinator FK guard → added; `invoices-analytics.getCollectionByGrade` missed `deleted_at:null` (every sibling has it) → added. | (as noted) |
+
+**Central-verify (Node 24 Docker):** backend **777 suites / 14,024 tests PASS, coverage 99.32/99.15/99.09/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (also corrects an R97 `@ApiResponse`-description drift). **Convergence …2→2→8** — the exhaustive enumerator drained the parallel-path vein in one campaign (4 HIGH the piecemeal sweeps would have taken many rounds to find). **R103 = re-confirm the parallel-path pattern drained + general angles.**

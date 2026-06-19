@@ -1,8 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherGradesService } from './teacher-grades.service';
 import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
+import {
+  assertCallerCanMutateAssessment,
+  type AssessmentCaller,
+} from '../assessments/assessment-ownership';
 import { assertTeacherAssessmentRefsInTenant } from './teacher-assessment-tenant-guard';
 
 @Injectable()
@@ -63,7 +67,25 @@ export class TeacherAssessmentsService {
     });
   }
 
-  async deleteAssessment(assessmentId: string, tenantId: string) {
+  async deleteAssessment(
+    assessmentId: string,
+    tenantId: string,
+    caller?: AssessmentCaller,
+  ) {
+    // Object-level auth (R88 parity with updateAssessment): the @Roles gate lets
+    // any teacher hit this; a plain teacher may only delete an assessment for a
+    // (class_section, subject) pair they teach. Privileged roles bypass inside.
+    const assessment = await this.prisma.assessments.findFirst({
+      where: { id: assessmentId, tenant_id: tenantId },
+      select: { class_section_id: true, subject_id: true },
+    });
+    if (!assessment) throw new NotFoundException('Assessment not found');
+    await assertCallerCanMutateAssessment(
+      this.prisma,
+      assessment,
+      tenantId,
+      caller,
+    );
     // F-003: block the cascade that would destroy grades (incl. tombstones).
     await assertAssessmentHasNoGrades(this.prisma, assessmentId, tenantId);
     return this.prisma.assessments.deleteMany({
@@ -125,12 +147,14 @@ export class TeacherAssessmentsService {
     grades: { student_id: string; marks: number; grade?: string }[],
     enteredBy: string,
     tenantId: string,
+    roles?: string[],
   ) {
     return this.gradesService.saveGrades(
       assessmentId,
       grades,
       enteredBy,
       tenantId,
+      roles,
     );
   }
 

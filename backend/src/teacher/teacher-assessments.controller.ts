@@ -72,9 +72,11 @@ export class TeacherAssessmentsController {
     @Request() req: AuthenticatedRequest,
     @Param('assessmentId') assessmentId: string,
   ) {
+    const caller = { userId: req.user.sub, roles: req.userRoles };
     return this.teacherService.deleteAssessment(
       assessmentId,
       req.tenantId ?? '',
+      caller,
     );
   }
 
@@ -133,6 +135,7 @@ export class TeacherAssessmentsController {
       dto.grades,
       req.user.sub,
       req.tenantId ?? '',
+      req.userRoles,
     );
   }
 

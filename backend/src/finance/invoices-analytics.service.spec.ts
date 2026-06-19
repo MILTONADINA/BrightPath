@@ -209,5 +209,17 @@ describe('InvoicesAnalyticsService', () => {
       // g-missing (not in map), null enroll, and null students all bucket to Unknown
       expect(byGrade['Unknown']).toBe(60);
     });
+
+    it('excludes soft-deleted invoices (deleted_at: null) like every sibling read', async () => {
+      prisma.invoices.findMany.mockResolvedValueOnce([]);
+      prisma.grade_levels.findMany.mockResolvedValueOnce([]);
+      await service.getCollectionByGrade(U);
+      const where = prisma.invoices.findMany.mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        tenant_id: T,
+        deleted_at: null,
+        status: { in: ['paid', 'partial'] },
+      });
+    });
   });
 });

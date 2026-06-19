@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
+// prettier-ignore
+import { assertStaffInTenant, assertStudentInTenant } from '../counseling/counseling.helpers';
 import { upsertClinicVisitById } from './clinic-visits.helpers';
 
 export interface ClinicVisitFilters {
@@ -26,11 +27,10 @@ export class ClinicVisitsService {
   constructor(private readonly prisma: PrismaService) {}
 
   private static toResponse(row: Row) {
-    const time = row.visit_time?.toISOString().slice(11, 19) ?? null;
     return {
       ...row,
       visit_date: row.visit_date?.toISOString().slice(0, 10) ?? null,
-      visit_time: time,
+      visit_time: row.visit_time?.toISOString().slice(11, 19) ?? null,
       temperature: row.temperature == null ? null : Number(row.temperature),
       weight: row.weight == null ? null : Number(row.weight),
       created_at: row.created_at?.toISOString() ?? null,
@@ -46,6 +46,7 @@ export class ClinicVisitsService {
 
   async create(tenantId: string, dto: CreateClinicVisitDto) {
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+    await assertStaffInTenant(this.prisma, tenantId, dto.attended_by);
     const data: Prisma.clinic_visitsCreateInput = {
       tenant_id: tenantId,
       student_id: dto.student_id,
@@ -121,27 +122,18 @@ export class ClinicVisitsService {
     await this.ensureExists(tenantId, id);
     if (dto.student_id !== undefined)
       await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+    if (dto.attended_by !== undefined)
+      await assertStaffInTenant(this.prisma, tenantId, dto.attended_by);
     const data: Prisma.clinic_visitsUpdateInput = { updated_at: new Date() };
     const assign = <K extends keyof UpdateClinicVisitDto>(k: K) => {
       if (dto[k] !== undefined) (data as Record<string, unknown>)[k] = dto[k];
     };
-    (
-      [
-        'student_id',
-        'complaint',
-        'status',
-        'diagnosis',
-        'treatment',
-        'prescription',
-        'temperature',
-        'blood_pressure',
-        'weight',
-        'referred_to',
-        'return_to_class',
-        'attended_by',
-        'notes',
-      ] as (keyof UpdateClinicVisitDto)[]
-    ).forEach(assign);
+    // prettier-ignore
+    ([
+      'student_id', 'complaint', 'status', 'diagnosis', 'treatment',
+      'prescription', 'temperature', 'blood_pressure', 'weight', 'referred_to',
+      'return_to_class', 'attended_by', 'notes',
+    ] as (keyof UpdateClinicVisitDto)[]).forEach(assign);
     if (dto.visit_date)
       data.visit_date = new Date(`${dto.visit_date}T00:00:00Z`);
     if (dto.visit_time)

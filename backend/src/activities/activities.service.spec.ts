@@ -415,6 +415,66 @@ describe('ActivitiesService', () => {
         service.updateActivity('bad', 'tenant-1', { activity_name: 'X' }),
       ).rejects.toThrow('Activity not found');
     });
+
+    // Twin of createActivity's FK guard: a client-supplied coordinator_id is a
+    // staff FK that must be validated in-tenant before the write (Prisma bypasses
+    // RLS), or the patch could rebind the activity to another tenant's staff.
+    it('404s and never updates when coordinator_id is foreign', async () => {
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateActivity('a1', 'tenant-1', {
+          coordinator_id: 'foreign-staff',
+        }),
+      ).rejects.toThrow(/coordinator/i);
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-staff', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.extra_curricular_activities.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('validates an in-tenant coordinator_id then updates', async () => {
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'coord-1' });
+      mockPrismaService.extra_curricular_activities.update.mockResolvedValue({
+        id: 'a1',
+        coordinator_id: 'coord-1',
+      });
+
+      const result = await service.updateActivity('a1', 'tenant-1', {
+        coordinator_id: 'coord-1',
+      });
+
+      expect(result.coordinator_id).toBe('coord-1');
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledTimes(1);
+    });
+
+    it('skips the coordinator FK guard when coordinator_id is omitted', async () => {
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        {
+          id: 'a1',
+        },
+      );
+      mockPrismaService.extra_curricular_activities.update.mockResolvedValue({
+        id: 'a1',
+      });
+
+      await service.updateActivity('a1', 'tenant-1', { activity_name: 'X' });
+
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================

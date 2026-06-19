@@ -122,6 +122,15 @@ export class ActivitiesCoreService {
     data: Prisma.extra_curricular_activitiesUncheckedUpdateInput,
   ) {
     await this.findActivityById(id, tenantId);
+    // Mirror createActivity: a client-supplied coordinator_id is a staff FK that
+    // must be validated in-tenant (Prisma bypasses RLS) before the write.
+    if (typeof data.coordinator_id === 'string') {
+      const staff = await this.prisma.staff.findFirst({
+        where: { id: data.coordinator_id, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!staff) throw new NotFoundException('Coordinator not found');
+    }
     return this.prisma.extra_curricular_activities.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

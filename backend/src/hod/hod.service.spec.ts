@@ -145,6 +145,44 @@ describe('HodService', () => {
         }),
       );
     });
+
+    it('PII clamp: projects identity-only fields via select (no bare include, no salary/bank/national_id/tax/DOB)', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        name: 'Mathematics',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.staff.findMany.mockResolvedValue([]);
+
+      await service.findDepartmentStaff('dept-1', 'tenant-1');
+
+      const arg = mockPrismaService.staff.findMany.mock.calls[0][0];
+      // Must use a narrow select, never a bare include that leaks every scalar.
+      expect(arg.include).toBeUndefined();
+      expect(arg.select).toEqual({
+        id: true,
+        user_id: true,
+        staff_number: true,
+        designation: true,
+        department: true,
+        employment_status: true,
+        profiles: { select: { full_name: true, email: true } },
+      });
+      // Banned PII/financial columns must NOT be projected.
+      for (const banned of [
+        'salary',
+        'bank_account_number',
+        'bank_name',
+        'bank_branch',
+        'national_id',
+        'tax_pin',
+        'nssf_number',
+        'nhif_number',
+        'date_of_birth',
+      ]) {
+        expect(arg.select).not.toHaveProperty(banned);
+      }
+    });
   });
 
   describe('createDelegation', () => {

@@ -53,3 +53,30 @@ export async function assertGradeStudentsInTenant(
     );
   }
 }
+
+/**
+ * Assignment grading stats (total / graded / pending) for a teacher's own
+ * lms_assignments. Extracted from the at-limit grades service.
+ */
+export async function loadTeacherAssignmentStats(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+): Promise<{ total: number; graded: number; pending: number }> {
+  const total = await prisma.lms_assignments.count({
+    where: { created_by: userId, tenant_id: tenantId },
+  });
+  const graded = await prisma.assignment_submissions.count({
+    where: {
+      lms_assignments: { created_by: userId, tenant_id: tenantId },
+      status: 'graded',
+    },
+  });
+  const pending = await prisma.assignment_submissions.count({
+    where: {
+      lms_assignments: { created_by: userId, tenant_id: tenantId },
+      status: 'pending',
+    },
+  });
+  return { total, graded, pending };
+}

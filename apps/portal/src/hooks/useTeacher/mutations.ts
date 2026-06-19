@@ -67,7 +67,7 @@ export function useUploadCourseMaterial() {
         action: "course_material.uploaded",
         entityType: "course_material",
         entityId: result?.id,
-        details: { fileName: params.file.name, title: params.title },
+        details: { fileName: params.file.name, title: params.metadata.title },
       });
       return result;
     },

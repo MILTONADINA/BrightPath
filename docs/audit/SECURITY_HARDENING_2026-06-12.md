@@ -1927,3 +1927,13 @@ Fresh first-zero candidate after the streak reset; a **dedicated portal-form-vs-
 | MED | **Medical record** `blood_group`/`genotype` were free-text Inputs bound to `@IsEnum(BloodGroup/Genotype)` → any non-exact value 400'd. | Replaced with Selects sourced from the shared `BLOOD_GROUP_OPTIONS`/`GENOTYPE_OPTIONS` (matching the backend enums) + a strip-to-blank sentinel. |
 
 **Central-verify:** portal-only — portal tsc 0, lint 0/0, ci-local-gates PASS, 3 test suites green; backend unchanged (14,048 from R109). The dialog-vs-DTO family (R108×2 + R111×1 + R112×3) is now substantially drained. **Streak still 0; R113 = a 4th angle → fresh first-zero candidate.**
+
+## Round 113 — comprehensive union sweep (10 lenses) — 1 confirmed, fixed
+
+The broadest net: every family swept this session in one round. **9 of 10 lenses EMPTY** (form-enum, form-field, IDOR, PII, soft-delete, sync-push-authz, update-invariant, business-logic, input-validation). One dead-UI.
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **A *second* teacher material-upload chain still 404'd** — `teacher/classes-and-materials.ts uploadCourseMaterial` POSTed to the non-existent `/teacher/materials/upload` (R102 repointed the *other* hook `useCourseMaterials.ts`; this `useTeacher/mutations.ts` chain was missed), reachable from `/teacher/materials` + `/teacher/course-materials`. | Repointed to the served `/course-materials` chain via `storageService` (mirroring R102 + the working `UploadMaterialDialog`); aligned the `{file, metadata}` param shape end-to-end; extracted `materials.ts` to keep the file ≤300. |
+
+**Central-verify:** portal-only — portal tsc 0, lint 0/0, ci-local-gates PASS, teacher api + mutation tests green (74); backend unchanged (14,048 from R109). **Streak still 0; R114 = re-run the same comprehensive union — first-zero candidate.**

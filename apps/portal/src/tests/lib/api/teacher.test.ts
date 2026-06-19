@@ -15,7 +15,12 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
+vi.mock('@/lib/services/storageService', () => ({
+  uploadCourseMaterial: vi.fn().mockResolvedValue({ filePath: 'tenant/course/test.pdf', fileName: 'test.pdf' }),
+}));
+
 import { backendApi } from '@/lib/api/backendApi';
+import { uploadCourseMaterial as uploadCourseMaterialFile } from '@/lib/services/storageService';
 import {
   fetchStaffRecord,
   fetchTeacherClasses,
@@ -409,15 +414,52 @@ describe('Teacher API', () => {
   });
 
   describe('uploadCourseMaterial', () => {
-    it('should upload material via FormData', async () => {
+    it('should upload the file via storageService then POST metadata to /course-materials', async () => {
       const file = new File(['content'], 'test.pdf', { type: 'application/pdf' });
-      const result = { id: 'm1', url: 'https://example.com/test.pdf' };
+      const result = { id: 'm1' };
       mockPost.mockResolvedValue({ data: result });
-      const res = await uploadCourseMaterial({ file, title: 'Test', description: 'Desc', courseId: 'c1' });
-      expect(mockPost).toHaveBeenCalled();
-      const [url, formData] = mockPost.mock.calls[0];
-      expect(url).toBe('/teacher/materials/upload');
-      expect(formData).toBeInstanceOf(FormData);
+
+      const res = await uploadCourseMaterial({
+        file,
+        metadata: {
+          title: 'Test',
+          description: 'Desc',
+          category: 'notes',
+          course_id: 'c1',
+          class_id: null,
+          is_published: true,
+          // term_id / published_at / uploaded_by are accepted for call-site
+          // compat but must NOT reach the (whitelisted) POST body.
+          term_id: 'term1',
+          published_at: '2026-06-19T00:00:00.000Z',
+          uploaded_by: 'u1',
+        },
+      });
+
+      // 1. File goes through the served presigned-URL storage flow.
+      expect(uploadCourseMaterialFile).toHaveBeenCalledWith('', file);
+
+      // 2. Metadata POSTs to the ONLY served material-create route.
+      expect(mockPost).toHaveBeenCalledTimes(1);
+      const [url, body] = mockPost.mock.calls[0];
+      expect(url).toBe('/course-materials');
+      expect(body).toEqual({
+        title: 'Test',
+        description: 'Desc',
+        course_id: 'c1',
+        class_id: undefined,
+        category: 'notes',
+        file_name: 'test.pdf',
+        file_path: 'tenant/course/test.pdf',
+        file_type: 'application/pdf',
+        file_size: file.size,
+        is_published: true,
+      });
+      // Non-whitelisted keys must be absent (forbidNonWhitelisted → 400).
+      expect(body).not.toHaveProperty('term_id');
+      expect(body).not.toHaveProperty('published_at');
+      expect(body).not.toHaveProperty('uploaded_by');
+      expect(body).not.toHaveProperty('tenant_id');
       expect(res).toEqual(result);
     });
   });

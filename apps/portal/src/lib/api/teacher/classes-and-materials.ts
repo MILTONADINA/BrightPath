@@ -3,7 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
-import type { TeacherClass, TeacherMaterial, Term } from './core';
+import type { TeacherClass, Term } from './core';
 
 // --- HOMEWORK ASSIGNMENTS ---
 
@@ -110,60 +110,11 @@ export async function fetchClassRoster(_classId: string, _tenantId: string): Pro
 }
 
 // ============================================================================
-// MATERIALS EXTENDED
+// MATERIALS EXTENDED — extracted to ./materials (Q-10 300-line limit)
 // ============================================================================
-
-export interface TeacherCourse {
-  id: string;
-  name: string;
-  subject_id: string;
-}
-
-export interface TeacherMaterialItem extends TeacherMaterial {
-  course_id?: string;
-  course_name?: string;
-}
-
-export async function fetchTeacherSubjectsFromTimetable(_userId: string, _tenantId: string): Promise<TeacherCourse[]> {
-  const { data } = await backendApi.get<TeacherCourse[]>('/teacher/subjects');
-  return data;
-}
-
-export async function fetchTeacherMaterialsWithCourses(_userId: string, _tenantId: string): Promise<TeacherMaterialItem[]> {
-  const { data } = await backendApi.get<TeacherMaterialItem[]>('/teacher/materials/with-courses');
-  return data;
-}
-
-export interface DeleteMaterialParams {
-  materialId: string;
-  tenantId?: string;
-}
-
-export interface UploadMaterialParams {
-  file: File;
-  title: string;
-  description?: string;
-  courseId?: string;
-}
-
-export interface UploadMaterialResult {
-  id: string;
-  url: string;
-}
-
-export async function deleteCourseMaterial(params: DeleteMaterialParams): Promise<void> {
-  await backendApi.delete(`/course-materials/${params.materialId}`);
-}
-
-export async function uploadCourseMaterial(params: UploadMaterialParams): Promise<UploadMaterialResult> {
-  const formData = new FormData();
-  formData.append('file', params.file);
-  formData.append('title', params.title);
-  if (params.description) formData.append('description', params.description);
-  if (params.courseId) formData.append('courseId', params.courseId);
-  const { data } = await backendApi.post<UploadMaterialResult>('/teacher/materials/upload', formData);
-  return data;
-}
+// fetchTeacherSubjectsFromTimetable, fetchTeacherMaterialsWithCourses,
+// deleteCourseMaterial, uploadCourseMaterial + their types now live in
+// ./materials.ts and are re-exported via the teacher barrel.
 
 // ============================================================================
 // LMS DASHBOARD

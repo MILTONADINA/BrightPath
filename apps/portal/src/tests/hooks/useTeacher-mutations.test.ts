@@ -142,18 +142,24 @@ describe('useTeacher Mutation Hooks', () => {
   });
 
   describe('useUploadCourseMaterial', () => {
-    it('should upload material and return result', async () => {
-      vi.mocked(teacherApi.uploadCourseMaterial).mockResolvedValue({ id: 'mat2' } as any);
+    it('should upload material via the { file, metadata } shape and return result', async () => {
+      vi.mocked(teacherApi.uploadCourseMaterial).mockResolvedValue({ id: 'mat2' });
 
       const file = new File(['test'], 'test.pdf', { type: 'application/pdf' });
       const { result } = renderHook(() => useUploadCourseMaterial(), { wrapper: createWrapper() });
 
       await act(async () => {
-        result.current.mutate({ file, title: 'Test Material', courseId: 'c1', description: 'Desc' });
+        result.current.mutate({
+          file,
+          metadata: { title: 'Test Material', description: 'Desc', category: 'notes', course_id: 'c1', is_published: true },
+        });
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(teacherApi.uploadCourseMaterial).toHaveBeenCalled();
+      expect(teacherApi.uploadCourseMaterial).toHaveBeenCalledWith({
+        file,
+        metadata: { title: 'Test Material', description: 'Desc', category: 'notes', course_id: 'c1', is_published: true },
+      });
     });
 
     it('should error on failure', async () => {
@@ -163,7 +169,10 @@ describe('useTeacher Mutation Hooks', () => {
       const { result } = renderHook(() => useUploadCourseMaterial(), { wrapper: createWrapper() });
 
       await act(async () => {
-        result.current.mutate({ file, title: 'Test', courseId: 'c1', description: '' });
+        result.current.mutate({
+          file,
+          metadata: { title: 'Test', category: 'notes', course_id: 'c1', description: '' },
+        });
       });
 
       await waitFor(() => expect(result.current.isError).toBe(true));

@@ -8,6 +8,7 @@ import {
 import { exportAOAToExcel } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 const TEMPLATE_DATA = [
   ["code", "name", "program", "department", "credits", "description"],
@@ -117,7 +118,7 @@ export function useCourseTemplates() {
 
       const csv = [
         ["program_name"],
-        ...programs.map((p) => [p.name]),
+        ...programs.map((p) => [neutralizeSpreadsheetValue(p.name)]),
       ]
         .map((row) => row.join(","))
         .join("\n");
@@ -155,7 +156,7 @@ export function useCourseTemplates() {
 
       const csv = [
         ["department_name"],
-        ...departments.map((d) => [d.name]),
+        ...departments.map((d) => [neutralizeSpreadsheetValue(d.name)]),
       ]
         .map((row) => row.join(","))
         .join("\n");

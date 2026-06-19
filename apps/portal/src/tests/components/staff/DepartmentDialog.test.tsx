@@ -111,6 +111,11 @@ describe('CreateDepartmentDialog', () => {
         })
       );
     });
+    // CreateDepartmentDto forbidNonWhitelisted: type/tags must NOT be sent
+    // (they would trigger a 400). No inputs render for them.
+    const payload = mockCreateDepartment.mock.calls[0][0];
+    expect(payload).not.toHaveProperty('type');
+    expect(payload).not.toHaveProperty('tags');
   });
 
   it('calls updateMutation on submit for existing department', async () => {

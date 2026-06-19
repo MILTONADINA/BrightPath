@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/useToast";
 import { exportAOAToExcel } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 export function useStudentImportTemplates() {
   const { toast } = useToast();
@@ -109,7 +110,7 @@ export function useStudentImportTemplates() {
 
       const csv = [
         ["class_name", "program"],
-        ...classes.map((c) => [c.name, c.program?.name || "N/A"]),
+        ...classes.map((c) => [neutralizeSpreadsheetValue(c.name), neutralizeSpreadsheetValue(c.program?.name || "N/A")]),
       ]
         .map((row) => row.join(","))
         .join("\n");

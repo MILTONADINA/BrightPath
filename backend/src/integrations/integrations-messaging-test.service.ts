@@ -4,6 +4,7 @@ import * as nodemailer from 'nodemailer';
 import { firstValueFrom } from 'rxjs';
 import { promises as dns } from 'node:dns';
 import { isIP } from 'node:net';
+import { isBlockedAddress } from '../common/ssrf-guard';
 
 type TestResult = {
   success: boolean; // envelope: intentional 200 — success:false here is a connection-test outcome (report data, not an HTTP error; SG-29/BDB-12)
@@ -115,7 +116,7 @@ export class IntegrationsMessagingTestService {
   /** SSRF guard: resolves the host once and returns a vetted IP literal to connect to (blocking loopback/RFC1918/link-local/metadata). Throws when all resolved addresses are unsafe. */
   private async resolveSafeSmtpAddress(host: string): Promise<string> {
     if (isIP(host)) {
-      if (this.isBlockedAddress(host)) {
+      if (isBlockedAddress(host)) {
         throw new Error(`blocked IP literal: ${host}`);
       }
       return host;
@@ -127,45 +128,11 @@ export class IntegrationsMessagingTestService {
       return host; // Unresolvable — transport surfaces a generic failure.
     }
     for (const { address } of addresses) {
-      if (this.isBlockedAddress(address)) {
+      if (isBlockedAddress(address)) {
         throw new Error(`host ${host} resolves to blocked address ${address}`);
       }
     }
     return addresses[0]?.address ?? host; // Pin connection to a vetted address.
-  }
-
-  /** Returns true for loopback / private / link-local / metadata addresses. */
-  private isBlockedAddress(address: string): boolean {
-    const version = isIP(address);
-    if (version === 4) return this.isBlockedIpv4(address);
-    if (version === 6) return this.isBlockedIpv6(address);
-    return true; // unparseable — fail closed
-  }
-
-  private isBlockedIpv4(address: string): boolean {
-    const parts = address.split('.').map((p) => Number(p));
-    if (parts.length !== 4 || parts.some((p) => Number.isNaN(p))) return true;
-    const [a, b] = parts;
-    if (a === 127) return true; // 127.0.0.0/8 loopback
-    if (a === 10) return true; // 10.0.0.0/8 private
-    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12 private
-    if (a === 192 && b === 168) return true; // 192.168.0.0/16 private
-    if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local + metadata
-    if (a === 0) return true; // 0.0.0.0/8 "this host"
-    return false;
-  }
-
-  private isBlockedIpv6(address: string): boolean {
-    const normalized = address.toLowerCase().split('%')[0];
-    if (normalized === '::1' || normalized === '::') return true; // loopback / unspecified
-    // IPv4-mapped (::ffff:a.b.c.d) — validate the embedded IPv4.
-    const mapped = normalized.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return this.isBlockedIpv4(mapped[1]);
-    if (normalized.startsWith('fe80')) return true; // fe80::/10 link-local
-    // fc00::/7 unique-local (fc.. and fd..)
-    const firstByte = parseInt(normalized.split(':')[0].padStart(4, '0'), 16);
-    if ((firstByte & 0xfe00) === 0xfc00) return true;
-    return false;
   }
 
   async testWhatsapp(creds: Record<string, unknown>): Promise<TestResult> {

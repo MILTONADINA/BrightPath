@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   getAuthSession: vi.fn(),
   signOutGlobally: vi.fn(),
   post: vi.fn(),
+  patch: vi.fn(),
 }));
 
 vi.mock('@/lib/api/sessions', () => ({
@@ -35,7 +36,7 @@ vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: vi.fn().mockResolvedValue({ data: [] }),
     post: mocks.post,
-    patch: vi.fn().mockResolvedValue({}),
+    patch: mocks.patch,
     delete: vi.fn().mockResolvedValue({}),
   },
 }));
@@ -100,10 +101,36 @@ describe('useSessionSettings', () => {
 });
 
 describe('useUpdateSessionSettings', () => {
+  beforeEach(() => {
+    mocks.patch.mockReset().mockResolvedValue({});
+  });
+
   it('returns a mutation object', () => {
     const { result } = renderHook(() => useUpdateSessionSettings(), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  // The DTO now whitelists the timeout fields; the mutation must forward the
+  // whole settings blob to PATCH /auth/session-settings so it actually persists
+  // (previously these tripped forbidNonWhitelisted -> 400 and were dropped).
+  it('PATCHes /auth/session-settings with the timeout fields', async () => {
+    const { result } = renderHook(() => useUpdateSessionSettings(), { wrapper });
+    await result.current.mutateAsync({
+      idle_timeout_minutes: 45,
+      absolute_timeout_hours: 12,
+      remember_me_days: 14,
+      require_2fa_after_days: 7,
+    });
+    expect(mocks.patch).toHaveBeenCalledWith(
+      '/auth/session-settings',
+      expect.objectContaining({
+        idle_timeout_minutes: 45,
+        absolute_timeout_hours: 12,
+        remember_me_days: 14,
+        require_2fa_after_days: 7,
+      }),
+    );
   });
 });
 

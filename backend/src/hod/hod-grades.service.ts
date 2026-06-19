@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { assertCanVerifyGrades } from './hod-headship';
 
 /**
  * HodGradesService — grades/announcements/stats methods split from HodService.
@@ -32,7 +33,22 @@ export class HodGradesService {
     });
   }
 
-  async verifyGrades(gradeIds: string[], verifierId: string, tenantId: string) {
+  async verifyGrades(
+    gradeIds: string[],
+    verifierId: string,
+    tenantId: string,
+    roles?: string[],
+  ) {
+    // Object-level auth: ADMIN/PRINCIPAL keep school-wide scope, but a plain HOD
+    // may only verify grades whose subject sits in a department they head.
+    await assertCanVerifyGrades(
+      this.prisma,
+      gradeIds,
+      tenantId,
+      verifierId,
+      roles,
+    );
+
     return this.prisma.grades.updateMany({
       where: { id: { in: gradeIds }, tenant_id: tenantId, deleted_at: null },
       data: { verified_at: new Date(), verified_by: verifierId },

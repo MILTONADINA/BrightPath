@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/useToast";
 import { exportAOAToExcel } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 const TEMPLATE_HEADERS = [
   "full_name", "email", "phone", "date_of_birth", "gender",
@@ -63,7 +64,7 @@ export function useStaffImportTemplates() {
       const { profile } = await getStaffImportContext();
       const departments = await getDepartmentsForImport(profile.tenant_id);
       if (!departments?.length) { toast({ title: "No departments found", description: "Please create departments first", variant: "destructive" }); return; }
-      const csv = [["department_name"], ...departments.map(d => [d.name])].map(row => row.join(",")).join("\n");
+      const csv = [["department_name"], ...departments.map(d => [neutralizeSpreadsheetValue(d.name)])].map(row => row.join(",")).join("\n");
       downloadBlob(new Blob([csv], { type: "text/csv" }), "available_departments.csv");
       toast({ title: "Reference Data Downloaded", description: `Downloaded ${departments.length} departments` });
     } catch (error: unknown) { toast({ title: "Error", description: error instanceof Error ? error.message : "Failed to download", variant: "destructive" }); }
@@ -80,7 +81,7 @@ export function useStaffImportTemplates() {
       const { profile } = await getStaffImportContext();
       const classes = await getClassesForImport(profile.tenant_id);
       if (!classes?.length) { toast({ title: "No classes found", description: "Please create classes first", variant: "destructive" }); return; }
-      const csv = [["class_name", "program"], ...classes.map(c => [c.name, c.program?.name || "N/A"])].map(row => row.join(",")).join("\n");
+      const csv = [["class_name", "program"], ...classes.map(c => [neutralizeSpreadsheetValue(c.name), neutralizeSpreadsheetValue(c.program?.name || "N/A")])].map(row => row.join(",")).join("\n");
       downloadBlob(new Blob([csv], { type: "text/csv" }), "available_classes.csv");
       toast({ title: "Reference Data Downloaded", description: `Downloaded ${classes.length} classes` });
     } catch (error: unknown) { toast({ title: "Error", description: error instanceof Error ? error.message : "Failed to download", variant: "destructive" }); }

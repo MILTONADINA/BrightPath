@@ -2,9 +2,12 @@ import {
   IsString,
   IsOptional,
   IsEnum,
-  IsNumber,
   IsEmail,
   IsUrl,
+  IsIn,
+  IsInt,
+  Min,
+  Max,
   ValidateIf,
   MaxLength,
 } from 'class-validator';
@@ -96,6 +99,7 @@ export class InitializeOrgDto {
   })
   @IsOptional()
   @IsString()
+  @IsIn(['day', 'boarding', 'mixed'])
   boardingType?: string; // 'day' | 'boarding' | 'mixed'
 
   @ApiPropertyOptional({
@@ -104,11 +108,14 @@ export class InitializeOrgDto {
   })
   @IsOptional()
   @IsString()
+  @IsIn(['co-ed', 'boys', 'girls'])
   gender?: string; // 'co-ed' | 'boys' | 'girls'
 
-  @ApiPropertyOptional({ description: 'Student capacity' })
+  @ApiPropertyOptional({ description: 'Student capacity', minimum: 0 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(0)
+  @Max(100000)
   capacity?: number;
 
   @ApiPropertyOptional({ description: 'Name of the principal' })
@@ -117,8 +124,16 @@ export class InitializeOrgDto {
   @MaxLength(255)
   principalName?: string;
 
-  @ApiPropertyOptional({ description: 'Year the school was established' })
+  @ApiPropertyOptional({
+    description: 'Year the school was established',
+    minimum: 1800,
+    maximum: 2100,
+  })
   @IsOptional()
-  @IsNumber()
+  // established_year is a Postgres int4 column — bound the range so an absurd
+  // value cannot overflow the column or persist a nonsensical year.
+  @IsInt()
+  @Min(1800)
+  @Max(2100)
   establishedYear?: number;
 }

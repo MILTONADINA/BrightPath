@@ -71,13 +71,14 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
         },
       });
     } else {
-      // Create new department
+      // Create new department.
+      // CreateDepartmentDto whitelists name/code/description only; sending
+      // type/tags trips forbidNonWhitelisted -> 400. No inputs render for
+      // type/tags, so dropping them is safe (mirrors the update branch).
       await createMutation.mutateAsync({
         name: formData.name.trim(),
         code: formData.code.trim().toUpperCase(),
         description: formData.description?.trim() || undefined,
-        type: formData.type,
-        tags: formData.tags,
       });
     }
 

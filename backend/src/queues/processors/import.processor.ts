@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { QueueJob } from './queue-job.interface';
 import { PrismaService } from '../../prisma/prisma.service';
+import { assertSafeFetchUrl } from '../../common/ssrf-guard';
 
 /** Job data type for import processing */
 interface ImportJobData {
@@ -66,7 +67,17 @@ export class ImportProcessor {
     let csvContent = '';
 
     if (data.fileUrl.startsWith('http')) {
-      const response = await fetch(data.fileUrl);
+      // SSRF guard: require https + reject hosts that resolve to internal /
+      // loopback / link-local / cloud-metadata (169.254.169.254) addresses
+      // BEFORE fetching the caller-supplied URL.
+      let safeUrl: URL;
+      try {
+        safeUrl = await assertSafeFetchUrl(data.fileUrl);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Blocked URL';
+        throw new InternalServerErrorException(message);
+      }
+      const response = await fetch(safeUrl);
       if (!response.ok)
         throw new InternalServerErrorException(
           `Failed to download file: ${response.statusText}`,

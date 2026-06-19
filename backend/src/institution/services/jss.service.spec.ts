@@ -551,6 +551,65 @@ describe('JssService', () => {
       expect(callWhere.club_id).toBeUndefined();
       expect(callWhere.student_id).toBeUndefined();
     });
+
+    it('uses a narrow select that never leaks student PII (no raw include)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.club_memberships.findMany.mockResolvedValue([]);
+
+      await service.getClubMemberships(userId, 'club-1', 'stu-1');
+
+      const call = mockPrisma.club_memberships.findMany.mock.calls[0][0];
+      // Must use `select` (not the raw `include` that projected every column).
+      expect(call.include).toBeUndefined();
+      expect(call.select).toBeDefined();
+
+      // Membership identity fields the portal ClubMembership interface reads.
+      expect(call.select).toMatchObject({
+        id: true,
+        tenant_id: true,
+        club_id: true,
+        student_id: true,
+        role: true,
+        joined_date: true,
+        left_date: true,
+        is_active: true,
+        created_at: true,
+      });
+
+      // Nested student projection must NOT pull the raw student/profile rows.
+      expect(call.select.students.include).toBeUndefined();
+      const studentSelect = call.select.students.select;
+      const profileSelect = studentSelect.profiles.select;
+
+      // Banned student columns — must be absent from the projection.
+      for (const banned of [
+        'national_id',
+        'date_of_birth',
+        'guardian_name',
+        'guardian_phone',
+        'guardian_email',
+        'nationality',
+      ]) {
+        expect(studentSelect[banned]).toBeUndefined();
+      }
+      // Banned profile columns — must be absent from the projection.
+      for (const banned of ['email', 'phone', 'gender', 'status', 'consents']) {
+        expect(profileSelect[banned]).toBeUndefined();
+      }
+
+      // Allowed identity-only fields.
+      expect(studentSelect).toMatchObject({
+        id: true,
+        first_name: true,
+        last_name: true,
+        admission_number: true,
+      });
+      expect(profileSelect).toMatchObject({
+        id: true,
+        full_name: true,
+        avatar_url: true,
+      });
+    });
   });
 
   describe('getClubs — filtering', () => {

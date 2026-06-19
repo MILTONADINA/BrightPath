@@ -130,12 +130,18 @@ describe('AssessmentsController', () => {
         id: 'a1',
         name: 'Updated',
       });
-      const result = await controller.update(
-        'a1',
-        { name: 'Updated' } as any,
-        req,
-      );
+      const result = await controller.update('a1', { name: 'Updated' } as any, {
+        ...req,
+        userRoles: ['teacher'],
+      });
       expect(result.name).toBe('Updated');
+      // object-level auth: caller (userId + roles) forwarded to the service
+      expect(mockAssessmentsService.update).toHaveBeenCalledWith(
+        'a1',
+        't1',
+        { name: 'Updated' },
+        { userId: 'u1', roles: ['teacher'] },
+      );
     });
   });
 
@@ -157,8 +163,15 @@ describe('AssessmentsController', () => {
   describe('remove', () => {
     it('should delete assessment', async () => {
       mockAssessmentsService.delete.mockResolvedValue({ count: 1 });
-      const result = await controller.remove('a1', req);
+      const result = await controller.remove('a1', {
+        ...req,
+        userRoles: ['teacher'],
+      });
       expect(result).toEqual({ count: 1 });
+      expect(mockAssessmentsService.delete).toHaveBeenCalledWith('a1', 't1', {
+        userId: 'u1',
+        roles: ['teacher'],
+      });
     });
   });
 

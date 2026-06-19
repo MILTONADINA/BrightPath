@@ -65,6 +65,7 @@ export class CreateResearchProjectDto {
 
   @ApiPropertyOptional({ description: 'Project status' })
   @IsString()
+  @MaxLength(50)
   @IsOptional()
   status?: string;
 
@@ -80,6 +81,7 @@ export class CreateResearchProjectDto {
   @Transform(({ value }) => toKeywordArray(value))
   @IsArray()
   @IsString({ each: true })
+  @MaxLength(100, { each: true })
   @IsOptional()
   keywords?: string[];
 }
@@ -120,6 +122,7 @@ export class UpdateResearchProjectDto {
 
   @ApiPropertyOptional({ description: 'Project status' })
   @IsString()
+  @MaxLength(50)
   @IsOptional()
   status?: string;
 
@@ -140,6 +143,7 @@ export class UpdateResearchProjectDto {
   @Transform(({ value }) => toKeywordArray(value))
   @IsArray()
   @IsString({ each: true })
+  @MaxLength(100, { each: true })
   @IsOptional()
   keywords?: string[];
 }

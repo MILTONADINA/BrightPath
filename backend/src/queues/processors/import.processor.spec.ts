@@ -6,6 +6,18 @@ import {
   NotImplementedException,
 } from '@nestjs/common';
 import { QueueJob } from './queue-job.interface';
+import * as ssrfGuard from '../../common/ssrf-guard';
+
+// The SSRF guard does real DNS resolution; stub it so the HTTP-fetch tests
+// exercise the processor's download path deterministically. SSRF
+// block/allow behaviour itself is covered in ssrf-guard.spec.ts.
+jest.mock('../../common/ssrf-guard', () => ({
+  assertSafeFetchUrl: jest.fn(),
+}));
+const mockAssertSafeFetchUrl =
+  ssrfGuard.assertSafeFetchUrl as jest.MockedFunction<
+    typeof ssrfGuard.assertSafeFetchUrl
+  >;
 
 describe('ImportProcessor', () => {
   let processor: ImportProcessor;
@@ -14,6 +26,10 @@ describe('ImportProcessor', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    // Default: the guard accepts the URL (returns the parsed URL).
+    mockAssertSafeFetchUrl.mockImplementation((u: string) =>
+      Promise.resolve(new URL(u)),
+    );
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -146,7 +162,7 @@ describe('ImportProcessor', () => {
       expect(result.success).toBe(1);
     });
 
-    it('should fetch CSV from HTTP URL', async () => {
+    it('should fetch CSV from HTTP(S) URL after the SSRF guard passes', async () => {
       const csvContent = 'first_name,last_name\nJohn,Doe';
 
       // Mock global fetch
@@ -156,7 +172,7 @@ describe('ImportProcessor', () => {
       });
 
       const job = createMockJob('process-import', {
-        fileUrl: 'http://example.com/staff.csv',
+        fileUrl: 'https://example.com/staff.csv',
         entityType: 'staff',
         tenantId: 'tenant-1',
         userId: 'user-1',
@@ -168,8 +184,33 @@ describe('ImportProcessor', () => {
         errors: Array<{ row: number; error: string }>;
       };
 
-      expect(global.fetch).toHaveBeenCalledWith('http://example.com/staff.csv');
+      // The URL is validated by the SSRF guard, then fetched as the parsed URL.
+      expect(mockAssertSafeFetchUrl).toHaveBeenCalledWith(
+        'https://example.com/staff.csv',
+      );
+      expect(global.fetch).toHaveBeenCalledWith(
+        new URL('https://example.com/staff.csv'),
+      );
       expect(result.success).toBe(1);
+    });
+
+    it('should throw a blocked-URL error when the SSRF guard rejects the URL', async () => {
+      // Simulate a URL whose host resolves to the cloud metadata endpoint.
+      mockAssertSafeFetchUrl.mockRejectedValue(
+        new Error('Blocked URL: host resolves to a private address'),
+      );
+      global.fetch = jest.fn();
+
+      const job = createMockJob('process-import', {
+        fileUrl: 'https://internal.evil/file.csv',
+        entityType: 'staff',
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+      });
+
+      await expect(processor.process(job)).rejects.toThrow('Blocked URL');
+      // The guard short-circuits before any network call is made.
+      expect(global.fetch).not.toHaveBeenCalled();
     });
 
     it('should throw when HTTP fetch fails', async () => {
@@ -179,7 +220,7 @@ describe('ImportProcessor', () => {
       });
 
       const job = createMockJob('process-import', {
-        fileUrl: 'http://example.com/missing.csv',
+        fileUrl: 'https://example.com/missing.csv',
         entityType: 'students',
         tenantId: 'tenant-1',
         userId: 'user-1',

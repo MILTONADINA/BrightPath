@@ -93,4 +93,72 @@ describe('InitializeOrgDto', () => {
       expect(err?.constraints).toHaveProperty('maxLength');
     }
   });
+
+  // School-characteristics enums + numeric bounds. boardingType/gender must
+  // match the portal's z.enum values; capacity is bounded 0..100000;
+  // establishedYear is an int4 column bounded 1800..2100.
+  const baseValid = {
+    setupType: SetupType.STANDALONE,
+    orgName: 'Test School',
+    slug: 'test-school',
+    countryPresetId: 'ke',
+    currency: 'KES',
+    timezone: 'Africa/Nairobi',
+    locale: 'en',
+  };
+
+  it('accepts valid school characteristics', async () => {
+    const dto = plainToInstance(InitializeOrgDto, {
+      ...baseValid,
+      boardingType: 'mixed',
+      gender: 'co-ed',
+      capacity: 1200,
+      establishedYear: 1999,
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects an unknown boardingType (@IsIn)', async () => {
+    const dto = plainToInstance(InitializeOrgDto, {
+      ...baseValid,
+      boardingType: 'hybrid',
+    });
+    const err = (await validate(dto)).find(
+      (e) => e.property === 'boardingType',
+    );
+    expect(err?.constraints).toHaveProperty('isIn');
+  });
+
+  it('rejects an unknown gender (@IsIn)', async () => {
+    const dto = plainToInstance(InitializeOrgDto, {
+      ...baseValid,
+      gender: 'mixed',
+    });
+    const err = (await validate(dto)).find((e) => e.property === 'gender');
+    expect(err?.constraints).toHaveProperty('isIn');
+  });
+
+  it('rejects a negative capacity and one above the cap', async () => {
+    for (const value of [-1, 100001]) {
+      const dto = plainToInstance(InitializeOrgDto, {
+        ...baseValid,
+        capacity: value,
+      });
+      const err = (await validate(dto)).find((e) => e.property === 'capacity');
+      expect(err?.constraints).toBeDefined();
+    }
+  });
+
+  it('rejects an establishedYear outside 1800..2100', async () => {
+    for (const value of [1799, 2101]) {
+      const dto = plainToInstance(InitializeOrgDto, {
+        ...baseValid,
+        establishedYear: value,
+      });
+      const err = (await validate(dto)).find(
+        (e) => e.property === 'establishedYear',
+      );
+      expect(err?.constraints).toBeDefined();
+    }
+  });
 });

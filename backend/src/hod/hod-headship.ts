@@ -1,0 +1,148 @@
+import { ForbiddenException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Object-level authorization for HOD department/grade writes.
+ *
+ * The @Roles gate decides WHO may call an HOD endpoint; it does NOT scope WHICH
+ * department a head-of-department may act on. ADMIN / PRINCIPAL (and platform
+ * roles) keep school-wide scope, but a plain HOD must only touch the
+ * department(s) they actually head.
+ *
+ * Headship is resolved structurally: the caller's user id (req.user.sub) maps to
+ * exactly one staff row (staff.user_id is unique); a department is "headed by
+ * the caller" iff departments.head_of_department_id === that staff.id. This file
+ * is kept out of HodService to stay under the 200-line service limit.
+ */
+
+// Roles that retain school-wide scope over every department in the tenant. A
+// plain HOD (role list includes `hod`/`hod_tvet` but NONE of these) is confined
+// to the department(s) they head.
+const PRIVILEGED_DEPT_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'deputy_principal',
+  'owner',
+  'org_admin',
+  'platform_admin',
+];
+
+export function isPrivilegedDeptRole(roles?: string[]): boolean {
+  return (roles ?? []).some((r) => PRIVILEGED_DEPT_ROLES.includes(r));
+}
+
+/** Resolve the caller's staff id (staff.user_id is unique). */
+export async function resolveCallerStaffId(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+): Promise<string | null> {
+  const staff = await prisma.staff.findFirst({
+    where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
+    select: { id: true },
+  });
+  return staff?.id ?? null;
+}
+
+/**
+ * Throw unless the caller may act on the TARGET department. Privileged roles
+ * (ADMIN/PRINCIPAL/…) bypass; a plain HOD must be the head of that department.
+ */
+export async function assertHeadsDepartment(
+  prisma: PrismaService,
+  departmentId: string,
+  tenantId: string,
+  userId?: string,
+  roles?: string[],
+): Promise<void> {
+  if (!userId || isPrivilegedDeptRole(roles)) return;
+  const staffId = await resolveCallerStaffId(prisma, userId, tenantId);
+  if (!staffId) {
+    throw new ForbiddenException('You do not head this department');
+  }
+  const dept = await prisma.departments.findFirst({
+    where: { id: departmentId, tenant_id: tenantId },
+    select: { head_of_department_id: true },
+  });
+  if (!dept || dept.head_of_department_id !== staffId) {
+    throw new ForbiddenException('You do not head this department');
+  }
+}
+
+/** Names of the department(s) the caller heads (used to scope grade writes). */
+export async function findHeadedDepartmentNames(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+): Promise<string[]> {
+  const staffId = await resolveCallerStaffId(prisma, userId, tenantId);
+  if (!staffId) return [];
+  const depts = await prisma.departments.findMany({
+    where: { tenant_id: tenantId, head_of_department_id: staffId },
+    select: { name: true },
+    take: 100,
+  });
+  return depts.map((d) => d.name);
+}
+
+/**
+ * Throw unless the caller may verify EVERY grade in `gradeIds`. Privileged roles
+ * keep school-wide scope; a plain HOD may only verify grades whose subject sits
+ * in a department they head (subjects.category === department.name, matching the
+ * existing findDepartmentSubjects linkage).
+ */
+export async function assertCanVerifyGrades(
+  prisma: PrismaService,
+  gradeIds: string[],
+  tenantId: string,
+  userId?: string,
+  roles?: string[],
+): Promise<void> {
+  if (!userId || isPrivilegedDeptRole(roles) || !gradeIds.length) return;
+  const deptNames = await findHeadedDepartmentNames(prisma, tenantId, userId);
+  if (deptNames.length === 0) {
+    throw new ForbiddenException(
+      'You can only verify grades for a department you head',
+    );
+  }
+  const foreign = await prisma.grades.count({
+    where: {
+      deleted_at: null,
+      id: { in: gradeIds },
+      tenant_id: tenantId,
+      subjects: { is: { category: { notIn: deptNames } } },
+    },
+  });
+  if (foreign > 0) {
+    throw new ForbiddenException(
+      'You can only verify grades for a department you head',
+    );
+  }
+}
+
+/**
+ * Throw unless the caller may revoke this delegation. Privileged roles bypass; a
+ * plain HOD may revoke only their own delegations OR a delegation on a
+ * department they head.
+ */
+export async function assertCanRevokeDelegation(
+  prisma: PrismaService,
+  delegation: { delegator_id: string | null; department_id: string | null },
+  tenantId: string,
+  userId?: string,
+  roles?: string[],
+): Promise<void> {
+  if (!userId || isPrivilegedDeptRole(roles)) return;
+  if (delegation.delegator_id === userId) return;
+  if (!delegation.department_id) {
+    throw new ForbiddenException('You cannot revoke this delegation');
+  }
+  await assertHeadsDepartment(
+    prisma,
+    delegation.department_id,
+    tenantId,
+    userId,
+    roles,
+  );
+}

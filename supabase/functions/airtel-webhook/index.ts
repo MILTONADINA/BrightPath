@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildAirtelPaymentNotification } from "./payment-notification.ts";
+import { timingSafeEqual } from "../_shared/constant-time.ts";
 
 // Webhooks are server-to-server — no CORS headers are needed or sent.
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -33,7 +34,7 @@ serve(async (req) => {
       const authHeader = req.headers.get("authorization") ||
         req.headers.get("x-callback-token") || "";
       const token = authHeader.replace(/^Bearer\s+/i, "");
-      if (token !== webhookSecret) {
+      if (!timingSafeEqual(token, webhookSecret)) {
         console.warn("[Airtel Webhook] REJECTED — invalid webhook secret");
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 401,

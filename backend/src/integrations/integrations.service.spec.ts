@@ -122,9 +122,10 @@ describe('IntegrationsService', () => {
       expect(svc).toBeDefined();
     });
 
-    it('should use the supplied key verbatim when length is exactly 32', async () => {
-      // Exactly 32 ASCII chars exercises the truthy branch of the
-      // `key.length === 32 ? key : crypto.createHash(...)` cond-expr.
+    it('always derives a 32-byte PBKDF2 key (never the env value verbatim)', async () => {
+      // Hardened: the key is now PBKDF2-derived to a 32-byte Buffer regardless
+      // of the env-var length — using the raw env value as the AES key (the old
+      // length===32 verbatim branch) was the weakness this fix removed.
       const exact32 = 'abcdefghijklmnopqrstuvwxyz012345';
       expect(exact32).toHaveLength(32);
 
@@ -150,7 +151,10 @@ describe('IntegrationsService', () => {
       const credSvc = module.get<IntegrationsCredentialsService>(
         IntegrationsCredentialsService,
       );
-      expect(credSvc.encryptionKey).toBe(exact32);
+      expect(Buffer.isBuffer(credSvc.encryptionKey)).toBe(true);
+      expect(credSvc.encryptionKey).toHaveLength(32);
+      // Never the raw env value (which would be the weak verbatim key).
+      expect(credSvc.encryptionKey.toString('utf8')).not.toBe(exact32);
     });
   });
 

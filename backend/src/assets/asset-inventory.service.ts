@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -43,6 +44,22 @@ export class AssetInventoryService {
 
   async create(data: CreateInventoryItemDto, userId: string) {
     const tenantId = await this.getUserTenant(userId);
+
+    // Idempotency: item_code is the human-facing SKU. When one is supplied,
+    // reject a duplicate within the tenant so a double-submit cannot create two
+    // rows for the same physical item. Code-less items are unaffected.
+    const itemCode = data.item_code?.trim();
+    if (itemCode) {
+      const existing = await this.prisma.inventory_items.findFirst({
+        where: { tenant_id: tenantId, item_code: itemCode },
+        select: { id: true },
+      });
+      if (existing) {
+        throw new ConflictException(
+          `Inventory item with code "${itemCode}" already exists`,
+        );
+      }
+    }
 
     return this.prisma.inventory_items.create({
       data: {

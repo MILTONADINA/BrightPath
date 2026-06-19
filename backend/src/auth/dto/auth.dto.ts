@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsUUID,
   IsNumber,
+  IsInt,
   IsBoolean,
   MaxLength,
   Min,
@@ -100,6 +101,41 @@ export class UpdateSessionSettingsDto {
   @IsOptional()
   @IsBoolean()
   require_2fa?: boolean;
+
+  // Portal SecuritySettingsTab fields (SessionSettings/DEFAULT_SETTINGS).
+  // Whitelisted so the PATCH blob persists instead of tripping
+  // forbidNonWhitelisted -> 400 (idle timeout never persisted before).
+  @ApiPropertyOptional({ description: 'Idle timeout in minutes (5-120)' })
+  @IsOptional()
+  @IsInt()
+  @Min(5)
+  @Max(120)
+  idle_timeout_minutes?: number;
+
+  @ApiPropertyOptional({
+    description: 'Absolute session timeout in hours (1-168)',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(168)
+  absolute_timeout_hours?: number;
+
+  @ApiPropertyOptional({ description: 'Remember-me duration in days (1-90)' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  remember_me_days?: number;
+
+  @ApiPropertyOptional({
+    description: 'Days before requiring 2FA re-verification (1-365)',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  require_2fa_after_days?: number;
 }
 
 export class StartImpersonationDto {

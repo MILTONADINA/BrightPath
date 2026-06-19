@@ -6,7 +6,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { IntegrationsCredentialsService } from './integrations-credentials.service';
 
 describe('IntegrationsCredentialsService', () => {
-  // Exactly 32 chars → used verbatim as the AES-256 key.
+  // The raw ENCRYPTION_KEY env value. It is NEVER used verbatim as the AES key:
+  // the service derives a 32-byte (256-bit) key from it via PBKDF2.
   const exact32 = 'abcdefghijklmnopqrstuvwxyz012345';
 
   let service: IntegrationsCredentialsService;
@@ -45,6 +46,24 @@ describe('IntegrationsCredentialsService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  describe('key derivation (full 256-bit entropy)', () => {
+    it('derives a 32-byte Buffer key via PBKDF2 (not a hex substring)', () => {
+      expect(Buffer.isBuffer(service.encryptionKey)).toBe(true);
+      expect(service.encryptionKey).toHaveLength(32);
+      // It must be the PBKDF2 derivation, NOT the raw env value verbatim and
+      // NOT the old SHA-256-hex-substring (~128-bit) key.
+      const expected = crypto.pbkdf2Sync(
+        exact32,
+        'brightpath-aes256-salt',
+        100000,
+        32,
+        'sha256',
+      );
+      expect(service.encryptionKey.equals(expected)).toBe(true);
+      expect(service.encryptionKey.toString('utf8')).not.toBe(exact32);
+    });
   });
 
   describe('encrypt (AES-256-GCM)', () => {

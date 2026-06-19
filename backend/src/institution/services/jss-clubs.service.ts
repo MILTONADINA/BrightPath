@@ -72,9 +72,36 @@ export class JssClubsService {
 
     return this.prisma.club_memberships.findMany({
       where,
-      include: {
-        student_clubs: true,
-        students: { include: { profiles: true } },
+      // PII clamp: memberships are served to STUDENT/PARENT/TEACHER callers.
+      // Never project the raw student row (national_id/date_of_birth/
+      // guardian_*/nationality) or the full profile (email/phone/gender/
+      // status/consents). Emit only the membership fields the portal
+      // ClubMembership interface reads + the identity fields the UI renders.
+      // Mirrors the safe projection in getClubs above.
+      select: {
+        id: true,
+        tenant_id: true,
+        club_id: true,
+        student_id: true,
+        role: true,
+        joined_date: true,
+        left_date: true,
+        is_active: true,
+        created_at: true,
+        student_clubs: {
+          select: { id: true, name: true, category: true },
+        },
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+            profiles: {
+              select: { id: true, full_name: true, avatar_url: true },
+            },
+          },
+        },
       },
       take: 100,
     });

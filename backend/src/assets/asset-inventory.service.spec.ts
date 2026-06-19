@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { AssetInventoryService } from './asset-inventory.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -103,6 +107,7 @@ describe('AssetInventoryService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
+      mockPrismaService.inventory_items.findFirst.mockResolvedValue(null);
       mockPrismaService.inventory_items.create.mockResolvedValue({
         id: 'inv-new',
         item_name: 'A4 Paper',
@@ -124,6 +129,11 @@ describe('AssetInventoryService', () => {
       );
 
       expect(result.item_name).toBe('A4 Paper');
+      // item_code present → duplicate guard runs first
+      expect(mockPrismaService.inventory_items.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: tenantId, item_code: 'INV-001' },
+        select: { id: true },
+      });
       expect(mockPrismaService.inventory_items.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: tenantId,
@@ -132,6 +142,36 @@ describe('AssetInventoryService', () => {
           unit_price: 450,
         }),
       });
+    });
+
+    it('should throw ConflictException when item_code already exists in tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.findFirst.mockResolvedValue({
+        id: 'inv-existing',
+      });
+
+      await expect(
+        service.create({ item_name: 'A4 Paper', item_code: 'INV-001' }, userId),
+      ).rejects.toThrow(ConflictException);
+      expect(mockPrismaService.inventory_items.create).not.toHaveBeenCalled();
+    });
+
+    it('should skip the duplicate guard when item_code is absent or blank', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.inventory_items.create.mockResolvedValue({
+        id: 'inv-no-code',
+      });
+
+      await service.create({ item_name: 'Chalk', item_code: '   ' }, userId);
+
+      expect(
+        mockPrismaService.inventory_items.findFirst,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.inventory_items.create).toHaveBeenCalled();
     });
 
     it('should default quantity to 0 when not provided', async () => {

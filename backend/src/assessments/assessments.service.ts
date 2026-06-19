@@ -4,6 +4,7 @@ import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { AssessmentsGradesService } from './assessments-grades.service';
+import { type AssessmentCaller } from './assessment-ownership';
 import {
   scopeAssessmentToCaller,
   findDuplicateAssessment,
@@ -123,15 +124,20 @@ export class AssessmentsService {
     return this.gradesService.findGrades(assessmentId, tenantId);
   }
 
-  update(id: string, tenantId: string, updateDto: UpdateAssessmentDto) {
-    return this.gradesService.update(id, tenantId, updateDto);
+  update(
+    id: string,
+    tenantId: string,
+    updateDto: UpdateAssessmentDto,
+    caller?: AssessmentCaller,
+  ) {
+    return this.gradesService.update(id, tenantId, updateDto, caller);
   }
 
   updateStatus(id: string, tenantId: string, status: string, userId: string) {
     return this.gradesService.updateStatus(id, tenantId, status, userId);
   }
 
-  delete(id: string, tenantId: string) {
-    return this.gradesService.delete(id, tenantId);
+  delete(id: string, tenantId: string, caller?: AssessmentCaller) {
+    return this.gradesService.delete(id, tenantId, caller);
   }
 }

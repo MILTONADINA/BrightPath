@@ -53,17 +53,20 @@ export class HodDelegationsController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     const delegatorId = req.user?.sub ?? '';
-    return this.hodService.createDelegation({
-      tenant_id: tenantId,
-      department_id: departmentId,
-      delegator_id: delegatorId,
-      delegate_id: dto.delegate_id,
-      permission_scope: dto.permission_scope,
-      start_date: dto.start_date ? new Date(dto.start_date) : undefined,
-      end_date: dto.end_date ? new Date(dto.end_date) : undefined,
-      reason: dto.reason,
-      is_active: true,
-    });
+    return this.hodService.createDelegation(
+      {
+        tenant_id: tenantId,
+        department_id: departmentId,
+        delegator_id: delegatorId,
+        delegate_id: dto.delegate_id,
+        permission_scope: dto.permission_scope,
+        start_date: dto.start_date ? new Date(dto.start_date) : undefined,
+        end_date: dto.end_date ? new Date(dto.end_date) : undefined,
+        reason: dto.reason,
+        is_active: true,
+      },
+      { userId: delegatorId, roles: req.userRoles },
+    );
   }
 
   @Patch('delegations/:id/revoke')
@@ -71,7 +74,10 @@ export class HodDelegationsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   revokeDelegation(@Param('id') id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.hodService.revokeDelegation(id, tenantId);
+    return this.hodService.revokeDelegation(id, tenantId, {
+      userId: req.user?.sub ?? '',
+      roles: req.userRoles,
+    });
   }
 
   // ========== GRADES ==========
@@ -90,7 +96,12 @@ export class HodDelegationsController {
   verifyGrades(@Body() dto: VerifyGradesDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const verifierId = req.user?.sub ?? '';
-    return this.hodService.verifyGrades(dto.gradeIds, verifierId, tenantId);
+    return this.hodService.verifyGrades(
+      dto.gradeIds,
+      verifierId,
+      tenantId,
+      req.userRoles,
+    );
   }
 
   // ========== ANNOUNCEMENTS ==========

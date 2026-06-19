@@ -61,6 +61,34 @@ describe('CreateResearchProjectDto keyword transform', () => {
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'supervisor_id')).toBe(true);
   });
+
+  // research_projects.status is VarChar(50); keywords is VarChar(100)[] — cap
+  // both so an oversized value cannot overflow the column.
+  it('rejects a status over 50 chars (@MaxLength)', async () => {
+    const dto = plainToInstance(CreateResearchProjectDto, {
+      ...base,
+      status: 'x'.repeat(51),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'status')).toBe(true);
+  });
+
+  it('rejects a keyword element over 100 chars (@MaxLength each)', async () => {
+    const dto = plainToInstance(CreateResearchProjectDto, {
+      ...base,
+      keywords: ['ok', 'y'.repeat(101)],
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'keywords')).toBe(true);
+  });
+
+  it('accepts a keyword element exactly 100 chars', async () => {
+    const dto = plainToInstance(CreateResearchProjectDto, {
+      ...base,
+      keywords: ['z'.repeat(100)],
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
 });
 
 describe('UpdateResearchProjectDto keyword transform', () => {
@@ -93,5 +121,21 @@ describe('UpdateResearchProjectDto keyword transform', () => {
   it('validates an empty (all-optional) update', async () => {
     const dto = plainToInstance(UpdateResearchProjectDto, {});
     expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects a status over 50 chars (@MaxLength)', async () => {
+    const dto = plainToInstance(UpdateResearchProjectDto, {
+      status: 'x'.repeat(51),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'status')).toBe(true);
+  });
+
+  it('rejects a keyword element over 100 chars (@MaxLength each)', async () => {
+    const dto = plainToInstance(UpdateResearchProjectDto, {
+      keywords: ['y'.repeat(101)],
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'keywords')).toBe(true);
   });
 });

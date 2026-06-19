@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.220.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { timingSafeEqual } from '../_shared/constant-time.ts'
 
 /**
  * M-Pesa Webhook Endpoint (Supabase Edge Function)
@@ -213,7 +214,7 @@ serve(async (req) => {
         url.searchParams.get('s') ??
         url.searchParams.get('secret') ??
         (pathSegments.length > 1 ? pathSegments[pathSegments.length - 1] : '')
-    if (presentedSecret !== webhookSecret) {
+    if (!timingSafeEqual(presentedSecret, webhookSecret)) {
         console.warn('[M-Pesa Webhook] REJECTED — missing/invalid webhook path secret')
         return new Response(
             JSON.stringify({ error: 'Forbidden' }),

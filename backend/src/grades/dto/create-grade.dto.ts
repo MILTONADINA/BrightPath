@@ -10,6 +10,7 @@ import {
   IsNumber,
   IsOptional,
   Min,
+  Max,
   IsInt,
   MaxLength,
 } from 'class-validator';
@@ -46,18 +47,31 @@ export class CreateGradeDto {
   @IsUUID()
   term_id!: string;
 
-  @ApiProperty({ description: 'Marks obtained', example: 85, minimum: 0 })
+  @ApiProperty({
+    description: 'Marks obtained',
+    example: 85,
+    minimum: 0,
+    maximum: 9999.99,
+  })
   @IsNumber()
   @Min(0)
+  // marks_obtained is Decimal(6,2) in the DB — cap at 9999.99 so an oversized
+  // value cannot overflow the column (or the generated percentage Decimal(5,2)).
+  @Max(9999.99)
   marks_obtained!: number;
 
   @ApiProperty({
     description: 'Maximum possible marks',
     example: 100,
-    minimum: 0,
+    minimum: 1,
+    maximum: 9999,
   })
   @IsInt()
-  @Min(0)
+  // max_marks is an Int divisor for the generated percentage column — Min(1)
+  // prevents a divide-by-zero, Max(9999) keeps it within the int range and
+  // matches the Decimal(6,2) marks scale.
+  @Min(1)
+  @Max(9999)
   max_marks!: number;
 
   @ApiPropertyOptional({

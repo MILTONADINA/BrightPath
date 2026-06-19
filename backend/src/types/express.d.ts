@@ -32,6 +32,14 @@ declare global {
     // Ensure Request has user property
     interface Request {
       user?: User;
+      /**
+       * Roles resolved + attached by RolesGuard (normalized AppRole strings).
+       * Used by controllers for object-level (per-record) authorization beyond
+       * the coarse @Roles gate. Typed as AppRole[] (a string union) so existing
+       * `ROLE_ARRAY.includes(r)` checks stay sound; still assignable to any
+       * string[] consumer.
+       */
+      userRoles?: import('../auth/app-roles').AppRole[];
     }
   }
 }

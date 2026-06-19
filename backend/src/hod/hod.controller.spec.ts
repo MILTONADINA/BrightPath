@@ -28,6 +28,7 @@ describe('HodController', () => {
 
   const mockReq = {
     user: { tenant_id: 'tenant-1', sub: 'staff-1' },
+    userRoles: ['hod'],
   } as any;
 
   beforeEach(async () => {
@@ -194,6 +195,7 @@ describe('HodController', () => {
           reason: 'Leave',
           is_active: true,
         }),
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
 
@@ -206,6 +208,7 @@ describe('HodController', () => {
           start_date: undefined,
           end_date: undefined,
         }),
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
   });
@@ -218,6 +221,7 @@ describe('HodController', () => {
       expect(mockHodService.revokeDelegation).toHaveBeenCalledWith(
         'del-1',
         'tenant-1',
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
   });
@@ -246,6 +250,7 @@ describe('HodController', () => {
         ['g-1', 'g-2'],
         'staff-1',
         'tenant-1',
+        ['hod'],
       );
     });
   });
@@ -382,6 +387,7 @@ describe('HodController', () => {
           delegator_id: '',
           department_id: 'd1',
         }),
+        { userId: '', roles: undefined },
       );
     });
   });
@@ -406,6 +412,7 @@ describe('HodController', () => {
           start_date: expect.any(Date),
           end_date: expect.any(Date),
         }),
+        { userId: 'u1', roles: undefined },
       );
     });
   });
@@ -414,7 +421,10 @@ describe('HodController', () => {
     it('should fall back to empty string', async () => {
       mockHodService.revokeDelegation.mockResolvedValue({});
       await delegationsController.revokeDelegation('del1', noTenantReq());
-      expect(mockHodService.revokeDelegation).toHaveBeenCalledWith('del1', '');
+      expect(mockHodService.revokeDelegation).toHaveBeenCalledWith('del1', '', {
+        userId: '',
+        roles: undefined,
+      });
     });
   });
 
@@ -433,7 +443,12 @@ describe('HodController', () => {
         { gradeIds: ['g1'] } as any,
         noTenantReq(),
       );
-      expect(mockHodService.verifyGrades).toHaveBeenCalledWith(['g1'], '', '');
+      expect(mockHodService.verifyGrades).toHaveBeenCalledWith(
+        ['g1'],
+        '',
+        '',
+        undefined,
+      );
     });
   });
 
@@ -540,13 +555,17 @@ describe('HodController', () => {
           tenant_id: '',
           delegator_id: '',
         }),
+        { userId: '', roles: undefined },
       );
     });
 
     it('revokeDelegation with undefined req.user', () => {
       mockHodService.revokeDelegation.mockResolvedValue({});
       delegationsController.revokeDelegation('del1', reqNoUser());
-      expect(mockHodService.revokeDelegation).toHaveBeenCalledWith('del1', '');
+      expect(mockHodService.revokeDelegation).toHaveBeenCalledWith('del1', '', {
+        userId: '',
+        roles: undefined,
+      });
     });
 
     it('findPendingGrades with undefined req.user', () => {
@@ -561,7 +580,12 @@ describe('HodController', () => {
         { gradeIds: ['g1'] } as any,
         reqNoUser(),
       );
-      expect(mockHodService.verifyGrades).toHaveBeenCalledWith(['g1'], '', '');
+      expect(mockHodService.verifyGrades).toHaveBeenCalledWith(
+        ['g1'],
+        '',
+        '',
+        undefined,
+      );
     });
 
     it('findAnnouncements with undefined req.user', () => {
@@ -611,6 +635,7 @@ describe('HodController', () => {
           end_date: expect.any(Date),
           reason: 'leave',
         }),
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
 
@@ -629,6 +654,7 @@ describe('HodController', () => {
           start_date: undefined,
           end_date: undefined,
         }),
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
   });

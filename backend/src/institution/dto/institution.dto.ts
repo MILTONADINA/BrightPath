@@ -171,6 +171,7 @@ export class RecordFeedingLogDto {
 
   @ApiProperty({ description: 'Type of meal (e.g. breakfast, lunch, snack)' })
   @IsString()
+  @MaxLength(50)
   meal_type!: string;
 
   @ApiPropertyOptional({ description: 'Food items consumed' })
@@ -195,6 +196,7 @@ export class RecordFeedingLogDto {
   @ApiPropertyOptional({ description: 'Amount eaten' })
   @IsString()
   @IsOptional()
+  @MaxLength(50)
   amount_eaten?: string;
 }
 
@@ -215,6 +217,7 @@ export class RecordNapLogDto {
   @ApiPropertyOptional({ description: 'Sleep quality' })
   @IsString()
   @IsOptional()
+  @MaxLength(50)
   quality?: string;
 
   @ApiPropertyOptional({ description: 'Additional notes' })

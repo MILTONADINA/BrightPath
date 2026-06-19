@@ -2,6 +2,16 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { HodGradesService } from './hod-grades.service';
+import {
+  assertHeadsDepartment,
+  assertCanRevokeDelegation,
+} from './hod-headship';
+
+/** Caller identity used for object-level (headship) authorization. */
+export interface HodCaller {
+  userId: string;
+  roles?: string[];
+}
 
 @Injectable()
 export class HodService {
@@ -77,7 +87,20 @@ export class HodService {
 
   async createDelegation(
     data: Prisma.department_delegationsUncheckedCreateInput,
+    caller: HodCaller,
   ) {
+    // Object-level auth: ADMIN/PRINCIPAL keep school-wide scope; a plain HOD may
+    // only create a delegation on the TARGET department (:id) they head.
+    if (data.department_id) {
+      await assertHeadsDepartment(
+        this.prisma,
+        data.department_id,
+        data.tenant_id,
+        caller.userId,
+        caller.roles,
+      );
+    }
+
     // Tenant guard: department_id arrives from the URL path param and
     // delegate_id from the request body. Prisma bypasses RLS, so each FK only
     // needs the row to exist in SOME tenant — without this check a tenant-A HOD
@@ -103,11 +126,25 @@ export class HodService {
     return this.prisma.department_delegations.create({ data });
   }
 
-  async revokeDelegation(delegationId: string, tenantId: string) {
+  async revokeDelegation(
+    delegationId: string,
+    tenantId: string,
+    caller: HodCaller,
+  ) {
     const delegation = await this.prisma.department_delegations.findFirst({
       where: { id: delegationId, tenant_id: tenantId },
     });
     if (!delegation) throw new NotFoundException('Delegation not found');
+
+    // Object-level auth: a plain HOD may revoke only their own delegations or
+    // one on a department they head; ADMIN/PRINCIPAL keep school-wide scope.
+    await assertCanRevokeDelegation(
+      this.prisma,
+      delegation,
+      tenantId,
+      caller.userId,
+      caller.roles,
+    );
 
     return this.prisma.department_delegations.update({
       where: { id: delegationId },
@@ -132,8 +169,18 @@ export class HodService {
     return this.gradesService.findPendingGrades(departmentId, tenantId);
   }
 
-  verifyGrades(gradeIds: string[], verifierId: string, tenantId: string) {
-    return this.gradesService.verifyGrades(gradeIds, verifierId, tenantId);
+  verifyGrades(
+    gradeIds: string[],
+    verifierId: string,
+    tenantId: string,
+    roles?: string[],
+  ) {
+    return this.gradesService.verifyGrades(
+      gradeIds,
+      verifierId,
+      tenantId,
+      roles,
+    );
   }
 
   findDepartmentAnnouncements(authorId: string, tenantId: string) {

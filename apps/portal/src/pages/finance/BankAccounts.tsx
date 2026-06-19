@@ -22,6 +22,7 @@ import {
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { formatCurrency } from "@/lib/utils";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -106,7 +107,7 @@ const BankAccounts = () => {
       const ws = workbook.addWorksheet("Transactions");
       if (exportData.length > 0) {
         ws.addRow(Object.keys(exportData[0]));
-        exportData.forEach((row) => ws.addRow(Object.values(row)));
+        exportData.forEach((row) => ws.addRow(Object.values(row).map(neutralizeSpreadsheetValue)));
       }
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });

@@ -8,6 +8,10 @@ import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { assertAssessmentHasNoGrades } from './assessment-delete-guard';
 import { assertAssessmentRefsInTenant } from './assessment-tenant-guard';
+import {
+  assertCallerCanMutateAssessment,
+  type AssessmentCaller,
+} from './assessment-ownership';
 
 /**
  * AssessmentsGradesService — update/delete/status/grade methods split from AssessmentsService.
@@ -79,12 +83,26 @@ export class AssessmentsGradesService {
     });
   }
 
-  async update(id: string, tenantId: string, updateDto: UpdateAssessmentDto) {
+  async update(
+    id: string,
+    tenantId: string,
+    updateDto: UpdateAssessmentDto,
+    caller?: AssessmentCaller,
+  ) {
     const assessment = await this.prisma.assessments.findFirst({
       where: { id, tenant_id: tenantId },
     });
     if (!assessment)
       throw new NotFoundException(`Assessment with ID ${id} not found`);
+
+    // Object-level auth: a plain teacher may only edit an assessment for a
+    // class/subject they teach; privileged roles bypass.
+    await assertCallerCanMutateAssessment(
+      this.prisma,
+      assessment,
+      tenantId,
+      caller,
+    );
 
     if (assessment.status === 'released' || assessment.status === 'verified') {
       throw new BadRequestException(
@@ -92,11 +110,10 @@ export class AssessmentsGradesService {
       );
     }
 
-    // R10-05: create() FK-validates subject/class_section via
-    // scopeAssessmentToCaller, but update() re-points these client-supplied FKs
-    // with no check — re-pointing at a foreign tenant's id would leak that
-    // tenant's PII through the later include:{subjects,classes} join. Validate
-    // against the already-trusted caller tenant before the write.
+    // R10-05: update() re-points client-supplied subject/class_section FKs with
+    // no check — re-pointing at a foreign tenant's id would leak that tenant's
+    // PII through the later include:{subjects,classes} join. Validate against the
+    // already-trusted caller tenant before the write.
     await assertAssessmentRefsInTenant(this.prisma, tenantId, {
       subject_id: updateDto.subject_id,
       class_section_id: updateDto.class_section_id,
@@ -156,12 +173,21 @@ export class AssessmentsGradesService {
     return this.prisma.assessments.update({ where: { id }, data: updateData });
   }
 
-  async delete(id: string, tenantId: string) {
+  async delete(id: string, tenantId: string, caller?: AssessmentCaller) {
     const assessment = await this.prisma.assessments.findFirst({
       where: { id, tenant_id: tenantId },
     });
     if (!assessment)
       throw new NotFoundException(`Assessment with ID ${id} not found`);
+
+    // Object-level auth: a plain teacher may only delete an assessment for a
+    // class/subject they teach; privileged roles bypass.
+    await assertCallerCanMutateAssessment(
+      this.prisma,
+      assessment,
+      tenantId,
+      caller,
+    );
 
     // F-003: count ALL grades (incl. tombstoned) — the FK cascade would erase
     // soft-deleted grade history too, bypassing the BDB-3 soft-delete control.

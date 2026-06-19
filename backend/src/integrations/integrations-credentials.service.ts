@@ -11,12 +11,21 @@ import * as crypto from 'crypto';
 @Injectable()
 export class IntegrationsCredentialsService {
   private readonly logger = new Logger(IntegrationsCredentialsService.name);
-  readonly encryptionKey: string;
+  // 32-byte (256-bit) AES key derived with PBKDF2 — full 256-bit entropy.
+  // Was previously an ASCII-hex SUBSTRING of a SHA-256 digest, which only gave
+  // ~128 bits of effective entropy (hex chars span 4 bits each, 32 chars = 128
+  // bits). Mirrors common/encryption.service.ts (OWASP A02).
+  readonly encryptionKey: Buffer;
   // Authenticated encryption for new credentials (integrity + confidentiality).
   private readonly algorithm = 'aes-256-gcm';
   // Legacy unauthenticated algorithm — kept only to decrypt rows written
   // before the GCM upgrade so existing config_encrypted still reads.
   private readonly legacyAlgorithm = 'aes-256-cbc';
+  // Legacy KEY: pre-upgrade rows were encrypted under the weak SHA-256-hex
+  // substring key, NOT the PBKDF2 key — so the CBC fallback must use this old
+  // derivation to read them (one-way key rotation; they re-encrypt under the
+  // strong GCM key on the next saveCredentials).
+  private readonly legacyKey: Buffer;
 
   constructor(
     private prisma: PrismaService,
@@ -28,14 +37,16 @@ export class IntegrationsCredentialsService {
         'ENCRYPTION_KEY environment variable is required for integration credential encryption.',
       );
     }
-    this.encryptionKey =
-      key.length === 32
-        ? key
-        : crypto
-            .createHash('sha256')
-            .update(key)
-            .digest('hex')
-            .substring(0, 32);
+    this.encryptionKey = crypto.pbkdf2Sync(
+      key,
+      'brightpath-aes256-salt',
+      100000,
+      32,
+      'sha256',
+    );
+    this.legacyKey = Buffer.from(
+      crypto.createHash('sha256').update(key).digest('hex').substring(0, 32),
+    );
   }
 
   /**
@@ -47,7 +58,7 @@ export class IntegrationsCredentialsService {
     const iv = crypto.randomBytes(16);
     const cipher = crypto.createCipheriv(
       this.algorithm,
-      Buffer.from(this.encryptionKey),
+      this.encryptionKey,
       iv,
     );
     let encrypted = cipher.update(text);
@@ -77,7 +88,7 @@ export class IntegrationsCredentialsService {
       const encryptedText = Buffer.from(textParts[1], 'hex');
       const decipher = crypto.createDecipheriv(
         this.algorithm,
-        Buffer.from(this.encryptionKey),
+        this.encryptionKey,
         iv,
       );
       decipher.setAuthTag(authTag);
@@ -90,7 +101,7 @@ export class IntegrationsCredentialsService {
     const encryptedText = Buffer.from(textParts.join(':'), 'hex');
     const decipher = crypto.createDecipheriv(
       this.legacyAlgorithm,
-      Buffer.from(this.encryptionKey),
+      this.encryptionKey,
       iv,
     );
     let decrypted = decipher.update(encryptedText);

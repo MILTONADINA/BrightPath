@@ -7,6 +7,8 @@ import {
   RecordPracticalScoreDto,
   CreateCareerAssessmentDto,
   RecordMilestoneProgressDto,
+  RecordFeedingLogDto,
+  RecordNapLogDto,
 } from './institution.dto';
 
 /**
@@ -232,6 +234,72 @@ describe('institution assessment DTO score bounds', () => {
 
     it('rejects a status over 50 chars (@MaxLength)', async () => {
       expect(await statusErrors('x'.repeat(51))).toBe(true);
+    });
+  });
+
+  // feeding_logs.meal_type / ate_amount are VarChar(50): cap the DTO fields that
+  // persist to them so an oversized value cannot overflow the column.
+  describe('RecordFeedingLogDto VarChar(50) bounds', () => {
+    function build(overrides: Record<string, unknown>) {
+      return plainToInstance(RecordFeedingLogDto, {
+        student_id: UUID,
+        feeding_time: '2026-06-18T09:00:00.000Z',
+        meal_type: 'breakfast',
+        log_date: '2026-06-18',
+        ...overrides,
+      });
+    }
+
+    async function errorsFor(
+      field: string,
+      overrides: Record<string, unknown>,
+    ) {
+      return (await validate(build(overrides))).some(
+        (e) => e.property === field,
+      );
+    }
+
+    it('accepts a valid meal_type', async () => {
+      expect(await errorsFor('meal_type', { meal_type: 'lunch' })).toBe(false);
+    });
+
+    it('rejects a meal_type over 50 chars', async () => {
+      expect(await errorsFor('meal_type', { meal_type: 'x'.repeat(51) })).toBe(
+        true,
+      );
+    });
+
+    it('accepts a valid amount_eaten', async () => {
+      expect(await errorsFor('amount_eaten', { amount_eaten: 'all' })).toBe(
+        false,
+      );
+    });
+
+    it('rejects an amount_eaten over 50 chars', async () => {
+      expect(
+        await errorsFor('amount_eaten', { amount_eaten: 'x'.repeat(51) }),
+      ).toBe(true);
+    });
+  });
+
+  // nap_logs.quality is VarChar(50): cap the DTO field length.
+  describe('RecordNapLogDto.quality VarChar(50) bound', () => {
+    async function qualityErrors(value: unknown) {
+      const dto = plainToInstance(RecordNapLogDto, {
+        student_id: UUID,
+        start_time: '2026-06-18T13:00:00.000Z',
+        log_date: '2026-06-18',
+        quality: value,
+      });
+      return (await validate(dto)).some((e) => e.property === 'quality');
+    }
+
+    it('accepts a valid quality', async () => {
+      expect(await qualityErrors('restful')).toBe(false);
+    });
+
+    it('rejects a quality over 50 chars', async () => {
+      expect(await qualityErrors('x'.repeat(51))).toBe(true);
     });
   });
 });

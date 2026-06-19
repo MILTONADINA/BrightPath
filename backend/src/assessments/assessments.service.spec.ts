@@ -36,6 +36,9 @@ describe('AssessmentsService', () => {
     terms: {
       findFirst: jest.fn(),
     },
+    class_subjects: {
+      findFirst: jest.fn(),
+    },
   };
 
   // Re-arm the tenant-guard happy path before each test: caller resolves to
@@ -289,6 +292,105 @@ describe('AssessmentsService', () => {
       BadRequestException,
     );
     expect(mockPrisma.assessments.deleteMany).not.toHaveBeenCalled();
+  });
+
+  // =========================================================================
+  // Object-level authorization (horizontal priv-esc): a plain TEACHER may only
+  // edit/delete an assessment for a (class_section, subject) pair they teach;
+  // privileged roles bypass. There is NO created_by column — ownership is the
+  // class_subjects teaching assignment.
+  // =========================================================================
+  describe('object-level teacher authorization', () => {
+    const draft = {
+      id: 'a1',
+      status: 'draft',
+      class_section_id: 'cls-1',
+      subject_id: 'subj-1',
+    };
+
+    it('update forbids a teacher not assigned to the class/subject (no write)', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update('a1', tenantId, { name: 'X' } as any, {
+          userId: 'teacher-x',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow('You can only modify an assessment');
+      expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
+    });
+
+    it('update succeeds for the assigned teacher', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
+      mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+      await service.update('a1', tenantId, { name: 'X' } as any, {
+        userId: 'teacher-x',
+        roles: ['teacher'],
+      });
+      expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: tenantId,
+          class_section_id: 'cls-1',
+          subject_id: 'subj-1',
+          teacher_id: 'teacher-x',
+        },
+        select: { id: true },
+      });
+      expect(mockPrisma.assessments.update).toHaveBeenCalled();
+    });
+
+    it('update lets a privileged (admin) caller bypass the ownership check', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+      await service.update('a1', tenantId, { name: 'X' } as any, {
+        userId: 'admin-user',
+        roles: ['admin'],
+      });
+      expect(mockPrisma.class_subjects.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.assessments.update).toHaveBeenCalled();
+    });
+
+    it('delete forbids an unassigned teacher (no write)', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.delete('a1', tenantId, {
+          userId: 'teacher-x',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow('You can only modify an assessment');
+      expect(mockPrisma.grades.count).not.toHaveBeenCalled();
+      expect(mockPrisma.assessments.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('delete succeeds for the assigned teacher with no grades', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue(draft);
+      mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
+      mockPrisma.grades.count.mockResolvedValue(0);
+      mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
+      await service.delete('a1', tenantId, {
+        userId: 'teacher-x',
+        roles: ['teacher'],
+      });
+      expect(mockPrisma.assessments.deleteMany).toHaveBeenCalled();
+    });
+
+    it('forbids a teacher when the assessment has no class/subject (fail closed)', async () => {
+      mockPrisma.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+        class_section_id: null,
+        subject_id: null,
+      });
+      await expect(
+        service.update('a1', tenantId, { name: 'X' } as any, {
+          userId: 'teacher-x',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow('You can only modify an assessment');
+      expect(mockPrisma.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================

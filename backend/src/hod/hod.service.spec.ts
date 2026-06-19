@@ -10,10 +10,12 @@ describe('HodService', () => {
   const mockPrismaService = {
     departments: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
     staff: {
       findMany: jest.fn(),
       count: jest.fn(),
+      findFirst: jest.fn(),
     },
     department_delegations: {
       findMany: jest.fn(),
@@ -165,7 +167,10 @@ describe('HodService', () => {
         mockDelegation,
       );
 
-      const result = await service.createDelegation(delegationData as any);
+      const result = await service.createDelegation(delegationData as any, {
+        userId: 'admin-user',
+        roles: ['admin'],
+      });
 
       expect(result.id).toBe('deleg-1');
       // FK-tenant guards: department + delegate looked up scoped to caller tenant
@@ -188,13 +193,16 @@ describe('HodService', () => {
       mockPrismaService.departments.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createDelegation({
-          department_id: 'foreign-dept',
-          delegate_id: 'staff-2',
-          delegator_id: 'staff-1',
-          tenant_id: 'tenant-1',
-          permission_scope: ['grades'],
-        } as any),
+        service.createDelegation(
+          {
+            department_id: 'foreign-dept',
+            delegate_id: 'staff-2',
+            delegator_id: 'staff-1',
+            tenant_id: 'tenant-1',
+            permission_scope: ['grades'],
+          } as any,
+          { userId: 'admin-user', roles: ['admin'] },
+        ),
       ).rejects.toThrow(NotFoundException);
       expect(
         mockPrismaService.department_delegations.create,
@@ -208,13 +216,16 @@ describe('HodService', () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createDelegation({
-          department_id: 'dept-1',
-          delegate_id: 'foreign-delegate',
-          delegator_id: 'staff-1',
-          tenant_id: 'tenant-1',
-          permission_scope: ['grades'],
-        } as any),
+        service.createDelegation(
+          {
+            department_id: 'dept-1',
+            delegate_id: 'foreign-delegate',
+            delegator_id: 'staff-1',
+            tenant_id: 'tenant-1',
+            permission_scope: ['grades'],
+          } as any,
+          { userId: 'admin-user', roles: ['admin'] },
+        ),
       ).rejects.toThrow('Delegate not found');
       expect(
         mockPrismaService.department_delegations.create,
@@ -234,7 +245,10 @@ describe('HodService', () => {
         is_active: false,
       });
 
-      const result = await service.revokeDelegation('deleg-1', 'tenant-1');
+      const result = await service.revokeDelegation('deleg-1', 'tenant-1', {
+        userId: 'admin-user',
+        roles: ['admin'],
+      });
 
       expect(result.is_active).toBe(false);
       expect(
@@ -252,7 +266,10 @@ describe('HodService', () => {
       );
 
       await expect(
-        service.revokeDelegation('nonexistent', 'tenant-1'),
+        service.revokeDelegation('nonexistent', 'tenant-1', {
+          userId: 'admin-user',
+          roles: ['admin'],
+        }),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -265,6 +282,7 @@ describe('HodService', () => {
         ['grade-1', 'grade-2', 'grade-3'],
         'staff-1',
         'tenant-1',
+        ['admin'],
       );
 
       expect(result.count).toBe(3);
@@ -533,6 +551,187 @@ describe('HodService', () => {
       );
 
       expect(result).toEqual([]);
+    });
+  });
+
+  describe('object-level headship authorization', () => {
+    const HOD = { userId: 'hod-user', roles: ['hod'] };
+
+    it('lets a heading HOD create a delegation on their department', async () => {
+      // staff resolve → caller heads the target dept
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst
+        .mockResolvedValueOnce({ head_of_department_id: 'staff-9' }) // headship
+        .mockResolvedValueOnce({ id: 'dept-1' }); // tenant guard
+      mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'staff-2' });
+      mockPrismaService.department_delegations.create.mockResolvedValue({
+        id: 'deleg-9',
+      });
+
+      const result = await service.createDelegation(
+        {
+          department_id: 'dept-1',
+          delegate_id: 'staff-2',
+          delegator_id: 'hod-user',
+          tenant_id: 'tenant-1',
+          permission_scope: ['grades'],
+        } as any,
+        HOD,
+      );
+
+      expect(result.id).toBe('deleg-9');
+    });
+
+    it('forbids a non-heading HOD from creating a delegation (no write)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        head_of_department_id: 'someone-else',
+      });
+
+      await expect(
+        service.createDelegation(
+          {
+            department_id: 'dept-1',
+            delegate_id: 'staff-2',
+            delegator_id: 'hod-user',
+            tenant_id: 'tenant-1',
+            permission_scope: ['grades'],
+          } as any,
+          HOD,
+        ),
+      ).rejects.toThrow('You do not head this department');
+      expect(
+        mockPrismaService.department_delegations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('forbids an HOD with no staff row from creating a delegation', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createDelegation(
+          {
+            department_id: 'dept-1',
+            delegate_id: 'staff-2',
+            delegator_id: 'hod-user',
+            tenant_id: 'tenant-1',
+            permission_scope: ['grades'],
+          } as any,
+          HOD,
+        ),
+      ).rejects.toThrow('You do not head this department');
+      expect(
+        mockPrismaService.department_delegations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('lets an HOD revoke their own delegation', async () => {
+      mockPrismaService.department_delegations.findFirst.mockResolvedValue({
+        id: 'deleg-1',
+        delegator_id: 'hod-user',
+        department_id: 'dept-1',
+      });
+      mockPrismaService.department_delegations.update.mockResolvedValue({
+        id: 'deleg-1',
+        is_active: false,
+      });
+
+      const result = await service.revokeDelegation('deleg-1', 'tenant-1', HOD);
+
+      expect(result.is_active).toBe(false);
+      // own delegation → no headship lookup needed
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('lets an HOD revoke a delegation on a department they head', async () => {
+      mockPrismaService.department_delegations.findFirst.mockResolvedValue({
+        id: 'deleg-2',
+        delegator_id: 'other-user',
+        department_id: 'dept-1',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        head_of_department_id: 'staff-9',
+      });
+      mockPrismaService.department_delegations.update.mockResolvedValue({
+        id: 'deleg-2',
+        is_active: false,
+      });
+
+      const result = await service.revokeDelegation('deleg-2', 'tenant-1', HOD);
+
+      expect(result.is_active).toBe(false);
+    });
+
+    it("forbids an HOD revoking another's delegation outside their headship (no write)", async () => {
+      mockPrismaService.department_delegations.findFirst.mockResolvedValue({
+        id: 'deleg-3',
+        delegator_id: 'other-user',
+        department_id: 'dept-2',
+      });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        head_of_department_id: 'someone-else',
+      });
+
+      await expect(
+        service.revokeDelegation('deleg-3', 'tenant-1', HOD),
+      ).rejects.toThrow('You do not head this department');
+      expect(
+        mockPrismaService.department_delegations.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('scopes HOD grade verification to grades in their department', async () => {
+      // heads "Sciences"; all requested grades are in Sciences (foreign count 0)
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findMany.mockResolvedValue([
+        { name: 'Sciences' },
+      ]);
+      mockPrismaService.grades.count.mockResolvedValue(0);
+      mockPrismaService.grades.updateMany.mockResolvedValue({ count: 2 });
+
+      const result = await service.verifyGrades(
+        ['g-1', 'g-2'],
+        'hod-user',
+        'tenant-1',
+        ['hod'],
+      );
+
+      expect(result.count).toBe(2);
+      expect(mockPrismaService.grades.count).toHaveBeenCalledWith({
+        where: {
+          deleted_at: null,
+          id: { in: ['g-1', 'g-2'] },
+          tenant_id: 'tenant-1',
+          subjects: { is: { category: { notIn: ['Sciences'] } } },
+        },
+      });
+    });
+
+    it('forbids an HOD verifying grades outside their department (no write)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findMany.mockResolvedValue([
+        { name: 'Sciences' },
+      ]);
+      mockPrismaService.grades.count.mockResolvedValue(1); // one foreign grade
+
+      await expect(
+        service.verifyGrades(['g-1', 'g-foreign'], 'hod-user', 'tenant-1', [
+          'hod',
+        ]),
+      ).rejects.toThrow('You can only verify grades for a department you head');
+      expect(mockPrismaService.grades.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('forbids an HOD heading no department from verifying grades', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.verifyGrades(['g-1'], 'hod-user', 'tenant-1', ['hod']),
+      ).rejects.toThrow('You can only verify grades for a department you head');
+      expect(mockPrismaService.grades.updateMany).not.toHaveBeenCalled();
     });
   });
 

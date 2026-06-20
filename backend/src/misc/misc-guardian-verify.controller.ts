@@ -6,7 +6,12 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -49,8 +54,24 @@ export class MiscGuardianVerifyController {
     UserRole.TEACHER,
     UserRole.CLASS_TEACHER,
   )
-  @ApiOperation({ summary: 'Generate an OTP for a guardian verification' })
-  sendOtp(@Body() dto: SendOtpDto, @CurrentUser() user: { sub: string }) {
+  @ApiOperation({
+    summary: 'Generate a guardian verification OTP and send it out-of-band',
+    description:
+      'Mints a 6-digit code, stores it, and delivers it to the guardian via ' +
+      'email/SMS. The code is never returned in the response.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'OTP generated and dispatched out-of-band',
+    schema: {
+      type: 'object',
+      properties: { success: { type: 'boolean', example: true } },
+    },
+  })
+  sendOtp(
+    @Body() dto: SendOtpDto,
+    @CurrentUser() user: { sub: string },
+  ): Promise<{ success: true }> {
     return this.service.sendOtp(user.sub, dto);
   }
 

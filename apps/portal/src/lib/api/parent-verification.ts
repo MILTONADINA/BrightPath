@@ -26,17 +26,20 @@ export interface OtpRecord {
 // ============================================================================
 
 /**
- * Create OTP code for parent verification.
+ * Request an OTP code for parent verification.
+ *
+ * The backend mints the code and delivers it OUT-OF-BAND (email/SMS) to the
+ * guardian's contact on file; the code is never returned to the client, so this
+ * resolves to void on success (the dialog only branches on success/failure).
  */
 export async function createOtpCode(
   parentId: string,
   method: 'phone' | 'email'
-): Promise<string> {
-  const { data } = await backendApi.post<{ code: string }>(
-    '/guardians/verify/otp',
-    { parent_id: parentId, method }
-  );
-  return data.code;
+): Promise<void> {
+  await backendApi.post<{ success: boolean }>('/guardians/verify/otp', {
+    parent_id: parentId,
+    method,
+  });
 }
 
 /**

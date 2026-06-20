@@ -41,6 +41,7 @@ describe('AssignmentRemindersService', () => {
       expect(prisma.assignment_reminders.findMany).toHaveBeenCalledWith({
         where: { assignment_id: 'a1', tenant_id: 't1', deleted_at: null },
         orderBy: { created_at: 'asc' },
+        take: 100,
       });
       expect(result).toEqual([{ id: 'r1' }]);
     });

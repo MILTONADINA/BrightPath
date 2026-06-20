@@ -35,10 +35,13 @@ describe('MiscGuardianVerifyController', () => {
     expect(service.createVerification).toHaveBeenCalledWith('u1', dto);
   });
 
-  it('sendOtp delegates with the dto', () => {
-    service.sendOtp.mockReturnValue({ sent: true });
-    const dto: any = { verificationId: 'v1' };
-    expect(controller.sendOtp(dto, user)).toEqual({ sent: true });
+  it('sendOtp delegates with the dto and returns only a non-secret success flag (no code)', () => {
+    service.sendOtp.mockReturnValue({ success: true });
+    const dto: any = { parent_id: 'p1', method: 'phone' };
+    const res = controller.sendOtp(dto, user) as any;
+    expect(res).toEqual({ success: true });
+    // The controller must never surface a code field to the caller.
+    expect(res.code).toBeUndefined();
     expect(service.sendOtp).toHaveBeenCalledWith('u1', dto);
   });
 

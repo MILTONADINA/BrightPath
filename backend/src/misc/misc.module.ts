@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { SmsModule } from '../communication/sms/sms.module';
+import { EmailModule } from '../communication/email/email.module';
 
 import { MiscEventsService } from './misc-events.service';
 import { MiscCalendarAttendeesController } from './misc-calendar-attendees.controller';
@@ -12,6 +13,7 @@ import { MiscBatchOperationsService } from './misc-batch-operations.service';
 import { MiscBatchOperationsController } from './misc-batch-operations.controller';
 
 import { MiscGuardianVerifyService } from './misc-guardian-verify.service';
+import { MiscGuardianOtpDeliveryService } from './misc-guardian-otp-delivery.service';
 import { MiscGuardianVerifyController } from './misc-guardian-verify.controller';
 
 import { MiscEmailWhitelistService } from './misc-email-whitelist.service';
@@ -47,7 +49,7 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
  * the caller's JWT (tenant resolved inside each service from profiles).
  */
 @Module({
-  imports: [PrismaModule, SmsModule],
+  imports: [PrismaModule, SmsModule, EmailModule],
   controllers: [
     MiscCalendarAttendeesController,
     MiscEventsController,
@@ -67,6 +69,7 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
     MiscEnrollmentHistoryService,
     MiscBatchOperationsService,
     MiscGuardianVerifyService,
+    MiscGuardianOtpDeliveryService,
     MiscEmailWhitelistService,
     MiscContractOverridesService,
     MiscErrorLogsService,

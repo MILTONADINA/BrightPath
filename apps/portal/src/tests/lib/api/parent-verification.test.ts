@@ -33,24 +33,25 @@ describe('api/parent-verification', () => {
 
   // ---- createOtpCode ----
 
-  it('createOtpCode posts to /guardians/verify/otp and returns code', async () => {
-    mockPost.mockResolvedValue({ data: { code: '123456' } });
+  it('createOtpCode posts to /guardians/verify/otp and returns void (no code leak)', async () => {
+    mockPost.mockResolvedValue({ data: { success: true } });
     const result = await createOtpCode('parent1', 'phone');
     expect(mockPost).toHaveBeenCalledWith('/guardians/verify/otp', {
       parent_id: 'parent1',
       method: 'phone',
     });
-    expect(result).toBe('123456');
+    // The code is delivered out-of-band; the client never receives it.
+    expect(result).toBeUndefined();
   });
 
   it('createOtpCode supports email method', async () => {
-    mockPost.mockResolvedValue({ data: { code: '654321' } });
+    mockPost.mockResolvedValue({ data: { success: true } });
     const result = await createOtpCode('parent2', 'email');
     expect(mockPost).toHaveBeenCalledWith('/guardians/verify/otp', {
       parent_id: 'parent2',
       method: 'email',
     });
-    expect(result).toBe('654321');
+    expect(result).toBeUndefined();
   });
 
   // ---- verifyOtpCode ----

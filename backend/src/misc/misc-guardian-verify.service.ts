@@ -7,6 +7,7 @@ import {
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../cache/rate-limit.service';
+import { MiscGuardianOtpDeliveryService } from './misc-guardian-otp-delivery.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import {
   CreateParentVerificationDto,
@@ -27,9 +28,14 @@ export class MiscGuardianVerifyService {
   private static readonly VERIFY_MAX_ATTEMPTS = 5;
   private static readonly VERIFY_WINDOW_SEC = 15 * 60;
 
+  // OTP expiry window (kept in sync with the out-of-band delivery help-text).
+  private static readonly EXPIRY_MINUTES =
+    MiscGuardianOtpDeliveryService.EXPIRY_MINUTES;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly rateLimit: RateLimitService,
+    private readonly delivery: MiscGuardianOtpDeliveryService,
   ) {}
 
   private async resolveTenant(userId: string): Promise<string> {
@@ -86,11 +92,19 @@ export class MiscGuardianVerifyService {
     });
   }
 
-  /** Generate a 6-digit OTP for the parent's pending verification(s). */
-  async sendOtp(userId: string, dto: SendOtpDto): Promise<{ code: string }> {
+  /**
+   * Generate a 6-digit OTP for the parent's pending verification(s) and deliver
+   * it OUT-OF-BAND (email/SMS) to the guardian on file. The code is NEVER
+   * returned to the caller — returning it would defeat the verification, since
+   * the authenticated caller would then possess the secret meant to prove the
+   * guardian controls the phone/email (mirrors OnboardingOtpService).
+   */
+  async sendOtp(userId: string, dto: SendOtpDto): Promise<{ success: true }> {
     const tenantId = await this.resolveTenant(userId);
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    const expiresAt = new Date(
+      Date.now() + MiscGuardianVerifyService.EXPIRY_MINUTES * 60 * 1000,
+    );
 
     const updated = await this.prisma.parent_verifications.updateMany({
       where: {
@@ -107,7 +121,10 @@ export class MiscGuardianVerifyService {
     if (updated.count === 0) {
       throw new NotFoundException('No pending verification for this parent');
     }
-    return { code };
+
+    // Deliver OUT-OF-BAND only; the code is never returned to the caller.
+    await this.delivery.deliver(tenantId, dto, code);
+    return { success: true };
   }
 
   /** Validate the OTP and mark the verification as verified. */

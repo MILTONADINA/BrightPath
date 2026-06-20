@@ -5,8 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { MiscGuardianVerifyService } from './misc-guardian-verify.service';
+import { MiscGuardianOtpDeliveryService } from './misc-guardian-otp-delivery.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../cache/rate-limit.service';
+import { EmailService } from '../communication/email/email.service';
+import { SmsService } from '../communication/sms/sms.service';
 
 describe('MiscGuardianVerifyService', () => {
   let service: MiscGuardianVerifyService;
@@ -22,13 +25,20 @@ describe('MiscGuardianVerifyService', () => {
     },
   };
   const rateLimit = { check: jest.fn() };
+  const emailService = { sendEmail: jest.fn() };
+  const smsService = { sendSms: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MiscGuardianVerifyService,
+        // Real delivery service over mocked Email/Sms/Prisma so the out-of-band
+        // dispatch assertions exercise the actual channel-selection logic.
+        MiscGuardianOtpDeliveryService,
         { provide: PrismaService, useValue: prisma },
         { provide: RateLimitService, useValue: rateLimit },
+        { provide: EmailService, useValue: emailService },
+        { provide: SmsService, useValue: smsService },
       ],
     }).compile();
     service = module.get(MiscGuardianVerifyService);
@@ -42,8 +52,16 @@ describe('MiscGuardianVerifyService', () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
     // R16-01 FK guard default: the linked student is in the caller's tenant.
     prisma.students.findFirst.mockResolvedValue({ id: 's1' });
-    // Symmetric FK guard default: the linked guardian is in the caller's tenant.
-    prisma.guardians.findFirst.mockResolvedValue({ id: 'p1' });
+    // Symmetric FK guard default: the linked guardian is in the caller's tenant
+    // and (for delivery) has both an email and a phone on file.
+    prisma.guardians.findFirst.mockResolvedValue({
+      id: 'p1',
+      email: 'guardian@example.com',
+      phone_primary: '+254712345678',
+      preferred_contact_method: 'sms',
+    });
+    emailService.sendEmail.mockResolvedValue({ success: true });
+    smsService.sendSms.mockResolvedValue([{ success: true }]);
   });
 
   it('throws Forbidden when no tenant', async () => {
@@ -139,13 +157,69 @@ describe('MiscGuardianVerifyService', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('sendOtp returns a 6-digit code', async () => {
+  it('sendOtp delivers OUT-OF-BAND and NEVER returns the code', async () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
     const res = await service.sendOtp('u1', {
       parent_id: 'p1',
       method: 'phone',
     });
-    expect(res.code).toMatch(/^\d{6}$/);
+    // The response carries only a non-secret success flag — no code field.
+    expect(res).toEqual({ success: true });
+    expect((res as Record<string, unknown>).code).toBeUndefined();
+    // A 6-digit code was persisted for later validation...
+    const persisted = prisma.parent_verifications.updateMany.mock.calls[0][0]
+      .data.verification_code as string;
+    expect(persisted).toMatch(/^\d{6}$/);
+    // ...and dispatched to the guardian phone on file via SMS (method=phone),
+    // carrying that exact persisted code — not echoed to the caller.
+    expect(smsService.sendSms).toHaveBeenCalledWith(
+      [{ phone: '+254712345678' }],
+      expect.stringContaining(persisted),
+      undefined,
+      't1',
+    );
+    expect(emailService.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('sendOtp emails the guardian when method=email', async () => {
+    prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
+    await service.sendOtp('u1', { parent_id: 'p1', method: 'email' });
+    expect(emailService.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'guardian@example.com',
+        subject: 'Your verification code',
+        html: expect.stringContaining('verification code'),
+      }),
+    );
+    expect(smsService.sendSms).not.toHaveBeenCalled();
+  });
+
+  it('sendOtp falls back to email when phone requested but no phone on file', async () => {
+    prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
+    prisma.guardians.findFirst.mockResolvedValue({
+      id: 'p1',
+      email: 'guardian@example.com',
+      phone_primary: null,
+      preferred_contact_method: 'sms',
+    });
+    await service.sendOtp('u1', { parent_id: 'p1', method: 'phone' });
+    expect(emailService.sendEmail).toHaveBeenCalled();
+    expect(smsService.sendSms).not.toHaveBeenCalled();
+  });
+
+  it('sendOtp throws 400 when no contact is on file (never echoes code)', async () => {
+    prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
+    prisma.guardians.findFirst.mockResolvedValue({
+      id: 'p1',
+      email: null,
+      phone_primary: null,
+      preferred_contact_method: null,
+    });
+    await expect(
+      service.sendOtp('u1', { parent_id: 'p1', method: 'phone' }),
+    ).rejects.toThrow('No contact on file');
+    expect(emailService.sendEmail).not.toHaveBeenCalled();
+    expect(smsService.sendSms).not.toHaveBeenCalled();
   });
 
   it('validateOtp 404s when no pending verification exists', async () => {

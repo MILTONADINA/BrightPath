@@ -118,6 +118,20 @@ serve(async (req: Request) => {
       errors: [] as { row: number; error: string }[],
     };
 
+    // Cross-tenant IDOR guard: grade/fee rows carry client-supplied FK ids
+    // (student_id, subject_id, exam_id). This function runs under the
+    // service-role key (RLS bypassed), so nothing else proves those ids belong
+    // to the caller's tenant — a management-tier caller could otherwise stamp
+    // their own tenant_id onto a grade/fee that references a FOREIGN student.
+    // Mirror backend/src/grades/grades-tenant-guard.ts: resolve every distinct
+    // FK against the caller's tenant in ONE batched lookup per table, build
+    // in-tenant Sets, then reject any row that references a foreign id (the
+    // per-row catch records the failure). Done once up front, not per row.
+    // Skipped on dry_run, which only counts rows and writes nothing.
+    const tenantRefs: TenantRefs = options.dry_run
+      ? { studentIds: new Set(), subjectIds: new Set(), examIds: new Set() }
+      : await resolveTenantRefs(supabase, profile.tenant_id, type, data);
+
     // Process based on type
     for (let i = 0; i < data.length; i++) {
       const row = data[i];
@@ -154,11 +168,11 @@ serve(async (req: Request) => {
             results.created++;
             break;
           case "grades":
-            await importGrade(supabase, row, profile.tenant_id);
+            await importGrade(supabase, row, profile.tenant_id, tenantRefs);
             results.created++;
             break;
           case "fees":
-            await importFee(supabase, row, profile.tenant_id);
+            await importFee(supabase, row, profile.tenant_id, tenantRefs);
             results.created++;
             break;
         }
@@ -224,6 +238,110 @@ interface ImportOptions {
   skip_duplicates?: boolean;
   update_existing?: boolean;
   dry_run?: boolean;
+}
+
+/**
+ * In-tenant FK allow-lists for the grade/fee import paths. Each Set holds only
+ * the ids that were confirmed to belong to the caller's tenant; a referenced id
+ * absent from the relevant Set is foreign and must be rejected before insert.
+ */
+interface TenantRefs {
+  studentIds: Set<string>;
+  subjectIds: Set<string>;
+  examIds: Set<string>;
+}
+
+/** Distinct, defined string ids pulled from `field` across all rows. */
+function distinctIds(
+  rows: Record<string, unknown>[],
+  field: string,
+): string[] {
+  const ids = new Set<string>();
+  for (const row of rows) {
+    const value = row[field];
+    if (typeof value === "string" && value.length > 0) ids.add(value);
+  }
+  return [...ids];
+}
+
+/**
+ * One tenant-scoped lookup per table: returns the subset of `ids` that exist in
+ * `table` within `tenantId` (deleted_at null for user-facing rows). Built into
+ * a Set so the per-row check is O(1) and no foreign id can slip through.
+ */
+async function inTenantIds(
+  supabase: SupabaseClient,
+  table: string,
+  tenantId: string,
+  ids: string[],
+  filterDeleted: boolean,
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set<string>();
+  let query = supabase
+    .from(table)
+    .select("id")
+    .eq("tenant_id", tenantId)
+    .in("id", ids);
+  if (filterDeleted) query = query.is("deleted_at", null);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return new Set((data ?? []).map((r: { id: string }) => r.id));
+}
+
+/**
+ * Batched, tenant-scoped resolution of every client-supplied FK referenced by a
+ * grade/fee import. Returns empty Sets for non-grade/fee imports (no FK ids on
+ * those rows). Mirrors the backend grades-tenant-guard batched-Set strategy.
+ */
+async function resolveTenantRefs(
+  supabase: SupabaseClient,
+  tenantId: string,
+  type: ImportRequest["type"],
+  data: Record<string, unknown>[],
+): Promise<TenantRefs> {
+  if (type === "grades") {
+    return {
+      studentIds: await inTenantIds(
+        supabase,
+        "students",
+        tenantId,
+        distinctIds(data, "student_id"),
+        true,
+      ),
+      subjectIds: await inTenantIds(
+        supabase,
+        "subjects",
+        tenantId,
+        distinctIds(data, "subject_id"),
+        false,
+      ),
+      examIds: await inTenantIds(
+        supabase,
+        "exams",
+        tenantId,
+        distinctIds(data, "exam_id"),
+        false,
+      ),
+    };
+  }
+  if (type === "fees") {
+    return {
+      studentIds: await inTenantIds(
+        supabase,
+        "students",
+        tenantId,
+        distinctIds(data, "student_id"),
+        true,
+      ),
+      subjectIds: new Set<string>(),
+      examIds: new Set<string>(),
+    };
+  }
+  return {
+    studentIds: new Set<string>(),
+    subjectIds: new Set<string>(),
+    examIds: new Set<string>(),
+  };
 }
 
 async function importStudent(
@@ -343,7 +461,16 @@ async function importGrade(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
   tenantId: string,
+  refs: TenantRefs,
 ) {
+  // Cross-tenant IDOR guard: every client-supplied FK must belong to the
+  // caller's tenant (pre-resolved in resolveTenantRefs). Reject foreign ids so
+  // the grade row cannot be stamped with the caller's tenant_id while pointing
+  // at another tenant's student/subject/exam. Mirrors grades-tenant-guard.ts.
+  assertInTenant(refs.studentIds, row.student_id, "student");
+  assertInTenant(refs.subjectIds, row.subject_id, "subject");
+  if (row.exam_id) assertInTenant(refs.examIds, row.exam_id, "exam");
+
   // R58: check { error } so a failed insert is not counted as a created row.
   const { error: gradeError } = await supabase.from("grades").insert({
     tenant_id: tenantId,
@@ -361,7 +488,13 @@ async function importFee(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
   tenantId: string,
+  refs: TenantRefs,
 ) {
+  // Cross-tenant IDOR guard: the client-supplied student_id must belong to the
+  // caller's tenant (pre-resolved in resolveTenantRefs) before a fee can be
+  // raised against it. Mirrors grades-tenant-guard.ts.
+  assertInTenant(refs.studentIds, row.student_id, "student");
+
   // R58: check { error } so a failed insert is not counted as a created row.
   const { error: feeError } = await supabase.from("fee_items").insert({
     tenant_id: tenantId,
@@ -373,6 +506,22 @@ async function importFee(
     status: "pending",
   });
   if (feeError) throw new Error(feeError.message);
+}
+
+/**
+ * Reject a client-supplied FK id that is not in the caller's tenant allow-list.
+ * Throws so the per-row catch tallies a failure (never a silent skip). Also
+ * rejects a missing/non-string id outright — a grade/fee with no student is
+ * invalid and must not be inserted.
+ */
+function assertInTenant(
+  allowed: Set<string>,
+  id: unknown,
+  label: string,
+): void {
+  if (typeof id !== "string" || !allowed.has(id)) {
+    throw new Error(`${label} not in tenant`);
+  }
 }
 
 function generateAdmissionNumber(): string {

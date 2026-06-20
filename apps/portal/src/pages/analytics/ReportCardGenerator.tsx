@@ -45,6 +45,15 @@ export default function ReportCardGenerator() {
     },
   });
 
+  // Fetch real tenant terms (replaces hardcoded placeholder term ids)
+  const { data: terms } = useQuery({
+    queryKey: ["academic-terms"],
+    queryFn: async () => {
+      const response = await backendApi.get("/academic/terms");
+      return (response.data || []) as Array<{ id: string; name: string }>;
+    },
+  });
+
   // Fetch students in the selected class
   const { data: enrollments } = useQuery({
     queryKey: ["class-enrollments", selectedClass],
@@ -135,11 +144,20 @@ export default function ReportCardGenerator() {
         }
       }
 
-      toast({
-        title: "Report Cards Generated",
-        description: `${successCount} report cards generated successfully${failCount > 0 ? `, ${failCount} failed` : ""
-          }`,
-      });
+      if (successCount === 0) {
+        toast({
+          title: "Generation Failed",
+          description: `No report cards could be generated${failCount > 0 ? ` (${failCount} failed)` : ""
+            }`,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Report Cards Generated",
+          description: `${successCount} report cards generated successfully${failCount > 0 ? `, ${failCount} failed` : ""
+            }`,
+        });
+      }
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error generating report cards:", error);
@@ -204,9 +222,11 @@ export default function ReportCardGenerator() {
                 <SelectValue placeholder="Select term" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="term-1-2024">Term 1 2024</SelectItem>
-                <SelectItem value="term-2-2024">Term 2 2024</SelectItem>
-                <SelectItem value="term-3-2024">Term 3 2024</SelectItem>
+                {terms?.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

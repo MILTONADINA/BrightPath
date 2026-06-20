@@ -75,7 +75,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
     // academic_year_id is a REQUIRED @IsUUID on CreateInvoiceWithItemsDto; resolve
     // it from the selected term row (terms carry their academic_year_id).
     const selectedTerm = terms?.find((t) => t.id === formData.term_id);
-    if (!formData.student_id || !formData.term_id || !selectedTerm?.academic_year_id || items.length === 0) return;
+    if (!formData.student_id || !formData.term_id || !selectedTerm?.academic_year_id || !formData.due_date || items.length === 0) return;
     const formattedItems: InvoiceItemInput[] = items.map(item => ({
       description: item.description, amount: item.amount,
       fee_profile_id: item.fee_profile_id, quantity: 1, unit_price: item.amount
@@ -174,7 +174,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="due_date">Due Date</Label>
+              <Label htmlFor="due_date">Due Date *</Label>
               <Input
                 id="due_date"
                 type="date"
@@ -182,6 +182,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                 onChange={(e) =>
                   setFormData({ ...formData, due_date: e.target.value })
                 }
+                required
               />
             </Box>
 

@@ -105,7 +105,7 @@ describe('CreateInvoiceDialog', () => {
 
   it('should render due date input', () => {
     renderDialog();
-    expect(screen.getByLabelText('Due Date')).toBeInTheDocument();
+    expect(screen.getByLabelText('Due Date *')).toBeInTheDocument();
   });
 
   it('should render invoice items label', () => {
@@ -182,12 +182,15 @@ describe('CreateInvoiceDialog', () => {
   });
 
   it('submits a CreateInvoiceWithItemsDto-shaped payload (invoice_number/academic_year_id/issue_date/notes, no top-level description)', () => {
-    const { container } = renderDialog();
+    renderDialog();
     // Select student (first trigger) and term (second trigger).
     fireEvent.mouseDown(screen.getByText('Select student'));
     fireEvent.click(within(screen.getByRole('listbox')).getByText(/John Doe/));
     fireEvent.mouseDown(screen.getByText('Term 1'));
     fireEvent.click(within(screen.getByRole('listbox')).getByText(/Term 1 \(Current\)/));
+    // Due Date is DTO-required (@IsNotEmpty @IsDateString); the submit guard now
+    // blocks creation until it's set, so fill it here.
+    fireEvent.change(screen.getByLabelText('Due Date *'), { target: { value: '2026-12-31' } });
     // Fill the first invoice item's description + amount.
     fireEvent.change(screen.getByPlaceholderText('Description (e.g., Tuition Fee)'), { target: { value: 'Tuition' } });
     fireEvent.change(screen.getByPlaceholderText('Amount (KES)'), { target: { value: '15000' } });
@@ -198,6 +201,7 @@ describe('CreateInvoiceDialog', () => {
       student_id: 's1',
       term_id: 't1',
       academic_year_id: 'ay-1',
+      due_date: '2026-12-31',
       notes: '',
       total_amount: 15000,
     });
@@ -205,7 +209,21 @@ describe('CreateInvoiceDialog', () => {
     expect(payload.issue_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(payload.client_request_id).toBeTruthy();
     expect(payload).not.toHaveProperty('description');
-    void container;
+  });
+
+  it('does not call the create mutation when Due Date is missing (DTO @IsNotEmpty)', () => {
+    renderDialog();
+    // Everything set EXCEPT due_date — the backend CreateInvoiceWithItemsDto
+    // requires due_date, so the guard must short-circuit before posting an empty
+    // string that would 400.
+    fireEvent.mouseDown(screen.getByText('Select student'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/John Doe/));
+    fireEvent.mouseDown(screen.getByText('Term 1'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/Term 1 \(Current\)/));
+    fireEvent.change(screen.getByPlaceholderText('Description (e.g., Tuition Fee)'), { target: { value: 'Tuition' } });
+    fireEvent.change(screen.getByPlaceholderText('Amount (KES)'), { target: { value: '15000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create Invoice' }));
+    expect(mockCreateInvoice).not.toHaveBeenCalled();
   });
 
   it('populates the Apply Fee Profile dropdown from useFeeProfiles().data (R74 #10)', () => {

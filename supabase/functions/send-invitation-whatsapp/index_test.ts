@@ -1,0 +1,67 @@
+// Regression tests for the send-invitation-whatsapp hardening (cross-tenant
+// IDOR + un-hardened send-* sibling). The pre-fix code:
+//   1. gated only on `if (!authHeader) 401` (header PRESENCE — the anon key
+//      ships in every client bundle, so this is NOT authentication), and
+//   2. did a SERVICE-ROLE update on `user_invitations` scoped only
+//      `.eq("id", invitation_id)` with a BODY-supplied tenant_id, so a caller
+//      could flip the delivery-tracking metadata on another tenant's row.
+//
+// The fix routes every caller through the shared `authorizeSendCaller` gate
+// (rejecting the anon key / missing / invalid tokens, fail-closed), derives the
+// tenant from the verified identity for user callers (ignoring the body
+// tenant_id), and scopes the invitation update by BOTH id AND tenant_id.
+// Behavioral coverage of the gate itself lives in
+// supabase/functions/_shared/send-auth_test.ts; the static assertions below
+// lock in that this function WIRES the gate and the tenant-scoped write (they
+// fail against the pre-fix source).
+//
+// Run: deno test --allow-read supabase/functions/send-invitation-whatsapp/index_test.ts
+import {
+  assert,
+  assertFalse,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+
+const SRC_URL = new URL("./index.ts", import.meta.url);
+const src = await Deno.readTextFile(SRC_URL);
+
+Deno.test("imports + calls the authorizeSendCaller gate", () => {
+  assert(
+    src.includes('from "../_shared/send-auth.ts"') &&
+      src.includes("authorizeSendCaller(req)"),
+    "send-invitation-whatsapp must verify the caller via authorizeSendCaller",
+  );
+});
+
+Deno.test("short-circuits on the gate's error result (401 anon/missing)", () => {
+  assert(
+    src.includes('if (auth.kind === "error")') &&
+      src.includes("auth.status"),
+    "must reject unauthenticated/anon callers via the gate, returning its status",
+  );
+  // The pre-fix bare header-presence check must be gone — it was the only auth
+  // before the fix and is what let any anon-key holder through.
+  assertFalse(
+    src.includes("if (!authHeader)"),
+    "the header-presence-only check must be replaced by the gate",
+  );
+});
+
+Deno.test("derives the tenant from the identity for user callers (ignores body)", () => {
+  assert(
+    src.includes('auth.kind === "user" ? auth.tenantId'),
+    "user callers must get their tenant from the verified identity, not the body",
+  );
+});
+
+Deno.test("scopes the user_invitations update by BOTH id AND tenant_id", () => {
+  // Locate the update block and assert both filters are present.
+  assert(
+    src.includes('.from("user_invitations")'),
+    "the function updates user_invitations",
+  );
+  assert(
+    src.includes('.eq("id", invitation_id)') &&
+      src.includes('.eq("tenant_id", resolvedTenantId)'),
+    "the service-role update must be scoped by id AND the resolved tenant_id",
+  );
+});

@@ -149,6 +149,31 @@ serve(async (req: Request) => {
     const periodStart = billingPeriodStart.slice(0, 10);
     const periodEnd = billingPeriodEnd.slice(0, 10);
 
+    // IDEMPOTENCY (R-16): a retried PaymentStep submit would otherwise mint a
+    // second invoice for the SAME tenant + billing window (the invoice_number is
+    // time-based, so it never collides). subscription_invoices has no
+    // plan_instance_id column, so a (tenant_id, period) unique constraint would
+    // wrongly block two distinct plan instances sharing a window — instead
+    // pre-check for an already-open invoice (status default 'draft', this fn
+    // writes 'pending') for this exact tenant + period and return it unchanged.
+    const { data: existing } = await supabase
+      .from("subscription_invoices")
+      .select()
+      .eq("tenant_id", planInstance.tenant_id)
+      .eq("billing_period_start", periodStart)
+      .eq("billing_period_end", periodEnd)
+      .in("status", ["draft", "pending"])
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (existing) {
+      return new Response(JSON.stringify({ success: true, invoice: existing }), {
+        status: 200,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
     const { data: invoice, error } = await supabase
       .from("subscription_invoices")
       .insert({

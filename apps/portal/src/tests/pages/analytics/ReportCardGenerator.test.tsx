@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,8 +17,23 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
+const backendGet = vi.fn(async (url: string) => {
+  if (url === '/academic/terms') {
+    return {
+      data: [
+        { id: '11111111-1111-1111-1111-111111111111', name: 'Term 1' },
+        { id: '22222222-2222-2222-2222-222222222222', name: 'Term 2' },
+      ],
+    };
+  }
+  if (url === '/classes') {
+    return { data: [{ id: 'class-1', name: 'Grade 1A' }] };
+  }
+  return { data: [] };
+});
+
 vi.mock('@/lib/backend-api', () => ({
-  backendApi: vi.fn()
+  backendApi: { get: (...args: any[]) => backendGet(...args) }
 }));
 
 vi.mock('@/lib/utils/download', () => ({
@@ -44,14 +59,29 @@ vi.mock('@/pages/analytics/ReportCardTemplatePreview', () => ({
 
 import ReportCardGenerator from '@/pages/analytics/ReportCardGenerator';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('ReportCardGenerator', () => {
+  beforeEach(() => {
+    backendGet.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ReportCardGenerator />);
     expect(container).toBeTruthy();
+  });
+
+  it('loads real tenant terms from the backend (not hardcoded placeholder ids)', async () => {
+    wrap(<ReportCardGenerator />);
+    // Term dropdown is data-driven: it must query the real backend terms route
+    // so a genuine term UUID is sent to the generate-report-card edge function.
+    await waitFor(() => {
+      expect(backendGet).toHaveBeenCalledWith('/academic/terms');
+    });
   });
 });

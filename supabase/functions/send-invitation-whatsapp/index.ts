@@ -1,7 +1,33 @@
+// Edge Function: Send Invitation WhatsApp
+//
+// SECURITY (R85-xx — cross-tenant IDOR + un-hardened send-* sibling): this
+// function relays an invitation message through the privileged send-whatsapp
+// function (paid WhatsApp Business account, service-role client) and then marks
+// a `user_invitations` row as whatsapp-sent. The pre-fix code gated only on the
+// PRESENCE of an Authorization header, which is NOT authentication — the
+// Supabase anon key is shipped in every browser bundle and Flutter binary, so
+// any anon-key holder (or any low-privilege authenticated tenant member) could
+// POST {phone, message, tenant_id, invitation_id} and (a) trigger billable
+// WhatsApp delivery and (b) flip the delivery-tracking metadata on ANOTHER
+// tenant's invitation row (the service-role update was scoped only `.eq("id",
+// invitation_id)`, never by tenant_id).
+//
+// Hardened to match the rest of the send-* family (send-whatsapp R38-03 /
+// send-invitation-email R46-03 + _shared/send-auth.ts):
+//   1. AUTHENTICATED CALLER — `authorizeSendCaller(req)` verifies a real user
+//      JWT (or the trusted service-role token) and rejects the anon key /
+//      missing / invalid tokens FAIL-CLOSED.
+//   2. TENANT FROM IDENTITY — for a user caller the tenant is derived from the
+//      verified identity (the body tenant_id is ignored — a cross-tenant IDOR);
+//      only the trusted service caller (cron) may pass a body tenant_id.
+//   3. TENANT-SCOPED WRITE — the `user_invitations` update is scoped by BOTH
+//      `id` AND the resolved `tenant_id`, so the service-role write can only
+//      ever touch a row inside the caller's own tenant.
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { authorizeSendCaller } from "../_shared/send-auth.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -9,21 +35,29 @@ serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
+    // --- Authenticated-caller gate (fail-closed). Rejects missing/invalid
+    // tokens and the publicly-shipped anon key. Replaces the pre-fix
+    // header-presence-only check. ---
+    const auth = await authorizeSendCaller(req);
+    if (auth.kind === "error") {
       return new Response(
-        JSON.stringify({ success: false, error: "Authorization required" }),
+        JSON.stringify({ success: false, error: auth.error }),
         {
-          status: 401,
+          status: auth.status,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
     }
 
     const { data } = await req.json();
-    const { phone, message, tenant_id, invitation_id } = data;
+    const { phone, message, tenant_id: bodyTenantId, invitation_id } = data;
 
-    if (!phone || !message || !tenant_id) {
+    // Bind the tenant to the verified identity for user callers (ignore any
+    // body-supplied tenant_id — a cross-tenant IDOR). Trusted service callers
+    // (cron) may still pass the tenant they are processing on behalf of.
+    const resolvedTenantId = auth.kind === "user" ? auth.tenantId : bodyTenantId;
+
+    if (!phone || !message || !resolvedTenantId) {
       return new Response(
         JSON.stringify({
           success: false,
@@ -41,11 +75,14 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Call the real send-whatsapp function
+    // Call the real send-whatsapp function. Forward the caller's own
+    // Authorization so send-whatsapp re-derives/validates the tenant from the
+    // same identity (it ignores the body tenant_id for user callers).
+    const authHeader = req.headers.get("Authorization")!;
     const { data: whatsappResult, error: whatsappError } =
       await supabase.functions.invoke("send-whatsapp", {
         body: {
-          tenant_id: tenant_id,
+          tenant_id: resolvedTenantId,
           to: phone,
           message: message,
         },
@@ -58,9 +95,10 @@ serve(async (req) => {
       throw whatsappError;
     }
 
-    // Update invitation record if provided
+    // Update invitation record if provided — scoped by BOTH id AND the resolved
+    // tenant so the service-role write can never touch another tenant's row.
     if (invitation_id && whatsappResult?.success) {
-      await supabase
+      const { error: updateError } = await supabase
         .from("user_invitations")
         .update({
           whatsapp_sent: true,
@@ -68,9 +106,10 @@ serve(async (req) => {
           whatsapp_message_id: whatsappResult.message_ids?.[0],
         })
         .eq("id", invitation_id)
-        .catch((err) => {
-          console.error("Failed to update invitation record:", err);
-        });
+        .eq("tenant_id", resolvedTenantId);
+      if (updateError) {
+        console.error("Failed to update invitation record:", updateError);
+      }
     }
 
     return new Response(

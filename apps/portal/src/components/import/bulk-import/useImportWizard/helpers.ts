@@ -89,7 +89,9 @@ export function buildErrorsCSV(
     return { _ERROR: errorDesc, ...row };
   });
 
-  const csvHeaders = Object.keys(csvRows[0]).join(",");
+  const csvHeaders = Object.keys(csvRows[0])
+    .map((k) => `"${String(neutralizeSpreadsheetValue(k)).replace(/"/g, '""')}"`)
+    .join(",");
   const csvData = csvRows
     .map((r) =>
       Object.values(r)

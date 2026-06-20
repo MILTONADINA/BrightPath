@@ -103,11 +103,7 @@ describe('SyncHelperService', () => {
       },
     );
 
-    it.each([
-      ['attendance_records'],
-      ['classes'],
-      ['security_rounds'],
-    ] as const)(
+    it.each([['attendance_records'], ['security_rounds']] as const)(
       'hard-deletes %s via tenant-scoped DELETE (no deleted_at column)',
       async (table) => {
         await service.softDeleteSafe(table as SyncableTable, 'id-1', 't-1');
@@ -118,6 +114,19 @@ describe('SyncHelperService', () => {
         expect(sql).toMatch(/tenant_id/i);
       },
     );
+
+    // classes is soft-DEACTIVATED (is_active=false), mirroring the REST path
+    // ClassesService.remove() — NEVER a hard DELETE (which would FK-500 on
+    // attendance.class_id and cascade away child history).
+    it('soft-deactivates classes via UPDATE ... is_active = false', async () => {
+      await service.softDeleteSafe('classes', 'id-1', 't-1');
+      const sql = sqlOf(prisma.$executeRaw);
+      expect(sql).toMatch(/UPDATE\s+classes/i);
+      expect(sql).toMatch(/is_active\s*=\s*false/i);
+      expect(sql).not.toMatch(/DELETE FROM classes/i);
+      // tenant isolation: scoped by tenant_id
+      expect(sql).toMatch(/tenant_id/i);
+    });
 
     it('forwards prisma errors from $executeRaw', async () => {
       prisma.$executeRaw.mockRejectedValue(new Error('row locked'));

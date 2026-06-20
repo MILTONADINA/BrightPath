@@ -97,11 +97,16 @@ export class SyncHelperService {
    * Safe delete of an offline-synced record using Prisma tagged template
    * literals (parameterized — no table-name interpolation).
    *
-   * Only `grades` and `students` carry a `deleted_at` column, so those are
-   * soft-deleted. `attendance_records` and `classes` have NO `deleted_at`, so
-   * a SET deleted_at UPDATE there would error (or, worse, silently no-op) and
-   * the offline delete would never take effect — instead they get a real
-   * tenant-scoped hard DELETE so the row is actually removed.
+   * `grades`, `students` and `clinic_visits` carry a `deleted_at` column, so
+   * those are soft-deleted (tombstoned). `classes` is soft-DEACTIVATED via its
+   * `is_active` flag — it has no `deleted_at`, but `is_active` is its domain
+   * soft-delete flag, so it mirrors the REST ClassesService.remove() (which
+   * only flips is_active, never deletes the row — a hard DELETE would FK-500 on
+   * attendance.class_id and cascade away child history). `attendance_records`
+   * and `security_rounds` have NO soft-delete column at all, so a SET
+   * deleted_at UPDATE there would error (or silently no-op) and the offline
+   * delete would never take effect — they get a real tenant-scoped hard DELETE
+   * so the row is actually removed.
    */
   async softDeleteSafe(
     table: SyncableTable,
@@ -133,8 +138,16 @@ export class SyncHelperService {
           .$executeRaw`DELETE FROM security_rounds WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
       case 'classes':
+        // classes is soft-DEACTIVATED (is_active=false), never hard-deleted —
+        // mirror the REST path ClassesService.remove(), which only flips
+        // is_active. A hard DELETE here is strictly more destructive: it FK-500s
+        // on attendance.class_id (onDelete:NoAction → the offline op retries
+        // forever) and cascades away attendance_records / student_enrollments /
+        // class_subjects / timetable_entries (via class_sections) the
+        // soft-deactivate preserves. classes has no deleted_at; is_active IS its
+        // domain soft-delete flag.
         await this.prisma
-          .$executeRaw`DELETE FROM classes WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+          .$executeRaw`UPDATE classes SET is_active = false, updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
         break;
     }
   }

@@ -179,10 +179,23 @@ export async function fetchHODAssignments(departmentId?: string): Promise<HODAss
 // Department Stats & Management
 // ============================================================================
 
-export async function fetchDepartmentStatsBulk(departmentIds: string[]): Promise<Record<string, { staffCount: number; coursesCount: number }>> {
+export async function fetchDepartmentStatsBulk(
+  departmentIds: string[],
+): Promise<Record<string, { staffCount: number; coursesCount: number }>> {
   if (!departmentIds.length) return {};
-  const { data } = await backendApi.post<Record<string, { staffCount: number; coursesCount: number }>>('/staff/departments/stats', { departmentIds });
-  return data;
+  // No bulk backend route exists; aggregate per-department GET /departments/:id/stats.
+  // Per-id try/catch so one failing department can't blank the whole tab.
+  const entries = await Promise.all(
+    departmentIds.map(async (id): Promise<[string, { staffCount: number; coursesCount: number }]> => {
+      try {
+        const { data } = await backendApi.get<DepartmentStats>(`/departments/${id}/stats`);
+        return [id, { staffCount: data.staffCount ?? 0, coursesCount: data.coursesCount ?? 0 }];
+      } catch {
+        return [id, { staffCount: 0, coursesCount: 0 }];
+      }
+    }),
+  );
+  return Object.fromEntries(entries);
 }
 
 export async function fetchOrphanedHODsCount(): Promise<number> {

@@ -65,6 +65,25 @@ describe("buildErrorsCSV formula-injection neutralization", () => {
     expect(csv2).toContain("\"'=evil: boom\"");
   });
 
+  it("neutralizes a dangerous header key in the header row (CWE-1236)", () => {
+    // Attacker-controlled spreadsheet column name leading with a formula char.
+    const rows = [{ "=danger": "x", clean: "ok" }];
+
+    const csv = buildErrorsCSV(makeResult(), rows);
+    expect(csv).not.toBeNull();
+
+    const headerRow = csv!.split("\n")[0];
+    // Header key is neutralized (leading single quote) AND quote-escaped,
+    // matching the value-row escaping.
+    expect(headerRow).toContain("\"'=danger\"");
+    // The raw, un-neutralized header must NOT appear.
+    expect(headerRow).not.toContain(",=danger");
+    expect(headerRow).not.toMatch(/^=danger/);
+    // Synthetic + benign headers are still quote-wrapped.
+    expect(headerRow).toContain("\"_ERROR\"");
+    expect(headerRow).toContain("\"clean\"");
+  });
+
   it("returns null when there are no errors", () => {
     const result: ValidationResult = {
       ...makeResult(),

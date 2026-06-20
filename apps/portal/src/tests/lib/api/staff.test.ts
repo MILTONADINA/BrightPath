@@ -425,12 +425,29 @@ describe('Staff API Service', () => {
       expect(mockPost).not.toHaveBeenCalled();
     });
 
-    it('calls POST /staff/departments/stats', async () => {
-      const stats = { d1: { staffCount: 5, coursesCount: 3 } };
-      mockPost.mockResolvedValueOnce({ data: stats });
-      const result = await fetchDepartmentStatsBulk(['d1']);
-      expect(mockPost).toHaveBeenCalledWith('/staff/departments/stats', { departmentIds: ['d1'] });
-      expect(result).toEqual(stats);
+    it('aggregates per-id GET /departments/:id/stats', async () => {
+      mockGet
+        .mockResolvedValueOnce({ data: { staffCount: 5, coursesCount: 3 } })
+        .mockResolvedValueOnce({ data: { staffCount: 2, coursesCount: 0 } });
+      const result = await fetchDepartmentStatsBulk(['d1', 'd2']);
+      expect(mockGet).toHaveBeenCalledWith('/departments/d1/stats');
+      expect(mockGet).toHaveBeenCalledWith('/departments/d2/stats');
+      expect(mockPost).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        d1: { staffCount: 5, coursesCount: 3 },
+        d2: { staffCount: 2, coursesCount: 0 },
+      });
+    });
+
+    it('falls back to zero counts for a failing department id', async () => {
+      mockGet
+        .mockResolvedValueOnce({ data: { staffCount: 5, coursesCount: 3 } })
+        .mockRejectedValueOnce(new Error('404'));
+      const result = await fetchDepartmentStatsBulk(['d1', 'bad']);
+      expect(result).toEqual({
+        d1: { staffCount: 5, coursesCount: 3 },
+        bad: { staffCount: 0, coursesCount: 0 },
+      });
     });
   });
 

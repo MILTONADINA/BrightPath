@@ -2104,3 +2104,13 @@ The dead-UI lens caught the **third instance** of the assignments-module "portal
 | LOW | **`create-grade` `letter_grade` `@MaxLength(16)`** overshot `grades.letter_grade VarChar(5)` → DB 500 not 400. | `@MaxLength(5)` (matches the column + the sync DTO). |
 
 **Central-verify (Node 24 Docker):** backend **781 suites / 14,142 tests PASS, coverage 99.32/99.15/99.1/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; backend+portal tsc 0; openapi regenerated (CreateTermDto drop + grade maxLength). **R133 = re-run the mega-sweep.**
+
+## Round 133 — mega-sweep re-run — 3 confirmed, all fixed (streak reset)
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **DepartmentsTab stats 404** — `fetchDepartmentStatsBulk` POSTed `/staff/departments/stats` (no handler) → per-department counts silently never loaded on `/departments` + `/staff`. | Repointed to the live `GET /departments/:id/stats` (fan-out + per-id guard); no backend change. |
+| MED | **Offline `classes` delete hard-DELETEs** where online REST soft-deactivates (`is_active=false`) → FK-500 (attendance NoAction) or CASCADE-wipe of attendance/enrollments/timetables. | Mirror `ClassesService.remove()`: `UPDATE classes SET is_active=false` (tenant-scoped). |
+| MED | **CSV formula injection in the bulk-import error export *header row*** (`Object.keys(...).join`) — R124 neutralized the cell values but not the header. | Apply `neutralizeSpreadsheetValue` + quote-escape to each header key (completes R124). |
+
+**Central-verify (Node 24 Docker):** backend **781 suites / 14,142 tests PASS, coverage 99.32/99.15/99.1/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; backend+portal tsc 0; openapi unchanged (no DTO/controller). **R134 = re-run the mega-sweep.**

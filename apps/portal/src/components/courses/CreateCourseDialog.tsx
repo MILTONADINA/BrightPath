@@ -35,7 +35,11 @@ const formSchema = z.object({
   name: z.string().min(2, "Course name is required"),
   program_id: z.string().min(1, "Program is required"),
   credits: z.number().min(0).optional(),
-  level: z.number().int("Level must be a whole number").min(1, "Level is required"),
+  level: z
+    .number()
+    .int("Level must be a whole number")
+    .min(1, "Level is required")
+    .max(10, "Level must be between 1 and 10"),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -153,6 +157,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
                       <Input
                         type="number"
                         min={1}
+                        max={10}
                         placeholder="1"
                         {...field}
                         onChange={(e) => field.onChange(Number(e.target.value))}

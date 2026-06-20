@@ -25,9 +25,8 @@ export class DepartmentsService {
         code: data.code,
         description: data.description,
         head_of_department_id: data.head_of_department_id,
-        // Dual-write: school_id is the legacy column, organization_id is
-        // the canonical replacement (Q-3 expand-contract). They share the
-        // same value during the transition window.
+        // Dual-write: school_id (legacy) ↔ organization_id (canonical, Q-3
+        // expand-contract) share the same value during the transition window.
         school_id: data.school_id,
         organization_id: data.school_id,
         budget_allocated: data.budget_allocated,
@@ -87,9 +86,8 @@ export class DepartmentsService {
       include: {
         staff_departments: {
           include: {
-            // PII clamp (HOD-exposed): NEVER project salary / national_id /
-            // bank_* / tax_pin / nssf / nhif / tsc / date_of_birth / address.
-            // Only identity fields the dept UI renders (cf. staff-by-user).
+            // PII clamp (HOD-exposed): only identity fields the dept UI renders —
+            // NEVER salary/national_id/bank_*/tax_pin/nssf/nhif/tsc/dob/address.
             staff: {
               select: {
                 id: true,
@@ -130,8 +128,7 @@ export class DepartmentsService {
         ...(data.head_of_department_id !== undefined && {
           head_of_department_id: data.head_of_department_id,
         }),
-        // Dual-write: keep both columns in lock-step until the contract
-        // step ships and clients have moved to organization_id.
+        // Dual-write: keep both columns in lock-step until the contract step ships.
         ...(data.school_id !== undefined && {
           school_id: data.school_id,
           organization_id: data.school_id,
@@ -147,8 +144,7 @@ export class DepartmentsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId); // Verify existence + tenant scope
-    // Block the hard delete when it would cascade-wipe org-structure state:
-    // active staff memberships, HOD assignments or delegations.
+    // Block the hard delete when it would cascade-wipe org-structure state.
     await assertNoDepartmentDependents(this.prisma, id, tenantId);
 
     return this.prisma.departments.deleteMany({
@@ -180,17 +176,21 @@ export class DepartmentsService {
       where: { department_id: departmentId, tenant_id: tenantId },
     });
 
-    // Active delegations count
+    // Active delegations count (exclude revoked + time-expired rows)
     const delegationCount = await this.prisma.department_delegations.count({
-      where: { department_id: departmentId, tenant_id: tenantId },
+      where: {
+        department_id: departmentId,
+        tenant_id: tenantId,
+        is_active: true,
+        OR: [{ end_date: null }, { end_date: { gt: new Date() } }],
+      },
     });
 
     return {
       staffCount: staffCount + legacyStaffCount,
       hodCount,
       delegationCount,
-      // coursesCount and assessment-related counts require a department_id FK on courses/assessments
-      // which the schema does not currently have — return 0 to avoid misleading data
+      // coursesCount + assessment counts need a department_id FK (absent in schema) → 0
       coursesCount: 0,
       activeAssessments: 0,
       pendingGrades: 0,

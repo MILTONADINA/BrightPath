@@ -632,21 +632,12 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Max notifications to return",
+            "description": "Number of items per page",
             "schema": {
-              "maximum": 200,
+              "minimum": 1,
+              "maximum": 100,
               "default": 25,
               "type": "number"
-            }
-          },
-          {
-            "name": "unreadOnly",
-            "required": false,
-            "in": "query",
-            "description": "Filter to unread only",
-            "schema": {
-              "example": "true",
-              "type": "string"
             }
           },
           {
@@ -684,6 +675,16 @@
             "description": "Sort field and direction (e.g., created_at:desc)",
             "schema": {
               "example": "created_at:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "unreadOnly",
+            "required": false,
+            "in": "query",
+            "description": "Filter to unread only",
+            "schema": {
+              "example": "true",
               "type": "string"
             }
           }
@@ -23841,6 +23842,62 @@
         ]
       }
     },
+    "/api/v1/tvet/placements": {
+      "get": {
+        "operationId": "TvetIndustryController_getPlacements",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter placements by status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "active",
+                "completed",
+                "cancelled"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List industrial-attachment placements",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/instructors/workload": {
+      "get": {
+        "operationId": "TvetIndustryController_getInstructorWorkload",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Instructor workload (units & hours) by instructor",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
     "/api/v1/tvet/competency-units/assign": {
       "post": {
         "operationId": "TvetUnitInstructorController_assign",
@@ -30584,9 +30641,6 @@
           },
           "401": {
             "description": "Unauthorized"
-          },
-          "404": {
-            "description": "Class not found"
           }
         },
         "security": [
@@ -30656,9 +30710,6 @@
           },
           "401": {
             "description": "Unauthorized"
-          },
-          "404": {
-            "description": "Class not found"
           }
         },
         "security": [
@@ -30692,9 +30743,6 @@
           },
           "401": {
             "description": "Unauthorized"
-          },
-          "404": {
-            "description": "Class not found"
           }
         },
         "security": [
@@ -40879,7 +40927,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Get active plan templates",
+        "summary": "Get plan templates",
         "tags": [
           "Plan Templates"
         ]
@@ -40908,6 +40956,74 @@
           }
         ],
         "summary": "Create a new plan template",
+        "tags": [
+          "Plan Templates"
+        ]
+      }
+    },
+    "/api/v1/plan-templates/{id}": {
+      "patch": {
+        "operationId": "PlanTemplatesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlanTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a plan template",
+        "tags": [
+          "Plan Templates"
+        ]
+      }
+    },
+    "/api/v1/plan-templates/{id}/duplicate": {
+      "post": {
+        "operationId": "PlanTemplatesController_duplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Duplicate a plan template as a new draft",
         "tags": [
           "Plan Templates"
         ]
@@ -43612,6 +43728,26 @@
         ]
       }
     },
+    "/api/v1/owner/upgrade-requests": {
+      "get": {
+        "operationId": "BillingUpgradeRequestsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List plan-upgrade requests for your tenant",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
     "/api/v1/owner/upgrade-requests/{id}/review": {
       "post": {
         "operationId": "BillingUpgradeRequestsController_review",
@@ -45897,6 +46033,216 @@
         ]
       }
     },
+    "/api/v1/imports/staff/context": {
+      "get": {
+        "operationId": "MiscStaffImportController_getContext",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current user context for staff import",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/departments": {
+      "get": {
+        "operationId": "MiscStaffImportController_getDepartments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Departments for the import reference download",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/classes": {
+      "get": {
+        "operationId": "MiscStaffImportController_getClasses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Classes for the import reference download",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/check-email": {
+      "get": {
+        "operationId": "MiscStaffImportController_checkEmail",
+        "parameters": [
+          {
+            "name": "email",
+            "required": true,
+            "in": "query",
+            "description": "Email to check for an existing profile",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check for a duplicate profile email in tenant",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/check-employee-number": {
+      "get": {
+        "operationId": "MiscStaffImportController_checkEmployeeNumber",
+        "parameters": [
+          {
+            "name": "employeeNumber",
+            "required": true,
+            "in": "query",
+            "description": "Employee/staff number to check for a duplicate",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check for a duplicate staff number in tenant",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/profile": {
+      "post": {
+        "operationId": "MiscStaffImportController_createProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffImportProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Provision a staff profile for import",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/assign-class-teacher": {
+      "post": {
+        "operationId": "MiscStaffImportController_assignClassTeacher",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffImportAssignClassTeacherDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a class teacher to a named class",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/assign-hod": {
+      "post": {
+        "operationId": "MiscStaffImportController_assignHod",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffImportAssignHodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a HOD to a named department",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
     "/api/v1/auth/otp/send": {
       "post": {
         "operationId": "MiscAuthOtpController_send",
@@ -47096,7 +47442,7 @@
         "properties": {
           "user_id": {
             "type": "string",
-            "description": "User ID associated with the event. Must belong to the caller; defaults to the authenticated caller when omitted."
+            "description": "User ID associated with the event. When supplied and different from the caller, it MUST resolve to a live profile in the caller’s tenant (enforced server-side: a 400 is returned otherwise). Defaults to the authenticated caller when omitted."
           },
           "event_type": {
             "type": "string",
@@ -49487,6 +49833,27 @@
           "default_channel": {
             "type": "string",
             "example": "email"
+          },
+          "parents_can_message_teachers": {
+            "type": "boolean"
+          },
+          "parents_can_message_principal": {
+            "type": "boolean"
+          },
+          "teachers_can_message_parents": {
+            "type": "boolean"
+          },
+          "require_mass_message_approval": {
+            "type": "boolean"
+          },
+          "allow_cross_department": {
+            "type": "boolean"
+          },
+          "principal_can_broadcast": {
+            "type": "boolean"
+          },
+          "hod_can_broadcast_department": {
+            "type": "boolean"
           }
         }
       },
@@ -59611,7 +59978,7 @@
         "properties": {
           "email": {
             "type": "string",
-            "description": "Email address for the invitation"
+            "description": "Email address for the invitation. Optional — when omitted the invited user logs in with their username only."
           },
           "role": {
             "type": "string",
@@ -59648,7 +60015,6 @@
           }
         },
         "required": [
-          "email",
           "role"
         ]
       },
@@ -60542,6 +60908,40 @@
         "required": [
           "name"
         ]
+      },
+      "UpdatePlanTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Plan template name"
+          },
+          "version": {
+            "type": "number",
+            "description": "Template version"
+          },
+          "status": {
+            "type": "string",
+            "description": "Template status",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ]
+          },
+          "features": {
+            "type": "object",
+            "description": "Feature flags and limits"
+          },
+          "parameters": {
+            "type": "object",
+            "description": "Plan parameters"
+          },
+          "pricing": {
+            "type": "object",
+            "description": "Pricing configuration"
+          }
+        }
       },
       "UpdateMaterialPublishDto": {
         "type": "object",
@@ -62381,6 +62781,85 @@
         },
         "required": [
           "units"
+        ]
+      },
+      "StaffImportProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "IGNORED — the server provisions the auth user and returns the real id."
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "IGNORED — tenant is derived from the authenticated caller."
+          },
+          "full_name": {
+            "type": "string",
+            "description": "Full name of the staff member"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Organization/school id"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number"
+          },
+          "date_of_birth": {
+            "type": "string",
+            "description": "Date of birth (ISO date)"
+          },
+          "gender": {
+            "type": "string",
+            "description": "Gender"
+          }
+        },
+        "required": [
+          "full_name"
+        ]
+      },
+      "StaffImportAssignClassTeacherDto": {
+        "type": "object",
+        "properties": {
+          "className": {
+            "type": "string",
+            "description": "Class section name to resolve"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Teacher (profile/user) id"
+          }
+        },
+        "required": [
+          "className",
+          "teacherId"
+        ]
+      },
+      "StaffImportAssignHodDto": {
+        "type": "object",
+        "properties": {
+          "departmentName": {
+            "type": "string",
+            "description": "Department name to resolve"
+          },
+          "hodId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "HOD (profile/user) id"
+          }
+        },
+        "required": [
+          "departmentName",
+          "hodId"
         ]
       },
       "SendPhoneOtpDto": {

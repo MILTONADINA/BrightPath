@@ -14,8 +14,10 @@ export class LogSecurityEventDto {
 
   @ApiPropertyOptional({
     description:
-      'User ID associated with the event. Must belong to the caller; ' +
-      'defaults to the authenticated caller when omitted.',
+      'User ID associated with the event. When supplied and different from ' +
+      'the caller, it MUST resolve to a live profile in the caller’s tenant ' +
+      '(enforced server-side: a 400 is returned otherwise). Defaults to the ' +
+      'authenticated caller when omitted.',
   })
   @IsOptional()
   @IsUUID('4')

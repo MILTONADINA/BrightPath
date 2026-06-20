@@ -6,9 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-// ServerIcon is declared but not imported in source — stub globally
-(globalThis as any).ServerIcon = () => null;
-
 vi.mock('@/components/ui/tabs', () => ({
   Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs">{children}</div>,
   TabsList: ({ children }: any) => <div>{children}</div>,
@@ -145,5 +142,17 @@ describe('helper functions', () => {
   it('getCategoryIcon returns element', () => {
     const { container } = render(<>{getCategoryIcon('hardware')}</>);
     expect(container).toBeTruthy();
+  });
+
+  it('getCategoryIcon renders the server category without crashing', () => {
+    // Regression: previously `server` referenced an undeclared ServerIcon
+    // (declare const, no runtime binding) and threw a ReferenceError.
+    const { container } = render(<>{getCategoryIcon('server')}</>);
+    expect(container.querySelector('svg')).toBeTruthy();
+  });
+
+  it('getCategoryIcon falls back to the default icon for unknown categories', () => {
+    const { container } = render(<>{getCategoryIcon('unmapped')}</>);
+    expect(container.querySelector('svg')).toBeTruthy();
   });
 });

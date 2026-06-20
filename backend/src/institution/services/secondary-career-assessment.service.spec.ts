@@ -172,6 +172,68 @@ describe('SecondaryCareerAssessmentService', () => {
       );
     });
 
+    it('parses a valid-JSON results string into a structured object', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
+
+      await service.createCareerAssessment(userId, {
+        student_id: 'stu-1',
+        assessment_type: 'aptitude',
+        results: '{"verbal":80,"numerical":92}',
+      } as any);
+
+      expect(mockPrisma.career_assessments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            results: { verbal: 80, numerical: 92 },
+          }),
+        }),
+      );
+    });
+
+    it('wraps a non-JSON free-form results note instead of 500ing', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
+
+      await expect(
+        service.createCareerAssessment(userId, {
+          student_id: 'stu-1',
+          assessment_type: 'aptitude',
+          results: 'Strong in sciences',
+        } as any),
+      ).resolves.toEqual({ id: 'ca-1' });
+
+      expect(mockPrisma.career_assessments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            results: { note: 'Strong in sciences' },
+          }),
+        }),
+      );
+    });
+
+    it('defaults results to {} when omitted', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrisma.career_assessments.create.mockResolvedValue({ id: 'ca-1' });
+
+      await service.createCareerAssessment(userId, {
+        student_id: 'stu-1',
+        assessment_type: 'aptitude',
+      } as any);
+
+      expect(mockPrisma.career_assessments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ results: {} }),
+        }),
+      );
+    });
+
     it('falls back to recommendations and null staff when fields absent', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });

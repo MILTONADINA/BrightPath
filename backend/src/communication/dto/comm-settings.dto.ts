@@ -40,4 +40,41 @@ export class UpdateCommunicationSettingsDto {
   @IsString()
   @MaxLength(30)
   default_channel?: string;
+
+  // Communications-policy toggles (Admin → Communications Policies page).
+  // Stored in the tenant's global meta row; all optional/partial.
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  parents_can_message_teachers?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  parents_can_message_principal?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  teachers_can_message_parents?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  require_mass_message_approval?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  allow_cross_department?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  principal_can_broadcast?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  hod_can_broadcast_department?: boolean;
 }

@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
 
 interface AssessmentsTableProps {
@@ -28,6 +28,7 @@ export function AssessmentsTable({
 }: AssessmentsTableProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: assessments, isLoading } = useQuery({
     queryKey: ["assessments", searchQuery],

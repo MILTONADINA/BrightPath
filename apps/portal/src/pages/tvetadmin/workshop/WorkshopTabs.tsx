@@ -102,21 +102,17 @@ export function SafetyTab() {
             "Machine guards in place",
             "Electrical panels accessible",
             "Spill kits available",
-          ].map((item, index) => (
+          ].map((item) => (
             <Box key={item} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-              <Box component="input"
-                type="checkbox"
-                id={`safety-check-${index}`}
-                sx={{ height: 20, width: 20 }}
-                aria-label={item}
-              />
-              <label htmlFor={`safety-check-${index}`}>{item}</label>
+              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', flexShrink: 0 }} />
+              <Box component="span">{item}</Box>
             </Box>
           ))}
-          <Button sx={{ width: '100%', mt: 2 }}>
-            <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Submit Daily Safety Check
-          </Button>
+          <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>
+            <Box component="p" sx={{ fontSize: '0.875rem' }}>
+              Verify each item during your daily workshop inspection. Digital sign-off tracking is coming soon.
+            </Box>
+          </Box>
         </Box>
       </CardContent>
     </Card>

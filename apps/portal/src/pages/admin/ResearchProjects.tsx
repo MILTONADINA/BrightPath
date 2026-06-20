@@ -273,7 +273,12 @@ const ResearchProjects = () => {
         formData={formData}
         setFormData={setFormData}
         isEditing={!!selectedProject}
-        onSave={(data) => saveMutation.mutate(data)}
+        onSave={(data) =>
+          saveMutation.mutate(
+            { data, existingId: selectedProject?.id },
+            { onSuccess: () => { setDialogOpen(false); resetForm(); } }
+          )
+        }
         isSaving={saveMutation.isPending}
         staffList={staffList}
         enrollments={enrollments}

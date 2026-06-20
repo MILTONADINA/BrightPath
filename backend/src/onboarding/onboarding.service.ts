@@ -10,6 +10,8 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { assertInviterCanGrant } from './invitation-role-ceiling';
+import { deriveInvitationUsername } from './invitation-username';
+import { buildInvitationEmailHtml } from './invitation-email.template';
 
 @Injectable()
 export class OnboardingService {
@@ -26,7 +28,7 @@ export class OnboardingService {
     tenantId: string,
     invitedByUserId: string,
     data: {
-      email: string;
+      email?: string;
       role: string;
       username?: string;
       display_name?: string;
@@ -40,50 +42,65 @@ export class OnboardingService {
     const {
       email,
       role,
+      username: providedUsername,
       display_name,
       temp_password,
       channel = 'email',
       expires_in_hours = 168,
     } = data;
 
-    if (!email || !role) {
-      throw new BadRequestException('Missing required fields: email, role');
+    // Email is OPTIONAL: username-only users log in with username + temp
+    // password. Only role is mandatory, and a username must be derivable.
+    if (!role) {
+      throw new BadRequestException('Missing required field: role');
     }
+
+    const lowerEmail = email ? email.toLowerCase() : undefined;
 
     // R18-11: enforce the role ceiling BEFORE persisting (the controller's
     // @Roles gate only checks who may call, not which role they may grant).
     await assertInviterCanGrant(this.prisma, tenantId, invitedByUserId, role);
 
-    const lowerEmail = email.toLowerCase();
+    const username = deriveInvitationUsername(
+      providedUsername,
+      display_name,
+      lowerEmail,
+    );
+    if (!username) {
+      throw new BadRequestException(
+        'Provide a username, display name, or email for the invitation',
+      );
+    }
 
+    // Dedupe pending invites by email when given, else by username.
     const existing = await this.prisma.user_invitations_v2.findFirst({
-      where: { email: lowerEmail, tenant_id: tenantId, status: 'pending' },
+      where: {
+        tenant_id: tenantId,
+        status: 'pending',
+        ...(lowerEmail ? { email: lowerEmail } : { username }),
+      },
     });
-
     if (existing) {
-      throw new ConflictException('Invitation already exists for this email');
+      throw new ConflictException(
+        lowerEmail
+          ? 'Invitation already exists for this email'
+          : 'Invitation already exists for this username',
+      );
     }
 
     const token =
       randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '');
     const expiresAt = new Date(Date.now() + expires_in_hours * 60 * 60 * 1000);
 
-    const username = display_name
-      ? display_name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '.')
-          .replace(/^\.+|\.+$/g, '')
-      : lowerEmail.split('@')[0];
-
     const invitation = await this.prisma.user_invitations_v2.create({
       data: {
-        email: lowerEmail,
+        email: lowerEmail ?? null,
         role,
         tenant_id: tenantId,
         invited_by: invitedByUserId,
         invitation_token: token,
         username,
-        display_name: display_name || lowerEmail.split('@')[0],
+        display_name: display_name || username,
         expires_at: expiresAt,
         status: 'pending',
       },
@@ -97,10 +114,13 @@ export class OnboardingService {
     let notificationSent = false;
     let notificationError: string | null = null;
 
-    if (channel === 'email') {
+    if (!lowerEmail) {
+      // Username-only invite — nothing to email; admin shares the link/password.
+      notificationError = 'No email provided';
+    } else if (channel === 'email') {
       const emailResult = await this.sendInvitationEmail(
-        email,
-        display_name || email.split('@')[0],
+        lowerEmail,
+        display_name || username,
         role,
         invitationUrl,
         temp_password || 'Please contact admin',
@@ -133,40 +153,15 @@ export class OnboardingService {
     const schoolName =
       this.configService.get<string>('SCHOOL_NAME') || 'BrightPath';
 
-    const html = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        </head>
-        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-            <h1 style="color: white; margin: 0;">Welcome to ${schoolName}!</h1>
-          </div>
-          <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
-            <p style="font-size: 16px;">Hello ${displayName},</p>
-            <p style="font-size: 16px;">You've been invited to join <strong>${schoolName}</strong> as a <strong>${role}</strong>.</p>
-            <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #667eea;">
-              <h3 style="margin-top: 0; color: #667eea;">Your Login Credentials</h3>
-              <p style="margin: 10px 0;"><strong>Email:</strong> ${email}</p>
-              <p style="margin: 10px 0;"><strong>Temporary Password:</strong> <code style="background: #f0f0f0; padding: 4px 8px; border-radius: 4px; font-size: 14px;">${tempPassword}</code></p>
-            </div>
-            <div style="text-align: center; margin: 30px 0;">
-              <a href="${invitationUrl}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block;">Accept Invitation</a>
-            </div>
-            <p style="font-size: 14px; color: #666;">This invitation expires in ${expiresInHours} hours.</p>
-            <p style="font-size: 14px; color: #666; margin-top: 30px;">
-              <strong>Important:</strong> Please change your password after your first login for security.
-            </p>
-          </div>
-          <div style="text-align: center; margin-top: 20px; padding: 20px; font-size: 12px; color: #999;">
-            <p>If you didn't expect this invitation, please ignore this email.</p>
-            <p>&copy; ${new Date().getFullYear()} ${schoolName}. All rights reserved.</p>
-          </div>
-        </body>
-      </html>
-    `;
+    const html = buildInvitationEmailHtml({
+      schoolName,
+      displayName,
+      email,
+      role,
+      invitationUrl,
+      tempPassword,
+      expiresInHours,
+    });
 
     return this.emailService.sendEmail({
       to: email,

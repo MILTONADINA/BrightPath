@@ -1,12 +1,13 @@
-import { Prisma } from '@prisma/client';
 import {
   Controller,
   Get,
   Post,
+  Patch,
   Body,
+  Param,
   Query,
   UseGuards,
-  Logger,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -14,13 +15,14 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import { PrismaService } from '../prisma/prisma.service';
-import { CurrentUser } from '../auth/current-user.decorator';
 import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
+import { UpdatePlanTemplateDto } from './dto/update-plan-template.dto';
+import { PlanTemplatesService } from './plan-templates.service';
 
 /**
  * Plan Templates Controller
  * Handles plan template CRUD for the pricing page and owner plan builder.
+ * plan_templates is a global pricing catalog — mutations are OWNER/PLATFORM_ADMIN only.
  */
 @ApiTags('Plan Templates')
 @ApiBearerAuth('supabase-jwt')
@@ -28,35 +30,17 @@ import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
 @SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlanTemplatesController {
-  private readonly logger = new Logger(PlanTemplatesController.name);
-
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly service: PlanTemplatesService) {}
 
   /**
-   * Get active plan templates.
-   * Used by Index.tsx pricing section and UpgradeRequestDialog.
+   * Get plan templates (optionally filtered by status).
+   * Used by Index.tsx pricing section, UpgradeRequestDialog and owner PlanTemplatesTab.
    */
   @Get()
   @SkipRoles() // Any authenticated user can view plan templates (pricing page)
-  @ApiOperation({ summary: 'Get active plan templates' })
-  async findAll(@Query('status') status?: string) {
-    try {
-      const where: Record<string, unknown> = {};
-      if (status) where.status = status;
-
-      const templates = await this.prisma.plan_templates.findMany({
-        where,
-        orderBy: { created_at: 'asc' },
-        take: 200,
-      });
-      return templates;
-    } catch (error) {
-      this.logger.error(
-        'findAll failed',
-        error instanceof Error ? error.message : error,
-      );
-      return [];
-    }
+  @ApiOperation({ summary: 'Get plan templates' })
+  findAll(@Query('status') status?: string) {
+    return this.service.findAll(status);
   }
 
   /**
@@ -66,27 +50,32 @@ export class PlanTemplatesController {
   @Post()
   @ApiOperation({ summary: 'Create a new plan template' })
   @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
-  async create(
-    @CurrentUser() user: { userId: string },
-    @Body() data: CreatePlanTemplateDto,
+  create(@Body() data: CreatePlanTemplateDto) {
+    return this.service.create(data);
+  }
+
+  /**
+   * Update a plan template (also used to archive via status).
+   * Used by owner PlanTemplatesTab edit / archive actions.
+   */
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update a plan template' })
+  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() data: UpdatePlanTemplateDto,
   ) {
-    try {
-      const template = await this.prisma.plan_templates.create({
-        data: {
-          name: data.name,
-          version: data.version || 1,
-          status: data.status || 'draft',
-          features: (data.features || {}) as Prisma.InputJsonValue,
-          parameters: (data.parameters || {}) as Prisma.InputJsonValue,
-          pricing: (data.pricing || {}) as Prisma.InputJsonValue,
-        },
-      });
-      return template;
-    } catch (error) {
-      return {
-        error: 'Failed to create plan template',
-        details: String(error),
-      };
-    }
+    return this.service.update(id, data);
+  }
+
+  /**
+   * Duplicate a plan template as a new draft.
+   * Used by owner PlanTemplatesTab duplicate action.
+   */
+  @Post(':id/duplicate')
+  @ApiOperation({ summary: 'Duplicate a plan template as a new draft' })
+  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  duplicate(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.service.duplicate(id);
   }
 }

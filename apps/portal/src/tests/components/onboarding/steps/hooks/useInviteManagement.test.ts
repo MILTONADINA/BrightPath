@@ -1,0 +1,151 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { renderHook, act, waitFor } from '@testing-library/react';
+
+// ── API mocks ─────────────────────────────────────────────────────────────────
+const mockPost = vi.fn();
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: {
+    post: (...args: unknown[]) => mockPost(...args),
+  },
+}));
+
+const mockGetCurrentUser = vi.fn();
+const mockGetContext = vi.fn();
+const mockCreateProfile = vi.fn();
+vi.mock('@/lib/api/onboarding-reference', () => ({
+  getCurrentUserForOnboarding: () => mockGetCurrentUser(),
+  getUserOnboardingContext: (id: string) => mockGetContext(id),
+  createInvitationProfile: (payload: unknown) => mockCreateProfile(payload),
+}));
+
+vi.mock('@/hooks/useToast', () => ({
+  useToast: () => ({ toast: vi.fn() }),
+}));
+
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { error: vi.fn(), log: vi.fn(), warn: vi.fn() },
+}));
+
+vi.mock('@/lib/analytics', () => ({
+  Analytics: { trackInvitesSent: vi.fn().mockResolvedValue(undefined) },
+}));
+
+import { useInviteManagement } from '@/components/onboarding/steps/hooks/useInviteManagement';
+import type { InviteFormData } from '@/components/onboarding/steps/InviteUserWizard';
+
+const baseInvite: InviteFormData = {
+  email: 'jane@school.edu',
+  role: 'teacher',
+  channel: 'email',
+  full_name: 'Jane Doe',
+  phone: '+254712345678',
+  employee_number: 'STF-001',
+  specialization: 'Senior Teacher',
+  department: 'Sciences',
+  qualification: 'BSc',
+  hire_date: new Date('2025-01-15T00:00:00.000Z'),
+} as InviteFormData;
+
+describe('useInviteManagement — staff record mapping', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetCurrentUser.mockResolvedValue({ id: 'user-1' });
+    mockGetContext.mockResolvedValue({ tenant_id: 'tenant-1', school_id: 'school-1' });
+    mockCreateProfile.mockResolvedValue(undefined);
+    // /staff, /auth/roles/contexts, /onboarding/invitations all succeed by default
+    mockPost.mockImplementation((path: string) => {
+      if (path === '/onboarding/invitations') return Promise.resolve({ success: true });
+      return Promise.resolve({});
+    });
+  });
+
+  it('POSTs /staff using the CreateStaffDto contract with an ISO hireDate and no non-whitelisted keys', async () => {
+    const { result } = renderHook(() => useInviteManagement('corr-1'));
+
+    act(() => {
+      result.current.addInviteFromWizard(baseInvite);
+    });
+
+    await act(async () => {
+      await result.current.sendInvites();
+    });
+
+    const staffCall = mockPost.mock.calls.find((c) => c[0] === '/staff');
+    expect(staffCall).toBeDefined();
+    const body = staffCall![1] as Record<string, unknown>;
+
+    expect(body).toEqual({
+      fullName: 'Jane Doe',
+      email: 'jane@school.edu',
+      phone: '+254712345678',
+      staffNumber: 'STF-001',
+      hireDate: '2025-01-15T00:00:00.000Z',
+      designation: 'Senior Teacher',
+    });
+
+    // The old, rejected (forbidNonWhitelisted) keys must be gone, and tenant_id
+    // must never be sent from the client.
+    expect(body).not.toHaveProperty('profileId');
+    expect(body).not.toHaveProperty('employee_number');
+    expect(body).not.toHaveProperty('department');
+    expect(body).not.toHaveProperty('qualification');
+    expect(body).not.toHaveProperty('hire_date');
+    expect(body).not.toHaveProperty('tenant_id');
+  });
+
+  it('marks the invite as failed (not sent) when the staff POST rejects', async () => {
+    mockPost.mockImplementation((path: string) => {
+      if (path === '/staff') return Promise.reject(new Error('400 Bad Request'));
+      if (path === '/onboarding/invitations') return Promise.resolve({ success: true });
+      return Promise.resolve({});
+    });
+
+    const { result } = renderHook(() => useInviteManagement('corr-1'));
+
+    act(() => {
+      result.current.addInviteFromWizard(baseInvite);
+    });
+
+    await act(async () => {
+      await result.current.sendInvites();
+    });
+
+    await waitFor(() => {
+      expect(result.current.invites[0].status).toBe('failed');
+    });
+    expect(result.current.sentCount).toBe(0);
+    // invitation should not be created if the staff step failed
+    expect(mockPost.mock.calls.some((c) => c[0] === '/onboarding/invitations')).toBe(false);
+  });
+
+  it('falls back to a defaulted ISO hireDate when hire_date is absent', async () => {
+    const { result } = renderHook(() => useInviteManagement('corr-1'));
+
+    act(() => {
+      result.current.addInviteFromWizard({ ...baseInvite, hire_date: undefined } as InviteFormData);
+    });
+
+    await act(async () => {
+      await result.current.sendInvites();
+    });
+
+    const staffCall = mockPost.mock.calls.find((c) => c[0] === '/staff');
+    const body = staffCall![1] as Record<string, unknown>;
+    expect(typeof body.hireDate).toBe('string');
+    expect(() => new Date(body.hireDate as string).toISOString()).not.toThrow();
+  });
+
+  it('does not POST /staff for non-staff roles', async () => {
+    const { result } = renderHook(() => useInviteManagement('corr-1'));
+
+    act(() => {
+      result.current.addInviteFromWizard({ ...baseInvite, role: 'parent' } as InviteFormData);
+    });
+
+    await act(async () => {
+      await result.current.sendInvites();
+    });
+
+    expect(mockPost.mock.calls.some((c) => c[0] === '/staff')).toBe(false);
+  });
+});

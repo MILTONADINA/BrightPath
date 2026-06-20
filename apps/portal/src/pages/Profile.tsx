@@ -11,7 +11,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
 import { updateUserProfile } from "@/lib/api/settings";
@@ -31,8 +30,6 @@ export default function Profile() {
     full_name: "",
     email: "",
     phone: "",
-    date_of_birth: "",
-    bio: "",
   });
 
   // Load profile data
@@ -42,8 +39,6 @@ export default function Profile() {
         full_name: profile.full_name || "",
         email: profile.email || "",
         phone: profile.phone || "",
-        date_of_birth: (profile as { date_of_birth?: string | null }).date_of_birth || "",
-        bio: (profile as { bio?: string | null }).bio || "",
       });
     }
 
@@ -62,13 +57,15 @@ export default function Profile() {
     setIsLoading(true);
 
     try {
-      await updateUserProfile({
-        full_name: formData.full_name,
-        email: formData.email || null,
-        phone: formData.phone || null,
-        date_of_birth: formData.date_of_birth || null,
-        bio: formData.bio || null,
-      });
+      // Only send fields the backend UpdateProfileDto whitelists AND the
+      // profiles table actually stores. email changes require the Supabase
+      // auth verification flow (not a plain profile PATCH), and the profiles
+      // table has no date_of_birth/bio columns — sending any of those trips
+      // the global forbidNonWhitelisted ValidationPipe and 400s the whole save.
+      const updates: Record<string, string> = { full_name: formData.full_name };
+      if (formData.phone) updates.phone = formData.phone;
+
+      await updateUserProfile(updates);
 
       toast({
         title: "Profile Updated",
@@ -200,22 +197,18 @@ export default function Profile() {
                 </div>
 
                 <div>
-                  <Label htmlFor="email">
-                    Email Address {isEmailTemporal && "*"}
-                  </Label>
+                  <Label htmlFor="email">Email Address</Label>
                   <Input
                     id="email"
                     type="email"
-                    value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
+                    value={isEmailTemporal ? "" : formData.email}
+                    disabled
                     placeholder="your.email@example.com"
                   />
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                     {isEmailTemporal
-                      ? "Add your email to enable email-based login"
-                      : "Used for notifications and alternative login method"
+                      ? "No email on file. Contact your administrator to add an email and enable email-based login."
+                      : "Used for notifications and alternative login. Email changes are not available here."
                     }
                   </Box>
                 </div>
@@ -234,31 +227,6 @@ export default function Profile() {
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                     Include country code (e.g., +254)
                   </Box>
-                </div>
-
-                <div>
-                  <Label htmlFor="date_of_birth">Date of Birth</Label>
-                  <Input
-                    id="date_of_birth"
-                    type="date"
-                    value={formData.date_of_birth}
-                    onChange={(e) =>
-                      setFormData({ ...formData, date_of_birth: e.target.value })
-                    }
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="bio">Bio (Optional)</Label>
-                  <Textarea
-                    id="bio"
-                    value={formData.bio}
-                    onChange={(e) =>
-                      setFormData({ ...formData, bio: e.target.value })
-                    }
-                    placeholder="Tell us about yourself..."
-                    rows={3}
-                  />
                 </div>
 
                 <Button type="submit" sx={{ width: '100%' }} disabled={isLoading}>

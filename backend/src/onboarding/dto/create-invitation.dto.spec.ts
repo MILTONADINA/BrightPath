@@ -57,4 +57,25 @@ describe('CreateInvitationDto', () => {
     const errors = await validate(dto);
     expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
   });
+
+  it('accepts a username-only invitation with no email (email optional)', async () => {
+    const dto = plainToInstance(CreateInvitationDto, {
+      role: 'teacher',
+      username: 'john.doe',
+      display_name: 'John Doe',
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'email')).toHaveLength(0);
+  });
+
+  it('still rejects a malformed email when one is provided', async () => {
+    const dto = plainToInstance(CreateInvitationDto, {
+      role: 'teacher',
+      email: 'not-an-email',
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'email').length).toBeGreaterThan(
+      0,
+    );
+  });
 });

@@ -123,12 +123,16 @@ export class InvitationsManagementService {
       },
     });
 
-    const result = await this.sendResendEmail(
-      updated.email,
-      updated.display_name,
-      updated.role,
-      token,
-    );
+    // Username-only invites (no email) have nothing to resend by email — the
+    // token/link is refreshed and shared out-of-band by the admin.
+    const result = updated.email
+      ? await this.sendResendEmail(
+          updated.email,
+          updated.display_name,
+          updated.role,
+          token,
+        )
+      : { success: false, error: 'No email on this invitation' };
 
     return {
       success: true,

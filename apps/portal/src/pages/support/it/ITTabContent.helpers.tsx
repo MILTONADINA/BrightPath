@@ -6,13 +6,11 @@
 
 import { Badge } from "@/components/ui/badge";
 import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
+import DnsIcon from "@mui/icons-material/Dns";
 import HelpIcon from "@mui/icons-material/Help";
 import LaptopIcon from "@mui/icons-material/Laptop";
 import SecurityIcon from "@mui/icons-material/Security";
 import WifiIcon from "@mui/icons-material/Wifi";
-
-// NOTE: ServerIcon is referenced in original but not imported from MUI.
-declare const ServerIcon: React.ComponentType<{ sx?: object }>;
 
 export function getStatusBadge(status: string) {
   switch (status) {
@@ -40,7 +38,7 @@ export function getCategoryIcon(category: string) {
     case "network": return <WifiIcon sx={{ height: 16, width: 16 }} />;
     case "software": return <DesktopWindowsIcon sx={{ height: 16, width: 16 }} />;
     case "security": return <SecurityIcon sx={{ height: 16, width: 16 }} />;
-    case "server": return <ServerIcon sx={{ height: 16, width: 16 }} />;
+    case "server": return <DnsIcon sx={{ height: 16, width: 16 }} />;
     default: return <HelpIcon sx={{ height: 16, width: 16 }} />;
   }
 }

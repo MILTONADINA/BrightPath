@@ -11,7 +11,11 @@ import {
   StoreTransactionInput,
 } from './assets-stores-transaction.helper';
 
-const TERMINAL_REQ_STATUSES = ['completed', 'rejected'];
+// Terminal requisition states match the ProcessRequisitionDto enum's closed
+// values ('fulfilled' = stock dispensed, 'rejected' = denied). Once a
+// requisition reaches either, no further transition is allowed. 'completed'
+// is NOT a DTO-reachable status, so it must not appear here.
+const TERMINAL_REQ_STATUSES = ['fulfilled', 'rejected'];
 
 /**
  * AssetsStoresService — backs the Storekeeper Dashboard (/stores/dashboard) via
@@ -136,7 +140,7 @@ export class AssetsStoresService {
     const tenantId = await this.resolveTenant(userId);
     // Read the current status first (tenant-scoped) so the state machine can be
     // enforced — a bare keyed UPDATE would let an already-approved requisition
-    // be re-approved or a terminal one ('completed'/'rejected') be driven back
+    // be re-approved or a terminal one ('fulfilled'/'rejected') be driven back
     // to pending (mirror finance assertRequisitionTransition).
     const [current] = await this.prisma.$queryRaw<Array<{ status: string }>>(
       Prisma.sql`

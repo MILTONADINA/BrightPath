@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
+import * as financialApi from '@/lib/api/financial';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -51,6 +52,24 @@ describe('useInitiateMTNPayment', () => {
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('forwards (invoiceId, phone, amount, reference) to the MTN API client', async () => {
+    const { result } = renderHook(() => useInitiateMTNPayment(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({
+        invoiceId: 'inv-1',
+        phoneNumber: '256700000000',
+        amount: 7500,
+      });
+    });
+    await waitFor(() => expect(financialApi.initiateMTNPayment).toHaveBeenCalled());
+    const call = (financialApi.initiateMTNPayment as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(call[0]).toBe('inv-1'); // invoiceId
+    expect(call[1]).toBe('256700000000'); // phone
+    expect(call[2]).toBe(7500); // amount = invoice balance
+    expect(typeof call[3]).toBe('string'); // reference (idempotency key)
+    expect(call[3]).toContain('mtn-inv-1-');
   });
 });
 

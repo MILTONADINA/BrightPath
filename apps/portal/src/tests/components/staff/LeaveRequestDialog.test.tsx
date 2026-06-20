@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -39,8 +39,12 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ placeholder, type, id, ...rest }: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <input id={id} placeholder={placeholder} type={type} data-testid="input" {...rest} />
+  // forwardRef so react-hook-form's register() ref attaches and value reads work
+  // when the attachment-stripping submit tests fill and submit the form.
+  Input: React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
+    ({ placeholder, type, id, ...rest }, ref) => (
+      <input ref={ref} id={id} placeholder={placeholder} type={type} data-testid="input" {...rest} />
+    ),
   ),
 }));
 
@@ -51,8 +55,10 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ placeholder, id, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => (
-    <textarea id={id} placeholder={placeholder} data-testid="textarea" {...rest} />
+  Textarea: React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
+    ({ placeholder, id, ...rest }, ref) => (
+      <textarea ref={ref} id={id} placeholder={placeholder} data-testid="textarea" {...rest} />
+    ),
   ),
 }));
 
@@ -84,6 +90,10 @@ const wrap = (ui: React.ReactElement) =>
 const STAFF_ID = '11111111-2222-4333-8444-555555555555';
 
 describe('LeaveRequestDialog', () => {
+  beforeEach(() => {
+    mutateAsyncSpy.mockClear();
+  });
+
   it('renders nothing when open=false', () => {
     const { container } = wrap(<LeaveRequestDialog open={false} onOpenChange={vi.fn()} staffId={STAFF_ID} />);
     expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
@@ -168,5 +178,54 @@ describe('LeaveRequestDialog', () => {
     expect(daysField!.getAttribute('name')).toBe('total_days');
     // the stale wire name must be gone
     expect(document.getElementById('days_requested')).toBeNull();
+  });
+
+  // An untouched attachment field carries '' under the zod schema. The backend
+  // marks attachment_url @IsOptional() @IsUrl(); @IsOptional() only skips
+  // null/undefined, so '' would reach @IsUrl() and 400 every no-attachment
+  // submission. onSubmit must strip the blank to undefined so the field is omitted.
+  it('strips a blank attachment_url to undefined on submit (no-attachment is the common case)', async () => {
+    wrap(<LeaveRequestDialog open={true} onOpenChange={vi.fn()} staffId={STAFF_ID} />);
+
+    // Pick a leave type (controlled select via the mock button).
+    fireEvent.click(screen.getByTestId('pick-annual'));
+
+    // Fill the required date + reason fields. Dates auto-calc total_days.
+    fireEvent.change(document.getElementById('start_date')!, { target: { value: '2026-07-01' } });
+    fireEvent.change(document.getElementById('end_date')!, { target: { value: '2026-07-05' } });
+    fireEvent.change(document.getElementById('reason')!, {
+      target: { value: 'Family vacation overseas' },
+    });
+    // attachment_url is intentionally left untouched ('').
+
+    fireEvent.click(screen.getByText('Submit Request'));
+
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1));
+    const payload = mutateAsyncSpy.mock.calls[0][0];
+    expect(payload.attachment_url).toBeUndefined();
+    // Sanity: the rest of the payload still flows through.
+    expect(payload.leave_type).toBe('annual');
+    expect(payload.staff_id).toBe(STAFF_ID);
+  });
+
+  it('forwards a real attachment_url unchanged on submit', async () => {
+    wrap(<LeaveRequestDialog open={true} onOpenChange={vi.fn()} staffId={STAFF_ID} />);
+
+    fireEvent.click(screen.getByTestId('pick-annual'));
+    fireEvent.change(document.getElementById('start_date')!, { target: { value: '2026-07-01' } });
+    fireEvent.change(document.getElementById('end_date')!, { target: { value: '2026-07-05' } });
+    fireEvent.change(document.getElementById('reason')!, {
+      target: { value: 'Medical leave with certificate' },
+    });
+    fireEvent.change(document.getElementById('attachment_url')!, {
+      target: { value: 'https://storage.example.com/docs/cert.pdf' },
+    });
+
+    fireEvent.click(screen.getByText('Submit Request'));
+
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1));
+    expect(mutateAsyncSpy.mock.calls[0][0].attachment_url).toBe(
+      'https://storage.example.com/docs/cert.pdf',
+    );
   });
 });

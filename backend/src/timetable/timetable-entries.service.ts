@@ -143,6 +143,13 @@ export class TimetableEntriesService {
     entries: Prisma.timetable_entriesUncheckedCreateInput[],
     tenantId: string,
   ) {
+    // Mirror the single-create path's slot invariant over EVERY entry: the bound
+    // DTO validates only the HH:MM format / period_number>=1, NOT the cross-field
+    // start_time<end_time ordering, so without this a bulk insert would persist
+    // domain-impossible slots (e.g. start 10:00, end 08:00) that createEntry()
+    // 400s — corrupting the weekly grid / overlap logic. One bad slot 400s the
+    // whole batch.
+    entries.forEach((e) => assertValidSlot(e));
     // R9-01: reject the WHOLE batch if ANY client FK (timetable/section/subject/
     // teacher) is foreign — a single cross-tenant FK in the batch would later
     // leak the foreign tenant's data via findEntries' include join.

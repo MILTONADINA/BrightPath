@@ -11,10 +11,15 @@ import {
 } from 'class-validator';
 
 export class CreateInvitationDto {
-  @ApiProperty({ description: 'Email address for the invitation' })
+  @ApiPropertyOptional({
+    description:
+      'Email address for the invitation. Optional — when omitted the ' +
+      'invited user logs in with their username only.',
+  })
+  @IsOptional()
   @IsEmail()
   @MaxLength(255)
-  email!: string;
+  email?: string;
 
   @ApiProperty({ description: 'Role to assign to the invited user' })
   @IsString()

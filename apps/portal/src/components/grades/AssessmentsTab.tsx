@@ -42,7 +42,9 @@ export function AssessmentsTab() {
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const { data: terms } = useTerms();
-  const { data: assessments, isLoading } = useAssessments(undefined, selectedTerm);
+  const { data: assessments, isLoading } = useAssessments(
+    selectedTerm && selectedTerm !== "all" ? selectedTerm : undefined,
+  );
   const deleteMutation = useDeleteAssessment();
   const updateStatusMutation = useUpdateAssessmentStatus();
   const navigate = useNavigate();

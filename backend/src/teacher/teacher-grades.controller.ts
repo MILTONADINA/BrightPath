@@ -27,8 +27,8 @@ export class TeacherGradesController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getCATs(
     @Request() req: AuthenticatedRequest,
-    @Query('classId') classId: string,
-    @Query('termId') termId: string,
+    @Query('classId') classId?: string,
+    @Query('termId') termId?: string,
   ) {
     return this.teacherService.getCATs(classId, termId, req.tenantId ?? '');
   }

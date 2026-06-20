@@ -33,7 +33,12 @@ vi.mock('@/hooks/useAcademicData', async (importOriginal) => {
   const mocked: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(mod)) {
     if (typeof val === 'function' && key.startsWith('use')) {
-      mocked[key] = () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false });
+      const data = key === 'useCourses'
+        ? [{ id: 'c1', tenant_id: 't1', course_code: 'MAT101', course_name: 'Mathematics', credit_hours: 5, level: 2, programs: { id: 'p1', name: 'Primary' } }]
+        : key === 'usePrograms'
+          ? [{ id: 'p1', name: 'Primary', level: 'primary' }]
+          : [];
+      mocked[key] = () => ({ data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false });
     } else {
       mocked[key] = val;
     }
@@ -75,5 +80,16 @@ describe('CoursesTab', () => {
   it('renders CoursesTab without crashing', () => {
     const { container } = wrap(<CoursesTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders course rows using backend field names (course_code/course_name/credit_hours/level)', () => {
+    const { getByText } = wrap(<CoursesTab />);
+    // The component must read the real DTO/response fields, not the legacy
+    // code/name/credits keys (which are undefined on the API response).
+    expect(getByText('MAT101')).toBeTruthy();
+    expect(getByText('Mathematics')).toBeTruthy();
+    // credit_hours = 5 and level = 2 surface in their columns
+    expect(getByText('5')).toBeTruthy();
+    expect(getByText('2')).toBeTruthy();
   });
 });

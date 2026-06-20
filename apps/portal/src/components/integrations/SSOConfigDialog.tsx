@@ -146,13 +146,14 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
   });
 
   const handleTestOAuth = async () => {
-    if (oauthFormData.provider === "google" || oauthFormData.provider === "azure") {
+    if (oauthFormData.provider === "google" || oauthFormData.provider === "microsoft") {
+      const supabaseProvider: "google" | "azure" =
+        oauthFormData.provider === "microsoft" ? "azure" : "google";
       setIsTesting(true);
       try {
-        await signInWithOAuth(
-          oauthFormData.provider as "google" | "azure",
-          { redirectTo: `${window.location.origin}/auth/callback` }
-        );
+        await signInWithOAuth(supabaseProvider, {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        });
         toast.success("Redirecting to OAuth provider...");
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : "Connection test failed";

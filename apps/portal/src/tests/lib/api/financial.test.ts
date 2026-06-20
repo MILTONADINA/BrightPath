@@ -940,10 +940,11 @@ describe('Financial API Service', () => {
   // ========== MOBILE MONEY ==========
 
   describe('initiateMTNPayment', () => {
-    it('should initiate MTN payment', async () => {
+    it('POSTs a MobileMoneyInitiateDto-shaped body (invoiceId, phone, amount, reference)', async () => {
       mockPost.mockResolvedValue({ data: { success: true, transaction_id: 'mtn1', status: 'pending' } });
-      const result = await initiateMTNPayment({ phone: '256700000000', amount: 1000, reference: 'ref1' });
+      const result = await initiateMTNPayment('11111111-1111-1111-1111-111111111111', '256700000000', 1000, 'ref1');
       expect(mockPost).toHaveBeenCalledWith('/finance/payments/mtn/initiate', {
+        invoiceId: '11111111-1111-1111-1111-111111111111',
         phone: '256700000000',
         amount: 1000,
         reference: 'ref1',
@@ -953,10 +954,11 @@ describe('Financial API Service', () => {
   });
 
   describe('initiateAirtelPayment', () => {
-    it('should initiate Airtel payment', async () => {
+    it('POSTs a MobileMoneyInitiateDto-shaped body (invoiceId, phone, amount, reference)', async () => {
       mockPost.mockResolvedValue({ data: { success: true, transaction_id: 'air1', status: 'pending' } });
-      const result = await initiateAirtelPayment({ phone: '256750000000', amount: 500, reference: 'ref2' });
+      const result = await initiateAirtelPayment('22222222-2222-2222-2222-222222222222', '256750000000', 500, 'ref2');
       expect(mockPost).toHaveBeenCalledWith('/finance/payments/airtel/initiate', {
+        invoiceId: '22222222-2222-2222-2222-222222222222',
         phone: '256750000000',
         amount: 500,
         reference: 'ref2',

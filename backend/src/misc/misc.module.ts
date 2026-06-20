@@ -35,6 +35,9 @@ import { MiscTvetEquipmentController } from './misc-tvet-equipment.controller';
 
 import { MiscCourseUnitsImportService } from './misc-course-units-import.service';
 import { MiscImportsController } from './misc-imports.controller';
+import { MiscStaffImportReadService } from './misc-staff-import-read.service';
+import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
+import { MiscStaffImportController } from './misc-staff-import.controller';
 
 import { MiscAuthOtpService } from './misc-auth-otp.service';
 import { MiscAuthOtpChallengeService } from './misc-auth-otp-challenge.service';
@@ -62,6 +65,7 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
     MiscHouseholdStudentsController,
     MiscTvetEquipmentController,
     MiscImportsController,
+    MiscStaffImportController,
     MiscAuthOtpController,
   ],
   providers: [
@@ -78,6 +82,8 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
     MiscHouseholdStudentsService,
     MiscTvetEquipmentService,
     MiscCourseUnitsImportService,
+    MiscStaffImportReadService,
+    MiscStaffImportWriteService,
     MiscAuthOtpService,
     MiscAuthOtpChallengeService,
   ],

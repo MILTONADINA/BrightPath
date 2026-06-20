@@ -4,12 +4,20 @@ import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DescriptionIcon from "@mui/icons-material/Description";
 import EditIcon from "@mui/icons-material/Edit";
-import { useQuery } from "@tanstack/react-query";
-import { fetchPlanTemplates } from "@/lib/api/owner";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  archivePlanTemplate,
+  duplicatePlanTemplate,
+  fetchPlanTemplates,
+  updatePlanTemplate,
+  type PlanTemplateRow,
+  type UpdatePlanTemplateInput,
+} from "@/lib/api/owner";
 import { Box } from "@mui/material";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
   Dialog,
   DialogContent,
@@ -25,15 +33,61 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useToast } from "@/hooks/useToast";
 import { CustomPlanBuilder } from "./CustomPlanBuilder";
+import { PlanTemplateEditDialog } from "./PlanTemplateEditDialog";
 
 export function PlanTemplatesTab() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<PlanTemplateRow | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<PlanTemplateRow | null>(null);
   const { data: templates, isLoading } = useQuery({
     queryKey: ["plan-templates"],
     queryFn: async () => {
       return await fetchPlanTemplates();
     },
+  });
+
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ["plan-templates"] });
+
+  const onError = (action: string) => (error: unknown) =>
+    toast({
+      title: `Failed to ${action} plan template`,
+      description: error instanceof Error ? error.message : "Please try again.",
+      variant: "destructive",
+    });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdatePlanTemplateInput }) =>
+      updatePlanTemplate(id, input),
+    onSuccess: () => {
+      invalidate();
+      setEditTarget(null);
+      toast({ title: "Plan template updated" });
+    },
+    onError: onError("update"),
+  });
+
+  const duplicateMutation = useMutation({
+    mutationFn: (id: string) => duplicatePlanTemplate(id),
+    onSuccess: () => {
+      invalidate();
+      toast({ title: "Plan template duplicated", description: "A draft copy was created." });
+    },
+    onError: onError("duplicate"),
+  });
+
+  const archiveMutation = useMutation({
+    mutationFn: (id: string) => archivePlanTemplate(id),
+    onSuccess: () => {
+      invalidate();
+      setArchiveTarget(null);
+      toast({ title: "Plan template archived" });
+    },
+    onError: onError("archive"),
   });
 
   const getStatusBadge = (status: string) => {
@@ -102,13 +156,30 @@ export function PlanTemplatesTab() {
                 </TableCell>
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Button variant="ghost" size="sm" aria-label={`Edit plan ${template.name}`}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Edit plan ${template.name}`}
+                      onClick={() => setEditTarget(template)}
+                    >
                       <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="sm" aria-label={`Duplicate plan ${template.name}`}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Duplicate plan ${template.name}`}
+                      disabled={duplicateMutation.isPending}
+                      onClick={() => duplicateMutation.mutate(template.id)}
+                    >
                       <ContentCopyIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="sm" aria-label={`Archive plan ${template.name}`}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Archive plan ${template.name}`}
+                      disabled={template.status === "archived"}
+                      onClick={() => setArchiveTarget(template)}
+                    >
                       <ArchiveIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
                   </Box>
@@ -132,6 +203,28 @@ export function PlanTemplatesTab() {
         <CustomPlanBuilder />
       </DialogContent>
     </Dialog>
+
+    <PlanTemplateEditDialog
+      template={editTarget}
+      open={editTarget !== null}
+      onOpenChange={(open) => { if (!open) setEditTarget(null); }}
+      onSave={(id, input) => updateMutation.mutate({ id, input })}
+      isSaving={updateMutation.isPending}
+    />
+
+    <ConfirmationDialog
+      open={archiveTarget !== null}
+      onOpenChange={(open) => { if (!open) setArchiveTarget(null); }}
+      title="Archive plan template"
+      description={
+        archiveTarget
+          ? `Archive "${archiveTarget.name}"? It will no longer be offered to new tenants.`
+          : undefined
+      }
+      confirmText="Archive"
+      variant="destructive"
+      onConfirm={() => { if (archiveTarget) archiveMutation.mutate(archiveTarget.id); }}
+    />
     </>
   );
 }

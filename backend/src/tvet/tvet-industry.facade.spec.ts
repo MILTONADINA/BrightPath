@@ -57,6 +57,10 @@ describe('TvetIndustryFacade', () => {
     },
     attachment_placements: {
       count: jest.fn(),
+      findMany: jest.fn(),
+    },
+    tvet_unit_instructor_assignments: {
+      findMany: jest.fn(),
     },
     programs: {
       findMany: jest.fn(),
@@ -287,6 +291,86 @@ describe('TvetIndustryFacade', () => {
 
       expect(result['cu1']).toEqual({ total: 3, passed: 2 });
       expect(result['cu2']).toEqual({ total: 1, passed: 0 });
+    });
+  });
+
+  // ===== PLACEMENTS =====
+
+  describe('getPlacements', () => {
+    it('should return tenant placements with student & partner relations', async () => {
+      const rows = [
+        {
+          id: 'pl1',
+          status: 'active',
+          start_date: new Date(),
+          end_date: new Date(),
+          created_at: new Date(),
+          students: { id: 's1', first_name: 'Ada', last_name: 'Obi' },
+          industry_partners: { id: 'p1', company_name: 'Acme' },
+        },
+      ];
+      mockPrismaService.attachment_placements.findMany.mockResolvedValue(rows);
+
+      const result = await facade.getPlacements('t1');
+
+      expect(result).toEqual(rows);
+      expect(
+        mockPrismaService.attachment_placements.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 't1' } }),
+      );
+    });
+
+    it('should apply the status filter when provided', async () => {
+      mockPrismaService.attachment_placements.findMany.mockResolvedValue([]);
+
+      await facade.getPlacements('t1', 'pending');
+
+      expect(
+        mockPrismaService.attachment_placements.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 't1', status: 'pending' },
+        }),
+      );
+    });
+  });
+
+  // ===== INSTRUCTOR WORKLOAD =====
+
+  describe('getInstructorWorkload', () => {
+    it('should aggregate units & hours per instructor', async () => {
+      mockPrismaService.tvet_unit_instructor_assignments.findMany.mockResolvedValue(
+        [
+          { instructor_id: 'i1', competency_unit_id: 'cu1' },
+          { instructor_id: 'i1', competency_unit_id: 'cu2' },
+          { instructor_id: 'i2', competency_unit_id: 'cu1' },
+        ],
+      );
+      mockPrismaService.competency_units.findMany.mockResolvedValue([
+        { id: 'cu1', total_hours: 30 },
+        { id: 'cu2', total_hours: 20 },
+      ]);
+
+      const result = await facade.getInstructorWorkload('t1');
+
+      expect(result).toEqual({
+        i1: { units: 2, hours: 50 },
+        i2: { units: 1, hours: 30 },
+      });
+    });
+
+    it('should return an empty record when there are no assignments', async () => {
+      mockPrismaService.tvet_unit_instructor_assignments.findMany.mockResolvedValue(
+        [],
+      );
+
+      const result = await facade.getInstructorWorkload('t1');
+
+      expect(result).toEqual({});
+      expect(
+        mockPrismaService.competency_units.findMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

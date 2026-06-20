@@ -57,6 +57,9 @@ import {
   generateOverageInvoice,
   generateBulkInvoice,
   fetchPlanTemplates,
+  updatePlanTemplate,
+  duplicatePlanTemplate,
+  archivePlanTemplate,
   fetchOwnerAuditLogs,
   fetchUpgradeRequests,
   reviewUpgradeRequest,
@@ -545,8 +548,35 @@ describe('Owner API', () => {
     it('should get plan templates', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'pt1' }] });
       const res = await fetchPlanTemplates();
-      expect(mockGet).toHaveBeenCalledWith('/owner/plan-templates');
+      expect(mockGet).toHaveBeenCalledWith('/plan-templates');
       expect(res).toEqual([{ id: 'pt1' }]);
+    });
+  });
+
+  describe('updatePlanTemplate', () => {
+    it('should PATCH the plan template', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'pt1', name: 'New' } });
+      const res = await updatePlanTemplate('pt1', { name: 'New' });
+      expect(mockPatch).toHaveBeenCalledWith('/plan-templates/pt1', { name: 'New' });
+      expect(res).toEqual({ id: 'pt1', name: 'New' });
+    });
+  });
+
+  describe('duplicatePlanTemplate', () => {
+    it('should POST to the duplicate route', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'pt2' } });
+      const res = await duplicatePlanTemplate('pt1');
+      expect(mockPost).toHaveBeenCalledWith('/plan-templates/pt1/duplicate');
+      expect(res).toEqual({ id: 'pt2' });
+    });
+  });
+
+  describe('archivePlanTemplate', () => {
+    it('should PATCH status to archived', async () => {
+      mockPatch.mockResolvedValue({ data: { id: 'pt1', status: 'archived' } });
+      const res = await archivePlanTemplate('pt1');
+      expect(mockPatch).toHaveBeenCalledWith('/plan-templates/pt1', { status: 'archived' });
+      expect(res).toEqual({ id: 'pt1', status: 'archived' });
     });
   });
 

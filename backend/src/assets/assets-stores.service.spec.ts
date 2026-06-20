@@ -184,6 +184,17 @@ describe('AssetsStoresService (R5-04)', () => {
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
+  it('processRequisition treats a fulfilled requisition as terminal (no re-open to approved)', async () => {
+    // 'fulfilled' is the DTO's closed-out terminal value — it must not be
+    // driven back to 'approved'/'rejected'. Only the status pre-read runs;
+    // the UPDATE is never reached.
+    queryRaw.mockResolvedValueOnce([{ status: 'fulfilled' }]); // terminal
+    await expect(
+      service.processRequisition('user-1', 'req-1', 'approved'),
+    ).rejects.toThrow(BadRequestException);
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+
   it('processRequisition flips a valid pending->approved (compare-and-set UPDATE)', async () => {
     queryRaw
       .mockResolvedValueOnce([{ status: 'pending' }]) // status pre-read

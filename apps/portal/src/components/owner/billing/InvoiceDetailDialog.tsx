@@ -4,10 +4,12 @@ import DownloadIcon from "@mui/icons-material/Download";
 import MailIcon from "@mui/icons-material/Mail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
+import { useState } from "react";
 import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
-import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 
@@ -24,16 +26,24 @@ export function InvoiceDetailDialog({
   onOpenChange,
   onRecordPayment,
 }: InvoiceDetailDialogProps) {
-  const { generatePDF } = usePDFInvoiceGeneration();
+  const { generatePDF, generateAndEmailPDF } = usePDFInvoiceGeneration();
+  const { profile } = useAuth();
+  const [recipientEmail, setRecipientEmail] = useState(profile?.email ?? "");
 
   if (!invoice) return null;
+
+  const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim());
 
   const handleDownloadPDF = () => {
     generatePDF.mutate(invoice.id);
   };
 
   const handleSendEmail = () => {
-    toast.success("Invoice sent via email");
+    if (!isValidEmail || generateAndEmailPDF.isPending) return;
+    generateAndEmailPDF.mutate({
+      invoiceId: invoice.id,
+      email: recipientEmail.trim(),
+    });
   };
 
   const statusColors: Record<string, "default" | "secondary" | "destructive"> = {
@@ -209,6 +219,20 @@ export function InvoiceDetailDialog({
             )}
           </Box>
 
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box component="label" htmlFor="invoice-email-recipient" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+              Email recipient
+            </Box>
+            <Input
+              id="invoice-email-recipient"
+              type="email"
+              placeholder="billing@example.com"
+              value={recipientEmail}
+              onChange={(e) => setRecipientEmail(e.target.value)}
+              disabled={generateAndEmailPDF.isPending}
+            />
+          </Box>
+
           <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               variant="outline"
@@ -218,9 +242,13 @@ export function InvoiceDetailDialog({
               <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Download PDF
             </Button>
-            <Button variant="outline" onClick={handleSendEmail}>
+            <Button
+              variant="outline"
+              onClick={handleSendEmail}
+              disabled={!isValidEmail || generateAndEmailPDF.isPending}
+            >
               <MailIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Send Email
+              {generateAndEmailPDF.isPending ? "Sending..." : "Send Email"}
             </Button>
             {balance > 0 && onRecordPayment && (
               <Button onClick={() => onRecordPayment(invoice)}>

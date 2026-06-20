@@ -3,7 +3,6 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import * as enrollmentsApi from "@/lib/api/enrollments";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { backendApi } from "@/lib/api/backend-api-client";
@@ -39,13 +38,19 @@ export function useCreateAcademicYear() {
 
       await requirePermission(profile.id, "create", "academic_years");
 
-      let schoolId = profile.school_id;
-      if (!schoolId) {
-        schoolId = await enrollmentsApi.fetchSchoolIdByTenant(profile.tenant_id);
-        if (!schoolId) throw new Error("No school found for this tenant.");
-      }
-
-      const payload = { ...data, tenant_id: profile.tenant_id, school_id: schoolId };
+      // The backend CreateAcademicYearDto has no `school_id` (the controller
+      // derives tenant from the JWT and rejects unknown keys via
+      // forbidNonWhitelisted). It also requires `status`. Build an explicit
+      // payload — never spread the form object — so we send exactly the DTO
+      // shape: name, start_date, end_date, is_current, status, tenant_id.
+      const payload = {
+        name: data.name,
+        start_date: data.start_date,
+        end_date: data.end_date,
+        is_current: data.is_current ?? false,
+        status: "active",
+        tenant_id: profile.tenant_id,
+      };
       const { data: result } = await backendApi.post("/academic/years", payload);
 
       await logAuditEvent({

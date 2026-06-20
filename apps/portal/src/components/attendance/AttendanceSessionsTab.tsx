@@ -22,25 +22,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAttendance } from "@/hooks/useAttendance";
-import { } from "@/hooks/useClasses"; // Was useClassSections, but strictly we should useClasses now? Or stick to legacy if mapped? 
-// Actually useClassSections was used for filter dropdown. 
-// I'll stick to useClassSections if it still works, or swap to useClasses if desired.
-// For now, I'll use useAttendance.
-import { useClassSections } from "@/hooks/useAcademicData"; // Keeping this for now unless broken
+import { useClassSections } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import type { ClassSectionWithProgram } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function AttendanceSessionsTab() {
-  const [classFilter, setClassFilter] = useState<string>("");
+  const [classFilter, setClassFilter] = useState<string>("all");
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
-  // useAttendance now returns attendanceRecords, not sessions. The filter needs to be passed if supported.
-  // My useAttendance hook doesn't accept args yet in useQuery call properties? 
-  // Wait, I didn't add filter args to useAttendance implementation.
-  // I need to update useAttendance to accept filter args.
-  // For now I'll call it without args and filter client side or update hook in next step.
-  const { attendanceRecords, isLoading, deleteAttendance } = useAttendance();
+  // Server-side filtering: the hook's UUID-regex guard drops the param when classFilter is 'all'.
+  const { attendanceRecords, isLoading, deleteAttendance } = useAttendance({ classId: classFilter });
 
   const { data: classSections } = useClassSections();
   const navigate = useNavigate();

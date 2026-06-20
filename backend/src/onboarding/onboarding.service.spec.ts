@@ -118,13 +118,72 @@ describe('OnboardingService', () => {
       );
     });
 
-    it('should throw BadRequestException when email is missing', async () => {
+    it('should throw BadRequestException when role is missing', async () => {
       await expect(
         service.createInvitation('tenant-1', 'admin-1', {
-          email: '',
+          email: 'teacher@school.edu',
+          role: '',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('creates a username-only invitation when email is omitted', async () => {
+      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({
+        id: 'inv-uo',
+      });
+
+      const result = await service.createInvitation('tenant-1', 'admin-1', {
+        role: 'teacher',
+        username: 'john.doe',
+        display_name: 'John Doe',
+      });
+
+      expect(result.success).toBe(true);
+      // No email => no notification dispatched, and email persisted as null.
+      expect(result.notification_sent).toBe(false);
+      expect(result.notification_error).toBe('No email provided');
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
+      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            email: null,
+            username: 'john.doe',
+            role: 'teacher',
+          }),
+        }),
+      );
+    });
+
+    it('throws BadRequest when neither email, username, nor display_name given', async () => {
+      await expect(
+        service.createInvitation('tenant-1', 'admin-1', {
           role: 'teacher',
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('dedupes a username-only invitation by username', async () => {
+      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue({
+        id: 'existing',
+        username: 'john.doe',
+        status: 'pending',
+      });
+
+      await expect(
+        service.createInvitation('tenant-1', 'admin-1', {
+          role: 'teacher',
+          username: 'john.doe',
+        }),
+      ).rejects.toThrow(ConflictException);
+
+      expect(
+        mockPrismaService.user_invitations_v2.findFirst,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ username: 'john.doe' }),
+        }),
+      );
     });
 
     it('should throw ConflictException when invitation already exists', async () => {

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,40 +13,99 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const fetchPlanTemplates = vi.fn();
+const updatePlanTemplate = vi.fn();
+const duplicatePlanTemplate = vi.fn();
+const archivePlanTemplate = vi.fn();
+
 vi.mock('@/lib/api/owner', () => ({
-  fetchPlanTemplates: vi.fn()
+  fetchPlanTemplates: (...args: unknown[]) => fetchPlanTemplates(...args),
+  updatePlanTemplate: (...args: unknown[]) => updatePlanTemplate(...args),
+  duplicatePlanTemplate: (...args: unknown[]) => duplicatePlanTemplate(...args),
+  archivePlanTemplate: (...args: unknown[]) => archivePlanTemplate(...args),
 }));
 
+const toast = vi.fn();
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast }) }));
+
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+  Card: ({ children }: any) => <div>{children}</div>,
+  CardContent: ({ children }: any) => <div>{children}</div>,
+  CardDescription: ({ children }: any) => <div>{children}</div>,
+  CardHeader: ({ children }: any) => <div>{children}</div>,
+  CardTitle: ({ children }: any) => <div>{children}</div>
 }));
 
-vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
-}));
+vi.mock('@/components/ui/badge', () => ({ Badge: ({ children }: any) => <span>{children}</span> }));
 
 vi.mock('@/components/owner/CustomPlanBuilder', () => ({
-  CustomPlanBuilder: (props: any) => <div data-testid="CustomPlanBuilder">{props.children || 'CustomPlanBuilder'}</div>
+  CustomPlanBuilder: () => <div data-testid="CustomPlanBuilder">CustomPlanBuilder</div>
+}));
+
+vi.mock('@/components/owner/PlanTemplateEditDialog', () => ({
+  PlanTemplateEditDialog: ({ open }: any) => (open ? <div data-testid="edit-dialog" /> : null)
+}));
+
+vi.mock('@/components/ui/confirmation-dialog', () => ({
+  ConfirmationDialog: ({ open }: any) => (open ? <div data-testid="confirm-dialog" /> : null)
 }));
 
 import { PlanTemplatesTab } from '@/components/owner/PlanTemplatesTab';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
+
+const sampleTemplate = {
+  id: '11111111-1111-1111-1111-111111111111',
+  name: 'Basic',
+  status: 'active',
+  pricing: { base_monthly: 1000 },
+  features: { a: true },
+  parameters: {},
+  version: 1,
+  created_at: '',
+  updated_at: '',
+};
 
 describe('PlanTemplatesTab', () => {
-  it('renders PlanTemplatesTab without crashing', () => {
-    const { container } = wrap(<PlanTemplatesTab />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fetchPlanTemplates.mockResolvedValue([sampleTemplate]);
+    duplicatePlanTemplate.mockResolvedValue({ ...sampleTemplate, id: 'p2' });
+  });
+
+  it('renders the template rows with wired action buttons', async () => {
+    wrap(<PlanTemplatesTab />);
+    expect(await screen.findByLabelText('Edit plan Basic')).toBeTruthy();
+    expect(screen.getByLabelText('Duplicate plan Basic')).toBeTruthy();
+    expect(screen.getByLabelText('Archive plan Basic')).toBeTruthy();
+  });
+
+  it('opens the edit dialog when Edit is clicked', async () => {
+    wrap(<PlanTemplatesTab />);
+    fireEvent.click(await screen.findByLabelText('Edit plan Basic'));
+    expect(screen.getByTestId('edit-dialog')).toBeTruthy();
+  });
+
+  it('calls duplicate API when Duplicate is clicked', async () => {
+    wrap(<PlanTemplatesTab />);
+    fireEvent.click(await screen.findByLabelText('Duplicate plan Basic'));
+    await waitFor(() =>
+      expect(duplicatePlanTemplate).toHaveBeenCalledWith(sampleTemplate.id),
+    );
+  });
+
+  it('opens the archive confirmation when Archive is clicked', async () => {
+    wrap(<PlanTemplatesTab />);
+    fireEvent.click(await screen.findByLabelText('Archive plan Basic'));
+    expect(screen.getByTestId('confirm-dialog')).toBeTruthy();
   });
 });

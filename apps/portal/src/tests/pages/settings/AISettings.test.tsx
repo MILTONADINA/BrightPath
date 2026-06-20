@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -23,12 +23,11 @@ vi.mock('@/hooks/usePlanGating', () => ({
 
 vi.mock('@/lib/api/settings', () => ({
   fetchAISettingsDetailed: vi.fn(),
-  upsertAISettingsDetailed: vi.fn(),
   updateAISettingsDetailed: vi.fn()
 }));
 
 vi.mock('@/lib/features/featureRegistry', () => ({
-  getFeaturesByCategory: vi.fn()
+  getFeaturesByCategory: vi.fn(() => [])
 }));
 
 vi.mock('@/lib/features/usageTracking', () => ({
@@ -54,15 +53,39 @@ vi.mock('@/pages/settings/AISettingsLanguageCard', () => ({
 }));
 
 import AISettings from '@/pages/settings/AISettings';
+import * as settingsApi from '@/lib/api/settings';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('AISettings', () => {
   it('renders without crashing', () => {
+    vi.mocked(settingsApi.fetchAISettingsDetailed).mockResolvedValue({} as any);
     const { container } = wrap(<AISettings />);
     expect(container).toBeTruthy();
+  });
+
+  it('first-load (no row) auto-creates via PATCH then re-fetches — never POSTs a nonexistent route', async () => {
+    vi.clearAllMocks();
+    const fetchMock = vi.mocked(settingsApi.fetchAISettingsDetailed);
+    const updateMock = vi.mocked(settingsApi.updateAISettingsDetailed);
+    // First fetch: no row yet (null). Second fetch (after PATCH auto-create): populated row.
+    fetchMock
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ summaries_enabled: true } as any);
+    updateMock.mockResolvedValue(undefined as any);
+
+    wrap(<AISettings />);
+
+    await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1));
+    // No client-supplied tenant_id is passed (derived from JWT server-side).
+    expect(updateMock.mock.calls[0][0]).not.toHaveProperty('tenant_id');
+    expect(updateMock.mock.calls[0][0]).toMatchObject({ summaries_enabled: true });
+    // Re-fetch happens after the PATCH so the query data is populated.
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 });

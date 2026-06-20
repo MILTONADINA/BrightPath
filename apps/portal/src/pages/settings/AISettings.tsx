@@ -8,7 +8,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchAISettingsDetailed, upsertAISettingsDetailed, updateAISettingsDetailed } from "@/lib/api/settings";
+import { fetchAISettingsDetailed, updateAISettingsDetailed } from "@/lib/api/settings";
 import { useTenantPlan } from "@/hooks/usePlanGating";
 import type { PlanCode } from "@/lib/features/planMatrix";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -37,8 +37,10 @@ export default function AISettings() {
       const data = await fetchAISettingsDetailed();
 
       if (!data) {
-        return await upsertAISettingsDetailed({
-          tenant_id: profile.tenant_id,
+        // No ai_settings row yet for this tenant. The backend exposes only
+        // GET + PATCH on /settings/ai/detailed; PATCH auto-creates the row via
+        // prisma.upsert and derives tenant_id from the JWT (no client tenant_id).
+        await updateAISettingsDetailed({
           summaries_enabled: true,
           templates_enabled: true,
           heuristics_enabled: true,
@@ -49,6 +51,7 @@ export default function AISettings() {
           default_tts_language: "en-US",
           default_stt_language: "en-US",
         });
+        return await fetchAISettingsDetailed();
       }
 
       return data;

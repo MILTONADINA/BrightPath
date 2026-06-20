@@ -3,6 +3,7 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
+import DnsIcon from "@mui/icons-material/Dns";
 import WarningIcon from "@mui/icons-material/Warning";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,9 +22,6 @@ import {
 import Box from "@mui/material/Box";
 import { TicketDialog } from "./TicketDialog";
 import { TicketsTab, DevicesTab, NetworkTab, SecurityTab } from "./ITTabContent";
-
-// NOTE: ServerIcon is referenced in original but not imported from MUI.
-declare const ServerIcon: React.ComponentType<{ sx?: object; mr?: number; height?: number; width?: number }>;
 
 export default function ITSupportDashboard() {
   const [activeTab, setActiveTab] = useState("tickets");
@@ -69,7 +67,7 @@ export default function ITSupportDashboard() {
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <ServerIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            <DnsIcon sx={{ mr: 1, height: 16, width: 16 }} />
             System Status
           </Button>
           <Button onClick={() => setIsTicketDialogOpen(true)}>

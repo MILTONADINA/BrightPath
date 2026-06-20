@@ -4,7 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import type { CompetencyUnit } from './types-and-units';
-import type { Partner, Equipment } from './dashboard-and-extended';
+import type { Equipment } from './dashboard-and-extended';
 
 // ============================================================================
 // EXTENDED FUNCTIONS FOR useTvet HOOK
@@ -12,15 +12,14 @@ import type { Partner, Equipment } from './dashboard-and-extended';
 
 export interface Placement {
   id: string;
-  student_id: string;
-  partner_id: string;
-  attachment_id?: string;
-  status: 'pending' | 'active' | 'completed' | 'cancelled';
+  status: 'pending' | 'active' | 'completed' | 'cancelled' | string;
   start_date: string;
   end_date: string;
   created_at: string;
-  partner?: Partner;
-  student?: { id: string; first_name: string; last_name: string };
+  // Relation shapes mirror the backend Prisma include consumed by the
+  // liaison dashboard placements table.
+  students?: { id: string; first_name: string; last_name: string } | null;
+  industry_partners?: { id: string; company_name: string } | null;
 }
 
 export async function fetchPlacements(status?: string): Promise<Placement[]> {
@@ -58,17 +57,22 @@ export async function fetchEquipment(workshopId?: string): Promise<Equipment[]> 
 // INSTRUCTOR WORKLOAD & ASSIGNMENTS
 // ============================================================================
 
-export interface InstructorWorkload {
-  instructor_id: string;
-  instructor_name: string;
-  units_assigned: number;
-  trainees_assigned: number;
-  pending_assessments: number;
-  completed_assessments: number;
+// The HOD dashboard iterates Object.entries() over this map and reads
+// .units / .hours per instructor, so the contract is a record keyed by
+// instructor id — matching the backend GET /tvet/instructors/workload shape.
+export interface InstructorWorkloadEntry {
+  units: number;
+  hours: number;
 }
 
-export async function fetchInstructorWorkload(_tenantId?: string): Promise<InstructorWorkload[]> {
-  const { data } = await backendApi.get<InstructorWorkload[]>('/tvet/instructors/workload');
+export type InstructorWorkload = Record<string, InstructorWorkloadEntry>;
+
+export async function fetchInstructorWorkload(
+  _tenantId?: string
+): Promise<InstructorWorkload> {
+  const { data } = await backendApi.get<InstructorWorkload>(
+    '/tvet/instructors/workload'
+  );
   return data;
 }
 

@@ -267,6 +267,29 @@ describe('ItSupportService', () => {
       ).rejects.toThrow('Ticket not found');
     });
 
+    // update-invariant: tenant_settings is a shared KV store. The status lookup
+    // MUST be scoped to it_ticket_ rows so a PATCH cannot clobber a
+    // dunning/ai_settings/consent/device row in the same tenant by its UUID.
+    it('scopes the lookup to it_ticket_ rows (cannot clobber other categories)', async () => {
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
+        id: 'ts-1',
+        settings: { title: 'Test', status: 'open' },
+      });
+      mockPrismaService.tenant_settings.update.mockResolvedValue({
+        id: 'ts-1',
+      });
+
+      await service.updateTicketStatus('ts-1', 'in_progress', 'tenant-1');
+
+      expect(mockPrismaService.tenant_settings.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'ts-1',
+          tenant_id: 'tenant-1',
+          setting_category: { startsWith: 'it_ticket_' },
+        },
+      });
+    });
+
     it('should throw ForbiddenException when tenantId is empty', async () => {
       await expect(
         service.updateTicketStatus('ts-1', 'resolved', ''),

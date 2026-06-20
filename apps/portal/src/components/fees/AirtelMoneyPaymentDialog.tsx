@@ -94,6 +94,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
       const result = await initiateAirtelMutation.mutateAsync({
         invoiceId: invoice.id,
         phoneNumber: phone,
+        amount: balance,
         currency: invoice.currency || "UGX",
       });
 

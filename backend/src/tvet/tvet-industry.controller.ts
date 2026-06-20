@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -26,6 +27,7 @@ import {
   UpdateTradeDto,
   CreatePartnerDto,
   UpdatePartnerDto,
+  PlacementsQueryDto,
 } from './dto/tvet.dto';
 
 /**
@@ -123,5 +125,26 @@ export class TvetIndustryController {
   @ApiParam({ name: 'id', format: 'uuid' })
   deletePartner(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.tvetService.deletePartner(id, req.user?.tenant_id ?? '');
+  }
+
+  // ========== PLACEMENTS ==========
+  @Get('placements')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List industrial-attachment placements' })
+  getPlacements(@Req() req: Request, @Query() query: PlacementsQueryDto) {
+    return this.tvetService.getPlacements(
+      req.user?.tenant_id ?? '',
+      query.status,
+    );
+  }
+
+  // ========== INSTRUCTOR WORKLOAD ==========
+  @Get('instructors/workload')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({
+    summary: 'Instructor workload (units & hours) by instructor',
+  })
+  getInstructorWorkload(@Req() req: Request) {
+    return this.tvetService.getInstructorWorkload(req.user?.tenant_id ?? '');
   }
 }

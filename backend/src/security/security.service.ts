@@ -35,6 +35,9 @@ export class SecurityService {
   fetchSecurityEvents(userId: string, tenantId: string, limit = 50) {
     return this.sessions.fetchSecurityEvents(userId, tenantId, limit);
   }
+  assertUserInTenant(userId: string, tenantId: string): Promise<void> {
+    return this.sessions.assertUserInTenant(userId, tenantId);
+  }
   async logSecurityEvent(
     data: Prisma.security_audit_eventsUncheckedCreateInput,
   ) {

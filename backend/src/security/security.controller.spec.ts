@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { SecurityController } from './security.controller';
 import { SecurityEventsController } from './security-events.controller';
 import { SecurityMfaController } from './security-mfa.controller';
@@ -34,6 +35,7 @@ describe('SecurityController', () => {
     terminateAllSessions: jest.fn(),
     fetchSecurityEvents: jest.fn(),
     logSecurityEvent: jest.fn(),
+    assertUserInTenant: jest.fn().mockResolvedValue(undefined),
     getMFAStatus: jest.fn(),
     getMFASecret: jest.fn(),
     enableMFA: jest.fn(),
@@ -371,6 +373,71 @@ describe('SecurityController', () => {
           user_id: 'caller-1',
         }),
       );
+    });
+
+    it('should verify a foreign user_id belongs to the tenant before logging', async () => {
+      mockSecurityService.assertUserInTenant.mockResolvedValue(undefined);
+      mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-5' });
+      const dto = {
+        user_id: 'other-user',
+        event_type: 'login_failure',
+        description: 'event for another user',
+      };
+      const req = {
+        user: { sub: 'caller-1', tenant_id: 'tenant-1' },
+      } as any;
+      await controller.logEvent(dto as any, req);
+      expect(mockSecurityService.assertUserInTenant).toHaveBeenCalledWith(
+        'other-user',
+        'tenant-1',
+      );
+      expect(mockSecurityService.logSecurityEvent).toHaveBeenCalled();
+    });
+
+    it('should reject (not log) when user_id is not in the caller tenant', async () => {
+      mockSecurityService.assertUserInTenant.mockRejectedValueOnce(
+        new BadRequestException('user_id does not belong to the caller'),
+      );
+      const dto = {
+        user_id: 'cross-tenant-user',
+        event_type: 'login_failure',
+        description: 'forged attribution',
+      };
+      const req = {
+        user: { sub: 'caller-1', tenant_id: 'tenant-1' },
+      } as any;
+      await expect(controller.logEvent(dto as any, req)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockSecurityService.logSecurityEvent).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call assertUserInTenant when user_id equals the caller sub', async () => {
+      mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-6' });
+      const dto = {
+        user_id: 'caller-1',
+        event_type: 'login_failure',
+        description: 'self event with explicit id',
+      };
+      const req = {
+        user: { sub: 'caller-1', tenant_id: 'tenant-1' },
+      } as any;
+      await controller.logEvent(dto as any, req);
+      expect(mockSecurityService.assertUserInTenant).not.toHaveBeenCalled();
+      expect(mockSecurityService.logSecurityEvent).toHaveBeenCalled();
+    });
+
+    it('should NOT call assertUserInTenant when user_id is omitted', async () => {
+      mockSecurityService.logSecurityEvent.mockResolvedValue({ id: 'e-7' });
+      const dto = {
+        event_type: 'login_failure',
+        description: 'self event no id',
+      };
+      const req = {
+        user: { sub: 'caller-1', tenant_id: 'tenant-1' },
+      } as any;
+      await controller.logEvent(dto as any, req);
+      expect(mockSecurityService.assertUserInTenant).not.toHaveBeenCalled();
     });
 
     it('should default severity to medium when not provided', async () => {

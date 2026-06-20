@@ -8,8 +8,8 @@ import { toast } from "sonner";
 import { backendApi } from "@/lib/api/backend-api-client";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-import type { CourseWithDetails } from "@/types/database";
-import type { Course, CourseInsert, ApiError } from "./types";
+import type { CourseWithDetails, CoursePayload } from "@/types/database";
+import type { ApiError } from "./types";
 
 export function useCourses(programId?: string) {
   const { profile } = useAuth();
@@ -34,7 +34,7 @@ export function useCreateCourse() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: Omit<CourseInsert, "tenant_id">) => {
+    mutationFn: async (data: CoursePayload) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "create", "courses");
@@ -47,7 +47,7 @@ export function useCreateCourse() {
         action: "course.created",
         entityType: "course",
         entityId: (result as { id?: string })?.id,
-        details: { name: data.name, code: data.code },
+        details: { name: data.course_name, code: data.course_code },
       });
 
       return result;
@@ -68,7 +68,7 @@ export function useUpdateCourse() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<Course> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<CoursePayload> }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "courses", id);

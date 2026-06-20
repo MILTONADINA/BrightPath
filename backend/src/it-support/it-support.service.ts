@@ -132,13 +132,13 @@ export class ItSupportService {
 
   async updateTicketStatus(ticketId: string, status: string, tenantId: string) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
+    // Scope to it_ticket_ rows: tenant_settings is a shared KV store, so a bare
+    // id+tenant lookup would let a PATCH clobber a dunning/ai_settings/consent/
+    // device row by passing its UUID.
     const ticket = await this.prisma.tenant_settings.findFirst({
-      where: { id: ticketId, tenant_id: tenantId },
+      where: { id: ticketId, tenant_id: tenantId, setting_category: { startsWith: 'it_ticket_' } }, // prettier-ignore
     });
-
-    if (!ticket) {
-      throw new NotFoundException('Ticket not found');
-    }
+    if (!ticket) throw new NotFoundException('Ticket not found');
 
     const currentData = ticket.settings as Record<string, unknown>;
     const updateData: Record<string, unknown> = {

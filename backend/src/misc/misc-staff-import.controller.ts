@@ -1,0 +1,111 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { MiscStaffImportReadService } from './misc-staff-import-read.service';
+import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
+import {
+  StaffImportAssignClassTeacherDto,
+  StaffImportAssignHodDto,
+  StaffImportCheckEmailDto,
+  StaffImportCheckEmployeeNumberDto,
+  StaffImportProfileDto,
+} from './dto/misc-staff-import.dto';
+
+type AuthUser = { sub: string; email?: string };
+
+const IMPORT_ROLES = [
+  UserRole.ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.REGISTRAR,
+  UserRole.DIRECTOR_OF_STUDIES,
+] as const;
+
+@ApiTags('Imports')
+@ApiBearerAuth('supabase-jwt')
+@Controller('imports/staff')
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(...IMPORT_ROLES)
+export class MiscStaffImportController {
+  constructor(
+    private readonly read: MiscStaffImportReadService,
+    private readonly write: MiscStaffImportWriteService,
+  ) {}
+
+  @Get('context')
+  @ApiOperation({ summary: 'Current user context for staff import' })
+  getContext(@CurrentUser() user: AuthUser) {
+    return this.read.getContext(user.sub, user.email ?? '');
+  }
+
+  @Get('departments')
+  @ApiOperation({ summary: 'Departments for the import reference download' })
+  getDepartments(@CurrentUser() user: AuthUser) {
+    return this.read.getDepartments(user.sub);
+  }
+
+  @Get('classes')
+  @ApiOperation({ summary: 'Classes for the import reference download' })
+  getClasses(@CurrentUser() user: AuthUser) {
+    return this.read.getClasses(user.sub);
+  }
+
+  @Get('check-email')
+  @ApiOperation({ summary: 'Check for a duplicate profile email in tenant' })
+  checkEmail(
+    @Query() query: StaffImportCheckEmailDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.read.checkEmail(user.sub, query.email);
+  }
+
+  @Get('check-employee-number')
+  @ApiOperation({ summary: 'Check for a duplicate staff number in tenant' })
+  checkEmployeeNumber(
+    @Query() query: StaffImportCheckEmployeeNumberDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.read.checkEmployeeNumber(user.sub, query.employeeNumber);
+  }
+
+  @Post('profile')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Provision a staff profile for import' })
+  createProfile(
+    @Body() dto: StaffImportProfileDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.write.createProfile(user.sub, dto);
+  }
+
+  @Post('assign-class-teacher')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Assign a class teacher to a named class' })
+  assignClassTeacher(
+    @Body() dto: StaffImportAssignClassTeacherDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.write.assignClassTeacher(user.sub, dto);
+  }
+
+  @Post('assign-hod')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Assign a HOD to a named department' })
+  assignHod(
+    @Body() dto: StaffImportAssignHodDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.write.assignHod(user.sub, dto);
+  }
+}

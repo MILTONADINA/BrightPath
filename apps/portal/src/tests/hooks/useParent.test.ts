@@ -8,7 +8,6 @@ import React from 'react';
 
 const mockFetchParentChildren = vi.fn();
 const mockFetchChildGrades = vi.fn();
-const mockFetchChildAttendance = vi.fn();
 const mockFetchChildFees = vi.fn();
 const mockFetchParentMessages = vi.fn();
 const mockFetchParentProfile = vi.fn();
@@ -35,7 +34,6 @@ const mockFetchPaymentReceipts = vi.fn();
 vi.mock('@/lib/api/parent', () => ({
   fetchParentChildren: (...args: unknown[]) => mockFetchParentChildren(...args),
   fetchChildGrades: (...args: unknown[]) => mockFetchChildGrades(...args),
-  fetchChildAttendance: (...args: unknown[]) => mockFetchChildAttendance(...args),
   fetchChildFees: (...args: unknown[]) => mockFetchChildFees(...args),
   fetchParentMessages: (...args: unknown[]) => mockFetchParentMessages(...args),
   fetchParentProfile: (...args: unknown[]) => mockFetchParentProfile(...args),
@@ -86,7 +84,6 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 import {
   useParentChildren,
   useChildGrades,
-  useChildAttendance,
   useChildFees,
   useParentMessages,
   useParentProfile,
@@ -147,19 +144,6 @@ describe('useParent hooks', () => {
     it('does not fetch when studentId is undefined', () => {
       const { result } = renderHook(() => useChildGrades(undefined), { wrapper });
       expect(result.current.fetchStatus).toBe('idle');
-    });
-  });
-
-  describe('useChildAttendance', () => {
-    it('fetches attendance for a student', async () => {
-      const attendance = [{ date: '2024-01-15', status: 'present' }];
-      mockFetchChildAttendance.mockResolvedValue(attendance);
-
-      const { result } = renderHook(() => useChildAttendance('student-1'), { wrapper });
-
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      expect(result.current.data).toEqual(attendance);
     });
   });
 

@@ -565,11 +565,11 @@ describe('TVET API', () => {
   // ============================================================================
 
   describe('fetchInstructorWorkload', () => {
-    it('should get instructor workload', async () => {
-      mockGet.mockResolvedValue({ data: [{ instructor_id: 'i1' }] });
+    it('should get instructor workload as a record keyed by instructor', async () => {
+      mockGet.mockResolvedValue({ data: { i1: { units: 2, hours: 30 } } });
       const res = await fetchInstructorWorkload();
       expect(mockGet).toHaveBeenCalledWith('/tvet/instructors/workload');
-      expect(res).toEqual([{ instructor_id: 'i1' }]);
+      expect(res).toEqual({ i1: { units: 2, hours: 30 } });
     });
   });
 

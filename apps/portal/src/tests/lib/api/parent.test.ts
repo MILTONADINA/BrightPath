@@ -19,7 +19,6 @@ import { backendApi } from '@/lib/api/backendApi';
 import {
   fetchParentChildren,
   fetchChildGrades,
-  fetchChildAttendance,
   fetchChildFees,
   fetchParentMessages,
   fetchParentProfile,
@@ -84,18 +83,6 @@ describe('Parent API', () => {
 
       expect(mockGet).toHaveBeenCalledWith('/grades/student/stu-1');
       expect(result).toEqual(grades);
-    });
-  });
-
-  describe('fetchChildAttendance', () => {
-    it('should fetch child attendance', async () => {
-      const records = [{ id: 'a-1', date: '2025-01-15', status: 'present' }];
-      mockGet.mockResolvedValue({ data: records } as any);
-
-      const result = await fetchChildAttendance('stu-1');
-
-      expect(mockGet).toHaveBeenCalledWith('/attendance/student/stu-1');
-      expect(result).toEqual(records);
     });
   });
 

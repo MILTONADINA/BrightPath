@@ -401,6 +401,27 @@ describe('DepartmentsService', () => {
 
       expect(result.staffCount).toBe(0);
     });
+
+    it('counts only active (non-revoked, non-expired) delegations', async () => {
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.staff.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(2);
+
+      const result = await service.getStats('dept-1', 'tenant-1');
+
+      expect(result.delegationCount).toBe(2);
+      expect(
+        mockPrismaService.department_delegations.count,
+      ).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          department_id: 'dept-1',
+          tenant_id: 'tenant-1',
+          is_active: true,
+          OR: [{ end_date: null }, { end_date: { gt: expect.any(Date) } }],
+        }),
+      });
+    });
   });
 
   // ===== BRANCH: update with no optional fields (all falsy && branches) =====

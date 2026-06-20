@@ -700,6 +700,20 @@ describe('Teacher API', () => {
       });
       expect(res).toEqual([{ id: 'cat1' }]);
     });
+
+    it('omits classId/termId params when unfiltered (no "all" sentinel)', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchCATs('t1', undefined, undefined);
+      expect(mockGet).toHaveBeenCalledWith('/teacher/cats', { params: {} });
+    });
+
+    it('includes only the provided filter when one is set', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchCATs('t1', 'c1', undefined);
+      expect(mockGet).toHaveBeenCalledWith('/teacher/cats', {
+        params: { classId: 'c1' },
+      });
+    });
   });
 
   // ============================================================================

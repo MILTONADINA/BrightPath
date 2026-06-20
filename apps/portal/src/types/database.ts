@@ -513,7 +513,18 @@ export type CourseFormData = {
   code: string;
   name: string;
   credits: number;
+  level: number;
   department_id?: string;
+};
+
+// Payload shape accepted by POST/PATCH /academic/courses (matches backend
+// Create/UpdateCourseDto — course_code/course_name/credit_hours/level/program_id)
+export type CoursePayload = {
+  course_code: string;
+  course_name: string;
+  credit_hours: number;
+  level: number;
+  program_id?: string;
 };
 
 export type ProgramFormData = {

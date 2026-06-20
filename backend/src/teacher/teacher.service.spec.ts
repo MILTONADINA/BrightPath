@@ -1409,9 +1409,90 @@ describe('TeacherService', () => {
         },
       ]);
 
-      const result = await service.getClassParents('cs-1', 'tenant-1');
+      // Admin role skips the ownership gate and reads any class in the tenant.
+      const result = await service.getClassParents(
+        'cs-1',
+        'user-1',
+        'tenant-1',
+        ['admin'],
+      );
 
       // Should be deduped to 1 parent
+      expect(result).toHaveLength(1);
+      expect(result[0].full_name).toBe('Jane Doe');
+    });
+
+    it('returns [] for a non-admin teacher who does not own the class (IDOR gate)', async () => {
+      // Teacher owns only cs-OWNED; requesting cs-OTHER must be denied without
+      // ever reaching the guardian query (cross-class guardian-PII leak).
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        {
+          class_section_id: 'cs-OWNED',
+          subject_id: 'subj-1',
+          class_sections: {
+            id: 'cs-OWNED',
+            name: 'Form 1A',
+            grade_levels: { name: 'Form 1' },
+            _count: { student_enrollments: 1 },
+          },
+          subjects: { id: 'subj-1', name: 'Math' },
+        },
+      ]);
+      mockPrismaService.student_enrollments.findMany.mockClear();
+
+      const result = await service.getClassParents(
+        'cs-OTHER',
+        'user-1',
+        'tenant-1',
+        ['teacher'],
+      );
+
+      expect(result).toEqual([]);
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('returns parents for a non-admin teacher who owns the class', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        {
+          class_section_id: 'cs-OWNED',
+          subject_id: 'subj-1',
+          class_sections: {
+            id: 'cs-OWNED',
+            name: 'Form 1A',
+            grade_levels: { name: 'Form 1' },
+            _count: { student_enrollments: 1 },
+          },
+          subjects: { id: 'subj-1', name: 'Math' },
+        },
+      ]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 's-1' },
+      ]);
+      mockPrismaService.student_guardians.findMany.mockResolvedValue([
+        {
+          student_id: 's-1',
+          guardians: {
+            id: 'g-1',
+            user_id: 'u-g1',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            email: 'jane@test.com',
+            phone_primary: '+254700000',
+          },
+        },
+      ]);
+
+      const result = await service.getClassParents(
+        'cs-OWNED',
+        'user-1',
+        'tenant-1',
+        ['teacher'],
+      );
+
       expect(result).toHaveLength(1);
       expect(result[0].full_name).toBe('Jane Doe');
     });
@@ -1513,9 +1594,24 @@ describe('TeacherService', () => {
       expect(result).toHaveLength(1);
       expect(mockPrismaService.assessments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ type: 'CAT' }),
+          where: expect.objectContaining({
+            type: 'CAT',
+            class_section_id: 'cs-1',
+            term_id: 'term-1',
+          }),
         }),
       );
+    });
+
+    it('omits class/term where-clauses when args are undefined (unfiltered)', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([]);
+
+      await service.getCATs(undefined, undefined, 'tenant-1');
+
+      const callArg = mockPrismaService.assessments.findMany.mock.calls[0][0];
+      expect(callArg.where).toEqual({ tenant_id: 'tenant-1', type: 'CAT' });
+      expect(callArg.where).not.toHaveProperty('class_section_id');
+      expect(callArg.where).not.toHaveProperty('term_id');
     });
   });
 

@@ -28,13 +28,6 @@ export interface ChildGrade {
   assessment_date?: string;
 }
 
-export interface ChildAttendance {
-  id: string;
-  date: string;
-  status: string;
-  notes?: string;
-}
-
 export interface ChildFee {
   id: string;
   amount: number;
@@ -60,14 +53,6 @@ export async function fetchParentChildren(parentId: string): Promise<ParentChild
  */
 export async function fetchChildGrades(studentId: string): Promise<ChildGrade[]> {
   const { data } = await backendApi.get<ChildGrade[]>(`/grades/student/${studentId}`);
-  return data;
-}
-
-/**
- * Fetch child's attendance
- */
-export async function fetchChildAttendance(studentId: string): Promise<ChildAttendance[]> {
-  const { data } = await backendApi.get<ChildAttendance[]>(`/attendance/student/${studentId}`);
   return data;
 }
 

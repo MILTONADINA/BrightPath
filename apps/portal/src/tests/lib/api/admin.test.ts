@@ -269,6 +269,57 @@ describe('admin API', () => {
     expect(mockPatch).toHaveBeenCalledWith('/academic/research-projects/rp1', expect.objectContaining({ title: 'Updated' }));
   });
 
+  it('saveResearchProject strips blank optional fields so @IsUUID/@IsDateString optionals do not 400', async () => {
+    // The dialog emits "" for an unselected co-supervisor / unset proposal date.
+    // class-validator @IsOptional only skips undefined/null, so "" would still hit
+    // @IsUUID / @IsDateString and the global ValidationPipe returns 400. The save
+    // layer must omit blank optionals (the common "no co-supervisor" case).
+    mockPost.mockResolvedValue({});
+    await saveResearchProject(
+      't1',
+      {
+        title: 'Thesis',
+        research_type: 'thesis',
+        student_program_enrollment_id: 'pe1',
+        supervisor_id: 'sup1',
+        abstract: '',
+        co_supervisor_id: '',
+        status: '',
+        proposal_date: '',
+        keywords: '',
+      } as never,
+      undefined,
+    );
+    const [, body] = mockPost.mock.calls[0];
+    expect(body.co_supervisor_id).toBeUndefined();
+    expect(body.proposal_date).toBeUndefined();
+    expect(body.abstract).toBeUndefined();
+    expect(body.status).toBeUndefined();
+    expect(body.keywords).toBeUndefined();
+    // Required fields still pass through.
+    expect(body.title).toBe('Thesis');
+    expect(body.supervisor_id).toBe('sup1');
+  });
+
+  it('saveResearchProject keeps populated optional fields', async () => {
+    mockPost.mockResolvedValue({});
+    await saveResearchProject(
+      't1',
+      {
+        title: 'Thesis',
+        research_type: 'thesis',
+        student_program_enrollment_id: 'pe1',
+        supervisor_id: 'sup1',
+        co_supervisor_id: 'cosup1',
+        proposal_date: '2026-01-01',
+      } as never,
+      undefined,
+    );
+    const [, body] = mockPost.mock.calls[0];
+    expect(body.co_supervisor_id).toBe('cosup1');
+    expect(body.proposal_date).toBe('2026-01-01');
+  });
+
   it('deleteResearchProject deletes project', async () => {
     mockDelete.mockResolvedValue({});
     await deleteResearchProject('rp1');

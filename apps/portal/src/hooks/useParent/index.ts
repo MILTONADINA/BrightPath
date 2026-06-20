@@ -5,7 +5,6 @@
 export type {
   ParentChild,
   ChildGrade,
-  ChildAttendance,
   ChildFee,
   TermItem,
   GradeWithDetails,
@@ -14,7 +13,6 @@ export type {
 export {
   useParentChildren,
   useChildGrades,
-  useChildAttendance,
   useChildFees,
   useParentMessages,
   useParentTerms,

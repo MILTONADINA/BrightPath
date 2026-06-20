@@ -145,4 +145,16 @@ describe('CreateCourseDialog', () => {
     fireEvent.click(cancelBtn);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+
+  it('caps the Level input at max=10 to mirror the backend @Max(10) bound', () => {
+    wrap(<CreateCourseDialog open={true} onOpenChange={vi.fn()} />);
+    // The Level field is rendered inside form-field-level as a number input;
+    // it must carry min=1 and max=10 so an out-of-range level surfaces inline
+    // instead of an opaque 400 from the global ValidationPipe.
+    const levelField = screen.getByTestId('form-field-level');
+    const levelInput = levelField.querySelector('input');
+    expect(levelInput).toBeTruthy();
+    expect(levelInput?.getAttribute('min')).toBe('1');
+    expect(levelInput?.getAttribute('max')).toBe('10');
+  });
 });

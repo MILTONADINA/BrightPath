@@ -21,7 +21,6 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { NotificationsQueryDto } from './dto/notifications.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 interface AuthenticatedUser {
   sub: string;
@@ -60,13 +59,12 @@ export class NotificationController {
   async getNotifications(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: NotificationsQueryDto,
-    @Query() pagination: PaginationQueryDto,
   ) {
     return this.notificationService.getUserNotifications(
       user.sub,
       user.tenant_id ?? '',
       {
-        limit: pagination.limit ?? query.limit ?? 25,
+        limit: query.limit ?? 25,
         unreadOnly: query.unreadOnly === 'true',
       },
     );

@@ -37,7 +37,7 @@ import {
   useDeleteCourse,
 } from "@/hooks/useAcademicData";
 import { usePrograms } from "@/hooks/useAcademicData";
-import { CourseWithRelations, CourseFormData } from "@/types/database";
+import { CourseWithRelations, CourseFormData, CoursePayload } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
 
@@ -50,48 +50,46 @@ export function CoursesTab() {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<CourseWithRelations | null>(null);
-  const [formData, setFormData] = useState<CourseFormData>({
-    program_id: "",
-    code: "",
-    name: "",
-    credits: 4,
-  });
+  const EMPTY_FORM: CourseFormData = { program_id: "", code: "", name: "", credits: 4, level: 1 };
+  const [formData, setFormData] = useState<CourseFormData>(EMPTY_FORM);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   const handleCreate = () => {
     setEditingCourse(null);
-    setFormData({
-      program_id: "",
-      code: "",
-      name: "",
-      credits: 4,
-    });
+    setFormData(EMPTY_FORM);
     setIsDialogOpen(true);
   };
 
   const handleEdit = (course: CourseWithRelations) => {
     setEditingCourse(course);
+    const program = course.programs as { id?: string } | undefined;
     setFormData({
-      program_id: course.program_id,
-      code: course.code,
-      name: course.name,
-      credits: course.credits || 4,
+      program_id: program?.id ?? "",
+      code: course.course_code,
+      name: course.course_name,
+      credits: course.credit_hours ?? 4,
+      level: course.level ?? 1,
     });
     setIsDialogOpen(true);
   };
 
+  // Map portal form state to the backend Create/UpdateCourseDto field names —
+  // the DTO is whitelist + forbidNonWhitelisted, so legacy keys would 400.
+  const buildPayload = (): CoursePayload => ({
+    course_code: formData.code,
+    course_name: formData.name,
+    credit_hours: Number.isFinite(formData.credits) ? formData.credits : 0,
+    level: Number.isFinite(formData.level) ? formData.level : 1,
+    program_id: formData.program_id || undefined,
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (editingCourse) {
-      await updateMutation.mutateAsync({
-        id: editingCourse.id,
-        data: formData,
-      });
+      await updateMutation.mutateAsync({ id: editingCourse.id, data: buildPayload() });
     } else {
-      await createMutation.mutateAsync(formData);
+      await createMutation.mutateAsync(buildPayload());
     }
-
     setIsDialogOpen(false);
   };
 
@@ -114,9 +112,7 @@ export function CoursesTab() {
       <Card>
         <CardHeader>
           <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 } }}>
-            <div>
-              <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Courses / Subjects</CardTitle>
-            </div>
+            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Courses / Subjects</CardTitle>
             <Button onClick={handleCreate} disabled={!programs || programs.length === 0} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
               <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
               Add Course
@@ -128,17 +124,13 @@ export function CoursesTab() {
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
               <MenuBookIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
               <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Programs</Box>
-              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
-                Please create a program first before adding courses
-              </Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>Please create a program first before adding courses</Box>
             </Box>
           ) : !courses || courses.length === 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
               <MenuBookIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
               <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Courses</Box>
-              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
-                Create your first course (e.g., Mathematics, English, Biology)
-              </Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>Create your first course (e.g., Mathematics, English, Biology)</Box>
               <Button onClick={handleCreate} sx={{ height: { md: 36 } }}>
                 <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                 Add Course
@@ -151,6 +143,7 @@ export function CoursesTab() {
                   <TableHead>Code</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead>Program</TableHead>
+                  <TableHead>Level</TableHead>
                   <TableHead>Credits</TableHead>
                   <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
@@ -158,10 +151,11 @@ export function CoursesTab() {
               <TableBody>
                 {courses.map((course: CourseWithRelations) => (
                   <TableRow key={course.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{course.code}</TableCell>
-                    <TableCell>{course.name}</TableCell>
-                    <TableCell>{course.programs?.name || "N/A"}</TableCell>
-                    <TableCell>{course.credits || "N/A"}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{course.course_code}</TableCell>
+                    <TableCell>{course.course_name}</TableCell>
+                    <TableCell>{(course.programs as { name?: string } | undefined)?.name || "N/A"}</TableCell>
+                    <TableCell>{course.level ?? "N/A"}</TableCell>
+                    <TableCell>{course.credit_hours ?? "N/A"}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
                         <Button
@@ -169,7 +163,7 @@ export function CoursesTab() {
                           size="icon"
                           onClick={() => handleEdit(course)}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
-                          aria-label={`Edit ${course.name}`}
+                          aria-label={`Edit ${course.course_name}`}
                         >
                           <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
@@ -178,7 +172,7 @@ export function CoursesTab() {
                           size="icon"
                           onClick={() => handleDelete(course.id)}
                           sx={{ height: { md: 36 }, width: { md: 36 } }}
-                          aria-label={`Delete ${course.name}`}
+                          aria-label={`Delete ${course.course_name}`}
                         >
                           <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
@@ -252,18 +246,21 @@ export function CoursesTab() {
                   required
                 />
               </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="credits">Credits / Hours</Label>
-                <Input
-                  id="credits"
-                  type="number"
-                  min="1"
-                  max="20"
-                  value={formData.credits}
-                  onChange={(e) =>
-                    setFormData({ ...formData, credits: parseInt(e.target.value) })
-                  }
-                />
+              <Box sx={{ display: 'flex', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1 }}>
+                  <Label htmlFor="credits">Credits / Hours</Label>
+                  <Input id="credits" type="number" min="0" max="20"
+                    value={Number.isFinite(formData.credits) ? formData.credits : ""}
+                    onChange={(e) => { const n = parseInt(e.target.value, 10); setFormData({ ...formData, credits: Number.isNaN(n) ? 0 : n }); }}
+                  />
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1 }}>
+                  <Label htmlFor="level">Level *</Label>
+                  <Input id="level" type="number" min="1" max="10" required
+                    value={Number.isFinite(formData.level) ? formData.level : ""}
+                    onChange={(e) => { const n = parseInt(e.target.value, 10); setFormData({ ...formData, level: Number.isNaN(n) ? 1 : n }); }}
+                  />
+                </Box>
               </Box>
             </Box>
             <DialogFooter>

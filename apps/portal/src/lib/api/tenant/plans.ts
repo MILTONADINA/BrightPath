@@ -6,8 +6,11 @@ import { backendApi } from '../backendApi';
 import {
   subscriptionToTenantPlan,
   planCatalogToDefinition,
+  featureFlagRowToFlag,
+  featureFlagRowToTenantFlag,
   type SubscriptionResponse,
   type PlanCatalogResponse,
+  type BackendFeatureFlagRow,
 } from './plan-mappers';
 
 // ============================================
@@ -112,8 +115,8 @@ export interface FeatureFlag {
 }
 
 export async function fetchFeatureFlags(_tenantId?: string): Promise<FeatureFlag[]> {
-  const { data } = await backendApi.get<FeatureFlag[]>('/organization/feature-flags');
-  return data;
+  const { data } = await backendApi.get<BackendFeatureFlagRow[]>('/feature-flags');
+  return (data ?? []).map(featureFlagRowToFlag);
 }
 
 export async function updateFeatureFlag(
@@ -138,12 +141,16 @@ export interface TenantFeatureFlag {
 export async function fetchTenantFeatureFlags(
   _tenantId?: string
 ): Promise<TenantFeatureFlag[]> {
-  const { data } = await backendApi.get<TenantFeatureFlag[]>('/organization/feature-flags');
-  return data;
+  const { data } = await backendApi.get<BackendFeatureFlagRow[]>('/feature-flags');
+  return (data ?? []).map(featureFlagRowToTenantFlag);
 }
 
-export async function toggleFeatureFlag(id: string, isEnabled: boolean): Promise<void> {
-  await backendApi.patch(`/organization/feature-flags/${id}/toggle`, { isEnabled });
+// `id` here is the flag KEY (fetchTenantFeatureFlags maps row.key -> id). The
+// tenant override is keyed by that key via the JWT-tenant-scoped route
+// `PATCH /organization/feature-flags/:key` (the uuid `/:id/toggle` variant has
+// no list to source ids from, so we use the key route the read can produce).
+export async function toggleFeatureFlag(key: string, isEnabled: boolean): Promise<void> {
+  await backendApi.patch(`/organization/feature-flags/${key}`, { isEnabled });
 }
 
 export async function createFeatureFlag(

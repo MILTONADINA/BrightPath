@@ -57,6 +57,7 @@ vi.mock('@/components/ui/form', () => ({
 }));
 
 import { AssetForm } from '@/components/admin/assets/AssetForm';
+import { assetSchema } from '@/components/admin/assets/assetSchema';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -102,5 +103,35 @@ describe('AssetForm', () => {
   it('renders Status label', () => {
     const { getByText } = wrap(<AssetForm onSuccess={vi.fn()} />);
     expect(getByText('Status *')).toBeTruthy();
+  });
+});
+
+describe('assetSchema empty-optional normalization', () => {
+  const base = {
+    asset_name: 'Dell Laptop',
+    asset_code: 'LAP-001',
+    asset_category_id: 'cat1',
+    condition: 'good' as const,
+    status: 'in_storage' as const,
+  };
+
+  it('strips an emptied purchase_date to undefined (avoids @IsDateString 400)', () => {
+    const parsed = assetSchema.parse({ ...base, purchase_date: '' });
+    expect(parsed.purchase_date).toBeUndefined();
+  });
+
+  it('keeps a valid purchase_date string', () => {
+    const parsed = assetSchema.parse({ ...base, purchase_date: '2026-01-15' });
+    expect(parsed.purchase_date).toBe('2026-01-15');
+  });
+
+  it('strips an emptied purchase_price to undefined (does not coerce "" to 0)', () => {
+    const parsed = assetSchema.parse({ ...base, purchase_price: '' });
+    expect(parsed.purchase_price).toBeUndefined();
+  });
+
+  it('coerces a numeric purchase_price string to a number', () => {
+    const parsed = assetSchema.parse({ ...base, purchase_price: '1500.50' });
+    expect(parsed.purchase_price).toBe(1500.5);
   });
 });

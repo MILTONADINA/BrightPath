@@ -13,8 +13,11 @@ describe('BillingUpgradeRequestsService', () => {
     plan_upgrade_requests: {
       create: jest.Mock;
       findFirst: jest.Mock;
+      findMany: jest.Mock;
       update: jest.Mock;
     };
+    tenants: { findMany: jest.Mock };
+    plan_templates: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -23,8 +26,11 @@ describe('BillingUpgradeRequestsService', () => {
       plan_upgrade_requests: {
         create: jest.fn().mockResolvedValue({ id: 'r-1' }),
         findFirst: jest.fn().mockResolvedValue({ id: 'r-1' }),
+        findMany: jest.fn().mockResolvedValue([]),
         update: jest.fn().mockResolvedValue({ id: 'r-1', status: 'approved' }),
       },
+      tenants: { findMany: jest.fn().mockResolvedValue([]) },
+      plan_templates: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -108,6 +114,64 @@ describe('BillingUpgradeRequestsService', () => {
   it('create throws Forbidden without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
     await expect(service.create(U, {})).rejects.toThrow(ForbiddenException);
+  });
+
+  it('listForOwner scopes to the JWT tenant, newest-first, and folds in tenant/template names', async () => {
+    prisma.plan_upgrade_requests.findMany.mockResolvedValueOnce([
+      {
+        id: 'r-1',
+        tenant_id: T,
+        status: 'pending',
+        reason: 'need seats',
+        created_at: new Date('2026-01-02'),
+        requested_template_id: 'tpl-1',
+      },
+      {
+        id: 'r-2',
+        tenant_id: T,
+        status: 'approved',
+        reason: null,
+        created_at: new Date('2026-01-01'),
+        requested_template_id: null,
+      },
+    ]);
+    prisma.tenants.findMany.mockResolvedValueOnce([
+      { id: T, name: 'Acme School' },
+    ]);
+    prisma.plan_templates.findMany.mockResolvedValueOnce([
+      { id: 'tpl-1', name: 'Pro Plan' },
+    ]);
+
+    const res = await service.listForOwner(U);
+
+    expect(prisma.plan_upgrade_requests.findMany.mock.calls[0][0]).toEqual({
+      where: { tenant_id: T },
+      orderBy: { created_at: 'desc' },
+      take: 500,
+    });
+    expect(res).toEqual([
+      {
+        id: 'r-1',
+        status: 'pending',
+        reason: 'need seats',
+        created_at: new Date('2026-01-02'),
+        tenant: { name: 'Acme School' },
+        requested_template: { name: 'Pro Plan' },
+      },
+      {
+        id: 'r-2',
+        status: 'approved',
+        reason: null,
+        created_at: new Date('2026-01-01'),
+        tenant: { name: 'Acme School' },
+        requested_template: null,
+      },
+    ]);
+  });
+
+  it('listForOwner throws Forbidden without a tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce(null);
+    await expect(service.listForOwner(U)).rejects.toThrow(ForbiddenException);
   });
 
   it('review approves a request scoped to the tenant', async () => {

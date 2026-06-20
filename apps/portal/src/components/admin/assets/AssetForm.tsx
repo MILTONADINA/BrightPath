@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
+import { assetSchema, type AssetFormData } from './assetSchema';
 import { Button } from '@/components/ui/button';
 import {
     Form,
@@ -23,23 +23,7 @@ import { useCreateAsset, useAssetCategories } from '@/hooks/useAssets';
 import { TablesInsert } from '@/types/database.types';
 import { Box } from "@mui/material";
 
-const assetSchema = z.object({
-    asset_name: z.string().min(1, 'Asset name is required'),
-    asset_code: z.string().min(1, 'Asset code is required'),
-    asset_category_id: z.string().min(1, 'Category is required'),
-    description: z.string().optional(),
-    serial_number: z.string().optional(),
-    manufacturer: z.string().optional(),
-    model: z.string().optional(),
-    purchase_date: z.string().optional(),
-    purchase_price: z.coerce.number().optional(),
-    supplier: z.string().optional(),
-    location: z.string().optional(),
-    condition: z.enum(['new', 'good', 'fair', 'poor', 'damaged', 'disposed']),
-    status: z.enum(['in_use', 'in_storage', 'under_repair', 'disposed', 'missing']),
-});
 
-type AssetFormData = z.infer<typeof assetSchema>;
 
 export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
     const { data: categories } = useAssetCategories();
@@ -54,7 +38,12 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
     });
 
     const onSubmit = (data: AssetFormData) => {
-        createAsset.mutate(data as TablesInsert<'assets'>, {
+        // Drop empty-string optionals so class-validator's @IsOptional (which
+        // only skips null/undefined, not '') doesn't 400 on cleared fields.
+        const clean = Object.fromEntries(
+            Object.entries(data).filter(([, v]) => v !== ''),
+        );
+        createAsset.mutate(clean as TablesInsert<'assets'>, {
             onSuccess: () => {
                 form.reset();
                 onSuccess();

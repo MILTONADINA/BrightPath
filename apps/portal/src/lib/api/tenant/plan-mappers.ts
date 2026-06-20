@@ -8,7 +8,12 @@
  * tenant/plans.ts stays within the 300-line portal god-file limit.
  */
 
-import type { TenantPlan, PlanDefinition } from './plans';
+import type {
+  TenantPlan,
+  PlanDefinition,
+  FeatureFlag,
+  TenantFeatureFlag,
+} from './plans';
 
 // GET /entitlements/subscription -> one tenant_subscription row with the joined
 // plan_catalog.
@@ -43,6 +48,44 @@ export function subscriptionToTenantPlan(sub: SubscriptionResponse): TenantPlan 
     started_at: sub.current_period_start ?? '',
     expires_at: sub.current_period_end ?? null,
     billing_cycle: 'monthly',
+  };
+}
+
+// GET /feature-flags -> flags resolved for the caller's tenant (override
+// applied). There is NO `GET /organization/feature-flags` route (404); the
+// organization module only exposes PATCH override writes. So feature-flag reads
+// MUST target `/feature-flags` and be mapped into the portal view models. The
+// row id is the flag `key`, and the per-tenant toggle is keyed by that same key
+// via `PATCH /organization/feature-flags/:key`.
+export interface BackendFeatureFlagRow {
+  key: string;
+  name?: string;
+  description?: string | null;
+  default_enabled?: boolean;
+  enabled: boolean;
+  has_override?: boolean;
+}
+
+export function featureFlagRowToFlag(row: BackendFeatureFlagRow): FeatureFlag {
+  return {
+    id: row.key,
+    tenant_id: '',
+    feature_key: row.key,
+    is_enabled: row.enabled,
+  };
+}
+
+export function featureFlagRowToTenantFlag(
+  row: BackendFeatureFlagRow,
+): TenantFeatureFlag {
+  return {
+    id: row.key,
+    tenant_id: '',
+    feature_key: row.key,
+    is_enabled: row.enabled,
+    metadata: { name: row.name ?? row.key, description: row.description ?? null },
+    created_at: '',
+    updated_at: '',
   };
 }
 

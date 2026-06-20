@@ -51,8 +51,7 @@ export class TeacherGradesService {
         tenant_id: tenantId,
         status: 'enrolled',
       },
-      // SECURITY: clamp OUTER students to identity fields (bare include leaks
-      // the full students row: national_id/date_of_birth/guardian_*/address).
+      // SECURITY: clamp OUTER students to identity fields (bare include leaks national_id/dob/guardian_*/address).
       include: ROSTER_STUDENT_INCLUDE,
       take: 100,
     });
@@ -95,8 +94,7 @@ export class TeacherGradesService {
     if (!termId || !subjectId || !classSectionId) {
       throw new NotFoundException('Assessment missing required fields');
     }
-    // Object-level auth (R88 parity with importGrades): a plain teacher may
-    // only save grades for a (class_section, subject) they teach; privileged bypass.
+    // Object-level auth (R88 parity): a plain teacher may only save grades for a (class_section, subject) they teach.
     await this.ownership.assertCanImport(
       classSectionId,
       subjectId,
@@ -136,8 +134,7 @@ export class TeacherGradesService {
               term_id: termId,
             },
           },
-          // deleted_at: null resurrects a soft-deleted row holding the
-          // unique slot (BDB-3) — otherwise saved marks stay invisible.
+          // deleted_at: null resurrects a soft-deleted row holding the unique slot (BDB-3).
           update: {
             marks_obtained: g.marks,
             letter_grade: g.grade,
@@ -181,13 +178,17 @@ export class TeacherGradesService {
     return { graded, total };
   }
 
-  async getCATs(classId: string, termId: string, tenantId: string) {
+  async getCATs(
+    classId: string | undefined,
+    termId: string | undefined,
+    tenantId: string,
+  ) {
     return this.prisma.assessments.findMany({
       where: {
-        class_section_id: classId,
-        term_id: termId,
         tenant_id: tenantId,
         type: 'CAT',
+        ...(classId ? { class_section_id: classId } : {}),
+        ...(termId ? { term_id: termId } : {}),
       },
       take: 100,
     });

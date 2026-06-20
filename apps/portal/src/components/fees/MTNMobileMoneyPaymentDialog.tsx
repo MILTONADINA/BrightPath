@@ -94,6 +94,7 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
       const result = await initiateMTNMutation.mutateAsync({
         invoiceId: invoice.id,
         phoneNumber: phone,
+        amount: balance,
         currency: invoice.currency || "UGX",
       });
 

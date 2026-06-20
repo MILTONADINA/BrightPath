@@ -90,6 +90,22 @@ describe('api/invitations', () => {
       expect(payload).not.toHaveProperty('expires_in_hours');
     });
 
+    it('omits email entirely for a username-only invitation (no empty string)', async () => {
+      await createInvitation({
+        username: 'jdoe',
+        display_name: 'John Doe',
+        email: '',
+        role: 'teacher',
+      });
+      const payload = mockPost.mock.calls[0][1];
+      expect(payload).not.toHaveProperty('email');
+      expect(payload).toMatchObject({
+        username: 'jdoe',
+        display_name: 'John Doe',
+        role: 'teacher',
+      });
+    });
+
     it('returns invitation result', async () => {
       mockPost.mockResolvedValue({ data: { success: true, invitation: { id: 'inv1' } } });
       const result = await createInvitation({

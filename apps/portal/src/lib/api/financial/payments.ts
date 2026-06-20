@@ -175,22 +175,32 @@ export async function createStripePaymentIntent(
 }
 
 // MTN / Airtel
+// Body must match MobileMoneyInitiateDto exactly (invoiceId UUID, phone,
+// amount>=1, reference). The DTO has NO `currency` field, so the global
+// forbidNonWhitelisted ValidationPipe 400s any stray key — the caller maps
+// phoneNumber->phone and passes the invoice balance as amount + a reference.
 export async function initiateMTNPayment(
-  input: { phone: string; amount: number; reference: string }
+  invoiceId: string,
+  phone: string,
+  amount: number,
+  reference: string
 ): Promise<MobileMoneyPaymentResult> {
   const { data } = await backendApi.post<MobileMoneyPaymentResult>(
     '/finance/payments/mtn/initiate',
-    input
+    { invoiceId, phone, amount, reference }
   );
   return data;
 }
 
 export async function initiateAirtelPayment(
-  input: { phone: string; amount: number; reference: string }
+  invoiceId: string,
+  phone: string,
+  amount: number,
+  reference: string
 ): Promise<MobileMoneyPaymentResult> {
   const { data } = await backendApi.post<MobileMoneyPaymentResult>(
     '/finance/payments/airtel/initiate',
-    input
+    { invoiceId, phone, amount, reference }
   );
   return data;
 }

@@ -51,6 +51,46 @@ export async function updateCommunicationSettings(
   return data;
 }
 
+// COMMUNICATIONS POLICIES (Admin → Communications Policies page)
+// ============================================================================
+
+export interface CommunicationPolicies {
+  parents_can_message_teachers: boolean;
+  parents_can_message_principal: boolean;
+  teachers_can_message_parents: boolean;
+  require_mass_message_approval: boolean;
+  allow_cross_department: boolean;
+  principal_can_broadcast: boolean;
+  hod_can_broadcast_department: boolean;
+}
+
+const POLICY_DEFAULTS: CommunicationPolicies = {
+  parents_can_message_teachers: true,
+  parents_can_message_principal: true,
+  teachers_can_message_parents: true,
+  require_mass_message_approval: true,
+  allow_cross_department: true,
+  principal_can_broadcast: true,
+  hod_can_broadcast_department: true,
+};
+
+export async function fetchCommunicationPolicies(): Promise<CommunicationPolicies> {
+  const { data } = await backendApi.get<Partial<CommunicationPolicies> | null>(
+    '/communication/settings'
+  );
+  return { ...POLICY_DEFAULTS, ...(data ?? {}) };
+}
+
+export async function updateCommunicationPolicies(
+  policies: Partial<CommunicationPolicies>
+): Promise<CommunicationPolicies> {
+  const { data } = await backendApi.post<Partial<CommunicationPolicies>>(
+    '/communication/settings',
+    policies
+  );
+  return { ...POLICY_DEFAULTS, ...(data ?? {}) };
+}
+
 export async function fetchCommunicationPermissions(
   _tenantId?: string
 ): Promise<CommunicationPermission[]> {

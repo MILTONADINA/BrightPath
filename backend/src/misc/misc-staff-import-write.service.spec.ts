@@ -1,0 +1,167 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
+
+describe('MiscStaffImportWriteService', () => {
+  let service: MiscStaffImportWriteService;
+  let prisma: any;
+  let supabase: any;
+
+  beforeEach(() => {
+    prisma = {
+      profiles: { findUnique: jest.fn(), upsert: jest.fn() },
+      staff: { findFirst: jest.fn() },
+      class_sections: { findFirst: jest.fn(), update: jest.fn() },
+      departments: { findFirst: jest.fn(), update: jest.fn() },
+      hod_assignments: { upsert: jest.fn() },
+    };
+    supabase = {
+      auth: {
+        admin: {
+          inviteUserByEmail: jest.fn(),
+          deleteUser: jest.fn(),
+        },
+      },
+    };
+    service = new MiscStaffImportWriteService(prisma, supabase);
+    prisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 't1',
+      school_id: 's1',
+    });
+  });
+
+  describe('createProfile', () => {
+    it('provisions the auth user and ignores client-supplied id/tenant_id', async () => {
+      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+        data: { user: { id: 'real-id' } },
+        error: null,
+      });
+      prisma.profiles.upsert.mockResolvedValue({
+        id: 'real-id',
+        tenant_id: 't1',
+        full_name: 'A',
+        email: 'a@b.c',
+      });
+      const result = await service.createProfile('u1', {
+        id: 'attacker-id',
+        tenant_id: 'other-tenant',
+        full_name: 'A',
+        email: 'a@b.c',
+      } as any);
+      expect(result.id).toBe('real-id');
+      expect(result.tenant_id).toBe('t1');
+      // upsert keyed by the server-provisioned id, scoped to the caller tenant
+      expect(prisma.profiles.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'real-id' },
+          create: expect.objectContaining({
+            id: 'real-id',
+            tenant_id: 't1',
+          }),
+        }),
+      );
+    });
+
+    it('rejects when email is missing', async () => {
+      await expect(
+        service.createProfile('u1', { full_name: 'A' } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('rejects when auth provisioning fails', async () => {
+      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+        data: { user: null },
+        error: { message: 'boom' },
+      });
+      await expect(
+        service.createProfile('u1', {
+          full_name: 'A',
+          email: 'a@b.c',
+        } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('rolls back the auth user when the profile write fails', async () => {
+      supabase.auth.admin.inviteUserByEmail.mockResolvedValue({
+        data: { user: { id: 'real-id' } },
+        error: null,
+      });
+      prisma.profiles.upsert.mockRejectedValue(new Error('db down'));
+      await expect(
+        service.createProfile('u1', {
+          full_name: 'A',
+          email: 'a@b.c',
+        } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith('real-id');
+    });
+  });
+
+  describe('assignClassTeacher', () => {
+    it('resolves teacher + section in tenant then stamps class_teacher_id', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
+      prisma.class_sections.findFirst.mockResolvedValue({ id: 'sec9' });
+      const out = await service.assignClassTeacher('u1', {
+        className: '1A',
+        teacherId: 't9',
+      });
+      expect(out).toEqual({ id: 'sec9' });
+      expect(prisma.class_sections.update).toHaveBeenCalledWith({
+        where: { id: 'sec9' },
+        data: { class_teacher_id: 'staff9' },
+      });
+    });
+
+    it('throws when teacher not in tenant', async () => {
+      prisma.staff.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assignClassTeacher('u1', { className: '1A', teacherId: 't9' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('returns null when the class is not found', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
+      prisma.class_sections.findFirst.mockResolvedValue(null);
+      expect(
+        await service.assignClassTeacher('u1', {
+          className: 'X',
+          teacherId: 't9',
+        }),
+      ).toBeNull();
+    });
+  });
+
+  describe('assignHod', () => {
+    it('stamps department HOD and upserts the assignment row', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
+      prisma.departments.findFirst.mockResolvedValue({ id: 'dep9' });
+      prisma.hod_assignments.upsert.mockResolvedValue({ id: 'ha9' });
+      const out = await service.assignHod('u1', {
+        departmentName: 'Math',
+        hodId: 'h9',
+      });
+      expect(out).toEqual({ id: 'ha9' });
+      expect(prisma.departments.update).toHaveBeenCalledWith({
+        where: { id: 'dep9' },
+        data: { head_of_department_id: 'staff9' },
+      });
+    });
+
+    it('throws when staff not in tenant', async () => {
+      prisma.staff.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assignHod('u1', { departmentName: 'Math', hodId: 'h9' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('returns null when the department is not found', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
+      prisma.departments.findFirst.mockResolvedValue(null);
+      expect(
+        await service.assignHod('u1', {
+          departmentName: 'X',
+          hodId: 'h9',
+        }),
+      ).toBeNull();
+    });
+  });
+});

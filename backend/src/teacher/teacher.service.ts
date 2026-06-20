@@ -147,7 +147,11 @@ export class TeacherService {
   getTermAssessments(tenantId: string) {
     return this.assessments.getTermAssessments(tenantId);
   }
-  getCATs(classId: string, termId: string, tenantId: string) {
+  getCATs(
+    classId: string | undefined,
+    termId: string | undefined,
+    tenantId: string,
+  ) {
     return this.assessments.getCATs(classId, termId, tenantId);
   }
   getGradeStatus(classId: string, subjectId: string, tenantId: string) {
@@ -167,8 +171,13 @@ export class TeacherService {
   getAnalyticsPerformance(userId: string, tenantId: string) {
     return this.parents.getAnalyticsPerformance(userId, tenantId);
   }
-  getClassParents(classId: string, tenantId: string) {
-    return this.parents.getClassParents(classId, tenantId);
+  getClassParents(
+    classId: string,
+    userId: string,
+    tenantId: string,
+    roles: string[] = [],
+  ) {
+    return this.parents.getClassParents(classId, userId, tenantId, roles);
   }
   getAllParents(userId: string, tenantId: string) {
     return this.parents.getAllParents(userId, tenantId);

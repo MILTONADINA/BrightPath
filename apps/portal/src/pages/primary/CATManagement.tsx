@@ -48,7 +48,11 @@ const CATManagement: React.FC = () => {
   const { data: terms } = useTerms(tenantId ?? undefined);
 
   // Fetch CATs (Continuous Assessment Tests)
-  const { data: cats, isLoading, error, } = useCATs(tenantId ?? undefined, selectedClass, selectedTerm);
+  const { data: cats, isLoading, error, } = useCATs(
+    tenantId ?? undefined,
+    selectedClass === 'all' ? undefined : selectedClass,
+    selectedTerm === 'all' ? undefined : selectedTerm,
+  );
 
   // Create mutation
   const createMutation = useCreateTeacherAssessment();

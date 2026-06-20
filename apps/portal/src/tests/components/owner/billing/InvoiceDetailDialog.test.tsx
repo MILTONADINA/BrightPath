@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,9 +9,11 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User', email: 'owner@example.com' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
+
+const emailMutate = vi.fn();
 
 vi.mock('@/hooks/usePDFInvoiceGeneration', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
@@ -20,6 +22,7 @@ vi.mock('@/hooks/usePDFInvoiceGeneration', async (importOriginal) => {
     if (typeof val === 'function' && key.startsWith('use')) {
       mocked[key] = () => ({
         generatePDF: { mutate: vi.fn(), isPending: false },
+        generateAndEmailPDF: { mutate: emailMutate, isPending: false },
       });
     } else {
       mocked[key] = val;
@@ -155,5 +158,21 @@ describe('InvoiceDetailDialog', () => {
       <InvoiceDetailDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />
     );
     expect(getByText('Base Subscription')).toBeTruthy();
+  });
+
+  it('prefills the email recipient with the owner profile email', () => {
+    const { getByPlaceholderText } = wrap(
+      <InvoiceDetailDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />
+    );
+    expect((getByPlaceholderText('billing@example.com') as HTMLInputElement).value).toBe('owner@example.com');
+  });
+
+  it('sends the invoice email via the mutation with invoiceId and recipient', () => {
+    emailMutate.mockClear();
+    const { getByText } = wrap(
+      <InvoiceDetailDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />
+    );
+    fireEvent.click(getByText('Send Email'));
+    expect(emailMutate).toHaveBeenCalledWith({ invoiceId: 'inv1', email: 'owner@example.com' });
   });
 });

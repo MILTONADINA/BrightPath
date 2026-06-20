@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
@@ -46,6 +47,13 @@ export class BillingUpgradeRequestsController {
   @ApiOperation({ summary: 'Raise a plan-upgrade request for your tenant' })
   create(@Req() req: Request, @Body() dto: CreateUpgradeRequestDto) {
     return this.svc.create(this.sub(req), dto);
+  }
+
+  @Get('owner/upgrade-requests')
+  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'List plan-upgrade requests for your tenant' })
+  list(@Req() req: Request) {
+    return this.svc.listForOwner(this.sub(req));
   }
 
   @Post('owner/upgrade-requests/:id/review')

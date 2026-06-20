@@ -6,7 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('BillingUpgradeRequestsController', () => {
   let controller: BillingUpgradeRequestsController;
-  const svc = { create: jest.fn(), review: jest.fn() };
+  const svc = { create: jest.fn(), review: jest.fn(), listForOwner: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -30,6 +30,12 @@ describe('BillingUpgradeRequestsController', () => {
     const dto: any = { target_plan: 'pro' };
     expect(controller.create(req, dto)).toEqual({ id: 'ur1' });
     expect(svc.create).toHaveBeenCalledWith('u1', dto);
+  });
+
+  it('list delegates to listForOwner with the caller sub', () => {
+    svc.listForOwner.mockReturnValue([{ id: 'ur1' }]);
+    expect(controller.list(req)).toEqual([{ id: 'ur1' }]);
+    expect(svc.listForOwner).toHaveBeenCalledWith('u1');
   });
 
   it('review delegates with the caller sub, id and dto', () => {

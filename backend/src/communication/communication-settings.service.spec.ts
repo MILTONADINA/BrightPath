@@ -107,6 +107,53 @@ describe('CommunicationSettingsService', () => {
     });
   });
 
+  it('defaults every communications-policy flag to true when unset', async () => {
+    const res = await service.getSettings(TENANT);
+    expect(res).toMatchObject({
+      parents_can_message_teachers: true,
+      parents_can_message_principal: true,
+      teachers_can_message_parents: true,
+      require_mass_message_approval: true,
+      allow_cross_department: true,
+      principal_can_broadcast: true,
+      hod_can_broadcast_department: true,
+    });
+  });
+
+  it('surfaces stored policy flags (including false) from the global row', async () => {
+    prisma.communication_settings.findMany.mockResolvedValueOnce([
+      row('__global__', {
+        settings: {
+          parents_can_message_teachers: false,
+          principal_can_broadcast: false,
+        },
+      }),
+    ]);
+    const res = await service.getSettings(TENANT);
+    expect(res.parents_can_message_teachers).toBe(false);
+    expect(res.principal_can_broadcast).toBe(false);
+    // unset flags still default to true
+    expect(res.allow_cross_department).toBe(true);
+  });
+
+  it('persists policy toggles into the global meta row', async () => {
+    await service.saveSettings(TENANT, {
+      parents_can_message_teachers: false,
+      require_mass_message_approval: true,
+    });
+    expect(prisma.communication_settings.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          channel: '__global__',
+          settings: {
+            parents_can_message_teachers: false,
+            require_mass_message_approval: true,
+          },
+        }),
+      }),
+    );
+  });
+
   it('creates a channel row when none exists', async () => {
     await service.saveSettings(TENANT, { enable_sms: true });
     expect(prisma.communication_settings.create).toHaveBeenCalledWith(

@@ -39,17 +39,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAutomationWorkflows } from "@/hooks/useAutomationWorkflows";
+import { useAutomationWorkflows, type AutomationWorkflow } from "@/hooks/useAutomationWorkflows";
 import { AutomationWorkflowCard } from "./AutomationWorkflowCard";
 import { ConfigureWorkflowDialog } from "./ConfigureWorkflowDialog";
 
 import Box from "@mui/material/Box";
 
-const triggerTypes = [
+// Values MUST match backend WorkflowTriggerType enum (event|schedule|manual).
+const triggerTypes: { value: AutomationWorkflow["trigger_type"]; label: string }[] = [
   { value: "schedule", label: "Scheduled (Cron)" },
   { value: "event", label: "Event Trigger" },
-  { value: "webhook", label: "Webhook" },
-  { value: "threshold", label: "Threshold Exceeded" },
+  { value: "manual", label: "Manual" },
 ];
 
 export default function AutomationWorkflows() {

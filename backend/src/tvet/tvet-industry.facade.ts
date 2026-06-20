@@ -88,6 +88,9 @@ export class TvetIndustryFacade {
   deletePartner(id: string, tenantId: string) {
     return this.industry.deletePartner(id, tenantId);
   }
+  getPlacements(tenantId: string, status?: string) {
+    return this.industry.getPlacements(tenantId, status);
+  }
 
   // ---- STATS ----
   getTvetStats(tenantId: string) {
@@ -119,5 +122,8 @@ export class TvetIndustryFacade {
   }
   getCompetencyPassRates(tenantId: string) {
     return this.stats.getCompetencyPassRates(tenantId);
+  }
+  getInstructorWorkload(tenantId: string) {
+    return this.stats.getInstructorWorkload(tenantId);
   }
 }

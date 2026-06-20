@@ -19,9 +19,12 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
+const createMutate = vi.fn().mockResolvedValue({});
+const updateMutate = vi.fn().mockResolvedValue({});
+
 vi.mock('@/hooks/useGuardians', () => ({
-  useCreateGuardian: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
-  useUpdateGuardian: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
+  useCreateGuardian: () => ({ mutateAsync: createMutate, isPending: false }),
+  useUpdateGuardian: () => ({ mutateAsync: updateMutate, isPending: false }),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -39,15 +42,16 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ id, placeholder, type, ...props }: any) => (
+  Input: React.forwardRef(({ id, placeholder, type, ...props }: any, ref: any) => (
     <input
+      ref={ref}
       data-testid={`input-${id || type || 'field'}`}
       id={id}
       placeholder={placeholder}
       type={type || 'text'}
       {...props}
     />
-  ),
+  )),
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -164,5 +168,30 @@ describe('AddGuardianDialog', () => {
   it('renders Preferred Contact Method label', () => {
     wrap(<AddGuardianDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText('Preferred Contact Method')).toBeTruthy();
+  });
+
+  it('omits email (sends undefined, not empty string) when left blank on create', async () => {
+    createMutate.mockClear();
+    wrap(<AddGuardianDialog open={true} onOpenChange={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('input-first_name'), { target: { value: 'Jane' } });
+    fireEvent.change(screen.getByTestId('input-last_name'), { target: { value: 'Doe' } });
+    fireEvent.change(screen.getByTestId('input-phone_primary'), { target: { value: '0712345678' } });
+    fireEvent.click(screen.getByText('Create Guardian'));
+    await vi.waitFor(() => expect(createMutate).toHaveBeenCalled());
+    const payload = createMutate.mock.calls[0][0];
+    // Must NOT be '' — backend @IsEmail() rejects '' even with @IsOptional()
+    expect(payload.email).toBeUndefined();
+  });
+
+  it('keeps a valid email when provided on create', async () => {
+    createMutate.mockClear();
+    wrap(<AddGuardianDialog open={true} onOpenChange={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('input-first_name'), { target: { value: 'Jane' } });
+    fireEvent.change(screen.getByTestId('input-last_name'), { target: { value: 'Doe' } });
+    fireEvent.change(screen.getByTestId('input-phone_primary'), { target: { value: '0712345678' } });
+    fireEvent.change(screen.getByTestId('input-email'), { target: { value: 'jane@example.com' } });
+    fireEvent.click(screen.getByText('Create Guardian'));
+    await vi.waitFor(() => expect(createMutate).toHaveBeenCalled());
+    expect(createMutate.mock.calls[0][0].email).toBe('jane@example.com');
   });
 });

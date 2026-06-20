@@ -170,10 +170,12 @@ export interface CAT {
   date?: string;
 }
 
-export async function fetchCATs(_tenantId: string, classId: string, termId: string): Promise<CAT[]> {
-  const { data } = await backendApi.get<CAT[]>('/teacher/cats', {
-    params: { classId, termId },
-  });
+export async function fetchCATs(_tenantId: string, classId?: string, termId?: string): Promise<CAT[]> {
+  // Omit unfiltered keys so the backend never receives a literal "all" into a @db.Uuid column.
+  const params: Record<string, string> = {};
+  if (classId) params.classId = classId;
+  if (termId) params.termId = termId;
+  const { data } = await backendApi.get<CAT[]>('/teacher/cats', { params });
   return data;
 }
 

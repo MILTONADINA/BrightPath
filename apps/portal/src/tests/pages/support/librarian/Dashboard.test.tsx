@@ -1,10 +1,22 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+const borrowMutate = vi.fn();
+
+// Student picker source — the dialog renders a Select over the tenant's students
+// and submits the chosen student's UUID (NOT a typed admission number).
+vi.mock('@/hooks/queries/useStudents', () => ({
+  useStudents: () => ({
+    data: [
+      { id: '11111111-1111-1111-1111-111111111111', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM/2024/001' },
+    ],
+  }),
+}));
 
 vi.mock('@/hooks/queries/useLibrary', () => ({
   useLibraryStats: () => ({
@@ -37,12 +49,18 @@ vi.mock('@/hooks/queries/useLibrary', () => ({
     ],
   }),
   useOverdueBooks: () => ({ data: [] }),
-  useBorrowBook: () => ({ mutate: vi.fn(), isPending: false }),
+  useBorrowBook: () => ({ mutate: borrowMutate, isPending: false }),
   useReturnBook: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/pages/support/librarian/CatalogTab', () => ({
-  CatalogTab: ({ catalog }: any) => <div data-testid="catalog-tab">{catalog?.map((b: any) => <span key={b.id}>{b.title}</span>)}</div>,
+  CatalogTab: ({ catalog, onIssueBook }: any) => (
+    <div data-testid="catalog-tab">
+      {catalog?.map((b: any) => (
+        <button key={b.id} data-testid={`issue-${b.id}`} onClick={() => onIssueBook(b)}>{b.title}</button>
+      ))}
+    </div>
+  ),
 }));
 
 vi.mock('@/pages/support/librarian/CirculationTab', () => ({
@@ -88,12 +106,18 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogFooter: ({ children }: any) => <div>{children}</div>,
 }));
 
+// A native <select> backed mock so tests can drive onValueChange. The borrower
+// picker stores the student's UUID as the value.
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => <div data-testid="select">{children}</div>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
-  SelectTrigger: ({ children }: any) => <div>{children}</div>,
-  SelectValue: () => <span />,
+  Select: ({ children, value, onValueChange }: any) => (
+    <select data-testid="select" value={value} onChange={(e) => onValueChange?.(e.target.value)}>
+      {children}
+    </select>
+  ),
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
+  SelectTrigger: ({ children }: any) => <>{children}</>,
+  SelectValue: () => null,
 }));
 
 import LibrarianDashboard from '@/pages/support/librarian/Dashboard';
@@ -104,6 +128,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LibrarianDashboard', () => {
+  beforeEach(() => borrowMutate.mockClear());
+
   it('renders without crashing', () => {
     const { container } = wrap(<LibrarianDashboard />);
     expect(container).toBeTruthy();
@@ -152,5 +178,29 @@ describe('LibrarianDashboard', () => {
     // Alert banner text includes "Overdue Item" followed by count; with 0 it should not appear
     const matches = queryAllByText(/\d+ Overdue Item/);
     expect(matches.length).toBe(0);
+  });
+
+  it('issues a book with borrower_type "student" and the selected student UUID', () => {
+    const { getByTestId, getAllByTestId, getAllByText } = wrap(<LibrarianDashboard />);
+    // Open the Issue dialog for book b1.
+    fireEvent.click(getByTestId('issue-b1'));
+    // Select the student in the borrower picker (first Select; value = student UUID).
+    fireEvent.change(getAllByTestId('select')[0], {
+      target: { value: '11111111-1111-1111-1111-111111111111' },
+    });
+    // Submit.
+    const issueButtons = getAllByText('Issue Book');
+    fireEvent.click(issueButtons[issueButtons.length - 1]);
+
+    expect(borrowMutate).toHaveBeenCalledTimes(1);
+    const payload = borrowMutate.mock.calls[0][0];
+    expect(payload).toMatchObject({
+      book_id: 'b1',
+      borrower_type: 'student',
+      student_id: '11111111-1111-1111-1111-111111111111',
+    });
+    // due_date must be a valid ISO date string the backend @IsDateString accepts.
+    expect(typeof payload.due_date).toBe('string');
+    expect(Number.isNaN(Date.parse(payload.due_date))).toBe(false);
   });
 });

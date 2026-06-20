@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const useAssessmentsSpy = vi.fn(() => ({ data: [], isLoading: false }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -24,14 +26,17 @@ vi.mock('date-fns', () => ({
 }));
 
 vi.mock('@/hooks/useGrades', () => ({
-  useAssessments: () => ({ data: [], isLoading: false }),
+  useAssessments: (...args: unknown[]) => useAssessmentsSpy(...(args as [])),
   useDeleteAssessment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateAssessmentStatus: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAssessmentGrades: () => ({ data: [], isLoading: false }),
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({
-  useTerms: () => ({ data: [], isLoading: false }),
+  useTerms: () => ({
+    data: [{ id: 'term-1', name: 'Term 1', is_current: true }],
+    isLoading: false,
+  }),
 }));
 
 vi.mock('@/hooks/useCapabilities', () => ({
@@ -72,12 +77,25 @@ vi.mock('@/components/ui/table', () => ({
   TableCell: ({ children, ...props }: any) => <td {...props}>{children}</td>,
 }));
 
+const SelectChangeContext = React.createContext<(v: string) => void>(() => {});
+
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, onValueChange, value }: any) => <div data-testid="select">{children}</div>,
+  Select: ({ children, onValueChange }: any) => (
+    <SelectChangeContext.Provider value={onValueChange}>
+      <div data-testid="select">{children}</div>
+    </SelectChangeContext.Provider>
+  ),
   SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
   SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
   SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
+  SelectItem: ({ children, value }: any) => {
+    const onValueChange = React.useContext(SelectChangeContext);
+    return (
+      <button data-testid={`select-item-${value}`} data-value={value} onClick={() => onValueChange(value)}>
+        {children}
+      </button>
+    );
+  },
 }));
 
 vi.mock('@/components/ui/FeatureGate', () => ({
@@ -111,6 +129,28 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('AssessmentsTab', () => {
+  beforeEach(() => {
+    useAssessmentsSpy.mockClear();
+    useAssessmentsSpy.mockReturnValue({ data: [], isLoading: false });
+  });
+
+  it('passes undefined termId on initial render (no term selected)', () => {
+    wrap(<AssessmentsTab />);
+    expect(useAssessmentsSpy).toHaveBeenCalledWith(undefined);
+  });
+
+  it('forwards the selected term id to useAssessments as its first argument', () => {
+    wrap(<AssessmentsTab />);
+    fireEvent.click(screen.getByTestId('select-item-term-1'));
+    expect(useAssessmentsSpy).toHaveBeenLastCalledWith('term-1');
+  });
+
+  it('maps the "all" sentinel back to undefined (no filter)', () => {
+    wrap(<AssessmentsTab />);
+    fireEvent.click(screen.getByTestId('select-item-all'));
+    expect(useAssessmentsSpy).toHaveBeenLastCalledWith(undefined);
+  });
+
   it('renders the card', () => {
     wrap(<AssessmentsTab />);
     expect(screen.getByTestId('card')).toBeTruthy();

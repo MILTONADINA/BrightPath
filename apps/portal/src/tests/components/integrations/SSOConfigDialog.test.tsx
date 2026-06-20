@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -142,5 +142,61 @@ describe('SSOConfigDialog', () => {
     const { SSOConfigDialog } = await import('@/components/integrations/SSOConfigDialog');
     render(<Wrapper><SSOConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
     expect(screen.getByText('Save OAuth Configuration')).toBeDefined();
+  });
+
+  it('maps the "microsoft" provider to Supabase "azure" when testing the connection', async () => {
+    const { fetchSsoSettings } = await import('@/lib/api/settings');
+    const { signInWithOAuth } = await import('@/lib/services/authService');
+    (fetchSsoSettings as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      provider_type: 'oauth',
+      provider: 'microsoft',
+      client_id: 'cid',
+      client_secret: 'secret',
+      redirect_uri: '',
+      is_enabled: true,
+    });
+
+    const { SSOConfigDialog } = await import('@/components/integrations/SSOConfigDialog');
+    render(<Wrapper><SSOConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('oauth-provider').textContent).toBe('microsoft');
+    });
+    fireEvent.click(screen.getByText('Test Connection'));
+
+    await waitFor(() => {
+      expect(signInWithOAuth).toHaveBeenCalledWith(
+        'azure',
+        expect.objectContaining({ redirectTo: expect.stringContaining('/auth/callback') }),
+      );
+    });
+  });
+
+  it('keeps the "google" provider mapped to Supabase "google" when testing the connection', async () => {
+    const { fetchSsoSettings } = await import('@/lib/api/settings');
+    const { signInWithOAuth } = await import('@/lib/services/authService');
+    (fetchSsoSettings as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      provider_type: 'oauth',
+      provider: 'google',
+      client_id: 'cid',
+      client_secret: 'secret',
+      redirect_uri: '',
+      is_enabled: true,
+    });
+
+    const { SSOConfigDialog } = await import('@/components/integrations/SSOConfigDialog');
+    render(<Wrapper><SSOConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('oauth-provider').textContent).toBe('google');
+    });
+    fireEvent.click(screen.getByText('Test Connection'));
+
+    await waitFor(() => {
+      expect(signInWithOAuth).toHaveBeenCalledWith(
+        'google',
+        expect.objectContaining({ redirectTo: expect.stringContaining('/auth/callback') }),
+      );
+    });
   });
 });

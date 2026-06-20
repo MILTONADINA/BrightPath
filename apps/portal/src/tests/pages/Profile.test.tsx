@@ -3,8 +3,9 @@
  * Note: Profile page imports heavy modules. We test by mocking at component level.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
+import { updateUserProfile } from '@/lib/api/settings';
 
 // Mock ALL heavy import chains before the component import
 vi.mock('@/integrations/supabase/client', () => ({
@@ -103,7 +104,30 @@ describe('Profile page', () => {
     render(<Profile />);
     expect(screen.getByLabelText('Full Name *')).toBeInTheDocument();
     expect(screen.getByLabelText('Phone Number')).toBeInTheDocument();
-    expect(screen.getByLabelText('Date of Birth')).toBeInTheDocument();
+  });
+
+  it('renders email as read-only (cannot be changed via profile PATCH)', () => {
+    render(<Profile />);
+    const emailInput = screen.getByLabelText('Email Address') as HTMLInputElement;
+    expect(emailInput).toBeDisabled();
+  });
+
+  it('does NOT render non-persistable Date of Birth / Bio fields', () => {
+    render(<Profile />);
+    expect(screen.queryByLabelText('Date of Birth')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Bio (Optional)')).not.toBeInTheDocument();
+  });
+
+  it('saves only whitelisted fields (full_name, phone) — never email/date_of_birth/bio', async () => {
+    render(<Profile />);
+    fireEvent.click(screen.getByText('Save Changes'));
+    await waitFor(() => expect(updateUserProfile).toHaveBeenCalledTimes(1));
+    const payload = (updateUserProfile as unknown as ReturnType<typeof vi.fn>).mock
+      .calls[0][0] as Record<string, unknown>;
+    expect(payload).toEqual({ full_name: 'John Doe', phone: '+254712345678' });
+    expect(payload).not.toHaveProperty('email');
+    expect(payload).not.toHaveProperty('date_of_birth');
+    expect(payload).not.toHaveProperty('bio');
   });
 
   it('shows Save Changes button', () => {

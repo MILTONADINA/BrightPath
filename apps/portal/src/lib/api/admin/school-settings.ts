@@ -169,14 +169,14 @@ export interface ProgramEnrollment {
 
 export interface ResearchProjectInput {
     title: string;
-    abstract: string;
+    abstract?: string;
     research_type: string;
     student_program_enrollment_id: string;
     supervisor_id: string;
-    co_supervisor_id: string;
-    status: string;
-    proposal_date: string;
-    keywords: string;
+    co_supervisor_id?: string;
+    status?: string;
+    proposal_date?: string;
+    keywords?: string;
 }
 
 /**
@@ -227,10 +227,23 @@ export async function saveResearchProject(
   data: ResearchProjectInput,
   existingId?: string
 ): Promise<void> {
+  // Optional FK / date / text fields arrive from the dialog as empty strings
+  // when left blank. The backend DTO marks them @IsOptional, but class-validator
+  // @IsOptional only skips undefined/null — an empty string still hits @IsUUID /
+  // @IsDateString and triggers a 400. Omit blank optionals so the common case
+  // (no co-supervisor, no proposal date) succeeds.
+  const payload: ResearchProjectInput = {
+    ...data,
+    abstract: data.abstract?.trim() || undefined,
+    co_supervisor_id: data.co_supervisor_id?.trim() || undefined,
+    status: data.status?.trim() || undefined,
+    proposal_date: data.proposal_date?.trim() || undefined,
+    keywords: data.keywords?.trim() || undefined,
+  };
   if (existingId) {
-    await backendApi.patch(`/academic/research-projects/${existingId}`, data);
+    await backendApi.patch(`/academic/research-projects/${existingId}`, payload);
   } else {
-    await backendApi.post('/academic/research-projects', data);
+    await backendApi.post('/academic/research-projects', payload);
   }
 }
 

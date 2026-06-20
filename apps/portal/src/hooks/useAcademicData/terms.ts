@@ -38,8 +38,10 @@ export function useCreateTerm() {
 
       await requirePermission(profile.id, "create", "terms");
 
-      const payload = { ...data, tenant_id: profile.tenant_id };
-      const { data: result } = await backendApi.post("/academic/terms", payload);
+      // tenant_id is intentionally NOT sent — the backend stamps it from the
+      // caller's JWT, and CreateTermDto rejects a client tenant_id under the
+      // global ValidationPipe (forbidNonWhitelisted) with a 400.
+      const { data: result } = await backendApi.post("/academic/terms", data);
 
       await logAuditEvent({
         userId: profile.id,

@@ -30,6 +30,62 @@ export class BillingUpgradeRequestsService {
     return u.tenant_id;
   }
 
+  /**
+   * Owner lists upgrade requests inside their own tenant (most-recent first).
+   * plan_upgrade_requests has no Prisma relations to tenants / plan_templates,
+   * so tenant + requested_template names are resolved in a second batched pass
+   * and folded into the { tenant, requested_template } shape the owner Requests
+   * tab expects.
+   */
+  async listForOwner(userId: string) {
+    const tenantId = await this.tenant(userId);
+    const rows = await this.prisma.plan_upgrade_requests.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { created_at: 'desc' },
+      take: 500,
+    });
+
+    const [tenants, templates] = await Promise.all([
+      this.prisma.tenants.findMany({
+        where: { id: { in: [...new Set(rows.map((r) => r.tenant_id))] } },
+        select: { id: true, name: true },
+        take: 1000,
+      }),
+      this.prisma.plan_templates.findMany({
+        where: {
+          id: {
+            in: [
+              ...new Set(
+                rows
+                  .map((r) => r.requested_template_id)
+                  .filter((id): id is string => !!id),
+              ),
+            ],
+          },
+        },
+        select: { id: true, name: true },
+        take: 1000,
+      }),
+    ]);
+
+    const tenantName = new Map(tenants.map((t) => [t.id, t.name]));
+    const templateName = new Map(templates.map((t) => [t.id, t.name]));
+
+    return rows.map((r) => ({
+      id: r.id,
+      status: r.status,
+      reason: r.reason,
+      created_at: r.created_at,
+      tenant: tenantName.has(r.tenant_id)
+        ? { name: tenantName.get(r.tenant_id) as string }
+        : null,
+      requested_template:
+        r.requested_template_id && templateName.has(r.requested_template_id)
+          ? { name: templateName.get(r.requested_template_id) as string }
+          : null,
+    }));
+  }
+
   /** Tenant raises a pending upgrade request for their own tenant. */
   async create(userId: string, dto: CreateUpgradeRequestDto) {
     const tenantId = await this.tenant(userId);

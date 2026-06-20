@@ -2150,3 +2150,11 @@ After the usage limit reset, the second paced wave fixed all 45 remaining findin
 - **Edge (4):** get-attendance-report, get-class-performance, send-payment-reminder, handle-principal-transfer — **need `supabase functions deploy` (owner action).**
 
 **Central-verify (Node 24 Docker):** **791 suites / 14,237 tests PASS**; ci-gates PASS; lint 0/0; backend+portal tsc 0; openapi regenerated (new LMS routes + announcements `target_audience`). **Exhaustive sweep 1 fully remediated (67/67). NEXT: re-run the exhaustive DETECT to confirm zero + surface anything new (loop continues until a full sweep = 0).**
+
+## EXHAUSTIVE SWEEP 2 (2026-06-20) — 53 confirmed; fix wave hit usage limit, 45 fixed + verified, 6 deferred
+
+Sweep 2 (exhaustive re-audit, every file) found **53 new confirmed (13 HIGH / 20 MED / 20 LOW)** — distinct from sweep 1. The paced fix wave fixed **45 of 51 files** before a usage-limit cutoff mid-wave (the workflow hung on a stalled batch-6 agent; stopped + salvaged). The 6 batch-6 files (ReportCardGenerator, InvoiceDialog, 4 edge) were clean/untouched → re-run next.
+
+**Fixed + verified (45 files, incl HIGH):** crypto key-rotation (legacy CBC used the wrong key → pre-GCM integration creds unreadable), IT-ticket PATCH could clobber any `tenant_settings` row (category-scoped), iCal injection (RFC5545 escaping), timetable bulk slot-invariant, notification query DTO (`unreadOnly` 400 → extends `PaginationQueryDto`), built `billing-upgrade-requests` controller, + many HIGH portal dead-UI (CATManagement, staff-import, AISettings, IT/librarian dashboards, financial payments, academic-years/terms/Profile/CoursesTab form-mapping).
+
+**Central-verify (Node 24 Docker):** **797 suites / 14,323 tests PASS**; ci-gates PASS; lint 0/0; tsc 0; openapi regen. **Manual stabilization needed (concurrent-edit fallout):** notifications DTO `limit`-override TS2612 (removed, inherit parent), 4 unbounded `findMany` (tvet-stats + billing-upgrade → `take`), 5 unnecessary type-assertions, AssetForm schema extracted (react-refresh), departments + teacher-grades trimmed to 200 lines, billing spec `take` assertion. **NEXT: re-run the 6 batch-6 files, then exhaustive sweep 3.**

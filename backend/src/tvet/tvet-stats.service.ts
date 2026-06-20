@@ -140,6 +140,38 @@ export class TvetStatsService {
     });
   }
 
+  // HOD dashboard "Instructor Workload" tab. The portal iterates
+  // Object.entries() over this map and reads .units / .hours per instructor,
+  // so the contract is a Record<instructorId, { units, hours }> — NOT an array.
+  async getInstructorWorkload(
+    tenantId: string,
+  ): Promise<Record<string, { units: number; hours: number }>> {
+    const assignments =
+      await this.prisma.tvet_unit_instructor_assignments.findMany({
+        where: { tenant_id: tenantId, is_active: true },
+        select: { instructor_id: true, competency_unit_id: true },
+        take: 1000,
+      });
+    if (assignments.length === 0) return {};
+
+    const unitIds = [...new Set(assignments.map((a) => a.competency_unit_id))];
+    const units = await this.prisma.competency_units.findMany({
+      where: { id: { in: unitIds }, tenant_id: tenantId },
+      select: { id: true, total_hours: true },
+      take: 1000,
+    });
+    const hoursByUnit = new Map(units.map((u) => [u.id, u.total_hours ?? 0]));
+
+    const workload: Record<string, { units: number; hours: number }> = {};
+    for (const a of assignments) {
+      const entry = workload[a.instructor_id] ?? { units: 0, hours: 0 };
+      entry.units += 1;
+      entry.hours += hoursByUnit.get(a.competency_unit_id) ?? 0;
+      workload[a.instructor_id] = entry;
+    }
+    return workload;
+  }
+
   async getCompetencyPassRates(tenantId: string) {
     const assessments = await this.prisma.competency_assessments.findMany({
       where: { tenant_id: tenantId },

@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -74,6 +75,26 @@ export class SecuritySessionsService {
       orderBy: { created_at: 'desc' },
       take: limit,
     });
+  }
+
+  /**
+   * Verify a target user_id resolves to a profile in the caller's tenant.
+   * Used before logging a security event that attributes the event to a user
+   * OTHER than the caller, so a privileged user cannot plant an audit row
+   * attributing it to a foreign-tenant or nonexistent UUID (the DTO's "Must
+   * belong to the caller" contract). Empty tenant => fail closed.
+   */
+  async assertUserInTenant(userId: string, tenantId: string): Promise<void> {
+    if (!tenantId) {
+      throw new BadRequestException('user_id does not belong to the caller');
+    }
+    const target = await this.prisma.profiles.findFirst({
+      where: { id: userId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!target) {
+      throw new BadRequestException('user_id does not belong to the caller');
+    }
   }
 
   async logSecurityEvent(

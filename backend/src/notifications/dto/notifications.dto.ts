@@ -5,31 +5,23 @@ import {
   IsOptional,
   IsEnum,
   IsArray,
-  IsInt,
   IsObject,
-  Min,
-  Max,
   MaxLength,
   ArrayMaxSize,
   ValidateNested,
   IsNotEmpty,
 } from 'class-validator';
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
-// Query DTO for listing notifications
-export class NotificationsQueryDto {
-  @ApiPropertyOptional({
-    description: 'Max notifications to return',
-    default: 25,
-    maximum: 200,
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(200, { message: 'limit cannot exceed 200' })
-  @Transform(({ value }) => parseInt(String(value), 10))
-  limit?: number;
-
+// Query DTO for listing notifications.
+// Extends PaginationQueryDto so page/limit/after/before/sort are whitelisted on
+// the SAME DTO. The handler must bind a single @Query() — two @Query() DTOs with
+// forbidNonWhitelisted make each reject the other's params (e.g. PaginationQueryDto
+// rejected `unreadOnly` → 400, killing the unread-only filter).
+export class NotificationsQueryDto extends PaginationQueryDto {
+  // limit/page/sort are inherited from PaginationQueryDto (cap @Max(100)) — like
+  // every sibling query DTO; re-declaring limit would shadow the base field.
   @ApiPropertyOptional({
     description: 'Filter to unread only',
     example: 'true',

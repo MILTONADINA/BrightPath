@@ -52,6 +52,16 @@ export class SecurityEventsController {
   async logEvent(@Body() dto: LogSecurityEventDto, @Req() req: Request) {
     // tenant_id/user_id come from the authenticated caller, never the body.
     const caller = req.user as { sub?: string; tenant_id?: string };
+    // The DTO documents user_id as "Must belong to the caller". When a caller
+    // attributes the event to someone OTHER than themselves, enforce that
+    // contract: the target must be a profile in the caller's tenant. Otherwise
+    // a privileged user could plant an audit row spoofing an arbitrary UUID.
+    if (dto.user_id && dto.user_id !== caller?.sub) {
+      await this.securityService.assertUserInTenant(
+        dto.user_id,
+        caller?.tenant_id ?? '',
+      );
+    }
     return this.securityService.logSecurityEvent({
       tenant_id: caller?.tenant_id ?? '',
       user_id: dto.user_id ?? caller?.sub,

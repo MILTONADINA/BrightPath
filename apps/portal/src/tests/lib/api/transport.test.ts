@@ -233,13 +233,29 @@ describe('Transport API', () => {
   });
 
   describe('assignStudentToRoute', () => {
-    it('assigns a student to a route', async () => {
+    it('remaps snake_case input to the camelCase AssignStudentDto and drops undeclared keys', async () => {
       const input = { student_id: 'stu-1', route_id: 'r1', start_date: '2026-01-01' };
       const created = { id: 'st1', ...input };
       mockPost.mockResolvedValue({ data: created });
       const result = await assignStudentToRoute(input);
-      expect(mockPost).toHaveBeenCalledWith('/transport/assignments', input);
+      // DTO declares only studentId!/routeId!/stopId — start_date is non-whitelisted
+      // and must NOT be forwarded (forbidNonWhitelisted would 400).
+      expect(mockPost).toHaveBeenCalledWith('/transport/assignments', {
+        studentId: 'stu-1',
+        routeId: 'r1',
+      });
       expect(result.id).toBe('st1');
+    });
+
+    it('forwards pickup_stop_id as the DTO stopId field when present', async () => {
+      const input = { student_id: 'stu-2', route_id: 'r2', pickup_stop_id: 'stop-9' };
+      mockPost.mockResolvedValue({ data: { id: 'st2', ...input } });
+      await assignStudentToRoute(input);
+      expect(mockPost).toHaveBeenCalledWith('/transport/assignments', {
+        studentId: 'stu-2',
+        routeId: 'r2',
+        stopId: 'stop-9',
+      });
     });
   });
 

@@ -150,7 +150,7 @@ export function useClassStudentCount(classId: string | undefined, tenantId: stri
 // CAT Queries
 // ============================================================================
 
-export function useCATs(tenantId: string | undefined, classId: string, termId: string) {
+export function useCATs(tenantId: string | undefined, classId?: string, termId?: string) {
   return useQuery({
     queryKey: ['cats', tenantId, classId, termId],
     queryFn: () => fetchCATs(tenantId!, classId, termId),

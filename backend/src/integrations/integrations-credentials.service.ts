@@ -98,10 +98,12 @@ export class IntegrationsCredentialsService {
     }
 
     // Legacy two-segment format → unauthenticated CBC fallback.
+    // Pre-GCM rows were encrypted under the old SHA-256-hex-substring key,
+    // NOT the PBKDF2 key, so the CBC path must decrypt with this.legacyKey.
     const encryptedText = Buffer.from(textParts.join(':'), 'hex');
     const decipher = crypto.createDecipheriv(
       this.legacyAlgorithm,
-      this.encryptionKey,
+      this.legacyKey,
       iv,
     );
     let decrypted = decipher.update(encryptedText);

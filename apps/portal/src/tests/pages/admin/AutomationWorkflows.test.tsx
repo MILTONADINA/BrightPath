@@ -73,4 +73,25 @@ describe('AutomationWorkflows', () => {
     const { container } = wrap(<AutomationWorkflows />);
     expect(container).toBeTruthy();
   });
+
+  it('only offers trigger types the backend WorkflowTriggerType enum accepts', () => {
+    const { container } = wrap(<AutomationWorkflows />);
+    // Radix Select keeps SelectItems mounted; their values must match the
+    // backend enum (event|schedule|manual). webhook/threshold => 400 reject.
+    const itemValues = Array.from(
+      container.querySelectorAll('[data-testid="select-item"], [role="option"]'),
+    ).map((el) => el.getAttribute('value') ?? el.textContent ?? '');
+    const html = container.innerHTML;
+    expect(html).not.toContain('Webhook');
+    expect(html).not.toContain('Threshold Exceeded');
+    expect(html).not.toContain('"webhook"');
+    expect(html).not.toContain('"threshold"');
+    if (itemValues.length > 0) {
+      const allowed = new Set(['schedule', 'event', 'manual']);
+      for (const v of itemValues) {
+        if (v) expect(['schedule', 'event', 'manual', 'Scheduled (Cron)', 'Event Trigger', 'Manual']).toContain(v);
+      }
+      expect(itemValues.some((v) => allowed.has(v))).toBe(true);
+    }
+  });
 });

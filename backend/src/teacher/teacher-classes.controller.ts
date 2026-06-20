@@ -58,7 +58,6 @@ export class TeacherClassesController {
   @ApiParam({ name: 'classId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'List of enrolled students' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Class not found' })
   async getClassEnrollments(
     @Request() req: AuthenticatedRequest,
     @Param('classId') classId: string,
@@ -91,7 +90,6 @@ export class TeacherClassesController {
   @ApiParam({ name: 'classId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student count' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Class not found' })
   async getClassStudentCount(
     @Request() req: AuthenticatedRequest,
     @Param('classId') classId: string,
@@ -113,13 +111,18 @@ export class TeacherClassesController {
     description: 'List of parents with students in the class',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Class not found' })
   async getClassParents(
     @Request() req: AuthenticatedRequest,
     @Param('classId') classId: string,
   ) {
     const tenantId = req.tenantId ?? '';
-    return this.teacherService.getClassParents(classId, tenantId);
+    // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
+    return this.teacherService.getClassParents(
+      classId,
+      req.user.sub,
+      tenantId,
+      req.userRoles ?? [],
+    );
   }
 
   @Get('classes/:classId/subjects/:subjectId/grades')

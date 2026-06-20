@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -8,6 +8,7 @@ vi.mock('@/lib/api/hod', () => ({
   fetchDepartmentStaffCount: vi.fn().mockResolvedValue(5),
   fetchHODAnnouncements: vi.fn().mockResolvedValue([]),
   createHODAnnouncement: vi.fn().mockResolvedValue({ id: 'ann1', title: 'Test' }),
+  fetchHodDepartmentId: vi.fn().mockResolvedValue('d1'),
   fetchDepartmentPendingGrades: vi.fn().mockResolvedValue([]),
   verifyGrades: vi.fn().mockResolvedValue(3),
 }));
@@ -46,6 +47,10 @@ import {
   useDepartmentPendingGrades,
   useVerifyGrades,
 } from '@/hooks/useHODCommunications';
+import {
+  fetchHodDepartmentId,
+  fetchDepartmentPendingGrades,
+} from '@/lib/api/hod';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -79,9 +84,12 @@ describe('useHODCommunications', () => {
     expect(typeof result.current.mutate).toBe('function');
   });
 
-  it('useDepartmentPendingGrades is disabled when no departmentName', () => {
-    const { result } = renderHook(() => useDepartmentPendingGrades(undefined), { wrapper });
-    expect(result.current.fetchStatus).toBe('idle');
+  it('useDepartmentPendingGrades resolves the department UUID from the JWT, not a name', async () => {
+    const { result } = renderHook(() => useDepartmentPendingGrades(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchHodDepartmentId).toHaveBeenCalledWith();
+    // The resolved UUID (not a department name) must be passed to the grades fetch.
+    expect(fetchDepartmentPendingGrades).toHaveBeenCalledWith('d1');
   });
 
   it('useVerifyGrades returns a mutation', () => {

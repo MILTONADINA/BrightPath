@@ -78,6 +78,18 @@ export class SecondaryCareerAssessmentService {
           ? [data.recommendations]
           : [];
 
+    // The DTO only promises `@IsString()` for results, so a free-form note (e.g.
+    // 'Strong in sciences') is a valid payload. Parse defensively: wrap any
+    // non-JSON string as { note } instead of letting JSON.parse throw a 500.
+    let parsedResults: Prisma.InputJsonValue = {};
+    if (data.results) {
+      try {
+        parsedResults = JSON.parse(data.results) as Prisma.InputJsonValue;
+      } catch {
+        parsedResults = { note: data.results };
+      }
+    }
+
     return this.prisma.career_assessments.create({
       data: {
         tenant_id: profile.tenant_id,
@@ -86,9 +98,7 @@ export class SecondaryCareerAssessmentService {
           ? new Date(data.assessment_date)
           : new Date(),
         assessment_type: data.assessment_type,
-        results: data.results
-          ? (JSON.parse(data.results) as Prisma.InputJsonValue)
-          : {},
+        results: parsedResults,
         recommended_careers: recommendedCareers,
         counselor_notes: data.counselor_notes ?? null,
         assessed_by: staff?.id ?? null,

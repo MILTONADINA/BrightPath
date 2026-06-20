@@ -54,16 +54,32 @@ export class CalendarAcademicService {
     return events;
   }
 
+  // RFC 5545 §3.3.11: backslash, semicolon, comma and newline must be escaped
+  // in TEXT values. Escape backslash FIRST to avoid double-escaping. Prevents
+  // CRLF/calendar injection where a crafted title/description/location could
+  // inject forged VEVENT blocks into the exported .ics file.
+  private escapeICalText(value: string): string {
+    return value
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\r\n|\r|\n/g, '\\n');
+  }
+
   exportToICal(events: CalendarEvent[]): Promise<string> {
     const icalEvents = events.map((event) => {
+      // UID is a server-generated UUID, but strip any CR/LF for defense-in-depth.
+      const safeUid = String(event.id).replace(/\r\n|\r|\n/g, '');
       return [
         'BEGIN:VEVENT',
-        `UID:${event.id}`,
+        `UID:${safeUid}`,
         `DTSTART:${this.formatICalDate(event.startDate)}`,
         `DTEND:${this.formatICalDate(event.endDate)}`,
-        `SUMMARY:${event.title}`,
-        event.description ? `DESCRIPTION:${event.description}` : '',
-        event.location ? `LOCATION:${event.location}` : '',
+        `SUMMARY:${this.escapeICalText(event.title)}`,
+        event.description
+          ? `DESCRIPTION:${this.escapeICalText(event.description)}`
+          : '',
+        event.location ? `LOCATION:${this.escapeICalText(event.location)}` : '',
         'END:VEVENT',
       ]
         .filter(Boolean)

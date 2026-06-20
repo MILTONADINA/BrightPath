@@ -175,10 +175,19 @@ describe('tenant API', () => {
   // ============================
 
   describe('fetchFeatureFlags', () => {
-    it('should GET /organization/feature-flags', async () => {
-      mockGet.mockResolvedValue({ data: [{ feature_key: 'dark_mode', is_enabled: true }] });
+    it('should GET /feature-flags and map key->feature_key/id', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ key: 'dark_mode', name: 'Dark Mode', enabled: true }],
+      });
       const result = await fetchFeatureFlags();
-      expect(result).toHaveLength(1);
+      expect(mockGet).toHaveBeenCalledWith('/feature-flags');
+      expect(result).toEqual([
+        { id: 'dark_mode', tenant_id: '', feature_key: 'dark_mode', is_enabled: true },
+      ]);
+    });
+    it('should tolerate a null payload', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      expect(await fetchFeatureFlags()).toEqual([]);
     });
   });
 
@@ -191,18 +200,30 @@ describe('tenant API', () => {
   });
 
   describe('fetchTenantFeatureFlags', () => {
-    it('should GET /organization/feature-flags', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+    it('should GET /feature-flags and map rows into the tenant shape', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ key: 'beta', name: 'Beta', description: 'd', enabled: false }],
+      });
       const result = await fetchTenantFeatureFlags();
-      expect(result).toEqual([]);
+      expect(mockGet).toHaveBeenCalledWith('/feature-flags');
+      expect(result[0]).toMatchObject({
+        id: 'beta',
+        feature_key: 'beta',
+        is_enabled: false,
+        metadata: { name: 'Beta', description: 'd' },
+      });
+    });
+    it('should tolerate a null payload', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      expect(await fetchTenantFeatureFlags()).toEqual([]);
     });
   });
 
   describe('toggleFeatureFlag', () => {
-    it('should PATCH /organization/feature-flags/:id/toggle', async () => {
+    it('should PATCH /organization/feature-flags/:key with the flag key', async () => {
       mockPatch.mockResolvedValue({});
-      await toggleFeatureFlag('ff1', true);
-      expect(mockPatch).toHaveBeenCalledWith('/organization/feature-flags/ff1/toggle', { isEnabled: true });
+      await toggleFeatureFlag('dark_mode', true);
+      expect(mockPatch).toHaveBeenCalledWith('/organization/feature-flags/dark_mode', { isEnabled: true });
     });
   });
 

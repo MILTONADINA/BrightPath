@@ -69,7 +69,16 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
 
     const onSubmit = async (data: LeaveFormData) => {
         try {
-            await createRequest.mutateAsync(data as CreateLeaveRequestInput);
+            // An untouched attachment field carries '' (zod allows the empty literal).
+            // The backend marks attachment_url @IsOptional() @IsUrl(); @IsOptional()
+            // only skips null/undefined, so '' would reach @IsUrl() and 400 every
+            // no-attachment submission (the common case). Strip the blank to undefined
+            // so the field is omitted and @IsOptional() correctly skips @IsUrl().
+            const payload = {
+                ...data,
+                attachment_url: data.attachment_url || undefined,
+            };
+            await createRequest.mutateAsync(payload as CreateLeaveRequestInput);
             onOpenChange(false);
             form.reset({ staff_id: staffId });
         } catch {

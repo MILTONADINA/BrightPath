@@ -316,19 +316,27 @@ describe('Financial API — Payment Gateways', () => {
 describe('Financial API — Mobile Money', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('initiateMTNPayment calls POST', async () => {
-    const input = { phone: '+256700000', amount: 5000, reference: 'ref1' };
+  it('initiateMTNPayment calls POST with DTO-shaped body', async () => {
     mockPost.mockResolvedValue({ data: { success: true, status: 'pending' } });
-    const result = await initiateMTNPayment(input);
-    expect(mockPost).toHaveBeenCalledWith('/finance/payments/mtn/initiate', input);
+    const result = await initiateMTNPayment('33333333-3333-3333-3333-333333333333', '+256700000', 5000, 'ref1');
+    expect(mockPost).toHaveBeenCalledWith('/finance/payments/mtn/initiate', {
+      invoiceId: '33333333-3333-3333-3333-333333333333',
+      phone: '+256700000',
+      amount: 5000,
+      reference: 'ref1',
+    });
     expect(result.status).toBe('pending');
   });
 
-  it('initiateAirtelPayment calls POST', async () => {
-    const input = { phone: '+254700000', amount: 3000, reference: 'ref2' };
+  it('initiateAirtelPayment calls POST with DTO-shaped body', async () => {
     mockPost.mockResolvedValue({ data: { success: true, transaction_id: 'atx1', status: 'completed' } });
-    const result = await initiateAirtelPayment(input);
-    expect(mockPost).toHaveBeenCalledWith('/finance/payments/airtel/initiate', input);
+    const result = await initiateAirtelPayment('44444444-4444-4444-4444-444444444444', '+254700000', 3000, 'ref2');
+    expect(mockPost).toHaveBeenCalledWith('/finance/payments/airtel/initiate', {
+      invoiceId: '44444444-4444-4444-4444-444444444444',
+      phone: '+254700000',
+      amount: 3000,
+      reference: 'ref2',
+    });
     expect(result.transaction_id).toBe('atx1');
   });
 });

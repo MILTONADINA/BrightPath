@@ -31,6 +31,29 @@ export class TvetIndustryService {
     }));
   }
 
+  // Liaison dashboard "Placements" tab. Tenant comes from the JWT; the portal
+  // table reads placement.students.{first_name,last_name} and
+  // placement.industry_partners.company_name, so include those relations.
+  async getPlacements(tenantId: string, status?: string) {
+    return this.prisma.attachment_placements.findMany({
+      where: {
+        tenant_id: tenantId,
+        ...(status ? { status } : {}),
+      },
+      select: {
+        id: true,
+        status: true,
+        start_date: true,
+        end_date: true,
+        created_at: true,
+        students: { select: { id: true, first_name: true, last_name: true } },
+        industry_partners: { select: { id: true, company_name: true } },
+      },
+      orderBy: { start_date: 'desc' },
+      take: 100,
+    });
+  }
+
   async getPartnerById(id: string, tenantId: string) {
     const partner = await this.prisma.industry_partners.findFirst({
       where: { id, tenant_id: tenantId },

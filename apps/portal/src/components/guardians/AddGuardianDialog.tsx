@@ -28,7 +28,10 @@ const guardianSchema = z.object({
     last_name: z.string().min(1, 'Last name is required'),
     phone_primary: z.string().min(10, 'Valid phone number required'),
     phone_secondary: z.string().optional(),
-    email: z.string().email().optional().or(z.literal('')),
+    email: z.preprocess(
+        (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+        z.string().email().optional(),
+    ),
     address: z.string().optional(),
     city: z.string().optional(),
     postal_code: z.string().optional(),

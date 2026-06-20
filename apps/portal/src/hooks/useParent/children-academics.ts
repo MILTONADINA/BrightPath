@@ -6,7 +6,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   fetchParentChildren,
   fetchChildGrades,
-  fetchChildAttendance,
   fetchChildFees,
   fetchParentMessages,
   fetchParentTerms,
@@ -15,14 +14,13 @@ import {
   fetchCurrentTerm,
   type ParentChild,
   type ChildGrade,
-  type ChildAttendance,
   type ChildFee,
   type TermItem,
   type GradeWithDetails,
   type CurrentTerm,
 } from '@/lib/api/parent';
 
-export type { ParentChild, ChildGrade, ChildAttendance, ChildFee, TermItem, GradeWithDetails, CurrentTerm };
+export type { ParentChild, ChildGrade, ChildFee, TermItem, GradeWithDetails, CurrentTerm };
 
 export function useParentChildren(parentId: string | undefined) {
   return useQuery({
@@ -37,14 +35,6 @@ export function useChildGrades(studentId: string | undefined) {
   return useQuery({
     queryKey: ['child-grades', studentId],
     queryFn: () => fetchChildGrades(studentId!),
-    enabled: !!studentId,
-  });
-}
-
-export function useChildAttendance(studentId: string | undefined) {
-  return useQuery({
-    queryKey: ['child-attendance', studentId],
-    queryFn: () => fetchChildAttendance(studentId!),
     enabled: !!studentId,
   });
 }

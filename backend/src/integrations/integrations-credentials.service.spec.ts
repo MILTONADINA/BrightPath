@@ -116,23 +116,54 @@ describe('IntegrationsCredentialsService', () => {
   });
 
   describe('decrypt legacy AES-256-CBC fallback', () => {
-    // Encrypt a value exactly the way the pre-upgrade code did so we can prove
-    // existing config_encrypted rows still read after the GCM switch.
+    // The pre-upgrade KEY: a 32-char ASCII-hex substring of SHA-256(env) — the
+    // weak ~128-bit derivation, NOT the PBKDF2 key. Real legacy config_encrypted
+    // rows were sealed under THIS key, so decrypt()'s CBC branch must use it.
+    const legacyKey = Buffer.from(
+      crypto
+        .createHash('sha256')
+        .update(exact32)
+        .digest('hex')
+        .substring(0, 32),
+    );
+
+    // Encrypt a value exactly the way the pre-upgrade code did (CBC + legacyKey)
+    // so we can prove existing config_encrypted rows still read after the GCM
+    // switch and re-derived PBKDF2 key.
     function legacyCbcEncrypt(text: string): string {
+      const iv = crypto.randomBytes(16);
+      const cipher = crypto.createCipheriv('aes-256-cbc', legacyKey, iv);
+      const encrypted = Buffer.concat([cipher.update(text), cipher.final()]);
+      return `${iv.toString('hex')}:${encrypted.toString('hex')}`;
+    }
+
+    it('decrypts two-segment legacy CBC payloads under the old hex-substring key', () => {
+      const legacy = legacyCbcEncrypt('legacy-secret');
+      expect(legacy.split(':')).toHaveLength(2);
+      expect(service.decrypt(legacy)).toBe('legacy-secret');
+    });
+
+    it('does NOT decrypt a legacy CBC row sealed under the new PBKDF2 key (proves key separation)', () => {
+      // A CBC payload made with the PBKDF2 key is not a real legacy row; it must
+      // fail under the legacyKey path, locking the rotation against regressions.
       const iv = crypto.randomBytes(16);
       const cipher = crypto.createCipheriv(
         'aes-256-cbc',
         Buffer.from(service.encryptionKey),
         iv,
       );
-      const encrypted = Buffer.concat([cipher.update(text), cipher.final()]);
-      return `${iv.toString('hex')}:${encrypted.toString('hex')}`;
-    }
-
-    it('decrypts two-segment legacy CBC payloads', () => {
-      const legacy = legacyCbcEncrypt('legacy-secret');
-      expect(legacy.split(':')).toHaveLength(2);
-      expect(service.decrypt(legacy)).toBe('legacy-secret');
+      const encrypted = Buffer.concat([
+        cipher.update('mismatch'),
+        cipher.final(),
+      ]);
+      const payload = `${iv.toString('hex')}:${encrypted.toString('hex')}`;
+      let decryptedToExpected = false;
+      try {
+        decryptedToExpected = service.decrypt(payload) === 'mismatch';
+      } catch {
+        decryptedToExpected = false;
+      }
+      expect(decryptedToExpected).toBe(false);
     });
   });
 

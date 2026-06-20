@@ -547,3 +547,22 @@ export class UpdatePartnerDto {
   max_attachment_slots?: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() is_active?: boolean;
 }
+
+// ============ PLACEMENTS ============
+
+const PLACEMENT_STATUSES = [
+  'pending',
+  'active',
+  'completed',
+  'cancelled',
+] as const;
+
+export class PlacementsQueryDto {
+  @ApiPropertyOptional({
+    description: 'Filter placements by status',
+    enum: PLACEMENT_STATUSES,
+  })
+  @IsOptional()
+  @IsIn(PLACEMENT_STATUSES)
+  status?: (typeof PLACEMENT_STATUSES)[number];
+}

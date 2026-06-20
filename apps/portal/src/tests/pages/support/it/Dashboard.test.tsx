@@ -6,9 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-// ServerIcon is declared but not imported in source — stub globally
-(globalThis as any).ServerIcon = () => null;
-
 vi.mock('@/hooks/useITSupport', () => ({
   useITStats: () => ({
     data: { openTickets: 5, resolvedToday: 3, activeDevices: 42, criticalIssues: 0 },

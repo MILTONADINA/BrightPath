@@ -175,7 +175,11 @@ export class TeacherAssessmentsService {
     return this.gradesService.getGradeStatus(classId, subjectId, tenantId);
   }
 
-  getCATs(classId: string, termId: string, tenantId: string) {
+  getCATs(
+    classId: string | undefined,
+    termId: string | undefined,
+    tenantId: string,
+  ) {
     return this.gradesService.getCATs(classId, termId, tenantId);
   }
 

@@ -965,6 +965,36 @@ describe('TimetableService', () => {
         mockPrismaService.timetable_entries.createMany,
       ).not.toHaveBeenCalled();
     });
+
+    // Slot-invariant regression: the whole batch must 400 if ANY entry has
+    // start_time >= end_time (the DTO checks only HH:MM format, not ordering).
+    it('rejects the whole batch when one entry has start_time >= end_time', async () => {
+      const entries = [
+        {
+          timetable_id: 'tt-1',
+          day_of_week: 'monday',
+          period_number: 1,
+          start_time: '08:00',
+          end_time: '08:40',
+        },
+        {
+          timetable_id: 'tt-1',
+          day_of_week: 'monday',
+          period_number: 2,
+          start_time: '10:00',
+          end_time: '08:00',
+        },
+      ];
+
+      await expect(
+        service.bulkCreateEntries(entries as any, 'tenant-1'),
+      ).rejects.toThrow('start_time must be before end_time');
+      // Slot guard runs before the FK guard and the write — neither is reached.
+      expect(mockPrismaService.class_sections.findMany).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.timetable_entries.createMany,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   // ====================================================================

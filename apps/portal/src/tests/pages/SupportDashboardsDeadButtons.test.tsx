@@ -97,6 +97,9 @@ vi.mock('@/hooks/queries/useLibrary', () => ({
   useBorrowBook: () => m(),
   useReturnBook: () => m(),
 }));
+vi.mock('@/hooks/queries/useStudents', () => ({
+  useStudents: () => q([]),
+}));
 vi.mock('@/hooks/useBursar', () => ({
   useBursarStats: () => q({}),
   useRecentPayments: () => q([{ id: 'p1', amount: 100, created_at: '2026-01-01', students: { first_name: 'A', last_name: 'B', admission_number: 'X1' }, payment_method: 'cash', reference_number: 'R1' }]),

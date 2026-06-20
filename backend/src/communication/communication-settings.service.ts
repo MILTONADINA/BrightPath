@@ -6,6 +6,20 @@ import { UpdateCommunicationSettingsDto } from './dto/comm-settings.dto';
 const GLOBAL = '__global__';
 type Row = Prisma.communication_settingsGetPayload<Record<string, never>>;
 
+// Communications-policy toggles persisted in the global meta row. Each
+// defaults to `true` (matching the permissive baseline shown in the UI) when
+// the tenant has never saved a value.
+const POLICY_KEYS = [
+  'parents_can_message_teachers',
+  'parents_can_message_principal',
+  'teachers_can_message_parents',
+  'require_mass_message_approval',
+  'allow_cross_department',
+  'principal_can_broadcast',
+  'hod_can_broadcast_department',
+] as const;
+type PolicyKey = (typeof POLICY_KEYS)[number];
+
 /**
  * Communication settings stored as one row per channel (is_enabled) plus a
  * reserved `__global__` row whose `settings` jsonb holds tenant-wide flags
@@ -55,18 +69,20 @@ export class CommunicationSettingsService {
       if (enabled !== undefined)
         await this.upsertChannel(tenantId, channel, enabled);
     }
-    if (
-      dto.require_approval !== undefined ||
-      dto.default_channel !== undefined
-    ) {
-      await this.upsertGlobal(tenantId, {
-        ...(dto.require_approval !== undefined
-          ? { require_approval: dto.require_approval }
-          : {}),
-        ...(dto.default_channel !== undefined
-          ? { default_channel: dto.default_channel }
-          : {}),
-      });
+    const globalPatch: Record<string, unknown> = {
+      ...(dto.require_approval !== undefined
+        ? { require_approval: dto.require_approval }
+        : {}),
+      ...(dto.default_channel !== undefined
+        ? { default_channel: dto.default_channel }
+        : {}),
+    };
+    for (const key of POLICY_KEYS) {
+      const value = dto[key];
+      if (value !== undefined) globalPatch[key] = value;
+    }
+    if (Object.keys(globalPatch).length > 0) {
+      await this.upsertGlobal(tenantId, globalPatch);
     }
     return this.getSettings(tenantId);
   }
@@ -122,6 +138,8 @@ export class CommunicationSettingsService {
     const global =
       (byChannel.get(GLOBAL)?.settings as Record<string, unknown>) ?? {};
     const stamp = rows.find((r) => r.channel !== GLOBAL) ?? rows[0];
+    const policy = (key: PolicyKey) =>
+      typeof global[key] === 'boolean' ? global[key] : true;
     return {
       id: stamp?.id ?? null,
       tenant_id: tenantId,
@@ -134,6 +152,13 @@ export class CommunicationSettingsService {
       push_enabled: on('push'),
       require_approval: Boolean(global.require_approval ?? false),
       default_channel: (global.default_channel as string) ?? 'email',
+      parents_can_message_teachers: policy('parents_can_message_teachers'),
+      parents_can_message_principal: policy('parents_can_message_principal'),
+      teachers_can_message_parents: policy('teachers_can_message_parents'),
+      require_mass_message_approval: policy('require_mass_message_approval'),
+      allow_cross_department: policy('allow_cross_department'),
+      principal_can_broadcast: policy('principal_can_broadcast'),
+      hod_can_broadcast_department: policy('hod_can_broadcast_department'),
       created_at: stamp?.created_at?.toISOString() ?? null,
       updated_at: stamp?.updated_at?.toISOString() ?? null,
     };

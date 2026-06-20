@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
+import * as financialApi from '@/lib/api/financial';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -56,6 +57,24 @@ describe('useInitiateAirtelPayment', () => {
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('forwards (invoiceId, phone, amount, reference) to the Airtel API client', async () => {
+    const { result } = renderHook(() => useInitiateAirtelPayment(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({
+        invoiceId: 'inv-2',
+        phoneNumber: '256750000000',
+        amount: 4200,
+      });
+    });
+    await waitFor(() => expect(financialApi.initiateAirtelPayment).toHaveBeenCalled());
+    const call = (financialApi.initiateAirtelPayment as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(call[0]).toBe('inv-2'); // invoiceId
+    expect(call[1]).toBe('256750000000'); // phone
+    expect(call[2]).toBe(4200); // amount = invoice balance
+    expect(typeof call[3]).toBe('string'); // reference (idempotency key)
+    expect(call[3]).toContain('airtel-inv-2-');
   });
 });
 

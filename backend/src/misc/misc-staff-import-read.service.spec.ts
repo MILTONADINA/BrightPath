@@ -1,0 +1,86 @@
+import { ForbiddenException } from '@nestjs/common';
+import { MiscStaffImportReadService } from './misc-staff-import-read.service';
+
+describe('MiscStaffImportReadService', () => {
+  let service: MiscStaffImportReadService;
+  let prisma: any;
+
+  beforeEach(() => {
+    prisma = {
+      profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
+      departments: { findMany: jest.fn() },
+      class_sections: { findMany: jest.fn() },
+      staff: { findFirst: jest.fn() },
+    };
+    service = new MiscStaffImportReadService(prisma);
+    prisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 't1',
+      school_id: 's1',
+    });
+  });
+
+  it('getContext returns tenant + school from the caller profile', async () => {
+    expect(await service.getContext('u1', 'a@b.c')).toEqual({
+      user: { id: 'u1', email: 'a@b.c' },
+      profile: { tenant_id: 't1', school_id: 's1' },
+    });
+  });
+
+  it('throws when the caller has no tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+    await expect(service.getContext('u1', 'a@b.c')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('getDepartments scopes by the resolved tenant', async () => {
+    prisma.departments.findMany.mockResolvedValue([{ name: 'Math' }]);
+    expect(await service.getDepartments('u1')).toEqual([{ name: 'Math' }]);
+    expect(prisma.departments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: 't1', is_active: true },
+      }),
+    );
+  });
+
+  it('getClasses maps the program relation', async () => {
+    prisma.class_sections.findMany.mockResolvedValue([
+      { name: '1A', programs: { program_name: 'STEM' } },
+      { name: '1B', programs: null },
+    ]);
+    expect(await service.getClasses('u1')).toEqual([
+      { name: '1A', program: { name: 'STEM' } },
+      { name: '1B', program: null },
+    ]);
+  });
+
+  it('checkEmail returns the matching profile id in tenant', async () => {
+    prisma.profiles.findFirst.mockResolvedValue({ id: 'p9' });
+    expect(await service.checkEmail('u1', 'x@y.z')).toEqual({ id: 'p9' });
+    expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 't1', email: 'x@y.z' },
+      select: { id: true },
+    });
+  });
+
+  it('checkEmail returns null when no profile', async () => {
+    prisma.profiles.findFirst.mockResolvedValue(null);
+    expect(await service.checkEmail('u1', 'x@y.z')).toBeNull();
+  });
+
+  it('checkEmployeeNumber scopes to tenant + non-deleted staff', async () => {
+    prisma.staff.findFirst.mockResolvedValue({ id: 's9' });
+    expect(await service.checkEmployeeNumber('u1', 'EMP1')).toEqual({
+      id: 's9',
+    });
+    expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 't1', staff_number: 'EMP1', deleted_at: null },
+      select: { id: true },
+    });
+  });
+
+  it('checkEmployeeNumber returns null when none', async () => {
+    prisma.staff.findFirst.mockResolvedValue(null);
+    expect(await service.checkEmployeeNumber('u1', 'EMP1')).toBeNull();
+  });
+});

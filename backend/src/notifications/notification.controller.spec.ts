@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ValidationPipe, BadRequestException } from '@nestjs/common';
+import { NotificationsQueryDto } from './dto/notifications.dto';
 import { NotificationController } from './notification.controller';
 import { NotificationBroadcastController } from './notification-broadcast.controller';
 import { NotificationPreferencesController } from './notification-preferences.controller';
@@ -131,16 +133,60 @@ describe('NotificationController', () => {
   });
 
   describe('getNotifications', () => {
-    it('should pass pagination and query params', async () => {
+    it('should pass limit and unreadOnly from a single query DTO', async () => {
       service.getUserNotifications.mockResolvedValue([]);
       const query = { limit: 10, unreadOnly: 'true' };
-      const pagination = { limit: 10 };
-      await controller.getNotifications(user, query, pagination);
+      await controller.getNotifications(user, query as any);
       expect(service.getUserNotifications).toHaveBeenCalledWith(
         'u1',
         't1',
-        expect.objectContaining({ unreadOnly: true }),
+        expect.objectContaining({ limit: 10, unreadOnly: true }),
       );
+    });
+
+    it('should default limit to 25 and unreadOnly to false', async () => {
+      service.getUserNotifications.mockResolvedValue([]);
+      await controller.getNotifications(user, {} as any);
+      expect(service.getUserNotifications).toHaveBeenCalledWith('u1', 't1', {
+        limit: 25,
+        unreadOnly: false,
+      });
+    });
+  });
+
+  // Mirrors the global ValidationPipe (app-setup.ts): a single @Query() DTO must
+  // whitelist BOTH unreadOnly and pagination params so ?unreadOnly=true does not
+  // 400 under forbidNonWhitelisted (regression guard for the two-DTO anti-pattern).
+  describe('NotificationsQueryDto validation', () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const meta = {
+      type: 'query' as const,
+      metatype: NotificationsQueryDto,
+      data: '',
+    };
+
+    it('accepts ?unreadOnly=true (does not 400)', async () => {
+      const out = await pipe.transform({ unreadOnly: 'true' }, meta);
+      expect(out.unreadOnly).toBe('true');
+    });
+
+    it('accepts unreadOnly together with pagination params', async () => {
+      const out = await pipe.transform(
+        { unreadOnly: 'true', limit: '50', page: '2', sort: 'created_at:desc' },
+        meta,
+      );
+      expect(out.unreadOnly).toBe('true');
+      expect(out.limit).toBe(50);
+    });
+
+    it('rejects limit above the 200 cap', async () => {
+      await expect(
+        pipe.transform({ limit: '201' }, meta),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
@@ -218,7 +264,6 @@ describe('NotificationController', () => {
       await Promise.resolve(
         controller.getNotifications(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
           {} as any,
         ),
       );

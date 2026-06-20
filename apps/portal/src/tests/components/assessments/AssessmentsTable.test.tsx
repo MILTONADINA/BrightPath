@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,6 +18,11 @@ vi.mock('@/lib/api/grades', () => ({
   deleteAssessment: vi.fn()
 }));
 
+const toastMock = vi.fn();
+vi.mock('@/hooks/useToast', () => ({
+  useToast: () => ({ toast: toastMock })
+}));
+
 vi.mock('@/lib/constants/grades', () => ({
   ASSESSMENT_STATUS: vi.fn()
 }));
@@ -31,6 +36,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import { AssessmentsTable } from '@/components/assessments/AssessmentsTable';
+import { fetchAssessmentsWithRelations, deleteAssessment } from '@/lib/api/grades';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -38,8 +44,38 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AssessmentsTable', () => {
+  beforeEach(() => {
+    toastMock.mockClear();
+    vi.mocked(fetchAssessmentsWithRelations).mockResolvedValue([
+      { id: 'a1', name: 'Mid-term', assessment_type: 'exam', total_marks: 100, workflow_status: 'draft', courses: {}, class_sections: {} }
+    ] as any);
+  });
+
   it('renders AssessmentsTable without crashing', () => {
     const { container } = wrap(<AssessmentsTable searchQuery={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  it('shows a success toast (object API) after deleting an assessment', async () => {
+    vi.mocked(deleteAssessment).mockResolvedValue(undefined as any);
+    const { findByLabelText } = wrap(<AssessmentsTable searchQuery="" />);
+    const delBtn = await findByLabelText('Delete assessment');
+    delBtn.click();
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith({ title: 'Assessment deleted successfully' })
+    );
+  });
+
+  it('shows a destructive error toast (object API) when delete fails', async () => {
+    vi.mocked(deleteAssessment).mockRejectedValue(new Error('boom'));
+    const { findByLabelText } = wrap(<AssessmentsTable searchQuery="" />);
+    const delBtn = await findByLabelText('Delete assessment');
+    delBtn.click();
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith({
+        title: 'Error deleting assessment',
+        variant: 'destructive',
+      })
+    );
   });
 });

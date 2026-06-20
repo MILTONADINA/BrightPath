@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { SecurityService } from './security.service';
 import { SecuritySessionsService } from './security-sessions.service';
 import { SecurityMfaService } from './security-mfa.service';
@@ -211,6 +211,42 @@ describe('SecurityService', () => {
       const result = await service.fetchSecurityEvents('u1', '');
       expect(result).toEqual([]);
       expect(prisma.security_audit_events.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('assertUserInTenant', () => {
+    it('resolves when the target user is a live profile in the tenant', async () => {
+      prisma.profiles = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'u1' }),
+      } as any;
+
+      await expect(
+        service.assertUserInTenant('u1', 'tenant-1'),
+      ).resolves.toBeUndefined();
+
+      expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'u1', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+    });
+
+    it('throws BadRequest for a cross-tenant / unknown user_id', async () => {
+      prisma.profiles = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      } as any;
+
+      await expect(
+        service.assertUserInTenant('foreign', 'tenant-1'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('fails closed (throws) without querying when tenant is empty', async () => {
+      prisma.profiles = { findFirst: jest.fn() } as any;
+
+      await expect(service.assertUserInTenant('u1', '')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
     });
   });
 

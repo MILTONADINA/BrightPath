@@ -39,7 +39,7 @@ export function ImpersonateUserDialog({
   targetUserId,
   targetUserName,
   targetTenantName,
-  _onImpersonate,
+  onImpersonate,
 }: ImpersonateUserDialogProps) {
   const [reason, setReason] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -66,6 +66,9 @@ export function ImpersonateUserDialog({
         title: "Impersonation started",
         description: `You are now impersonating ${targetUserName || "this user"}. All actions will be logged.`,
       });
+
+      // Notify caller (e.g. close the dialog) before swapping context
+      onImpersonate?.();
 
       // Reload to switch to target user's context
       window.location.reload();

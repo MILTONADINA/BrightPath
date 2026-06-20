@@ -10,7 +10,6 @@ import PeopleIcon from "@mui/icons-material/People";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
@@ -22,6 +21,7 @@ import {
   useLibraryBooks, useLibraryStats, useLibraryBorrowings, useOverdueBooks,
   useBorrowBook, useReturnBook, LibraryBook,
 } from "@/hooks/queries/useLibrary";
+import { useStudents } from "@/hooks/queries/useStudents";
 import Box from "@mui/material/Box";
 
 import { CatalogTab } from "./CatalogTab";
@@ -38,6 +38,7 @@ export default function LibrarianDashboard() {
   const { data: catalog, isLoading: catalogLoading } = useLibraryBooks({ search: searchTerm || undefined });
   const { data: recentLoans } = useLibraryBorrowings({ status: 'active' });
   const { data: overdueLoans } = useOverdueBooks();
+  const { data: students } = useStudents();
   const borrowBookMutation = useBorrowBook();
   const returnBookMutation = useReturnBook();
 
@@ -51,6 +52,7 @@ export default function LibrarianDashboard() {
     const dueDate = addDays(new Date(), parseInt(borrowerInfo.dueInDays));
     borrowBookMutation.mutate({
       book_id: selectedBook.id,
+      borrower_type: 'student',
       student_id: borrowerInfo.studentId,
       due_date: dueDate.toISOString(),
     }, {
@@ -150,8 +152,18 @@ export default function LibrarianDashboard() {
           </DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student ID / Admission Number</label>
-              <Input value={borrowerInfo.studentId} onChange={(e) => setBorrowerInfo({ ...borrowerInfo, studentId: e.target.value })} placeholder="Enter student ID" sx={{ mt: 0.5 }} />
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Borrower (Student)</label>
+              <Select value={borrowerInfo.studentId} onValueChange={(value) => setBorrowerInfo({ ...borrowerInfo, studentId: value })}>
+                <SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select student" /></SelectTrigger>
+                <SelectContent>
+                  {students?.map((student) => (
+                    <SelectItem key={student.id} value={student.id}>
+                      {student.first_name} {student.last_name}
+                      {student.admission_number ? ` - ${student.admission_number}` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Loan Period</label>

@@ -534,14 +534,33 @@ describe('TeacherController', () => {
   // ── Parents ─────────────────────────────────────────────────────────
 
   describe('getClassParents', () => {
-    it('should call teacherService.getClassParents with classId and tenant', async () => {
+    it('should call teacherService.getClassParents with classId, userId, tenant and roles', async () => {
       mockTeacherService.getClassParents.mockResolvedValue([]);
       const result = await controller.getClassParents(mockReq, 'class-1');
+      // SECURITY: userId + roles are threaded so the service can gate non-admin
+      // teachers to their OWN classes (cross-class IDOR / guardian-PII leak).
       expect(mockTeacherService.getClassParents).toHaveBeenCalledWith(
         'class-1',
+        'user-1',
         'tenant-1',
+        ['teacher'],
       );
       expect(result).toEqual([]);
+    });
+
+    it('passes an empty roles array when req.userRoles is undefined', async () => {
+      mockTeacherService.getClassParents.mockResolvedValue([]);
+      const reqNoRoles = {
+        user: { sub: 'user-1' },
+        tenantId: 'tenant-1',
+      } as any;
+      await controller.getClassParents(reqNoRoles, 'class-1');
+      expect(mockTeacherService.getClassParents).toHaveBeenCalledWith(
+        'class-1',
+        'user-1',
+        'tenant-1',
+        [],
+      );
     });
   });
 
@@ -594,6 +613,16 @@ describe('TeacherController', () => {
         'tenant-1',
       );
       expect(result).toEqual([]);
+    });
+
+    it('forwards undefined classId/termId for the unfiltered case', async () => {
+      mockTeacherService.getCATs.mockResolvedValue([]);
+      await controller.getCATs(mockReq);
+      expect(mockTeacherService.getCATs).toHaveBeenCalledWith(
+        undefined,
+        undefined,
+        'tenant-1',
+      );
     });
   });
 
@@ -940,7 +969,12 @@ describe('TeacherController', () => {
     it('getClassParents with missing tenantId', async () => {
       mockTeacherService.getClassParents.mockResolvedValue([]);
       await controller.getClassParents(reqNoTenant, 'c1');
-      expect(mockTeacherService.getClassParents).toHaveBeenCalledWith('c1', '');
+      expect(mockTeacherService.getClassParents).toHaveBeenCalledWith(
+        'c1',
+        'u1',
+        '',
+        [],
+      );
     });
 
     it('getAllParents with missing tenantId', async () => {
@@ -1352,7 +1386,9 @@ describe('TeacherController', () => {
       await controller.getClassParents(mockReq, 'c1');
       expect(mockTeacherService.getClassParents).toHaveBeenCalledWith(
         'c1',
+        'user-1',
         'tenant-1',
+        ['teacher'],
       );
     });
 

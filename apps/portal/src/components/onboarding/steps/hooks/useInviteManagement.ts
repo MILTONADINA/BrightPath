@@ -147,21 +147,26 @@ export function useInviteManagement(correlationId: string) {
             gender: invite.gender,
           });
 
-          // STEP 2: Create staff record if applicable
+          // STEP 2: Create staff record if applicable.
+          // Maps to the backend CreateStaffDto contract (fullName/email/phone/
+          // staffNumber/hireDate/designation). The global ValidationPipe is
+          // forbidNonWhitelisted, so only DTO-recognised keys may be sent, and
+          // hireDate must be an ISO date string (@IsDateString). tenant_id is
+          // derived server-side from the JWT — never sent from the client.
           const staffRoles = ['teacher', 'admin', 'principal', 'hod', 'exam_officer', 'finance', 'school_admin'];
           if (staffRoles.includes(invite.role)) {
-            try {
-              await backendApi.post('/staff', {
-                profileId,
-                employee_number: invite.employee_number,
-                hire_date: invite.hire_date,
-                department: invite.department,
-                specialization: invite.specialization,
-                qualification: invite.qualification,
-              });
-            } catch (error) {
-              prodConsole.error('Failed to create staff record:', error);
-            }
+            const hireDate =
+              invite.hire_date instanceof Date
+                ? invite.hire_date.toISOString()
+                : invite.hire_date || new Date().toISOString();
+            await backendApi.post('/staff', {
+              fullName: invite.full_name || invite.email.split('@')[0],
+              email: invite.email,
+              phone: invite.phone || undefined,
+              staffNumber: invite.employee_number || undefined,
+              hireDate,
+              designation: invite.specialization || undefined,
+            });
           }
 
           // STEP 3: Create user_roles

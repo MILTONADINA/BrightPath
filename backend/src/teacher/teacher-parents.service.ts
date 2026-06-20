@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
+import { APP_ROLES } from '../auth/app-roles';
 
 @Injectable()
 export class TeacherParentsService {
@@ -101,7 +102,28 @@ export class TeacherParentsService {
     return Array.from(parents.values());
   }
 
-  async getClassParents(classId: string, tenantId: string) {
+  /**
+   * SECURITY (object-level auth): a TEACHER may only read the guardian
+   * contact PII (email + phone) for a class they actually teach. Without this
+   * gate any teacher could enumerate class_section_id UUIDs in their tenant
+   * and pull every other class's parents (cross-class IDOR). Admins legitimately
+   * read any class, so the ownership check is skipped for them. Mirrors the
+   * intersect-with-own-classes pattern in getParentsByIds.
+   */
+  async getClassParents(
+    classId: string,
+    userId: string,
+    tenantId: string,
+    roles: string[] = [],
+  ) {
+    const isAdmin = roles.some(
+      (r) => r === APP_ROLES.ADMIN || r === APP_ROLES.SCHOOL_ADMIN,
+    );
+    if (!isAdmin) {
+      const classes = await this.classesService.getMyClasses(userId, tenantId);
+      const ownsClass = classes.some((c) => c.class_id === classId);
+      if (!ownsClass) return [];
+    }
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
         deleted_at: null,

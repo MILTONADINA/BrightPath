@@ -106,9 +106,10 @@ describe('SafetyTab', () => {
     expect(getByText('Fire extinguishers accessible and charged')).toBeTruthy();
   });
 
-  it('renders Submit Daily Safety Check button', () => {
-    const { getByText } = wrap(<SafetyTab />);
-    expect(getByText('Submit Daily Safety Check')).toBeTruthy();
+  it('renders as a static informational checklist with no broken submit affordance', () => {
+    const { queryByText, getByText } = wrap(<SafetyTab />);
+    expect(queryByText('Submit Daily Safety Check')).toBeNull();
+    expect(getByText(/Digital sign-off tracking is coming soon/)).toBeTruthy();
   });
 });
 

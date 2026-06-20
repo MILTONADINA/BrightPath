@@ -120,7 +120,21 @@ export async function fetchStudentTransport(studentId: string): Promise<(Student
   const assignment = data?.[0];
   return assignment ? { ...assignment, route: assignment.transport_routes } : null;
 }
-export async function assignStudentToRoute(input: { student_id: string; route_id: string; pickup_stop_id?: string; dropoff_stop_id?: string; uses_morning?: boolean; uses_afternoon?: boolean; start_date?: string }, _tenantId?: string): Promise<StudentTransport> { const { data } = await backendApi.post<StudentTransport>('/transport/assignments', input); return data; }
+export async function assignStudentToRoute(input: { student_id: string; route_id: string; pickup_stop_id?: string; dropoff_stop_id?: string; uses_morning?: boolean; uses_afternoon?: boolean; start_date?: string }, _tenantId?: string): Promise<StudentTransport> {
+  // Backend POST /transport/assignments binds AssignStudentDto, which declares
+  // ONLY camelCase fields (studentId!, routeId!, optional stopId/pickupTime/
+  // dropoffTime). The global ValidationPipe (whitelist + forbidNonWhitelisted)
+  // 400s on the raw snake_case body, so remap to the DTO contract and drop
+  // undeclared keys (uses_morning/uses_afternoon/dropoff_stop_id/start_date are
+  // not persisted by the DTO). Mirrors createTransportRoute/createRouteStop.
+  const payload: { studentId: string; routeId: string; stopId?: string } = {
+    studentId: input.student_id,
+    routeId: input.route_id,
+    ...(input.pickup_stop_id ? { stopId: input.pickup_stop_id } : {}),
+  };
+  const { data } = await backendApi.post<StudentTransport>('/transport/assignments', payload);
+  return data;
+}
 export async function removeStudentFromRoute(id: string): Promise<void> { await backendApi.delete(`/transport/assignments/${id}`); }
 export async function fetchRouteAssignments(routeId: string): Promise<{ id: string; student_id: string; route_id: string; student?: { first_name?: string; last_name?: string; admission_number?: string } }[]> {
   // GET /transport/assignments?routeId= is the real route; the dialog reads

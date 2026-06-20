@@ -13,12 +13,12 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+const useAttendanceSpy = vi.fn();
 vi.mock('@/hooks/useAttendance', () => ({
-  useAttendance: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
-
-vi.mock('@/hooks/useClasses', () => ({
-
+  useAttendance: (...args: unknown[]) => {
+    useAttendanceSpy(...args);
+    return { attendanceRecords: [], isLoading: false, error: null, deleteAttendance: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() };
+  }
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({
@@ -55,5 +55,12 @@ describe('AttendanceSessionsTab', () => {
   it('renders AttendanceSessionsTab without crashing', () => {
     const { container } = wrap(<AttendanceSessionsTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('passes the class filter through to useAttendance (default "all")', () => {
+    useAttendanceSpy.mockClear();
+    wrap(<AttendanceSessionsTab />);
+    // The filter dropdown defaults to "all"; the hook's UUID guard drops it server-side.
+    expect(useAttendanceSpy).toHaveBeenCalledWith({ classId: 'all' });
   });
 });

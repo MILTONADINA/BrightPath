@@ -101,8 +101,34 @@ export interface PlanTemplateRow {
 }
 
 export async function fetchPlanTemplates(): Promise<PlanTemplateRow[]> {
-  const { data } = await backendApi.get<PlanTemplateRow[]>('/owner/plan-templates');
+  const { data } = await backendApi.get<PlanTemplateRow[]>('/plan-templates');
   return data;
+}
+
+export interface UpdatePlanTemplateInput {
+  name?: string;
+  version?: number;
+  status?: string;
+  features?: Record<string, unknown>;
+  parameters?: Record<string, unknown>;
+  pricing?: Record<string, unknown>;
+}
+
+export async function updatePlanTemplate(
+  id: string,
+  input: UpdatePlanTemplateInput
+): Promise<PlanTemplateRow> {
+  const { data } = await backendApi.patch<PlanTemplateRow>(`/plan-templates/${id}`, input);
+  return data;
+}
+
+export async function duplicatePlanTemplate(id: string): Promise<PlanTemplateRow> {
+  const { data } = await backendApi.post<PlanTemplateRow>(`/plan-templates/${id}/duplicate`);
+  return data;
+}
+
+export async function archivePlanTemplate(id: string): Promise<PlanTemplateRow> {
+  return updatePlanTemplate(id, { status: 'archived' });
 }
 
 // ============================================================================

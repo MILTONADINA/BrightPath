@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -65,6 +65,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { ImpersonateUserDialog } from '@/components/platform/ImpersonateUserDialog';
+import { startImpersonation } from '@/lib/auth/impersonation';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -176,5 +177,32 @@ describe('ImpersonateUserDialog', () => {
   it('shows audit note about session expiry', () => {
     wrap(<ImpersonateUserDialog {...defaultProps} />);
     expect(screen.getByText(/30 minutes/)).toBeTruthy();
+  });
+
+  it('invokes the onImpersonate callback on successful impersonation', async () => {
+    const reloadSpy = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...originalLocation, reload: reloadSpy },
+    });
+
+    (startImpersonation as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(undefined);
+    const onImpersonate = vi.fn();
+    wrap(<ImpersonateUserDialog {...defaultProps} onImpersonate={onImpersonate} />);
+
+    fireEvent.change(screen.getByTestId('textarea-reason'), {
+      target: { value: 'Support ticket #1234' },
+    });
+    const startBtn = screen.getAllByRole('button').find(b => b.textContent === 'Start Impersonation');
+    startBtn?.click();
+
+    await waitFor(() => expect(onImpersonate).toHaveBeenCalledTimes(1));
+    expect(reloadSpy).toHaveBeenCalled();
+
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: originalLocation,
+    });
   });
 });

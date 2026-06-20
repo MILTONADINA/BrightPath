@@ -12,6 +12,7 @@ import {
     fetchDepartmentStaffCount,
     fetchHODAnnouncements,
     createHODAnnouncement,
+    fetchHodDepartmentId,
     fetchDepartmentPendingGrades,
     verifyGrades,
 } from '@/lib/api/hod';
@@ -27,10 +28,7 @@ export function useHODDepartmentInfo() {
 
     return useQuery({
         queryKey: ['hod-department', profile?.id],
-        queryFn: () => {
-            if (!profile?.id) return null;
-            return fetchHODDepartment(profile.id);
-        },
+        queryFn: () => fetchHODDepartment(),
         enabled: !!profile?.id,
         staleTime: 60 * 60 * 1000,
     });
@@ -53,10 +51,7 @@ export function useHODAnnouncements() {
 
     return useQuery({
         queryKey: ['department-announcements', profile?.id, profile?.tenant_id],
-        queryFn: () => {
-            if (!profile?.id || !profile?.tenant_id) return [];
-            return fetchHODAnnouncements(profile.id, profile.tenant_id);
-        },
+        queryFn: () => fetchHODAnnouncements(),
         enabled: !!profile?.id && !!profile?.tenant_id,
         staleTime: 5 * 60 * 1000,
     });
@@ -73,8 +68,6 @@ export function useCreateHODAnnouncement() {
             await requirePermission(profile.id, "create", "announcement");
 
             const result = await createHODAnnouncement({
-                tenantId: profile.tenant_id,
-                authorId: profile.id,
                 title: data.title,
                 content: data.content,
                 targetAudience: data.target,
@@ -104,16 +97,20 @@ export function useCreateHODAnnouncement() {
 // GRADES HOOKS
 // ============================================================================
 
-export function useDepartmentPendingGrades(departmentName?: string) {
+export function useDepartmentPendingGrades() {
     const { profile } = useAuth();
 
     return useQuery({
-        queryKey: ['department-pending-grades', departmentName, profile?.tenant_id],
-        queryFn: () => {
-            if (!departmentName || !profile?.tenant_id) return [];
-            return fetchDepartmentPendingGrades(departmentName, profile.tenant_id);
+        queryKey: ['department-pending-grades', profile?.id, profile?.tenant_id],
+        queryFn: async () => {
+            // Resolve the HOD's department UUID from the JWT-scoped backend rather
+            // than trusting a client-supplied department name. The pending-grades
+            // route expects a department UUID :id, not a name.
+            const departmentId = await fetchHodDepartmentId();
+            if (!departmentId) return [];
+            return fetchDepartmentPendingGrades(departmentId);
         },
-        enabled: !!departmentName && !!profile?.tenant_id,
+        enabled: !!profile?.id && !!profile?.tenant_id,
         staleTime: 2 * 60 * 1000,
     });
 }
@@ -128,7 +125,7 @@ export function useVerifyGrades() {
             
             await requirePermission(profile.id, "verify", "grade");
 
-            const count = await verifyGrades(gradeIds, profile.id, profile.tenant_id);
+            const count = await verifyGrades(gradeIds);
 
             await logAuditEvent({
                 userId: profile.id,

@@ -2070,3 +2070,17 @@ A fresh re-sample of the 17-lens net (post all-surfaces-drained) caught 3 isolat
 | MED | **Parents children list** embedded `students` include omitted `deleted_at:null` → withdrawn children still surfaced to the parent. | Filtered via the **top-level relation where** (`students` is a to-one include — can't carry its own `where`). |
 
 **Central-verify (Node 24 Docker):** backend **777 suites / 14,106 tests PASS, coverage 99.31/99.15/99.1/81.42** (≥ gate); ci-local-gates PASS; lint 0/0; openapi regenerated (new `/draft` route). **Caught + fixed an agent regression:** the parents fix put `where` inside a to-one include (Prisma rejects it) — 12 tsc errors that the transpile-only jest run had passed; the central-verify tsc step caught it. **R129 = re-run the mega-sweep.**
+
+## Round 129 — mega-sweep — **0 confirmed (genuine comprehensive zero, full run)**
+
+All 17 lenses empty; ran for real (263s / 1.16M subagent tokens / 558 tool uses — not a throttle-abort). First zero of a fresh streak. (R129's first 3 attempts aborted on an external usage-limit/server-throttle — those were NOT counted as zeros.)
+
+## Round 130 — mega-sweep re-run — 1 confirmed, fixed end-to-end (streak reset)
+
+The dead-UI lens caught the **third instance** of the assignments-module "portal-built-ahead-of-backend" family (after R125 submit + R128 draft).
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| MED | **Assignment-reminders page hit dead `GET`/`POST`/`PATCH` routes (404)** — only `DELETE` existed. Tracing the journey also exposed an incoherent portal layer: undefined types (`ReminderRuleCreate`/`AssignmentReminderType`/`AssignmentReminderRule`), a 3-arg `createAssignmentReminders` call against a 2-arg fn, and `send_to_students`/`send_to_parents` toggles with no DB column (would 400 under `forbidNonWhitelisted`). | **Built** the 3 backend handlers (new `assignment-reminders.controller`/`.service` + `CreateAssignmentReminderDto`, `@Roles(TEACHER,HOD,ADMIN)`, tenant-from-JWT, `assert*InTenant`, `deleted_at` filter, `take:100`). **Made the portal coherent**: defined the missing types in `extended.ts`, fixed the 3-arg call, and **removed the un-persistable `send_to_*` dead UI** (toggles + stat cards). |
+
+**Central-verify:** backend **780 suites / 14,126 tests PASS**, coverage ≥ gate; ci-local-gates PASS (caught a missing `take` on the new `findMany` → added `take:100`); lint 0/0; openapi regenerated (3 new reminder routes); **portal tsc 0 + 49 reminder tests pass** (the types now resolve — they did not before). **Owner-gated followup:** per-audience (student vs parent) reminder targeting would need a DB migration to re-introduce. **R131 = re-run the mega-sweep.**

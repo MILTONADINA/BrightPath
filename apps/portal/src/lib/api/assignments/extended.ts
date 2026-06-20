@@ -153,32 +153,58 @@ export async function bulkDownloadSubmissions(
 // ASSIGNMENT REMINDERS
 // ============================================================================
 
-export interface AssignmentReminder {
+/**
+ * Reminder type enum — mirrors the backend `assignment_reminders.reminder_type`
+ * persisted enum exactly. The backend ValidationPipe is forbidNonWhitelisted, so
+ * only these values (and the persisted fields below) may be sent.
+ */
+export type AssignmentReminderType =
+  | 'before_due'
+  | 'after_due'
+  | 'not_started'
+  | 'in_progress'
+  | 'custom';
+
+/**
+ * One assignment reminder rule as persisted by the backend. Only these columns
+ * exist on `assignment_reminders` — there is NO send_to_students/send_to_parents
+ * column, so per-audience targeting is not representable here (see followup).
+ */
+export interface AssignmentReminderRule {
   id: string;
   assignment_id: string;
-  reminder_type: 'before_due' | 'after_due' | 'custom';
+  reminder_type: AssignmentReminderType;
   days_offset: number;
   message_template?: string;
   is_enabled: boolean;
-  last_sent_at?: string;
-  created_at: string;
+  created_at?: string;
+  last_sent_at?: string | null;
 }
 
-export async function fetchAssignmentReminders(assignmentId: string): Promise<AssignmentReminder[]> {
-  const { data } = await backendApi.get<AssignmentReminder[]>(`/assignments/${assignmentId}/reminders`);
+/** Back-compat alias — single source of truth is AssignmentReminderRule. */
+export type AssignmentReminder = AssignmentReminderRule;
+
+/** Payload for creating a reminder rule (server derives id/assignment_id/timestamps). */
+export type ReminderRuleCreate = Omit<
+  AssignmentReminderRule,
+  'id' | 'assignment_id' | 'created_at' | 'last_sent_at'
+>;
+
+export async function fetchAssignmentReminders(assignmentId: string): Promise<AssignmentReminderRule[]> {
+  const { data } = await backendApi.get<AssignmentReminderRule[]>(`/assignments/${assignmentId}/reminders`);
   return data;
 }
 
 export async function createAssignmentReminders(
   assignmentId: string,
-  reminders: Array<Omit<AssignmentReminder, 'id' | 'assignment_id' | 'created_at' | 'last_sent_at'>>
-): Promise<AssignmentReminder[]> {
-  const { data } = await backendApi.post<AssignmentReminder[]>(`/assignments/${assignmentId}/reminders`, { reminders });
+  reminders: ReminderRuleCreate[]
+): Promise<AssignmentReminderRule[]> {
+  const { data } = await backendApi.post<AssignmentReminderRule[]>(`/assignments/${assignmentId}/reminders`, { reminders });
   return data;
 }
 
-export async function updateAssignmentReminder(reminderId: string, updates: Partial<AssignmentReminder>): Promise<AssignmentReminder> {
-  const { data } = await backendApi.patch<AssignmentReminder>(`/assignments/reminders/${reminderId}`, updates);
+export async function updateAssignmentReminder(reminderId: string, updates: Partial<AssignmentReminderRule>): Promise<AssignmentReminderRule> {
+  const { data } = await backendApi.patch<AssignmentReminderRule>(`/assignments/reminders/${reminderId}`, updates);
   return data;
 }
 

@@ -1,0 +1,90 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  ParseUUIDPipe,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { AssignmentRemindersService } from './assignment-reminders.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import {
+  CreateAssignmentRemindersDto,
+  UpdateAssignmentReminderDto,
+} from './dto/create-assignment-reminder.dto';
+
+/**
+ * AssignmentRemindersController — list / create / update the reminder rules for
+ * an assignment. Routed under /assignments to match the portal contract
+ * (extended.ts). Tenant is resolved from the JWT, never from the request body;
+ * the assignment / reminder id is asserted in-tenant in the service.
+ */
+@ApiTags('Assignments')
+@ApiBearerAuth('supabase-jwt')
+@Controller('assignments')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class AssignmentRemindersController {
+  constructor(private readonly remindersService: AssignmentRemindersService) {}
+
+  @Get(':id/reminders')
+  @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @ApiOperation({ summary: 'List reminder rules for an assignment' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Reminder rules' })
+  @ApiResponse({ status: 404, description: 'Assignment not found' })
+  listReminders(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.remindersService.listReminders(id, req.user?.sub ?? '');
+  }
+
+  @Post(':id/reminders')
+  @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Create reminder rules for an assignment' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Reminder rules created' })
+  @ApiResponse({ status: 404, description: 'Assignment not found' })
+  createReminders(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CreateAssignmentRemindersDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.remindersService.createReminders(
+      id,
+      body.reminders,
+      req.user?.sub ?? '',
+    );
+  }
+
+  @Patch('reminders/:reminderId')
+  @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Update a reminder rule' })
+  @ApiParam({ name: 'reminderId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Reminder rule updated' })
+  @ApiResponse({ status: 404, description: 'Assignment reminder not found' })
+  updateReminder(
+    @Param('reminderId', ParseUUIDPipe) reminderId: string,
+    @Body() body: UpdateAssignmentReminderDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.remindersService.updateReminder(
+      reminderId,
+      body,
+      req.user?.sub ?? '',
+    );
+  }
+}

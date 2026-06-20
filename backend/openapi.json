@@ -32395,6 +32395,47 @@
         "tags": [
           "Assignments"
         ]
+      },
+      "patch": {
+        "operationId": "AssignmentRemindersController_updateReminder",
+        "parameters": [
+          {
+            "name": "reminderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAssignmentReminderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reminder rule updated"
+          },
+          "404": {
+            "description": "Assignment reminder not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a reminder rule",
+        "tags": [
+          "Assignments"
+        ]
       }
     },
     "/api/v1/assignments/{id}/submit": {
@@ -32578,6 +32619,80 @@
           }
         ],
         "summary": "Return a graded submission to the student",
+        "tags": [
+          "Assignments"
+        ]
+      }
+    },
+    "/api/v1/assignments/{id}/reminders": {
+      "get": {
+        "operationId": "AssignmentRemindersController_listReminders",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reminder rules"
+          },
+          "404": {
+            "description": "Assignment not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List reminder rules for an assignment",
+        "tags": [
+          "Assignments"
+        ]
+      },
+      "post": {
+        "operationId": "AssignmentRemindersController_createReminders",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAssignmentRemindersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reminder rules created"
+          },
+          "404": {
+            "description": "Assignment not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create reminder rules for an assignment",
         "tags": [
           "Assignments"
         ]
@@ -57520,6 +57635,79 @@
           "feedback": {
             "type": "string",
             "description": "Feedback shown to the student."
+          }
+        }
+      },
+      "CreateAssignmentReminderDto": {
+        "type": "object",
+        "properties": {
+          "reminder_type": {
+            "type": "string",
+            "enum": [
+              "before_due",
+              "after_due",
+              "not_started",
+              "in_progress",
+              "custom"
+            ]
+          },
+          "days_offset": {
+            "type": "number",
+            "description": "Days relative to the due date (signed)."
+          },
+          "message_template": {
+            "type": "string",
+            "description": "Notification body template."
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "description": "Whether the rule fires.",
+            "default": true
+          }
+        },
+        "required": [
+          "reminder_type",
+          "days_offset"
+        ]
+      },
+      "CreateAssignmentRemindersDto": {
+        "type": "object",
+        "properties": {
+          "reminders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateAssignmentReminderDto"
+            }
+          }
+        },
+        "required": [
+          "reminders"
+        ]
+      },
+      "UpdateAssignmentReminderDto": {
+        "type": "object",
+        "properties": {
+          "reminder_type": {
+            "type": "string",
+            "enum": [
+              "before_due",
+              "after_due",
+              "not_started",
+              "in_progress",
+              "custom"
+            ]
+          },
+          "days_offset": {
+            "type": "number",
+            "description": "Days relative to the due date (signed)."
+          },
+          "message_template": {
+            "type": "string",
+            "description": "Notification body template."
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "description": "Whether the rule fires."
           }
         }
       },

@@ -33,7 +33,7 @@ export function useCreateReminders() {
 
       await requirePermission(profile.id, "create", "assignment_reminders");
 
-      const result = await assignmentsApi.createAssignmentReminders(assignmentId, rules, profile.tenant_id);
+      const result = await assignmentsApi.createAssignmentReminders(assignmentId, rules);
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
@@ -58,7 +58,7 @@ export function useUpdateReminder() {
   return useMutation({
     mutationFn: async ({ id, _assignmentId, ...data }: {
       id: string; assignmentId: string; is_enabled?: boolean;
-      send_to_students?: boolean; send_to_parents?: boolean; message_template?: string;
+      message_template?: string; reminder_type?: assignmentsApi.AssignmentReminderType; days_offset?: number;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
@@ -116,9 +116,9 @@ export function useCreateDefaultReminders() {
   return useMutation({
     mutationFn: async (assignmentId: string) => {
       const defaultRules: assignmentsApi.ReminderRuleCreate[] = [
-        { reminder_type: "before_due", days_offset: 1, send_to_students: true, send_to_parents: false, message_template: "Reminder: Your assignment is due tomorrow!" },
-        { reminder_type: "before_due", days_offset: 3, send_to_students: true, send_to_parents: false, message_template: "Reminder: Your assignment is due in 3 days." },
-        { reminder_type: "not_started", days_offset: 0, send_to_students: true, send_to_parents: true, message_template: "You haven't started your assignment yet. Don't forget to submit!", is_enabled: false },
+        { reminder_type: "before_due", days_offset: 1, message_template: "Reminder: Your assignment is due tomorrow!", is_enabled: true },
+        { reminder_type: "before_due", days_offset: 3, message_template: "Reminder: Your assignment is due in 3 days.", is_enabled: true },
+        { reminder_type: "not_started", days_offset: 0, message_template: "You haven't started your assignment yet. Don't forget to submit!", is_enabled: false },
       ];
       return createReminders.mutateAsync({ assignmentId, rules: defaultRules });
     },

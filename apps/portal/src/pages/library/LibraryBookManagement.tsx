@@ -17,9 +17,22 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLibraryBooks, useLibraryStats, useCreateBook } from "@/hooks/useLibrary";
 
 import Box from "@mui/material/Box";
+
+// Convenience labels only — the backend column is a free-form VARCHAR(50) NOT NULL,
+// not a DB enum. Category is required (CreateBookDto.category is @IsNotEmpty), so we
+// default to a valid value and gate the Add button on it.
+const BOOK_CATEGORIES = [
+  "textbook",
+  "fiction",
+  "non_fiction",
+  "reference",
+  "periodical",
+  "multimedia",
+] as const;
 
 interface LibraryBook {
   id: string; title: string; author: string; isbn?: string; category?: string;
@@ -28,15 +41,25 @@ interface LibraryBook {
 
 export default function LibraryBookManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [newBook, setNewBook] = useState({ title: "", author: "", isbn: "", category: "", total_copies: 1 });
+  const [newBook, setNewBook] = useState({ title: "", author: "", isbn: "", category: "textbook", total_copies: 1 });
 
   const { data: books, isLoading, error } = useLibraryBooks();
   const { data: stats, error: statsError } = useLibraryStats();
   const createBook = useCreateBook();
 
   const handleCreate = () => {
-    createBook.mutate({ ...newBook, available_copies: newBook.total_copies } as Partial<LibraryBook>, {
-      onSuccess: () => { setShowCreateDialog(false); setNewBook({ title: "", author: "", isbn: "", category: "", total_copies: 1 }); },
+    const trimmedIsbn = newBook.isbn.trim();
+    // Drop empty optional fields so we send `undefined` (omit) rather than "".
+    const payload: Partial<LibraryBook> = {
+      title: newBook.title.trim(),
+      author: newBook.author.trim(),
+      category: newBook.category,
+      total_copies: newBook.total_copies,
+      available_copies: newBook.total_copies,
+      ...(trimmedIsbn ? { isbn: trimmedIsbn } : {}),
+    };
+    createBook.mutate(payload, {
+      onSuccess: () => { setShowCreateDialog(false); setNewBook({ title: "", author: "", isbn: "", category: "textbook", total_copies: 1 }); },
     });
   };
 
@@ -139,13 +162,23 @@ export default function LibraryBookManagement() {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>ISBN</Label><Input value={newBook.isbn} onChange={(e) => setNewBook({ ...newBook, isbn: e.target.value })} /></Box>
             </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Category</Label><Input value={newBook.category} onChange={(e) => setNewBook({ ...newBook, category: e.target.value })} /></Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label>Category</Label>
+                <Select value={newBook.category} onValueChange={(v) => setNewBook({ ...newBook, category: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectContent>
+                    {BOOK_CATEGORIES.map((c) => (
+                      <SelectItem key={c} value={c}>{c.replace(/_/g, " ")}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Copies</Label><Input type="number" value={newBook.total_copies} onChange={(e) => setNewBook({ ...newBook, total_copies: parseInt(e.target.value) || 1 })} /></Box>
             </Box>
           </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancel</Button>
-            <Button onClick={handleCreate} disabled={!newBook.title || !newBook.author || createBook.isPending}>{createBook.isPending ? "Adding..." : "Add"}</Button>
+            <Button onClick={handleCreate} disabled={!newBook.title.trim() || !newBook.author.trim() || !newBook.category || createBook.isPending}>{createBook.isPending ? "Adding..." : "Add"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

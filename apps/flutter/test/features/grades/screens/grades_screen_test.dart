@@ -150,11 +150,13 @@ void main() {
       expect(find.byType(FloatingActionButton), findsNothing);
     });
 
-    testWidgets('shows term dropdown', (tester) async {
+    testWidgets('does not render a non-functional term filter', (tester) async {
+      // The term dropdown was a no-op (it never re-derived the grades), so it
+      // was removed. Guard against it being reintroduced unwired.
       await tester.pumpWidget(_buildScreen());
       await tester.pumpAndSettle();
 
-      expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+      expect(find.byType(DropdownButtonFormField<String>), findsNothing);
     });
 
     testWidgets('letter grade displayed in CircleAvatar', (tester) async {

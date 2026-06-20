@@ -116,4 +116,26 @@ describe('SchoolSettings', () => {
     await waitFor(() => expect(updateSchool).toHaveBeenCalled());
     expect(updateSchool).toHaveBeenCalledWith('s1', expect.objectContaining({ name: 'Real School', type: 'Primary' }));
   });
+
+  it('omits blank optional strings (esp. email) so the @IsEmail DTO does not 400', async () => {
+    // Organization with no email/website/phone/address on file — these must NOT
+    // be sent as "" (backend @IsEmail rejects an empty string under the global
+    // whitelist+forbidNonWhitelisted pipe).
+    useSchoolProfileMock.mockReturnValue({
+      data: { id: 's1', name: 'Real School', type: 'Primary', address: '', phone: '', email: '', website: '' },
+      isLoading: false,
+    });
+    wrap(<SchoolSettings />);
+    await waitFor(() => {
+      expect((document.getElementById('schoolName') as HTMLInputElement).value).toBe('Real School');
+    });
+    screen.getByText('Save Settings').closest('button')!.click();
+    await waitFor(() => expect(updateSchool).toHaveBeenCalled());
+    const body = updateSchool.mock.calls[0][1] as Record<string, unknown>;
+    expect(body).toEqual({ name: 'Real School', type: 'Primary' });
+    expect(body).not.toHaveProperty('email');
+    expect(body).not.toHaveProperty('website');
+    expect(body).not.toHaveProperty('phone');
+    expect(body).not.toHaveProperty('address');
+  });
 });

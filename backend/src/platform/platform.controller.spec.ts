@@ -3,6 +3,7 @@ import { PlatformController } from './platform.controller';
 import { PlatformPoliciesController } from './platform-policies.controller';
 import { PlatformService } from './platform.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
+import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformIntegrationHealthService } from './platform-integration-health.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -33,12 +34,17 @@ describe('PlatformController', () => {
     getHealth: jest.fn(),
   };
 
+  const mockWebhookTest = {
+    testWebhook: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PlatformController, PlatformPoliciesController],
       providers: [
         { provide: PlatformService, useValue: mockPlatformService },
         { provide: PlatformSettingsJsonService, useValue: mockSettingsJson },
+        { provide: PlatformWebhookTestService, useValue: mockWebhookTest },
         {
           provide: PlatformIntegrationHealthService,
           useValue: mockIntegrationHealth,
@@ -133,6 +139,30 @@ describe('PlatformController', () => {
       mockPlatformService.getQuotaBreaches.mockReturnValue([]);
       const result = controller.getQuotaBreaches();
       expect(result).toEqual([]);
+    });
+  });
+
+  describe('testWebhook', () => {
+    it('passes tenant_id from request user and webhook id to the service', async () => {
+      const outcome = { ok: true, status: 200, latencyMs: 42 };
+      mockWebhookTest.testWebhook.mockResolvedValue(outcome);
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const result = await controller.testWebhook('wh-1', req);
+      expect(result).toEqual(outcome);
+      expect(mockWebhookTest.testWebhook).toHaveBeenCalledWith(
+        'tenant-1',
+        'wh-1',
+      );
+    });
+
+    it('defaults tenant_id to empty string when missing', async () => {
+      mockWebhookTest.testWebhook.mockResolvedValue({
+        ok: false,
+        latencyMs: 1,
+      });
+      const req = { user: {} } as any;
+      await controller.testWebhook('wh-2', req);
+      expect(mockWebhookTest.testWebhook).toHaveBeenCalledWith('', 'wh-2');
     });
   });
 

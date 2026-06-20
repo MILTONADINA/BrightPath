@@ -232,7 +232,7 @@ export function ClassTimetableTab() {
                             {start} - {end}
                           </td>
                           {DAYS_OF_WEEK.map((day) => {
-                            const slot = slotsByDay?.[Number(day.value)]?.find(
+                            const slot = slotsByDay?.[day.value]?.find(
                               (s) => s.start_time === start && s.end_time === end
                             );
 

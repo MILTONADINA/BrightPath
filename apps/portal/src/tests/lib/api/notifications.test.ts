@@ -209,18 +209,25 @@ describe('api/notifications', () => {
 
   // ---- fetchNotificationPreferences ----
 
-  it('fetchNotificationPreferences returns preferences from API', async () => {
-    const prefs = {
-      email: true,
-      sms: true,
-      whatsapp: false,
-      push: true,
-      categories: { grades: true, fees: true, attendance: true, announcements: false },
-    };
-    mockGet.mockResolvedValue({ data: prefs });
+  it('fetchNotificationPreferences maps the flat snake_case backend row to the nested shape', async () => {
+    // Backend GET returns the flat notification_preferences row, not the nested
+    // portal shape; the wrapper must normalize it.
+    mockGet.mockResolvedValue({
+      data: {
+        email_enabled: true,
+        sms_enabled: true,
+        whatsapp_enabled: false,
+        push_enabled: true,
+        grade_notifications: true,
+        fee_notifications: true,
+        attendance_notifications: true,
+        announcement_notifications: false,
+      },
+    });
     const result = await fetchNotificationPreferences();
     expect(mockGet).toHaveBeenCalledWith('/notifications/preferences');
     expect(result.sms).toBe(true);
+    expect(result.categories.announcements).toBe(false);
   });
 
   it('fetchNotificationPreferences returns DEFAULT_PREFERENCES on error', async () => {
@@ -234,7 +241,7 @@ describe('api/notifications', () => {
 
   // ---- updateNotificationPreferences ----
 
-  it('updateNotificationPreferences patches /notifications/preferences', async () => {
+  it('updateNotificationPreferences maps the nested shape to the flat snake_case DTO', async () => {
     const prefs = {
       email: false,
       sms: true,
@@ -243,7 +250,18 @@ describe('api/notifications', () => {
       categories: { grades: false, fees: true, attendance: true, announcements: true },
     };
     await updateNotificationPreferences(prefs);
-    expect(mockPatch).toHaveBeenCalledWith('/notifications/preferences', prefs);
+    // Backend UpdateNotificationPreferencesDto only whitelists flat snake_case
+    // keys (forbidNonWhitelisted) — the nested camelCase body would 400.
+    expect(mockPatch).toHaveBeenCalledWith('/notifications/preferences', {
+      email_enabled: false,
+      sms_enabled: true,
+      whatsapp_enabled: true,
+      push_enabled: false,
+      grade_notifications: false,
+      attendance_notifications: true,
+      fee_notifications: true,
+      announcement_notifications: true,
+    });
   });
 
   // ---- fetchSystemNotifications ----

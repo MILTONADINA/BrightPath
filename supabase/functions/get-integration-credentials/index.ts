@@ -38,11 +38,14 @@ async function decrypt(encoded: string, key: string): Promise<string> {
   return decoder.decode(plaintext);
 }
 
-// Sensitive fields that need decryption per integration type
+// Sensitive (encrypted) columns that need decryption per integration type.
+// These MUST match the real table column names written by
+// store-integration-credentials: sms/whatsapp store the encrypted secret in
+// `api_key_encrypted`, mpesa in consumer_secret/passkey, email in smtp_password.
 const SENSITIVE_FIELDS: Record<string, string[]> = {
   mpesa: ["consumer_secret", "passkey"],
-  sms: ["api_key"],
-  whatsapp: ["access_token"],
+  sms: ["api_key_encrypted"],
+  whatsapp: ["api_key_encrypted"],
   email: ["smtp_password"],
 };
 

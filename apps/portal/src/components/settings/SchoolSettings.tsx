@@ -74,15 +74,20 @@ export function SchoolSettings() {
     }
 
     try {
-      await updateSchool(profile.school_id, {
+      // Build the PATCH body conditionally: blank optional strings are omitted so
+      // the backend's validators never see "" — `email` is @IsEmail() and would
+      // 400 on an empty string (an org without an email on file otherwise can
+      // never save any setting from this page).
+      const body: Record<string, unknown> = {
         name: settings.schoolName,
         type: settings.schoolType,
-        address: settings.address,
-        phone: settings.phone,
-        email: settings.email,
-        website: settings.website,
-      });
-      
+      };
+      if (settings.address.trim()) body.address = settings.address.trim();
+      if (settings.phone.trim()) body.phone = settings.phone.trim();
+      if (settings.email.trim()) body.email = settings.email.trim();
+      if (settings.website.trim()) body.website = settings.website.trim();
+      await updateSchool(profile.school_id, body);
+
       toast.success("School settings saved successfully");
     } catch (error) {
       import('@/lib/production-logger').then(({ prodConsole }) => {

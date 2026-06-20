@@ -19,13 +19,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { WebhookEditDialog } from "./WebhookEditDialog";
 
-import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
 import {
   usePlatformSettingsValue,
   useSavePlatformSettingsArrayItem,
   useDeletePlatformSettingsArrayItem,
+  useTestPlatformWebhook,
 } from "@/hooks/usePlatformSettings";
 
 import Box from "@mui/material/Box";
@@ -45,16 +45,15 @@ interface WebhookConfig {
 
 export default function WebhookManager() {
 
-  const { toast, } = useToast();
-
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<WebhookConfig | null>(null);
-  const [testing, setTesting] = useState<string | null>(null);
 
   // Use hooks instead of inline Supabase calls
   const { data: webhooks, isLoading, error, } = usePlatformSettingsValue<WebhookConfig[]>("webhooks");
   const saveMutation = useSavePlatformSettingsArrayItem<WebhookConfig>();
   const deleteMutation = useDeletePlatformSettingsArrayItem<WebhookConfig>();
+  const testMutation = useTestPlatformWebhook();
+  const testing = testMutation.isPending ? testMutation.variables : null;
 
   const handleSave = (webhook: WebhookConfig) => {
     saveMutation.mutate({
@@ -77,18 +76,10 @@ export default function WebhookManager() {
     });
   };
 
-  // Test webhook
-  const handleTest = async (webhook: WebhookConfig) => {
-    setTesting(webhook.id);
-    try {
-      // Simulate test - in production this would actually call the URL
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      toast({ title: "Test successful", description: "Webhook responded with 200 OK" });
-    } catch {
-      toast({ title: "Test failed", variant: "destructive" });
-    } finally {
-      setTesting(null);
-    }
+  // Test webhook — the backend performs a REAL signed POST behind an SSRF
+  // guard and reports the true status/latency; the hook surfaces it via toast.
+  const handleTest = (webhook: WebhookConfig) => {
+    testMutation.mutate(webhook.id);
   };
 
   const handleNew = () => {

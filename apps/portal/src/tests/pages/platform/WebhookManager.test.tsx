@@ -1,8 +1,26 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const testMutate = vi.fn();
+const webhookRow = {
+  id: 'wh-1',
+  name: 'Slack',
+  url: 'https://hooks.example.com/abc',
+  events: ['student.created'],
+  is_active: true,
+  failure_count: 0,
+  created_at: '2026-01-01T00:00:00.000Z',
+};
+
+vi.mock('@/hooks/usePlatformSettings', () => ({
+  usePlatformSettingsValue: () => ({ data: [webhookRow], isLoading: false, error: null }),
+  useSavePlatformSettingsArrayItem: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeletePlatformSettingsArrayItem: () => ({ mutate: vi.fn(), isPending: false }),
+  useTestPlatformWebhook: () => ({ mutate: testMutate, isPending: false, variables: undefined }),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -59,8 +77,18 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('WebhookManager', () => {
+  beforeEach(() => {
+    testMutate.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<WebhookManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('Test button triggers the real server-side test mutation (no faked 200 OK)', () => {
+    const { getByLabelText } = wrap(<WebhookManager />);
+    fireEvent.click(getByLabelText('Test Slack'));
+    expect(testMutate).toHaveBeenCalledWith('wh-1');
   });
 });

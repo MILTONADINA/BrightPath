@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -25,8 +25,9 @@ vi.mock('@/hooks/useAcademicData', () => ({
   useTerms: () => ({ data: [] }),
 }));
 
+const timetableState: { data: any[] } = { data: [] };
 vi.mock('@/hooks/useTimetable', () => ({
-  useClassTimetable: () => ({ data: [], isLoading: false, refetch: vi.fn() }),
+  useClassTimetable: () => ({ data: timetableState.data, isLoading: false, refetch: vi.fn() }),
   useCreateTimetableSlot: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateTimetableSlot: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
@@ -45,12 +46,14 @@ vi.mock('@/lib/timetable-csv', () => ({
 }));
 
 vi.mock('@/types/timetable', () => ({
+  // Mirror the real types/timetable.ts: day values are lowercase day-name strings,
+  // matching the slot.day_of_week strings the API returns.
   DAYS_OF_WEEK: [
-    { value: '1', label: 'Monday' },
-    { value: '2', label: 'Tuesday' },
-    { value: '3', label: 'Wednesday' },
-    { value: '4', label: 'Thursday' },
-    { value: '5', label: 'Friday' },
+    { value: 'monday', label: 'Monday' },
+    { value: 'tuesday', label: 'Tuesday' },
+    { value: 'wednesday', label: 'Wednesday' },
+    { value: 'thursday', label: 'Thursday' },
+    { value: 'friday', label: 'Friday' },
   ],
   STANDARD_PERIODS: [],
 }));
@@ -68,7 +71,14 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children }: any) => <div>{children}</div>,
+  Select: ({ children, onValueChange }: any) => (
+    <div>
+      <button data-testid="select-class-cs1" onClick={() => onValueChange?.('cs1')}>
+        pick-cs1
+      </button>
+      {children}
+    </div>
+  ),
   SelectContent: ({ children }: any) => <div>{children}</div>,
   SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
   SelectTrigger: ({ children }: any) => <div>{children}</div>,
@@ -103,6 +113,10 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('ClassTimetableTab', () => {
+  beforeEach(() => {
+    timetableState.data = [];
+  });
+
   it('renders without crashing', () => {
     wrap(<ClassTimetableTab />);
     expect(screen.getByText('View Class Timetable')).toBeTruthy();
@@ -136,5 +150,31 @@ describe('ClassTimetableTab', () => {
   it('shows prompt to select class when none selected', () => {
     wrap(<ClassTimetableTab />);
     expect(screen.getByText(/Select a class to view/i)).toBeTruthy();
+  });
+
+  it('renders saved slots in the correct weekday column (string day_of_week key)', () => {
+    // Regression for the NaN day-lookup bug: day_of_week is a string day name
+    // ("monday"…) and DAYS_OF_WEEK[].value is the same string. The old code did
+    // `slotsByDay[Number(day.value)]` → NaN → no cell ever matched.
+    timetableState.data = [
+      {
+        id: 'e1',
+        day_of_week: 'monday',
+        start_time: '08:00',
+        end_time: '08:40',
+        room: 'R1',
+        teacher_id: 't1',
+        courses: { name: 'Mathematics' },
+      },
+    ];
+
+    wrap(<ClassTimetableTab />);
+    // Select a class so the grid renders.
+    fireEvent.click(screen.getByTestId('select-class-cs1'));
+
+    // The slot must appear in the grid (not the empty "-" placeholder).
+    expect(screen.getByText('Mathematics')).toBeTruthy();
+    expect(screen.getByText('Room: R1')).toBeTruthy();
+    expect(screen.getByText('08:00 - 08:40')).toBeTruthy();
   });
 });

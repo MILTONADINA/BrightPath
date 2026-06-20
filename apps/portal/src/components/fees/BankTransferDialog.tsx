@@ -38,15 +38,16 @@ export function BankTransferDialog({
   const [notes, setNotes] = useState("");
   const [copied, setCopied] = useState(false);
 
-  // Fetch school bank account details
+  // Fetch the school's payable bank accounts. The FIN_ROLES /finance/bank-accounts
+  // list 403s parents/students (and exposes balances/transactions), so this
+  // parent-facing dialog reads the payer-scoped /finance/bank-transfer/accounts
+  // endpoint (PAY_ROLES) which returns only the non-sensitive primary-first
+  // fields, tenant-scoped from the caller's JWT.
   const { data: bankAccounts, isLoading: isLoadingAccounts } = useQuery({
-    queryKey: ["bank-accounts", profile?.tenant_id],
+    queryKey: ["payable-bank-accounts", profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const response = await backendApi.get('/finance/bank-accounts', {
-        params: { tenantId: profile.tenant_id, is_active: 'true' }
-      });
-      return response.data?.slice(0, 1) || [];
+      const response = await backendApi.get('/finance/bank-transfer/accounts');
+      return response.data ?? [];
     },
     enabled: open && !!profile?.tenant_id,
   });

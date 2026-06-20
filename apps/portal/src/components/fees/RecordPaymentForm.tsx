@@ -149,8 +149,8 @@ export function RecordPaymentForm({
 
       {/* Phone Number (for SMS receipt) */}
       {(formData.method === "mpesa" ||
-        formData.method === "airtel" ||
-        formData.method === "mtn") && (
+        formData.method === "airtel_money" ||
+        formData.method === "mtn_momo") && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="phone_number">Phone Number</Label>
           <Input

@@ -127,7 +127,21 @@ export function useCreateExeatRequest() {
 
       await requirePermission(profile.id, "create", "exeat_requests");
 
-      const { data } = await backendApi.post("/boarding/exeats", request);
+      // Inverse-map the portal ExeatRequest shape to the backend
+      // CreateExeatRequestDto: departure_date/expected_return_date →
+      // leave_start/leave_end, and send ONLY DTO-allowed keys so the global
+      // ValidationPipe (whitelist + forbidNonWhitelisted) doesn't 400 on the
+      // client-controlled status/id/actual_return_date fields.
+      const body = {
+        student_id: request.student_id,
+        leave_start: request.departure_date,
+        leave_end: request.expected_return_date,
+        reason: request.reason,
+        ...(request.destination ? { destination: request.destination } : {}),
+        ...(request.guardian_contact ? { guardian_contact: request.guardian_contact } : {}),
+      };
+
+      const { data } = await backendApi.post("/boarding/exeats", body);
 
       await logAuditEvent({
         userId: profile.id,

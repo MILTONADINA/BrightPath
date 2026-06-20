@@ -3,7 +3,9 @@ import {
   ForbiddenException,
   BadRequestException,
   InternalServerErrorException,
+  ValidationPipe,
 } from '@nestjs/common';
+import { ValidateUsernameDto, LookupEmailByUsernameDto } from './dto/auth.dto';
 import { AuthController } from './auth.controller';
 import { AuthSessionController } from './auth-session.controller';
 import { AuthDevController } from './auth-dev.controller';
@@ -122,6 +124,48 @@ describe('AuthController', () => {
       const result = await controller.checkPermission(mockReq() as any, {
         action: 'delete.tenants',
       });
+
+      expect(result.allowed).toBe(false);
+    });
+
+    it('should allow warden to create a boarding_allocation', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'warden' }]);
+
+      const result = await controller.checkPermission(
+        mockReq() as any,
+        {
+          action: 'create',
+          entityType: 'boarding_allocation',
+        } as any,
+      );
+
+      expect(result.allowed).toBe(true);
+    });
+
+    it('should allow matron to update a boarding_allocation', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'matron' }]);
+
+      const result = await controller.checkPermission(
+        mockReq() as any,
+        {
+          action: 'update',
+          entityType: 'boarding_allocation',
+        } as any,
+      );
+
+      expect(result.allowed).toBe(true);
+    });
+
+    it('should deny warden for non-boarding entity types', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ role: 'warden' }]);
+
+      const result = await controller.checkPermission(
+        mockReq() as any,
+        {
+          action: 'create',
+          entityType: 'grades',
+        } as any,
+      );
 
       expect(result.allowed).toBe(false);
     });
@@ -602,6 +646,44 @@ describe('AuthController', () => {
 
       expect(result.valid).toBe(false);
       expect(result.error).toContain('Validation check failed');
+    });
+  });
+
+  // Regression: the portal always posts { username, tenantId }. With the global
+  // ValidationPipe (whitelist + forbidNonWhitelisted) the extra tenantId key used
+  // to 400 every call, so the admin Invite-User availability check never passed.
+  // Validate the DTOs through the real pipe to prove tenantId is now accepted.
+  describe('username DTO accepts the portal { username, tenantId } payload', () => {
+    const pipe = new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    });
+    const tenantId = '11111111-1111-4111-8111-111111111111';
+
+    it('ValidateUsernameDto passes with both username and tenantId', async () => {
+      const out = await pipe.transform(
+        { username: 'alice_123', tenantId },
+        { type: 'body', metatype: ValidateUsernameDto },
+      );
+      expect(out).toEqual({ username: 'alice_123', tenantId });
+    });
+
+    it('ValidateUsernameDto rejects a non-UUID tenantId', async () => {
+      await expect(
+        pipe.transform(
+          { username: 'alice_123', tenantId: 'not-a-uuid' },
+          { type: 'body', metatype: ValidateUsernameDto },
+        ),
+      ).rejects.toThrow();
+    });
+
+    it('LookupEmailByUsernameDto passes with both username and tenantId', async () => {
+      const out = await pipe.transform(
+        { username: 'alice', tenantId },
+        { type: 'body', metatype: LookupEmailByUsernameDto },
+      );
+      expect(out).toEqual({ username: 'alice', tenantId });
     });
   });
 

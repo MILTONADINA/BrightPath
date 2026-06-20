@@ -100,6 +100,18 @@ export class FinanceGatewayPaymentsController {
     return this.momo.initiate(this.sub(req), 'airtel', dto);
   }
 
+  // Parent/student-readable: the tenant's ACTIVE bank accounts to transfer INTO,
+  // limited to non-sensitive payer-facing fields (no balances/swift/transactions
+  // — those stay on the FIN_ROLES /finance/bank-accounts endpoints). PAY_ROLES so
+  // only payment-capable roles in the tenant can read it; tenant is from the JWT,
+  // never a client param, so a payer only ever sees their OWN school's accounts.
+  @Get('bank-transfer/accounts')
+  @Roles(...PAY_ROLES)
+  @ApiOperation({ summary: 'List payable bank accounts for the caller tenant' })
+  bankTransferAccounts(@Req() req: Request) {
+    return this.bankTransfer.listPayableAccounts(this.sub(req));
+  }
+
   // Parent/student self-service: record a PENDING bank transfer for admin
   // reconciliation. Ownership is enforced per-charge server-side (the same
   // assertCallerLinkedToInvoiceStudent the gateway initiators use), so a

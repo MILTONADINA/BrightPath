@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -102,6 +106,13 @@ export class OwnerNetworkService {
       });
 
       if (data.plan_id) {
+        // Validate the plan exists inside the same transaction so a stale or
+        // bogus plan_id from the client surfaces as a clean 404 instead of a
+        // raw FK-violation 500 from tenant_subscription's plan_catalog FK.
+        const plan = await tx.plan_catalog.findUnique({
+          where: { id: data.plan_id },
+        });
+        if (!plan) throw new NotFoundException('Plan not found');
         await tx.tenant_subscription.create({
           data: {
             tenant_id: tenant.id,

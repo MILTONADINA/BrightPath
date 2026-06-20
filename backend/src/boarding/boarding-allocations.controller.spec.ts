@@ -1,8 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Reflector } from '@nestjs/core';
 import { BoardingAllocationsController } from './boarding-allocations.controller';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
 import { Request } from 'express';
 
 describe('BoardingAllocationsController', () => {
@@ -40,6 +42,16 @@ describe('BoardingAllocationsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('should be defined', () => expect(controller).toBeDefined());
+
+  it('should allow WARDEN and MATRON to allocate beds (matches the approve path)', () => {
+    const roles = new Reflector().get<string[]>(
+      ROLES_KEY,
+      BoardingAllocationsController.prototype.allocateBed,
+    );
+    expect(roles).toEqual(
+      expect.arrayContaining(['admin', 'principal', 'warden', 'matron']),
+    );
+  });
 
   describe('allocateBed', () => {
     it('should call service with parsed startDate and tenantId', () => {

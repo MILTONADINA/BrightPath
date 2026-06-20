@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
  * UniversityRegistrarDashboardService — registrar / student-records reporting.
@@ -20,7 +21,15 @@ export class UniversityRegistrarDashboardService {
           // R46-02: tenant-scope the active-enrollment count. Without tenant_id
           // (Prisma bypasses RLS) the registrar dashboard would report the
           // platform-wide active-enrollment total across every tenant.
-          where: { tenant_id: tenantId, deleted_at: null, status: 'active' },
+          // Status drift: the canonical currently-enrolled value is 'enrolled'
+          // (schema default + enrollments module), but legacy PROD rows hold
+          // 'active'. Filter BOTH via ENROLLED_STATUSES so neither write-path's
+          // rows are silently dropped from the KPI.
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            status: { in: ENROLLED_STATUSES },
+          },
         }),
         this.prisma.transcript_requests.count({
           where: { tenant_id: tenantId, status: 'pending' },

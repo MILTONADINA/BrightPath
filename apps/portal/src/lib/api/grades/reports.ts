@@ -161,36 +161,42 @@ export async function fetchAssessmentCoverage(
 }
 
 // ============================================================================
-// GRADE SCALE SNAPSHOTS
+// GRADE SCALE (read + persist) — routes to the real tenant grade-scale API.
+// Tenant is derived server-side from the JWT, never sent from the client.
 // ============================================================================
 
-export interface GradeScaleSnapshot {
-  id: string;
-  tenant_id: string;
-  name: string;
-  snapshot_date: string;
-  scale_data: Record<string, unknown>;
-  created_by: string;
-  created_at: string;
-}
-
+// Persist the tenant grade scale via POST /grades/scale-settings
+// (SaveScaleSettingsDto { settings }). termId is accepted for call-site
+// compatibility but is not part of the tenant-wide scale payload.
 export async function createGradeScaleSnapshot(
-  name: string
-): Promise<GradeScaleSnapshot> {
-  const { data } = await backendApi.post<GradeScaleSnapshot>('/grades/scale-snapshots', { name });
-  return data;
+  _termId: string,
+  gradeScale: GradeScaleItem[]
+): Promise<void> {
+  const settings = gradeScale.map((g) => ({
+    grade: g.grade,
+    min_score: g.min_score,
+    max_score: g.max_score,
+    points: g.points,
+    description: g.description,
+    ...(g.is_active !== undefined ? { is_active: g.is_active } : {}),
+  }));
+  await backendApi.post('/grades/scale-settings', { settings });
 }
 
-export async function fetchGradeScaleSnapshot(
-  snapshotId: string
-): Promise<GradeScaleSnapshot | null> {
+// Read the tenant grade scale via GET /grading/scale. Returns [] if unset.
+export async function fetchGradeScaleSnapshot(): Promise<GradeScaleItem[]> {
   try {
-    const { data } = await backendApi.get<GradeScaleSnapshot>(
-      `/grades/scale-snapshots/${snapshotId}`
-    );
-    return data;
+    const { data } = await backendApi.get<GradeScaleItem[]>('/grading/scale');
+    return (Array.isArray(data) ? data : []).map((b) => ({
+      grade: b.grade,
+      min_score: b.min_score,
+      max_score: b.max_score,
+      points: b.points,
+      description: b.description ?? '',
+      is_active: b.is_active,
+    }));
   } catch {
-    return null;
+    return [];
   }
 }
 

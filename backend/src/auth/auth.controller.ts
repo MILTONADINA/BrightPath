@@ -46,6 +46,13 @@ export class AuthController {
     // prettier-ignore
     const adminRoles = ['platform_admin', 'super_admin', 'admin', 'owner', 'principal'];
     const teacherRoles = ['teacher', 'hod'];
+    // Hostel-management roles: wardens/matrons run the boarding-allocation
+    // workflow (allocate + approve/reject) from the Warden/Matron dashboard.
+    // The online controllers grant them POST/PATCH /boarding/allocations, so the
+    // client-side requirePermission('create'|'update','boarding_allocation') gate
+    // must pass for them too — otherwise the dashboard's Allocate action throws
+    // "Permission denied" before the request is ever sent.
+    const hostelRoles = ['warden', 'matron'];
     try {
       // Resolve the caller's own tenant-scoped roles first.
       const callerRows = await this.prisma.$queryRaw<Array<{ role: string }>>`
@@ -66,13 +73,21 @@ export class AuthController {
       }
       const isAdmin = userRoles.some((r) => adminRoles.includes(r || ''));
       const isTeacher = userRoles.some((r) => teacherRoles.includes(r || ''));
+      const isHostel = userRoles.some((r) => hostelRoles.includes(r || ''));
       const teacherActions = ['read', 'create', 'update'];
       const teacherResources = ['grades', 'attendance', 'assessments'];
+      // entityType is sent as a separate field by the portal; fall back to the
+      // action string for callers that fold the resource into the action.
+      const resourceHint = `${data.action} ${data.entityType ?? ''}`;
+      const hostelActions = ['read', 'create', 'update'];
       const allowed =
         isAdmin ||
         (isTeacher &&
-          teacherActions.some((a) => data.action.includes(a)) &&
-          teacherResources.some((r) => data.action.includes(r)));
+          teacherActions.some((a) => resourceHint.includes(a)) &&
+          teacherResources.some((r) => resourceHint.includes(r))) ||
+        (isHostel &&
+          hostelActions.some((a) => data.action.includes(a)) &&
+          resourceHint.includes('boarding_allocation'));
       return { allowed, roles: userRoles };
     } catch (error) {
       this.logger.error(

@@ -16,7 +16,18 @@ export async function fetchExeatRequests(status?: ExeatStatus, studentId?: strin
 }
 
 export async function createExeatRequest(input: CreateExeatInput): Promise<ExeatRequest> {
-  const { data } = await backendApi.post<ExeatRequest>('/boarding/exeats', input); return data;
+  // Inverse-map to the backend CreateExeatRequestDto: departure_date/
+  // expected_return_date → leave_start/leave_end, sending only DTO-allowed keys
+  // so the global ValidationPipe (whitelist + forbidNonWhitelisted) accepts it.
+  const body = {
+    student_id: input.student_id,
+    leave_start: input.departure_date,
+    leave_end: input.expected_return_date,
+    reason: input.reason,
+    ...(input.destination ? { destination: input.destination } : {}),
+    ...(input.guardian_contact ? { guardian_contact: input.guardian_contact } : {}),
+  };
+  const { data } = await backendApi.post<ExeatRequest>('/boarding/exeats', body); return data;
 }
 
 export async function approveExeat(id: string): Promise<ExeatRequest> {

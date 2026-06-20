@@ -1,4 +1,10 @@
-import { IsString, IsEmail, IsOptional, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsEmail,
+  IsOptional,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateInstitutionDto {
@@ -25,6 +31,6 @@ export class CreateInstitutionDto {
 
   @ApiPropertyOptional({ description: 'Subscription plan ID' })
   @IsOptional()
-  @IsString()
+  @IsUUID()
   plan_id?: string;
 }

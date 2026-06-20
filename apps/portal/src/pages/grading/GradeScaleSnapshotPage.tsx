@@ -4,7 +4,6 @@
  */
 
 import GradeIcon from "@mui/icons-material/Grade";
-import { ErrorState } from "@/components/shared/ErrorState";
 import SchoolIcon from "@mui/icons-material/School";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -16,10 +15,10 @@ import { useQuery } from "@tanstack/react-query";
 
 import Box from "@mui/material/Box";
 
-interface GradeScaleItem { grade: string; minScore: number; maxScore: number; points: number; description: string }
+interface GradeScaleItem { grade: string; min_score: number; max_score: number; points: number; description: string }
 
 export default function GradeScaleSnapshotPage() {
-  const { fetchSnapshot, error } = useGradeScaleSnapshot();
+  const { fetchSnapshot } = useGradeScaleSnapshot();
 
   const { data: gradeScale, isLoading, } = useQuery({
     queryKey: ["grade-scale-current"],
@@ -30,17 +29,6 @@ export default function GradeScaleSnapshotPage() {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
   }
 
-
-  // Error state
-  if (error) {
-    return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
-    );
-  }
   const typedGrades = (gradeScale || []) as GradeScaleItem[];
 
   return (
@@ -67,7 +55,7 @@ export default function GradeScaleSnapshotPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pass Mark</CardTitle>
             <GradeIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedGrades.length > 0 ? `${typedGrades[typedGrades.length - 1]?.minScore}%` : "-"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedGrades.length > 0 ? `${typedGrades[typedGrades.length - 1]?.min_score}%` : "-"}</Box></CardContent>
         </Card>
       </Box>
 
@@ -81,8 +69,8 @@ export default function GradeScaleSnapshotPage() {
                 {typedGrades.map((g) => (
                   <TableRow key={g.grade}>
                     <TableCell sx={{ fontWeight: 500 }}><Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>{g.grade}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{g.minScore}%</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{g.maxScore}%</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{g.min_score}%</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{g.max_score}%</TableCell>
                     <TableCell sx={{ textAlign: 'center', fontWeight: 500 }}>{g.points}</TableCell>
                     <TableCell sx={{ color: 'text.secondary' }}>{g.description || "-"}</TableCell>
                   </TableRow>

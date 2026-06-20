@@ -34,6 +34,15 @@ describe('FinanceGatewayPaymentsController', () => {
       recordBankTransfer: jest
         .fn()
         .mockResolvedValue({ id: 'pay-1', status: 'pending' }),
+      listPayableAccounts: jest.fn().mockResolvedValue([
+        {
+          id: 'acc-1',
+          bank_name: 'Equity',
+          account_name: 'Demo School',
+          account_number: '0123456789',
+          currency: 'KES',
+        },
+      ]),
     } as unknown as jest.Mocked<BankTransferService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceGatewayPaymentsController],
@@ -92,6 +101,20 @@ describe('FinanceGatewayPaymentsController', () => {
     );
   });
 
+  it('bankTransferAccounts delegates with the caller sub', async () => {
+    const res = await controller.bankTransferAccounts(req);
+    expect(bankTransfer.listPayableAccounts).toHaveBeenCalledWith('u-1');
+    expect(res).toEqual([
+      {
+        id: 'acc-1',
+        bank_name: 'Equity',
+        account_name: 'Demo School',
+        account_number: '0123456789',
+        currency: 'KES',
+      },
+    ]);
+  });
+
   it('mpesaStatus delegates with the caller sub and checkout id', async () => {
     await controller.mpesaStatus(req, 'chk-1');
     expect(pay.mpesaStatus).toHaveBeenCalledWith('u-1', 'chk-1');
@@ -126,6 +149,7 @@ describe('FinanceGatewayPaymentsController', () => {
       ['mtn', controllerProto('mtn')],
       ['airtel', controllerProto('airtel')],
       ['bankTransferRecord', controllerProto('bankTransferRecord')],
+      ['bankTransferAccounts', controllerProto('bankTransferAccounts')],
     ];
 
     it.each(handlers)("%s grants 'student' (and keeps parent)", (_name, fn) => {

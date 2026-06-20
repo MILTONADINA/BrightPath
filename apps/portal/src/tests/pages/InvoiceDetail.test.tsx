@@ -133,6 +133,11 @@ describe('InvoiceDetail page', () => {
     expect(screen.getByText('Total Amount')).toBeInTheDocument();
     expect(screen.getByText('Amount Paid')).toBeInTheDocument();
     expect(screen.getByText('Balance Due')).toBeInTheDocument();
+    // Amount Paid must read invoice.amount_paid (not the non-existent
+    // paid_amount, which would always render KES 0 even with payments).
+    expect(screen.getByText('KES 20,000')).toBeInTheDocument();
+    // Balance Due = total_amount - amount_paid = 50000 - 20000.
+    expect(screen.getByText('KES 30,000')).toBeInTheDocument();
   });
 
   it('wires Download PDF to generate + trigger a download (R9-30)', async () => {

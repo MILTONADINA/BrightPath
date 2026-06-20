@@ -57,4 +57,5 @@ export {
   useSavePlatformSettingsArrayItem,
   useDeletePlatformSettingsArrayItem,
   useSavePlatformSettingsValue,
+  useTestPlatformWebhook,
 } from "./settings-json";

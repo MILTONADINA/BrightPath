@@ -37,38 +37,13 @@ async function encrypt(plaintext: string, key: string): Promise<string> {
   return btoa(String.fromCharCode(...combined));
 }
 
-async function decrypt(encoded: string, key: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const decoder = new TextDecoder();
-  const combined = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-  const iv = combined.slice(0, 12);
-  const ciphertext = combined.slice(12);
-  const keyMaterial = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(key).slice(0, 32),
-    "AES-GCM",
-    false,
-    ["decrypt"]
-  );
-  const plaintext = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv },
-    keyMaterial,
-    ciphertext
-  );
-  return decoder.decode(plaintext);
-}
-
-// Fields that must be encrypted per integration type
-const SENSITIVE_FIELDS: Record<string, string[]> = {
-  mpesa: ["consumer_secret", "passkey"],
-  sms: ["api_key"],
-  whatsapp: ["access_token"],
-  email: ["smtp_password"],
-};
-
 interface RequestBody {
-  type: "mpesa" | "sms" | "whatsapp" | "email";
+  // Accept both the legacy `type` field and the caller's `integration_type`
+  // (edgeFunctionService.storeIntegrationCredentials sends `integration_type`).
+  type?: "mpesa" | "sms" | "whatsapp" | "email";
+  integration_type?: "mpesa" | "sms" | "whatsapp" | "email";
   credentials: Record<string, unknown>;
+  enabled?: boolean;
 }
 
 serve(async (req: Request) => {
@@ -146,7 +121,9 @@ serve(async (req: Request) => {
     }
 
     const body: RequestBody = await req.json();
-    const { type, credentials } = body;
+    const type = body.type ?? body.integration_type;
+    const { credentials, enabled } = body;
+    const isActive = enabled ?? true;
 
     let result;
 
@@ -161,15 +138,18 @@ serve(async (req: Request) => {
             isSandbox: boolean;
           };
 
-        result = await supabase.from("mpesa_settings").upsert({
-          tenant_id: profile.tenant_id,
-          shortcode,
-          consumer_key: consumerKey,
-          consumer_secret: await encrypt(consumerSecret, encryptionKey),
-          passkey: await encrypt(passkey, encryptionKey),
-          is_sandbox: isSandbox,
-          is_enabled: true,
-        });
+        result = await supabase.from("mpesa_settings").upsert(
+          {
+            tenant_id: profile.tenant_id,
+            shortcode,
+            consumer_key: consumerKey,
+            consumer_secret: await encrypt(consumerSecret, encryptionKey),
+            passkey: await encrypt(passkey, encryptionKey),
+            environment: isSandbox ? "sandbox" : "production",
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "tenant_id" },
+        );
         break;
       }
 
@@ -180,13 +160,17 @@ serve(async (req: Request) => {
           senderId: string;
         };
 
-        result = await supabase.from("sms_settings").upsert({
-          tenant_id: profile.tenant_id,
-          provider,
-          api_key: await encrypt(apiKey, encryptionKey),
-          sender_id: senderId,
-          is_enabled: true,
-        });
+        result = await supabase.from("sms_settings").upsert(
+          {
+            tenant_id: profile.tenant_id,
+            provider,
+            api_key_encrypted: await encrypt(apiKey, encryptionKey),
+            sender_id: senderId,
+            is_active: isActive,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "tenant_id" },
+        );
         break;
       }
 
@@ -197,13 +181,18 @@ serve(async (req: Request) => {
           phoneNumberId: string;
         };
 
-        result = await supabase.from("whatsapp_settings").upsert({
-          tenant_id: profile.tenant_id,
-          business_id: businessId,
-          access_token: await encrypt(accessToken, encryptionKey),
-          phone_number_id: phoneNumberId,
-          is_enabled: true,
-        });
+        result = await supabase.from("whatsapp_settings").upsert(
+          {
+            tenant_id: profile.tenant_id,
+            provider: "meta",
+            business_account_id: businessId,
+            api_key_encrypted: await encrypt(accessToken, encryptionKey),
+            phone_number_id: phoneNumberId,
+            is_active: isActive,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "tenant_id" },
+        );
         break;
       }
 
@@ -226,17 +215,21 @@ serve(async (req: Request) => {
           useTls?: boolean;
         };
 
-        result = await supabase.from("email_settings").upsert({
-          tenant_id: profile.tenant_id,
-          smtp_host: smtpHost,
-          smtp_port: smtpPort,
-          smtp_username: smtpUsername,
-          smtp_password: await encrypt(smtpPassword, encryptionKey),
-          from_email: fromEmail,
-          from_name: fromName,
-          use_tls: useTls ?? true,
-          is_enabled: true,
-        });
+        result = await supabase.from("email_settings").upsert(
+          {
+            tenant_id: profile.tenant_id,
+            smtp_host: smtpHost,
+            smtp_port: smtpPort,
+            smtp_username: smtpUsername,
+            smtp_password: await encrypt(smtpPassword, encryptionKey),
+            from_email: fromEmail,
+            from_name: fromName,
+            use_tls: useTls ?? true,
+            is_active: isActive,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "tenant_id" },
+        );
         break;
       }
 

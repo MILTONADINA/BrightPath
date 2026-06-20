@@ -32,6 +32,26 @@ export class GradesTeacherResolverService {
     return staff?.id ?? null;
   }
 
+  /**
+   * True only when both ids resolve to the SAME canonical staff.id within the
+   * tenant (and that staff record exists). Used to self-scope plain TEACHER
+   * callers on teacher-dashboard reads: a teacher may only view their own
+   * stats, regardless of which id form (`staff.id` / `user_id` / `profile_id`)
+   * the path param or their JWT carries.
+   */
+  async isSameStaff(
+    idA: string,
+    idB: string,
+    tenantId: string,
+  ): Promise<boolean> {
+    if (!idA || !idB || !tenantId) return false;
+    const [a, b] = await Promise.all([
+      this.resolveStaffId(idA, tenantId),
+      this.resolveStaffId(idB, tenantId),
+    ]);
+    return a !== null && a === b;
+  }
+
   /** Distinct (class_section_id, subject_id) pairs the teacher is timetabled for. */
   async getTeacherClassSubjects(staffId: string, tenantId: string) {
     return this.prisma.timetable_entries.findMany({

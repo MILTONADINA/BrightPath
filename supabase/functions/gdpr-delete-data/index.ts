@@ -18,7 +18,7 @@ serve(async (req: Request) => {
       });
     }
 
-    const { confirmDelete } = await req.json();
+    const { confirmDelete, reason } = await req.json();
     if (!confirmDelete) {
       return new Response(JSON.stringify({ error: "Deletion not confirmed" }), {
         status: 400,
@@ -42,7 +42,32 @@ serve(async (req: Request) => {
       });
     }
 
-    // Mark for deletion (GDPR allows 30 days for processing).
+    // Resolve the caller's tenant so the request log is tenant-scoped. The
+    // edge client carries the caller's JWT, so RLS confines this read to their
+    // own profile row. tenant_id may be null for a first owner pre-tenant.
+    const { data: profile, error: profileFetchError } = await supabase
+      .from("profiles")
+      .select("tenant_id")
+      .eq("id", user.id)
+      .single();
+
+    if (profileFetchError) {
+      console.error("GDPR delete: profile lookup failed:", profileFetchError);
+      return new Response(
+        JSON.stringify({
+          error:
+            "Could not record your deletion request. Please try again or contact support.",
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Mark for deletion (GDPR allows 30 days for processing). Use the columns
+    // that actually exist on profiles: set status to 'inactive' and stamp
+    // archived_at (the soft-delete convention used across the schema).
     // FAIL-CLOSED (R9-21): this is a legally-mandated right-to-erasure path, so
     // we must NOT report success unless the request was durably recorded. The
     // client is built with the caller's own JWT (RLS-enforced), so a rejected
@@ -53,8 +78,8 @@ serve(async (req: Request) => {
     const { error: profileError } = await supabase
       .from("profiles")
       .update({
-        deletion_requested_at: new Date().toISOString(),
-        is_active: false,
+        status: "inactive",
+        archived_at: new Date().toISOString(),
       })
       .eq("id", user.id);
 
@@ -78,8 +103,10 @@ serve(async (req: Request) => {
       .from("gdpr_requests")
       .insert({
         user_id: user.id,
+        tenant_id: profile?.tenant_id ?? null,
         request_type: "delete",
         status: "pending",
+        reason: typeof reason === "string" ? reason : null,
       });
 
     if (requestError) {

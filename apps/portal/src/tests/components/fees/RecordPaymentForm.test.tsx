@@ -244,4 +244,56 @@ describe('RecordPaymentForm', () => {
     );
     expect(screen.getByText('Invoice Number:')).toBeInTheDocument();
   });
+
+  it('shows Phone Number field for M-Pesa payments', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={{ ...mockFormData, method: 'mpesa' }}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Phone Number')).toBeInTheDocument();
+  });
+
+  it('shows Phone Number field for Airtel Money payments', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={{ ...mockFormData, method: 'airtel_money' }}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Phone Number')).toBeInTheDocument();
+  });
+
+  it('shows Phone Number field for MTN Mobile Money payments', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={{ ...mockFormData, method: 'mtn_momo' }}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Phone Number')).toBeInTheDocument();
+  });
+
+  it('hides Phone Number field for cash payments', () => {
+    wrap(
+      <RecordPaymentForm
+        invoice={mockInvoice}
+        balance={8000}
+        currency="KES"
+        formData={{ ...mockFormData, method: 'cash' }}
+        onFormDataChange={vi.fn()}
+      />
+    );
+    expect(screen.queryByText('Phone Number')).not.toBeInTheDocument();
+  });
 });

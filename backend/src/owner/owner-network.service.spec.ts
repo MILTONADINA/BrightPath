@@ -9,6 +9,7 @@ describe('OwnerNetworkService', () => {
     students: { count: jest.fn() },
     staff: { count: jest.fn() },
     tenant_subscription: { findFirst: jest.fn(), create: jest.fn() },
+    plan_catalog: { findUnique: jest.fn() },
     organizations: { findMany: jest.fn() },
     tenants: { findMany: jest.fn(), create: jest.fn() },
     // $transaction runs the callback against the same mock client.
@@ -185,8 +186,9 @@ describe('OwnerNetworkService', () => {
       });
     });
 
-    it('should provision a subscription when a plan_id is supplied', async () => {
+    it('should provision a subscription when a valid plan_id is supplied', async () => {
       mockPrisma.tenants.create.mockResolvedValue({ id: 'new-tenant' });
+      mockPrisma.plan_catalog.findUnique.mockResolvedValue({ id: 'plan-1' });
 
       await service.createInstitution(
         {
@@ -198,9 +200,31 @@ describe('OwnerNetworkService', () => {
         mockTenantId,
       );
 
+      expect(mockPrisma.plan_catalog.findUnique).toHaveBeenCalledWith({
+        where: { id: 'plan-1' },
+      });
       expect(mockPrisma.tenant_subscription.create).toHaveBeenCalledWith({
         data: { tenant_id: 'new-tenant', plan_id: 'plan-1', status: 'active' },
       });
+    });
+
+    it('should reject an unknown plan_id with NotFoundException', async () => {
+      mockPrisma.tenants.create.mockResolvedValue({ id: 'new-tenant' });
+      mockPrisma.plan_catalog.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.createInstitution(
+          {
+            name: 'My School',
+            admin_email: 'admin@test.com',
+            admin_name: 'Admin',
+            plan_id: 'missing-plan',
+          },
+          mockTenantId,
+        ),
+      ).rejects.toThrow('Plan not found');
+
+      expect(mockPrisma.tenant_subscription.create).not.toHaveBeenCalled();
     });
 
     it('should reject a missing tenant context', async () => {

@@ -60,3 +60,27 @@ export async function deletePlatformSettingsArrayItem<T extends { id: string }>(
   const next = existingItems.filter((i) => i.id !== itemId);
   await savePlatformSettingsValue(key, next);
 }
+
+/** Real outcome of a server-side webhook delivery probe. */
+export interface WebhookTestResult {
+  ok: boolean;
+  status?: number;
+  latencyMs: number;
+  error?: string;
+}
+
+/**
+ * Send a real signed test payload to a configured webhook (by id) and return
+ * its true HTTP status / latency / error. The backend performs the request
+ * server-side behind an SSRF guard (https-only, blocks private/metadata IPs)
+ * and persists last_status / last_triggered_at — the portal must NEVER fake a
+ * "200 OK".
+ */
+export async function testPlatformWebhook(
+  id: string,
+): Promise<WebhookTestResult> {
+  const { data } = await backendApi.post<WebhookTestResult>(
+    `/platform/webhooks/${encodeURIComponent(id)}/test`,
+  );
+  return data;
+}

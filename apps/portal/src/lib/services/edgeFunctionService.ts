@@ -252,7 +252,9 @@ export async function testStripeConnection(data: TestStripeData) {
 }
 
 export interface StoreIntegrationCredentialsData {
-  integration_type: string;
+  // The edge function reads `integration_type`; credentials use camelCase keys
+  // (e.g. consumerKey/apiKey/accessToken/smtpPassword) and are encrypted server-side.
+  integration_type: 'mpesa' | 'sms' | 'whatsapp' | 'email';
   credentials: Record<string, unknown>;
   enabled?: boolean;
 }

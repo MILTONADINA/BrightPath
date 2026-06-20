@@ -73,24 +73,82 @@ describe('useAttendanceConflicts', () => {
   // through queueOperation. Previously MarkAttendance passed a no-op stub, so
   // these records were silently discarded while a success toast still showed.
   // Here we assert the records op is actually handed to the queue.
-  it('persists the attendance_records op (and a session op) to the queue when offline', async () => {
+  //
+  // MED sync-push-authz fix: the queued payload MUST conform to the backend
+  // SyncPushAttendanceDto — a SINGLE attendance_records object with a
+  // client-generated UUID `id` and the full roster under `entries[]`. The hook
+  // must NOT queue a separate attendance_sessions op nor ship a raw records
+  // array carrying the literal "pending" session_id (those never persist on
+  // reconnect — the array fails the per-table DTO/FK validation).
+  it('queues a single SyncPushAttendanceDto-shaped attendance_records op when offline', async () => {
     const queueOperation = vi.fn();
     const opts = buildOptions({ isOnline: false, sessionId: undefined, queueOperation });
     const { result } = renderHook(() => useAttendanceConflicts(opts));
     await act(async () => {
       await result.current.handleSave();
     });
-    // No existing session id -> a session create op is queued first.
-    expect(queueOperation).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'create', table: 'attendance_sessions' })
+
+    // No separate attendance_sessions op — the backend derives the parent
+    // record from the record `id`.
+    const sessionCall = queueOperation.mock.calls.find(
+      ([op]) => op.table === 'attendance_sessions'
     );
-    // The actual attendance records op carries every marked student.
+    expect(sessionCall).toBeUndefined();
+
+    // Exactly one attendance_records op carrying the full roster as entries.
+    const recordsCalls = queueOperation.mock.calls.filter(
+      ([op]) => op.table === 'attendance_records'
+    );
+    expect(recordsCalls).toHaveLength(1);
+    const [op] = recordsCalls[0];
+    expect(op.type).toBe('create');
+    const data = op.data as {
+      id: string;
+      class_id: string;
+      date: string;
+      status: string;
+      entries: Array<{ student_id: string; status: string }>;
+    };
+    // Client-generated UUID id (no literal "pending"), tenant/marked_by derived
+    // server-side.
+    expect(data.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    );
+    expect(data.class_id).toBe('cls1');
+    expect(data.date).toBe('2026-04-09');
+    expect(data.status).toBe('submitted');
+    expect(data.entries).toEqual([
+      { student_id: 'stu1', status: 'present' },
+      { student_id: 'stu2', status: 'absent' },
+    ]);
+    // No legacy array payload and no "pending" session_id leaked through.
+    expect(Array.isArray(op.data)).toBe(false);
+    expect(JSON.stringify(op.data)).not.toContain('pending');
+  });
+
+  // The network-error fallback branch must queue the SAME DTO-shaped payload,
+  // not the legacy records array.
+  it('queues a SyncPushAttendanceDto-shaped op on network-error fallback', async () => {
+    const queueOperation = vi.fn();
+    const bulkUpsertAttendance = vi.fn().mockRejectedValue(new Error('failed to fetch'));
+    const opts = buildOptions({
+      isOnline: true,
+      sessionId: 'sess-existing',
+      bulkUpsertAttendance,
+      queueOperation,
+    });
+    const { result } = renderHook(() => useAttendanceConflicts(opts));
+    await act(async () => {
+      await result.current.handleSave();
+    });
     const recordsCall = queueOperation.mock.calls.find(
       ([op]) => op.table === 'attendance_records'
     );
     expect(recordsCall).toBeTruthy();
-    expect(Array.isArray(recordsCall![0].data)).toBe(true);
-    expect(recordsCall![0].data).toHaveLength(2);
+    const data = recordsCall![0].data as { entries: unknown[] };
+    expect(Array.isArray(recordsCall![0].data)).toBe(false);
+    expect(Array.isArray(data.entries)).toBe(true);
+    expect(data.entries).toHaveLength(2);
   });
 
   it('calls createAttendanceSession when online and no sessionId', async () => {

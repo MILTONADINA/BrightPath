@@ -158,6 +158,29 @@ describe('BankTransferDialog', () => {
     expect(container).toBeTruthy();
   });
 
+  // The dialog is parent-facing; the FIN_ROLES /finance/bank-accounts list 403s
+  // parents (and leaks balances), so it must READ the payer-scoped
+  // /finance/bank-transfer/accounts endpoint — tenant resolved server-side from
+  // the JWT, with no client-supplied tenantId/is_active params.
+  it('reads bank details from the payer-scoped /finance/bank-transfer/accounts endpoint', async () => {
+    wrap(<BankTransferDialog {...defaultProps} />);
+    await screen.findByPlaceholderText(
+      'Enter the transaction reference from your bank'
+    );
+    const get = vi.mocked(backendApi.get);
+    const call = get.mock.calls.find(
+      ([url]) => url === '/finance/bank-transfer/accounts'
+    );
+    expect(call).toBeTruthy();
+    // No client-trusted tenant scoping params on the request.
+    const cfg = call![1] as { params?: Record<string, unknown> } | undefined;
+    expect(cfg?.params).toBeUndefined();
+    // It must NOT hit the staff-only bank-accounts list.
+    expect(
+      get.mock.calls.some(([url]) => url === '/finance/bank-accounts')
+    ).toBe(false);
+  });
+
   // The dialog is parent-facing; it must POST the parent/student self-service
   // /finance/bank-transfer endpoint with the matching DTO body (invoice_id,
   // amount, payment_reference, notes, bank_account_id) — never the

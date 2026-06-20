@@ -23,14 +23,18 @@ export default function AirtelMoneyPayments() {
 
   const [invoiceId, setInvoiceId] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [amount, setAmount] = useState("");
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateAirtelPayment();
   const { data: paymentStatus, isLoading: statusLoading } = useAirtelPaymentStatus(paymentId);
 
+  const amountValue = Number(amount);
+  const canInitiate = !!invoiceId && !!phoneNumber && amountValue >= 1;
+
   const handleInitiate = () => {
-    if (invoiceId && phoneNumber) {
-      initiatePayment.mutate({ invoiceId, phoneNumber }, {
+    if (canInitiate) {
+      initiatePayment.mutate({ invoiceId, phoneNumber, amount: amountValue }, {
         onSuccess: (data) => {
           if (data?.paymentId) {
             setPaymentId(data.paymentId);
@@ -87,8 +91,12 @@ export default function AirtelMoneyPayments() {
               <Label>Phone Number</Label>
               <Input value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="+256 ..." />
             </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label>Amount (UGX)</Label>
+              <Input type="number" inputMode="numeric" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Enter amount..." />
+            </Box>
           </Box>
-          <Button onClick={handleInitiate} disabled={!invoiceId || !phoneNumber || initiatePayment.isPending}>
+          <Button onClick={handleInitiate} disabled={!canInitiate || initiatePayment.isPending}>
             {initiatePayment.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <PaymentIcon sx={{ mr: 1, height: 16, width: 16 }} />}
             Send Payment Request
           </Button>

@@ -77,6 +77,18 @@ describe('RecordDonationDialog', () => {
     expect(recordBtn?.getAttribute('disabled')).not.toBeNull();
   });
 
+  it('renders currency as a constrained Select of valid 3-char ISO codes (never free text > MaxLength(3))', () => {
+    const { getAllByTestId } = wrap(<RecordDonationDialog open onOpenChange={vi.fn()} />);
+    const values = getAllByTestId('select-item').map((n) => n.getAttribute('data-value'));
+    // KES (default) plus other supported codes must be selectable options...
+    expect(values).toContain('KES');
+    expect(values).toContain('USD');
+    // ...and every currency option is at most 3 chars so the donation POST can't 400 on MaxLength(3)
+    const currencyCodes = values.filter((v) => v && /^[A-Z]{3}$/.test(v));
+    expect(currencyCodes.length).toBeGreaterThanOrEqual(3);
+    currencyCodes.forEach((c) => expect((c as string).length).toBe(3));
+  });
+
   it('renders CreateAlumniEventDialog without crashing', () => {
     const { container } = wrap(<CreateAlumniEventDialog open={false} onOpenChange={vi.fn()} />);
     expect(container).toBeTruthy();

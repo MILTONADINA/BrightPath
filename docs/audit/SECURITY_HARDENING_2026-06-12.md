@@ -2189,3 +2189,12 @@ Full sweep found **26 (7 HIGH / 11 MED / 8 LOW)** — less than half of sweep 3.
 - **LOW:** comm-delivery date validation, university-dashboard tenant scope, dead buttons (PrincipalReports/TVET/ActivityCards/InvoiceManagement).
 
 **Central-verify (Node 24 Docker):** **800 suites / 14,416 tests PASS**; ci-gates PASS; lint 0/0 (fixed a `no-base-to-string` in finance-pdf); tsc 0; openapi regen. **Fixed 2 facade-spec ripples** (owner + analytics getAggregatedMetrics: `attendance_entries.count`, `grades.count`). **Convergence: 67→53→67→26 — dropping. NEXT: sweep 5 (expect <26).**
+
+## EXHAUSTIVE SWEEP 5 (2026-06-20) — 31 confirmed (5 + 26 cut-off), all fixed
+
+Usage limit cut the first run after backend-0..35 (→5); the cut-off re-run found 26 more (a few slices 529-Overloaded, deferred to sweep 6). All 31 fixed. Highlights:
+- **HIGH:** `/auth/username/validate` 400 on every call (DTO rejected the `tenantId` the portal always sends → invite-user username check always failed); useMessageSend "all recipients" hit a non-existent `/users/profiles`; notifications form-mapping.
+- **MED:** InvoiceDetail "Amount Paid" always KES 0 (`paid_amount` vs `amount_paid`), school-settings term-create client-`tenant_id` 400, ClassTimetable grid never rendered (day-key mismatch), library Add-Book empty category 400, university-registrar 'active' vs canonical 'enrolled' undercount, students CSV blank-DOB → 500, CreateClassDto name `@MaxLength(255)` > VarChar(100), createInstitution `plan_id` `@IsUUID`+existence-check.
+- **LOW:** grades teacher-stats IDOR (self-scope), dead CTAs.
+
+**Central-verify (Node 24 Docker):** **804 suites / 14,466 tests PASS**; ci-gates PASS (bounded a new `findMany` in built practice-tests.service → take); lint 0/0; tsc 0; openapi regen. **Convergence: 67→53→67→26→~31 — plateauing ~26-31/sweep (deep portal drift backlog). NEXT: full sweep 6 (re-covers the 529'd backend-36..52 + portal-0..15).**

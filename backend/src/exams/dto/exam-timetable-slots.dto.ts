@@ -105,6 +105,20 @@ export class ListExamSlotsQueryDto {
   term_id?: string;
 }
 
+// ---- Practice test modules (list) ----
+export class ListPracticeTestsQueryDto {
+  @ApiProperty({ description: 'Practice exam type', example: 'KCPE' })
+  @IsString()
+  @MaxLength(100)
+  examType!: string;
+
+  @ApiPropertyOptional({ description: 'Filter by subject' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  subject?: string;
+}
+
 // ---- Practice test results ----
 export class SubmitPracticeTestResultDto {
   @ApiProperty({ description: 'Practice exam type', example: 'kcse' })

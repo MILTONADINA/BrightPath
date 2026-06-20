@@ -73,6 +73,13 @@ export class ValidateUsernameDto {
   })
   @MaxLength(20)
   username!: string;
+
+  @ApiPropertyOptional({
+    description: 'Tenant context (ignored; username uniqueness is global)',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  tenantId?: string;
 }
 
 export class LookupEmailByUsernameDto {
@@ -80,6 +87,13 @@ export class LookupEmailByUsernameDto {
   @IsString()
   @MaxLength(255)
   username!: string;
+
+  @ApiPropertyOptional({
+    description: 'Tenant context (ignored; username uniqueness is global)',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  tenantId?: string;
 }
 
 export class UpdateSessionSettingsDto {

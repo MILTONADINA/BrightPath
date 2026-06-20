@@ -16,6 +16,25 @@ export class StudentsMutationsService {
     private consentPolicy: ChildConsentPolicyService,
   ) {}
 
+  /** Parse a required date string; reject blank/Invalid Date with a clean 400. */
+  private parseRequiredDate(
+    value: string | undefined | null,
+    field: string,
+  ): Date {
+    if (value === undefined || value === null || value === '')
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_REQUIRED,
+        `${field} is required`,
+      );
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime()))
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        `${field} is not a valid date`,
+      );
+    return d;
+  }
+
   async create(data: CreateStudentDto, userId: string) {
     // SECURITY: tenant_id/organization_id are ALWAYS derived from the
     // authenticated caller's profile. Any client-supplied value on the DTO is
@@ -51,6 +70,19 @@ export class StudentsMutationsService {
       consentPolicy,
     );
 
+    // students.date_of_birth / enrollment_date are NOT NULL @db.Date columns.
+    // A blank/malformed CSV cell (e.g. p_date_of_birth: '' from the bulk-import
+    // DTO, which intentionally allows an empty value) becomes new Date('') =
+    // Invalid Date — the consent gate treats that as a non-minor and lets it
+    // through, then Prisma rejects the Invalid Date with an unhandled runtime
+    // error => HTTP 500. Validate here, at the shared sink, so EVERY caller
+    // gets a clean 400 (VALIDATION_ERROR) for either date field instead.
+    const dob = this.parseRequiredDate(data.date_of_birth, 'date_of_birth');
+    const enrollmentDate = this.parseRequiredDate(
+      data.enrollment_date,
+      'enrollment_date',
+    );
+
     return this.prisma.$transaction(async (tx) => {
       const student = await tx.students.create({
         data: {
@@ -59,10 +91,10 @@ export class StudentsMutationsService {
           last_name: data.last_name,
           preferred_name: data.preferred_name || null,
           admission_number: data.admission_number,
-          date_of_birth: new Date(data.date_of_birth),
+          date_of_birth: dob,
           gender: data.gender,
           special_needs: data.special_needs || null,
-          enrollment_date: new Date(data.enrollment_date),
+          enrollment_date: enrollmentDate,
           tenant_id,
           organization_id,
         },

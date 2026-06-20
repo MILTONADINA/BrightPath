@@ -52,7 +52,9 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  // Render a real <input> so fireEvent.change exercises the bound onChange
+  // (a div has no value setter). The component sets id/min/max/value/onChange.
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -122,6 +124,60 @@ describe('DunningManagementCard', () => {
     );
     expect(saveDunningSettings).toHaveBeenCalledWith(
       expect.objectContaining({ autoSuspendDays: 28, secondReminderDays: 12 }),
+    );
+  });
+
+  it('renders the day inputs with min=1 max=365 bounds', async () => {
+    const { container } = wrap(<DunningManagementCard />);
+    await waitFor(() => expect(fetchDunningSettings).toHaveBeenCalled());
+    const first = container.querySelector('#first-reminder');
+    expect(first?.getAttribute('min')).toBe('1');
+    expect(first?.getAttribute('max')).toBe('365');
+    ['#second-reminder', '#final-notice', '#auto-suspend'].forEach((sel) => {
+      const el = container.querySelector(sel);
+      expect(el?.getAttribute('min')).toBe('1');
+      expect(el?.getAttribute('max')).toBe('365');
+    });
+  });
+
+  it('clamps a cleared (0) day field up to 1 before sending to the @Min(1) DTO', async () => {
+    const { getAllByTestId, container } = wrap(<DunningManagementCard />);
+    await waitFor(() => expect(fetchDunningSettings).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(container.querySelector('[value="5"]')).toBeTruthy(),
+    );
+
+    // Clear the first-reminder field -> parseInt('') || 0 -> 0 in state.
+    const firstInput = container.querySelector(
+      '#first-reminder',
+    ) as HTMLInputElement;
+    fireEvent.change(firstInput, { target: { value: '' } });
+
+    fireEvent.click(getAllByTestId('button').slice(-1)[0]);
+
+    await waitFor(() => expect(saveDunningSettings).toHaveBeenCalledTimes(1));
+    expect(saveDunningSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ firstReminderDays: 1 }),
+    );
+  });
+
+  it('clamps an out-of-range day field down to 365 before sending', async () => {
+    const { getAllByTestId, container } = wrap(<DunningManagementCard />);
+    await waitFor(() => expect(fetchDunningSettings).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(container.querySelector('[value="28"]')).toBeTruthy(),
+    );
+
+    const autoSuspend = container.querySelector(
+      '#auto-suspend',
+    ) as HTMLInputElement;
+    fireEvent.change(autoSuspend, { target: { value: '9999' } });
+
+    fireEvent.click(getAllByTestId('button').slice(-1)[0]);
+
+    await waitFor(() => expect(saveDunningSettings).toHaveBeenCalledTimes(1));
+    expect(saveDunningSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ autoSuspendDays: 365 }),
     );
   });
 

@@ -23,6 +23,7 @@ import {
 import { Request } from 'express';
 import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
 import { PracticeTestResultsService } from './practice-test-results.service';
+import { PracticeTestsService } from './practice-tests.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -30,6 +31,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreateExamSlotDto,
   ListExamSlotsQueryDto,
+  ListPracticeTestsQueryDto,
   SubmitPracticeTestResultDto,
   UpdateExamSlotDto,
 } from './dto/exam-timetable-slots.dto';
@@ -39,6 +41,13 @@ const SLOT_ROLES = [
   UserRole.TEACHER,
   UserRole.EXAM_OFFICER,
   UserRole.PRINCIPAL,
+] as const;
+
+// Student-facing prep reads: staff + the students/parents who sit the tests.
+const PRACTICE_READ_ROLES = [
+  ...SLOT_ROLES,
+  UserRole.STUDENT,
+  UserRole.PARENT,
 ] as const;
 
 /**
@@ -55,6 +64,7 @@ export class ExamTimetableSlotsController {
   constructor(
     private readonly slots: ExamTimetableSlotsService,
     private readonly practice: PracticeTestResultsService,
+    private readonly practiceTests: PracticeTestsService,
   ) {}
 
   // ---- Term-scoped exam slots ----
@@ -103,7 +113,18 @@ export class ExamTimetableSlotsController {
     return this.slots.remove(req.user?.sub ?? '', slotId);
   }
 
-  // ---- Practice test results ----
+  // ---- Practice tests: list modules (KCPE/BECE prep) + submit a result ----
+  @Get('practice-tests')
+  @Roles(...PRACTICE_READ_ROLES)
+  @ApiOperation({ summary: 'List tenant-scoped practice-test modules' })
+  @ApiResponse({ status: 200, description: 'Practice-test modules returned' })
+  listPracticeTests(
+    @Query() q: ListPracticeTestsQueryDto,
+    @Req() req: Request,
+  ) {
+    return this.practiceTests.list(req.user?.sub ?? '', q.subject);
+  }
+
   @Post('practice-tests/results')
   @Roles(
     UserRole.ADMIN,
@@ -111,10 +132,9 @@ export class ExamTimetableSlotsController {
     UserRole.EXAM_OFFICER,
     UserRole.STUDENT,
   )
-  // ParentChildGuard forces a STUDENT caller to own the body studentId (the
-  // guard reads req.body.studentId): without it, a student could attribute a
-  // fabricated practice-test result to ANY in-tenant student by enumerating
-  // UUIDs. Staff roles (hierarchy < 80) short-circuit through unaffected.
+  // ParentChildGuard forces a STUDENT caller to own the body studentId (read
+  // from req.body.studentId) — else a student could attribute a fabricated
+  // result to any in-tenant student. Staff roles short-circuit through.
   @UseGuards(ParentChildGuard)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Submit a practice-test attempt result' })

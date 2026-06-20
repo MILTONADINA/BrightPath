@@ -711,28 +711,41 @@ describe('grades API', () => {
   // ============================
 
   describe('createGradeScaleSnapshot', () => {
-    it('should POST to /grades/scale-snapshots', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'snap1', name: 'Q1 2026' } });
+    it('should POST the scale to /grades/scale-settings (tenant from JWT)', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
 
-      const result = await createGradeScaleSnapshot('Q1 2026');
-      expect(mockPost).toHaveBeenCalledWith('/grades/scale-snapshots', { name: 'Q1 2026' });
-      expect(result.name).toBe('Q1 2026');
+      const scale = [
+        { grade: 'A', min_score: 80, max_score: 100, points: 4, description: 'Excellent', is_active: true },
+        { grade: 'B', min_score: 65, max_score: 79, points: 3, description: 'Good' },
+      ];
+      await createGradeScaleSnapshot('term1', scale);
+      expect(mockPost).toHaveBeenCalledWith('/grades/scale-settings', {
+        settings: [
+          { grade: 'A', min_score: 80, max_score: 100, points: 4, description: 'Excellent', is_active: true },
+          { grade: 'B', min_score: 65, max_score: 79, points: 3, description: 'Good' },
+        ],
+      });
     });
   });
 
   describe('fetchGradeScaleSnapshot', () => {
-    it('should GET /grades/scale-snapshots/:id', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'snap1' } });
+    it('should GET /grading/scale and map bands', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ grade: 'A', min_score: 80, max_score: 100, points: 4, description: 'Excellent', is_active: true }],
+      });
 
-      const result = await fetchGradeScaleSnapshot('snap1');
-      expect(result?.id).toBe('snap1');
+      const result = await fetchGradeScaleSnapshot();
+      expect(mockGet).toHaveBeenCalledWith('/grading/scale');
+      expect(result).toEqual([
+        { grade: 'A', min_score: 80, max_score: 100, points: 4, description: 'Excellent', is_active: true },
+      ]);
     });
 
-    it('should return null on error', async () => {
+    it('should return [] on error', async () => {
       mockGet.mockRejectedValue(new Error('Not found'));
 
-      const result = await fetchGradeScaleSnapshot('nonexistent');
-      expect(result).toBeNull();
+      const result = await fetchGradeScaleSnapshot();
+      expect(result).toEqual([]);
     });
   });
 

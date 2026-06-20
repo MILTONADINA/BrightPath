@@ -72,3 +72,60 @@ describe('useMessageSend - email send', () => {
     });
   });
 });
+
+describe('useMessageSend - recipientType "all"', () => {
+  beforeEach(() => {
+    postMock.mockClear();
+    getMock.mockClear();
+  });
+
+  it('resolves recipients via the tenant-scoped /users/profiles-with-roles endpoint', async () => {
+    getMock.mockResolvedValueOnce({ data: [{ id: 'p1' }, { id: 'p2' }] });
+    const { result } = renderHook(() => useMessageSend());
+
+    const ok = await result.current.sendMessage({
+      subject: 'Hi',
+      body: 'Hello all',
+      channel: 'email',
+      recipientType: 'all',
+      recipients: [],
+    });
+
+    expect(ok).toBe(true);
+    // Regression guard: must NOT hit the non-existent /users/profiles (400 via ParseUUIDPipe).
+    expect(getMock).toHaveBeenCalledWith('/users/profiles-with-roles');
+    expect(postMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns false (no false success) when no recipients are resolved', async () => {
+    getMock.mockResolvedValueOnce({ data: [] });
+    const { result } = renderHook(() => useMessageSend());
+
+    const ok = await result.current.sendMessage({
+      subject: 'Hi',
+      body: 'Hello all',
+      channel: 'email',
+      recipientType: 'all',
+      recipients: [],
+    });
+
+    expect(ok).toBe(false);
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it('returns false when the profiles fetch fails instead of silently delivering to nobody', async () => {
+    getMock.mockRejectedValueOnce(new Error('boom'));
+    const { result } = renderHook(() => useMessageSend());
+
+    const ok = await result.current.sendMessage({
+      subject: 'Hi',
+      body: 'Hello all',
+      channel: 'email',
+      recipientType: 'all',
+      recipients: [],
+    });
+
+    expect(ok).toBe(false);
+    expect(postMock).not.toHaveBeenCalled();
+  });
+});

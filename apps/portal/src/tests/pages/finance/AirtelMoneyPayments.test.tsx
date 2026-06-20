@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const mutate = vi.fn();
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,7 +16,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useAirtelMoney', () => ({
-  useInitiateAirtelPayment: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useInitiateAirtelPayment: () => ({ data: [], isLoading: false, error: null, mutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useAirtelPaymentStatus: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -31,15 +33,15 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
+  Label: ({ children, ...props }: any) => <label {...props}>{children}</label>
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 import AirtelMoneyPayments from '@/pages/finance/AirtelMoneyPayments';
@@ -50,8 +52,44 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AirtelMoneyPayments', () => {
+  beforeEach(() => mutate.mockClear());
+
   it('renders without crashing', () => {
     const { container } = wrap(<AirtelMoneyPayments />);
     expect(container).toBeTruthy();
+  });
+
+  it('keeps the send button disabled until invoice, phone, and amount are all valid', () => {
+    const { getByText, getAllByTestId } = wrap(<AirtelMoneyPayments />);
+    const button = getByText('Send Payment Request').closest('button')!;
+    expect(button).toBeDisabled();
+
+    const inputs = getAllByTestId('input');
+    fireEvent.change(inputs[0], { target: { value: 'inv-1' } });
+    fireEvent.change(inputs[1], { target: { value: '+256772123456' } });
+    // amount still empty -> button stays disabled (backend DTO @Min(1))
+    expect(button).toBeDisabled();
+
+    fireEvent.change(inputs[2], { target: { value: '5000' } });
+    expect(button).not.toBeDisabled();
+  });
+
+  it('passes amount as a number to the mutation (backend MobileMoneyInitiateDto requires it)', () => {
+    const { getByText, getAllByTestId } = wrap(<AirtelMoneyPayments />);
+    const inputs = getAllByTestId('input');
+    fireEvent.change(inputs[0], { target: { value: 'inv-1' } });
+    fireEvent.change(inputs[1], { target: { value: '+256772123456' } });
+    fireEvent.change(inputs[2], { target: { value: '5000' } });
+
+    fireEvent.click(getByText('Send Payment Request').closest('button')!);
+
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(mutate.mock.calls[0][0]).toEqual({
+      invoiceId: 'inv-1',
+      phoneNumber: '+256772123456',
+      amount: 5000,
+    });
+    // no `currency` in the POSTed payload — forbidNonWhitelisted would reject it
+    expect(mutate.mock.calls[0][0]).not.toHaveProperty('currency');
   });
 });

@@ -36,6 +36,46 @@ export class BankTransferService {
     return u?.tenant_id ?? null;
   }
 
+  /**
+   * Parent/student-readable list of the tenant's ACTIVE bank accounts, exposing
+   * ONLY the non-sensitive fields a payer needs to make a transfer (no balances,
+   * no swift/branch codes, no transactions). Gated to PAY_ROLES on the
+   * controller; tenant is resolved from the caller's JWT (never a client param)
+   * so a payer can only ever see their OWN school's accounts. Primary account
+   * first so the dialog's `[0]` is the configured primary when one exists.
+   */
+  async listPayableAccounts(userId: string): Promise<
+    Array<{
+      id: string;
+      bank_name: string;
+      account_name: string;
+      account_number: string;
+      currency: string;
+    }>
+  > {
+    const t = await this.tenant(userId);
+    if (!t) return [];
+    const rows = await this.prisma.bank_accounts.findMany({
+      where: { tenant_id: t, is_active: true },
+      orderBy: [{ is_primary: 'desc' }, { created_at: 'asc' }],
+      take: 100,
+      select: {
+        id: true,
+        bank_name: true,
+        account_name: true,
+        account_number: true,
+        currency: true,
+      },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      bank_name: r.bank_name,
+      account_name: r.account_name,
+      account_number: r.account_number,
+      currency: r.currency ?? 'KES',
+    }));
+  }
+
   async recordBankTransfer(
     userId: string,
     dto: {

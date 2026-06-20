@@ -20,6 +20,7 @@ import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
+import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformIntegrationHealthService } from './platform-integration-health.service';
 import { PlatformTransfersService } from './platform-transfers.service';
 import { PlatformBulkService } from './platform-bulk.service';
@@ -51,6 +52,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformPoliciesService,
     PlatformSettingsService,
     PlatformSettingsJsonService,
+    PlatformWebhookTestService,
     PlatformIntegrationHealthService,
     PlatformTransfersService,
     PlatformBulkService,

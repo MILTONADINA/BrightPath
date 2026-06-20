@@ -46,7 +46,7 @@ describe('useInviteManagement — staff record mapping', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCreateProfile.mockResolvedValue(undefined);
-    // /staff, /auth/roles/contexts, /onboarding/invitations all succeed by default
+    // /staff, /onboarding/invitations all succeed by default
     mockPost.mockImplementation((path: string) => {
       if (path === '/onboarding/invitations') return Promise.resolve({ success: true });
       return Promise.resolve({});
@@ -150,6 +150,23 @@ describe('useInviteManagement — staff record mapping', () => {
     const body = staffCall![1] as Record<string, unknown>;
     expect(typeof body.hireDate).toBe('string');
     expect(() => new Date(body.hireDate as string).toISOString()).not.toThrow();
+  });
+
+  it('does not pre-create user_roles via /auth/roles/contexts (handled server-side at acceptance)', async () => {
+    const { result } = renderHook(() => useInviteManagement('corr-1'));
+
+    act(() => {
+      result.current.addInviteFromWizard(baseInvite);
+    });
+
+    await act(async () => {
+      await result.current.sendInvites();
+    });
+
+    // The redundant, 400-prone pre-create must be gone. The user_roles row is
+    // created server-side at invitation acceptance from invitation.role.
+    expect(mockPost.mock.calls.some((c) => c[0] === '/auth/roles/contexts')).toBe(false);
+    expect(result.current.invites[0].status).toBe('sent');
   });
 
   it('does not POST /staff for non-staff roles', async () => {

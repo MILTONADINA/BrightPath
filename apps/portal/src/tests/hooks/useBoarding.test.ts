@@ -235,6 +235,37 @@ describe('useBoarding — mutation hooks', () => {
     const value = await result.current.mutateAsync({ student_id: 's1' });
     expect(value).toEqual({ id: 'exeat-7', status: 'pending' });
   });
+
+  it('useCreateExeatRequest inverse-maps to the backend CreateExeatRequestDto wire shape', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'exeat-8', status: 'pending' },
+    });
+    const { result } = renderHook(() => useCreateExeatRequest(), { wrapper });
+    await result.current.mutateAsync({
+      student_id: 's1',
+      departure_date: '2026-01-15',
+      expected_return_date: '2026-01-17',
+      reason: 'Medical',
+      destination: 'Nairobi',
+      guardian_contact: '+254700000000',
+      // client-controlled fields that must be stripped before POST:
+      status: 'approved',
+      actual_return_date: '2026-01-18',
+    });
+    expect(backendApi.post).toHaveBeenCalledWith('/boarding/exeats', {
+      student_id: 's1',
+      leave_start: '2026-01-15',
+      leave_end: '2026-01-17',
+      reason: 'Medical',
+      destination: 'Nairobi',
+      guardian_contact: '+254700000000',
+    });
+    const sentBody = (backendApi.post as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[1];
+    expect(sentBody).not.toHaveProperty('departure_date');
+    expect(sentBody).not.toHaveProperty('expected_return_date');
+    expect(sentBody).not.toHaveProperty('status');
+    expect(sentBody).not.toHaveProperty('actual_return_date');
+  });
 });
 
 // These tests feed the REAL backend row shape (verified Prisma columns) and

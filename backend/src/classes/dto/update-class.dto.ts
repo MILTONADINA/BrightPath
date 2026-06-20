@@ -9,10 +9,10 @@ import {
 } from 'class-validator';
 
 export class UpdateClassDto {
-  @ApiPropertyOptional({ description: 'Class name', maxLength: 255 })
+  @ApiPropertyOptional({ description: 'Class name', maxLength: 100 })
   @IsOptional()
   @IsString()
-  @MaxLength(255)
+  @MaxLength(100)
   name?: string;
 
   @ApiPropertyOptional({ description: 'Class code', maxLength: 50 })

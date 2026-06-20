@@ -44,7 +44,6 @@ interface UseAttendanceConflictsOptions {
 export function useAttendanceConflicts({
   classId,
   date,
-  sessionType,
   sessionId: initialSessionId,
   attendance,
   setAttendance,
@@ -80,18 +79,29 @@ export function useAttendanceConflicts({
       remarks: data.remarks || null,
     }));
 
+    // Single sync-push record conforming to the backend SyncPushAttendanceDto:
+    // a client-generated record id + the full roster under `entries[]`. The
+    // backend (SyncUpsertService → upsertSyncedAttendanceEntries) derives the
+    // parent attendance_records row from `id` and upserts each student mark
+    // into attendance_entries keyed on (record, student). We must NOT queue a
+    // separate attendance_sessions op or ship a raw records array with the
+    // literal "pending" session_id — those never persist on reconnect.
+    const buildSyncRecord = () => ({
+      id: crypto.randomUUID(),
+      class_id: classId,
+      date,
+      status: "submitted" as const,
+      entries: Object.entries(attendance).map(([student_id, data]) => ({
+        student_id,
+        status: data.status as "present" | "absent" | "late" | "excused",
+      })),
+    });
+
     if (!isOnline) {
-      if (!currentSessionId) {
-        queueOperation({
-          type: "create",
-          table: "attendance_sessions",
-          data: { class_id: classId, date, session_type: sessionType },
-        });
-      }
       queueOperation({
         type: "create",
         table: "attendance_records",
-        data: records,
+        data: buildSyncRecord(),
       });
       toast.success("Attendance saved offline", {
         description: "Changes will sync when you're back online",
@@ -149,7 +159,7 @@ export function useAttendanceConflicts({
         queueOperation({
           type: "create",
           table: "attendance_records",
-          data: records,
+          data: buildSyncRecord(),
         });
         toast.success("Network error - saved offline", {
           description: "Changes will sync when connection is restored",
@@ -164,7 +174,6 @@ export function useAttendanceConflicts({
     sessionId,
     isOnline,
     date,
-    sessionType,
     existingSessions,
     createAttendanceSession,
     bulkUpsertAttendance,

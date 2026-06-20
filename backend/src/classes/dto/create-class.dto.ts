@@ -14,7 +14,7 @@ export class CreateClassDto {
   @ApiProperty({ description: 'Class name' })
   @IsNotEmpty()
   @IsString()
-  @MaxLength(255)
+  @MaxLength(100)
   name!: string;
 
   @ApiPropertyOptional({ description: 'Class code' })

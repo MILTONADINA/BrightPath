@@ -249,7 +249,7 @@ const InvoiceDetail = () => {
                       Amount Paid
                     </Box>
                     <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>
-                      KES {(invoice.paid_amount || 0).toLocaleString()}
+                      KES {(invoice.amount_paid || 0).toLocaleString()}
                     </Box>
                   </Box>
                   <Separator />

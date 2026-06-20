@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Put,
+  Post,
   Body,
   Param,
   Query,
@@ -12,6 +13,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { PlatformService } from './platform.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
+import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformIntegrationHealthService } from './platform-integration-health.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -26,6 +28,7 @@ export class PlatformController {
   constructor(
     private readonly platformService: PlatformService,
     private readonly settingsJson: PlatformSettingsJsonService,
+    private readonly webhookTest: PlatformWebhookTestService,
     private readonly integrationHealth: PlatformIntegrationHealthService,
   ) {}
 
@@ -64,6 +67,17 @@ export class PlatformController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.settingsJson.setValue(tenantId, key, dto.value);
+  }
+
+  @Post('webhooks/:id/test')
+  @ApiOperation({
+    summary:
+      'Send a real signed test payload to a configured webhook and return its true status',
+  })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async testWebhook(@Param('id') id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.webhookTest.testWebhook(tenantId, id);
   }
 
   @Get('stats')

@@ -5,7 +5,6 @@ import { z } from "zod";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
-import { prodConsole } from "@/lib/production-logger";
 import type { InviteFormData } from "../InviteUserWizard";
 import { createInvitationProfile } from "@/lib/api/onboarding-reference";
 
@@ -149,17 +148,14 @@ export function useInviteManagement(correlationId: string) {
             });
           }
 
-          // STEP 3: Create user_roles
-          try {
-            await backendApi.post('/auth/roles/contexts', {
-              userId: profileId,
-              role: invite.role,
-            });
-          } catch (error) {
-            prodConsole.error('Failed to assign user role:', error);
-          }
-
-          // STEP 4: Send invitation
+          // STEP 3: Send invitation.
+          // NOTE: there is intentionally no client-side pre-create of the
+          // user_roles row here. The user_roles row is created server-side at
+          // invitation acceptance from invitation.role, keyed on the invitee's
+          // real auth user.sub (onboarding-invitation-acceptance.service.ts).
+          // A pre-create keyed on this client-generated profileId would be both
+          // redundant and semantically wrong (profileId is not the invitee's
+          // auth sub), and POSTing it 400s under the global ValidationPipe.
           const tempPassword =
             Math.random().toString(36).slice(-8) +
             Math.random().toString(36).slice(-8).toUpperCase() +

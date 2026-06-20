@@ -78,11 +78,18 @@ export function useMessageSend() {
 
     if (recipientType === "all") {
       try {
-        const response = await backendApi.get("/users/profiles");
+        // Tenant-scoped (ADMIN/PRINCIPAL/OWNER). /users/profiles does not
+        // exist — it matches @Get(':id') and fails ParseUUIDPipe (400).
+        const response = await backendApi.get("/users/profiles-with-roles");
         recipientIds = response.data?.map((p: { id: string }) => p.id) || [];
       } catch (error) {
         prodConsole.error('Failed to fetch all profiles:', error);
-        recipientIds = [];
+        toast.error("Failed to load recipients. Please try again.");
+        return false;
+      }
+      if (recipientIds.length === 0) {
+        toast.error("No recipients found to send this message to.");
+        return false;
       }
     } else if (recipientType === "class" && recipients.length > 0) {
       recipientIds = await fetchClassEnrollmentIds(recipients[0]);

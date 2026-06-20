@@ -37,11 +37,16 @@ export function useSchoolSettings() {
       }
       for (const term of terms) {
         if (term.startDate && term.endDate) {
-          await createTerm({ name: term.name, number: term.termNumber, start_date: term.startDate, end_date: term.endDate, academic_year_id: selectedYear?.id || "", tenant_id: profile?.tenant_id || "", is_current: term.termNumber === 1 });
+          // tenant_id is intentionally NOT sent — the backend stamps it from the
+          // caller's JWT and CreateTermDto rejects a client tenant_id under the
+          // global ValidationPipe (forbidNonWhitelisted) with a 400.
+          await createTerm({ name: term.name, number: term.termNumber, start_date: term.startDate, end_date: term.endDate, academic_year_id: selectedYear?.id || "", is_current: term.termNumber === 1 });
         }
       }
       toast.success("Academic calendar updated");
-    } catch { toast.error("Failed to update calendar"); }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to update calendar");
+    }
   };
 
   return {

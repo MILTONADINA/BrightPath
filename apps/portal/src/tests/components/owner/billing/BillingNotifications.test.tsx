@@ -35,20 +35,21 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 import { BillingNotifications } from '@/components/owner/billing/BillingNotifications';
+import type { BillingNotification } from '@/types/common';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const sample: BillingNotification[] = [
+  { id: 'overdue', type: 'overdue', title: '3 invoices overdue', message: 'KES 9,000 outstanding', timestamp: new Date('2026-06-01T10:00:00Z'), priority: 'high' },
+  { id: 'payment-1', type: 'payment', title: 'Payment received', message: 'KES 5,000 received from Tenant A', timestamp: new Date('2026-06-02T10:00:00Z'), priority: 'low' },
+];
+
 describe('BillingNotifications', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<BillingNotifications />);
-    expect(container).toBeTruthy();
-  });
-
-  it('renders with empty notifications array', () => {
-    const { container } = wrap(<BillingNotifications notifications={[]} />);
     expect(container).toBeTruthy();
   });
 
@@ -57,38 +58,38 @@ describe('BillingNotifications', () => {
     expect(getByText('Billing Notifications')).toBeTruthy();
   });
 
-  it('displays mock notifications by default', () => {
-    const { getByText } = wrap(<BillingNotifications />);
-    expect(getByText('3 invoices are overdue')).toBeTruthy();
-    expect(getByText('Upcoming invoice generation')).toBeTruthy();
-    expect(getByText('Payment received')).toBeTruthy();
+  it('shows the empty state when no notifications are provided', () => {
+    const { getByText } = wrap(<BillingNotifications notifications={[]} />);
+    expect(getByText('No notifications')).toBeTruthy();
   });
 
-  it('shows priority badges for notifications', () => {
-    const { getAllByTestId } = wrap(<BillingNotifications />);
-    const badges = getAllByTestId('badge');
-    expect(badges.length).toBeGreaterThan(0);
+  it('defaults to the empty state (no fabricated figures)', () => {
+    const { getByText, queryByText } = wrap(<BillingNotifications />);
+    expect(getByText('No notifications')).toBeTruthy();
+    expect(queryByText('KES 15,000 received from Tenant A')).toBeNull();
+    expect(queryByText('5 invoices will be generated tomorrow')).toBeNull();
+  });
+
+  it('renders notifications passed via props', () => {
+    const { getByText } = wrap(<BillingNotifications notifications={sample} />);
+    expect(getByText('3 invoices overdue')).toBeTruthy();
+    expect(getByText('KES 9,000 outstanding')).toBeTruthy();
+    expect(getByText('KES 5,000 received from Tenant A')).toBeTruthy();
+  });
+
+  it('shows priority badges driven by the provided notifications', () => {
+    const { getByText } = wrap(<BillingNotifications notifications={sample} />);
+    expect(getByText('High')).toBeTruthy();
+    expect(getByText('Low')).toBeTruthy();
+  });
+
+  it('renders a View button per provided notification', () => {
+    const { getAllByText } = wrap(<BillingNotifications notifications={sample} />);
+    expect(getAllByText('View').length).toBe(2);
   });
 
   it('renders Email All button', () => {
     const { getByText } = wrap(<BillingNotifications />);
     expect(getByText('Email All')).toBeTruthy();
-  });
-
-  it('shows high priority badge for overdue notification', () => {
-    const { getByText } = wrap(<BillingNotifications />);
-    expect(getByText('High')).toBeTruthy();
-  });
-
-  it('shows medium and low priority badges', () => {
-    const { getByText } = wrap(<BillingNotifications />);
-    expect(getByText('Medium')).toBeTruthy();
-    expect(getByText('Low')).toBeTruthy();
-  });
-
-  it('renders View buttons for each notification', () => {
-    const { getAllByText } = wrap(<BillingNotifications />);
-    const viewButtons = getAllByText('View');
-    expect(viewButtons.length).toBe(3);
   });
 });

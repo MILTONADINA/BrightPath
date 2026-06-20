@@ -48,6 +48,38 @@ describe('GradesTeacherResolverService', () => {
     expect(result).toBeNull();
   });
 
+  describe('isSameStaff', () => {
+    it('is true when both ids resolve to the same staff.id', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-7' });
+      const result = await service.isSameStaff('user-1', 'staff-7', 'tenant-1');
+      expect(result).toBe(true);
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledTimes(2);
+    });
+
+    it('is false when ids resolve to different staff rows', async () => {
+      mockPrisma.staff.findFirst
+        .mockResolvedValueOnce({ id: 'staff-a' })
+        .mockResolvedValueOnce({ id: 'staff-b' });
+      const result = await service.isSameStaff('user-1', 'user-2', 'tenant-1');
+      expect(result).toBe(false);
+    });
+
+    it('is false when either id resolves to no staff row', async () => {
+      mockPrisma.staff.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: 'staff-b' });
+      const result = await service.isSameStaff('nobody', 'user-2', 'tenant-1');
+      expect(result).toBe(false);
+    });
+
+    it('short-circuits to false on missing inputs (no DB hit)', async () => {
+      expect(await service.isSameStaff('', 'x', 'tenant-1')).toBe(false);
+      expect(await service.isSameStaff('x', '', 'tenant-1')).toBe(false);
+      expect(await service.isSameStaff('x', 'y', '')).toBe(false);
+      expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
+    });
+  });
+
   it('fetches distinct class/subject pairs for the staff member', async () => {
     const pairs = [
       {

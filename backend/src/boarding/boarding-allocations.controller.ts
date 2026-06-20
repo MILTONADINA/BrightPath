@@ -37,7 +37,7 @@ export class BoardingAllocationsController {
   constructor(private readonly boardingService: BoardingService) {}
 
   @Post('allocations')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.WARDEN, UserRole.MATRON)
   @ApiOperation({ summary: 'Allocate a bed to a student' })
   @ApiResponse({ status: 201, description: 'Bed allocated' })
   allocateBed(@Body() data: AllocateBedDto, @Req() req: Request) {

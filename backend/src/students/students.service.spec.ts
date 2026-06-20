@@ -258,7 +258,11 @@ describe('StudentsService', () => {
       consent.enforceAtCreation.mockReturnValue({ age: 6, isMinor: true });
 
       await service.create(
-        { date_of_birth: '2020-01-01', gender: 'male' } as any,
+        {
+          date_of_birth: '2020-01-01',
+          gender: 'male',
+          enrollment_date: '2025-01-01',
+        } as any,
         'user-1',
       );
 
@@ -313,6 +317,86 @@ describe('StudentsService', () => {
       await expect(service.create(dto, 'user-1')).rejects.toThrow(
         'Organization ID is required and could not be resolved',
       );
+    });
+
+    // A blank CSV date cell (CreateStudentWithProfileDto allows '') reached this
+    // shared sink as date_of_birth: '' -> new Date('') = Invalid Date -> Prisma
+    // 500 on the NOT NULL @db.Date column. The sink now rejects it with a clean
+    // 400 (DomainException) BEFORE the $transaction ever opens.
+    it('rejects a blank date_of_birth with a clean DomainException (no 500)', async () => {
+      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
+      mockPrismaService.$transaction = jest.fn();
+
+      const dto = {
+        first_name: 'John',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+        date_of_birth: '',
+        gender: 'male',
+        enrollment_date: '2025-01-01',
+      } as any;
+
+      await expect(service.create(dto, 'user-1')).rejects.toThrow(
+        'date_of_birth is required',
+      );
+      // Never opened the write transaction — failed fast at validation.
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects a malformed date_of_birth with a clean DomainException (no 500)', async () => {
+      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
+      mockPrismaService.$transaction = jest.fn();
+
+      const dto = {
+        first_name: 'John',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+        date_of_birth: 'not-a-date',
+        gender: 'male',
+        enrollment_date: '2025-01-01',
+      } as any;
+
+      await expect(service.create(dto, 'user-1')).rejects.toThrow(
+        'date_of_birth is not a valid date',
+      );
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects a blank enrollment_date with a clean DomainException (no 500)', async () => {
+      const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue(mockUser),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
+      mockPrismaService.$transaction = jest.fn();
+
+      const dto = {
+        first_name: 'John',
+        last_name: 'Doe',
+        admission_number: 'ADM-001',
+        date_of_birth: '2010-01-01',
+        gender: 'male',
+        enrollment_date: '',
+      } as any;
+
+      await expect(service.create(dto, 'user-1')).rejects.toThrow(
+        'enrollment_date is required',
+      );
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
     });
 
     it('should create student with guardian data', async () => {

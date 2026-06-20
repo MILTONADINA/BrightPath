@@ -8937,6 +8937,26 @@
         ]
       }
     },
+    "/api/v1/finance/bank-transfer/accounts": {
+      "get": {
+        "operationId": "FinanceGatewayPaymentsController_bankTransferAccounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List payable bank accounts for the caller tenant",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/bank-transfer": {
       "post": {
         "operationId": "FinanceGatewayPaymentsController_bankTransferRecord",
@@ -18088,6 +18108,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -18121,6 +18144,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -29181,6 +29207,35 @@
           }
         ],
         "summary": "Store a platform-settings value by key",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/webhooks/{id}/test": {
+      "post": {
+        "operationId": "PlatformController_testWebhook",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Send a real signed test payload to a configured webhook and return its true status",
         "tags": [
           "Platform Admin"
         ]
@@ -44596,6 +44651,46 @@
         ]
       }
     },
+    "/api/v1/exams/practice-tests": {
+      "get": {
+        "operationId": "ExamTimetableSlotsController_listPracticeTests",
+        "parameters": [
+          {
+            "name": "examType",
+            "required": true,
+            "in": "query",
+            "description": "Practice exam type",
+            "schema": {
+              "example": "KCPE",
+              "type": "string"
+            }
+          },
+          {
+            "name": "subject",
+            "required": false,
+            "in": "query",
+            "description": "Filter by subject",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Practice-test modules returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List tenant-scoped practice-test modules",
+        "tags": [
+          "Exams"
+        ]
+      }
+    },
     "/api/v1/exams/practice-tests/results": {
       "post": {
         "operationId": "ExamTimetableSlotsController_submitPracticeResult",
@@ -47254,6 +47349,10 @@
           "username": {
             "type": "string",
             "description": "Username to validate"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "Tenant context (ignored; username uniqueness is global)"
           }
         },
         "required": [
@@ -47266,6 +47365,10 @@
           "username": {
             "type": "string",
             "description": "Username to look up"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "Tenant context (ignored; username uniqueness is global)"
           }
         },
         "required": [
@@ -51617,7 +51720,7 @@
           "name": {
             "type": "string",
             "description": "Class name",
-            "maxLength": 255
+            "maxLength": 100
           },
           "code": {
             "type": "string",

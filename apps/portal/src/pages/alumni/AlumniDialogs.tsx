@@ -34,6 +34,10 @@ import Box from "@mui/material/Box";
 type DonationType = 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
 type EventType = 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
 
+// ISO-4217 codes (3 chars) — backend CreateContributionDto.currency is @MaxLength(3),
+// so a free-text field could overflow and 400 the whole donation POST. Constrain to valid codes.
+const CURRENCY_CODES = ['KES', 'NGN', 'GHS', 'ZAR', 'USD', 'EUR', 'GBP', 'TZS', 'UGX', 'RWF'] as const;
+
 interface AlumniOption {
   id: string;
   graduation_year?: number;
@@ -100,7 +104,14 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Currency</Label>
-              <Input value={formData.currency} onChange={(e) => setFormData({ ...formData, currency: e.target.value })} />
+              <Select value={formData.currency} onValueChange={(v) => setFormData({ ...formData, currency: v })}>
+                <SelectTrigger><SelectValue placeholder="Select currency" /></SelectTrigger>
+                <SelectContent>
+                  {CURRENCY_CODES.map((code) => (
+                    <SelectItem key={code} value={code}>{code}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Box>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

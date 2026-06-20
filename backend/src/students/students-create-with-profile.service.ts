@@ -35,6 +35,9 @@ export class StudentsCreateWithProfileService {
       first_name: name.first,
       last_name: name.last,
       admission_number: dto.p_admission_number,
+      // A blank/null CSV cell stays blank ('') and is rejected with a clean 400
+      // by StudentsMutationsService.parseRequiredDate (the shared sink) — never
+      // written as new Date('') = Invalid Date into the NOT NULL students.date_of_birth.
       date_of_birth: dto.p_date_of_birth ?? '',
       gender: dto.p_gender,
       email: dto.p_email || undefined,

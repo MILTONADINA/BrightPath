@@ -6,19 +6,11 @@ import '../providers/grades_view_provider.dart';
 
 export '../providers/grades_view_provider.dart' show gradesProvider;
 
-class GradesScreen extends ConsumerStatefulWidget {
+class GradesScreen extends ConsumerWidget {
   const GradesScreen({super.key});
 
   @override
-  ConsumerState<GradesScreen> createState() => _GradesScreenState();
-}
-
-class _GradesScreenState extends ConsumerState<GradesScreen> {
-  String _selectedTerm = 'Term 1';
-  final _terms = ['Term 1', 'Term 2', 'Term 3'];
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final gradesAsync = ref.watch(gradesProvider);
 
@@ -36,19 +28,7 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
               label: const Text('Enter Grades'),
             )
           : null,
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: DropdownButtonFormField<String>(
-              initialValue: _selectedTerm,
-              decoration: const InputDecoration(labelText: 'Select Term', isDense: true),
-              items: _terms.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
-              onChanged: (v) => setState(() => _selectedTerm = v!),
-            ),
-          ),
-          Expanded(
-            child: gradesAsync.when(
+      body: gradesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => Center(
                 child: Column(
@@ -104,9 +84,6 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
                 );
               },
             ),
-          ),
-        ],
-      ),
     );
   }
 

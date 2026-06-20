@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ExamTimetableSlotsController } from './exam-timetable-slots.controller';
 import { ExamTimetableSlotsService } from './exam-timetable-slots.service';
 import { PracticeTestResultsService } from './practice-test-results.service';
+import { PracticeTestsService } from './practice-tests.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -16,6 +17,7 @@ describe('ExamTimetableSlotsController', () => {
     remove: jest.fn(),
   };
   const practice = { submit: jest.fn() };
+  const practiceTests = { list: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -23,6 +25,7 @@ describe('ExamTimetableSlotsController', () => {
       providers: [
         { provide: ExamTimetableSlotsService, useValue: slots },
         { provide: PracticeTestResultsService, useValue: practice },
+        { provide: PracticeTestsService, useValue: practiceTests },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -73,6 +76,19 @@ describe('ExamTimetableSlotsController', () => {
       id: 'r1',
     });
     expect(practice.submit).toHaveBeenCalledWith('u1', dto);
+  });
+
+  it('listPracticeTests delegates with the caller sub and subject filter', async () => {
+    practiceTests.list.mockResolvedValue([{ id: 'm1' }]);
+    const q: any = { examType: 'KCPE', subject: 'mathematics' };
+    expect(await controller.listPracticeTests(q, req)).toEqual([{ id: 'm1' }]);
+    expect(practiceTests.list).toHaveBeenCalledWith('u1', 'mathematics');
+  });
+
+  it('listPracticeTests passes undefined subject when omitted', async () => {
+    practiceTests.list.mockResolvedValue([]);
+    await controller.listPracticeTests({ examType: 'BECE' } as any, req);
+    expect(practiceTests.list).toHaveBeenCalledWith('u1', undefined);
   });
 
   it('guards submitPracticeResult with ParentChildGuard (per-student write IDOR)', () => {

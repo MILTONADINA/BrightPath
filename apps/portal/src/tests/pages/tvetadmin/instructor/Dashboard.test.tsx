@@ -1,12 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const navigateMock = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => navigateMock, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -79,5 +80,29 @@ describe('InstructorDashboard', () => {
   it('shows empty state when no units assigned', () => {
     const { getByText } = wrap(<InstructorDashboard />);
     expect(getByText('No Units Assigned')).toBeTruthy();
+  });
+
+  it('navigates to assessments when "Assess Trainee" is clicked', () => {
+    navigateMock.mockClear();
+    const { getByText } = wrap(<InstructorDashboard />);
+    fireEvent.click(getByText('Assess Trainee').closest('button')!);
+    expect(navigateMock).toHaveBeenCalledWith('/tvet/assessments');
+  });
+
+  it('disables the not-yet-implemented "Workshop Schedule" header action', () => {
+    const { getAllByText } = wrap(<InstructorDashboard />);
+    const btn = getAllByText('Workshop Schedule')
+      .map((el) => el.closest('button'))
+      .find((el): el is HTMLButtonElement => el !== null)!;
+    expect(btn).toBeDisabled();
+  });
+
+  it('wires the assessments-tab filter buttons to the assessments page', () => {
+    navigateMock.mockClear();
+    const { getByText } = wrap(<InstructorDashboard />);
+    fireEvent.click(getByText('Completed').closest('button')!);
+    fireEvent.click(getByText('Failed').closest('button')!);
+    expect(navigateMock).toHaveBeenCalledTimes(2);
+    expect(navigateMock).toHaveBeenCalledWith('/tvet/assessments');
   });
 });

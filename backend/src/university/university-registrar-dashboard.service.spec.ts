@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 describe('UniversityRegistrarDashboardService', () => {
   let service: UniversityRegistrarDashboardService;
@@ -72,8 +73,30 @@ describe('UniversityRegistrarDashboardService', () => {
       await service.getRegistrarStats(TENANT);
 
       expect(mockPrismaService.student_enrollments.count).toHaveBeenCalledWith({
-        where: { tenant_id: TENANT, deleted_at: null, status: 'active' },
+        where: {
+          tenant_id: TENANT,
+          deleted_at: null,
+          status: { in: ENROLLED_STATUSES },
+        },
       });
+    });
+
+    // Status drift: the canonical currently-enrolled value is 'enrolled' (schema
+    // default + enrollments module write-path). The reader must count BOTH
+    // 'enrolled' and legacy 'active' rows so canonically-enrolled students are
+    // not silently dropped from the registrar KPI.
+    it('counts the canonical "enrolled" status, not just legacy "active"', async () => {
+      mockPrismaService.students.count.mockResolvedValue(5);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(3);
+      mockPrismaService.transcript_requests.count.mockResolvedValue(1);
+
+      await service.getRegistrarStats(TENANT);
+
+      const { where } =
+        mockPrismaService.student_enrollments.count.mock.calls[0][0];
+      expect(where.status).toEqual({ in: ENROLLED_STATUSES });
+      expect(where.status.in).toContain('enrolled');
+      expect(where.status.in).toContain('active');
     });
   });
 

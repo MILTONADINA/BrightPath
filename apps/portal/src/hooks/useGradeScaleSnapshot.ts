@@ -21,12 +21,8 @@ export function useGradeScaleSnapshot() {
       // Authorization check
       await requirePermission(profile.id, "create", "grade_scales");
 
-      const result = await gradesApi.createGradeScaleSnapshot(
-        termId,
-        gradeScale,
-        profile.tenant_id,
-        profile.school_id
-      );
+      // Tenant is derived server-side from the JWT — never sent from the client.
+      const result = await gradesApi.createGradeScaleSnapshot(termId, gradeScale);
 
       // Audit log
       await logAuditEvent({
@@ -49,10 +45,11 @@ export function useGradeScaleSnapshot() {
     },
   });
 
-  // Helper function to fetch snapshot data (not a hook - for use in queryFn)
+  // Helper function to fetch the tenant grade scale (not a hook - for use in
+  // queryFn). Tenant is derived server-side from the JWT.
   const fetchSnapshot = async (_termId: string): Promise<gradesApi.GradeScaleItem[]> => {
-    if (!profile?.tenant_id || !profile?.school_id) return [];
-    return gradesApi.fetchGradeScaleSnapshot(profile.tenant_id, profile.school_id);
+    if (!profile?.tenant_id) return [];
+    return gradesApi.fetchGradeScaleSnapshot();
   };
 
   return {

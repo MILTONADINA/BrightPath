@@ -1,4 +1,5 @@
 ﻿import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import BuildIcon from "@mui/icons-material/Build";
@@ -21,6 +22,7 @@ import Box from "@mui/material/Box";
 
 export default function InstructorDashboard() {
   const { user, tenantId, } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("units");
 
   // Use hooks instead of inline queries
@@ -47,11 +49,11 @@ export default function InstructorDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" disabled title="Workshop scheduling coming soon" aria-label="Workshop Schedule (coming soon)">
             <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Workshop Schedule
           </Button>
-          <Button>
+          <Button onClick={() => navigate("/tvet/assessments")}>
             <AssignmentTurnedInIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Assess Trainee
           </Button>
@@ -129,7 +131,7 @@ export default function InstructorDashboard() {
                       </Box>
                     </Box>
 
-                    <Button variant="outline" sx={{ width: '100%' }}>
+                    <Button variant="outline" sx={{ width: '100%' }} onClick={() => navigate("/tvet/assessments")}>
                       <PeopleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       View Trainees
                     </Button>
@@ -162,15 +164,15 @@ export default function InstructorDashboard() {
             <CardContent>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} onClick={() => navigate("/tvet/assessments")}>
                     <AccessTimeIcon sx={{ height: 24, width: 24, mb: 1, color: 'warning.main' }} />
                     <span>Pending ({pendingAssessments || 0})</span>
                   </Button>
-                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} onClick={() => navigate("/tvet/assessments")}>
                     <CheckCircleIcon sx={{ height: 24, width: 24, mb: 1, color: 'success.main' }} />
                     <span>Completed</span>
                   </Button>
-                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} onClick={() => navigate("/tvet/assessments")}>
                     <CancelIcon sx={{ height: 24, width: 24, mb: 1, color: 'error.main' }} />
                     <span>Failed</span>
                   </Button>

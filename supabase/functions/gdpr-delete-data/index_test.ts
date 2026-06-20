@@ -92,6 +92,46 @@ Deno.test("R9-21: success:true is only returned after both writes are checked", 
   );
 });
 
+Deno.test("dead-ui: the profiles UPDATE targets columns that exist on the schema", async () => {
+  const src = await readSrc();
+  // Pre-fix the function wrote profiles.deletion_requested_at / is_active —
+  // neither column exists on public.profiles, so PostgREST rejected the write
+  // and the whole erasure path failed closed with a 500 for every user.
+  assertFalseIncludes(
+    src,
+    "deletion_requested_at",
+    "profiles has no deletion_requested_at column — the update would fail closed",
+  );
+  assertFalseIncludes(
+    src,
+    "is_active",
+    "profiles has no is_active column — the update would fail closed",
+  );
+  assert(
+    src.includes('status: "inactive"'),
+    "the soft-delete must set the existing profiles.status column",
+  );
+  assert(
+    src.includes("archived_at:"),
+    "the soft-delete must stamp the existing profiles.archived_at column",
+  );
+});
+
+Deno.test("dead-ui: the gdpr_requests insert is tenant-scoped and records the reason", async () => {
+  const src = await readSrc();
+  // The request log row must carry the caller's tenant (resolved server-side
+  // from their own profile, never trusted from the body) and the supplied
+  // reason so the 30-day batch job has a durable, tenant-scoped artifact.
+  assert(
+    src.includes("tenant_id: profile?.tenant_id"),
+    "the gdpr_requests row must be tenant-scoped from the caller's profile",
+  );
+  assert(
+    src.includes("reason:"),
+    "the gdpr_requests row must persist the user-supplied reason",
+  );
+});
+
 Deno.test("R9-21: the caller JWT is still verified before any write", async () => {
   const src = await readSrc();
   assertEquals(

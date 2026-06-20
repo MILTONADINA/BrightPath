@@ -209,7 +209,23 @@ describe('api/boarding', () => {
       notes: undefined,
       actual_return_date: undefined,
     });
-    expect(mockPost).toHaveBeenCalledWith('/boarding/exeats', expect.objectContaining({ reason: 'Medical' }));
+    // Inverse-mapped to the backend CreateExeatRequestDto wire shape:
+    // departure_date/expected_return_date → leave_start/leave_end, and the
+    // non-DTO keys (approved_by/notes/actual_return_date) are dropped so the
+    // global ValidationPipe (forbidNonWhitelisted) accepts the body.
+    expect(mockPost).toHaveBeenCalledWith('/boarding/exeats', {
+      student_id: 's1',
+      leave_start: '2026-01-15',
+      leave_end: '2026-01-17',
+      reason: 'Medical',
+      destination: 'Nairobi',
+      guardian_contact: '+254700000000',
+    });
+    const sentBody = mockPost.mock.calls[mockPost.mock.calls.length - 1][1];
+    expect(sentBody).not.toHaveProperty('departure_date');
+    expect(sentBody).not.toHaveProperty('expected_return_date');
+    expect(sentBody).not.toHaveProperty('approved_by');
+    expect(sentBody).not.toHaveProperty('actual_return_date');
     expect(result.id).toBe('ex1');
   });
 

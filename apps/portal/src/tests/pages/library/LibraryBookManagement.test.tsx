@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,10 +13,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mutateSpy = vi.fn();
 vi.mock('@/hooks/useLibrary', () => ({
-  useLibraryBooks: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useLibraryStats: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useCreateBook: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useLibraryBooks: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useLibraryStats: () => ({ data: null, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useCreateBook: () => ({ data: null, isLoading: false, error: null, mutate: mutateSpy, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -72,6 +73,14 @@ vi.mock('@/components/ui/label', () => ({
   Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
 }));
 
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, value }: any) => <div data-testid="select" data-value={value}>{children}</div>,
+  SelectContent: ({ children }: any) => <div data-testid="selectcontent">{children}</div>,
+  SelectItem: ({ children, value }: any) => <div data-testid="selectitem" data-value={value}>{children}</div>,
+  SelectTrigger: ({ children }: any) => <div data-testid="selecttrigger">{children}</div>,
+  SelectValue: ({ placeholder }: any) => <div data-testid="selectvalue">{placeholder}</div>
+}));
+
 import LibraryBookManagement from '@/pages/library/LibraryBookManagement';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -80,8 +89,35 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('LibraryBookManagement', () => {
+  beforeEach(() => mutateSpy.mockClear());
+
   it('renders without crashing', () => {
     const { container } = wrap(<LibraryBookManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the category Select with all valid options and defaults to "textbook"', () => {
+    const { getAllByTestId, getByTestId } = wrap(<LibraryBookManagement />);
+    // Category is now a Select (not a free-text Input) defaulting to a valid value.
+    expect(getByTestId('select').getAttribute('data-value')).toBe('textbook');
+    const optionValues = getAllByTestId('selectitem').map((el) => el.getAttribute('data-value'));
+    expect(optionValues).toEqual([
+      'textbook', 'fiction', 'non_fiction', 'reference', 'periodical', 'multimedia',
+    ]);
+  });
+
+  it('create payload always carries a non-empty category and omits empty isbn', () => {
+    const { getAllByTestId } = wrap(<LibraryBookManagement />);
+    // The Add button is the last rendered Button (the others are header/EmptyState/Cancel).
+    const addBtn = getAllByTestId('button').find((el) => el.textContent === 'Add');
+    expect(addBtn).toBeTruthy();
+    (addBtn as HTMLElement & { onclick?: () => void }).click();
+    expect(mutateSpy).toHaveBeenCalledTimes(1);
+    const payload = mutateSpy.mock.calls[0][0];
+    expect(payload.category).toBe('textbook');
+    expect(payload.category).not.toBe('');
+    // Empty isbn is omitted (sent as undefined), not "".
+    expect('isbn' in payload).toBe(false);
+    expect(payload.available_copies).toBe(payload.total_copies);
   });
 });

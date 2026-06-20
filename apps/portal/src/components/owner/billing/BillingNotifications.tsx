@@ -14,34 +14,7 @@ interface BillingNotificationsProps {
   notifications?: BillingNotification[];
 }
 
-export function BillingNotifications({ notifications: _notifications = [] }: BillingNotificationsProps) {
-  const mockNotifications = [
-    {
-      id: "1",
-      type: "overdue",
-      title: "3 invoices are overdue",
-      message: "Immediate action required for overdue invoices",
-      timestamp: new Date(),
-      priority: "high",
-    },
-    {
-      id: "2",
-      type: "upcoming",
-      title: "Upcoming invoice generation",
-      message: "5 invoices will be generated tomorrow",
-      timestamp: new Date(),
-      priority: "medium",
-    },
-    {
-      id: "3",
-      type: "payment",
-      title: "Payment received",
-      message: "KES 15,000 received from Tenant A",
-      timestamp: new Date(),
-      priority: "low",
-    },
-  ];
-
+export function BillingNotifications({ notifications = [] }: BillingNotificationsProps) {
   const getIcon = (type: string) => {
     switch (type) {
       case "overdue":
@@ -85,8 +58,15 @@ export function BillingNotifications({ notifications: _notifications = [] }: Bil
         </Box>
       </CardHeader>
       <CardContent>
+        {notifications.length === 0 ? (
+          <Box sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
+            <NotificationsIcon sx={{ height: 32, width: 32, mb: 1, opacity: 0.5 }} />
+            <Box component="p" sx={{ fontSize: '0.875rem' }}>No notifications</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem' }}>You're all caught up on billing alerts.</Box>
+          </Box>
+        ) : (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {mockNotifications.map((notification) => (
+          {notifications.map((notification) => (
             <Box
               key={notification.id}
               sx={{ display: 'flex', gap: 1.5, p: 2, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'color 150ms, background-color 150ms' }}
@@ -110,6 +90,7 @@ export function BillingNotifications({ notifications: _notifications = [] }: Bil
             </Box>
           ))}
         </Box>
+        )}
       </CardContent>
     </Card>
   );

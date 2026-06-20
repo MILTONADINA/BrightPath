@@ -47,8 +47,21 @@ export function DunningManagementCard() {
     }
   }, [loaded]);
 
+  // The backend DTO enforces @Min(1) @Max(365) on every day field, so a 0 or
+  // blank value must never reach it. Clamp on save (not in onChange — that
+  // would snap a cleared field back to 1 mid-edit and block retyping).
+  const clampDays = (value: number): number =>
+    Math.min(365, Math.max(1, Number(value) || 1));
+
   const save = useMutation({
-    mutationFn: () => saveDunningSettings(settings),
+    mutationFn: () =>
+      saveDunningSettings({
+        ...settings,
+        firstReminderDays: clampDays(settings.firstReminderDays),
+        secondReminderDays: clampDays(settings.secondReminderDays),
+        finalNoticeDays: clampDays(settings.finalNoticeDays),
+        autoSuspendDays: clampDays(settings.autoSuspendDays),
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dunning-settings"] });
       toast.success("Dunning settings saved");
@@ -100,6 +113,8 @@ export function DunningManagementCard() {
               <Input
                 id="first-reminder"
                 type="number"
+                min={1}
+                max={365}
                 value={settings.firstReminderDays}
                 onChange={(e) =>
                   setSettings({
@@ -118,6 +133,8 @@ export function DunningManagementCard() {
               <Input
                 id="second-reminder"
                 type="number"
+                min={1}
+                max={365}
                 value={settings.secondReminderDays}
                 onChange={(e) =>
                   setSettings({
@@ -136,6 +153,8 @@ export function DunningManagementCard() {
               <Input
                 id="final-notice"
                 type="number"
+                min={1}
+                max={365}
                 value={settings.finalNoticeDays}
                 onChange={(e) =>
                   setSettings({
@@ -154,6 +173,8 @@ export function DunningManagementCard() {
               <Input
                 id="auto-suspend"
                 type="number"
+                min={1}
+                max={365}
                 value={settings.autoSuspendDays}
                 onChange={(e) =>
                   setSettings({

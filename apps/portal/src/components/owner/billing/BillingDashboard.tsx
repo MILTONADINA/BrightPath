@@ -8,7 +8,11 @@ import { InvoiceStatusTracker } from "./InvoiceStatusTracker";
 import { QuickActionsCard } from "./QuickActionsCard";
 import { BillingNotifications } from "./BillingNotifications";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
+import { BillingNotification } from "@/types/common";
 import { Box } from "@mui/material";
+
+const formatKes = (value: number) =>
+  new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value);
 
 export function BillingDashboard() {
   const { stats, isLoading } = useBillingDashboard();
@@ -17,6 +21,34 @@ export function BillingDashboard() {
   if (isLoading) {
     return <Box sx={{ p: { xs: 4, sm: 3 }, textAlign: 'center', fontSize: { xs: '1.25rem', sm: '1rem' } }}>Loading dashboard...</Box>;
   }
+
+  const notifications: BillingNotification[] = [];
+
+  if (stats?.overdueInvoices && stats.overdueInvoices > 0) {
+    notifications.push({
+      id: "overdue",
+      type: "overdue",
+      title: `${stats.overdueInvoices} invoice${stats.overdueInvoices === 1 ? "" : "s"} overdue`,
+      message: `${formatKes(Number(stats.pendingAmount || 0))} outstanding requires immediate action`,
+      timestamp: new Date(),
+      priority: "high",
+    });
+  }
+
+  (invoices || [])
+    .filter((inv) => inv.status === "paid")
+    .sort((a, b) => new Date(b.paid_date || 0).getTime() - new Date(a.paid_date || 0).getTime())
+    .slice(0, 5)
+    .forEach((inv) => {
+      notifications.push({
+        id: `payment-${inv.id}`,
+        type: "payment",
+        title: "Payment received",
+        message: `${formatKes(Number(inv.amount || 0))} received${inv.tenant_name ? ` from ${inv.tenant_name}` : ""}`,
+        timestamp: inv.paid_date ? new Date(inv.paid_date) : new Date(inv.due_date),
+        priority: "low",
+      });
+    });
 
   const metrics = [
     {
@@ -96,7 +128,7 @@ export function BillingDashboard() {
         <QuickActionsCard />
       </Box>
 
-      <BillingNotifications />
+      <BillingNotifications notifications={notifications} />
     </Box>
   );
 }

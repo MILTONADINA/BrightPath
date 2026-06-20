@@ -6,6 +6,15 @@
  */
 
 import { backendApi } from './backendApi';
+import {
+  DEFAULT_PREFERENCES,
+  mapPreferences,
+  toBackendPreferences,
+  type BackendNotificationPreferences,
+  type NotificationPreferences,
+} from './notifications-preferences';
+
+export type { NotificationPreferences } from './notifications-preferences';
 
 // ============================================
 // Types
@@ -80,19 +89,6 @@ function mapNotification(n: BackendNotificationRow): Notification {
   };
 }
 
-export interface NotificationPreferences {
-  email: boolean;
-  sms: boolean;
-  whatsapp: boolean;
-  push: boolean;
-  categories: {
-    grades: boolean;
-    fees: boolean;
-    attendance: boolean;
-    announcements: boolean;
-  };
-}
-
 export interface SystemNotification {
   id: string;
   tenant_id?: string;
@@ -106,23 +102,6 @@ export interface SystemNotification {
   metadata: Record<string, unknown>;
   created_at: string;
 }
-
-// ============================================
-// Default Values
-// ============================================
-
-const DEFAULT_PREFERENCES: NotificationPreferences = {
-  email: true,
-  sms: false,
-  whatsapp: false,
-  push: true,
-  categories: {
-    grades: true,
-    fees: true,
-    attendance: true,
-    announcements: true,
-  },
-};
 
 // ============================================
 // Fetch Functions
@@ -196,10 +175,10 @@ export async function createBulkNotifications(
 
 export async function fetchNotificationPreferences(): Promise<NotificationPreferences> {
   try {
-    const { data } = await backendApi.get<NotificationPreferences>(
+    const { data } = await backendApi.get<BackendNotificationPreferences>(
       '/notifications/preferences'
     );
-    return data;
+    return mapPreferences(data);
   } catch {
     return DEFAULT_PREFERENCES;
   }
@@ -208,7 +187,12 @@ export async function fetchNotificationPreferences(): Promise<NotificationPrefer
 export async function updateNotificationPreferences(
   preferences: NotificationPreferences
 ): Promise<void> {
-  await backendApi.patch('/notifications/preferences', preferences);
+  // Backend `UpdateNotificationPreferencesDto` only whitelists flat snake_case
+  // keys under forbidNonWhitelisted — sending the nested camelCase shape 400s.
+  await backendApi.patch(
+    '/notifications/preferences',
+    toBackendPreferences(preferences)
+  );
 }
 
 // ============================================

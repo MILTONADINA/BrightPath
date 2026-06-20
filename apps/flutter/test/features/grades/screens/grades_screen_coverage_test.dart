@@ -6,7 +6,6 @@
 //   * the score / total_marks null-coalescing fallbacks (?? 0, ?? 100)
 //   * the `total > 0 ? ... : 0` divide-guard else branch (total_marks == 0)
 //   * the subject-name fallback chain (subject_name -> name -> 'Subject')
-//   * the term DropdownButtonFormField onChanged setState callback
 //   * the RefreshIndicator onRefresh -> ref.invalidate callback
 //   * the FAB onPressed navigation (admin role enables the FAB too)
 //   * the Retry FilledButton onPressed -> ref.invalidate callback
@@ -196,27 +195,6 @@ void main() {
   });
 
   group('GradesScreen — interactive callbacks', () {
-    testWidgets('selecting a new term fires the dropdown onChanged setState',
-        (tester) async {
-      await tester.pumpWidget(_buildScreen(grades: [
-        {'subject_name': 'Maths', 'score': 90, 'total_marks': 100},
-      ],),);
-      await tester.pumpAndSettle();
-
-      // Open the dropdown.
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
-      await tester.pumpAndSettle();
-
-      // Pick 'Term 2' from the opened menu (the menu item, not the field).
-      await tester.tap(find.text('Term 2').last);
-      await tester.pumpAndSettle();
-
-      // setState applied — selected value now shown in the closed field.
-      expect(find.text('Term 2'), findsOneWidget);
-      // Screen still healthy.
-      expect(find.byType(GradesScreen), findsOneWidget);
-    });
-
     testWidgets('pull-to-refresh invokes RefreshIndicator onRefresh',
         (tester) async {
       await tester.pumpWidget(_buildScreen(grades: [

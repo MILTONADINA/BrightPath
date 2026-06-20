@@ -1966,6 +1966,28 @@ describe('GradesService', () => {
       expect(mockPrismaService.assessments.updateMany).toHaveBeenCalled();
     });
 
+    it('rejects the draft→released skip (must go through HOD-verify → exam-officer-release)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+      });
+      await expect(
+        service.updateAssessmentStatus('a1', 'tenant-1', 'released'),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects the draft→verified skip', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+      });
+      await expect(
+        service.updateAssessmentStatus('a1', 'tenant-1', 'verified'),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
+    });
+
     it('throws 409 when the status was flipped concurrently', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',

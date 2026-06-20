@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -72,7 +76,21 @@ export class GradesAssessmentsWorkflowService {
       tenantId,
       caller,
     );
-    return this.transition(id, tenantId, [current.status ?? 'draft'], status);
+    // State-machine guard (parity with assessment-status-transition.ts): the
+    // verified/released terminal states are reachable ONLY via the HOD-verify →
+    // exam-officer-release chain. Reject terminal moves + the draft→verified /
+    // draft→released privileged skips so a teacher can't self-release grades.
+    const currentStatus = current.status ?? 'draft';
+    const terminal = currentStatus === 'released';
+    const skipsPublish =
+      currentStatus === 'draft' &&
+      (status === 'verified' || status === 'released');
+    if (currentStatus !== status && (terminal || skipsPublish)) {
+      throw new BadRequestException(
+        `Invalid assessment status transition: ${currentStatus} → ${status}`,
+      );
+    }
+    return this.transition(id, tenantId, [currentStatus], status);
   }
 
   async verifyAssessmentAsHOD(

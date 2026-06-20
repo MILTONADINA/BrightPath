@@ -33,6 +33,7 @@ describe('CommunicationController', () => {
 
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string; userId: string }> = {},
+    userRoles: string[] = ['admin'],
   ) =>
     ({
       user: {
@@ -41,6 +42,7 @@ describe('CommunicationController', () => {
         userId: 'user-1',
         ...overrides,
       },
+      userRoles,
     }) as unknown as AuthenticatedRequest;
 
   beforeEach(async () => {
@@ -198,17 +200,19 @@ describe('CommunicationController', () => {
 
   // ========== ANNOUNCEMENTS — now in CommunicationAnnouncementsController ==========
   describe('getAnnouncements', () => {
-    it('should call service with tenant_id, query, and pagination defaults', async () => {
+    it('should call service with tenant, userId, roles, query, and pagination defaults', async () => {
       mockCommunicationService.getAnnouncements.mockResolvedValue([]);
-      const query = { priority: 'high' } as any;
+      const query = { target_audience: 'students' } as any;
       const pagination = {} as any;
       await announcementsController.getAnnouncements(
-        mockReq(),
+        mockReq({}, ['student']),
         query,
         pagination,
       );
       expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        ['student'],
         query,
         1,
         25,
@@ -223,6 +227,8 @@ describe('CommunicationController', () => {
       );
       expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
+        ['admin'],
         expect.anything(),
         2,
         10,
@@ -246,12 +252,13 @@ describe('CommunicationController', () => {
     it('should call service with id and tenant_id', async () => {
       mockCommunicationService.getAnnouncement.mockResolvedValue({ id: 'a1' });
       const result = await announcementsController.getAnnouncement(
-        mockReq(),
+        mockReq({}, ['parent']),
         'a1',
       );
       expect(mockCommunicationService.getAnnouncement).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        ['parent'],
       );
       expect(result).toEqual({ id: 'a1' });
     });
@@ -481,6 +488,8 @@ describe('CommunicationController', () => {
       );
       expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith(
         '',
+        '',
+        [],
         expect.anything(),
         1,
         25,

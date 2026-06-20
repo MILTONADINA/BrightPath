@@ -34,7 +34,6 @@ import {
   updateOnboardingState,
   getOnboardingStateViaEdgeFunction,
   fetchSystemHealthMetrics,
-  recordSystemHealthMetric,
   fetchValidationRules,
   updateValidationRules,
   fetchNetworkAnalytics,
@@ -387,16 +386,6 @@ describe('Analytics API', () => {
       const result = await fetchSystemHealthMetrics('t1');
       expect(mockGet).toHaveBeenCalledWith('/analytics/system/health', { params: { tenantId: 't1' } });
       expect(result).toEqual([{ metric_type: 'cpu', value: 45 }]);
-    });
-  });
-
-  describe('recordSystemHealthMetric', () => {
-    it('should record system health metric', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } } as never);
-      const metric = { tenant_id: 't1', metric_type: 'cpu', value: 55, unit: '%', metadata: {}, recorded_at: '2024-01-01' };
-      const result = await recordSystemHealthMetric(metric);
-      expect(mockPost).toHaveBeenCalledWith('/analytics/system/health', metric);
-      expect(result).toEqual({ success: true });
     });
   });
 

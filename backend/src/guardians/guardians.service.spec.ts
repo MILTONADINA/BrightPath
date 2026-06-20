@@ -231,6 +231,38 @@ describe('GuardiansService', () => {
         service.update('bad-id', 'tenant-1', {} as any),
       ).rejects.toThrow(NotFoundException);
     });
+
+    it('strips client-supplied tenant_id and user_id from the write (mass-assignment / cross-tenant IDOR)', async () => {
+      const mockGuardian = { id: 'g-1', tenant_id: 'tenant-1' };
+      mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
+      mockPrismaService.guardians.update.mockResolvedValue(mockGuardian);
+
+      await service.update('g-1', 'tenant-1', {
+        first_name: 'New',
+        tenant_id: 'attacker-tenant',
+        user_id: 'attacker-user',
+      } as any);
+
+      const callArg = mockPrismaService.guardians.update.mock.calls[0][0];
+      expect(callArg.where).toEqual({ id: 'g-1' });
+      expect(callArg.data.first_name).toBe('New');
+      expect(callArg.data).not.toHaveProperty('tenant_id');
+      expect(callArg.data).not.toHaveProperty('user_id');
+    });
+
+    it('only writes the columns the body actually provided (partial PATCH)', async () => {
+      const mockGuardian = { id: 'g-1', tenant_id: 'tenant-1' };
+      mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
+      mockPrismaService.guardians.update.mockResolvedValue(mockGuardian);
+
+      await service.update('g-1', 'tenant-1', { city: 'Nairobi' } as any);
+
+      const callArg = mockPrismaService.guardians.update.mock.calls[0][0];
+      expect(callArg.data).toEqual({
+        city: 'Nairobi',
+        updated_at: expect.any(Date),
+      });
+    });
   });
 
   describe('remove', () => {

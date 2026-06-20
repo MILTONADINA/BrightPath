@@ -12,9 +12,29 @@ describe('SyncOfflineController', () => {
     queryTableSafe: jest.fn(),
   };
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  // Staff (admin) caller — may read every allowed table including the
+  // students roster and staff directory.
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    userRoles: ['admin'],
+  } as any;
   const mockReqNoTenant = {
     user: { sub: 'user-1', tenant_id: undefined },
+    userRoles: ['admin'],
+  } as any;
+  // End-user callers — may pull classes/subjects but NOT the roster/directory.
+  const mockReqStudent = {
+    user: { sub: 'stu-1', tenant_id: 'tenant-1' },
+    userRoles: ['student'],
+  } as any;
+  const mockReqParent = {
+    user: { sub: 'par-1', tenant_id: 'tenant-1' },
+    userRoles: ['parent'],
+  } as any;
+  // Teacher — may read students but NOT staff (staff is admin-only).
+  const mockReqTeacher = {
+    user: { sub: 'tch-1', tenant_id: 'tenant-1' },
+    userRoles: ['teacher'],
   } as any;
 
   beforeEach(async () => {
@@ -136,6 +156,81 @@ describe('SyncOfflineController', () => {
       const data = { tables: ['staff'] };
       const result = await controller.getOfflinePack(mockReq, data as any);
       expect(result.data.staff).toEqual([{ id: 'staff-1' }]);
+    });
+
+    describe('sync-push-authz: roster tables gated to online list roles', () => {
+      it('STUDENT pulling {students,staff} gets neither roster nor directory', async () => {
+        mockHelper.queryTableSafe.mockResolvedValue([{ id: 'x' }]);
+        const data = { tables: ['students', 'staff'] };
+        const result = await controller.getOfflinePack(
+          mockReqStudent,
+          data as any,
+        );
+        expect(result.data).not.toHaveProperty('students');
+        expect(result.data).not.toHaveProperty('staff');
+        // The DB is never touched for a gated table.
+        expect(mockHelper.queryTableSafe).not.toHaveBeenCalled();
+      });
+
+      it('STUDENT may still pull classes/subjects (timetable reference)', async () => {
+        mockHelper.queryTableSafe.mockResolvedValue([{ id: 'c1' }]);
+        const data = { tables: ['classes', 'subjects', 'students'] };
+        const result = await controller.getOfflinePack(
+          mockReqStudent,
+          data as any,
+        );
+        expect(result.data.classes).toEqual([{ id: 'c1' }]);
+        expect(result.data.subjects).toEqual([{ id: 'c1' }]);
+        expect(result.data).not.toHaveProperty('students');
+      });
+
+      it('PARENT pulling {students,staff} gets neither roster nor directory', async () => {
+        mockHelper.queryTableSafe.mockResolvedValue([{ id: 'x' }]);
+        const data = { tables: ['students', 'staff'] };
+        const result = await controller.getOfflinePack(
+          mockReqParent,
+          data as any,
+        );
+        expect(result.data).not.toHaveProperty('students');
+        expect(result.data).not.toHaveProperty('staff');
+        expect(mockHelper.queryTableSafe).not.toHaveBeenCalled();
+      });
+
+      it('TEACHER may read students but NOT the staff directory', async () => {
+        mockHelper.queryTableSafe.mockResolvedValue([{ id: 's1' }]);
+        const data = { tables: ['students', 'staff'] };
+        const result = await controller.getOfflinePack(
+          mockReqTeacher,
+          data as any,
+        );
+        expect(result.data.students).toEqual([{ id: 's1' }]);
+        expect(result.data).not.toHaveProperty('staff');
+        expect(mockHelper.queryTableSafe).toHaveBeenCalledTimes(1);
+        expect(mockHelper.queryTableSafe).toHaveBeenCalledWith(
+          'students',
+          'tenant-1',
+          null,
+        );
+      });
+
+      it('ADMIN may read both the roster and the staff directory', async () => {
+        mockHelper.queryTableSafe.mockResolvedValue([{ id: 'a1' }]);
+        const data = { tables: ['students', 'staff'] };
+        const result = await controller.getOfflinePack(mockReq, data as any);
+        expect(result.data.students).toEqual([{ id: 'a1' }]);
+        expect(result.data.staff).toEqual([{ id: 'a1' }]);
+      });
+
+      it('falls back to no roster access when req.userRoles is absent', async () => {
+        mockHelper.queryTableSafe.mockResolvedValue([{ id: 'x' }]);
+        const reqNoRoles = {
+          user: { sub: 'u', tenant_id: 'tenant-1' },
+        } as any;
+        const data = { tables: ['students', 'staff'] };
+        const result = await controller.getOfflinePack(reqNoRoles, data as any);
+        expect(result.data).not.toHaveProperty('students');
+        expect(result.data).not.toHaveProperty('staff');
+      });
     });
   });
 });

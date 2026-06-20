@@ -16,7 +16,6 @@ import {
   useTVETCompetencyUnits,
   useTVETInstructorWorkload,
   useTVETCompetencyPassRates,
-  useTVETAssignInstructor,
 } from "@/hooks/useTvet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -42,7 +41,6 @@ export default function HODTVETDashboard() {
   const { data: units, isLoading: unitsLoading, } = useTVETCompetencyUnits(tenantId);
   const { data: instructorWorkload, } = useTVETInstructorWorkload(tenantId);
   const { data: passRates, } = useTVETCompetencyPassRates(tenantId);
-  const _assignInstructorMutation = useTVETAssignInstructor();
 
   const statCards = [
     { label: "Competency Units", value: stats?.units || 0, icon: MenuBookIcon, color: "info.main" },
@@ -62,11 +60,11 @@ export default function HODTVETDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => setActiveTab("reports")}>
             <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Trade Reports
           </Button>
-          <Button>
+          <Button disabled title="Instructor assignment coming soon" aria-label="Assign Instructor (coming soon)">
             <PersonAddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Assign Instructor
           </Button>
@@ -251,15 +249,15 @@ export default function HODTVETDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Competency Report coming soon" aria-label="Competency Report (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <EmojiEventsIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Competency Report
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Instructor Summary coming soon" aria-label="Instructor Summary (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Instructor Summary
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Progress Analysis coming soon" aria-label="Progress Analysis (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Progress Analysis
                 </Button>

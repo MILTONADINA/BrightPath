@@ -1,4 +1,10 @@
-import { IsBoolean, IsOptional } from 'class-validator';
+import {
+  IsBoolean,
+  IsObject,
+  IsOptional,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
@@ -50,6 +56,9 @@ export class UpdateConsentsDto {
     description: 'Consent preferences object',
     type: ConsentPreferencesDto,
   })
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ConsentPreferencesDto)
   consents!: ConsentPreferencesDto;
 }
 

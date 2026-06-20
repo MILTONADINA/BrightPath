@@ -356,10 +356,6 @@ export class CreateExeatRequestDto {
   @IsUUID()
   student_id!: string;
 
-  @ApiProperty({ description: 'User who requested the exeat', format: 'uuid' })
-  @IsUUID()
-  requested_by!: string;
-
   @ApiProperty({
     description: 'Leave start date/time',
     example: '2026-03-25T08:00:00Z',

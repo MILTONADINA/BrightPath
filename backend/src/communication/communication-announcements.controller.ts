@@ -56,8 +56,11 @@ export class CommunicationAnnouncementsController {
     @Query() pagination: PaginationQueryDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
+    const userId = req.user?.sub || req.user?.userId || '';
     return this.communicationService.getAnnouncements(
       tenantId,
+      userId,
+      req.userRoles ?? [],
       query,
       pagination.page ?? 1,
       pagination.limit ?? 25,
@@ -100,7 +103,11 @@ export class CommunicationAnnouncementsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = req.user?.tenant_id || '';
-    return this.communicationService.getAnnouncement(id, tenantId);
+    return this.communicationService.getAnnouncement(
+      id,
+      tenantId,
+      req.userRoles ?? [],
+    );
   }
 
   @Patch('announcements/:id')

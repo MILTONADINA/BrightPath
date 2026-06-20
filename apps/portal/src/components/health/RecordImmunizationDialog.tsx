@@ -16,7 +16,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { useRecordImmunization } from '@/hooks/queries/useAdvancedFeatures';
+import { useStudents } from '@/hooks/queries/useStudents';
 import { toast } from 'sonner';
 import { Box } from "@mui/material";
 
@@ -40,9 +48,23 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
     });
 
     const recordMutation = useRecordImmunization();
+    const { data: students } = useStudents();
 
     const handleSubmit = async () => {
-        await recordMutation.mutateAsync(formData);
+        // Backend's @IsOptional() only skips null/undefined — empty strings still
+        // hit @IsDateString/@IsString and 400. Omit blank optional fields entirely.
+        await recordMutation.mutateAsync({
+            student_id: formData.student_id,
+            vaccine_name: formData.vaccine_name,
+            administration_date: formData.administration_date,
+            dose_number: formData.dose_number,
+            vaccine_code: formData.vaccine_code || undefined,
+            next_dose_date: formData.next_dose_date || undefined,
+            administered_by: formData.administered_by || undefined,
+            clinic_facility: formData.clinic_facility || undefined,
+            batch_number: formData.batch_number || undefined,
+            side_effects: formData.side_effects || undefined,
+        });
         toast.success('Immunization recorded successfully!');
         onOpenChange(false);
     };
@@ -57,8 +79,23 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        <Label>Student</Label>
-                        <Input placeholder="Search student..." />
+                        <Label htmlFor="immunization-student">Student *</Label>
+                        <Select
+                            value={formData.student_id}
+                            onValueChange={(value) => setFormData({ ...formData, student_id: value })}
+                        >
+                            <SelectTrigger id="immunization-student">
+                                <SelectValue placeholder="Select student" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {students?.map((student) => (
+                                    <SelectItem key={student.id} value={student.id}>
+                                        {student.first_name} {student.last_name}
+                                        {student.admission_number ? ` - ${student.admission_number}` : ""}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </Box>
 
                     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
@@ -149,7 +186,7 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
 
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={!formData.vaccine_name || !formData.administration_date}>
+                    <Button onClick={handleSubmit} disabled={!formData.student_id || !formData.vaccine_name || !formData.administration_date}>
                         Record Immunization
                     </Button>
                 </DialogFooter>

@@ -111,10 +111,8 @@ export class AssessmentsGradesService {
       );
     }
 
-    // R10-05: update() re-points client-supplied subject/class_section FKs with
-    // no check — re-pointing at a foreign tenant's id would leak that tenant's
-    // PII through the later include:{subjects,classes} join. Validate against the
-    // already-trusted caller tenant before the write.
+    // R10-05: validate client-supplied subject/class_section FKs against the
+    // caller tenant — re-pointing at a foreign id would leak that tenant's PII.
     await assertAssessmentRefsInTenant(this.prisma, tenantId, {
       subject_id: updateDto.subject_id,
       class_section_id: updateDto.class_section_id,
@@ -129,6 +127,18 @@ export class AssessmentsGradesService {
       updateDto.total_marks,
     );
 
+    // Status is a role-gated approval-chain field — never write it via the
+    // general update path (a teacher could self-release a draft). Route any
+    // change through the state machine (rejects draft->verified/released).
+    if (updateDto.status && updateDto.status !== assessment.status)
+      await transitionAssessmentStatus(
+        this.prisma,
+        id,
+        tenantId,
+        updateDto.status,
+        caller,
+      );
+
     return this.prisma.assessments.update({
       where: { id },
       data: {
@@ -140,7 +150,6 @@ export class AssessmentsGradesService {
         max_marks: updateDto.total_marks,
         weight: updateDto.weight,
         due_date: updateDto.due_date ? new Date(updateDto.due_date) : undefined,
-        status: updateDto.status,
         updated_at: new Date(),
       },
     });

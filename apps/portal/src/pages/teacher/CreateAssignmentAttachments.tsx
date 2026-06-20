@@ -7,6 +7,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import DeleteIcon from "@mui/icons-material/Delete";
 import UploadIcon from "@mui/icons-material/Upload";
 import CloseIcon from "@mui/icons-material/Close";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import {
   Card,
   CardContent,
@@ -58,7 +59,7 @@ export function CreateAssignmentAttachments({
                 <Box
                   key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <File sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                    <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

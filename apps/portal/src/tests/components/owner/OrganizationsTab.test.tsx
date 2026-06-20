@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,26 +13,49 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-
+const mockGet = vi.fn();
+const mockPost = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
-  backendApi: vi.fn()
+  backendApi: { get: (...a: unknown[]) => mockGet(...a), post: (...a: unknown[]) => mockPost(...a) }
 }));
 
+const mockToast = vi.fn();
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: mockToast }) }));
+
 vi.mock('@/lib/config', () => ({
-  getConfig: vi.fn()
+  getConfig: () => ({ locale: { phonePlaceholder: '+254...' } })
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, onClick, sx, variant, size, ...props }: any) => (
+    <button data-testid="button" onClick={onClick} {...props}>{children}</button>
+  )
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ children, sx, ...props }: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
+  Label: ({ children, ...props }: any) => <label data-testid="label" {...props}>{children}</label>
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children }: any) => <div data-testid="dialog">{children}</div>,
+  DialogTrigger: ({ children }: any) => <div data-testid="dialogtrigger">{children}</div>,
+  DialogContent: ({ children }: any) => <div data-testid="dialogcontent">{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <div>{children}</div>,
+  DialogDescription: ({ children }: any) => <div>{children}</div>,
+}));
+
+vi.mock('@/components/ui/table', () => ({
+  Table: ({ children }: any) => <table>{children}</table>,
+  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
+  TableCell: ({ children }: any) => <td>{children}</td>,
+  TableHead: ({ children }: any) => <th>{children}</th>,
+  TableHeader: ({ children }: any) => <thead>{children}</thead>,
+  TableRow: ({ children }: any) => <tr>{children}</tr>,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -54,9 +77,70 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const lastCreateBtn = (container: HTMLElement) => {
+  const btns = container.querySelectorAll('[data-testid="button"]');
+  return btns[btns.length - 1] as HTMLButtonElement;
+};
+
 describe('OrganizationsTab', () => {
-  it('renders OrganizationsTab without crashing', () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockPost.mockReset();
+    mockToast.mockReset();
+    mockGet.mockResolvedValue({ data: [] });
+    mockPost.mockResolvedValue({ data: {} });
+  });
+
+  it('renders OrganizationsTab without crashing', async () => {
     const { container } = wrap(<OrganizationsTab />);
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/owner/organizations'));
     expect(container).toBeTruthy();
+  });
+
+  it('omits blank optional fields from the create body (no empty-string email/phone)', async () => {
+    const { container } = wrap(<OrganizationsTab />);
+    await waitFor(() => expect(mockGet).toHaveBeenCalled());
+
+    fireEvent.change(container.querySelector('#org-name')!, { target: { value: '  Green Valley  ' } });
+    // email/phone left blank; currency stays default "KES"
+    fireEvent.click(lastCreateBtn(container));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(mockPost).toHaveBeenCalledWith('/organizations', { name: 'Green Valley', currency: 'KES' });
+    const body = mockPost.mock.calls[0][1];
+    expect('billing_contact_email' in body).toBe(false);
+    expect('billing_contact_phone' in body).toBe(false);
+  });
+
+  it('includes trimmed email/phone and 3-char uppercase currency when provided', async () => {
+    const { container } = wrap(<OrganizationsTab />);
+    await waitFor(() => expect(mockGet).toHaveBeenCalled());
+
+    fireEvent.change(container.querySelector('#org-name')!, { target: { value: 'Acme' } });
+    fireEvent.change(container.querySelector('#org-email')!, { target: { value: ' billing@acme.com ' } });
+    fireEvent.change(container.querySelector('#org-phone')!, { target: { value: ' +254700000000 ' } });
+    fireEvent.change(container.querySelector('#org-currency')!, { target: { value: 'usd' } });
+    fireEvent.click(lastCreateBtn(container));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    expect(mockPost).toHaveBeenCalledWith('/organizations', {
+      name: 'Acme',
+      billing_contact_email: 'billing@acme.com',
+      billing_contact_phone: '+254700000000',
+      currency: 'USD',
+    });
+  });
+
+  it('blocks submit and does not POST when name is blank', async () => {
+    const { container } = wrap(<OrganizationsTab />);
+    await waitFor(() => expect(mockGet).toHaveBeenCalled());
+
+    fireEvent.change(container.querySelector('#org-name')!, { target: { value: '   ' } });
+    fireEvent.click(lastCreateBtn(container));
+
+    expect(mockPost).not.toHaveBeenCalled();
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: 'destructive' }),
+    );
   });
 });

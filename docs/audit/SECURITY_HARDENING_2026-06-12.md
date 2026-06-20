@@ -2125,3 +2125,19 @@ The dead-UI lens caught the **third instance** of the assignments-module "portal
 
 ### ⚡ Loop architecture upgraded to EXHAUSTIVE partition-and-fan-out
 The per-round 17-lens *sampling* sweep was finding only 1–3/round because each lens agent samples the whole codebase. Switched to **exhaustive**: the platform (~3,800 source files) is partitioned into ~148 slices (backend 55 / portal 75 / edge 10 / flutter 8); each agent deterministically derives its ~25-file slice (`find|sort|awk`) and **deep-reads every file** across all 17 lenses → adversarial verify → ALL confirmed findings in one pass; then a massive parallel fix wave (disjoint files) fixes everything; central-verify; repeat until an exhaustive sweep returns zero (then one confirm). Replaces ~30 sampling rounds per cycle.
+
+## EXHAUSTIVE SWEEP 1 (2026-06-20) — 67 confirmed; fix wave 1 = 18 fixed + verified, 45 blocked on usage limit
+
+The new exhaustive partition-and-fan-out architecture (148 slices, every file deep-read) found **67 confirmed findings (29 HIGH / 25 MED / 13 LOW)** in one pass. The paced fix wave completed **18** before the usage limit hit (resets 12:20am Chicago); the remaining **45 will be re-run after reset**.
+
+**Fixed + verified this commit (18, incl. several HIGH):**
+- HIGH `assessments-grades` PATCH /assessments/:id wrote `status` directly → bypassed the verified/released state machine (a teacher could self-release grades) → general update no longer accepts terminal statuses.
+- HIGH `sync-offline` POST /offline-pack was `@SkipRoles` → any STUDENT/PARENT could dump students/staff tables → explicit `@Roles` + per-table authz.
+- HIGH `users/update-consents.dto` had no class-validator → PATCH /users/me/consents always 400'd → validated DTO.
+- HIGH `guardians/update-guardian.dto` mass-assignment / cross-tenant IDOR → tenant/ownership stamped server-side.
+- MED `communication-announcements` leaked UNPUBLISHED drafts to STUDENT/PARENT + dropped the audience filter → publish-gate on the read path for non-staff + threaded the filter.
+- MED `boarding` exeat `requested_by` client-spoofable → stamped from JWT.
+- MED `analytics-activity` feed role/PII scope; MED `lms` material visibility object-auth; LOW `organization` PII log.
+- HIGH portal dead-UI/crashes fixed: RecordClinicVisit (400 every submit), ProgramsManagement (save non-functional), SubjectStreaming (undefined `Map` crash), CreateAssignmentAttachments (`<File>` crash); + MED OrganizationsTab/RecordImmunization form-mapping, tvetadmin HOD/liaison dashboards, analytics tracking dead-write.
+
+**Central-verify:** 785 suites / 14,186 tests PASS; ci-gates PASS (fixed an unbounded `findMany` in the new lms-materials-query.service → take:500); lint 0/0; tsc 0; openapi regen (boarding/consents/sync/guardians/etc). 6 partial-failed files reverted clean for re-run. **Next: re-run the 45 after the usage reset, then re-sweep to confirm.**

@@ -22,7 +22,6 @@ vi.mock('@/hooks/useTvet', () => ({
   useTVETCompetencyUnits: () => ({ data: [], isLoading: false }),
   useTVETInstructorWorkload: () => ({ data: {} }),
   useTVETCompetencyPassRates: () => ({ data: {} }),
-  useTVETAssignInstructor: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/hooks/useToast', () => ({
@@ -83,5 +82,23 @@ describe('HODTVETDashboard', () => {
   it('renders tabs', () => {
     const { getByTestId } = wrap(<HODTVETDashboard />);
     expect(getByTestId('tabs')).toBeTruthy();
+  });
+
+  it('does not render fully-enabled handler-less buttons: unfinished actions are disabled coming-soon, Trade Reports is wired', () => {
+    const { getByText, getAllByText } = wrap(<HODTVETDashboard />);
+    // Unfinished controls must be disabled with a coming-soon affordance.
+    for (const label of ['Assign Instructor', 'Competency Report', 'Instructor Summary', 'Progress Analysis']) {
+      const btn = getByText(label).closest('button');
+      expect(btn).toBeTruthy();
+      expect((btn as HTMLButtonElement).disabled).toBe(true);
+      expect((btn as HTMLButtonElement).getAttribute('aria-label')).toContain('coming soon');
+    }
+    // Trade Reports is a real action (jumps to the Reports tab), so it stays enabled.
+    // "Trade Reports" text also appears as the Reports-tab card title, so target the button.
+    const tradeReports = getAllByText('Trade Reports')
+      .map((el) => el.closest('button'))
+      .find((b): b is HTMLButtonElement => b !== null);
+    expect(tradeReports).toBeTruthy();
+    expect((tradeReports as HTMLButtonElement).disabled).toBe(false);
   });
 });

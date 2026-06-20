@@ -25,12 +25,11 @@ export class AnalyticsActivityController {
   })
   @ApiResponse({ status: 200, description: 'List of activity-feed items' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.TEACHER,
-  )
+  // Tenant-wide audit feed surfaces raw before/after `changes` blobs (PII /
+  // financial / security mutations across the whole tenant). Restricted to
+  // school leadership only. Teachers get their own actions via the separate
+  // teacher-scoped GET /teacher/activity-feed endpoint.
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   async getActivityFeed(
     @CurrentUser() user: { userId: string },
     @Query() query: ActivityFeedQueryDto,

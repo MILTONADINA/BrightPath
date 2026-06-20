@@ -1,33 +1,18 @@
-import { Controller, Get, UseGuards, Req, Logger } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Controller, Get, Query, UseGuards, Req, Logger } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-
-interface CourseMaterialWithDetails {
-  id: string;
-  title: string;
-  type: string;
-  file_url: string | null;
-  description: string | null;
-  course_id: string | null;
-  unit_id: string | null;
-  visibility: string;
-  order: number;
-  created_at: Date;
-  updated_at: Date;
-  course?: {
-    id: string;
-    name: string;
-    code: string;
-  };
-  unit?: {
-    id: string;
-    name: string;
-  };
-}
+import {
+  LmsMaterialsQueryService,
+  CourseMaterialWithDetails,
+} from './lms-materials-query.service';
 
 @ApiTags('LMS')
 @ApiBearerAuth('supabase-jwt')
@@ -36,12 +21,17 @@ interface CourseMaterialWithDetails {
 export class LmsController {
   private readonly logger = new Logger(LmsController.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly materialsQuery: LmsMaterialsQueryService) {}
 
   /**
    * GET /lms/materials/detailed
-   * Returns course materials with detailed information including course and unit
-   * For now returns empty array - to be implemented with actual data
+   * Returns course materials with detailed information.
+   *
+   * Staff (ADMIN/TEACHER/HOD/PRINCIPAL) get the full tenant view.
+   * Students/parents only receive published material (visibility in
+   * 'students_only'|'public', never 'private' drafts) and only for the
+   * classes they are actually enrolled in. The optional `classId` query
+   * filters the result for either view.
    */
   @Get('materials/detailed')
   @Roles(
@@ -52,41 +42,23 @@ export class LmsController {
     UserRole.STUDENT,
   )
   @ApiOperation({ summary: 'Get course materials with details' })
+  @ApiQuery({ name: 'classId', required: false })
   async getMaterialsDetailed(
     @Req() req: AuthenticatedRequest,
+    @Query('classId') classId?: string,
   ): Promise<CourseMaterialWithDetails[]> {
     const tenantId = req.tenantId;
-
     if (!tenantId) {
       return [];
     }
 
     try {
-      const materials = await this.prisma.course_materials.findMany({
-        where: {
-          tenant_id: tenantId,
-        },
-        orderBy: {
-          created_at: 'desc',
-        },
-        take: 100,
+      return await this.materialsQuery.listDetailed({
+        tenantId,
+        userId: req.user?.sub,
+        userRoles: req.userRoles ?? [],
+        classId,
       });
-
-      return materials.map((material) => ({
-        id: material.id,
-        title: material.title,
-        type: material.material_type || 'document',
-        file_url: material.file_url,
-        description: material.description,
-        course_id: material.course_id,
-        unit_id: null,
-        visibility: material.visibility || 'public',
-        order: material.display_order || 0,
-        created_at: material.created_at,
-        updated_at: material.updated_at,
-        course: undefined,
-        unit: undefined,
-      }));
     } catch (error) {
       this.logger.error('Error fetching materials:', error);
       return [];

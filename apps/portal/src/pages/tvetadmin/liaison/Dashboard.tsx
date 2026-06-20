@@ -22,9 +22,12 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
+import { AddPartnerDialog } from "./AddPartnerDialog";
+
 export default function LiaisonDashboard() {
   const { tenantId } = useAuth();
   const [activeTab, setActiveTab] = useState("partners");
+  const [addPartnerOpen, setAddPartnerOpen] = useState(false);
 
   // Use hooks instead of inline queries
   const { data: stats, isLoading, } = useTVETLiaisonStats(tenantId);
@@ -45,16 +48,14 @@ export default function LiaisonDashboard() {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.015em' }}>Industrial Liaison Dashboard</Box>
-          <Box component="p" sx={{ color: 'text.secondary' }}>
-            Manage industry partnerships and trainee placements
-          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Manage industry partnerships and trainee placements</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" disabled title="MOU templates coming soon" aria-label="MOU Templates (coming soon)">
             <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
             MOU Templates
           </Button>
-          <Button>
+          <Button onClick={() => setAddPartnerOpen(true)} aria-label="Add Partner">
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Partner
           </Button>
@@ -186,7 +187,7 @@ export default function LiaisonDashboard() {
                 <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                   Start building your industry network by adding partners.
                 </Box>
-                <Button>
+                <Button onClick={() => setAddPartnerOpen(true)} aria-label="Add First Partner">
                   <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Add First Partner
                 </Button>
@@ -270,7 +271,7 @@ export default function LiaisonDashboard() {
             <CardContent>
               <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                 <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
-                {/* <p>MOU management coming soon</p> */}
+                <Box component="p">MOU management coming soon</Box>
               </Box>
             </CardContent>
           </Card>
@@ -285,12 +286,13 @@ export default function LiaisonDashboard() {
             <CardContent>
               <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                 <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
-                {/* <p>Feedback tracking coming soon</p> */}
+                <Box component="p">Feedback tracking coming soon</Box>
               </Box>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
+      <AddPartnerDialog open={addPartnerOpen} onOpenChange={setAddPartnerOpen} />
     </Box>
   );
 }

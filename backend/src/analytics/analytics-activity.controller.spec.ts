@@ -1,8 +1,10 @@
+import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AnalyticsActivityController } from './analytics-activity.controller';
 import { ActivityFeedService } from './activity-feed.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('AnalyticsActivityController', () => {
   let controller: AnalyticsActivityController;
@@ -50,5 +52,18 @@ describe('AnalyticsActivityController', () => {
     await controller.getActivityFeed(mockUser, {});
 
     expect(mockService.getTenantFeed).toHaveBeenCalledWith('user-1', 20, 0);
+  });
+
+  it('restricts the tenant-wide feed to leadership (excludes TEACHER)', () => {
+    const roles = new Reflector().get<string[]>(
+      ROLES_KEY,
+      AnalyticsActivityController.prototype.getActivityFeed,
+    );
+    expect(roles).toEqual([
+      UserRole.ADMIN,
+      UserRole.PRINCIPAL,
+      UserRole.SCHOOL_ADMIN,
+    ]);
+    expect(roles).not.toContain(UserRole.TEACHER);
   });
 });

@@ -106,6 +106,38 @@ describe('AnnouncementsService', () => {
       );
     });
 
+    it('gates drafts for non-staff (is_published + publish_at<=now)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.announcements.findMany.mockResolvedValue([]);
+      mockPrismaService.announcements.count.mockResolvedValue(0);
+
+      await service.findAll('user-1', 1, 25, undefined, false);
+
+      const where = (
+        mockPrismaService.announcements.findMany.mock.calls[0][0] as any
+      ).where;
+      expect(where.is_published).toBe(true);
+      expect(where.publish_at.lte).toBeInstanceOf(Date);
+    });
+
+    it('does NOT gate drafts for staff (includeUnpublished=true)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.announcements.findMany.mockResolvedValue([]);
+      mockPrismaService.announcements.count.mockResolvedValue(0);
+
+      await service.findAll('user-1', 1, 25, undefined, true);
+
+      const where = (
+        mockPrismaService.announcements.findMany.mock.calls[0][0] as any
+      ).where;
+      expect(where.is_published).toBeUndefined();
+      expect(where.publish_at).toBeUndefined();
+    });
+
     it('should throw if user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
       await expect(service.findAll('user-1')).rejects.toThrow();
@@ -120,6 +152,30 @@ describe('AnnouncementsService', () => {
       });
       const result = await service.findOne('ann-1', 'tenant-1');
       expect(result.title).toBe('Test');
+    });
+
+    it('gates drafts by default (non-staff cannot fetch unpublished by id)', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue({
+        id: 'ann-1',
+      });
+      await service.findOne('ann-1', 'tenant-1');
+      const where = (
+        mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
+      ).where;
+      expect(where.is_published).toBe(true);
+      expect(where.publish_at.lte).toBeInstanceOf(Date);
+    });
+
+    it('does NOT gate drafts for staff (includeUnpublished=true)', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue({
+        id: 'ann-1',
+      });
+      await service.findOne('ann-1', 'tenant-1', true);
+      const where = (
+        mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
+      ).where;
+      expect(where.is_published).toBeUndefined();
+      expect(where.publish_at).toBeUndefined();
     });
 
     it('should throw when not found', async () => {

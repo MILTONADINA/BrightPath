@@ -240,31 +240,52 @@ describe('CommunicationService', () => {
   // getAnnouncements
   // =========================================================================
   describe('getAnnouncements', () => {
-    it('should return announcements for tenant user', async () => {
-      (mockPrismaService as any).profiles = {
-        findFirst: jest.fn().mockResolvedValue({ id: 'user-1' }),
-      };
+    it('passes the authenticated userId + audience filter and gates drafts for non-staff', async () => {
       mockAnnouncementsService.findAll.mockResolvedValue({
         data: [],
         meta: { total: 0, page: 1, limit: 25, hasMore: false },
       });
 
-      const result = await service.getAnnouncements('tenant-1');
+      const result = await service.getAnnouncements(
+        'tenant-1',
+        'user-1',
+        ['student'] as any,
+        { target_audience: 'students' },
+        2,
+        10,
+      );
 
       expect(result.data).toEqual([]);
+      // userId is threaded through (NOT an arbitrary tenant profile); the
+      // audience filter is forwarded; includeUnpublished=false for a student.
+      expect(mockAnnouncementsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        2,
+        10,
+        'students',
+        false,
+      );
+    });
+
+    it('lets staff (admin) see unpublished drafts', async () => {
+      mockAnnouncementsService.findAll.mockResolvedValue({
+        data: [],
+        meta: { total: 0, page: 1, limit: 25, hasMore: false },
+      });
+
+      await service.getAnnouncements('tenant-1', 'user-1', ['admin'] as any);
+
       expect(mockAnnouncementsService.findAll).toHaveBeenCalledWith(
         'user-1',
         1,
         25,
+        undefined,
+        true,
       );
     });
 
-    it('should return empty result when no user found for tenant', async () => {
-      (mockPrismaService as any).profiles = {
-        findFirst: jest.fn().mockResolvedValue(null),
-      };
-
-      const result = await service.getAnnouncements('tenant-1');
+    it('returns empty result when userId or tenant is missing', async () => {
+      const result = await service.getAnnouncements('tenant-1', '', []);
 
       expect(result.data).toEqual([]);
       expect(result.meta.total).toBe(0);
@@ -416,9 +437,24 @@ describe('CommunicationService', () => {
   });
 
   describe('getAnnouncement', () => {
-    it('should delegate', async () => {
+    it('gates drafts for a non-staff caller (includeUnpublished=false)', async () => {
       mockAnnouncementsService.findOne = jest.fn().mockResolvedValue({});
-      await service.getAnnouncement('a1', 't1');
+      await service.getAnnouncement('a1', 't1', ['parent'] as any);
+      expect(mockAnnouncementsService.findOne).toHaveBeenCalledWith(
+        'a1',
+        't1',
+        false,
+      );
+    });
+
+    it('lets staff fetch a draft by id (includeUnpublished=true)', async () => {
+      mockAnnouncementsService.findOne = jest.fn().mockResolvedValue({});
+      await service.getAnnouncement('a1', 't1', ['principal'] as any);
+      expect(mockAnnouncementsService.findOne).toHaveBeenCalledWith(
+        'a1',
+        't1',
+        true,
+      );
     });
   });
   describe('updateAnnouncement', () => {

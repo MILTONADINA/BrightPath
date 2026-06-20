@@ -56,8 +56,13 @@ describe('BoardingExeatMessController', () => {
       controller.createExeat(data, mockReq());
       // Caller sub + DB-resolved roles are forwarded so the service can assert
       // a PARENT caller is linked to student_id (cross-family child-safety).
+      // requested_by is stamped from the JWT sub, never the client body.
       expect(mockBoardingService.createExeatRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ student_id: 's1', tenant_id: 'tenant-1' }),
+        expect.objectContaining({
+          student_id: 's1',
+          tenant_id: 'tenant-1',
+          requested_by: 'user-1',
+        }),
         'user-1',
         [],
       );
@@ -71,7 +76,25 @@ describe('BoardingExeatMessController', () => {
       } as unknown as Request;
       controller.createExeat(data, req as any);
       expect(mockBoardingService.createExeatRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ student_id: 's1', tenant_id: 'tenant-1' }),
+        expect.objectContaining({
+          student_id: 's1',
+          tenant_id: 'tenant-1',
+          requested_by: 'parent-1',
+        }),
+        'parent-1',
+        ['parent'],
+      );
+    });
+
+    it('overrides any client-supplied requested_by with the JWT sub (no spoofing)', () => {
+      const data = { student_id: 's1', requested_by: 'victim-uuid' } as any;
+      const req = {
+        user: { tenant_id: 'tenant-1', sub: 'parent-1' },
+        userRoles: ['parent'],
+      } as unknown as Request;
+      controller.createExeat(data, req as any);
+      expect(mockBoardingService.createExeatRequest).toHaveBeenCalledWith(
+        expect.objectContaining({ requested_by: 'parent-1' }),
         'parent-1',
         ['parent'],
       );

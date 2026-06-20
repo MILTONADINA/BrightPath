@@ -104,6 +104,32 @@ describe('OrganizationController', () => {
         tenantId: 't1',
       });
     });
+
+    it('does not log PII (DTO contact fields / full user object) on initialize', async () => {
+      service.initializeOrganization.mockResolvedValue({ tenantId: 't1' });
+      const logSpy = jest
+        .spyOn((controller as any).logger, 'log')
+        .mockImplementation(() => undefined);
+      const dto: any = {
+        setupType: 'standalone',
+        orgName: 'Test',
+        email: 'secret@b.com',
+        phone: '+254700000000',
+        address: '1 Privacy Lane',
+        postalCode: '00100',
+        principalName: 'Jane Principal',
+      };
+      await controller.initializeOrganization(user, dto);
+      const logged = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
+      expect(logged).not.toContain('secret@b.com');
+      expect(logged).not.toContain('+254700000000');
+      expect(logged).not.toContain('1 Privacy Lane');
+      expect(logged).not.toContain('00100');
+      expect(logged).not.toContain('Jane Principal');
+      // breadcrumb keeps only non-PII identifiers
+      expect(logged).toContain('standalone');
+      logSpy.mockRestore();
+    });
   });
 
   describe('getLocales', () => {

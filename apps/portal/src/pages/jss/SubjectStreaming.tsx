@@ -3,6 +3,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ExploreIcon from "@mui/icons-material/Explore";
 import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import PaletteIcon from "@mui/icons-material/Palette";
 
 import PeopleIcon from "@mui/icons-material/People";
 import WorkIcon from "@mui/icons-material/Work";
@@ -41,7 +42,7 @@ const SubjectStreaming: React.FC = () => {
       code: 'ARTS',
       description: 'Creative arts, design, and physical education',
       color: 'bg-purple-500',
-      icon: Map,
+      icon: PaletteIcon,
       subjects: ['Visual Arts', 'Music', 'Physical Education', 'Drama', 'Design'],
       careers: ['Artist', 'Athlete', 'Coach', 'Designer', 'Performer']
     },

@@ -70,9 +70,13 @@ export class OrganizationController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: InitializeOrgDto,
   ) {
-    this.logger.log('initializeOrganization called');
-    this.logger.log(`User: ${JSON.stringify(user)}`);
-    this.logger.log(`DTO: ${JSON.stringify(dto, null, 2)}`);
+    // Do NOT serialize the full user object or DTO — both carry PII
+    // (email, phone, address, principalName, postalCode) / auth identifiers
+    // that must not land in plaintext application logs. Log a non-PII
+    // breadcrumb only.
+    this.logger.log(
+      `initializeOrganization called by sub=${user.sub} setupType=${dto.setupType}`,
+    );
     return this.organizationService.initializeOrganization(
       dto,
       user.sub,

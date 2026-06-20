@@ -23,9 +23,36 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
+const recordImmunizationMock = vi.fn().mockResolvedValue({});
 vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
   useRecordClinicVisit: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
-  useRecordImmunization: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
+  useRecordImmunization: () => ({ mutateAsync: recordImmunizationMock, isPending: false }),
+}));
+
+vi.mock('@/hooks/queries/useStudents', () => ({
+  useStudents: () => ({
+    data: [
+      { id: 'stu-1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM001' },
+      { id: 'stu-2', first_name: 'Ben', last_name: 'Kim', admission_number: 'ADM002' },
+    ],
+  }),
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, value, onValueChange }: any) => (
+    <select
+      data-testid="student-select"
+      value={value}
+      onChange={(e) => onValueChange(e.target.value)}
+    >
+      <option value="" />
+      {children}
+    </select>
+  ),
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
+  SelectTrigger: ({ children }: any) => <>{children}</>,
+  SelectValue: ({ placeholder }: any) => <>{placeholder}</>,
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -112,7 +139,7 @@ describe('RecordImmunizationDialog', () => {
     expect((btn as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('Record Immunization button enabled after vaccine_name is entered', async () => {
+  it('Record Immunization button stays disabled when only vaccine_name entered (no student)', async () => {
     const { RecordImmunizationDialog } = await import('@/components/health/RecordImmunizationDialog');
     render(
       <Wrapper>
@@ -122,7 +149,47 @@ describe('RecordImmunizationDialog', () => {
     const vaccineInput = screen.getByPlaceholderText(/e\.g\., COVID-19/i);
     fireEvent.change(vaccineInput, { target: { value: 'COVID-19' } });
     const btn = screen.getByText('Record Immunization');
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('Record Immunization button enabled only after both student and vaccine_name set', async () => {
+    const { RecordImmunizationDialog } = await import('@/components/health/RecordImmunizationDialog');
+    render(
+      <Wrapper>
+        <RecordImmunizationDialog open={true} onOpenChange={vi.fn()} />
+      </Wrapper>
+    );
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\., COVID-19/i), { target: { value: 'COVID-19' } });
+    fireEvent.change(screen.getByTestId('student-select'), { target: { value: 'stu-1' } });
+    const btn = screen.getByText('Record Immunization');
     expect((btn as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('submits with selected student_id and omits empty optional fields', async () => {
+    const { RecordImmunizationDialog } = await import('@/components/health/RecordImmunizationDialog');
+    render(
+      <Wrapper>
+        <RecordImmunizationDialog open={true} onOpenChange={vi.fn()} />
+      </Wrapper>
+    );
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\., COVID-19/i), { target: { value: 'COVID-19' } });
+    fireEvent.change(screen.getByTestId('student-select'), { target: { value: 'stu-2' } });
+    fireEvent.click(screen.getByText('Record Immunization'));
+
+    expect(recordImmunizationMock).toHaveBeenCalledTimes(1);
+    const payload = recordImmunizationMock.mock.calls[0][0];
+    expect(payload.student_id).toBe('stu-2');
+    expect(payload.vaccine_name).toBe('COVID-19');
+    // empty optional strings must be omitted (undefined), not sent as '' — backend
+    // @IsOptional() only skips null/undefined, '' would 400 against @IsDateString/@IsString.
+    expect(payload.next_dose_date).toBeUndefined();
+    expect(payload.vaccine_code).toBeUndefined();
+    expect(payload.administered_by).toBeUndefined();
+    expect(payload.clinic_facility).toBeUndefined();
+    expect(payload.batch_number).toBeUndefined();
+    expect(payload.side_effects).toBeUndefined();
+    expect('next_dose_date' in payload).toBe(true);
+    expect(payload.next_dose_date === '').toBe(false);
   });
 
   it('calls onOpenChange(false) when Cancel clicked', async () => {

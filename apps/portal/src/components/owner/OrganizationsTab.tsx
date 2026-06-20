@@ -48,13 +48,28 @@ export function OrganizationsTab() {
   });
 
   const handleCreateOrg = async () => {
-    try {
-      await backendApi.post("/organizations", {
-        name: newOrgName,
-        billing_contact_email: newOrgEmail,
-        billing_contact_phone: newOrgPhone,
-        currency: newOrgCurrency,
+    const name = newOrgName.trim();
+    if (!name) {
+      toast({
+        title: "Organization name required",
+        description: "Please enter an organization name",
+        variant: "destructive",
       });
+      return;
+    }
+
+    try {
+      // Build body conditionally: class-validator's @IsOptional() only skips
+      // undefined/null, so sending "" to the @IsEmail() / @MaxLength(3) fields
+      // would 400. Omit blank optional fields and clamp currency to 3 chars.
+      const body: Record<string, unknown> = { name };
+      if (newOrgEmail.trim()) body.billing_contact_email = newOrgEmail.trim();
+      if (newOrgPhone.trim()) body.billing_contact_phone = newOrgPhone.trim();
+      if (newOrgCurrency.trim()) {
+        body.currency = newOrgCurrency.trim().toUpperCase().slice(0, 3);
+      }
+
+      await backendApi.post("/organizations", body);
 
       toast({
         title: "Organization created",
@@ -65,6 +80,7 @@ export function OrganizationsTab() {
       setNewOrgName("");
       setNewOrgEmail("");
       setNewOrgPhone("");
+      setNewOrgCurrency("KES");
       refetch();
     } catch (error) {
       toast({
@@ -140,8 +156,11 @@ export function OrganizationsTab() {
                   <Input
                     id="org-currency"
                     placeholder="KES"
+                    maxLength={3}
                     value={newOrgCurrency}
-                    onChange={(e) => setNewOrgCurrency(e.target.value)}
+                    onChange={(e) =>
+                      setNewOrgCurrency(e.target.value.toUpperCase().slice(0, 3))
+                    }
                   />
                 </Box>
 

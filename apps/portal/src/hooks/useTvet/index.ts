@@ -47,6 +47,8 @@ export {
   useLogEquipmentMaintenance,
 } from './dashboards';
 
+export { useCreateTVETPartner } from './partners';
+
 export type {
   TVETPrincipalStats,
   TVETLiaisonStats,

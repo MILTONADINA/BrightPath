@@ -23,9 +23,40 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
+const mockMutateAsync = vi.fn().mockResolvedValue({});
 vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
-  useRecordClinicVisit: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
+  useRecordClinicVisit: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
   useRecordImmunization: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
+}));
+
+vi.mock('@/hooks/useStudents', () => ({
+  useStudents: () => ({
+    data: [
+      { id: 'stu-1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-1' },
+      { id: 'stu-2', first_name: 'Ben', last_name: 'Kofi', admission_number: 'ADM-2' },
+    ],
+  }),
+}));
+
+// Minimal Select mock: a native <select> wired to onValueChange so tests can
+// pick a student_id and exercise the submit gate.
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ value, onValueChange, children }: any) => (
+    <select
+      data-testid="student-select"
+      value={value}
+      onChange={(e) => onValueChange(e.target.value)}
+    >
+      <option value="" />
+      {children}
+    </select>
+  ),
+  SelectTrigger: () => null,
+  SelectValue: () => null,
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ children, value, disabled }: any) => (
+    <option value={value} disabled={disabled}>{children}</option>
+  ),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
@@ -119,7 +150,7 @@ describe('RecordClinicVisitDialog', () => {
     expect((submitBtn as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('Record Visit button enabled after complaint is entered', async () => {
+  it('Record Visit button stays disabled with complaint but no student selected', async () => {
     const { RecordClinicVisitDialog } = await import('@/components/health/RecordClinicVisitDialog');
     render(
       <Wrapper>
@@ -129,7 +160,41 @@ describe('RecordClinicVisitDialog', () => {
     const textareas = screen.getAllByPlaceholderText(/what is the student complaining about/i);
     fireEvent.change(textareas[0], { target: { value: 'Headache' } });
     const submitBtn = screen.getByText('Record Visit');
+    // complaint alone is no longer enough — a valid student_id is required.
+    expect((submitBtn as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('Record Visit button enabled once a student and complaint are set', async () => {
+    const { RecordClinicVisitDialog } = await import('@/components/health/RecordClinicVisitDialog');
+    render(
+      <Wrapper>
+        <RecordClinicVisitDialog open={true} onOpenChange={vi.fn()} />
+      </Wrapper>
+    );
+    fireEvent.change(screen.getByTestId('student-select'), { target: { value: 'stu-1' } });
+    const textareas = screen.getAllByPlaceholderText(/what is the student complaining about/i);
+    fireEvent.change(textareas[0], { target: { value: 'Headache' } });
+    const submitBtn = screen.getByText('Record Visit');
     expect((submitBtn as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('submits a real student_id and the authenticated profile.id as attended_by (never a literal)', async () => {
+    const { RecordClinicVisitDialog } = await import('@/components/health/RecordClinicVisitDialog');
+    render(
+      <Wrapper>
+        <RecordClinicVisitDialog open={true} onOpenChange={vi.fn()} />
+      </Wrapper>
+    );
+    fireEvent.change(screen.getByTestId('student-select'), { target: { value: 'stu-2' } });
+    const textareas = screen.getAllByPlaceholderText(/what is the student complaining about/i);
+    fireEvent.change(textareas[0], { target: { value: 'Fever' } });
+    fireEvent.click(screen.getByText('Record Visit'));
+    expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    const payload = mockMutateAsync.mock.calls[0][0];
+    expect(payload.student_id).toBe('stu-2');
+    expect(payload.complaint).toBe('Fever');
+    expect(payload.attended_by).toBe('u1');
+    expect(payload.attended_by).not.toBe('current-user-id');
   });
 
   it('calls onOpenChange(false) when Cancel is clicked', async () => {

@@ -6,13 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-// Source file uses lucide-react icons without importing them (source bug) — stub globally
-vi.stubGlobal('Upload', (props: any) => React.createElement('span', { 'data-testid': 'icon-upload', ...props }));
-vi.stubGlobal('Download', (props: any) => React.createElement('span', { 'data-testid': 'icon-download', ...props }));
-vi.stubGlobal('Trash2', (props: any) => React.createElement('span', { 'data-testid': 'icon-trash2', ...props }));
-vi.stubGlobal('X', (props: any) => React.createElement('span', { 'data-testid': 'icon-x', ...props }));
-vi.stubGlobal('File', (props: any) => React.createElement('span', { 'data-testid': 'icon-file', ...props }));
-
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,

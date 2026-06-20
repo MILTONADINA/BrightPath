@@ -196,6 +196,68 @@ describe('AssessmentsService', () => {
     expect(result.name).toBe('Updated');
   });
 
+  // HIGH (state-machine bypass): the general PATCH /:id update path must NOT
+  // write a privileged status directly. A teacher self-releasing a draft via
+  // { status: 'released' } has to route through the transition state machine,
+  // which rejects draft->released — and no row is ever written.
+  it('update routes a status change through the state machine and blocks draft->released self-release', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+      class_section_id: 'cls-1',
+      subject_id: 'subj-1',
+    });
+    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
+    await expect(
+      service.update('a1', tenantId, { status: 'released' } as any, {
+        userId: 'teacher-x',
+        roles: ['teacher'],
+      }),
+    ).rejects.toThrow('Invalid assessment status transition');
+    // The forbidden transition aborts before any write.
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
+    expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
+  });
+
+  // A legitimate adjacent transition (draft->published) goes through the state
+  // machine (compare-and-set) AND then writes the editable fields.
+  it('update applies a valid status transition via the state machine, then writes fields', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+    await service.update('a1', tenantId, {
+      name: 'X',
+      status: 'published',
+    } as any);
+    // status flips via the atomic compare-and-set, NOT the general update().
+    expect(mockPrisma.assessments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ status: 'draft' }),
+        data: expect.objectContaining({ status: 'published' }),
+      }),
+    );
+    // general update() never writes the status column.
+    const updateData = mockPrisma.assessments.update.mock.calls[0][0].data;
+    expect(updateData).not.toHaveProperty('status');
+  });
+
+  it('update does not invoke the state machine when status is unchanged', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+    await service.update('a1', tenantId, {
+      name: 'X',
+      status: 'draft',
+    } as any);
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
+    expect(mockPrisma.assessments.update).toHaveBeenCalled();
+  });
+
   it('update validates re-pointed subject/class FKs against the caller tenant', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',

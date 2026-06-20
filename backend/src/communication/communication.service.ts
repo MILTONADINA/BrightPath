@@ -5,6 +5,7 @@ import { NotificationService } from '../notifications/notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
 import { Prisma } from '@prisma/client';
+import { isAnnouncementStaff, type AppRole } from './announcement-visibility';
 
 @Injectable()
 export class CommunicationService {
@@ -16,7 +17,6 @@ export class CommunicationService {
     private readonly broadcastDispatch: CommunicationBroadcastDispatchService,
   ) {}
 
-  // Messages
   async getMessages(
     tenantId: string,
     userId: string,
@@ -70,13 +70,12 @@ export class CommunicationService {
     tenantId: string,
     userId: string,
   ) {
-    // Verify message belongs to the caller's tenant and was sent by the caller
+    // Verify the message is in the caller's tenant and was sent by them.
     const message = await this.prisma.messages.findFirst({
       where: { id, tenant_id: tenantId, sender_id: userId },
     });
-    if (!message) {
+    if (!message)
       throw new ForbiddenException('Message not found or access denied');
-    }
 
     return this.prisma.messages.update({
       where: { id },
@@ -88,34 +87,36 @@ export class CommunicationService {
   }
 
   async deleteMessage(id: string, tenantId: string, userId: string) {
-    // Verify message belongs to the caller's tenant and was sent by the caller
+    // Verify the message is in the caller's tenant and was sent by them.
     const message = await this.prisma.messages.findFirst({
       where: { id, tenant_id: tenantId, sender_id: userId },
     });
-    if (!message) {
+    if (!message)
       throw new ForbiddenException('Message not found or access denied');
-    }
 
     return this.prisma.messages.deleteMany({
       where: { id, tenant_id: tenantId },
     });
   }
 
-  // Announcements
   async getAnnouncements(
     tenantId: string,
-    _query?: unknown,
+    userId: string,
+    roles: readonly AppRole[],
+    query?: { target_audience?: string },
     page = 1,
     limit = 25,
   ) {
-    // Get user from tenantId - this is a simplified approach
-    // In production, you'd get userId from the request
-    const user = await this.prisma.profiles.findFirst({
-      where: { tenant_id: tenantId },
-    });
-    if (!user)
+    if (!userId || !tenantId)
       return { data: [], meta: { total: 0, page, limit, hasMore: false } };
-    return this.announcementsService.findAll(user.id, page, limit);
+    // Non-staff (PARENT/STUDENT) only ever see published announcements.
+    return this.announcementsService.findAll(
+      userId,
+      page,
+      limit,
+      query?.target_audience,
+      isAnnouncementStaff(roles),
+    );
   }
 
   async createAnnouncement(data: {
@@ -139,8 +140,16 @@ export class CommunicationService {
     );
   }
 
-  async getAnnouncement(id: string, tenantId: string) {
-    return this.announcementsService.findOne(id, tenantId);
+  async getAnnouncement(
+    id: string,
+    tenantId: string,
+    roles: readonly AppRole[] = [],
+  ) {
+    return this.announcementsService.findOne(
+      id,
+      tenantId,
+      isAnnouncementStaff(roles),
+    );
   }
 
   async updateAnnouncement(
@@ -155,15 +164,12 @@ export class CommunicationService {
     return this.announcementsService.remove(id, tenantId);
   }
 
-  // Notifications
   async getNotifications(userId: string, tenantId: string) {
     return this.notificationService.getUserNotifications(userId, tenantId);
   }
 
   async markNotificationsRead(ids: string[], userId: string, tenantId: string) {
-    // R68-05: ONE scoped updateMany instead of a per-id loop that issued 2
-    // queries each (an unbounded N+1). Cap the batch so a client cannot send an
-    // arbitrarily huge id list; `count` is the number actually transitioned.
+    // R68-05: ONE scoped updateMany (no per-id N+1); cap the batch at 500.
     const capped = ids.slice(0, 500);
     const count = await this.notificationService.markManyAsRead(
       capped,
@@ -173,7 +179,6 @@ export class CommunicationService {
     return { success: true, count };
   }
 
-  // Broadcasts (stub - no async needed)
   sendBroadcast(data: {
     tenant_id: string;
     sender_id: string;
@@ -181,13 +186,11 @@ export class CommunicationService {
     recipient_type: string;
     filter_ids?: string[];
   }) {
-    // Real, tenant-safe delivery (in-app notifications + a broadcast_logs row),
-    // implemented in the dedicated dispatch service.
+    // Real, tenant-safe delivery via the dedicated dispatch service.
     return this.broadcastDispatch.dispatch(data);
   }
 
   async getBroadcasts(tenantId: string) {
-    // Query broadcast_logs table
     return this.prisma.broadcast_logs.findMany({
       where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },

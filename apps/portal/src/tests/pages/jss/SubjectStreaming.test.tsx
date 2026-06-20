@@ -15,28 +15,11 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-// Source uses undefined `Map` (as an icon) — mock the whole page module
-vi.mock('@/pages/jss/SubjectStreaming', () => ({
-  default: () => (
-    <div data-testid="subject-streaming">
-      <h1>Subject Pathways</h1>
-      <p>CBC Junior Secondary subject streaming and pathway selection</p>
-      <div>Available Pathways</div>
-      <div>STEM Students</div>
-      <div>Arts Students</div>
-      <div>Pending Selection</div>
-      <div>CBC Pathways Overview</div>
-      <div>STEM</div>
-      <div>Arts &amp; Sports Science</div>
-      <div>Social Sciences</div>
-      <div>Applied Sciences</div>
-      <div>Pathway Selection Process</div>
-      <div>Recent Pathway Selections</div>
-      <a href="/jss/career-exploration">Career Exploration</a>
-    </div>
-  ),
+vi.mock('@/hooks/jss/useSubjectPathways', () => ({
+  useSubjectPathways: () => ({ data: undefined, isLoading: false, error: null }),
 }));
 
+// Render the REAL page (previously stubbed to hide a `Map` undefined-icon crash)
 import SubjectStreaming from '@/pages/jss/SubjectStreaming';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -62,10 +45,11 @@ describe('SubjectStreaming', () => {
 
   it('renders all four pathway names', () => {
     wrap(<SubjectStreaming />);
-    expect(screen.getByText('STEM')).toBeTruthy();
+    // 'STEM' and 'Social Sciences' also appear in the selections table → getAllByText
+    expect(screen.getAllByText('STEM').length).toBeGreaterThan(0);
     expect(screen.getByText('Arts & Sports Science')).toBeTruthy();
-    expect(screen.getByText('Social Sciences')).toBeTruthy();
-    expect(screen.getByText('Applied Sciences')).toBeTruthy();
+    expect(screen.getAllByText('Social Sciences').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Applied Sciences').length).toBeGreaterThan(0);
   });
 
   it('renders stat labels', () => {
@@ -87,6 +71,10 @@ describe('SubjectStreaming', () => {
 
   it('renders Career Exploration link button', () => {
     wrap(<SubjectStreaming />);
-    expect(screen.getByText('Career Exploration')).toBeTruthy();
+    // 'Career Exploration' is both the link button and a selection-process step title
+    const link = screen
+      .getAllByText('Career Exploration')
+      .find((el) => el.closest('a')?.getAttribute('href') === '/jss/career-exploration');
+    expect(link).toBeTruthy();
   });
 });

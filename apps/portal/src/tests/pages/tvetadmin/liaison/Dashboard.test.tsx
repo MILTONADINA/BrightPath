@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,10 +17,12 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
+const mockCreatePartnerMutate = vi.fn();
 vi.mock('@/hooks/useTvet', () => ({
   useTVETLiaisonStats: () => ({ data: { totalPartners: 5, activePartners: 3, activePlacements: 10, pendingPlacements: 2 }, isLoading: false }),
   useTVETPartners: () => ({ data: [], isLoading: false }),
   useTVETPlacements: () => ({ data: [] }),
+  useCreateTVETPartner: () => ({ mutate: mockCreatePartnerMutate, isPending: false }),
 }));
 
 vi.mock('date-fns', () => ({
@@ -86,5 +88,51 @@ describe('LiaisonDashboard', () => {
   it('shows empty partners state when no partners', () => {
     const { getByText } = wrap(<LiaisonDashboard />);
     expect(getByText('No Industry Partners')).toBeTruthy();
+  });
+
+  describe('Add Partner', () => {
+    beforeEach(() => mockCreatePartnerMutate.mockClear());
+
+    it('MOU Templates button is disabled (feature not yet built)', () => {
+      const { getByLabelText } = wrap(<LiaisonDashboard />);
+      expect((getByLabelText('MOU Templates (coming soon)') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('opens the Add Partner dialog when the header Add Partner button is clicked', () => {
+      const { getByLabelText, queryByText, getByText } = wrap(<LiaisonDashboard />);
+      expect(queryByText('Add Industry Partner')).toBeNull();
+      fireEvent.click(getByLabelText('Add Partner'));
+      expect(getByText('Add Industry Partner')).toBeTruthy();
+    });
+
+    it('opens the dialog from the empty-state Add First Partner button', () => {
+      const { getByLabelText, getByText } = wrap(<LiaisonDashboard />);
+      fireEvent.click(getByLabelText('Add First Partner'));
+      expect(getByText('Add Industry Partner')).toBeTruthy();
+    });
+
+    it('disables submit until a company name is entered, then submits the payload', () => {
+      const { getByLabelText } = wrap(<LiaisonDashboard />);
+      fireEvent.click(getByLabelText('Add Partner'));
+      // MUI Dialog portals into document.body with role="dialog"; scope the
+      // submit lookup to that node so the header "Add Partner" button (always
+      // enabled) is never picked up.
+      const dialog = document.body.querySelector('[role="dialog"]') as HTMLElement;
+      expect(dialog).toBeTruthy();
+      const submitBtn = Array.from(dialog.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Add Partner',
+      ) as HTMLButtonElement;
+      expect(submitBtn).toBeTruthy();
+      expect(submitBtn.disabled).toBe(true);
+
+      const nameInput = dialog.querySelector('#company_name') as HTMLInputElement;
+      fireEvent.change(nameInput, { target: { value: 'Acme Ltd' } });
+      expect(submitBtn.disabled).toBe(false);
+      fireEvent.click(submitBtn);
+      expect(mockCreatePartnerMutate).toHaveBeenCalledWith(
+        { company_name: 'Acme Ltd' },
+        expect.objectContaining({ onSuccess: expect.any(Function) }),
+      );
+    });
   });
 });

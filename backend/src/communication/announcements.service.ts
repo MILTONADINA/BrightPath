@@ -26,7 +26,13 @@ export class AnnouncementsService {
     });
   }
 
-  async findAll(userId: string, page = 1, limit = 25, targetAudience?: string) {
+  async findAll(
+    userId: string,
+    page = 1,
+    limit = 25,
+    targetAudience?: string,
+    includeUnpublished = false,
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
@@ -36,6 +42,11 @@ export class AnnouncementsService {
     const where: Prisma.announcementsWhereInput = {
       tenant_id: user.tenant_id,
       ...(targetAudience ? { target_audience: targetAudience } : {}),
+      // Non-staff callers only see announcements that are published AND whose
+      // scheduled publish_at has already elapsed — never drafts or future posts.
+      ...(includeUnpublished
+        ? {}
+        : { is_published: true, publish_at: { lte: new Date() } }),
     };
 
     const [data, total] = await Promise.all([
@@ -62,9 +73,16 @@ export class AnnouncementsService {
     };
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, tenantId: string, includeUnpublished = false) {
     const announcement = await this.prisma.announcements.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        // A non-staff caller may not fetch a draft / not-yet-published post by id.
+        ...(includeUnpublished
+          ? {}
+          : { is_published: true, publish_at: { lte: new Date() } }),
+      },
     });
     if (!announcement) throw new NotFoundException('Announcement not found');
     return announcement;

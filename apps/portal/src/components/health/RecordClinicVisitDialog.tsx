@@ -17,9 +17,32 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { useRecordClinicVisit } from '@/hooks/queries/useAdvancedFeatures';
+import { useStudents } from '@/hooks/useStudents';
+import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { Box } from "@mui/material";
+
+const emptyForm = {
+    student_id: '',
+    complaint: '',
+    diagnosis: '',
+    treatment: '',
+    prescription: '',
+    temperature: undefined as number | undefined,
+    blood_pressure: '',
+    weight: undefined as number | undefined,
+    referred_to: '',
+    return_to_class: true,
+    notes: '',
+};
 
 interface RecordClinicVisitDialogProps {
     open: boolean;
@@ -27,28 +50,28 @@ interface RecordClinicVisitDialogProps {
 }
 
 export function RecordClinicVisitDialog({ open, onOpenChange }: RecordClinicVisitDialogProps) {
-    const [formData, setFormData] = useState({
-        student_id: '',
-        complaint: '',
-        diagnosis: '',
-        treatment: '',
-        prescription: '',
-        temperature: undefined as number | undefined,
-        blood_pressure: '',
-        weight: undefined as number | undefined,
-        referred_to: '',
-        return_to_class: true,
-        notes: '',
-    });
+    const [formData, setFormData] = useState(emptyForm);
 
+    const { profile } = useAuth();
     const recordMutation = useRecordClinicVisit();
+    const { data: studentsData } = useStudents();
+    const students = Array.isArray(studentsData) ? studentsData : [];
+
+    const canSubmit = !!formData.student_id && formData.complaint.trim().length > 0;
 
     const handleSubmit = async () => {
+        if (!canSubmit) {
+            toast.error('Select a student and enter the complaint.');
+            return;
+        }
         await recordMutation.mutateAsync({
             ...formData,
-            attended_by: 'current-user-id', // From auth context
+            // attended_by is the authenticated nurse/staff profile (a real UUID),
+            // never a literal string. Omit it (server stores null) when unknown.
+            ...(profile?.id ? { attended_by: profile.id } : {}),
         });
         toast.success('Clinic visit recorded successfully!');
+        setFormData(emptyForm);
         onOpenChange(false);
     };
 
@@ -62,9 +85,27 @@ export function RecordClinicVisitDialog({ open, onOpenChange }: RecordClinicVisi
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        <Label>Student</Label>
-                        <Input placeholder="Search student..." />
-                        {/* Should be a proper student selector component */}
+                        <Label htmlFor="clinic-student">Student *</Label>
+                        <Select
+                            value={formData.student_id}
+                            onValueChange={(v) => setFormData({ ...formData, student_id: v })}
+                        >
+                            <SelectTrigger id="clinic-student">
+                                <SelectValue placeholder="Select student" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {students.length === 0 ? (
+                                    <SelectItem value="__none" disabled>No students found</SelectItem>
+                                ) : (
+                                    students.map((s) => (
+                                        <SelectItem key={s.id} value={s.id}>
+                                            {s.first_name} {s.last_name}
+                                            {s.admission_number ? ` - ${s.admission_number}` : ''}
+                                        </SelectItem>
+                                    ))
+                                )}
+                            </SelectContent>
+                        </Select>
                     </Box>
 
                     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
@@ -172,8 +213,8 @@ export function RecordClinicVisitDialog({ open, onOpenChange }: RecordClinicVisi
 
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={!formData.complaint}>
-                        Record Visit
+                    <Button onClick={handleSubmit} disabled={!canSubmit || recordMutation.isPending}>
+                        {recordMutation.isPending ? 'Recording…' : 'Record Visit'}
                     </Button>
                 </DialogFooter>
             </DialogContent>

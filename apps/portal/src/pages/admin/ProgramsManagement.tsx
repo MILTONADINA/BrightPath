@@ -53,15 +53,15 @@ const ProgramsManagement = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState<ProgramDetail | null>(null);
   const [formData, setFormData] = useState<ProgramFormData>({
-    name: "",
-    code: "",
-    type: "",
+    program_code: "",
+    program_name: "",
+    program_type: "",
     faculty: "",
     department: "",
-    durationYears: "",
-    creditHoursRequired: "",
+    duration_years: "",
+    credit_hours_required: "",
     description: "",
-    isActive: true,
+    is_active: true,
   });
 
   const { data: programs, isLoading } = useProgramsWithDetails();
@@ -192,7 +192,7 @@ const ProgramsManagement = () => {
         onOpenChange={setDialogOpen}
         formData={formData}
         onFormDataChange={setFormData}
-        onSubmit={() => saveMutation.mutate(formData)}
+        onSubmit={() => saveMutation.mutate({ data: formData, existingId: selectedProgram?.id })}
         isPending={saveMutation.isPending}
         isEditing={!!selectedProgram}
       />

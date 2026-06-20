@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, act } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,7 +13,30 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const saveMutate = vi.fn();
+const deleteMutate = vi.fn();
+const programsData = [
+  {
+    id: 'prog-1',
+    program_code: 'BSC-CS',
+    program_name: 'BSc Computer Science',
+    program_type: 'degree',
+    faculty: 'Science',
+    department: 'CS',
+    duration_years: 4,
+    credit_hours_required: 120,
+    description: 'desc',
+    is_active: true,
+    created_at: '2026-01-01',
+  },
+];
+
+vi.mock('@/hooks/useProgramsManagement', () => ({
+  useProgramsWithDetails: () => ({ data: programsData, isLoading: false }),
+  useProgramEnrollmentCounts: () => ({ data: {} }),
+  useSaveProgram: () => ({ mutate: saveMutate, isPending: false }),
+  useDeleteProgram: () => ({ mutate: deleteMutate }),
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -24,7 +47,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/input', () => ({
@@ -39,17 +62,30 @@ vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
 
+// Capture the props handed to ProgramDialog so we can drive onSubmit directly.
+let lastDialogProps: any = null;
 vi.mock('@/components/admin/ProgramDialog', () => ({
-  ProgramDialog: ({ children, ...props }: any) => <div data-testid="programdialog" {...props}>{children}</div>,
-  programTypes: ({ children, ...props }: any) => <div data-testid="programtypes" {...props}>{children}</div>
+  ProgramDialog: (props: any) => {
+    lastDialogProps = props;
+    return <div data-testid="programdialog" />;
+  },
 }));
 
+vi.mock('@/components/admin/ProgramDialog.constants', () => ({
+  programTypes: [{ value: 'degree', label: 'Degree' }],
+}));
+
+// Capture ProgramsTable props so we can invoke onEdit with a real program.
+let lastTableProps: any = null;
 vi.mock('@/pages/admin/ProgramsStatsCards', () => ({
   ProgramsStatsCards: (props: any) => <div data-testid="ProgramsStatsCards">{props.children || 'ProgramsStatsCards'}</div>
 }));
 
 vi.mock('@/pages/admin/ProgramsTable', () => ({
-  ProgramsTable: (props: any) => <div data-testid="ProgramsTable">{props.children || 'ProgramsTable'}</div>
+  ProgramsTable: (props: any) => {
+    lastTableProps = props;
+    return <div data-testid="ProgramsTable" />;
+  },
 }));
 
 import ProgramsManagement from '@/pages/admin/ProgramsManagement';
@@ -60,8 +96,44 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('ProgramsManagement', () => {
+  beforeEach(() => {
+    saveMutate.mockClear();
+    deleteMutate.mockClear();
+    lastDialogProps = null;
+    lastTableProps = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ProgramsManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('submits create with the { data, existingId } mutation shape (existingId undefined)', () => {
+    wrap(<ProgramsManagement />);
+    // No program selected -> create branch.
+    lastDialogProps.onSubmit();
+    expect(saveMutate).toHaveBeenCalledTimes(1);
+    const arg = saveMutate.mock.calls[0][0];
+    expect(arg).toHaveProperty('data');
+    expect(arg.existingId).toBeUndefined();
+    // The form data must carry the snake_case contract keys (not camelCase).
+    expect(arg.data).toHaveProperty('program_code');
+    expect(arg.data).toHaveProperty('program_name');
+    expect(arg.data).toHaveProperty('duration_years');
+    expect(arg.data).toHaveProperty('is_active');
+  });
+
+  it('submits edit with existingId set to the selected program id (PATCH branch)', () => {
+    wrap(<ProgramsManagement />);
+    // Open the edit dialog for an existing program (state update -> re-render).
+    act(() => {
+      lastTableProps.onEdit(programsData[0]);
+    });
+    expect(lastDialogProps.isEditing).toBe(true);
+    lastDialogProps.onSubmit();
+    expect(saveMutate).toHaveBeenCalledTimes(1);
+    const arg = saveMutate.mock.calls[0][0];
+    expect(arg.existingId).toBe('prog-1');
+    expect(arg.data.program_code).toBe('BSC-CS');
   });
 });

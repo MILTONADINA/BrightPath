@@ -40763,7 +40763,16 @@
     "/api/v1/lms/materials/detailed": {
       "get": {
         "operationId": "LmsController_getMaterialsDetailed",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "classId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -50254,16 +50263,6 @@
       "UpdateGuardianDto": {
         "type": "object",
         "properties": {
-          "tenant_id": {
-            "type": "string",
-            "description": "Tenant UUID. Server-derived from the authenticated JWT — the controller always overwrites this from req.user.tenant_id, so the client may (and should) omit it.",
-            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-          },
-          "user_id": {
-            "type": "string",
-            "description": "Linked user UUID",
-            "example": "c3d4e5f6-a7b8-9012-cdef-123456789012"
-          },
           "title": {
             "type": "string",
             "description": "Guardian title",
@@ -53692,11 +53691,6 @@
             "description": "Student ID",
             "format": "uuid"
           },
-          "requested_by": {
-            "type": "string",
-            "description": "User who requested the exeat",
-            "format": "uuid"
-          },
           "leave_start": {
             "type": "string",
             "description": "Leave start date/time",
@@ -53743,7 +53737,6 @@
         },
         "required": [
           "student_id",
-          "requested_by",
           "leave_start",
           "leave_end",
           "reason"

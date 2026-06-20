@@ -113,9 +113,43 @@ export class GuardiansService {
     updateGuardianDto: UpdateGuardianDto,
   ) {
     await this.findOne(id, tenantId);
+    // Explicit allowlist — never let a client-supplied tenant_id/user_id reach
+    // Prisma (mass-assignment / cross-tenant IDOR). Defense-in-depth even though
+    // UpdateGuardianDto already omits those fields. Only set columns the body
+    // actually provided so PATCH stays partial.
+    const data: Prisma.guardiansUncheckedUpdateInput = {
+      updated_at: new Date(),
+    };
+    const allowed = [
+      'first_name',
+      'last_name',
+      'phone_primary',
+      'title',
+      'phone_secondary',
+      'email',
+      'address',
+      'city',
+      'postal_code',
+      'occupation',
+      'employer',
+      'work_phone',
+      'national_id',
+      'photo_url',
+      'preferred_language',
+      'preferred_contact_method',
+      'sms_opt_in',
+      'email_opt_in',
+    ] as const;
+    for (const key of allowed) {
+      if (updateGuardianDto[key] !== undefined) {
+        data[key] = updateGuardianDto[key];
+      }
+    }
+    // findOne above already tenant-verified the id; update is keyed by the
+    // unique id.
     return this.prisma.guardians.update({
       where: { id },
-      data: { ...updateGuardianDto, updated_at: new Date() },
+      data,
     });
   }
 

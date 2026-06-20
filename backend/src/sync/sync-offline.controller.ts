@@ -14,12 +14,15 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { SkipRoles } from '../auth/skip-roles.decorator';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { type AppRole } from '../auth/app-roles';
 import { SyncHelperService } from './sync-helper.service';
 import { OfflinePackRequestDto } from './dto/offline-pack-request.dto';
+import { canReadOfflineTable } from './sync-offline-authz';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
+  userRoles?: AppRole[];
 }
 
 const ALLOWED_READ_TABLES = [
@@ -43,11 +46,25 @@ type AllowedReadTable = (typeof ALLOWED_READ_TABLES)[number];
 @ApiBearerAuth('supabase-jwt')
 @Controller('sync')
 @UseGuards(SupabaseGuard, RolesGuard)
-@SkipRoles()
 export class SyncOfflineController {
   constructor(private readonly helper: SyncHelperService) {}
 
   @Post('offline-pack')
+  // SECURITY: explicit @Roles() union of every role that may legitimately pull
+  // AT LEAST ONE allowed table — this makes RolesGuard run (validating tenant
+  // and attaching req.userRoles) instead of short-circuiting on @SkipRoles().
+  // STUDENT/PARENT are included so they can still pull classes/subjects; the
+  // per-table gate below strips the students/staff roster from their pack.
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.FINANCE,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.PRINCIPAL,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
   @ApiOperation({ summary: 'Get offline data pack for PWA/Flutter' })
   @ApiResponse({ status: 200, description: 'Offline data returned' })
   @ApiResponse({
@@ -65,9 +82,16 @@ export class SyncOfflineController {
     const result: Record<string, unknown[]> = {};
     const failedTables: string[] = [];
     const since = data.since ? new Date(data.since) : null;
+    const userRoles = req.userRoles ?? [];
 
     for (const table of data.tables) {
       if (!ALLOWED_READ_TABLES.includes(table as AllowedReadTable)) {
+        continue;
+      }
+      // SECURITY (sync-push-authz): gate roster tables (students/staff) to the
+      // same roles the online list endpoints allow. A caller without the role
+      // gets the table omitted (no roster, no directory) rather than a dump.
+      if (!canReadOfflineTable(table, userRoles)) {
         continue;
       }
       try {

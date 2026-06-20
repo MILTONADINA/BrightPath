@@ -118,16 +118,9 @@ export async function fetchSystemHealthMetrics(
     ];
 }
 
-export async function recordSystemHealthMetric(
-  metric: Omit<SystemHealthMetric, 'id' | 'created_at'>,
-  _fallbackTenantId?: string
-): Promise<{ success: boolean }> {
-  const { data } = await backendApi.post<{ success: boolean }>(
-    '/analytics/system/health',
-    metric
-  );
-  return data;
-}
+// System health is a read-only, server-computed snapshot (database connection
+// state + table count). There is no backend @Post('system/health') handler, so
+// the former recordSystemHealthMetric write path 404'd and has been removed.
 
 // ============================================
 // Validation Rules

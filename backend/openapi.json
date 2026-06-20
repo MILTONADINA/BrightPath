@@ -47213,11 +47213,6 @@
       "CreateTermDto": {
         "type": "object",
         "properties": {
-          "tenant_id": {
-            "type": "string",
-            "description": "Tenant ID",
-            "format": "uuid"
-          },
           "academic_year_id": {
             "type": "string",
             "description": "Academic year ID",
@@ -47251,7 +47246,6 @@
           }
         },
         "required": [
-          "tenant_id",
           "academic_year_id",
           "name",
           "number",

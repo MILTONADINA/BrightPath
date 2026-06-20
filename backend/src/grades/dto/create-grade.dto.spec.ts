@@ -69,4 +69,23 @@ describe('CreateGradeDto numeric bounds', () => {
     expect(await errorsFor('max_marks', { max_marks: 1 })).toBe(false);
     expect(await errorsFor('max_marks', { max_marks: 9999 })).toBe(false);
   });
+
+  // letter_grade is @db.VarChar(5) (model grades) — the DTO must cap at 5 so an
+  // over-long value is rejected as 400 instead of overflowing the column (500).
+  // Mirrors SyncPushGradeDto's @MaxLength(5).
+  it('rejects a 6-char letter_grade (exceeds VarChar(5))', async () => {
+    expect(await errorsFor('letter_grade', { letter_grade: 'ABCDEF' })).toBe(
+      true,
+    );
+  });
+
+  it('accepts a 5-char letter_grade (at the VarChar(5) cap)', async () => {
+    expect(await errorsFor('letter_grade', { letter_grade: 'ABCDE' })).toBe(
+      false,
+    );
+  });
+
+  it('accepts a typical short letter_grade', async () => {
+    expect(await errorsFor('letter_grade', { letter_grade: 'B+' })).toBe(false);
+  });
 });

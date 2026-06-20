@@ -38,8 +38,12 @@ export class AcademicTermsController {
   @ApiOperation({ summary: 'Create a new term' })
   @ApiResponse({ status: 201, description: 'Term created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  createTerm(@Body() data: CreateTermDto) {
-    return this.termsService.create(data);
+  createTerm(@Body() data: CreateTermDto, @Request() req: Express.Request) {
+    // tenant_id is the caller's JWT tenant — never a body-supplied value.
+    return this.termsService.create({
+      ...data,
+      tenant_id: req.user!.tenant_id || '',
+    });
   }
 
   @Get('terms')

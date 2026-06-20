@@ -18,6 +18,7 @@ import { useAcademicYears } from "@/hooks/useAcademicData";
 import { useGradeLevels } from "@/hooks/useGradeLevels";
 import { useStaff } from "@/hooks/queries/useStaff";
 
+import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 import type { Class } from "@/hooks/useClasses";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -74,23 +75,42 @@ export function ClassSectionsTab() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const submitData = {
-      name: formData.name,
-      capacity: formData.capacity,
-      academic_year_id: formData.academic_year_id || undefined,
-      grade_level_id: formData.grade_level_id || undefined,
-      room_number: formData.room_number || undefined,
-      class_teacher_id: formData.class_teacher_id || undefined,
-    };
-
     try {
       if (editingClass) {
+        // PATCH path — partial update, organization_id not required.
         await updateClass({
           id: editingClass.id,
-          data: submitData,
+          data: {
+            name: formData.name,
+            capacity: formData.capacity,
+            academic_year_id: formData.academic_year_id || undefined,
+            grade_level_id: formData.grade_level_id || undefined,
+            room_number: formData.room_number || undefined,
+            class_teacher_id: formData.class_teacher_id || undefined,
+          },
         });
       } else {
-        await createClass(submitData);
+        // CREATE path — backend CreateClassDto requires organization_id (it is
+        // NOT in the JWT). Derive it from the chosen grade level, falling back
+        // to the academic year's school_id (same organizations table).
+        const grade = gradeLevels.find((g) => g.id === formData.grade_level_id);
+        const year = academicYears?.find((y) => y.id === formData.academic_year_id);
+        const organization_id = grade?.organization_id ?? year?.school_id;
+
+        if (!formData.grade_level_id || !formData.academic_year_id || !organization_id) {
+          toast.error("Please select a grade level and academic year before saving.");
+          return;
+        }
+
+        await createClass({
+          name: formData.name,
+          capacity: formData.capacity,
+          academic_year_id: formData.academic_year_id,
+          grade_level_id: formData.grade_level_id,
+          room_number: formData.room_number || undefined,
+          class_teacher_id: formData.class_teacher_id || undefined,
+          organization_id,
+        });
       }
       setIsDialogOpen(false);
     } catch (error) {

@@ -210,10 +210,36 @@ describe('AcademicController', () => {
 
   // ── Terms ───────────────────────────────────────────────────────────
   describe('createTerm', () => {
-    it('should delegate to termsService.create', () => {
+    it('should delegate to termsService.create with JWT-stamped tenant_id', () => {
       mockTermsService.create.mockResolvedValue({ id: 't-1' });
-      controller.createTerm({ name: 'Term 1' } as any);
-      expect(mockTermsService.create).toHaveBeenCalled();
+      controller.createTerm({ name: 'Term 1' } as any, mockReq);
+      // tenant_id is forced from the JWT, never the body.
+      expect(mockTermsService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Term 1', tenant_id: 'tenant-1' }),
+      );
+    });
+
+    it('SECURITY: a foreign body tenant_id is overwritten by the caller JWT tenant', () => {
+      mockTermsService.create.mockResolvedValue({ id: 't-1' });
+      controller.createTerm(
+        { name: 'Term 1', tenant_id: 'tenant-FOREIGN' } as any,
+        mockReq,
+      );
+      // The body's foreign tenant_id must NOT reach the service.
+      expect(mockTermsService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: 'tenant-1' }),
+      );
+      const arg = mockTermsService.create.mock.calls[0][0];
+      expect(arg.tenant_id).toBe('tenant-1');
+    });
+
+    it('createTerm with missing tenant_id falls back to empty string', () => {
+      mockTermsService.create.mockResolvedValue({ id: 't-1' });
+      const reqNoTenant = { user: { sub: 'u1' } } as any;
+      controller.createTerm({ name: 'Term 1' } as any, reqNoTenant);
+      expect(mockTermsService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ tenant_id: '' }),
+      );
     });
   });
 
@@ -965,12 +991,12 @@ describe('AcademicController', () => {
     });
     it('createTerm null user', async () => {
       try {
-        await controller.createTerm({} as any);
+        await controller.createTerm({} as any, {} as any);
       } catch {}
     });
     it('createTerm empty user', async () => {
       try {
-        await controller.createTerm({ user: {} } as any);
+        await controller.createTerm({} as any, { user: {} } as any);
       } catch {}
     });
     it('findAllTerms null user', async () => {

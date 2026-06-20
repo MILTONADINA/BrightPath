@@ -94,10 +94,10 @@ export class UpdateAcademicYearDto {
 // ============ TERMS ============
 
 export class CreateTermDto {
-  @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
-  @IsUUID()
-  tenant_id!: string;
-
+  // tenant_id is intentionally NOT accepted from the client — the controller
+  // stamps it from the caller's JWT (req.user.tenant_id). Accepting it here
+  // would let an admin write a term into a foreign tenant (mass-assignment /
+  // cross-tenant write).
   @ApiProperty({ description: 'Academic year ID', format: 'uuid' })
   @IsUUID()
   academic_year_id!: string;

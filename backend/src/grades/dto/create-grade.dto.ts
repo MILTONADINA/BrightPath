@@ -80,7 +80,10 @@ export class CreateGradeDto {
   })
   @IsString()
   @IsOptional()
-  @MaxLength(16)
+  // letter_grade is @db.VarChar(5) in the DB (model grades) — cap at 5 so an
+  // over-long value is rejected as 400 by the ValidationPipe instead of 500ing
+  // at the column. Mirrors the sibling SyncPushGradeDto (@MaxLength(5)).
+  @MaxLength(5)
   letter_grade?: string;
 
   @ApiPropertyOptional({ description: 'Grade points', example: 12 })

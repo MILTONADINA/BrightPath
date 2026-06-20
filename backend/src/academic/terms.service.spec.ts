@@ -58,6 +58,48 @@ describe('TermsService', () => {
       ).rejects.toThrow('Academic year not found');
     });
 
+    it('SECURITY: academic_year lookup is scoped to the (JWT) tenant_id — a foreign academic_year_id 404s, no cross-tenant write', async () => {
+      // Caller tenant is 'tenant-1'; the academic_year belongs to 'tenant-B'.
+      // findFirst is scoped by { id, tenant_id } so it resolves null → 404.
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.create({
+          academic_year_id: 'foreign-ay',
+          tenant_id: 'tenant-1',
+          name: 'Term 1',
+        } as any),
+      ).rejects.toThrow('Academic year not found');
+
+      expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-ay', tenant_id: 'tenant-1' },
+      });
+      // No term row is written when the year lookup fails.
+      expect(mockPrismaService.terms.create).not.toHaveBeenCalled();
+    });
+
+    it('SECURITY: create persists the term under the supplied (JWT-stamped) tenant_id', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-12-31'),
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+      mockPrismaService.terms.create.mockResolvedValue({ id: 't-1' });
+
+      await service.create({
+        academic_year_id: 'ay-1',
+        tenant_id: 'tenant-1',
+        name: 'Term 1',
+        start_date: '2025-01-15',
+        end_date: '2025-04-15',
+      } as any);
+
+      expect(mockPrismaService.terms.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+      });
+    });
+
     it('should throw if start date is after end date', async () => {
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay-1',

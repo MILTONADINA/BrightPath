@@ -2094,3 +2094,13 @@ The dead-UI lens caught the **third instance** of the assignments-module "portal
 **Also fixed a R130 regression Docker caught:** `assignment-reminders.service.spec.ts` asserted `findMany` without the `take:100` I'd added post-agent to satisfy the unbounded-query gate — the R130 commit shipped with that 1 spec failing (my R130 verify ran Docker pre-`take`, then I re-ran only ci-gates, not the spec). Added `take:100` to the assertion. **Lesson: re-run the affected spec after ANY post-agent edit, not just ci-gates.**
 
 **Central-verify (Node 24 Docker):** backend **781 suites / 14,135 tests PASS, coverage 99.32/99.15/99.1/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; backend+portal tsc 0; openapi regenerated (sendOtp response schema). **R132 = re-run the mega-sweep.**
+
+## Round 132 — mega-sweep re-run — 3 confirmed, all fixed (streak reset)
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **`POST /academic/terms` cross-tenant write (mass-assignment)** — `createTerm` passed the raw DTO (with client-supplied `tenant_id`) straight to the service → an admin could write a term into another tenant. The *only* controller passing a raw DTO to a service `create` (sub-pattern now drained). | Stamp `req.user.tenant_id` over the body (mirror `createYear`); drop `tenant_id` from `CreateTermDto`; foreign `academic_year_id` now 404s (tenant-scoped lookup); +security specs. |
+| MED | **Onboarding "Add Class" omitted `organization_id`** (backend requires it) → `POST /classes` 400. | Derive `organization_id` (grade.organization_id ?? year.school_id) on create + guard, mirroring `ClassesManagement`. |
+| LOW | **`create-grade` `letter_grade` `@MaxLength(16)`** overshot `grades.letter_grade VarChar(5)` → DB 500 not 400. | `@MaxLength(5)` (matches the column + the sync DTO). |
+
+**Central-verify (Node 24 Docker):** backend **781 suites / 14,142 tests PASS, coverage 99.32/99.15/99.1/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; backend+portal tsc 0; openapi regenerated (CreateTermDto drop + grade maxLength). **R133 = re-run the mega-sweep.**

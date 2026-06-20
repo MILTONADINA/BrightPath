@@ -3,6 +3,7 @@ import { OwnerController } from './owner.controller';
 import { OwnerSchoolsController } from './owner-schools.controller';
 import { OwnerAnalyticsController } from './owner-analytics.controller';
 import { OwnerService } from './owner.service';
+import { OwnerOrganizationService } from './owner-organization.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -18,7 +19,10 @@ describe('OwnerController', () => {
         OwnerSchoolsController,
         OwnerAnalyticsController,
       ],
-      providers: [{ provide: OwnerService, useValue: {} }],
+      providers: [
+        { provide: OwnerService, useValue: {} },
+        { provide: OwnerOrganizationService, useValue: {} },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -85,6 +89,42 @@ describe('OwnerController', () => {
         'tenant-1',
       );
       expect(result.id).toBe('org-1');
+    });
+  });
+
+  describe('updateOrganization', () => {
+    const getMockOrgService = () => controller['organizationService'] as any;
+
+    it('should update organization scoped to tenant', async () => {
+      getMockOrgService().updateOrganization = jest
+        .fn()
+        .mockResolvedValue({ id: 'org-1', name: 'New Name' });
+
+      const dto = { name: 'New Name' };
+      const result = await controller.updateOrganization(
+        'org-1',
+        dto as any,
+        mockReq(),
+      );
+
+      expect(getMockOrgService().updateOrganization).toHaveBeenCalledWith(
+        'org-1',
+        'tenant-1',
+        dto,
+      );
+      expect(result.name).toBe('New Name');
+    });
+
+    it('should fall back to empty tenant string when missing', async () => {
+      getMockOrgService().updateOrganization = jest.fn().mockResolvedValue({});
+
+      await controller.updateOrganization('org-1', {} as any, noTenantReq());
+
+      expect(getMockOrgService().updateOrganization).toHaveBeenCalledWith(
+        'org-1',
+        '',
+        {},
+      );
     });
   });
 

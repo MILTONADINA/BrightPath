@@ -93,7 +93,6 @@ export function useAdjustStock() {
   return useMutation({
     mutationFn: async (input: {
       itemId: string;
-      currentQuantity: number;
       quantity: number;
       action: 'in' | 'out';
       reason: string;
@@ -106,7 +105,6 @@ export function useAdjustStock() {
       const result = await storesApi.adjustStock(
         profile.tenant_id,
         input.itemId,
-        input.currentQuantity,
         input.quantity,
         input.action,
         input.reason,

@@ -70,6 +70,8 @@ import {
   useCompetencyUnits,
   useCompetencyUnit,
   useCreateCompetencyUnit,
+  useUpdateCompetencyUnit,
+  useDeleteCompetencyUnit,
   useCompetencyAssessments,
   useCreateCompetencyAssessment,
   useUpdateCompetencyAssessment,
@@ -105,6 +107,8 @@ import {
   useLogEquipmentMaintenance,
 } from '@/hooks/useTvet';
 import { backendApi } from '@/lib/backend-api';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -144,6 +148,42 @@ describe('useCreateCompetencyUnit', () => {
     const { result } = renderHook(() => useCreateCompetencyUnit(), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+});
+
+describe('useUpdateCompetencyUnit', () => {
+  it('returns mutation object', () => {
+    const { result } = renderHook(() => useUpdateCompetencyUnit(), { wrapper });
+    expect(result.current).toHaveProperty('mutate');
+    expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('PATCHes the unit by id, checks permission and logs audit', async () => {
+    vi.mocked(backendApi.patch).mockResolvedValueOnce({ data: { id: 'cu1' } });
+    const { result } = renderHook(() => useUpdateCompetencyUnit(), { wrapper });
+    result.current.mutate({ id: 'cu1', unit_title: 'Updated' });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(requirePermission).toHaveBeenCalledWith('u1', 'update', 'competency_units', 'cu1');
+    expect(backendApi.patch).toHaveBeenCalledWith('/tvet/competency-units/cu1', { unit_title: 'Updated' });
+    expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'competency_unit.updated', entityId: 'cu1' }));
+  });
+});
+
+describe('useDeleteCompetencyUnit', () => {
+  it('returns mutation object', () => {
+    const { result } = renderHook(() => useDeleteCompetencyUnit(), { wrapper });
+    expect(result.current).toHaveProperty('mutate');
+    expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('DELETEs the unit by id, checks permission and logs audit', async () => {
+    vi.mocked(backendApi.delete).mockResolvedValueOnce({});
+    const { result } = renderHook(() => useDeleteCompetencyUnit(), { wrapper });
+    result.current.mutate('cu9');
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(requirePermission).toHaveBeenCalledWith('u1', 'delete', 'competency_units', 'cu9');
+    expect(backendApi.delete).toHaveBeenCalledWith('/tvet/competency-units/cu9');
+    expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ action: 'competency_unit.deleted', entityId: 'cu9' }));
   });
 });
 

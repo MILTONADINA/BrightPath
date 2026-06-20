@@ -99,7 +99,7 @@ const TeacherAssessments = () => {
       due_date: formData.date,
       subject_id: formData.course_id,
       class_section_id: formData.class_id,
-      term_id: currentTerm?.id ?? "",
+      term_id: currentTerm?.id || undefined,
     });
   };
 

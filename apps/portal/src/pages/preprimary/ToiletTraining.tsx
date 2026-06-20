@@ -48,10 +48,10 @@ const ToiletTraining: React.FC = () => {
       student_id: string;
       log_date: string;
       log_time: string;
+      type: string;
       event_type: 'potty_attempt' | 'success' | 'accident';
       initiated_by: 'child' | 'caregiver';
       notes?: string;
-      recorded_by: string;
     }) => recordToiletTrainingLog(input),
     onSuccess: () => {
       toast.success('Toilet training log recorded');
@@ -65,14 +65,17 @@ const ToiletTraining: React.FC = () => {
   // Quick log handler
   const handleQuickLog = (eventType: 'potty_attempt' | 'success' | 'accident', initiatedBy: 'child' | 'caregiver') => {
     if (!selectedChild || !profile?.id) return;
-    
+
+    // RecordToiletLogDto requires log_time as an ISO-8601 datetime (@IsDateString)
+    // and a `type` field alongside `event_type`. The recorder is derived
+    // server-side from req.user.sub, so recorded_by is NOT sent.
     recordLogMutation.mutate({
       student_id: selectedChild,
       log_date: selectedDate,
-      log_time: format(new Date(), 'HH:mm'),
+      log_time: new Date().toISOString(),
+      type: eventType,
       event_type: eventType,
-      initiated_by: initiatedBy,
-      recorded_by: profile.id
+      initiated_by: initiatedBy
     });
   };
 

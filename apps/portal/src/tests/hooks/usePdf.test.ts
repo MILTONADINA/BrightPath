@@ -157,9 +157,10 @@ describe('usePdf hooks', () => {
       invoice_items: [{ description: 'Tuition', amount: 5000 }],
     };
 
-    it('generates invoice PDF via edge and opens URL', async () => {
+    it('generates invoice PDF via edge and opens the returned URL string', async () => {
       mockFetchInvoiceForPDF.mockResolvedValueOnce(mockInvoice);
-      mockGenerateInvoicePDFViaEdge.mockResolvedValueOnce({ pdfUrl: 'https://example.com/invoice.pdf' });
+      // generateInvoicePDFViaEdge resolves to a bare URL string (Promise<string>).
+      mockGenerateInvoicePDFViaEdge.mockResolvedValueOnce('https://example.com/invoice.pdf');
 
       const { result } = renderHook(() => useGenerateInvoicePDF(), { wrapper: createWrapper() });
 
@@ -170,12 +171,24 @@ describe('usePdf hooks', () => {
       expect(toast.success).toHaveBeenCalled();
     });
 
-    it('handles base64 PDF response', async () => {
+    it('opens a data: URL string returned by the edge function', async () => {
       mockFetchInvoiceForPDF.mockResolvedValueOnce(mockInvoice);
-      mockGenerateInvoicePDFViaEdge.mockResolvedValueOnce({ pdf: btoa('fake pdf content') });
+      const dataUrl = 'data:application/pdf;base64,' + btoa('fake pdf content');
+      mockGenerateInvoicePDFViaEdge.mockResolvedValueOnce(dataUrl);
 
-      // Mock URL.createObjectURL
-      const mockUrl = 'blob:http://localhost/fake-uuid';
+      const { result } = renderHook(() => useGenerateInvoicePDF(), { wrapper: createWrapper() });
+
+      result.current.mutate('inv1');
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(window.open).toHaveBeenCalledWith(dataUrl, '_blank');
+    });
+
+    it('falls back to HTML when the edge function returns an empty URL', async () => {
+      mockFetchInvoiceForPDF.mockResolvedValueOnce(mockInvoice);
+      mockGenerateInvoicePDFViaEdge.mockResolvedValueOnce('');
+
+      const mockUrl = 'blob:http://localhost/empty-url-fallback';
       vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce(mockUrl);
 
       const { result } = renderHook(() => useGenerateInvoicePDF(), { wrapper: createWrapper() });

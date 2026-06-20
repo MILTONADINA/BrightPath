@@ -119,14 +119,18 @@ serve(async (req) => {
 
     if (gradesError) throw gradesError
 
-    // 4. Get assessment details for the selected term (tenant-scoped)
+    // 4. Get assessment details for the graded assessments (tenant-scoped).
+    //    Scope is by `in(assessmentIds)` — assessmentIds derive from the
+    //    tenant-scoped, soft-delete-honoring grades of students enrolled in this
+    //    section for the selected academic year. Do NOT filter on term_id here:
+    //    `term_id` references the terms table, a different identifier space from
+    //    academic_year_id, so equating them silently emptied the enrichment.
     const assessmentIds = [...new Set((grades || []).map((g: any) => g.assessment_id).filter(Boolean))]
     const { data: assessments } = assessmentIds.length > 0
       ? await supabase
           .from('assessments')
           .select('id, name, term_id')
           .in('id', assessmentIds)
-          .eq('term_id', academicYearId)
           .eq('tenant_id', tenantId)
       : { data: [] }
 

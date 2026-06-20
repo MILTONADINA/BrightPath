@@ -11,6 +11,7 @@ import { OwnerAnalyticsService } from './owner-analytics.service';
 import { OwnerDashboardService } from './owner-dashboard.service';
 import { OwnerAggregatedReportService } from './owner-aggregated-report.service';
 import { OwnerContextService } from './owner-context.service';
+import { OwnerOrganizationService } from './owner-organization.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { OnboardingModule } from '../onboarding/onboarding.module';
 
@@ -31,6 +32,7 @@ import { OnboardingModule } from '../onboarding/onboarding.module';
     OwnerDashboardService,
     OwnerAggregatedReportService,
     OwnerContextService,
+    OwnerOrganizationService,
   ],
   exports: [OwnerService],
 })

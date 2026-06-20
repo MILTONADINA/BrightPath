@@ -19,7 +19,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
     Select,
     SelectContent,
@@ -51,7 +50,6 @@ export function EnrollStudentDialog({
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
     const [role, setRole] = useState('');
-    const [notes, setNotes] = useState('');
 
     const enrollMutation = useEnrollInActivity();
     const { data: students, isLoading: studentsLoading } = useStudents();
@@ -109,10 +107,9 @@ export function EnrollStudentDialog({
             await Promise.all(
                 selectedStudents.map((studentId) =>
                     enrollMutation.mutateAsync({
-                        activity_id: activityId,
-                        student_id: studentId,
+                        activityId,
+                        studentId,
                         role: role || undefined,
-                        notes: notes || undefined,
                     })
                 )
             );
@@ -128,7 +125,6 @@ export function EnrollStudentDialog({
         setSearchQuery('');
         setSelectedStudents([]);
         setRole('');
-        setNotes('');
         onOpenChange(false);
     };
 
@@ -238,18 +234,6 @@ export function EnrollStudentDialog({
                                 <SelectItem value="treasurer">Treasurer</SelectItem>
                             </SelectContent>
                         </Select>
-                    </Box>
-
-                    {/* Notes (optional) */}
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        <Label htmlFor="notes">Notes (Optional)</Label>
-                        <Textarea
-                            id="notes"
-                            placeholder="Any additional notes about this enrollment..."
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
-                            rows={2}
-                        />
                     </Box>
                 </Box>
 

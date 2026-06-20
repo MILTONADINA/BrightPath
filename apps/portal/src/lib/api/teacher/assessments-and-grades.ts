@@ -280,17 +280,17 @@ export async function saveExamSlot(
     exam_date: string;
     start_time: string;
     end_time: string;
-    venue: string;
-    invigilator_id: string;
+    venue?: string;
+    invigilator_id?: string;
     term_id: string;
   },
   existingId?: string
 ): Promise<void> {
-  if (existingId) {
-    await backendApi.patch(`/exams/timetable/slots/${existingId}`, slot);
-  } else {
-    await backendApi.post('/exams/timetable/slots', slot);
-  }
+  // @IsOptional only skips undefined/null; an empty string still hits @IsUUID and
+  // 400s. The form sends "" when invigilator/venue are blank — normalize to undefined.
+  const payload = { ...slot, venue: slot.venue || undefined, invigilator_id: slot.invigilator_id || undefined };
+  const url = existingId ? `/exams/timetable/slots/${existingId}` : '/exams/timetable/slots';
+  await (existingId ? backendApi.patch(url, payload) : backendApi.post(url, payload));
 }
 
 export async function deleteExamSlotById(slotId: string): Promise<void> {

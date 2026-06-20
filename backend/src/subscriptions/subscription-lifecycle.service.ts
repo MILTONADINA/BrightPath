@@ -3,12 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { SubscriptionStatus } from './subscription.service';
 import { SubscriptionStatusService } from './subscription-status.service';
-
-const DUNNING = {
-  REMINDER_DAYS: 3,
-  WARNING_DAYS: 7,
-  SUSPEND_DAYS: 14,
-} as const;
+import { OrganizationDunningService } from '../organization/organization-dunning.service';
 
 @Injectable()
 export class SubscriptionLifecycleService {
@@ -18,6 +13,7 @@ export class SubscriptionLifecycleService {
     private readonly prisma: PrismaService,
     private readonly notificationService: NotificationService,
     private readonly statusService: SubscriptionStatusService,
+    private readonly dunningSettings: OrganizationDunningService,
   ) {}
 
   // Triggered by Vercel Cron via GET /api/v1/internal/cron/subscription-lifecycle
@@ -93,12 +89,19 @@ export class SubscriptionLifecycleService {
     for (const sub of pastDueSubscriptions) {
       if (!sub.current_period_end) continue;
 
+      // Per-tenant dunning config (schedule + channels). Falls back to platform
+      // defaults when the tenant never configured it; never throws.
+      const cfg = await this.dunningSettings.getSettingsForCron(sub.tenant_id);
+      if (!cfg.enabled) {
+        continue;
+      }
+
       const daysPastDue = Math.floor(
         (now.getTime() - sub.current_period_end.getTime()) /
           (1000 * 60 * 60 * 24),
       );
 
-      if (daysPastDue >= DUNNING.SUSPEND_DAYS) {
+      if (daysPastDue >= cfg.autoSuspendDays) {
         await this.prisma.tenant_subscription.update({
           where: { tenant_id: sub.tenant_id },
           data: { status: SubscriptionStatus.SUSPENDED, updated_at: now },
@@ -106,7 +109,7 @@ export class SubscriptionLifecycleService {
         this.logger.warn(
           `SUSPENDED tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
         );
-      } else if (daysPastDue >= DUNNING.WARNING_DAYS) {
+      } else if (daysPastDue >= cfg.finalNoticeDays) {
         this.logger.warn(
           `DUNNING WARNING: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
         );
@@ -114,10 +117,11 @@ export class SubscriptionLifecycleService {
           sub.tenant_id,
           daysPastDue,
           'warning',
+          cfg,
           'Payment Overdue — Action Required',
           `Your subscription payment is ${daysPastDue} days overdue. Please update your payment method to avoid service suspension.`,
         );
-      } else if (daysPastDue >= DUNNING.REMINDER_DAYS) {
+      } else if (daysPastDue >= cfg.firstReminderDays) {
         this.logger.log(
           `DUNNING REMINDER: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
         );
@@ -125,6 +129,7 @@ export class SubscriptionLifecycleService {
           sub.tenant_id,
           daysPastDue,
           'reminder',
+          cfg,
           'Payment Reminder',
           `Your subscription payment is ${daysPastDue} days overdue. Please make a payment to keep your account active.`,
         );
@@ -136,10 +141,20 @@ export class SubscriptionLifecycleService {
     tenantId: string,
     daysPastDue: number,
     level: 'reminder' | 'warning',
+    cfg: {
+      emailEnabled: boolean;
+      smsEnabled: boolean;
+      inAppEnabled: boolean;
+    },
     title: string,
     message: string,
   ): Promise<void> {
     try {
+      const channels = this.dunningSettings.resolveCronChannels(cfg);
+      if (channels.length === 0) {
+        return;
+      }
+
       const adminRoles = await this.prisma.user_roles.findMany({
         where: {
           tenant_id: tenantId,
@@ -157,7 +172,7 @@ export class SubscriptionLifecycleService {
           title,
           message,
           type: level === 'warning' ? 'warning' : 'info',
-          channels: ['email'],
+          channels,
           data: { daysPastDue, dunningLevel: level },
         });
       }

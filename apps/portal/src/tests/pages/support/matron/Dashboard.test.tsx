@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,6 +8,8 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 // Bed is referenced in source but not imported — stub globally
 (globalThis as any).Bed = () => null;
+
+const { createWelfareMutate } = vi.hoisted(() => ({ createWelfareMutate: vi.fn() }));
 
 vi.mock('@/hooks/useMatron', () => ({
   useMatronStats: () => ({
@@ -55,7 +57,7 @@ vi.mock('@/hooks/useMatron', () => ({
     ],
   }),
   useUpdateWelfareStatus: () => ({ mutate: vi.fn(), isPending: false }),
-  useCreateWelfareRecord: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateWelfareRecord: () => ({ mutate: createWelfareMutate, isPending: false }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -186,5 +188,52 @@ describe('MatronDashboard', () => {
     const { getByText } = wrap(<MatronDashboard />);
     expect(getByText('Wake Up Call')).toBeTruthy();
     expect(getByText('Lights Out')).toBeTruthy();
+  });
+
+  // form-field-mapping finding: the Report Issue dialog must NOT collect a
+  // free-text student id (the backend declares student_id @IsUUID). It now
+  // searches the boarding-student list and submits the picked student's UUID.
+  describe('Report Welfare Issue dialog — student picker', () => {
+    beforeEach(() => createWelfareMutate.mockClear());
+
+    const openDialog = (utils: ReturnType<typeof wrap>) => {
+      fireEvent.click(utils.getByText('Report Issue'));
+    };
+
+    it('does not render a free-text "Enter student ID" input', () => {
+      const utils = wrap(<MatronDashboard />);
+      openDialog(utils);
+      expect(utils.queryByPlaceholderText('Enter student ID')).toBeNull();
+      // It renders a student search field instead.
+      expect(utils.getByPlaceholderText('Search by name or admission number')).toBeTruthy();
+    });
+
+    it('no longer renders the dead Priority selector', () => {
+      const utils = wrap(<MatronDashboard />);
+      openDialog(utils);
+      expect(utils.queryByText('Select priority')).toBeNull();
+    });
+
+    it('selecting a searched student replaces the search with the chosen name', () => {
+      const utils = wrap(<MatronDashboard />);
+      openDialog(utils);
+      // Search, then click the matching student (the dialog picker entry is the
+      // LAST "Bob Osei" — the Students tab also lists him) to bind its UUID.
+      fireEvent.change(utils.getByPlaceholderText('Search by name or admission number'), { target: { value: 'Bob' } });
+      const matches = utils.getAllByText('Bob Osei');
+      fireEvent.click(matches[matches.length - 1]);
+      // After selection the search input is gone and a "Change" affordance + the
+      // selected name are shown — i.e. a real student (UUID) is now held.
+      expect(utils.queryByPlaceholderText('Search by name or admission number')).toBeNull();
+      expect(utils.getByText('Change')).toBeTruthy();
+    });
+
+    it('Submit is disabled until a student is selected', () => {
+      const utils = wrap(<MatronDashboard />);
+      openDialog(utils);
+      const submit = utils.getByText('Submit Report') as HTMLButtonElement;
+      // No student selected yet -> disabled.
+      expect(submit.disabled).toBe(true);
+    });
   });
 });

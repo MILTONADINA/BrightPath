@@ -67,7 +67,7 @@ serve(async (req) => {
     //    404 (not 403) so we never leak the existence of another tenant's section.
     const { data: section } = await supabase
       .from('class_sections')
-      .select('id')
+      .select('id, class_id')
       .eq('id', classSectionId)
       .eq('tenant_id', tenantId)
       .maybeSingle()
@@ -108,20 +108,33 @@ serve(async (req) => {
       profileMap[p.id] = p.full_name
     }
 
-    // 3. Get attendance records (tenant-scoped)
-    const { data: attendanceRecords, error: attError } = studentIds.length > 0
-      ? await supabase
-          .from('attendance_records')
-          .select('student_id, status, created_at')
-          .in('student_id', studentIds)
-          .eq('tenant_id', tenantId)
-          .gte('created_at', startDate)
-          .lte('created_at', endDate)
-      : { data: [], error: null }
+    // 3. Get per-student attendance (tenant-scoped, date-windowed).
+    //    The per-student present/absent/late status lives in attendance_entries
+    //    (student_id + status). attendance_records is the per-class/day roster
+    //    HEADER (class_id, date, status='draft') — it has NO student_id. We read
+    //    entries scoped to this section's class_id and the `date` window via an
+    //    inner-embed on the parent record. If the section has no class_id there
+    //    can be no attendance, so we short-circuit to an empty result.
+    const { data: attendanceEntries, error: attError } =
+      studentIds.length > 0 && section.class_id
+        ? await supabase
+            .from('attendance_entries')
+            .select(
+              'student_id, status, attendance_records!inner(class_id, date, tenant_id)',
+            )
+            .in('student_id', studentIds)
+            .eq('tenant_id', tenantId)
+            .eq('attendance_records.class_id', section.class_id)
+            .gte('attendance_records.date', startDate)
+            .lte('attendance_records.date', endDate)
+        : { data: [], error: null }
 
     if (attError) throw attError
 
-    const records = attendanceRecords || []
+    const records = (attendanceEntries || []) as Array<{
+      student_id: string
+      status: string
+    }>
 
     // 4. Calculate statistics
     const totalStudents = (enrollments || []).length

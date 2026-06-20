@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,8 +19,11 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+const { mutateAsync } = vi.hoisted(() => ({
+  mutateAsync: vi.fn().mockResolvedValue({ id: 'p1' }),
+}));
 vi.mock('@/hooks/useActivities', () => ({
-  useEnrollInActivity: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useEnrollInActivity: () => ({ mutateAsync, isPending: false }),
   useActivityParticipation: () => ({ data: [] }),
 }));
 
@@ -199,7 +202,7 @@ describe('EnrollStudentDialog', () => {
     expect(screen.getByText('Role (Optional)')).toBeInTheDocument();
   });
 
-  it('shows notes field', () => {
+  it('does not render a notes field (backend does not persist enrollment notes)', () => {
     wrap(
       <EnrollStudentDialog
         open={true}
@@ -208,7 +211,33 @@ describe('EnrollStudentDialog', () => {
         activityName="Chess Club"
       />
     );
-    expect(screen.getByText('Notes (Optional)')).toBeInTheDocument();
+    expect(screen.queryByText('Notes (Optional)')).not.toBeInTheDocument();
+  });
+
+  it('enrolls selected students with camelCase keys matching the mutation contract', async () => {
+    mutateAsync.mockClear();
+    wrap(
+      <EnrollStudentDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        activityId="a1"
+        activityName="Chess Club"
+      />
+    );
+
+    // Select the first student
+    fireEvent.click(screen.getByText('Alice Johnson'));
+
+    // Click the footer Enroll action button (its accessible name includes the count)
+    const enrollBtn = screen.getByRole('button', { name: /Enroll \(1\)/ });
+    fireEvent.click(enrollBtn);
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync).toHaveBeenCalledWith({
+      activityId: 'a1',
+      studentId: 'st1',
+      role: undefined,
+    });
   });
 
   it('shows Select All button when students exist', () => {

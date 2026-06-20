@@ -29,19 +29,10 @@ vi.mock('@/hooks/useFees', () => ({
     mutateAsync: mockUpdateMutateAsync,
     isPending: false,
   }),
-}));
-
-vi.mock('@/hooks/useAcademicData', () => ({
-  useClassSections: () => ({
+  useAcademicYearsDirect: () => ({
     data: [
-      { id: 'cs1', name: 'Grade 1A' },
-      { id: 'cs2', name: 'Grade 2B' },
-    ],
-  }),
-  useTerms: () => ({
-    data: [
-      { id: 'term1', name: 'Term 1 2026' },
-      { id: 'term2', name: 'Term 2 2026' },
+      { id: 'ay1', name: '2025/2026', is_current: true },
+      { id: 'ay2', name: '2024/2025', is_current: false },
     ],
   }),
 }));
@@ -136,9 +127,9 @@ describe('CreateFeeProfileDialog', () => {
       id: 'fp1',
       name: 'Tuition Fee',
       amount: 5000,
-      description: 'Annual tuition',
-      class_section_id: null,
-      term_id: null,
+      academic_year_id: 'ay1',
+      category: 'tuition',
+      billing_frequency: 'per_term',
       is_mandatory: true,
     };
     wrap(<CreateFeeProfileDialog {...defaultProps} feeProfile={feeProfile as any} />);
@@ -185,29 +176,61 @@ describe('CreateFeeProfileDialog', () => {
 
   it('shows "Update Fee Profile" submit button in edit mode', () => {
     const feeProfile = {
-      id: 'fp1', name: 'Transport', amount: 1000, description: null,
-      class_section_id: null, term_id: null, is_mandatory: false,
+      id: 'fp1', name: 'Transport', amount: 1000,
+      academic_year_id: 'ay1', category: 'transport', billing_frequency: 'annual',
+      is_mandatory: false,
     };
     wrap(<CreateFeeProfileDialog {...defaultProps} feeProfile={feeProfile as any} />);
     expect(screen.getByText('Update Fee Profile')).toBeInTheDocument();
   });
 
-  it('shows Class Section selector', () => {
+  it('shows Academic Year selector (required by backend)', () => {
     wrap(<CreateFeeProfileDialog {...defaultProps} />);
-    expect(screen.getByText('Class Section (Optional)')).toBeInTheDocument();
+    expect(screen.getByText('Academic Year *')).toBeInTheDocument();
   });
 
-  it('shows Term selector', () => {
+  it('shows Category selector (required by backend)', () => {
     wrap(<CreateFeeProfileDialog {...defaultProps} />);
-    expect(screen.getByText('Term (Optional)')).toBeInTheDocument();
+    expect(screen.getByText('Category *')).toBeInTheDocument();
+  });
+
+  it('shows Billing Frequency selector (required by backend)', () => {
+    wrap(<CreateFeeProfileDialog {...defaultProps} />);
+    expect(screen.getByText('Billing Frequency *')).toBeInTheDocument();
   });
 
   it('populates form fields when editing existing profile', () => {
     const feeProfile = {
-      id: 'fp1', name: 'Activity Fee', amount: 2500, description: 'Sports & clubs',
-      class_section_id: 'cs1', term_id: 'term1', is_mandatory: true,
+      id: 'fp1', name: 'Activity Fee', amount: 2500,
+      academic_year_id: 'ay1', category: 'activity', billing_frequency: 'per_term',
+      is_mandatory: true,
     };
     wrap(<CreateFeeProfileDialog {...defaultProps} feeProfile={feeProfile as any} />);
     expect(screen.getByDisplayValue('Activity Fee')).toBeInTheDocument();
+  });
+
+  it('submits a payload matching CreateFeeStructureInput (no class_section_id/term_id)', async () => {
+    const onOpenChange = vi.fn();
+    const { container } = wrap(
+      <CreateFeeProfileDialog {...defaultProps} onOpenChange={onOpenChange} />
+    );
+    const nameInput = container.querySelector('#name') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'Lab Fee' } });
+
+    const form = container.querySelector('form') as HTMLFormElement;
+    fireEvent.submit(form);
+
+    await Promise.resolve();
+
+    expect(mockCreateMutateAsync).toHaveBeenCalledTimes(1);
+    const payload = mockCreateMutateAsync.mock.calls[0][0];
+    // Required backend fields are present...
+    expect(payload).toHaveProperty('academic_year_id', 'ay1'); // current year auto-selected
+    expect(payload).toHaveProperty('category', 'tuition');
+    expect(payload).toHaveProperty('billing_frequency', 'per_term');
+    expect(payload).toHaveProperty('name', 'Lab Fee');
+    // ...and the unknown fields are gone.
+    expect(payload).not.toHaveProperty('class_section_id');
+    expect(payload).not.toHaveProperty('term_id');
   });
 });

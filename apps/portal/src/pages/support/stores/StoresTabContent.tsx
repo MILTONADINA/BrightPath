@@ -24,6 +24,12 @@ import {
 } from "@/hooks/useStores";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
+import { toast } from "sonner";
+import {
+  exportStockValuationReport,
+  exportMovementReport,
+  exportReorderReport,
+} from "./storesReports";
 
 interface StoresTabContentProps {
   inventory: StoreItem[] | undefined;
@@ -50,6 +56,36 @@ export function StoresTabContent({
   setSearchTerm,
   onProcessRequisition,
 }: StoresTabContentProps) {
+  const hasInventory = !!inventory && inventory.length > 0;
+  const hasTransactions = !!transactions && transactions.length > 0;
+
+  const handleStockValuation = () => {
+    if (!hasInventory) {
+      toast.error("No inventory to report on");
+      return;
+    }
+    exportStockValuationReport(inventory!);
+    toast.success("Stock valuation report exported");
+  };
+
+  const handleMovementReport = () => {
+    if (!hasTransactions) {
+      toast.error("No stock movements to report on");
+      return;
+    }
+    exportMovementReport(transactions!);
+    toast.success("Movement report exported");
+  };
+
+  const handleReorderReport = () => {
+    if (!hasInventory) {
+      toast.error("No inventory to report on");
+      return;
+    }
+    exportReorderReport(inventory!);
+    toast.success("Reorder report exported");
+  };
+
   return (
     <>
       <TabsContent value="inventory" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -242,15 +278,15 @@ export function StoresTabContent({
           </CardHeader>
           <CardContent>
             <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
-              <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+              <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} disabled={!hasInventory} onClick={handleStockValuation}>
                 <BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />
                 Stock Valuation
               </Button>
-              <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+              <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} disabled={!hasTransactions} onClick={handleMovementReport}>
                 <SwapVertIcon sx={{ height: 24, width: 24, mb: 1 }} />
                 Movement Report
               </Button>
-              <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+              <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} disabled={!hasInventory} onClick={handleReorderReport}>
                 <WarningIcon sx={{ height: 24, width: 24, mb: 1 }} />
                 Reorder Report
               </Button>

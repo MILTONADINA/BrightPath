@@ -115,15 +115,26 @@ export async function awardHousePoints(input: {
   category: HousePoint['category'];
   awarded_by: string;
 }): Promise<HousePoint> {
-  const { data } = await backendApi.post<HousePoint>(
-    `/activities/houses/${input.house_id}/points`,
-    {
-      studentId: input.student_id,
-      points: input.points,
-      reason: input.reason,
-      category: input.category,
-    }
-  );
+  // The UI lets a teacher enter a negative value to deduct points ("use
+  // negative for deduction"). The backend exposes two routes that share the
+  // same AwardHousePointsDto (@Min(1)): POST .../points awards and
+  // POST .../deduct subtracts. Route by sign and send the magnitude, since
+  // both DTOs reject <= 0. A zero entry is meaningless and must be rejected
+  // before it reaches the backend (which would 400).
+  const magnitude = Math.abs(Math.trunc(input.points));
+  if (!magnitude) {
+    throw new Error('Points must be a non-zero whole number');
+  }
+  const isDeduct = input.points < 0;
+  const path = isDeduct
+    ? `/activities/houses/${input.house_id}/deduct`
+    : `/activities/houses/${input.house_id}/points`;
+  const { data } = await backendApi.post<HousePoint>(path, {
+    studentId: input.student_id,
+    points: magnitude,
+    reason: input.reason,
+    category: input.category,
+  });
   return data;
 }
 

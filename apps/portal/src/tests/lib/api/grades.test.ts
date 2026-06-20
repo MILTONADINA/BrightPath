@@ -79,6 +79,20 @@ import {
   rejectAssessmentWithNotification,
   gradeToPoints,
 } from '@/lib/api/grades';
+import { AxiosError, AxiosHeaders } from 'axios';
+
+/** Build an axios error recognised by `axios.isAxiosError` with the given status. */
+function makeAxiosError(status: number): AxiosError {
+  return new AxiosError('request failed', String(status), undefined, undefined, {
+    status,
+    statusText: '',
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+    data: {},
+  });
+}
+const make404 = () => makeAxiosError(404);
+const make500 = () => makeAxiosError(500);
 
 describe('grades API', () => {
   beforeEach(() => {
@@ -383,6 +397,18 @@ describe('grades API', () => {
       expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/performance', { params: { termId: 't1' } });
       expect(result).toEqual(perf);
     });
+
+    it('should return an empty performance object when the backend responds 404', async () => {
+      mockGet.mockRejectedValue(make404());
+
+      const result = await fetchStudentAcademicPerformance('s1', 't1', 'ten1');
+      expect(result).toEqual({ average: 0, averageGrade: '-', totalSubjects: 0, passedSubjects: 0 });
+    });
+
+    it('should re-throw non-404 errors', async () => {
+      mockGet.mockRejectedValue(make500());
+      await expect(fetchStudentAcademicPerformance('s1', 't1', 'ten1')).rejects.toBeDefined();
+    });
   });
 
   describe('fetchStudentGPARecords', () => {
@@ -392,6 +418,13 @@ describe('grades API', () => {
       const result = await fetchStudentGPARecords('u1');
       expect(mockGet).toHaveBeenCalledWith('/grades/students/u1/gpa');
       expect(result).toHaveLength(1);
+    });
+
+    it('should return [] when the backend responds 404', async () => {
+      mockGet.mockRejectedValue(make404());
+
+      const result = await fetchStudentGPARecords('u1');
+      expect(result).toEqual([]);
     });
   });
 
@@ -430,12 +463,26 @@ describe('grades API', () => {
   // ============================
 
   describe('fetchStudentEnrollments', () => {
-    it('should GET /grades/students/:id/enrollments', async () => {
+    it('should GET /grades/students/:id/enrollments using the studentId in the path (not the tenant id)', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'e1', status: 'enrolled' }] });
 
-      const result = await fetchStudentEnrollments('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/enrollments');
+      const result = await fetchStudentEnrollments('ten1', 's1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/enrollments', { params: undefined });
       expect(result[0].status).toBe('enrolled');
+    });
+
+    it('should forward an optional termId as a query param', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+
+      await fetchStudentEnrollments('ten1', 's1', 't1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/enrollments', { params: { termId: 't1' } });
+    });
+
+    it('should return [] when the backend responds 404', async () => {
+      mockGet.mockRejectedValue(make404());
+
+      const result = await fetchStudentEnrollments('ten1', 's1');
+      expect(result).toEqual([]);
     });
   });
 
@@ -463,22 +510,42 @@ describe('grades API', () => {
   // ============================
 
   describe('fetchStudentGPA', () => {
-    it('should GET /grades/students/:id/gpa/current', async () => {
-      mockGet.mockResolvedValue({ data: { cumulative_gpa: 3.5 } });
+    it('should GET /grades/students/:id/gpa/current using the studentId in the path (not the tenant id)', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'g1', gpa_type: 'cumulative', gpa: 3.5 }] });
 
-      const result = await fetchStudentGPA('s1');
+      const result = await fetchStudentGPA('ten1', 's1');
       expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/gpa/current');
-      expect(result.cumulative_gpa).toBe(3.5);
+      expect(result[0].gpa).toBe(3.5);
+    });
+
+    it('should return [] when the backend responds 404', async () => {
+      mockGet.mockRejectedValue(make404());
+
+      const result = await fetchStudentGPA('ten1', 's1');
+      expect(result).toEqual([]);
     });
   });
 
   describe('calculateStudentGPA', () => {
-    it('should POST to /grades/students/:id/gpa/calculate', async () => {
+    it('should POST to /grades/students/:id/gpa/calculate with a default cumulative gpaType', async () => {
       mockPost.mockResolvedValue({ data: { cumulative_gpa: 3.6 } });
 
       const result = await calculateStudentGPA('s1', 't1');
-      expect(mockPost).toHaveBeenCalledWith('/grades/students/s1/gpa/calculate', { termId: 't1' });
+      expect(mockPost).toHaveBeenCalledWith('/grades/students/s1/gpa/calculate', {
+        termId: 't1',
+        gpaType: 'cumulative',
+      });
       expect(result.cumulative_gpa).toBe(3.6);
+    });
+
+    it('should forward an explicit gpaType', async () => {
+      mockPost.mockResolvedValue({ data: { cumulative_gpa: 3.6 } });
+
+      await calculateStudentGPA('s1', 't1', 'term');
+      expect(mockPost).toHaveBeenCalledWith('/grades/students/s1/gpa/calculate', {
+        termId: 't1',
+        gpaType: 'term',
+      });
     });
   });
 

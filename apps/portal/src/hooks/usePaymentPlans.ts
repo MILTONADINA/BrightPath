@@ -30,13 +30,17 @@ export function usePaymentPlans(studentId?: string) {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (planData: Omit<financialApi.PaymentPlan, 'id' | 'created_at' | 'tenant_id' | 'installments_paid' | 'status'>) => {
+    // Aligned to CreatePaymentPlanInput (camelCase) — the backend
+    // CreatePaymentPlanDto rejects snake_case/unknown keys under the global
+    // ValidationPipe (whitelist + forbidNonWhitelisted), and tenant_id is
+    // resolved server-side from req.user, never sent by the portal.
+    mutationFn: async (planData: financialApi.CreatePaymentPlanInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       // Authorization check
       await requirePermission(profile.id, "create", "payments");
 
-      const result = await financialApi.createPaymentPlan(planData, profile.tenant_id);
+      const result = await financialApi.createPaymentPlan(planData);
 
       // Audit log
       await logAuditEvent({
@@ -45,7 +49,7 @@ export function usePaymentPlans(studentId?: string) {
         action: "payment_plan.created",
         entityType: "payment_plan",
         entityId: result?.id,
-        details: { studentId: planData.student_id, totalAmount: planData.total_amount, numInstallments: planData.num_installments },
+        details: { studentId: planData.studentId, totalAmount: planData.totalAmount, numInstallments: planData.installmentsCount },
       });
 
       return result;

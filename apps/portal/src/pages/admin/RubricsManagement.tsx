@@ -26,7 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { RubricFormDialog, DeleteRubricDialog } from "./RubricFormDialog";
-import { useRubrics, useCreateRubric, useDeleteRubric } from "@/hooks/useRubrics";
+import { useRubrics, useCreateRubric, useUpdateRubric, useDeleteRubric } from "@/hooks/useRubrics";
 import { toast } from "sonner";
 
 import Box from "@mui/material/Box";
@@ -46,6 +46,7 @@ export default function RubricsManagement() {
 
   const { data: rubrics, isLoading, error, } = useRubrics();
   const createMutation = useCreateRubric();
+  const updateMutation = useUpdateRubric();
   const deleteMutation = useDeleteRubric();
 
   const filteredRubrics = rubrics?.filter(
@@ -54,19 +55,26 @@ export default function RubricsManagement() {
       rubric.description?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleCreate = () => {
+  const handleSubmit = () => {
     if (!formData.name) {
       return;
     }
 
-    createMutation.mutate({
+    const payload = {
       name: formData.name,
       description: formData.description,
       max_points: formData.max_points,
       is_template: formData.is_template,
-    });
+    };
+
+    if (editRubricId) {
+      updateMutation.mutate({ id: editRubricId, ...payload });
+    } else {
+      createMutation.mutate(payload);
+    }
 
     setIsCreateDialogOpen(false);
+    setEditRubricId(null);
     resetForm();
   };
 
@@ -273,8 +281,8 @@ export default function RubricsManagement() {
         formData={formData}
         setFormData={setFormData}
         editRubricId={editRubricId}
-        onSubmit={handleCreate}
-        isPending={createMutation.isPending}
+        onSubmit={handleSubmit}
+        isPending={createMutation.isPending || updateMutation.isPending}
         onClose={() => { setEditRubricId(null); resetForm(); }}
       />
 

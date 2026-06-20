@@ -153,9 +153,10 @@ export function SetupWizard() {
         if (gradeScales.length > 0) {
           await Promise.all(
             gradeScales.map((scale) =>
+              // tenant is derived server-side from the JWT; sending
+              // tenant_id/school_id here would be rejected by the backend's
+              // forbidNonWhitelisted validation (GradeScaleBandDto omits them).
               backendApi.post('/grade-scale-settings', {
-                tenant_id: result.tenant_id,
-                school_id: result.school_id,
                 grade: scale.grade,
                 min_score: scale.min,
                 max_score: scale.max,

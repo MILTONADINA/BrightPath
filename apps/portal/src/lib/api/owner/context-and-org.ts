@@ -9,6 +9,7 @@ import type {
   Organization,
   OrganizationSchool,
   OwnerOrgViaRoles,
+  UpdateOrganizationInput,
 } from './types-and-context';
 
 // ============================================================================
@@ -52,6 +53,22 @@ export async function fetchOrganizationById(
 ): Promise<Organization> {
   const { data } = await backendApi.get<Organization>(
     `/owner/organizations/${organizationId}`
+  );
+  return data;
+}
+
+/**
+ * Update an organization's profile (branding, contact, regulatory fields).
+ * Tenant scope is derived server-side from the JWT; only the org id is sent.
+ * Backend endpoint: PATCH /owner/organizations/:id
+ */
+export async function updateOwnerOrganization(
+  organizationId: string,
+  input: UpdateOrganizationInput
+): Promise<Organization> {
+  const { data } = await backendApi.patch<Organization>(
+    `/owner/organizations/${organizationId}`,
+    input
   );
   return data;
 }

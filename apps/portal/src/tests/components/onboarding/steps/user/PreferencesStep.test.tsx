@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -57,6 +57,7 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 import { PreferencesStep } from '@/components/onboarding/steps/user/PreferencesStep';
+import { updateNotificationPreferences } from '@/lib/api/notifications';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -157,5 +158,37 @@ describe('PreferencesStep', () => {
   it('shows Accessibility section title', () => {
     wrap(<PreferencesStep {...defaultProps} />);
     expect(screen.getByText('Accessibility')).toBeTruthy();
+  });
+
+  it('toggling SMS on then submitting sends sms: true (regression: schema key typo)', async () => {
+    wrap(<PreferencesStep {...defaultProps} />);
+
+    const smsSwitch = screen.getByTestId('switch-sms') as HTMLInputElement;
+    expect(smsSwitch.checked).toBe(false);
+
+    fireEvent.click(smsSwitch);
+    expect(smsSwitch.checked).toBe(true);
+
+    fireEvent.click(screen.getByText('Save & Continue'));
+
+    await waitFor(() => {
+      expect(updateNotificationPreferences).toHaveBeenCalledTimes(1);
+    });
+    expect(updateNotificationPreferences).toHaveBeenCalledWith(
+      expect.objectContaining({ sms: true }),
+    );
+  });
+
+  it('leaving SMS off submits sms: false', async () => {
+    wrap(<PreferencesStep {...defaultProps} />);
+
+    fireEvent.click(screen.getByText('Save & Continue'));
+
+    await waitFor(() => {
+      expect(updateNotificationPreferences).toHaveBeenCalledTimes(1);
+    });
+    expect(updateNotificationPreferences).toHaveBeenCalledWith(
+      expect.objectContaining({ sms: false }),
+    );
   });
 });

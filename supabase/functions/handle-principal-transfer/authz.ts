@@ -25,6 +25,28 @@ export interface CallerContext {
   role: string | null | undefined;
 }
 
+/**
+ * Pick the most-privileged transfer-relevant role out of a caller's set of
+ * user_roles rows (a user may hold several roles in a tenant). Returns the
+ * highest-ranked privileged role, or the first raw role (so a non-privileged
+ * caller is still surfaced for the 403 path), or null when there are none.
+ *
+ * Order mirrors PRIVILEGED_TRANSFER_ROLES (owner > admin > principal >
+ * platform_admin). Comparison is case-insensitive.
+ */
+export function highestTransferRole(
+  roles: ReadonlyArray<string | null | undefined>,
+): string | null {
+  const normalized = roles
+    .filter((r): r is string => typeof r === "string" && r.length > 0)
+    .map((r) => r.toLowerCase());
+  if (normalized.length === 0) return null;
+  for (const priv of PRIVILEGED_TRANSFER_ROLES) {
+    if (normalized.includes(priv)) return priv;
+  }
+  return normalized[0];
+}
+
 export type TransferAuthz =
   | { ok: true }
   | { ok: false; status: 401 | 403 | 404; error: string };

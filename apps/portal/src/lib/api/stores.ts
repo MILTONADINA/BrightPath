@@ -160,12 +160,16 @@ export async function createStoreTransaction(
 export async function adjustStock(
   tenantId: string,
   itemId: string,
-  currentQuantity: number,
   adjustmentQuantity: number,
   action: 'in' | 'out',
   reason: string,
   reference?: string
 ): Promise<StoreItem> {
+  // The backend records the movement ATOMICALLY (re-reads on-hand under
+  // FOR UPDATE, then increments/decrements current_quantity and writes the
+  // transaction row in one $transaction). It is the single source of truth for
+  // on-hand. We must NOT compute a new absolute from a stale client value and
+  // PATCH it back — that would clobber any concurrent movement (lost update).
   await createStoreTransaction(tenantId, {
     item_id: itemId,
     type: action === 'in' ? 'stock_in' : 'stock_out',
@@ -174,12 +178,9 @@ export async function adjustStock(
     reference,
   });
 
-  const newQuantity =
-    action === 'in'
-      ? currentQuantity + adjustmentQuantity
-      : Math.max(0, currentQuantity - adjustmentQuantity);
-
-  return updateStoreItemQuantity(itemId, newQuantity);
+  // Re-fetch the authoritative item so callers see the backend's post-movement
+  // current_quantity rather than a client-computed absolute.
+  return fetchStoreItem(itemId);
 }
 
 // ============================================

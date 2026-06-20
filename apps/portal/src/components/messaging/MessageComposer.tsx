@@ -101,15 +101,15 @@ export function MessageComposer({
       const messageText = data.message;
 
       if (channel === "in_app") {
-        // Store in-app message via API
-        await backendApi.post('/messages', {
-          tenant_id: profile.tenant_id,
-          sender_id: profile.id,
-          recipient_ids: [recipientId],
-          subject: `Message from ${profile.full_name || "User"}`,
-          body: messageText,
-          priority: "normal",
-          read: false,
+        // Resolve/create the direct conversation (server dedups + derives
+        // tenant_id & sender from the JWT), then send into it.
+        const convResponse = await backendApi.post<{ id: string }>("/conversations", {
+          type: "direct",
+          participant_ids: [recipientId],
+        });
+        await backendApi.post(`/conversations/${convResponse.data.id}/messages`, {
+          content: messageText,
+          message_type: "text",
         });
 
         toast({

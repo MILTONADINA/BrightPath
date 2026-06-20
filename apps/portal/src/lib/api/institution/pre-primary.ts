@@ -225,7 +225,7 @@ export async function fetchToiletTrainingLogs(
 }
 
 export async function recordToiletTrainingLog(
-  input: Omit<ToiletTrainingLog, 'id' | 'tenant_id' | 'created_at'>
+  input: Omit<ToiletTrainingLog, 'id' | 'tenant_id' | 'created_at' | 'recorded_by'> & { type: string }
 ): Promise<ToiletTrainingLog> {
   const { data } = await backendApi.post<ToiletTrainingLog>(
     '/institution/pre-primary/toilet-logs',

@@ -28,17 +28,27 @@ export default function MatronDashboard() {
   const [activeTab, setActiveTab] = useState("dormitories");
   const [searchTerm, setSearchTerm] = useState("");
   const [isIncidentDialogOpen, setIsIncidentDialogOpen] = useState(false);
-  const [newIncident, setNewIncident] = useState<Omit<CreateWelfareInput, "requestedBy">>({ studentId: "", type: "", description: "", priority: "low" });
+  // Dialog-local student search + selected name. studentId always holds a real
+  // student UUID (chosen from the picker), never matron-typed free text — the
+  // backend CreateExeatRequestDto declares student_id as @IsUUID, so a typed
+  // name/admission-number would 400. See form-field-mapping finding.
+  const [incidentSearch, setIncidentSearch] = useState("");
+  const [selectedStudentName, setSelectedStudentName] = useState("");
+  const [newIncident, setNewIncident] = useState<Omit<CreateWelfareInput, "requestedBy">>({ studentId: "", type: "", description: "" });
 
   const { data: stats, isLoading, } = useMatronStats();
   const { data: dormitories, isLoading: dormitoriesLoading, } = useMatronDormitories();
   const { data: welfareRecords, } = useWelfareRecords();
   const { data: students, } = useBoardingStudents(searchTerm);
+  const { data: incidentStudents, } = useBoardingStudents(incidentSearch);
 
   const updateStatusMutation = useUpdateWelfareStatus();
   const createWelfareMutation = useCreateWelfareRecord();
 
-  const handleCreate = () => { createWelfareMutation.mutate(newIncident, { onSuccess: () => { setIsIncidentDialogOpen(false); setNewIncident({ studentId: "", type: "", description: "", priority: "low" }); } }); };
+  const resetIncident = () => { setNewIncident({ studentId: "", type: "", description: "" }); setIncidentSearch(""); setSelectedStudentName(""); };
+  const selectIncidentStudent = (student: BoardingStudent) => { setNewIncident((prev) => ({ ...prev, studentId: student.id })); setSelectedStudentName(`${student.first_name} ${student.last_name}`.trim()); };
+  const closeIncidentDialog = () => { setIsIncidentDialogOpen(false); resetIncident(); };
+  const handleCreate = () => { createWelfareMutation.mutate(newIncident, { onSuccess: () => { setIsIncidentDialogOpen(false); resetIncident(); } }); };
   const getPriorityColor = (priority: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => { switch (priority) { case "high": return "destructive"; case "medium": return "warning"; default: return "success"; } };
 
   const statCards = [
@@ -86,15 +96,37 @@ export default function MatronDashboard() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={isIncidentDialogOpen} onOpenChange={setIsIncidentDialogOpen}>
+      <Dialog open={isIncidentDialogOpen} onOpenChange={(open: boolean) => (open ? setIsIncidentDialogOpen(true) : closeIncidentDialog())}>
         <DialogContent><DialogHeader><DialogTitle>Report Welfare Issue</DialogTitle><DialogDescription>Record a student welfare concern</DialogDescription></DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student ID</label><Input value={newIncident.studentId} onChange={(e) => setNewIncident({ ...newIncident, studentId: e.target.value })} placeholder="Enter student ID" sx={{ mt: 0.5 }} /></div>
+            <div>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student</label>
+              {newIncident.studentId ? (
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 0.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box component="span" sx={{ fontWeight: 500 }}>{selectedStudentName || "Selected student"}</Box>
+                  <Button variant="outline" size="sm" onClick={() => { setNewIncident((prev) => ({ ...prev, studentId: "" })); setSelectedStudentName(""); }}>Change</Button>
+                </Box>
+              ) : (
+                <>
+                  <Input value={incidentSearch} onChange={(e) => setIncidentSearch(e.target.value)} placeholder="Search by name or admission number" sx={{ mt: 0.5 }} aria-label="Search students" />
+                  {incidentSearch && incidentStudents && incidentStudents.length > 0 && (
+                    <Box sx={{ mt: 0.5, maxHeight: 180, overflowY: 'auto', border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      {incidentStudents.map((student: BoardingStudent) => (
+                        <Box key={student.id} role="button" tabIndex={0} onClick={() => selectIncidentStudent(student)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') selectIncidentStudent(student); }} sx={{ display: 'flex', flexDirection: 'column', p: 1, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+                          <Box component="span" sx={{ fontWeight: 500 }}>{student.first_name} {student.last_name}</Box>
+                          <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{student.admission_number}</Box>
+                        </Box>
+                      ))}
+                    </Box>
+                  )}
+                  {incidentSearch && incidentStudents && incidentStudents.length === 0 && (<Box sx={{ mt: 0.5, fontSize: '0.75rem', color: 'text.secondary' }}>No students found matching "{incidentSearch}"</Box>)}
+                </>
+              )}
+            </div>
             <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Issue Type</label><Select value={newIncident.type} onValueChange={(value) => setNewIncident({ ...newIncident, type: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select type" /></SelectTrigger><SelectContent><SelectItem value="health">Health Concern</SelectItem><SelectItem value="behavioral">Behavioral Issue</SelectItem><SelectItem value="emotional">Emotional Support</SelectItem><SelectItem value="academic">Academic Stress</SelectItem><SelectItem value="social">Social Issue</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Priority</label><Select value={newIncident.priority} onValueChange={(value) => setNewIncident({ ...newIncident, priority: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select priority" /></SelectTrigger><SelectContent><SelectItem value="low">Low</SelectItem><SelectItem value="medium">Medium</SelectItem><SelectItem value="high">High</SelectItem></SelectContent></Select></div>
             <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</label><Textarea value={newIncident.description} onChange={(e) => setNewIncident({ ...newIncident, description: e.target.value })} placeholder="Describe the issue..." sx={{ mt: 0.5 }} /></div>
           </Box>
-          <DialogFooter><Button variant="outline" onClick={() => setIsIncidentDialogOpen(false)}>Cancel</Button><Button onClick={handleCreate} disabled={createWelfareMutation.isPending || !newIncident.type || !newIncident.description}>{createWelfareMutation.isPending ? "Saving..." : "Submit Report"}</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={closeIncidentDialog}>Cancel</Button><Button onClick={handleCreate} disabled={createWelfareMutation.isPending || !newIncident.studentId || !newIncident.type || !newIncident.description}>{createWelfareMutation.isPending ? "Saving..." : "Submit Report"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </Box>

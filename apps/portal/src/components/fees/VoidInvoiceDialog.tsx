@@ -15,7 +15,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/useToast";
 import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
 
 interface VoidInvoiceDialogProps {
@@ -35,7 +34,6 @@ export function VoidInvoiceDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
 
   const handleVoid = async () => {
     if (!reason.trim()) {
@@ -58,11 +56,12 @@ export function VoidInvoiceDialog({
         },
       });
 
-      // Log audit event via API
-      if (profile?.tenant_id) {
+      // Log audit event via API. tenant_id/user_id are derived server-side from
+      // the JWT, so we send only the whitelisted DTO fields. A failure here must
+      // never mask the already-successful void, so it is isolated in its own
+      // try/catch.
+      try {
         await backendApi.post('/audit-logs', {
-          tenant_id: profile.tenant_id,
-          user_id: profile.id,
           action: "void_invoice",
           entity_type: "invoice",
           entity_id: invoiceId,
@@ -71,6 +70,9 @@ export function VoidInvoiceDialog({
             reason,
           },
         });
+      } catch (auditError: unknown) {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Failed to record void-invoice audit log:", auditError);
       }
 
       queryClient.invalidateQueries({ queryKey: ["invoices"] });

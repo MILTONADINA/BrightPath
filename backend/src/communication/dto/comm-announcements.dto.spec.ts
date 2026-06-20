@@ -110,6 +110,21 @@ describe('CommUpdateAnnouncementDto', () => {
     expect(errors.find((e) => e.property === 'is_published')).toBeDefined();
   });
 
+  it('accepts a valid target_audience', async () => {
+    const dto = plainToInstance(CommUpdateAnnouncementDto, {
+      target_audience: 'parents',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects an invalid target_audience', async () => {
+    const dto = plainToInstance(CommUpdateAnnouncementDto, {
+      target_audience: 'not_a_real_audience',
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'target_audience')).toBeDefined();
+  });
+
   it('plain instantiation does not throw', () => {
     expect(() => new CommUpdateAnnouncementDto()).not.toThrow();
   });

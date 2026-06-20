@@ -64,7 +64,7 @@ const ExamTimetable = () => {
         throw new Error("Missing required data");
       }
       await saveExamSlotApi(
-        { ...data, term_id: currentTerm.id, invigilator_id: data.invigilator_id || "" },
+        { ...data, term_id: currentTerm.id },
         editingExam?.id
       );
     },

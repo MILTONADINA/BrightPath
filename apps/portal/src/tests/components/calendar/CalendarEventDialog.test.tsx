@@ -118,7 +118,7 @@ describe('CalendarEventDialog', () => {
     const event = {
       id: 'evt1', title: 'Test Event', description: 'Desc', event_type: 'custom' as const,
       start_date: '2026-04-11', end_date: '2026-04-11', color: '#64748B',
-      class_section_id: null, meeting_url: null, meeting_platform: null,
+      class_id: null, meeting_url: null, meeting_platform: null,
       sync_to_calendar: false, reminder_enabled: true, reminder_hours_before: 24,
       tenant_id: 't1', created_at: '', updated_at: '',
     };
@@ -155,7 +155,7 @@ describe('CalendarEventDialog', () => {
     const event = {
       id: 'evt1', title: 'Test Event', description: '', event_type: 'custom' as const,
       start_date: '2026-04-11', end_date: '2026-04-11', color: '#64748B',
-      class_section_id: null, meeting_url: null, meeting_platform: null,
+      class_id: null, meeting_url: null, meeting_platform: null,
       sync_to_calendar: false, reminder_enabled: true, reminder_hours_before: 24,
       tenant_id: 't1', created_at: '', updated_at: '',
     };

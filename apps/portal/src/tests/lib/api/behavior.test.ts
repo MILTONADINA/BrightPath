@@ -96,6 +96,39 @@ describe('api/behavior', () => {
     expect(result.points).toBe(10);
   });
 
+  it('awardHousePoints routes negative points to the deduct endpoint with the magnitude', async () => {
+    mockPost.mockResolvedValue({
+      data: { id: 'hp2', house_id: 'h1', points: 5, reason: 'Late' },
+    });
+    await awardHousePoints({
+      house_id: 'h1',
+      points: -5,
+      reason: 'Late',
+      category: 'conduct',
+      awarded_by: 'teacher1',
+    });
+    // Backend deduct DTO is @Min(1), so the sign is stripped and the deduct
+    // route is used instead of /points.
+    expect(mockPost).toHaveBeenCalledWith(
+      '/activities/houses/h1/deduct',
+      expect.objectContaining({ points: 5, reason: 'Late', category: 'conduct' })
+    );
+  });
+
+  it('awardHousePoints rejects a zero-point entry before hitting the backend', async () => {
+    mockPost.mockClear();
+    await expect(
+      awardHousePoints({
+        house_id: 'h1',
+        points: 0,
+        reason: 'Nothing',
+        category: 'academic',
+        awarded_by: 'teacher1',
+      })
+    ).rejects.toThrow('non-zero');
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
   it('getHousePointsLeaderboard calls GET /activities/houses/leaderboard', async () => {
     mockGet.mockResolvedValue({ data: { h1: 120, h2: 85 } });
     const result = await getHousePointsLeaderboard();

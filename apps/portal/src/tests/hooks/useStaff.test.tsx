@@ -316,7 +316,7 @@ describe('useStaff Hooks', () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useAssignSubject(), { wrapper });
 
-      const input = { staff_id: 's1', subject_id: 'sub1', class_id: 'c1', academic_year_id: 'y1' };
+      const input = { staffId: 's1', subjectId: 'sub1', classId: 'c1', academicYearId: 'y1' };
       await act(async () => {
         await result.current.mutateAsync(input);
       });

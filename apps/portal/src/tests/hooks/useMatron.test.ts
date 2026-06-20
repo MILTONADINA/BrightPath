@@ -118,14 +118,12 @@ describe('useCreateWelfareRecord', () => {
       studentId: 's1',
       type: 'health',
       description: 'Fever',
-      priority: 'high',
     });
     await waitFor(() => expect(matronApi.createWelfareRecord).toHaveBeenCalled());
     expect(matronApi.createWelfareRecord).toHaveBeenCalledWith('t1', {
       studentId: 's1',
       type: 'health',
       description: 'Fever',
-      priority: 'high',
       requestedBy: 'u1',
     });
   });

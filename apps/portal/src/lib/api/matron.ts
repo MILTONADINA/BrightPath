@@ -198,11 +198,16 @@ export interface CreateWelfareInput {
   studentId: string;
   type: string;
   description: string;
-  priority: string;
   /**
    * Authenticated user logging the issue. Required because the welfare record is
    * persisted as an exeat request and CreateExeatRequestDto requires
    * `requested_by` (@IsUUID). The hook injects `profile.id`.
+   *
+   * Note: there is intentionally no `priority` here. Welfare records are stored
+   * as `exeat_requests`, which has no priority column (and the read path never
+   * returns one), so a collected priority would be silently discarded. The
+   * Report Issue dialog drops the field rather than leave it dead. See the
+   * form-field-mapping finding on the matron Dashboard.
    */
   requestedBy: string;
 }

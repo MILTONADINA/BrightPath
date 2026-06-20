@@ -73,10 +73,13 @@ export default function IndustryAttachments() {
     createMutation.mutate({
       student_id: formData.student_id,
       company_name: formData.company_name,
-      company_address: formData.company_address,
-      supervisor_name: formData.supervisor_name,
-      supervisor_phone: formData.supervisor_phone,
-      supervisor_email: formData.supervisor_email,
+      // Drop blank optional fields so they become `undefined` rather than ""
+      // — class-validator's @IsOptional only short-circuits on null/undefined,
+      // so an empty string would still fail @IsEmail (supervisor_email).
+      company_address: formData.company_address || undefined,
+      supervisor_name: formData.supervisor_name || undefined,
+      supervisor_phone: formData.supervisor_phone || undefined,
+      supervisor_email: formData.supervisor_email || undefined,
       start_date: formData.start_date,
       end_date: formData.end_date,
     });

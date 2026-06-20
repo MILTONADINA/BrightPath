@@ -8,6 +8,7 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { NotificationService } from '../notifications/notification.service';
+import { OrganizationDunningService } from '../organization/organization-dunning.service';
 
 describe('SubscriptionService', () => {
   let service: SubscriptionService;
@@ -46,6 +47,7 @@ describe('SubscriptionService', () => {
         SubscriptionService,
         SubscriptionStatusService,
         SubscriptionLifecycleService,
+        OrganizationDunningService,
         { provide: PrismaService, useValue: prisma },
         { provide: CacheService, useValue: redis },
         {
@@ -328,6 +330,76 @@ describe('SubscriptionService', () => {
 
       // Should not suspend (only 8 days, threshold is 14)
       expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('processDunning — per-tenant persisted settings', () => {
+    it('honours a tenant that disabled dunning (no notify, no suspend)', async () => {
+      const twentyDaysAgo = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000);
+      prisma.tenant_subscription.updateMany
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { tenant_id: 't1', current_period_end: twentyDaysAgo },
+      ]);
+      (prisma as any).user_roles = { findMany: jest.fn() };
+      // tenant_settings row marks dunning disabled
+      (prisma as any).tenant_settings = {
+        findUnique: jest.fn().mockResolvedValue({
+          settings: {
+            enabled: false,
+            firstReminderDays: 3,
+            secondReminderDays: 5,
+            finalNoticeDays: 7,
+            autoSuspendDays: 14,
+            emailEnabled: true,
+            smsEnabled: false,
+            inAppEnabled: true,
+          },
+        }),
+      };
+
+      await service.handleExpiration();
+
+      // Disabled => skipped entirely: no suspend, no admin lookup
+      expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
+      expect((prisma as any).user_roles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('uses a tenant-customised auto-suspend threshold', async () => {
+      const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+      prisma.tenant_subscription.updateMany
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { tenant_id: 't1', current_period_end: tenDaysAgo },
+      ]);
+      (prisma as any).user_roles = {
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      // Auto-suspend lowered to 9 days => 10 days past due should suspend
+      (prisma as any).tenant_settings = {
+        findUnique: jest.fn().mockResolvedValue({
+          settings: {
+            enabled: true,
+            firstReminderDays: 2,
+            secondReminderDays: 4,
+            finalNoticeDays: 6,
+            autoSuspendDays: 9,
+            emailEnabled: true,
+            smsEnabled: false,
+            inAppEnabled: false,
+          },
+        }),
+      };
+
+      await service.handleExpiration();
+
+      expect(prisma.tenant_subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 't1' } }),
+      );
     });
   });
 

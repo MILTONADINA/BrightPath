@@ -19,8 +19,31 @@ export interface Organization {
   slug?: string | null;
   description?: string | null;
   logo_url?: string | null;
+  code?: string | null;
+  address?: string | null;
+  city?: string | null;
+  postal_code?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  principal_name?: string | null;
+  established_year?: number | null;
   created_at: string;
   updated_at: string;
+}
+
+/** Owner-editable organization profile fields (PATCH /owner/organizations/:id). */
+export interface UpdateOrganizationInput {
+  name?: string;
+  code?: string;
+  address?: string;
+  city?: string;
+  postal_code?: string;
+  phone?: string;
+  email?: string;
+  website?: string;
+  principal_name?: string;
+  established_year?: number;
 }
 
 export interface OwnerOrganization {

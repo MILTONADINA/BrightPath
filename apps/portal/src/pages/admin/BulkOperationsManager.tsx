@@ -1,89 +1,126 @@
 /**
  * Bulk Operations Manager
- * Perform bulk operations on students, grades, and invoices
+ * Perform bulk operations on students, invoices, and promotions.
+ *
+ * Each tab collects the full payload its mutation hook requires
+ * (see src/hooks/useBulkOperations.ts) via real pickers, then fires the
+ * mutation on submit. No raw-ID free-text fields — every id is chosen from a
+ * tenant-scoped list so the backend DTOs validate.
  */
 
-import { useState } from "react";
-import GroupWorkIcon from "@mui/icons-material/GroupWork";
+import { useMemo, useState } from "react";
 import SchoolIcon from "@mui/icons-material/School";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import CircularProgress from "@mui/material/CircularProgress";
+import Box from "@mui/material/Box";
+import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import FormGroup from "@mui/material/FormGroup";
+import Typography from "@mui/material/Typography";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBulkEnrollStudents, useBulkGenerateInvoices, useBulkPromoteStudents } from "@/hooks/useBulkOperations";
+import { useStudents } from "@/hooks/queries/useStudents";
+import { useClasses, useGradeLevels } from "@/hooks/queries/useClasses";
+import { useAcademicYears } from "@/hooks/useAcademicData/academic-years";
+import { useTerms } from "@/hooks/useAcademicData/terms";
+import { useFeeStructures } from "@/hooks/useFees/fee-structures";
+import { useClassEnrollments } from "@/hooks/useEnrollments";
 
+function toggle(list: string[], id: string): string[] {
+  return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+}
 
-import Box from "@mui/material/Box";
 export default function BulkOperationsManager() {
-  const [classId, setClassId] = useState("");
-  const [academicYearId, setAcademicYearId] = useState("");
-  const [termId, setTermId] = useState("");
-  const [dueDate, setDueDate] = useState("");
+  // Enroll tab
+  const [enrollYear, setEnrollYear] = useState("");
+  const [enrollClass, setEnrollClass] = useState("");
+  const [enrollGrade, setEnrollGrade] = useState("");
+  const [enrollStudentIds, setEnrollStudentIds] = useState<string[]>([]);
+  // Invoice tab
+  const [invoiceTerm, setInvoiceTerm] = useState("");
+  const [invoiceDueDate, setInvoiceDueDate] = useState("");
+  const [invoiceFeeIds, setInvoiceFeeIds] = useState<string[]>([]);
+  const [invoiceStudentIds, setInvoiceStudentIds] = useState<string[]>([]);
+  // Promote tab
+  const [sourceClass, setSourceClass] = useState("");
+  const [promoteEnrollmentIds, setPromoteEnrollmentIds] = useState<string[]>([]);
+  const [newClass, setNewClass] = useState("");
+  const [newGrade, setNewGrade] = useState("");
+  const [newYear, setNewYear] = useState("");
 
   const bulkEnroll = useBulkEnrollStudents();
   const bulkInvoice = useBulkGenerateInvoices();
   const bulkPromote = useBulkPromoteStudents();
 
+  const { data: students = [] } = useStudents();
+  const { data: classes = [] } = useClasses();
+  const { data: gradeLevels = [] } = useGradeLevels();
+  const { data: academicYears = [] } = useAcademicYears();
+  const { data: terms = [] } = useTerms();
+  const { data: feeProfiles = [] } = useFeeStructures();
+  const { data: sourceEnrollments = [] } = useClassEnrollments(sourceClass);
+
   const isPending = bulkEnroll.isPending || bulkInvoice.isPending || bulkPromote.isPending;
 
+  const studentLabel = (s: { first_name: string; last_name: string; admission_number?: string }) =>
+    `${s.first_name} ${s.last_name}${s.admission_number ? ` (${s.admission_number})` : ""}`;
+
+  const enrollDisabled =
+    !enrollYear || !enrollClass || !enrollGrade || enrollStudentIds.length === 0 || bulkEnroll.isPending;
+  const invoiceDisabled =
+    !invoiceTerm || !invoiceDueDate || invoiceFeeIds.length === 0 || invoiceStudentIds.length === 0 || bulkInvoice.isPending;
+  const promoteDisabled =
+    promoteEnrollmentIds.length === 0 || !newClass || !newGrade || !newYear || bulkPromote.isPending;
+
+  const yearOptions = useMemo(() => academicYears.map((y) => ({ id: y.id, name: y.name })), [academicYears]);
+
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader title="Bulk Operations Manager" description="Perform bulk operations on students, grades, and invoices" />
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <PageHeader title="Bulk Operations Manager" description="Perform bulk operations on students, invoices, and promotions" />
 
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Enrollments</CardTitle>
-            <SchoolIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '0.875rem' }}>Bulk enroll students</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Invoices</CardTitle>
-            <ReceiptIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '0.875rem' }}>Generate invoices</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Promotions</CardTitle>
-            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '0.875rem' }}>Promote students</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
-            <GroupWorkIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '0.875rem', fontWeight: 700, color: 'orange.600' }}>{isPending ? "Processing..." : "Ready"}</Box></CardContent>
-        </Card>
-      </Box>
-
-      <Tabs defaultValue="enroll" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <TabsList><TabsTrigger value="enroll">Enroll</TabsTrigger><TabsTrigger value="invoice">Invoice</TabsTrigger><TabsTrigger value="promote">Promote</TabsTrigger></TabsList>
+      <Tabs defaultValue="enroll" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <TabsList>
+          <TabsTrigger value="enroll">Enroll</TabsTrigger>
+          <TabsTrigger value="invoice">Invoice</TabsTrigger>
+          <TabsTrigger value="promote">Promote</TabsTrigger>
+        </TabsList>
 
         <TabsContent value="enroll">
           <Card>
             <CardHeader><CardTitle>Bulk Enrollment</CardTitle><CardDescription>Enroll multiple students into a class</CardDescription></CardHeader>
-            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Class ID</Label>
-                  <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID..." />
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Academic Year ID</Label>
-                  <Input value={academicYearId} onChange={(e) => setAcademicYearId(e.target.value)} placeholder="Enter academic year ID..." />
-                </Box>
+            <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <Box sx={{ gridTemplateColumns: { md: "repeat(3, 1fr)" }, display: "grid", gap: 2 }}>
+                <TextField select label="Academic Year" value={enrollYear} onChange={(e) => setEnrollYear(e.target.value)} fullWidth>
+                  {yearOptions.map((y) => <MenuItem key={y.id} value={y.id}>{y.name}</MenuItem>)}
+                </TextField>
+                <TextField select label="Class" value={enrollClass} onChange={(e) => setEnrollClass(e.target.value)} fullWidth>
+                  {classes.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+                </TextField>
+                <TextField select label="Grade Level" value={enrollGrade} onChange={(e) => setEnrollGrade(e.target.value)} fullWidth>
+                  {gradeLevels.map((g) => <MenuItem key={g.id} value={g.id}>{g.name}</MenuItem>)}
+                </TextField>
               </Box>
-              <Button disabled={!classId || !academicYearId || bulkEnroll.isPending} aria-label="Perform bulk enrollment">
+              <Label>Students</Label>
+              <FormGroup sx={{ maxHeight: 220, overflowY: "auto" }}>
+                {students.map((s) => (
+                  <FormControlLabel key={s.id} control={
+                    <Checkbox checked={enrollStudentIds.includes(s.id)} onChange={() => setEnrollStudentIds((p) => toggle(p, s.id))} />
+                  } label={studentLabel(s)} />
+                ))}
+                {students.length === 0 && <Typography variant="body2" color="text.secondary">No students found.</Typography>}
+              </FormGroup>
+              <Button
+                disabled={enrollDisabled}
+                aria-label="Perform bulk enrollment"
+                onClick={() => bulkEnroll.mutate({ studentIds: enrollStudentIds, classSectionId: enrollClass, gradeLevelId: enrollGrade, academicYearId: enrollYear })}
+              >
                 {bulkEnroll.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <SchoolIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Bulk Enroll
               </Button>
@@ -94,18 +131,36 @@ export default function BulkOperationsManager() {
         <TabsContent value="invoice">
           <Card>
             <CardHeader><CardTitle>Bulk Invoice Generation</CardTitle><CardDescription>Generate invoices for multiple students</CardDescription></CardHeader>
-            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Term ID</Label>
-                  <Input value={termId} onChange={(e) => setTermId(e.target.value)} placeholder="Enter term ID..." />
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Due Date</Label>
-                  <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-                </Box>
+            <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <Box sx={{ gridTemplateColumns: { md: "repeat(2, 1fr)" }, display: "grid", gap: 2 }}>
+                <TextField select label="Term" value={invoiceTerm} onChange={(e) => setInvoiceTerm(e.target.value)} fullWidth>
+                  {terms.map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
+                </TextField>
+                <TextField type="date" label="Due Date" value={invoiceDueDate} onChange={(e) => setInvoiceDueDate(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
               </Box>
-              <Button disabled={!termId || !dueDate || bulkInvoice.isPending} aria-label="Generate bulk invoices">
+              <Label>Fee Profiles</Label>
+              <FormGroup sx={{ maxHeight: 160, overflowY: "auto" }}>
+                {feeProfiles.map((f) => (
+                  <FormControlLabel key={f.id} control={
+                    <Checkbox checked={invoiceFeeIds.includes(f.id)} onChange={() => setInvoiceFeeIds((p) => toggle(p, f.id))} />
+                  } label={f.name} />
+                ))}
+                {feeProfiles.length === 0 && <Typography variant="body2" color="text.secondary">No fee profiles found.</Typography>}
+              </FormGroup>
+              <Label>Students</Label>
+              <FormGroup sx={{ maxHeight: 220, overflowY: "auto" }}>
+                {students.map((s) => (
+                  <FormControlLabel key={s.id} control={
+                    <Checkbox checked={invoiceStudentIds.includes(s.id)} onChange={() => setInvoiceStudentIds((p) => toggle(p, s.id))} />
+                  } label={studentLabel(s)} />
+                ))}
+                {students.length === 0 && <Typography variant="body2" color="text.secondary">No students found.</Typography>}
+              </FormGroup>
+              <Button
+                disabled={invoiceDisabled}
+                aria-label="Generate bulk invoices"
+                onClick={() => bulkInvoice.mutate({ studentIds: invoiceStudentIds, termId: invoiceTerm, feeProfileIds: invoiceFeeIds, dueDate: invoiceDueDate })}
+              >
                 {bulkInvoice.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <ReceiptIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Generate Invoices
               </Button>
@@ -115,19 +170,39 @@ export default function BulkOperationsManager() {
 
         <TabsContent value="promote">
           <Card>
-            <CardHeader><CardTitle>Bulk Student Promotion</CardTitle><CardDescription>Promote multiple students to next class</CardDescription></CardHeader>
-            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>New Class ID</Label>
-                  <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter new class ID..." />
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>New Academic Year ID</Label>
-                  <Input value={academicYearId} onChange={(e) => setAcademicYearId(e.target.value)} placeholder="Enter new academic year ID..." />
-                </Box>
+            <CardHeader><CardTitle>Bulk Student Promotion</CardTitle><CardDescription>Promote enrolled students to a new class</CardDescription></CardHeader>
+            <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <TextField select label="Source Class" value={sourceClass} onChange={(e) => { setSourceClass(e.target.value); setPromoteEnrollmentIds([]); }} fullWidth>
+                {classes.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+              </TextField>
+              <Label>Students to Promote</Label>
+              <FormGroup sx={{ maxHeight: 220, overflowY: "auto" }}>
+                {sourceEnrollments.map((en) => (
+                  <FormControlLabel key={en.id} control={
+                    <Checkbox checked={promoteEnrollmentIds.includes(en.id)} onChange={() => setPromoteEnrollmentIds((p) => toggle(p, en.id))} />
+                  } label={en.students?.profiles?.full_name
+                    ? `${en.students.profiles.full_name}${en.students.admission_number ? ` (${en.students.admission_number})` : ""}`
+                    : en.id} />
+                ))}
+                {sourceClass && sourceEnrollments.length === 0 && <Typography variant="body2" color="text.secondary">No active enrollments in this class.</Typography>}
+                {!sourceClass && <Typography variant="body2" color="text.secondary">Select a source class first.</Typography>}
+              </FormGroup>
+              <Box sx={{ gridTemplateColumns: { md: "repeat(3, 1fr)" }, display: "grid", gap: 2 }}>
+                <TextField select label="New Class" value={newClass} onChange={(e) => setNewClass(e.target.value)} fullWidth>
+                  {classes.map((c) => <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>)}
+                </TextField>
+                <TextField select label="New Grade Level" value={newGrade} onChange={(e) => setNewGrade(e.target.value)} fullWidth>
+                  {gradeLevels.map((g) => <MenuItem key={g.id} value={g.id}>{g.name}</MenuItem>)}
+                </TextField>
+                <TextField select label="New Academic Year" value={newYear} onChange={(e) => setNewYear(e.target.value)} fullWidth>
+                  {yearOptions.map((y) => <MenuItem key={y.id} value={y.id}>{y.name}</MenuItem>)}
+                </TextField>
               </Box>
-              <Button disabled={!classId || !academicYearId || bulkPromote.isPending} aria-label="Promote students in bulk">
+              <Button
+                disabled={promoteDisabled}
+                aria-label="Promote students in bulk"
+                onClick={() => bulkPromote.mutate({ enrollmentIds: promoteEnrollmentIds, newClassSectionId: newClass, newGradeLevelId: newGrade, newAcademicYearId: newYear })}
+              >
                 {bulkPromote.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <TrendingUpIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Promote Students
               </Button>
@@ -135,6 +210,8 @@ export default function BulkOperationsManager() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Typography variant="caption" color="text.secondary">{isPending ? "Processing bulk operation…" : "Ready"}</Typography>
     </Box>
   );
 }

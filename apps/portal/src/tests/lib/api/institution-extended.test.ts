@@ -171,18 +171,23 @@ describe('Institution API Service', () => {
   });
 
   describe('recordToiletTrainingLog', () => {
-    it('should record toilet training log', async () => {
+    it('should record toilet training log aligned to RecordToiletLogDto', async () => {
+      // DTO-aligned body: ISO-8601 log_time (@IsDateString), required `type`
+      // alongside `event_type`, and NO recorded_by (recorder is derived
+      // server-side from the JWT, rejected by forbidNonWhitelisted otherwise).
       const input = {
         student_id: 's1',
         log_date: '2026-04-01',
-        log_time: '10:30',
+        log_time: '2026-04-01T10:30:00.000Z',
+        type: 'success',
         event_type: 'success' as const,
         initiated_by: 'child' as const,
-        recorded_by: 'teacher1',
       };
-      mockPost.mockResolvedValue({ data: { id: 'ttl1', ...input } });
+      mockPost.mockResolvedValue({ data: { id: 'ttl1', recorded_by: 'teacher1', ...input } });
       const result = await recordToiletTrainingLog(input);
       expect(mockPost).toHaveBeenCalledWith('/institution/pre-primary/toilet-logs', input);
+      // The forbidden recorded_by key must never be in the outgoing body.
+      expect(mockPost.mock.calls[0][1]).not.toHaveProperty('recorded_by');
       expect(result.event_type).toBe('success');
     });
   });

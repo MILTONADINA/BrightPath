@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -58,16 +58,64 @@ vi.mock('@/components/ui/switch', () => ({
   Switch: ({ children, ...props }: any) => <div data-testid="switch" {...props}>{children}</div>
 }));
 
+const fetchTaxConfig = vi.fn();
+const saveTaxConfig = vi.fn();
+vi.mock('@/lib/api/owner', () => ({
+  fetchTaxConfig: (...args: any[]) => fetchTaxConfig(...args),
+  saveTaxConfig: (...args: any[]) => saveTaxConfig(...args),
+}));
+
+const toastSuccess = vi.fn();
+const toastError = vi.fn();
+vi.mock('sonner', () => ({ toast: { success: (...a: any[]) => toastSuccess(...a), error: (...a: any[]) => toastError(...a) } }));
+
 import { TaxConfigurationCard } from '@/components/owner/billing/TaxConfigurationCard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={newClient()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const SAMPLE = {
+  enabled: true,
+  type: 'vat' as const,
+  rate: 16,
+  includedInPrice: false,
+  taxNumber: '',
+  displayOnInvoice: true,
+};
+
 describe('TaxConfigurationCard', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fetchTaxConfig.mockResolvedValue(SAMPLE);
+    saveTaxConfig.mockResolvedValue(SAMPLE);
+  });
+
   it('renders TaxConfigurationCard without crashing', () => {
     const { container } = wrap(<TaxConfigurationCard />);
     expect(container).toBeTruthy();
+  });
+
+  it('loads existing config on mount via the API', async () => {
+    wrap(<TaxConfigurationCard />);
+    await vi.waitFor(() => expect(fetchTaxConfig).toHaveBeenCalled());
+  });
+
+  it('persists via saveTaxConfig and toasts success on save', async () => {
+    const { getAllByTestId } = wrap(<TaxConfigurationCard />);
+    await vi.waitFor(() => expect(fetchTaxConfig).toHaveBeenCalled());
+    const saveButton = getAllByTestId('button')[0];
+    saveButton.click();
+    await vi.waitFor(() => expect(saveTaxConfig).toHaveBeenCalled());
+    await vi.waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Tax configuration saved successfully'));
+  });
+
+  it('toasts error when save fails', async () => {
+    saveTaxConfig.mockRejectedValueOnce(new Error('boom'));
+    const { getAllByTestId } = wrap(<TaxConfigurationCard />);
+    await vi.waitFor(() => expect(fetchTaxConfig).toHaveBeenCalled());
+    getAllByTestId('button')[0].click();
+    await vi.waitFor(() => expect(toastError).toHaveBeenCalledWith('Failed to save tax configuration'));
   });
 });

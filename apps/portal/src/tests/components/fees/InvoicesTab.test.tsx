@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,8 +15,10 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const invoicesState: { data: unknown; isLoading: boolean } = { data: null, isLoading: true };
+
 vi.mock('@/hooks/useFees', () => ({
-  useInvoices: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useInvoices: () => ({ data: invoicesState.data, isLoading: invoicesState.isLoading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDeleteInvoice: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -49,8 +51,12 @@ vi.mock('@/components/fees/InvoiceExportDialog', () => ({
   InvoiceExportDialog: (props: any) => <div data-testid="InvoiceExportDialog">{props.children || 'InvoiceExportDialog'}</div>
 }));
 
+const manualPaymentProps: { last: any } = { last: null };
 vi.mock('@/components/fees/ManualPaymentDialog', () => ({
-  ManualPaymentDialog: (props: any) => <div data-testid="ManualPaymentDialog">{props.children || 'ManualPaymentDialog'}</div>
+  ManualPaymentDialog: (props: any) => {
+    manualPaymentProps.last = props;
+    return <div data-testid="ManualPaymentDialog">{props.children || 'ManualPaymentDialog'}</div>;
+  }
 }));
 
 vi.mock('@/components/fees/InvoiceDialog', () => ({
@@ -66,7 +72,37 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('InvoicesTab', () => {
   it('renders InvoicesTab without crashing', () => {
+    invoicesState.data = null;
+    invoicesState.isLoading = true;
     const { container } = wrap(<InvoicesTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('passes the remaining balance (total - amount_paid), not the full total, to ManualPaymentDialog', () => {
+    // Partially-paid invoice: total 10000, amount_paid 4000 → remaining balance 6000
+    invoicesState.isLoading = false;
+    invoicesState.data = [
+      {
+        id: 'inv-1',
+        invoice_number: 'INV-001',
+        total_amount: 10000,
+        amount_paid: 4000,
+        status: 'partial',
+        due_date: '2026-01-01',
+        students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'A1' },
+        terms: { name: 'Term 1' },
+      },
+    ];
+    manualPaymentProps.last = null;
+
+    const { getByTitle } = wrap(<InvoicesTab />);
+    // Open the manual-payment dialog for the partially-paid invoice
+    fireEvent.click(getByTitle('Record Manual Payment'));
+
+    expect(manualPaymentProps.last).toBeTruthy();
+    // Must reflect the true remaining balance (6000), NOT the full invoice total (10000)
+    expect(manualPaymentProps.last.outstandingAmount).toBe(6000);
+    expect(manualPaymentProps.last.invoiceId).toBe('inv-1');
+    expect(manualPaymentProps.last.studentId).toBe('s1');
   });
 });

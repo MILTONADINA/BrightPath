@@ -130,23 +130,29 @@ describe('usePaymentPlans', () => {
 
       await act(async () => {
         result.current.createPlan({
-          student_id: 'student-1',
-          total_amount: 15000,
-          num_installments: 3,
-          invoice_id: 'inv-1',
-          start_date: '2024-01-01',
+          studentId: 'student-1',
+          totalAmount: 15000,
+          installmentsCount: 3,
+          startDate: '2024-01-01',
           frequency: 'monthly',
+          currency: 'USD',
         });
       });
 
       await waitFor(() => expect(mockCreatePaymentPlan).toHaveBeenCalled());
 
+      // Aligned to CreatePaymentPlanDto: camelCase keys, single arg.
+      // tenant_id is resolved server-side from req.user — never sent.
       expect(mockCreatePaymentPlan).toHaveBeenCalledWith(
         expect.objectContaining({
-          student_id: 'student-1',
-          total_amount: 15000,
-          num_installments: 3,
-        }),
+          studentId: 'student-1',
+          totalAmount: 15000,
+          installmentsCount: 3,
+          currency: 'USD',
+        })
+      );
+      expect(mockCreatePaymentPlan).not.toHaveBeenCalledWith(
+        expect.anything(),
         'tenant-1'
       );
       expect(mockToast).toHaveBeenCalledWith(
@@ -162,12 +168,12 @@ describe('usePaymentPlans', () => {
 
       await act(async () => {
         result.current.createPlan({
-          student_id: 'student-1',
-          total_amount: 5000,
-          num_installments: 2,
-          invoice_id: 'inv-1',
-          start_date: '2024-01-01',
+          studentId: 'student-1',
+          totalAmount: 5000,
+          installmentsCount: 2,
+          startDate: '2024-01-01',
           frequency: 'monthly',
+          currency: 'USD',
         });
       });
 

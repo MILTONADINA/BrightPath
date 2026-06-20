@@ -1,4 +1,3 @@
-import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -21,11 +20,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useCreateGrade, type CreateGradeInput } from '@/hooks/useGrades';
+import { useUpsertGrade } from '@/hooks/useGrades';
+import type { EnterGradeInput } from '@/lib/api/grades';
 
 const gradeSchema = z.object({
     student_id: z.string().uuid('Invalid student ID'),
     subject_id: z.string().uuid('Invalid subject ID'),
+    assessment_id: z.string().uuid().optional(),
     class_id: z.string().uuid().optional(),
     term_id: z.string().uuid().optional(),
     assessment_type: z.enum(['homework', 'quiz', 'test', 'exam', 'project', 'participation', 'midterm', 'final']),
@@ -50,6 +51,8 @@ interface AddGradeDialogProps {
     subjectId?: string;
     classId?: string;
     termId?: string;
+    /** Existing assessment this grade is entered against (required by the backend grade-upsert contract). */
+    assessmentId?: string;
 }
 
 export function AddGradeDialog({
@@ -59,8 +62,9 @@ export function AddGradeDialog({
     subjectId,
     classId,
     termId,
+    assessmentId,
 }: AddGradeDialogProps) {
-    const createGrade = useCreateGrade();
+    const createGrade = useUpsertGrade();
 
     const form = useForm<GradeFormData>({
         resolver: zodResolver(gradeSchema),
@@ -75,8 +79,32 @@ export function AddGradeDialog({
     });
 
     const onSubmit = async (data: GradeFormData) => {
+        // The backend grade-upsert contract (EnterGradeInput / CreateGradeDto) writes a
+        // grade against an EXISTING assessment, so assessment_id, class_id and term_id are
+        // required FKs supplied by the host page. Map only the fields the contract accepts —
+        // never spread the raw form, since the global ValidationPipe rejects unknown fields
+        // (assessment_type / assessment_name / weight / date_assessed are UI-only).
+        const assessment_id = assessmentId ?? data.assessment_id;
+        const class_id = classId ?? data.class_id;
+        const term_id = termId ?? data.term_id;
+        if (!assessment_id || !class_id || !term_id) {
+            return;
+        }
+
+        const payload: EnterGradeInput = {
+            student_id: data.student_id,
+            subject_id: data.subject_id,
+            assessment_id,
+            class_id,
+            term_id,
+            marks_obtained: data.score,
+            max_marks: data.max_score,
+            letter_grade: data.grade_letter,
+            remarks: data.remarks,
+        };
+
         try {
-            await createGrade.mutateAsync(data as CreateGradeInput);
+            await createGrade.mutateAsync(payload);
             onOpenChange(false);
             form.reset();
         } catch {
@@ -86,7 +114,7 @@ export function AddGradeDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent sx={{ maxWidth: 'md' }}>
+            <DialogContent maxWidth="md">
                 <DialogHeader>
                     <DialogTitle>Add Grade</DialogTitle>
                 </DialogHeader>

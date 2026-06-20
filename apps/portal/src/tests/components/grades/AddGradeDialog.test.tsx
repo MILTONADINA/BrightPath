@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,8 +19,9 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
+const mutateAsync = vi.fn().mockResolvedValue({ id: 'g1' });
 vi.mock('@/hooks/useGrades', () => ({
-  useCreateGrade: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpsertGrade: () => ({ mutateAsync, isPending: false }),
   useGrades: () => ({ data: [], isLoading: false }),
 }));
 
@@ -39,7 +40,11 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ id, ...props }: any) => <input id={id} data-testid={`input-${id || 'field'}`} {...props} />,
+  // forwardRef so react-hook-form's register() ref attaches to the real DOM node and
+  // values reach the zod resolver on submit (a plain fn component drops the ref).
+  Input: React.forwardRef(({ id, ...props }: any, ref: any) => (
+    <input ref={ref} id={id} data-testid={`input-${id || 'field'}`} {...props} />
+  )),
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -47,7 +52,9 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ id, ...props }: any) => <textarea id={id} data-testid={`textarea-${id}`} {...props} />,
+  Textarea: React.forwardRef(({ id, ...props }: any, ref: any) => (
+    <textarea ref={ref} id={id} data-testid={`textarea-${id}`} {...props} />
+  )),
 }));
 
 vi.mock('@/components/ui/select', () => ({
@@ -70,6 +77,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AddGradeDialog', () => {
+  beforeEach(() => {
+    mutateAsync.mockClear();
+  });
+
   it('renders nothing when closed', () => {
     const { container } = wrap(
       <AddGradeDialog open={false} onOpenChange={vi.fn()} />
@@ -151,5 +162,93 @@ describe('AddGradeDialog', () => {
     expect(screen.getByText('Homework')).toBeTruthy();
     expect(screen.getByText('Quiz')).toBeTruthy();
     expect(screen.getByText('Exam')).toBeTruthy();
+  });
+
+  const UUID_A = '11111111-1111-4111-8111-111111111111';
+  const UUID_B = '22222222-2222-4222-8222-222222222222';
+  const UUID_C = '33333333-3333-4333-8333-333333333333';
+  const UUID_D = '44444444-4444-4444-8444-444444444444';
+  const UUID_E = '55555555-5555-4555-8555-555555555555';
+
+  it('maps form fields to the EnterGradeInput contract and drops UI-only fields on submit', async () => {
+    const onOpenChange = vi.fn();
+    wrap(
+      <AddGradeDialog
+        open={true}
+        onOpenChange={onOpenChange}
+        studentId={UUID_A}
+        subjectId={UUID_B}
+        classId={UUID_C}
+        termId={UUID_D}
+        assessmentId={UUID_E}
+      />,
+    );
+
+    fireEvent.change(screen.getByTestId('select').querySelector('select')!, {
+      target: { value: 'quiz' },
+    });
+    fireEvent.change(screen.getByTestId('input-assessment_name'), {
+      target: { value: 'Quiz 1' },
+    });
+    fireEvent.change(screen.getByTestId('input-score'), { target: { value: '85' } });
+    fireEvent.change(screen.getByTestId('input-max_score'), { target: { value: '100' } });
+    fireEvent.change(screen.getByTestId('input-grade_letter'), { target: { value: 'A' } });
+    fireEvent.change(screen.getByTestId('textarea-remarks'), {
+      target: { value: 'Great work' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /add grade/i }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+
+    const payload = mutateAsync.mock.calls[0][0];
+    expect(payload).toEqual({
+      student_id: UUID_A,
+      subject_id: UUID_B,
+      assessment_id: UUID_E,
+      class_id: UUID_C,
+      term_id: UUID_D,
+      marks_obtained: 85,
+      max_marks: 100,
+      letter_grade: 'A',
+      remarks: 'Great work',
+    });
+    // UI-only fields must never reach the backend (ValidationPipe forbidNonWhitelisted).
+    expect(payload).not.toHaveProperty('assessment_type');
+    expect(payload).not.toHaveProperty('assessment_name');
+    expect(payload).not.toHaveProperty('weight');
+    expect(payload).not.toHaveProperty('date_assessed');
+    expect(payload).not.toHaveProperty('score');
+    expect(payload).not.toHaveProperty('max_score');
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  });
+
+  it('does not submit when the required assessment FK is missing', async () => {
+    wrap(
+      <AddGradeDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        studentId={UUID_A}
+        subjectId={UUID_B}
+        classId={UUID_C}
+        termId={UUID_D}
+      />,
+    );
+
+    // Fill every field the zod schema requires so validation passes — the only thing
+    // missing is the assessment FK, which the submit guard must catch.
+    fireEvent.change(screen.getByTestId('select').querySelector('select')!, {
+      target: { value: 'quiz' },
+    });
+    fireEvent.change(screen.getByTestId('input-assessment_name'), {
+      target: { value: 'Quiz 1' },
+    });
+    fireEvent.change(screen.getByTestId('input-score'), { target: { value: '85' } });
+    fireEvent.change(screen.getByTestId('input-max_score'), { target: { value: '100' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /add grade/i }));
+
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 });

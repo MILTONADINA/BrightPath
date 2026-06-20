@@ -62,6 +62,29 @@ export async function generateBulkInvoice(params: {
 }
 
 // ============================================================================
+// TAX CONFIGURATION (subscription invoices)
+// ============================================================================
+
+export interface TaxConfig {
+  enabled: boolean;
+  type: 'vat' | 'sales' | 'gst' | 'custom';
+  rate: number;
+  includedInPrice: boolean;
+  taxNumber: string;
+  displayOnInvoice: boolean;
+}
+
+export async function fetchTaxConfig(): Promise<TaxConfig> {
+  const { data } = await backendApi.get<TaxConfig>('/organization/tax-config');
+  return data;
+}
+
+export async function saveTaxConfig(config: TaxConfig): Promise<TaxConfig> {
+  const { data } = await backendApi.post<TaxConfig>('/organization/tax-config', config);
+  return data;
+}
+
+// ============================================================================
 // PLAN TEMPLATES
 // ============================================================================
 

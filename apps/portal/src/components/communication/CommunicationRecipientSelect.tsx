@@ -245,19 +245,19 @@ export function CommunicationRecipientSelect({
               </Label>
             </Box>
             <ScrollArea sx={{ height: 160, border: 1, borderColor: 'divider', borderRadius: 2, p: 1 }}>
-              {getFilteredParents().map((parent: ParentRecipient, index: number) => (
-                <Box key={`parent-${index}`} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, py: 1, px: 1, borderRadius: 1, '&:hover': { bgcolor: 'action.selected' } }}>
+              {getFilteredParents().map((parent: ParentRecipient) => (
+                <Box key={`parent-${parent.recipient_id}`} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, py: 1, px: 1, borderRadius: 1, '&:hover': { bgcolor: 'action.selected' } }}>
                   <Checkbox
-                    id={`parent-${index}`}
-                  checked={formData.recipients.parents.includes(parent.guardian_email || "")}
+                    id={`parent-${parent.recipient_id}`}
+                  checked={formData.recipients.parents.includes(parent.recipient_id || "")}
                   onCheckedChange={(checked) =>
-                    handleRecipientChange("parents", parent.guardian_email || "", checked as boolean)
+                    handleRecipientChange("parents", parent.recipient_id || "", checked as boolean)
                     }
                   />
-                  <Label htmlFor={`parent-${index}`} sx={{ fontSize: '0.875rem', flex: 1, cursor: 'pointer' }}>
-                    <div>{parent.guardian_name}</div>
+                  <Label htmlFor={`parent-${parent.recipient_id}`} sx={{ fontSize: '0.875rem', flex: 1, cursor: 'pointer' }}>
+                    <div>{parent.full_name}</div>
                     <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                      {parent.guardian_phone} • {parent.guardian_email}
+                      {parent.phone} • {parent.email}
                     </Box>
                   </Label>
                 </Box>

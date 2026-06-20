@@ -36,7 +36,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { CompetencyUnitDialog } from "./CompetencyUnitDialog";
-import { useCompetencyUnits, useCreateCompetencyUnit } from "@/hooks/useTvet";
+import {
+  useCompetencyUnits,
+  useCreateCompetencyUnit,
+  useUpdateCompetencyUnit,
+  useDeleteCompetencyUnit,
+} from "@/hooks/useTvet";
 import { usePrograms } from "@/hooks/useAcademicData";
 import { toast } from "sonner";
 
@@ -45,6 +50,7 @@ import Box from "@mui/material/Box";
 export default function CompetencyUnits() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [deleteUnitId, setDeleteUnitId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     program_id: "",
@@ -59,6 +65,8 @@ export default function CompetencyUnits() {
   const { data: units, isLoading, error, } = useCompetencyUnits();
   const { data: programs } = usePrograms();
   const createMutation = useCreateCompetencyUnit();
+  const updateMutation = useUpdateCompetencyUnit();
+  const deleteMutation = useDeleteCompetencyUnit();
 
   const filteredUnits = units?.filter(
     (unit) =>
@@ -83,7 +91,7 @@ export default function CompetencyUnits() {
     const theory = Number(formData.theory_hours) || 0;
     const practical = Number(formData.practical_hours) || 0;
 
-    createMutation.mutate({
+    const payload = {
       program_id: formData.program_id,
       unit_code: formData.code,
       unit_title: formData.title,
@@ -92,13 +100,20 @@ export default function CompetencyUnits() {
       theory_hours: theory,
       practical_hours: practical,
       total_hours: theory + practical,
-    });
+    };
+
+    if (editingUnitId) {
+      updateMutation.mutate({ id: editingUnitId, ...payload });
+    } else {
+      createMutation.mutate(payload);
+    }
 
     setIsCreateDialogOpen(false);
     resetForm();
   };
 
   const resetForm = () => {
+    setEditingUnitId(null);
     setFormData({
       program_id: "",
       code: "",
@@ -147,7 +162,7 @@ export default function CompetencyUnits() {
             sx={{ pl: 4.5 }}
           />
         </Box>
-        <Button onClick={() => setIsCreateDialogOpen(true)}>
+        <Button onClick={() => { resetForm(); setIsCreateDialogOpen(true); }}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add Unit
         </Button>
@@ -192,6 +207,7 @@ export default function CompetencyUnits() {
                           sx={{ height: 32, width: 32 }}
                           aria-label={`Edit ${unit.code}`}
                           onClick={() => {
+                            setEditingUnitId(unit.id);
                             setFormData({
                               program_id: unit.program_id || "",
                               code: unit.code,
@@ -228,7 +244,7 @@ export default function CompetencyUnits() {
               title="No competency units found"
               description="Get started by creating a new competency unit."
               actionLabel="Create your first unit"
-              onAction={() => setIsCreateDialogOpen(true)}
+              onAction={() => { resetForm(); setIsCreateDialogOpen(true); }}
             />
           )}
         </CardContent>
@@ -237,12 +253,15 @@ export default function CompetencyUnits() {
       {/* Create Dialog */}
       <CompetencyUnitDialog
         open={isCreateDialogOpen}
-        onOpenChange={setIsCreateDialogOpen}
+        onOpenChange={(open) => {
+          setIsCreateDialogOpen(open);
+          if (!open) resetForm();
+        }}
         formData={formData}
         onFormDataChange={setFormData}
         programs={programs?.map((p) => ({ id: p.id, name: p.name })) ?? []}
         onSubmit={handleCreate}
-        isPending={createMutation.isPending}
+        isPending={createMutation.isPending || updateMutation.isPending}
       />
 
       {/* Delete Confirmation */}
@@ -259,9 +278,12 @@ export default function CompetencyUnits() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
+              disabled={deleteMutation.isPending}
               onClick={() => {
-                toast.success("Unit deleted");
-                setDeleteUnitId(null);
+                if (!deleteUnitId) return;
+                deleteMutation.mutate(deleteUnitId, {
+                  onSettled: () => setDeleteUnitId(null),
+                });
               }}
             >
               Delete

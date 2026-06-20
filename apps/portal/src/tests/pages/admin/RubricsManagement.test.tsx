@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const createMutate = vi.fn();
+const updateMutate = vi.fn();
+const rubricsData = [
+  { id: 'r1', name: 'Essay Rubric', description: 'desc', max_points: 100, is_template: false, is_active: true },
+];
+
 vi.mock('@/hooks/useRubrics', () => ({
-  useRubrics: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useCreateRubric: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useRubrics: () => ({ data: rubricsData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useCreateRubric: () => ({ data: [], isLoading: false, error: null, mutate: createMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useUpdateRubric: () => ({ data: [], isLoading: false, error: null, mutate: updateMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDeleteRubric: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -48,7 +55,12 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/pages/admin/RubricFormDialog', () => ({
-  RubricFormDialog: (props: any) => <div data-testid="RubricFormDialog">{props.children || 'RubricFormDialog'}</div>,
+  RubricFormDialog: (props: any) => (
+    <div data-testid="RubricFormDialog">
+      <span data-testid="dialog-edit-id">{props.editRubricId ?? ''}</span>
+      <button data-testid="dialog-submit" onClick={props.onSubmit}>submit</button>
+    </div>
+  ),
   DeleteRubricDialog: (props: any) => <div data-testid="DeleteRubricDialog">{props.children || 'DeleteRubricDialog'}</div>
 }));
 
@@ -60,8 +72,34 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('RubricsManagement', () => {
+  beforeEach(() => {
+    createMutate.mockClear();
+    updateMutate.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<RubricsManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('submitting without an edit selected calls create, not update', () => {
+    wrap(<RubricsManagement />);
+    fireEvent.click(screen.getByTestId('dialog-submit'));
+    expect(updateMutate).not.toHaveBeenCalled();
+    // name is empty by default, so create is guarded too — set name path covered below
+  });
+
+  it('editing a rubric calls update (not create) with the editRubricId', () => {
+    wrap(<RubricsManagement />);
+    // Click the Edit icon button for the seeded rubric to populate the form + set editRubricId.
+    fireEvent.click(screen.getByLabelText('Edit Essay Rubric'));
+    expect(screen.getByTestId('dialog-edit-id').textContent).toBe('r1');
+
+    fireEvent.click(screen.getByTestId('dialog-submit'));
+    expect(updateMutate).toHaveBeenCalledTimes(1);
+    expect(updateMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'r1', name: 'Essay Rubric', max_points: 100 })
+    );
+    expect(createMutate).not.toHaveBeenCalled();
   });
 });

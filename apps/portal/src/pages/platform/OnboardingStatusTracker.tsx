@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { useToast } from "@/hooks/useToast";
+import Tooltip from "@mui/material/Tooltip";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
 import { useOnboardingStatus } from "@/hooks/usePlatform";
@@ -31,18 +31,12 @@ const _ONBOARDING_STEPS = [
 ];
 
 export default function OnboardingStatusTracker() {
-  const { toast, } = useToast();
-
   // Use hook instead of inline query
   const { data: onboardingData, isLoading, error, } = useOnboardingStatus();
 
   const completeCount = onboardingData?.filter(t => t.status === "complete").length || 0;
   const inProgressCount = onboardingData?.filter(t => t.status === "in_progress").length || 0;
   const stalledCount = onboardingData?.filter(t => t.status === "stalled").length || 0;
-
-  const handleSendReminder = (tenantName: string) => {
-    toast({ title: `Reminder sent to ${tenantName}` });
-  };
 
   if (isLoading) {
     return (
@@ -170,14 +164,19 @@ export default function OnboardingStatusTracker() {
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       {tenant.status !== "complete" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleSendReminder(tenant.tenant_name)}
-                        >
-                          <EmailIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                          Remind
-                        </Button>
+                        <Tooltip title="Onboarding reminders are coming soon">
+                          <Box component="span" sx={{ display: 'inline-block' }}>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled
+                              aria-label={`Send onboarding reminder to ${tenant.tenant_name} (coming soon)`}
+                            >
+                              <EmailIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
+                              Remind
+                            </Button>
+                          </Box>
+                        </Tooltip>
                       )}
                     </TableCell>
                   </TableRow>

@@ -14,7 +14,7 @@ import { Box } from "@mui/material";
 
 const preferencesSchema = z.object({
   emailNotifications: z.boolean(),
-  smsNotications: z.boolean(),
+  smsNotifications: z.boolean(),
   whatsappNotifications: z.boolean(),
   pushNotifications: z.boolean(),
   gradesNotifications: z.boolean(),
@@ -38,7 +38,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
     resolver: zodResolver(preferencesSchema),
     defaultValues: {
       emailNotifications: true,
-      smsNotications: false,
+      smsNotifications: false,
       whatsappNotifications: false,
       pushNotifications: true,
       gradesNotifications: true,
@@ -57,7 +57,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
       // Save preferences via backend API
       await updateNotificationPreferences({
         email: data.emailNotifications,
-        sms: data.smsNotications,
+        sms: data.smsNotifications,
         whatsapp: data.whatsappNotifications,
         push: data.pushNotifications,
         categories: {

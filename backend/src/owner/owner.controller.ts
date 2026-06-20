@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Param,
   Query,
   Body,
@@ -12,17 +13,22 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { OwnerService } from './owner.service';
+import { OwnerOrganizationService } from './owner-organization.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateSchoolDto } from './dto/create-school.dto';
+import { UpdateOrganizationDto } from './dto/update-organization.dto';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
 @Controller('owner')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OwnerController {
-  constructor(private readonly ownerService: OwnerService) {}
+  constructor(
+    private readonly ownerService: OwnerService,
+    private readonly organizationService: OwnerOrganizationService,
+  ) {}
 
   // ========== ORGANIZATION ==========
 
@@ -43,6 +49,18 @@ export class OwnerController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.ownerService.findOrganization(id, tenantId);
+  }
+
+  @Patch('organizations/:id')
+  @ApiOperation({ summary: 'Update an organization profile' })
+  @Roles(UserRole.OWNER)
+  updateOrganization(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateOrganizationDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.organizationService.updateOrganization(id, tenantId, dto);
   }
 
   @Get('organizations/:id/schools')

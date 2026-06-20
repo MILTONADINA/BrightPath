@@ -169,7 +169,7 @@ describe('useStaff hooks', () => {
     it('assigns a subject to a staff member', async () => {
       const { result } = renderHook(() => useAssignSubject(), { wrapper });
       await act(async () => {
-        result.current.mutate({ staff_id: 'st1', subject_id: 'sub1' } as Parameters<typeof result.current.mutate>[0]);
+        result.current.mutate({ staffId: 'st1', subjectId: 'sub1' } as Parameters<typeof result.current.mutate>[0]);
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(staffApi.assignSubjectToStaff).toHaveBeenCalled();

@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { authorizeTransfer } from "./authz.ts";
+import { authorizeTransfer, highestTransferRole } from "./authz.ts";
 
 interface TransferRequest {
   requestId: string;
@@ -55,16 +55,29 @@ serve(async (req: Request) => {
     // authorized below.
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Resolve the caller's tenant + role from their profile (single source of
-    // truth, keyed by the JWT user.id — never trusted from the request body).
+    // Resolve the caller's tenant from their profile and their role from the
+    // canonical user_roles table (profiles has NO `role` column — roles live
+    // in user_roles). Both are keyed by the JWT user.id, never trusted from
+    // the request body.
     const { data: callerProfile } = await supabase
       .from("profiles")
-      .select("tenant_id, role")
+      .select("tenant_id")
       .eq("id", user.id)
       .single();
 
     const callerTenantId = callerProfile?.tenant_id;
-    const caller = { tenantId: callerTenantId, role: callerProfile?.role };
+
+    // Pick the caller's most-privileged role within their tenant.
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("tenant_id", callerTenantId);
+
+    const caller = {
+      tenantId: callerTenantId,
+      role: highestTransferRole((callerRoles ?? []).map((r) => r.role)),
+    };
 
     // Role gate (tenant match is re-affirmed against the loaded request below).
     const roleGate = authorizeTransfer(caller, callerTenantId);
@@ -120,22 +133,48 @@ serve(async (req: Request) => {
       .eq("tenant_id", callerTenantId);
 
     if (decision === "APPROVED") {
-      // Get current principal
-      const { data: currentPrincipal } = await supabase
-        .from("profiles")
-        .select("id")
+      // Get current principal — roles live in user_roles, NOT profiles.role.
+      const { data: currentPrincipalRole } = await supabase
+        .from("user_roles")
+        .select("user_id")
         .eq("tenant_id", request.tenant_id)
         .eq("role", "principal")
-        .single();
+        .maybeSingle();
 
       // Retire current principal if requested (tenant-scoped — the id was
       // already resolved within request.tenant_id, this re-affirms it).
-      if (retirePrevious && currentPrincipal) {
-        await supabase
+      // Demotion = swap the principal user_roles row to teacher AND flag the
+      // profile inactive (profiles uses `status`, there is no `is_active`).
+      // Every write's error is checked so a failed demotion ABORTS the
+      // transfer rather than silently leaving two active principals.
+      if (retirePrevious && currentPrincipalRole) {
+        const prevId = currentPrincipalRole.user_id;
+
+        const { error: roleErr } = await supabase
+          .from("user_roles")
+          .update({ role: "teacher" })
+          .eq("user_id", prevId)
+          .eq("tenant_id", request.tenant_id)
+          .eq("role", "principal");
+
+        const { error: statusErr } = await supabase
           .from("profiles")
-          .update({ role: "teacher", is_active: true })
-          .eq("id", currentPrincipal.id)
+          .update({ status: "inactive" })
+          .eq("id", prevId)
           .eq("tenant_id", request.tenant_id);
+
+        if (roleErr || statusErr) {
+          return new Response(
+            JSON.stringify({ error: "Failed to retire current principal" }),
+            {
+              status: 500,
+              headers: {
+                ...corsHeaders(req.headers.get("origin")),
+                "Content-Type": "application/json",
+              },
+            },
+          );
+        }
       }
 
       // Find or create new principal user
@@ -155,12 +194,32 @@ serve(async (req: Request) => {
 
       if (existingUser) {
         newPrincipalId = existingUser.id;
-        // Update to principal role (tenant unchanged — already in-tenant).
-        await supabase
-          .from("profiles")
-          .update({ role: "principal" })
-          .eq("id", newPrincipalId)
-          .eq("tenant_id", request.tenant_id);
+        // Promote to principal role (tenant unchanged — already in-tenant).
+        // Roles live in user_roles, NOT profiles.role; upsert keyed by the
+        // table's unique (user_id, tenant_id, organization_id, role) so a
+        // re-run is idempotent. Errors abort the transfer.
+        const { error: promoteErr } = await supabase
+          .from("user_roles")
+          .upsert(
+            {
+              user_id: newPrincipalId,
+              tenant_id: request.tenant_id,
+              role: "principal",
+            },
+            { onConflict: "user_id,tenant_id,organization_id,role" },
+          );
+        if (promoteErr) {
+          return new Response(
+            JSON.stringify({ error: "Failed to promote new principal" }),
+            {
+              status: 500,
+              headers: {
+                ...corsHeaders(req.headers.get("origin")),
+                "Content-Type": "application/json",
+              },
+            },
+          );
+        }
       } else {
         // Create invitation for new principal
         const token =

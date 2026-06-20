@@ -117,6 +117,20 @@ export class CommUpdateAnnouncementDto {
   content?: string;
 
   @ApiPropertyOptional({
+    description: 'Updated target audience',
+    enum: ['all', 'students', 'parents', 'teachers', 'staff', 'class'],
+  })
+  @IsOptional()
+  @IsEnum(['all', 'students', 'parents', 'teachers', 'staff', 'class'])
+  target_audience?:
+    | 'all'
+    | 'students'
+    | 'parents'
+    | 'teachers'
+    | 'staff'
+    | 'class';
+
+  @ApiPropertyOptional({
     description: 'Whether the announcement is published (publish/unpublish)',
   })
   @IsOptional()

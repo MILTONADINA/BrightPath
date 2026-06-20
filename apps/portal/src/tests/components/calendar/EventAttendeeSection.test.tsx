@@ -155,6 +155,20 @@ describe('EventAttendeeSection', () => {
     expect(getByText('Grade 6B')).toBeTruthy();
   });
 
+  it('binds the class select to class_section_id (not a phantom class_id)', () => {
+    const { getAllByTestId } = wrap(
+      <EventAttendeeSection
+        attendeeSettings={{ ...defaultSettings, attendee_type: 'class', class_section_id: 'c2' }}
+        onAttendeeSettingsChange={vi.fn()}
+        classes={mockClasses}
+      />
+    );
+    // The class <Select> must be controlled by class_section_id, so its
+    // data-value reflects the chosen class id rather than undefined.
+    const selects = getAllByTestId('select');
+    expect(selects.some((el) => el.getAttribute('data-value') === 'c2')).toBe(true);
+  });
+
   it('renders role select when attendee_type is "role"', () => {
     const { getByText } = wrap(
       <EventAttendeeSection

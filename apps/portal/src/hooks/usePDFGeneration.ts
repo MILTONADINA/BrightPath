@@ -152,7 +152,7 @@ export function usePDFGeneration() {
       const pdfResults = await Promise.all(
         enrollments.map(async (enrollment) => {
           const studentId = enrollment.student_id;
-          const fullName = enrollment.students?.profiles?.full_name || studentId;
+          const fullName = enrollment.student_name || studentId;
           const blob = await pdfGenerator.generateReportCard(studentId, termId);
           return { name: `${fullName.replace(/[^a-zA-Z0-9]/g, '_')}_report.pdf`, blob };
         })

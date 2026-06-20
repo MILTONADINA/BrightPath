@@ -8,7 +8,7 @@
 //
 // Run: deno test supabase/functions/handle-principal-transfer/authz_test.ts
 import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { authorizeTransfer } from "./authz.ts";
+import { authorizeTransfer, highestTransferRole } from "./authz.ts";
 
 const TENANT_A = "11111111-1111-1111-1111-111111111111";
 const TENANT_B = "22222222-2222-2222-2222-222222222222";
@@ -61,5 +61,49 @@ Deno.test("R8-13: a null request tenant never authorizes", () => {
   assertEquals(
     authorizeTransfer({ tenantId: TENANT_A, role: "owner" }, null).ok,
     false,
+  );
+});
+
+// highestTransferRole: the caller's role now comes from the user_roles table
+// (profiles has no `role` column), so we must collapse a multi-role set down
+// to the single most-privileged role the authz gate understands.
+Deno.test("highestTransferRole: picks the most-privileged role from a set", () => {
+  assertEquals(highestTransferRole(["teacher", "admin", "owner"]), "owner");
+  assertEquals(highestTransferRole(["teacher", "principal"]), "principal");
+  assertEquals(highestTransferRole(["platform_admin"]), "platform_admin");
+});
+
+Deno.test("highestTransferRole: case-insensitive", () => {
+  assertEquals(highestTransferRole(["Owner"]), "owner");
+  assertEquals(highestTransferRole(["TEACHER", "Admin"]), "admin");
+});
+
+Deno.test("highestTransferRole: a purely non-privileged set returns that role (drives the 403 path)", () => {
+  assertEquals(highestTransferRole(["teacher"]), "teacher");
+  assertEquals(
+    authorizeTransfer(
+      { tenantId: TENANT_A, role: highestTransferRole(["teacher", "student"]) },
+      TENANT_A,
+    ).ok,
+    false,
+  );
+});
+
+Deno.test("highestTransferRole: empty / nullish set returns null (forbidden)", () => {
+  assertEquals(highestTransferRole([]), null);
+  assertEquals(highestTransferRole([null, undefined, ""]), null);
+  assertEquals(
+    authorizeTransfer({ tenantId: TENANT_A, role: highestTransferRole([]) }, TENANT_A).ok,
+    false,
+  );
+});
+
+Deno.test("highestTransferRole: end-to-end, owner+teacher multi-role caller is authorized", () => {
+  assertEquals(
+    authorizeTransfer(
+      { tenantId: TENANT_A, role: highestTransferRole(["teacher", "owner"]) },
+      TENANT_A,
+    ),
+    { ok: true },
   );
 });

@@ -232,7 +232,18 @@ export async function createAlumniEvent(
   input: Omit<AlumniEvent, 'id' | 'created_at' | 'updated_at'>,
   _createdBy?: string
 ): Promise<AlumniEvent> {
-  const { data } = await backendApi.post<AlumniEvent>('/alumni/events', input);
+  // R54-02: the alumni_events column is event_name (NOT title), and the route
+  // binds CreateEventDto under whitelist + forbidNonWhitelisted. Map the portal
+  // input to the DTO's exact fields; tenant_id/is_published/created_by are
+  // server-derived from the JWT, and event_type/title are not stored columns,
+  // so forwarding any of them would trip forbidNonWhitelisted -> guaranteed 400.
+  const body = {
+    event_name: input.title,
+    event_date: input.event_date,
+    ...(input.description ? { description: input.description } : {}),
+    ...(input.location ? { location: input.location } : {}),
+  };
+  const { data } = await backendApi.post<AlumniEvent>('/alumni/events', body);
   return data;
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, act } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -35,9 +35,36 @@ vi.mock('@/pages/teacher/AssessmentsList', () => ({
   AssessmentsList: (props: any) => <div data-testid="AssessmentsList">{props.children || 'AssessmentsList'}</div>
 }));
 
+// Capture the dialog's props so the test can populate the form and submit.
+let capturedOnSubmit: (() => void) | undefined;
+let capturedOnFormDataChange: ((next: any) => void) | undefined;
+let capturedFormData: any;
 vi.mock('@/pages/teacher/CreateAssessmentDialog', () => ({
-  CreateAssessmentDialog: (props: any) => <div data-testid="CreateAssessmentDialog">{props.children || 'CreateAssessmentDialog'}</div>
+  CreateAssessmentDialog: (props: any) => {
+    capturedOnSubmit = props.onSubmit;
+    capturedOnFormDataChange = props.onFormDataChange;
+    capturedFormData = props.formData;
+    return <div data-testid="CreateAssessmentDialog">{props.children || 'CreateAssessmentDialog'}</div>;
+  }
 }));
+
+const createMutate = vi.fn();
+
+// currentTerm is intentionally undefined to exercise the no-active-term path.
+vi.mock('@/hooks/useTeacher', () => ({
+  useStaffRecord: () => ({ data: { id: 'staff1' } }),
+  useTeacherClassSubjects: () => ({ data: [], isLoading: false }),
+  useTeacherClassesFromTimetable: () => ({ data: [], isLoading: false }),
+  useCurrentTerm: () => ({ data: undefined }),
+}));
+
+vi.mock('@/hooks/useAssessmentsManager', () => ({
+  useAssessmentsForManager: () => ({ data: [], isLoading: false }),
+  useCreateAssessment: () => ({ mutate: createMutate, isPending: false }),
+  useDeleteAssessment: () => ({ mutate: vi.fn() }),
+}));
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import TeacherAssessments from '@/pages/teacher/TeacherAssessments';
 
@@ -50,5 +77,33 @@ describe('TeacherAssessments', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<TeacherAssessments />);
     expect(container).toBeTruthy();
+  });
+
+  it('sends term_id as undefined (not empty string) when no current term exists', async () => {
+    createMutate.mockClear();
+    wrap(<TeacherAssessments />);
+    expect(capturedOnFormDataChange).toBeTypeOf('function');
+
+    // Satisfy the required-field guard (name/course_id/class_id) so handleCreate
+    // proceeds to build the payload. currentTerm is mocked undefined.
+    await act(async () => {
+      capturedOnFormDataChange?.({
+        ...capturedFormData,
+        name: 'Mid-term Quiz',
+        course_id: 'course-1',
+        class_id: 'class-1',
+      });
+    });
+
+    await act(async () => {
+      capturedOnSubmit?.();
+    });
+
+    expect(createMutate).toHaveBeenCalledTimes(1);
+    const payload = createMutate.mock.calls[0][0];
+    // The fix: empty/unset term must serialize to undefined so class-validator's
+    // @IsOptional skips @IsUUID — sending "" would make @IsUUID fail with a 400.
+    expect(payload.term_id).toBeUndefined();
+    expect(payload.term_id).not.toBe('');
   });
 });

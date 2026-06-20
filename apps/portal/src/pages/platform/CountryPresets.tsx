@@ -1,12 +1,12 @@
 /**
- * CountryPresets - Country Configuration Management
- * Platform admin interface to view country presets with currency/grading/locale settings
+ * CountryPresets - Country Configuration Viewer
+ * Read-only platform admin interface listing country presets with
+ * currency/grading/locale/timezone settings. Preset create/edit is not yet
+ * available (no backing mutation or POST/PATCH backend route), so no
+ * Add/Edit controls are rendered.
  */
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import AddIcon from "@mui/icons-material/Add";
-import EditIcon from "@mui/icons-material/Edit";
 import PublicIcon from "@mui/icons-material/Public";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useCountryPresets } from "@/hooks/useCountryPresets";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -39,17 +39,10 @@ const CountryPresets = () => {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader 
-        title="Country Presets & System Settings" 
-        description="Manage currencies, grading scales, locale packs, and compliance toggles" 
+      <PageHeader
+        title="Country Presets & System Settings"
+        description="View currencies, grading scales, locale packs, and compliance settings per country"
       />
-
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button>
-          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          Add Preset
-        </Button>
-      </Box>
 
       {countryPresets.length === 0 ? (
         <Card>
@@ -73,10 +66,6 @@ const CountryPresets = () => {
                       {preset.currency} • {preset.grading_system || 'Standard'} Grading
                     </CardDescription>
                   </div>
-                  <Button size="sm" variant="outline">
-                    <EditIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                    Edit
-                  </Button>
                 </Box>
               </CardHeader>
               <CardContent>

@@ -2,7 +2,7 @@
  * Tests for CourseImport component
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -40,10 +40,12 @@ const mockDownloadTemplate = vi.fn();
 const mockDownloadPrograms = vi.fn();
 const mockDownloadDepartments = vi.fn();
 
+let mockParsedData: unknown[] = [];
+
 vi.mock('@/components/onboarding/steps/imports/hooks/useCourseParser', () => ({
   useCourseParser: () => ({
     isValidating: false,
-    parsedData: [],
+    parsedData: mockParsedData,
     validationErrors: [],
     fileInputRef: mockFileInputRef,
     handleFileUpload: mockHandleFileUpload,
@@ -108,6 +110,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { CourseImport } from '@/components/onboarding/steps/imports/CourseImport';
+import { backendApi } from '@/lib/backend-api';
 
 describe('CourseImport', () => {
   let queryClient: QueryClient;
@@ -115,6 +118,7 @@ describe('CourseImport', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockParsedData = [];
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   });
 
@@ -216,5 +220,49 @@ describe('CourseImport', () => {
   it('does not show validating alert when not validating', () => {
     renderComponent();
     expect(screen.queryByText('Validating file...')).toBeNull();
+  });
+
+  it('POSTs the CreateCourseDto contract (course_code/course_name/credit_hours/level/program_id) without forbidden keys', async () => {
+    mockParsedData = [
+      { row: 2, code: 'MATH101', name: 'Algebra', program: 'BSc Math', credits: 3 },
+    ];
+    renderComponent();
+
+    fireEvent.click(screen.getByTestId('do-import-btn'));
+
+    await waitFor(() =>
+      expect(vi.mocked(backendApi.post)).toHaveBeenCalledWith(
+        '/academic/courses',
+        {
+          course_code: 'MATH101',
+          course_name: 'Algebra',
+          credit_hours: 3,
+          level: 1,
+          program_id: 'prog-1',
+        },
+      ),
+    );
+
+    // None of the rejected keys may be present in the payload.
+    const body = vi.mocked(backendApi.post).mock.calls[0][1] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('code');
+    expect(body).not.toHaveProperty('name');
+    expect(body).not.toHaveProperty('credits');
+    expect(body).not.toHaveProperty('department_id');
+    expect(body).not.toHaveProperty('tenant_id');
+    expect(body).not.toHaveProperty('school_id');
+  });
+
+  it('coerces a non-integer credits value to a non-negative integer credit_hours', async () => {
+    mockParsedData = [
+      { row: 3, code: 'ENG201', name: 'Composition', program: 'BA English', credits: 2.9 },
+    ];
+    renderComponent();
+
+    fireEvent.click(screen.getByTestId('do-import-btn'));
+
+    await waitFor(() => expect(vi.mocked(backendApi.post)).toHaveBeenCalled());
+    const body = vi.mocked(backendApi.post).mock.calls[0][1] as { credit_hours: number };
+    expect(body.credit_hours).toBe(2);
   });
 });

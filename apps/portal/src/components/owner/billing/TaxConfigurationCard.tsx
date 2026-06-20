@@ -6,23 +6,47 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchTaxConfig, saveTaxConfig, type TaxConfig } from "@/lib/api/owner";
+
+const DEFAULT_TAX_CONFIG: TaxConfig = {
+  enabled: true,
+  type: "vat",
+  rate: 16,
+  includedInPrice: false,
+  taxNumber: "",
+  displayOnInvoice: true,
+};
 
 export function TaxConfigurationCard() {
-  const [taxSettings, setTaxSettings] = useState({
-    enabled: true,
-    type: "vat",
-    rate: 16,
-    includedInPrice: false,
-    taxNumber: "",
-    displayOnInvoice: true,
+  const queryClient = useQueryClient();
+  const [taxSettings, setTaxSettings] = useState<TaxConfig>(DEFAULT_TAX_CONFIG);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["owner", "tax-config"],
+    queryFn: fetchTaxConfig,
+  });
+
+  useEffect(() => {
+    if (data) setTaxSettings(data);
+  }, [data]);
+
+  const saveMutation = useMutation({
+    mutationFn: () => saveTaxConfig(taxSettings),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(["owner", "tax-config"], saved);
+      toast.success("Tax configuration saved successfully");
+    },
+    onError: () => {
+      toast.error("Failed to save tax configuration");
+    },
   });
 
   const handleSave = () => {
-    // In production, save to database
-    toast.success("Tax configuration saved successfully");
+    saveMutation.mutate();
   };
 
   return (
@@ -59,7 +83,9 @@ export function TaxConfigurationCard() {
               <Label>Tax Type</Label>
               <Select
                 value={taxSettings.type}
-                onValueChange={(value) => setTaxSettings({ ...taxSettings, type: value })}
+                onValueChange={(value) =>
+                  setTaxSettings({ ...taxSettings, type: value as TaxConfig["type"] })
+                }
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -154,9 +180,13 @@ export function TaxConfigurationCard() {
           </>
         )}
 
-        <Button onClick={handleSave} sx={{ width: '100%' }}>
+        <Button
+          onClick={handleSave}
+          disabled={isLoading || saveMutation.isPending}
+          sx={{ width: '100%' }}
+        >
           <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          Save Tax Configuration
+          {saveMutation.isPending ? 'Saving...' : 'Save Tax Configuration'}
         </Button>
       </CardContent>
     </Card>

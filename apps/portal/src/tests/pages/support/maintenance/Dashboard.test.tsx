@@ -6,10 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-// Droplets/ThermometerSun declared but not imported in MaintenanceTabContent source
-(globalThis as any).Droplets = () => null;
-(globalThis as any).ThermometerSun = () => null;
-
 vi.mock('@/hooks/useMaintenance', () => ({
   useMaintenanceStats: () => ({
     data: { pending: 4, inProgress: 2, completedThisMonth: 18, urgent: 0 },

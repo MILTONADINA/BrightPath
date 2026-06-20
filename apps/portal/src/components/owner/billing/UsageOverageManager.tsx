@@ -13,6 +13,27 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
 
+// ---------------------------------------------------------------------------
+// Single source of truth for overage billing.
+//
+// Plan limits are read from the SAME persisted template_snapshot.parameters
+// keys the rest of the app uses: "max_students" (QUOTA_KEYS.MAX_STUDENTS,
+// VendorPlanDialog, plans.ts) and "max_storage_gb" (the key VendorPlanDialog /
+// useSubscriptionForm actually author into the snapshot). The display path and
+// the invoice mutation MUST compute identical quantities and amounts so the
+// owner is billed exactly the total shown on screen.
+// ---------------------------------------------------------------------------
+const STUDENT_LIMIT_KEY = "max_students" as const;
+const STORAGE_LIMIT_KEY = "max_storage_gb" as const;
+const DEFAULT_STUDENT_LIMIT = 100;
+const DEFAULT_STORAGE_LIMIT_GB = 10;
+
+// Canonical overage prices (KES). The backend stores client-supplied
+// {quantity, unit_price, amount} verbatim, so these are the authoritative
+// figures for both the on-screen total and the generated invoice.
+const STUDENT_OVERAGE_PRICE = 50; // KES per student over limit
+const STORAGE_OVERAGE_PRICE = 100; // KES per GB over limit
+
 export function UsageOverageManager() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
@@ -40,26 +61,24 @@ export function UsageOverageManager() {
     enabled: !!profile?.tenant_id,
   });
 
+  // ----- Single computation block: feeds BOTH the UI and the mutation -----
+  const planParameters = planInstance?.template_snapshot?.parameters;
+  const studentLimit = planParameters?.[STUDENT_LIMIT_KEY] ?? DEFAULT_STUDENT_LIMIT;
+  const currentStudents = usageSnapshot?.student_count || 0;
+  const studentOverage = Math.max(0, currentStudents - studentLimit);
+  const studentOverageCost = studentOverage * STUDENT_OVERAGE_PRICE;
+
+  const storageLimit = planParameters?.[STORAGE_LIMIT_KEY] ?? DEFAULT_STORAGE_LIMIT_GB;
+  const currentStorage = usageSnapshot?.storage_gb || 0;
+  const storageOverage = Math.max(0, currentStorage - storageLimit);
+  const storageOverageCost = storageOverage * STORAGE_OVERAGE_PRICE;
+
+  const totalOverage = studentOverageCost + storageOverageCost;
+  const hasOverage = totalOverage > 0;
+
   const generateOverageInvoiceMutation = useMutation({
     mutationFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
-      
-      const planData = await fetchPlanFromSettings();
-      if (!planData) throw new Error("No active plan found for overage calculation");
-
-      interface TemplateSnapshot { parameters?: Record<string, number> }
-      const templateSnapshot = planData.template_snapshot as TemplateSnapshot | undefined;
-      const parameters = templateSnapshot?.parameters || {};
-      const studentLimit = parameters.max_students || 0;
-      const storageLimit = parameters.max_storage_gb || 0;
-
-      const currentUsage = await fetchLatestUsageSnapshot();
-      const currentStudentCount = currentUsage.student_count;
-      const currentStorageGb = currentUsage.storage_gb;
-
-      const studentOverage = Math.max(0, currentStudentCount - studentLimit);
-      const storageOverage = Math.max(0, currentStorageGb - storageLimit);
-
       if (studentOverage === 0 && storageOverage === 0) {
         throw new Error("No overages detected. Usage within plan limits.");
       }
@@ -70,16 +89,16 @@ export function UsageOverageManager() {
           ...(studentOverage > 0 ? [{
             description: `Student Overage (${studentOverage} students over ${studentLimit} limit)`,
             quantity: studentOverage,
-            unit_price: 5.00,
-            amount: studentOverage * 5.00
+            unit_price: STUDENT_OVERAGE_PRICE,
+            amount: studentOverageCost,
           }] : []),
           ...(storageOverage > 0 ? [{
             description: `Storage Overage (${storageOverage.toFixed(2)} GB over ${storageLimit} GB limit)`,
             quantity: storageOverage,
-            unit_price: 2.00,
-            amount: storageOverage * 2.00
-          }] : [])
-        ]
+            unit_price: STORAGE_OVERAGE_PRICE,
+            amount: storageOverageCost,
+          }] : []),
+        ],
       });
     },
     onSuccess: () => {
@@ -90,20 +109,6 @@ export function UsageOverageManager() {
       toast.error(`Failed to generate invoice: ${error.message}`);
     },
   });
-
-
-  const studentLimit = planInstance?.template_snapshot?.parameters?.student_limit || 100;
-  const currentStudents = usageSnapshot?.student_count || 0;
-  const studentOverage = Math.max(0, currentStudents - studentLimit);
-  const studentOverageCost = studentOverage * 50; // KES 50 per student
-
-  const storageLimit = planInstance?.template_snapshot?.parameters?.storage_gb || 10;
-  const currentStorage = usageSnapshot?.storage_gb || 0;
-  const storageOverage = Math.max(0, currentStorage - storageLimit);
-  const storageOverageCost = storageOverage * 100; // KES 100 per GB
-
-  const totalOverage = studentOverageCost + storageOverageCost;
-  const hasOverage = totalOverage > 0;
 
   return (
     <Card>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,10 +13,23 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const toastSpy = vi.fn();
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: toastSpy }) }));
+
+const inProgressTenant = {
+  tenant_id: 't1',
+  tenant_name: 'Acme School',
+  status: 'in_progress',
+  completion_percent: 50,
+  created_at: new Date().toISOString(),
+  steps: [
+    { id: 'profile', name: 'Complete Profile', completed: true },
+    { id: 'add_staff', name: 'Add Staff Members', completed: false },
+  ],
+};
 
 vi.mock('@/hooks/usePlatform', () => ({
-  useOnboardingStatus: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useOnboardingStatus: () => ({ data: [inProgressTenant], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -45,7 +58,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, variant, size, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/progress', () => ({
@@ -67,5 +80,15 @@ describe('OnboardingStatusTracker', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<OnboardingStatusTracker />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the Remind button as a disabled non-actionable placeholder (no fake send)', () => {
+    toastSpy.mockClear();
+    const { getByTestId } = wrap(<OnboardingStatusTracker />);
+    const remind = getByTestId('button') as HTMLButtonElement;
+    expect(remind).toBeDisabled();
+    // Clicking must not fire a "Reminder sent" toast — nothing actually leaves the system.
+    fireEvent.click(remind);
+    expect(toastSpy).not.toHaveBeenCalled();
   });
 });

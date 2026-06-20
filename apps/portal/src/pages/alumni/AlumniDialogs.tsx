@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  useAlumni,
   useRecordAlumniDonation,
   useCreateAlumniEvent,
 } from '@/hooks/queries/useDocumentsAlumni';
@@ -32,6 +33,12 @@ import Box from "@mui/material/Box";
 
 type DonationType = 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
 type EventType = 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
+
+interface AlumniOption {
+  id: string;
+  graduation_year?: number;
+  students?: { first_name?: string; last_name?: string } | null;
+}
 
 export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [formData, setFormData] = useState({
@@ -47,11 +54,20 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
   });
 
   const recordMutation = useRecordAlumniDonation();
+  const { data: alumniData } = useAlumni({});
+  const alumniOptions = (Array.isArray(alumniData) ? alumniData : []) as AlumniOption[];
 
   const handleSubmit = async () => {
+    if (!formData.alumni_id) return;
     await recordMutation.mutateAsync(formData);
     toast.success('Donation recorded successfully');
     onOpenChange(false);
+  };
+
+  const alumniLabel = (a: AlumniOption) => {
+    const name = `${a.students?.first_name ?? ''} ${a.students?.last_name ?? ''}`.trim();
+    const base = name || 'Unnamed alumnus';
+    return a.graduation_year ? `${base} (Class of ${a.graduation_year})` : base;
   };
 
   return (
@@ -62,6 +78,17 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
           <DialogDescription>Document a donation from an alumnus</DialogDescription>
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Alumnus *</Label>
+            <Select value={formData.alumni_id} onValueChange={(v) => setFormData({ ...formData, alumni_id: v })}>
+              <SelectTrigger><SelectValue placeholder="Select an alumnus" /></SelectTrigger>
+              <SelectContent>
+                {alumniOptions.map((a) => (
+                  <SelectItem key={a.id} value={a.id}>{alumniLabel(a)}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Amount *</Label>
@@ -99,7 +126,7 @@ export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; on
         </Box>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={!formData.amount}>Record Donation</Button>
+          <Button onClick={handleSubmit} disabled={!formData.alumni_id || !formData.amount}>Record Donation</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

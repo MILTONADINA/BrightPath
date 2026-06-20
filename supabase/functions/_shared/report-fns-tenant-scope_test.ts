@@ -58,6 +58,57 @@ for (const fn of TENANT_SCOPED_READERS) {
   });
 }
 
+// Regression: get-class-performance must NOT equate the academic-year id with
+// assessments.term_id. term_id references the terms table (a different id space),
+// so `.eq('term_id', academicYearId)` always missed and silently emptied the
+// per-grade assessment-name/term enrichment. The assessments lookup is already
+// scoped by `in(assessmentIds)` + tenant_id; it must carry no term_id predicate.
+Deno.test("class-perf: assessment enrichment is not filtered by term_id = academic_year_id", async () => {
+  const src = await read("get-class-performance");
+  assert(
+    !/\.eq\(\s*["']term_id["']\s*,\s*academicYearId\s*\)/.test(src),
+    "get-class-performance must not filter assessments.term_id against the academic_year_id (different id space)",
+  );
+  // The assessments lookup must remain bounded by the graded assessment ids.
+  assert(
+    /\.in\(\s*["']id["']\s*,\s*assessmentIds\s*\)/.test(src),
+    "get-class-performance assessments lookup must stay scoped to in(assessmentIds)",
+  );
+});
+
+// Regression for the "wrong table" defect: the per-student attendance status
+// (present/absent/late) lives in attendance_entries (student_id + status), NOT
+// in attendance_records — which is the per-class/day roster HEADER and has no
+// student_id column. The pre-fix code keyed `.from('attendance_records')
+// .select('student_id, ...')` and filtered by `created_at`, so PostgREST 500'd
+// on every populated class and the date/class filters were wrong. Assert the
+// per-student source is attendance_entries, scoped to the section's class_id,
+// windowed on the `date` column (not created_at).
+Deno.test("get-attendance-report reads per-student status from attendance_entries scoped by class_id + date", async () => {
+  const src = await read("get-attendance-report");
+
+  assert(
+    /\.from\(\s*["']attendance_entries["']\s*\)/.test(src),
+    "must read per-student status from attendance_entries (student_id lives there), not attendance_records",
+  );
+  assert(
+    !/\.from\(\s*["']attendance_records["']\s*\)\s*[\s\S]{0,120}student_id/.test(
+      src,
+    ),
+    "must not select student_id off attendance_records — that column does not exist on the roster header",
+  );
+  assert(
+    src.includes("section.class_id") &&
+      /attendance_records\.class_id/.test(src),
+    "must scope attendance to the section's class_id",
+  );
+  assert(
+    /attendance_records\.date/.test(src) &&
+      !/\.gte\(\s*["']created_at["']/.test(src),
+    "must window on the `date` column, not the created_at insertion timestamp",
+  );
+});
+
 // R7-03 (exfiltration vector): generate-subscription-invoice-pdf can mail the
 // rendered invoice to a BODY-supplied `email`. The tenant-scoped lookup must run
 // BEFORE the invoice is rendered/emailed so a cross-tenant invoiceId 404s and is

@@ -8,24 +8,58 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  fetchDunningSettings,
+  saveDunningSettings,
+  type DunningSettings,
+} from "@/lib/api/tenant";
+
+const DEFAULT_DUNNING: DunningSettings = {
+  enabled: true,
+  firstReminderDays: 7,
+  secondReminderDays: 14,
+  finalNoticeDays: 21,
+  autoSuspendDays: 30,
+  emailEnabled: true,
+  smsEnabled: true,
+  inAppEnabled: true,
+};
 
 export function DunningManagementCard() {
-  const [settings, setSettings] = useState({
-    enabled: true,
-    firstReminderDays: 7,
-    secondReminderDays: 14,
-    finalNoticeDays: 21,
-    autoSuspendDays: 30,
-    emailEnabled: true,
-    smsEnabled: true,
-    inAppEnabled: true,
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const [settings, setSettings] = useState<DunningSettings>(DEFAULT_DUNNING);
+
+  const { data: loaded } = useQuery({
+    queryKey: ["dunning-settings", profile?.tenant_id],
+    queryFn: fetchDunningSettings,
+    enabled: !!profile?.tenant_id,
+  });
+
+  useEffect(() => {
+    if (loaded) {
+      setSettings(loaded);
+    }
+  }, [loaded]);
+
+  const save = useMutation({
+    mutationFn: () => saveDunningSettings(settings),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dunning-settings"] });
+      toast.success("Dunning settings saved");
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "Failed to save dunning settings");
+    },
   });
 
   const handleSave = () => {
-    toast.success("Dunning settings saved");
+    save.mutate();
   };
 
   return (
@@ -70,7 +104,7 @@ export function DunningManagementCard() {
                 onChange={(e) =>
                   setSettings({
                     ...settings,
-                    firstReminderDays: parseInt(e.target.value),
+                    firstReminderDays: parseInt(e.target.value, 10) || 0,
                   })
                 }
               />
@@ -88,7 +122,7 @@ export function DunningManagementCard() {
                 onChange={(e) =>
                   setSettings({
                     ...settings,
-                    secondReminderDays: parseInt(e.target.value),
+                    secondReminderDays: parseInt(e.target.value, 10) || 0,
                   })
                 }
               />
@@ -106,7 +140,7 @@ export function DunningManagementCard() {
                 onChange={(e) =>
                   setSettings({
                     ...settings,
-                    finalNoticeDays: parseInt(e.target.value),
+                    finalNoticeDays: parseInt(e.target.value, 10) || 0,
                   })
                 }
               />
@@ -124,7 +158,7 @@ export function DunningManagementCard() {
                 onChange={(e) =>
                   setSettings({
                     ...settings,
-                    autoSuspendDays: parseInt(e.target.value),
+                    autoSuspendDays: parseInt(e.target.value, 10) || 0,
                   })
                 }
               />
@@ -177,8 +211,12 @@ export function DunningManagementCard() {
           </Box>
         </Box>
 
-        <Button onClick={handleSave} sx={{ width: '100%' }}>
-          Save Dunning Settings
+        <Button
+          onClick={handleSave}
+          disabled={save.isPending}
+          sx={{ width: '100%' }}
+        >
+          {save.isPending ? 'Saving…' : 'Save Dunning Settings'}
         </Button>
       </CardContent>
     </Card>

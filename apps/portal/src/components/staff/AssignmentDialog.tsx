@@ -22,6 +22,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useAssignSubject, useStaff } from "@/hooks/queries/useStaff";
 import { useCourses } from "@/hooks/useAcademicData";
 import { useClassSections } from "@/hooks/useAcademicData";
+import { useAcademicYears } from "@/hooks/useAcademicData";
 import { prodConsole } from "@/lib/production-logger";
 
 interface CreateAssignmentDialogProps {
@@ -31,6 +32,7 @@ interface CreateAssignmentDialogProps {
     staff_id?: string;
     course_id?: string;
     class_section_id?: string;
+    academic_year_id?: string;
     is_primary?: boolean;
   };
 }
@@ -44,11 +46,13 @@ export function CreateAssignmentDialog({
   const { data: staff } = useStaff();
   const { data: courses } = useCourses();
   const { data: classSections } = useClassSections();
+  const { data: academicYears } = useAcademicYears();
 
   const [formData, setFormData] = useState({
     staff_id: "",
     course_id: "",
-    class_id: "",
+    class_section_id: "",
+    academic_year_id: "",
     is_primary: false,
   });
 
@@ -58,6 +62,7 @@ export function CreateAssignmentDialog({
         staff_id: assignment.staff_id || "",
         course_id: assignment.course_id || "",
         class_section_id: assignment.class_section_id || "",
+        academic_year_id: assignment.academic_year_id || "",
         is_primary: assignment.is_primary || false,
       });
     } else if (!open) {
@@ -65,16 +70,43 @@ export function CreateAssignmentDialog({
         staff_id: "",
         course_id: "",
         class_section_id: "",
+        academic_year_id: "",
         is_primary: false,
       });
     }
   }, [assignment, open]);
 
+  // Default the academic year to the current year once available (create mode).
+  useEffect(() => {
+    if (!open || assignment) return;
+    setFormData((prev) => {
+      if (prev.academic_year_id) return prev;
+      const current = academicYears?.find((y) => y.is_current);
+      const fallback = current ?? academicYears?.[0];
+      return fallback ? { ...prev, academic_year_id: fallback.id } : prev;
+    });
+  }, [academicYears, open, assignment]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (
+      !formData.staff_id ||
+      !formData.course_id ||
+      !formData.class_section_id ||
+      !formData.academic_year_id
+    ) {
+      return;
+    }
+
     try {
-      await createMutation.mutateAsync(formData);
+      await createMutation.mutateAsync({
+        staffId: formData.staff_id,
+        subjectId: formData.course_id,
+        classId: formData.class_section_id,
+        academicYearId: formData.academic_year_id,
+        isClassTeacher: formData.is_primary,
+      });
       onOpenChange(false);
     } catch (error) {
       prodConsole.error("Failed to create assignment:", error);
@@ -154,6 +186,26 @@ export function CreateAssignmentDialog({
               </Select>
             </Box>
 
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="academic_year_id">Academic Year *</Label>
+              <Select
+                value={formData.academic_year_id}
+                onValueChange={(value) => setFormData({ ...formData, academic_year_id: value })}
+                required
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select academic year" />
+                </SelectTrigger>
+                <SelectContent>
+                  {academicYears?.map((year) => (
+                    <SelectItem key={year.id} value={year.id}>
+                      {year.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Box>
+
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Checkbox
                 id="is_primary"
@@ -175,7 +227,16 @@ export function CreateAssignmentDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={createMutation.isPending}>
+            <Button
+              type="submit"
+              disabled={
+                createMutation.isPending ||
+                !formData.staff_id ||
+                !formData.course_id ||
+                !formData.class_section_id ||
+                !formData.academic_year_id
+              }
+            >
               {createMutation.isPending && (
                 <CircularProgress size={16} sx={{ mr: 1 }} />
               )}

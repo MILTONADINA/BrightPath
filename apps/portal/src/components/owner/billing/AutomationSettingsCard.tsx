@@ -9,11 +9,16 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useState } from "react";
-import { toast } from "sonner";
-import { Box } from "@mui/material";
+import { Alert, Box } from "@mui/material";
 
 export function AutomationSettingsCard() {
-  const [settings, setSettings] = useState({
+  // These billing-automation toggles have no server-side persistence or job
+  // wiring yet, so the card is presented read-only: switches reflect the
+  // platform defaults but cannot be changed, and there is no Save action that
+  // would falsely confirm a policy change. Once a tenant-scoped
+  // billing-automation-settings store + endpoints land, seed `settings` from a
+  // query, drop `disabled`, and wire Save to the PATCH mutation.
+  const [settings] = useState({
     autoInvoiceGeneration: true,
     autoPaymentProcessing: true,
     autoReceiptSending: true,
@@ -21,10 +26,6 @@ export function AutomationSettingsCard() {
     autoSuspension: false,
     autoReactivation: true,
   });
-
-  const handleSave = () => {
-    toast.success("Automation settings saved");
-  };
 
   return (
     <Card>
@@ -35,6 +36,11 @@ export function AutomationSettingsCard() {
         </CardDescription>
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Alert severity="info" data-testid="automation-not-configurable">
+          These automation policies reflect the current platform defaults and
+          are not yet configurable. Per-tenant overrides are coming soon.
+        </Alert>
+
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
             <Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -45,12 +51,7 @@ export function AutomationSettingsCard() {
               Automatically generate invoices on billing dates
             </Box>
           </Box>
-          <Switch
-            checked={settings.autoInvoiceGeneration}
-            onCheckedChange={(checked) =>
-              setSettings({ ...settings, autoInvoiceGeneration: checked })
-            }
-          />
+          <Switch checked={settings.autoInvoiceGeneration} disabled />
         </Box>
 
         <Separator />
@@ -65,12 +66,7 @@ export function AutomationSettingsCard() {
               Process payments automatically when received
             </Box>
           </Box>
-          <Switch
-            checked={settings.autoPaymentProcessing}
-            onCheckedChange={(checked) =>
-              setSettings({ ...settings, autoPaymentProcessing: checked })
-            }
-          />
+          <Switch checked={settings.autoPaymentProcessing} disabled />
         </Box>
 
         <Separator />
@@ -85,12 +81,7 @@ export function AutomationSettingsCard() {
               Send payment receipts immediately after payment
             </Box>
           </Box>
-          <Switch
-            checked={settings.autoReceiptSending}
-            onCheckedChange={(checked) =>
-              setSettings({ ...settings, autoReceiptSending: checked })
-            }
-          />
+          <Switch checked={settings.autoReceiptSending} disabled />
         </Box>
 
         <Separator />
@@ -105,12 +96,7 @@ export function AutomationSettingsCard() {
               Send payment reminders based on dunning schedule
             </Box>
           </Box>
-          <Switch
-            checked={settings.autoReminderSending}
-            onCheckedChange={(checked) =>
-              setSettings({ ...settings, autoReminderSending: checked })
-            }
-          />
+          <Switch checked={settings.autoReminderSending} disabled />
         </Box>
 
         <Separator />
@@ -125,12 +111,7 @@ export function AutomationSettingsCard() {
               Suspend subscriptions after payment grace period
             </Box>
           </Box>
-          <Switch
-            checked={settings.autoSuspension}
-            onCheckedChange={(checked) =>
-              setSettings({ ...settings, autoSuspension: checked })
-            }
-          />
+          <Switch checked={settings.autoSuspension} disabled />
         </Box>
 
         <Separator />
@@ -145,15 +126,10 @@ export function AutomationSettingsCard() {
               Reactivate suspended subscriptions upon payment
             </Box>
           </Box>
-          <Switch
-            checked={settings.autoReactivation}
-            onCheckedChange={(checked) =>
-              setSettings({ ...settings, autoReactivation: checked })
-            }
-          />
+          <Switch checked={settings.autoReactivation} disabled />
         </Box>
 
-        <Button onClick={handleSave} sx={{ width: '100%' }}>
+        <Button disabled sx={{ width: '100%' }}>
           Save Automation Settings
         </Button>
       </CardContent>

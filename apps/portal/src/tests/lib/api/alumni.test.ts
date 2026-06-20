@@ -229,17 +229,35 @@ describe('api/alumni', () => {
 
   // ---- Events ----
 
-  it('createAlumniEvent calls POST /alumni/events', async () => {
+  it('createAlumniEvent maps input to CreateEventDto (event_name, no forbidden keys)', async () => {
+    // R54-02: backend column/DTO field is event_name (not title); the route
+    // uses whitelist + forbidNonWhitelisted, so title/event_type/tenant_id/
+    // is_published/created_by must be stripped or it 400s. tenant_id is
+    // server-derived from the JWT.
     mockPost.mockResolvedValue({ data: { id: 'ev1', title: 'Reunion 2026' } });
     const result = await createAlumniEvent({
       tenant_id: 't1',
       title: 'Reunion 2026',
       event_date: '2026-12-01',
+      location: 'Main Hall',
+      description: 'Class of 2016',
       event_type: 'reunion',
       is_published: true,
       created_by: 'user1',
     });
-    expect(mockPost).toHaveBeenCalledWith('/alumni/events', expect.objectContaining({ title: 'Reunion 2026' }));
+    expect(mockPost).toHaveBeenCalledWith('/alumni/events', {
+      event_name: 'Reunion 2026',
+      event_date: '2026-12-01',
+      description: 'Class of 2016',
+      location: 'Main Hall',
+    });
+    // No forbidden keys leak into the request body.
+    const sentBody = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(sentBody).not.toHaveProperty('title');
+    expect(sentBody).not.toHaveProperty('event_type');
+    expect(sentBody).not.toHaveProperty('tenant_id');
+    expect(sentBody).not.toHaveProperty('is_published');
+    expect(sentBody).not.toHaveProperty('created_by');
     expect(result.title).toBe('Reunion 2026');
   });
 

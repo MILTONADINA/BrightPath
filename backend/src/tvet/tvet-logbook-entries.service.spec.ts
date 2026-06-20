@@ -17,6 +17,7 @@ describe('TvetLogbookEntriesService', () => {
     entry_date: '2026-06-10',
     activities_description: 'Wired a panel',
     skills_learned: 'Crimping',
+    hours_worked: 8,
   };
 
   // Staff caller — the R62 self-check bypasses for non-student roles.
@@ -58,6 +59,9 @@ describe('TvetLogbookEntriesService', () => {
         tenant_id: 't1',
         attachment_id: 'ia1',
         activities_description: 'Wired a panel',
+        // hours_worked is persisted so the portal's per-entry + Total Hours
+        // summary reflect real data.
+        hours_worked: 8,
         // R101: staff (non-student) caller retains the supervisor attestation.
         supervisor_comments: 'Mentor sign-off',
       }),

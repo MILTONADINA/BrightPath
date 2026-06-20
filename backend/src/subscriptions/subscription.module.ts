@@ -6,12 +6,13 @@ import { SubscriptionCronController } from './subscription-cron.controller';
 import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { NotificationModule } from '../notifications/notification.module';
+import { OrganizationModule } from '../organization/organization.module';
 
 /**
  * SubscriptionModule — subscription lifecycle management.
  */
 @Module({
-  imports: [PrismaModule, NotificationModule],
+  imports: [PrismaModule, NotificationModule, OrganizationModule],
   controllers: [SubscriptionCronController],
   providers: [
     SubscriptionService,

@@ -8,7 +8,6 @@ import {
   getCourseImportContext,
   checkDuplicateCourseCode,
   getProgramByName,
-  getDepartmentByName,
 } from "@/lib/api/course-import";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
@@ -107,33 +106,30 @@ export function CourseImport({
             continue;
           }
 
-          let departmentId: string | null = null;
-          if (course.department) {
-            const deptData = await getDepartmentByName(course.department);
-            departmentId = deptData?.id || null;
-          }
-
-          const { data: courseData } = await backendApi.post('/academic/courses', {
-            code: course.code,
-            name: course.name,
+          // Map the parsed row to the backend CreateCourseDto contract.
+          // tenant_id/school_id are derived server-side from the JWT — never
+          // sent from the client. department_id is not whitelisted by the DTO,
+          // so it is omitted (the global ValidationPipe forbidNonWhitelisted
+          // would otherwise 400 the request).
+          const coursePayload = {
+            course_code: course.code,
+            course_name: course.name,
+            // credit_hours is @IsInt @Min(0) — coerce to a non-negative integer.
+            credit_hours: Math.max(0, Math.trunc(Number(course.credits) || 0)),
+            // level is required @IsInt @Min(1); default to 1 (not captured in
+            // the current import sheet).
+            level: 1,
             program_id: programData.id,
-            department_id: departmentId,
-            credits: course.credits || null,
-            tenant_id: profile.tenant_id,
-            school_id: profile.school_id,
-          });
+          };
+
+          const { data: courseData } = await backendApi.post(
+            '/academic/courses',
+            coursePayload,
+          );
 
           if (!courseData) {
             prodConsole.error('[IMPORT DEBUG] Course insert failed:', {
-              courseData: {
-                code: course.code,
-                name: course.name,
-                program_id: programData.id,
-                department_id: departmentId,
-                credits: course.credits,
-                tenant_id: profile.tenant_id,
-                school_id: profile.school_id
-              }
+              courseData: coursePayload,
             });
             throw new Error('Failed to create course');
           }

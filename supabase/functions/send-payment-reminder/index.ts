@@ -116,7 +116,7 @@ serve(async (req: Request) => {
     }`.trim();
     const message =
       custom_message ||
-      `Dear Parent, this is a reminder that ${studentName}'s school fee of KES ${invoice.balance_due?.toLocaleString()} is due on ${new Date(
+      `Dear Parent, this is a reminder that ${studentName}'s school fee of KES ${Number(invoice.balance ?? 0).toLocaleString()} is due on ${new Date(
         invoice.due_date
       ).toLocaleDateString()}. Please make payment at your earliest convenience.`;
 

@@ -28782,6 +28782,122 @@
         ]
       }
     },
+    "/api/v1/organization/tax-config": {
+      "get": {
+        "operationId": "OrganizationTaxConfigController_getTaxConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Tax configuration returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the caller tenant's invoice tax configuration",
+        "tags": [
+          "Organization"
+        ]
+      },
+      "post": {
+        "operationId": "OrganizationTaxConfigController_saveTaxConfig",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTaxConfigDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tax configuration saved"
+          },
+          "404": {
+            "description": "Tenant not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Persist the caller tenant's invoice tax configuration",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/dunning-settings": {
+      "get": {
+        "operationId": "OrganizationDunningController_getSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DunningSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the caller tenant's dunning settings",
+        "tags": [
+          "Organization"
+        ]
+      },
+      "put": {
+        "operationId": "OrganizationDunningController_updateSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DunningSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DunningSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid reminder ordering"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update the caller tenant's dunning settings",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
     "/api/v1/organization/feature-flags/{key}": {
       "patch": {
         "operationId": "OrganizationFeatureFlagsController_setOverrideByKey",
@@ -36569,6 +36685,43 @@
         "tags": [
           "Owner"
         ]
+      },
+      "patch": {
+        "operationId": "OwnerController_updateOrganization",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update an organization profile",
+        "tags": [
+          "Owner"
+        ]
       }
     },
     "/api/v1/owner/organizations/{id}/schools": {
@@ -40820,6 +40973,47 @@
         "tags": [
           "LMS"
         ]
+      },
+      "patch": {
+        "operationId": "LmsMaterialsWriteController_setPublishStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMaterialPublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Material publish status updated"
+          },
+          "404": {
+            "description": "Course material not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish or unpublish a course material",
+        "tags": [
+          "LMS"
+        ]
       }
     },
     "/api/v1/lms/materials/{id}/file": {
@@ -40850,6 +41044,47 @@
           }
         ],
         "summary": "Remove the file attached to a course material",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/materials/{id}/download": {
+      "get": {
+        "operationId": "LmsMaterialsWriteController_getDownloadUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "filePath",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed download URL returned"
+          },
+          "404": {
+            "description": "Course material file not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a signed download URL for a course material",
         "tags": [
           "LMS"
         ]
@@ -49199,6 +49434,18 @@
             "type": "string",
             "description": "Updated content"
           },
+          "target_audience": {
+            "type": "string",
+            "description": "Updated target audience",
+            "enum": [
+              "all",
+              "students",
+              "parents",
+              "teachers",
+              "staff",
+              "class"
+            ]
+          },
           "is_published": {
             "type": "boolean",
             "description": "Whether the announcement is published (publish/unpublish)"
@@ -54710,6 +54957,10 @@
             "type": "string",
             "description": "Skills learned"
           },
+          "hours_worked": {
+            "type": "number",
+            "description": "Hours worked (0-24)"
+          },
           "week_number": {
             "type": "number",
             "description": "Week number"
@@ -56816,6 +57067,106 @@
         },
         "required": [
           "approved"
+        ]
+      },
+      "SaveTaxConfigDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether tax is applied to subscription invoices"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "vat",
+              "sales",
+              "gst",
+              "custom"
+            ],
+            "description": "Tax type"
+          },
+          "rate": {
+            "type": "number",
+            "description": "Tax rate percentage (0-100)",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "includedInPrice": {
+            "type": "boolean",
+            "description": "Whether the displayed price already includes tax"
+          },
+          "taxNumber": {
+            "type": "string",
+            "description": "Tax registration number (KRA PIN / Tax ID)"
+          },
+          "displayOnInvoice": {
+            "type": "boolean",
+            "description": "Show the tax breakdown on invoices"
+          }
+        },
+        "required": [
+          "enabled",
+          "type",
+          "rate",
+          "includedInPrice",
+          "taxNumber",
+          "displayOnInvoice"
+        ]
+      },
+      "DunningSettingsDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether dunning automation is enabled"
+          },
+          "firstReminderDays": {
+            "type": "number",
+            "description": "Days after due date to send the first reminder",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "secondReminderDays": {
+            "type": "number",
+            "description": "Days after due date to send the second reminder",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "finalNoticeDays": {
+            "type": "number",
+            "description": "Days after due date to send the final notice",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "autoSuspendDays": {
+            "type": "number",
+            "description": "Days after due date to auto-suspend the subscription",
+            "minimum": 1,
+            "maximum": 365
+          },
+          "emailEnabled": {
+            "type": "boolean",
+            "description": "Send dunning notifications by email"
+          },
+          "smsEnabled": {
+            "type": "boolean",
+            "description": "Send dunning notifications by SMS"
+          },
+          "inAppEnabled": {
+            "type": "boolean",
+            "description": "Send dunning notifications in-app"
+          }
+        },
+        "required": [
+          "enabled",
+          "firstReminderDays",
+          "secondReminderDays",
+          "finalNoticeDays",
+          "autoSuspendDays",
+          "emailEnabled",
+          "smsEnabled",
+          "inAppEnabled"
         ]
       },
       "ToggleFeatureFlagDto": {
@@ -58949,6 +59300,51 @@
           "target_audience"
         ]
       },
+      "UpdateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Organization name"
+          },
+          "code": {
+            "type": "string",
+            "description": "Organization code / registration number"
+          },
+          "address": {
+            "type": "string",
+            "description": "Street address"
+          },
+          "city": {
+            "type": "string",
+            "description": "City"
+          },
+          "postal_code": {
+            "type": "string",
+            "description": "Postal code"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Contact phone number"
+          },
+          "email": {
+            "type": "string",
+            "description": "Contact email address"
+          },
+          "website": {
+            "type": "string",
+            "description": "Website URL"
+          },
+          "principal_name": {
+            "type": "string",
+            "description": "Primary contact / principal name"
+          },
+          "established_year": {
+            "type": "number",
+            "description": "Year established"
+          }
+        }
+      },
       "CreateSchoolDto": {
         "type": "object",
         "properties": {
@@ -60145,6 +60541,19 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "UpdateMaterialPublishDto": {
+        "type": "object",
+        "properties": {
+          "isPublished": {
+            "type": "boolean",
+            "description": "Whether the material is published (visible to students) or kept as a draft.",
+            "example": true
+          }
+        },
+        "required": [
+          "isPublished"
         ]
       },
       "TrackMaterialProgressDto": {

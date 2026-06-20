@@ -6,10 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-// Droplets and ThermometerSun are declared but not imported in source — stub globally
-(globalThis as any).Droplets = () => null;
-(globalThis as any).ThermometerSun = () => null;
-
 vi.mock('@/components/ui/tabs', () => ({
   Tabs: ({ children }: any) => <div data-testid="tabs">{children}</div>,
   TabsList: ({ children }: any) => <div>{children}</div>,
@@ -153,5 +149,33 @@ describe('helper functions', () => {
   it('getCategoryIcon returns element for electrical', () => {
     const { container } = render(<>{getCategoryIcon('electrical')}</>);
     expect(container).toBeTruthy();
+  });
+
+  it('getCategoryIcon renders a real icon for plumbing (no ReferenceError)', () => {
+    const { container } = render(<>{getCategoryIcon('plumbing')}</>);
+    expect(container.querySelector('svg')).toBeTruthy();
+  });
+
+  it('getCategoryIcon renders a real icon for hvac (no ReferenceError)', () => {
+    const { container } = render(<>{getCategoryIcon('hvac')}</>);
+    expect(container.querySelector('svg')).toBeTruthy();
+  });
+});
+
+describe('WorkOrdersTab category rendering', () => {
+  it('renders a plumbing work order without crashing', () => {
+    const plumbingReq = { ...sampleRequest, category: 'plumbing' };
+    const { getByText } = wrap(
+      <WorkOrdersTab requests={[plumbingReq]} requestsLoading={false} onUpdateStatus={vi.fn()} />
+    );
+    expect(getByText('Leaking Roof')).toBeTruthy();
+  });
+
+  it('renders an hvac work order without crashing', () => {
+    const hvacReq = { ...sampleRequest, category: 'hvac' };
+    const { getByText } = wrap(
+      <WorkOrdersTab requests={[hvacReq]} requestsLoading={false} onUpdateStatus={vi.fn()} />
+    );
+    expect(getByText('Leaking Roof')).toBeTruthy();
   });
 });

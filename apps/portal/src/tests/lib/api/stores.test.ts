@@ -116,27 +116,32 @@ describe('api/stores', () => {
 
   // ---- adjustStock ----
 
-  it('adjustStock creates a transaction and updates quantity for stock_in', async () => {
+  it('adjustStock records a stock_in movement then re-fetches the authoritative item (no client PATCH)', async () => {
     const txn = { id: 'tx1', type: 'stock_in', quantity: 20 };
+    // Backend applied the movement atomically; re-fetch returns post-movement on-hand.
     const item = { id: 'i1', current_quantity: 120 };
     mockPost.mockResolvedValue({ data: txn });
-    mockPatch.mockResolvedValue({ data: item });
+    mockGet.mockResolvedValue({ data: item });
 
-    const result = await adjustStock('t1', 'i1', 100, 20, 'in', 'Restocking');
+    const result = await adjustStock('t1', 'i1', 20, 'in', 'Restocking');
     expect(mockPost).toHaveBeenCalledWith('/assets/stores/transactions', expect.objectContaining({ type: 'stock_in', quantity: 20 }));
-    expect(mockPatch).toHaveBeenCalledWith('/assets/stores/items/i1', { current_quantity: 120 });
+    // On-hand comes from the backend re-fetch, never from a client-computed absolute PATCH.
+    expect(mockGet).toHaveBeenCalledWith('/assets/stores/items/i1');
+    expect(mockPatch).not.toHaveBeenCalled();
     expect(result.current_quantity).toBe(120);
   });
 
-  it('adjustStock creates stock_out transaction and clamps quantity at 0', async () => {
-    const txn = { id: 'tx2', type: 'stock_out', quantity: 200 };
-    const item = { id: 'i1', current_quantity: 0 };
+  it('adjustStock records a stock_out movement and returns the backend re-fetched on-hand', async () => {
+    const txn = { id: 'tx2', type: 'stock_out', quantity: 30 };
+    const item = { id: 'i1', current_quantity: 20 };
     mockPost.mockResolvedValue({ data: txn });
-    mockPatch.mockResolvedValue({ data: item });
+    mockGet.mockResolvedValue({ data: item });
 
-    await adjustStock('t1', 'i1', 50, 200, 'out', 'Used');
-    // 50 - 200 < 0 → clamped to 0
-    expect(mockPatch).toHaveBeenCalledWith('/assets/stores/items/i1', { current_quantity: 0 });
+    const result = await adjustStock('t1', 'i1', 30, 'out', 'Used');
+    expect(mockPost).toHaveBeenCalledWith('/assets/stores/transactions', expect.objectContaining({ type: 'stock_out', quantity: 30 }));
+    expect(mockGet).toHaveBeenCalledWith('/assets/stores/items/i1');
+    expect(mockPatch).not.toHaveBeenCalled();
+    expect(result.current_quantity).toBe(20);
   });
 
   // ---- Requisitions ----

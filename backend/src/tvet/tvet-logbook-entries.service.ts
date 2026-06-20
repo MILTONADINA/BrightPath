@@ -29,6 +29,7 @@ export class TvetLogbookEntriesService {
       entry_date: string;
       activities_description: string;
       skills_learned?: string;
+      hours_worked?: number;
       week_number?: number;
       supervisor_comments?: string;
     },
@@ -53,6 +54,7 @@ export class TvetLogbookEntriesService {
         entry_date: new Date(input.entry_date),
         activities_description: input.activities_description,
         skills_learned: input.skills_learned,
+        hours_worked: input.hours_worked,
         week_number: input.week_number,
         supervisor_comments: studentCaller
           ? undefined

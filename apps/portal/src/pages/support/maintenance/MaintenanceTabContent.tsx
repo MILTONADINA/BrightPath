@@ -7,14 +7,11 @@ import ApartmentIcon from "@mui/icons-material/Apartment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ConstructionIcon from "@mui/icons-material/Construction";
 import LightbulbIcon from "@mui/icons-material/Lightbulb";
+import WaterDropIcon from "@mui/icons-material/WaterDrop";
 import { format } from "date-fns";
 import type { MaintenanceRequest, Facility } from "@/hooks/useMaintenance";
 import Box from "@mui/material/Box";
 import { getStatusBadge, getPriorityBadge, getCategoryIcon } from "./MaintenanceTabContent.helpers";
-
-// NOTE: Droplets is referenced in the SuppliesTab below but not imported from MUI.
-// Keeping the same pattern as the original code.
-declare const Droplets: React.ComponentType<{ sx?: object }>;
 
 interface WorkOrdersTabProps {
   requests: MaintenanceRequest[] | undefined;
@@ -200,7 +197,7 @@ export function SuppliesTab() {
               Electrical Supplies
             </Button>
             <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
-              <Droplets sx={{ height: 24, width: 24, mb: 1 }} />
+              <WaterDropIcon sx={{ height: 24, width: 24, mb: 1 }} />
               Plumbing Supplies
             </Button>
           </Box>

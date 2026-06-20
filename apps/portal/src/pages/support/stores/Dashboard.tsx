@@ -45,7 +45,6 @@ export default function StoresDashboard() {
     if (!item) return;
     adjustStockMutation.mutate({
       itemId: stockEntry.itemId,
-      currentQuantity: item.current_quantity,
       quantity: parseInt(stockEntry.quantity),
       action: stockAction,
       reason: stockEntry.reason,

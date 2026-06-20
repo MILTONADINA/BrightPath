@@ -36,6 +36,12 @@ vi.mock('@/hooks/useAcademicData', () => ({
       { id: 'cs2', name: 'Grade 2B' },
     ],
   }),
+  useAcademicYears: () => ({
+    data: [
+      { id: 'ay1', name: '2025/2026', is_current: true },
+      { id: 'ay2', name: '2024/2025', is_current: false },
+    ],
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -132,22 +138,51 @@ describe('CreateAssignmentDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('calls mutateAsync on form submit', async () => {
+  const fullAssignment = {
+    staff_id: 's1',
+    course_id: 'co1',
+    class_section_id: 'cs1',
+    academic_year_id: 'ay1',
+    is_primary: true,
+  };
+
+  it('does not submit when required fields are missing', async () => {
     renderDialog();
-    // Submit the form
     const form = screen.getByText('Create').closest('form');
     if (form) {
       fireEvent.submit(form);
+    }
+    await waitFor(() => {
+      expect(mockAssignSubject).not.toHaveBeenCalled();
+    });
+  });
+
+  it('disables submit until all required fields are present', () => {
+    renderDialog();
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+  });
+
+  it('posts camelCase DTO payload on submit', async () => {
+    renderDialog({ assignment: fullAssignment });
+    const form = screen.getByText('Update').closest('form');
+    if (form) {
+      fireEvent.submit(form);
       await waitFor(() => {
-        expect(mockAssignSubject).toHaveBeenCalled();
+        expect(mockAssignSubject).toHaveBeenCalledWith({
+          staffId: 's1',
+          subjectId: 'co1',
+          classId: 'cs1',
+          academicYearId: 'ay1',
+          isClassTeacher: true,
+        });
       });
     }
   });
 
   it('closes dialog after successful submit', async () => {
     const onOpenChange = vi.fn();
-    renderDialog({ onOpenChange });
-    const form = screen.getByText('Create').closest('form');
+    renderDialog({ assignment: fullAssignment, onOpenChange });
+    const form = screen.getByText('Update').closest('form');
     if (form) {
       fireEvent.submit(form);
       await waitFor(() => {
@@ -158,8 +193,8 @@ describe('CreateAssignmentDialog', () => {
 
   it('handles error on submit gracefully', async () => {
     mockAssignSubject.mockRejectedValueOnce(new Error('fail'));
-    renderDialog();
-    const form = screen.getByText('Create').closest('form');
+    renderDialog({ assignment: fullAssignment });
+    const form = screen.getByText('Update').closest('form');
     if (form) {
       fireEvent.submit(form);
       await waitFor(() => {

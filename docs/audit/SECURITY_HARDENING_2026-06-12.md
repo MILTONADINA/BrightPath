@@ -2141,3 +2141,12 @@ The new exhaustive partition-and-fan-out architecture (148 slices, every file de
 - HIGH portal dead-UI/crashes fixed: RecordClinicVisit (400 every submit), ProgramsManagement (save non-functional), SubjectStreaming (undefined `Map` crash), CreateAssignmentAttachments (`<File>` crash); + MED OrganizationsTab/RecordImmunization form-mapping, tvetadmin HOD/liaison dashboards, analytics tracking dead-write.
 
 **Central-verify:** 785 suites / 14,186 tests PASS; ci-gates PASS (fixed an unbounded `findMany` in the new lms-materials-query.service → take:500); lint 0/0; tsc 0; openapi regen (boarding/consents/sync/guardians/etc). 6 partial-failed files reverted clean for re-run. **Next: re-run the 45 after the usage reset, then re-sweep to confirm.**
+
+## EXHAUSTIVE SWEEP 1 — fix wave 2 = remaining 45 fixed + verified (67/67 complete)
+
+After the usage limit reset, the second paced wave fixed all 45 remaining findings (0 failed). Highlights:
+- **HIGH dead-UI built/wired end-to-end:** activity enrollment (snake_case → camelCase), teacher AssignmentDialog (missing academicYearId + casing), Bulk Operations buttons (Enroll/Invoices/Promote had NO onClick), email send path (`tenant_id` rejected by /notifications), 3× LMS material routes (BUILT `lms-materials-write.controller` + publish DTO + GET download).
+- **MED:** House points sign (deduction), parent-recipient shape, stores adjustStock race, rubric edit duplicating, void-invoice audit-log body, announcement update DTO (added `target_audience`), exam-slot mapping, + many form-field-mapping 400s.
+- **Edge (4):** get-attendance-report, get-class-performance, send-payment-reminder, handle-principal-transfer — **need `supabase functions deploy` (owner action).**
+
+**Central-verify (Node 24 Docker):** **791 suites / 14,237 tests PASS**; ci-gates PASS; lint 0/0; backend+portal tsc 0; openapi regenerated (new LMS routes + announcements `target_audience`). **Exhaustive sweep 1 fully remediated (67/67). NEXT: re-run the exhaustive DETECT to confirm zero + surface anything new (loop continues until a full sweep = 0).**

@@ -62,4 +62,25 @@ describe('AutomationSettingsCard', () => {
     const { container } = wrap(<AutomationSettingsCard />);
     expect(container).toBeTruthy();
   });
+
+  it('shows a "not yet configurable" notice so owners are not misled', () => {
+    const { getByTestId } = wrap(<AutomationSettingsCard />);
+    expect(getByTestId('automation-not-configurable')).toBeTruthy();
+  });
+
+  it('renders the toggles disabled (read-only) with no persistence wiring', () => {
+    const { getAllByTestId } = wrap(<AutomationSettingsCard />);
+    const switches = getAllByTestId('switch');
+    expect(switches.length).toBe(6);
+    for (const sw of switches) {
+      // disabled prop is forwarded onto the mocked element
+      expect(sw.getAttribute('disabled')).not.toBeNull();
+    }
+  });
+
+  it('disables Save so no false "saved" success is emitted', () => {
+    const { getByTestId } = wrap(<AutomationSettingsCard />);
+    const button = getByTestId('button');
+    expect(button.getAttribute('disabled')).not.toBeNull();
+  });
 });

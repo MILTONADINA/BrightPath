@@ -29,6 +29,26 @@ vi.mock('@/components/ui/textarea', () => ({
   Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
 }));
 
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children }: any) => <div data-testid="select">{children}</div>,
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children, value }: any) => <div data-testid="select-item" data-value={value}>{children}</div>,
+  SelectTrigger: ({ children }: any) => <div>{children}</div>,
+  SelectValue: ({ placeholder }: any) => <div>{placeholder}</div>,
+}));
+
+const useAlumniMock = vi.fn(() => ({
+  data: [
+    { id: 'al-1', graduation_year: 2018, students: { first_name: 'Ada', last_name: 'Lovelace' } },
+    { id: 'al-2', graduation_year: undefined, students: null },
+  ],
+}));
+vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
+  useAlumni: (...args: any[]) => useAlumniMock(...args),
+  useRecordAlumniDonation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateAlumniEvent: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
 import { RecordDonationDialog, CreateAlumniEventDialog } from '@/pages/alumni/AlumniDialogs';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -38,12 +58,27 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('RecordDonationDialog', () => {
   it('renders RecordDonationDialog without crashing', () => {
-    const { container } = wrap(<RecordDonationDialog openfalse onOpenChange={undefined as any} />);
+    const { container } = wrap(<RecordDonationDialog open={false} onOpenChange={vi.fn()} />);
     expect(container).toBeTruthy();
   });
 
+  it('renders an alumnus select populated from useAlumni when open', () => {
+    const { getAllByTestId } = wrap(<RecordDonationDialog open onOpenChange={vi.fn()} />);
+    const items = getAllByTestId('select-item').map((n) => n.getAttribute('data-value'));
+    // alumni_id options must be present so a donation can be attributed to a real alumnus
+    expect(items).toContain('al-1');
+    expect(items).toContain('al-2');
+  });
+
+  it('keeps Record Donation disabled until an alumnus is chosen', () => {
+    const { getAllByTestId } = wrap(<RecordDonationDialog open onOpenChange={vi.fn()} />);
+    const recordBtn = getAllByTestId('button').find((b) => b.textContent === 'Record Donation');
+    // alumni_id starts empty -> the submit guard must disable the button
+    expect(recordBtn?.getAttribute('disabled')).not.toBeNull();
+  });
+
   it('renders CreateAlumniEventDialog without crashing', () => {
-    const { container } = wrap(<CreateAlumniEventDialog openfalse onOpenChange={undefined as any} />);
+    const { container } = wrap(<CreateAlumniEventDialog open={false} onOpenChange={vi.fn()} />);
     expect(container).toBeTruthy();
   });
 });

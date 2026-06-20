@@ -19,9 +19,13 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useCreateFeeProfile, useUpdateFeeProfile } from "@/hooks/useFees";
-import { useClassSections, useTerms } from "@/hooks/useAcademicData";
-import type { FeeProfile, ClassSectionWithProgram } from "@/types/database";
+import {
+  useCreateFeeProfile,
+  useUpdateFeeProfile,
+  useAcademicYearsDirect,
+} from "@/hooks/useFees";
+import type { FeeProfile } from "@/types/database";
+import type { CreateFeeStructureInput } from "@/lib/api/financial/types";
 import { Box } from "@mui/material";
 
 interface CreateFeeProfileDialogProps {
@@ -30,18 +34,49 @@ interface CreateFeeProfileDialogProps {
   feeProfile?: FeeProfile;
 }
 
+const FEE_CATEGORIES: CreateFeeStructureInput["category"][] = [
+  "tuition",
+  "boarding",
+  "transport",
+  "activity",
+  "exam",
+  "uniform",
+  "books",
+  "lunch",
+  "miscellaneous",
+];
+
+const BILLING_FREQUENCIES: {
+  value: CreateFeeStructureInput["billing_frequency"];
+  label: string;
+}[] = [
+  { value: "one_time", label: "One Time" },
+  { value: "per_term", label: "Per Term" },
+  { value: "per_semester", label: "Per Semester" },
+  { value: "annual", label: "Annual" },
+  { value: "monthly", label: "Monthly" },
+];
+
 export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: CreateFeeProfileDialogProps) {
   const createMutation = useCreateFeeProfile();
   const updateMutation = useUpdateFeeProfile();
-  const { data: classSections } = useClassSections();
-  const { data: terms } = useTerms();
+  const { data: academicYears } = useAcademicYearsDirect();
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string;
+    amount: number;
+    description: string;
+    academic_year_id: string;
+    category: CreateFeeStructureInput["category"];
+    billing_frequency: CreateFeeStructureInput["billing_frequency"];
+    is_mandatory: boolean;
+  }>({
     name: "",
     amount: 0,
     description: "",
-    class_section_id: "",
-    term_id: "",
+    academic_year_id: "",
+    category: "tuition",
+    billing_frequency: "per_term",
     is_mandatory: true,
   });
 
@@ -50,9 +85,10 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
       setFormData({
         name: feeProfile.name,
         amount: feeProfile.amount,
-        description: feeProfile.description || "",
-        class_section_id: feeProfile.class_section_id || "",
-        term_id: feeProfile.term_id || "",
+        description: "",
+        academic_year_id: feeProfile.academic_year_id || "",
+        category: feeProfile.category,
+        billing_frequency: feeProfile.billing_frequency,
         is_mandatory: feeProfile.is_mandatory ?? true,
       });
     } else {
@@ -60,21 +96,40 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
         name: "",
         amount: 0,
         description: "",
-        class_section_id: "",
-        term_id: "",
+        academic_year_id: "",
+        category: "tuition",
+        billing_frequency: "per_term",
         is_mandatory: true,
       });
     }
   }, [feeProfile, open]);
 
+  // Default the academic year to the current/first one for new profiles.
+  useEffect(() => {
+    if (!feeProfile && academicYears && academicYears.length > 0) {
+      setFormData((prev) =>
+        prev.academic_year_id
+          ? prev
+          : {
+              ...prev,
+              academic_year_id:
+                (academicYears.find((y) => y.is_current) || academicYears[0]).id,
+            }
+      );
+    }
+  }, [academicYears, feeProfile]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const submitData = {
-      ...formData,
-      class_section_id: formData.class_section_id || null,
-      term_id: formData.term_id || null,
-      description: formData.description || null,
+    const submitData: CreateFeeStructureInput = {
+      academic_year_id: formData.academic_year_id,
+      name: formData.name,
+      category: formData.category,
+      amount: formData.amount,
+      billing_frequency: formData.billing_frequency,
+      is_mandatory: formData.is_mandatory,
+      description: formData.description || undefined,
     };
 
     if (feeProfile) {
@@ -116,6 +171,28 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="academic_year_id">Academic Year *</Label>
+              <Select
+                value={formData.academic_year_id}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, academic_year_id: value })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select academic year" />
+                </SelectTrigger>
+                <SelectContent>
+                  {academicYears?.map((year) => (
+                    <SelectItem key={year.id} value={year.id}>
+                      {year.name}
+                      {year.is_current ? " (Current)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Box>
+
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="amount">Amount (KES) *</Label>
               <Input
                 id="amount"
@@ -131,6 +208,55 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="category">Category *</Label>
+              <Select
+                value={formData.category}
+                onValueChange={(value) =>
+                  setFormData({
+                    ...formData,
+                    category: value as CreateFeeStructureInput["category"],
+                  })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {FEE_CATEGORIES.map((category) => (
+                    <SelectItem key={category} value={category}>
+                      {category.charAt(0).toUpperCase() + category.slice(1)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Box>
+
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="billing_frequency">Billing Frequency *</Label>
+              <Select
+                value={formData.billing_frequency}
+                onValueChange={(value) =>
+                  setFormData({
+                    ...formData,
+                    billing_frequency:
+                      value as CreateFeeStructureInput["billing_frequency"],
+                  })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select billing frequency" />
+                </SelectTrigger>
+                <SelectContent>
+                  {BILLING_FREQUENCIES.map((freq) => (
+                    <SelectItem key={freq.value} value={freq.value}>
+                      {freq.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Box>
+
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -140,50 +266,6 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                   setFormData({ ...formData, description: e.target.value })
                 }
               />
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="class_section_id">Class Section (Optional)</Label>
-              <Select
-                value={formData.class_section_id}
-                onValueChange={(value) =>
-                  setFormData({ ...formData, class_section_id: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="All classes" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Classes</SelectItem>
-                  {classSections?.map((section: ClassSectionWithProgram) => (
-                    <SelectItem key={section.id} value={section.id}>
-                      {section.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="term_id">Term (Optional)</Label>
-              <Select
-                value={formData.term_id}
-                onValueChange={(value) =>
-                  setFormData({ ...formData, term_id: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="All terms" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Terms</SelectItem>
-                  {terms?.map((term) => (
-                    <SelectItem key={term.id} value={term.id}>
-                      {term.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </Box>
 
             <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>

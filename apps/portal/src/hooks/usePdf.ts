@@ -54,19 +54,12 @@ export function useGenerateInvoicePDF() {
       const invoice = await financialApi.fetchInvoiceForPDF(invoiceId, profile.tenant_id);
 
       try {
-        const data = await financialApi.generateInvoicePDFViaEdge(invoice.id);
-        if (data?.pdfUrl) window.open(data.pdfUrl, "_blank");
-        else if (data?.pdf) {
-          const byteCharacters = atob(data.pdf);
-          const byteNumbers = new Array(byteCharacters.length);
-          for (let i = 0; i < byteCharacters.length; i++) byteNumbers[i] = byteCharacters.charCodeAt(i);
-          const byteArray = new Uint8Array(byteNumbers);
-          const blob = new Blob([byteArray], { type: "application/pdf" });
-          const url = URL.createObjectURL(blob);
-          window.open(url, "_blank");
-        }
+        // generateInvoicePDFViaEdge returns a bare URL string (data:application/pdf;base64,... or https://...).
+        const url = await financialApi.generateInvoicePDFViaEdge(invoice.id);
+        if (!url) throw new Error("No PDF URL returned");
+        window.open(url, "_blank");
         await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invoice_pdf.generated", entityType: "invoice_pdf", entityId: invoiceId, details: { downloaded: true } });
-        return data;
+        return { success: true, url };
       } catch {
         const htmlContent = generateInvoiceHTML(invoice);
         const blob = new Blob([htmlContent], { type: "text/html" });

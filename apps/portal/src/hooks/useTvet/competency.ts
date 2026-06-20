@@ -68,6 +68,43 @@ export function useCreateCompetencyUnit() {
   });
 }
 
+export function useUpdateCompetencyUnit() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, ...payload }: Partial<CreateCompetencyUnitPayload> & { id: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "update", "competency_units", id);
+      const { data } = await backendApi.patch(`/tvet/competency-units/${id}`, payload);
+      const result = data?.data ?? data;
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_unit.updated", entityType: "competency_unit", entityId: id, details: { updates: Object.keys(payload) } });
+      return result;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-units"] }); toast({ title: "Competency unit updated successfully" }); },
+    onError: () => { toast({ title: "Failed to update competency unit", variant: "destructive" }); },
+  });
+}
+
+export function useDeleteCompetencyUnit() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "delete", "competency_units", id);
+      await backendApi.delete(`/tvet/competency-units/${id}`);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "competency_unit.deleted", entityType: "competency_unit", entityId: id });
+      return id;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["competency-units"] }); toast({ title: "Competency unit deleted successfully" }); },
+    onError: () => { toast({ title: "Failed to delete competency unit", variant: "destructive" }); },
+  });
+}
+
 export function useCompetencyAssessments(filters?: { studentId?: string; unitId?: string; assessorId?: string; result?: string; fromDate?: string; toDate?: string }) {
   return useQuery({
     queryKey: ["competency-assessments", filters],

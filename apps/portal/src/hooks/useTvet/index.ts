@@ -6,6 +6,8 @@ export {
   useCompetencyUnits,
   useCompetencyUnit,
   useCreateCompetencyUnit,
+  useUpdateCompetencyUnit,
+  useDeleteCompetencyUnit,
   useCompetencyAssessments,
   useCreateCompetencyAssessment,
   useUpdateCompetencyAssessment,

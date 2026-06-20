@@ -1,8 +1,21 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, waitFor, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const fetchDunningSettings = vi.fn();
+const saveDunningSettings = vi.fn();
+vi.mock('@/lib/api/tenant', () => ({
+  fetchDunningSettings: (...a: unknown[]) => fetchDunningSettings(...a),
+  saveDunningSettings: (...a: unknown[]) => saveDunningSettings(...a),
+}));
+
+const toastSuccess = vi.fn();
+const toastError = vi.fn();
+vi.mock('sonner', () => ({
+  toast: { success: (m: string) => toastSuccess(m), error: (m: string) => toastError(m) },
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -56,14 +69,70 @@ vi.mock('@/components/ui/separator', () => ({
 
 import { DunningManagementCard } from '@/components/owner/billing/DunningManagementCard';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
+
+const SETTINGS = {
+  enabled: true,
+  firstReminderDays: 5,
+  secondReminderDays: 12,
+  finalNoticeDays: 18,
+  autoSuspendDays: 28,
+  emailEnabled: true,
+  smsEnabled: false,
+  inAppEnabled: true,
+};
 
 describe('DunningManagementCard', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fetchDunningSettings.mockResolvedValue(SETTINGS);
+    saveDunningSettings.mockResolvedValue(SETTINGS);
+  });
+
   it('renders DunningManagementCard without crashing', () => {
     const { container } = wrap(<DunningManagementCard />);
     expect(container).toBeTruthy();
+  });
+
+  it('loads persisted settings on mount', async () => {
+    wrap(<DunningManagementCard />);
+    await waitFor(() => expect(fetchDunningSettings).toHaveBeenCalled());
+  });
+
+  it('persists via the API and toasts only on success', async () => {
+    const { getAllByTestId, container } = wrap(<DunningManagementCard />);
+    await waitFor(() => expect(fetchDunningSettings).toHaveBeenCalled());
+    // Wait for the loaded settings to populate the form (effect commit). The
+    // Input mock renders a div carrying the bound value as an attribute.
+    await waitFor(() =>
+      expect(container.querySelector('[value="28"]')).toBeTruthy(),
+    );
+
+    const saveButton = getAllByTestId('button').slice(-1)[0];
+    fireEvent.click(saveButton);
+
+    await waitFor(() => expect(saveDunningSettings).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith('Dunning settings saved'),
+    );
+    expect(saveDunningSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ autoSuspendDays: 28, secondReminderDays: 12 }),
+    );
+  });
+
+  it('surfaces an error toast when the save fails', async () => {
+    saveDunningSettings.mockRejectedValueOnce(new Error('boom'));
+    const { getAllByTestId } = wrap(<DunningManagementCard />);
+    await waitFor(() => expect(fetchDunningSettings).toHaveBeenCalled());
+
+    fireEvent.click(getAllByTestId('button').slice(-1)[0]);
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('boom'));
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 });

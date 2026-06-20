@@ -220,7 +220,12 @@ function AwardPointsDialog({
             ...formData,
             awarded_by: 'current-user-id', // Should come from auth context
         });
-        toast.success(`${formData.points} points awarded successfully!`);
+        const magnitude = Math.abs(formData.points);
+        toast.success(
+            formData.points < 0
+                ? `${magnitude} points deducted successfully!`
+                : `${magnitude} points awarded successfully!`
+        );
         onOpenChange(false);
         setFormData({ house_id: '', points: 10, reason: '', category: 'academic' });
     };
@@ -251,7 +256,10 @@ function AwardPointsDialog({
                         <Input
                             type="number"
                             value={formData.points}
-                            onChange={(e) => setFormData({ ...formData, points: parseInt(e.target.value) })}
+                            onChange={(e) => {
+                                const parsed = parseInt(e.target.value, 10);
+                                setFormData({ ...formData, points: Number.isNaN(parsed) ? 0 : parsed });
+                            }}
                         />
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -281,8 +289,8 @@ function AwardPointsDialog({
                 </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={!formData.house_id || !formData.reason}>
-                        Award Points
+                    <Button onClick={handleSubmit} disabled={!formData.house_id || !formData.reason || formData.points === 0}>
+                        {formData.points < 0 ? 'Deduct Points' : 'Award Points'}
                     </Button>
                 </DialogFooter>
             </DialogContent>

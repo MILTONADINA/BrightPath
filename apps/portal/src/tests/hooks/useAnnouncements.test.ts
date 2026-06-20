@@ -4,12 +4,13 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const postMock = vi.fn().mockResolvedValue({ data: { id: 'ann1', title: 'Test', message: 'Hello', created_at: '', updated_at: '' } });
+const patchMock = vi.fn().mockResolvedValue({ data: { id: 'ann1' } });
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: vi.fn().mockResolvedValue({ data: [] }),
     post: (...args: unknown[]) => postMock(...args),
-    patch: vi.fn().mockResolvedValue({ data: { id: 'ann1' } }),
+    patch: (...args: unknown[]) => patchMock(...args),
     delete: vi.fn().mockResolvedValue({}),
   },
 }));
@@ -43,6 +44,7 @@ import {
   useAnnouncements,
   useBroadcastRecipientCounts,
   mapCreateAnnouncementToDto,
+  mapUpdateAnnouncementToDto,
 } from '@/hooks/useAnnouncements';
 
 const getMock = backendApi.get as unknown as ReturnType<typeof vi.fn>;
@@ -91,11 +93,82 @@ describe('mapCreateAnnouncementToDto', () => {
   });
 });
 
+describe('mapUpdateAnnouncementToDto', () => {
+  it('maps message -> content (the body column) and drops non-DTO fields', () => {
+    const dto = mapUpdateAnnouncementToDto({
+      title: 'Updated title',
+      message: 'Updated body.',
+      type: 'warning',
+      priority: 'medium',
+      start_date: '2026-01-01',
+      end_date: '2026-02-01',
+    });
+    expect(dto.title).toBe('Updated title');
+    expect(dto.content).toBe('Updated body.');
+    expect(dto).not.toHaveProperty('message');
+    expect(dto).not.toHaveProperty('type');
+    expect(dto).not.toHaveProperty('priority');
+    expect(dto).not.toHaveProperty('start_date');
+    expect(dto).not.toHaveProperty('end_date');
+  });
+
+  it('omits keys that are not present so a partial edit stays partial', () => {
+    const dto = mapUpdateAnnouncementToDto({ is_published: false });
+    expect(dto).toEqual({ is_published: false });
+    expect(dto).not.toHaveProperty('title');
+    expect(dto).not.toHaveProperty('content');
+  });
+
+  it('only allows DTO enum target_audience values', () => {
+    expect(mapUpdateAnnouncementToDto({ target_audience: 'parents' }).target_audience).toBe('parents');
+    expect(mapUpdateAnnouncementToDto({ target_audience: 'bogus' }).target_audience).toBe('all');
+  });
+
+  it('produces a body whose keys are all update-DTO-whitelisted', () => {
+    const dto = mapUpdateAnnouncementToDto({
+      title: 't',
+      message: 'm',
+      type: 'info',
+      priority: 'high',
+      target_audience: 'staff',
+      is_published: true,
+    });
+    const allowed = new Set(['title', 'content', 'target_audience', 'is_published']);
+    for (const key of Object.keys(dto)) expect(allowed.has(key)).toBe(true);
+  });
+});
+
 describe('useAnnouncements', () => {
   beforeEach(() => {
     postMock.mockClear();
+    patchMock.mockClear();
     getMock.mockReset();
     getMock.mockResolvedValue({ data: [] });
+  });
+
+  it('updateAnnouncement PATCHes a DTO-shaped body (message mapped to content, dead fields dropped)', async () => {
+    const { result } = renderHook(() => useAnnouncements(), { wrapper });
+    await act(async () => {
+      result.current.updateAnnouncement({
+        id: 'ann1',
+        data: {
+          title: 'Edited',
+          message: 'Edited body.',
+          type: 'warning',
+          priority: 'medium',
+          start_date: '2026-01-01',
+        },
+      });
+    });
+    await waitFor(() => expect(patchMock).toHaveBeenCalled());
+    const [url, body] = patchMock.mock.calls[0];
+    expect(url).toBe('/communication/announcements/ann1');
+    expect(body.content).toBe('Edited body.');
+    expect(body.title).toBe('Edited');
+    expect(body).not.toHaveProperty('message');
+    expect(body).not.toHaveProperty('type');
+    expect(body).not.toHaveProperty('priority');
+    expect(body).not.toHaveProperty('start_date');
   });
 
   it('createAnnouncement POSTs a DTO-shaped body (content not message, valid enum, no dead fields)', async () => {

@@ -68,13 +68,13 @@ export function EventFormFields({
         </Select>
       </Box>
 
-      {formData.class_id && (
+      {formData.class_section_id && (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="class">Associated Class (Optional)</Label>
           <Select
-            value={formData.class_id}
+            value={formData.class_section_id}
             onValueChange={(value) =>
-              onFormDataChange({ ...formData, class_id: value })
+              onFormDataChange({ ...formData, class_section_id: value })
             }
           >
             <SelectTrigger>

@@ -129,7 +129,7 @@ export function useCommunicationDialog({
     if (type === "students") {
       ids = students?.map((s: StudentRecipient) => s.id) || [];
     } else if (type === "parents") {
-      ids = parents?.map((p: ParentRecipient) => p.guardian_email).filter(Boolean) as string[] || [];
+      ids = parents?.map((p: ParentRecipient) => p.recipient_id).filter(Boolean) as string[] || [];
     } else if (type === "staff") {
       ids = staff?.map((s: StaffRecipient) => s.id) || [];
     }
@@ -193,9 +193,13 @@ export function useCommunicationDialog({
   const getFilteredParents = () => {
     if (!parents) return [];
     return (parents as ParentRecipient[]).filter((p) =>
-      p.guardian_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.guardian_phone?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.guardian_email?.toLowerCase().includes(searchQuery.toLowerCase())
+      // Drop guardians with no linked user account: their recipient_id is null,
+      // which the backend @IsUUID() rejects (the row would be silently dropped).
+      !!p.recipient_id && (
+        p.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.phone?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.email?.toLowerCase().includes(searchQuery.toLowerCase())
+      )
     );
   };
 
@@ -220,9 +224,9 @@ export function useCommunicationDialog({
       .map((s) => ({ name: s?.profiles?.full_name, type: "Student" }));
 
     const parentDetails = formData.recipients.parents
-      .map(email => (parents as ParentRecipient[] | undefined)?.find((p) => p.guardian_email === email))
+      .map(recipientId => (parents as ParentRecipient[] | undefined)?.find((p) => p.recipient_id === recipientId))
       .filter(Boolean)
-      .map((p) => ({ name: p?.guardian_name, type: "Parent" }));
+      .map((p) => ({ name: p?.full_name, type: "Parent" }));
 
     const staffDetails = formData.recipients.staff
       .map(id => staff?.find((s: StaffRecipient) => s.id === id))

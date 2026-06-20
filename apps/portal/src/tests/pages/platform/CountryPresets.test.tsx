@@ -13,8 +13,20 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const presetFixture = [
+  {
+    id: 'p1',
+    country_name: 'Kenya',
+    currency: 'KES',
+    grading_system: 'CBC',
+    language: 'sw',
+    timezone: 'Africa/Nairobi',
+    date_format: 'DD/MM/YYYY',
+  },
+];
+
 vi.mock('@/hooks/useCountryPresets', () => ({
-  useCountryPresets: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCountryPresets: () => ({ data: presetFixture, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -23,10 +35,6 @@ vi.mock('@/components/ui/card', () => ({
   CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
   CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
   CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -52,5 +60,16 @@ describe('CountryPresets', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<CountryPresets />);
     expect(container).toBeTruthy();
+  });
+
+  it('lists country presets read-only', () => {
+    const { getByText } = wrap(<CountryPresets />);
+    expect(getByText('Kenya')).toBeTruthy();
+  });
+
+  it('renders no inert Add/Edit buttons (honest read-only view)', () => {
+    const { queryByText } = wrap(<CountryPresets />);
+    expect(queryByText('Add Preset')).toBeNull();
+    expect(queryByText('Edit')).toBeNull();
   });
 });

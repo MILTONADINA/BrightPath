@@ -8,10 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import ConstructionIcon from "@mui/icons-material/Construction";
 import LightbulbIcon from "@mui/icons-material/Lightbulb";
-
-// NOTE: Droplets and ThermometerSun are referenced in original but not imported from MUI.
-declare const Droplets: React.ComponentType<{ sx?: object }>;
-declare const ThermometerSun: React.ComponentType<{ sx?: object }>;
+import ThermostatIcon from "@mui/icons-material/Thermostat";
+import WaterDropIcon from "@mui/icons-material/WaterDrop";
 
 export function getStatusBadge(status: string) {
   switch (status) {
@@ -48,9 +46,9 @@ export function getCategoryIcon(category: string) {
     case "electrical":
       return <LightbulbIcon sx={{ height: 16, width: 16 }} />;
     case "plumbing":
-      return <Droplets sx={{ height: 16, width: 16 }} />;
+      return <WaterDropIcon sx={{ height: 16, width: 16 }} />;
     case "hvac":
-      return <ThermometerSun sx={{ height: 16, width: 16 }} />;
+      return <ThermostatIcon sx={{ height: 16, width: 16 }} />;
     case "structural":
       return <ApartmentIcon sx={{ height: 16, width: 16 }} />;
     default:

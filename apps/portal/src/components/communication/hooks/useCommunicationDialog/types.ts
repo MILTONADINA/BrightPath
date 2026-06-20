@@ -14,9 +14,11 @@ export interface StudentRecipient {
 }
 
 export interface ParentRecipient {
-  guardian_name: string | null;
-  guardian_email: string | null;
-  guardian_phone: string | null;
+  /** Guardian's user_id (UUID) — the value the backend @IsUUID() recipient_id accepts. */
+  recipient_id: string | null;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
 }
 
 export interface StaffRecipient {

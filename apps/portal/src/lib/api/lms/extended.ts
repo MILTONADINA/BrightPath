@@ -65,16 +65,17 @@ export async function removeCourseMaterialFile(materialId: string): Promise<void
   await backendApi.delete(`/lms/materials/${materialId}/file`);
 }
 
-export async function updateCourseMaterialPublishStatus(materialId: string, visibility: CourseMaterial['visibility']): Promise<CourseMaterial> {
-  const { data } = await backendApi.patch<CourseMaterial>(`/lms/materials/${materialId}`, { visibility }); return data;
+export async function updateCourseMaterialPublishStatus(materialId: string, isPublished: boolean): Promise<CourseMaterial> {
+  const { data } = await backendApi.patch<CourseMaterial>(`/lms/materials/${materialId}`, { isPublished }); return data;
 }
 
 export async function deleteCourseMaterialWithStorage(materialId: string): Promise<void> {
   await backendApi.delete(`/lms/materials/${materialId}`, { params: { deleteStorage: true } });
 }
 
-export async function downloadCourseMaterial(materialId: string): Promise<string> {
-  const { data } = await backendApi.get<{ url: string }>(`/lms/materials/${materialId}/download`); return data.url;
+export async function downloadCourseMaterial(materialId: string, filePath?: string): Promise<string> {
+  const { data } = await backendApi.get<{ url: string }>(`/lms/materials/${materialId}/download`, { params: { filePath } });
+  return data.url;
 }
 
 // ============================================================================
@@ -87,7 +88,54 @@ export interface ClassEnrollmentForReport {
   status: 'active' | 'withdrawn' | 'completed';
 }
 
+interface DetailedEnrollmentRow {
+  id: string;
+  enrollment_date?: string | null;
+  status?: string | null;
+  students?: {
+    id: string;
+    first_name?: string | null;
+    last_name?: string | null;
+    admission_number?: string | null;
+    profiles?: { full_name?: string | null } | null;
+  } | null;
+  class_sections?: { id: string; name?: string | null } | null;
+}
+
+const REPORT_STATUSES = new Set<ClassEnrollmentForReport['status']>([
+  'active',
+  'withdrawn',
+  'completed',
+]);
+
+function normaliseReportStatus(status?: string | null): ClassEnrollmentForReport['status'] {
+  const s = (status ?? '').toLowerCase();
+  if (REPORT_STATUSES.has(s as ClassEnrollmentForReport['status'])) {
+    return s as ClassEnrollmentForReport['status'];
+  }
+  // The backend stores the active state as 'enrolled'; surface it as 'active'.
+  return s === 'enrolled' ? 'active' : 'active';
+}
+
 export async function fetchClassEnrollmentsForReports(classId: string): Promise<ClassEnrollmentForReport[]> {
-  const { data } = await backendApi.get<ClassEnrollmentForReport[]>(`/lms/classes/${classId}/enrollments/report`);
-  return data;
+  const { data } = await backendApi.get<DetailedEnrollmentRow[]>(`/enrollments/class/${classId}/detailed`, {
+    params: { status: 'enrolled' },
+  });
+  return data.map((row) => {
+    const student = row.students;
+    const fullName =
+      student?.profiles?.full_name ||
+      [student?.first_name, student?.last_name].filter(Boolean).join(' ').trim() ||
+      student?.id ||
+      '';
+    return {
+      student_id: student?.id ?? '',
+      student_name: fullName,
+      student_number: student?.admission_number ?? '',
+      class_id: row.class_sections?.id ?? classId,
+      class_name: row.class_sections?.name ?? '',
+      enrollment_date: row.enrollment_date ?? '',
+      status: normaliseReportStatus(row.status),
+    };
+  });
 }

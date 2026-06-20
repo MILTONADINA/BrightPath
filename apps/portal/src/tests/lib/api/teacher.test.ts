@@ -784,6 +784,16 @@ describe('Teacher API', () => {
       await saveExamSlot(slot, 'es1');
       expect(mockPatch).toHaveBeenCalledWith('/exams/timetable/slots/es1', slot);
     });
+
+    it('should normalize empty optional UUID/venue to undefined (avoids @IsUUID 400)', async () => {
+      mockPost.mockResolvedValue({ data: undefined });
+      await saveExamSlot({ ...slot, invigilator_id: '', venue: '' });
+      expect(mockPost).toHaveBeenCalledWith('/exams/timetable/slots', {
+        ...slot,
+        invigilator_id: undefined,
+        venue: undefined,
+      });
+    });
   });
 
   describe('deleteExamSlotById', () => {

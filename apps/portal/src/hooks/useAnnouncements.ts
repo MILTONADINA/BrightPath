@@ -69,6 +69,31 @@ export function mapCreateAnnouncementToDto(input: CreateAnnouncementInput) {
     };
 }
 
+// Map the portal's UI-shaped update input to the backend CommUpdateAnnouncementDto.
+// The update DTO (whitelist + forbidNonWhitelisted) accepts ONLY
+// { title, content, target_audience, is_published }. The portal page carries
+// {message, type, priority, start_date, end_date} which 400s otherwise — and the
+// body text lives in `message` while the column is `content`, so without this map
+// the edited body silently never saves. Only emit keys that are actually present
+// so a partial edit stays partial.
+export function mapUpdateAnnouncementToDto(input: UpdateAnnouncementInput) {
+    const dto: {
+        title?: string;
+        content?: string;
+        target_audience?: string;
+        is_published?: boolean;
+    } = {};
+    if (input.title !== undefined) dto.title = input.title;
+    if (input.message !== undefined) dto.content = input.message;
+    if (input.target_audience !== undefined) {
+        dto.target_audience = (TARGET_AUDIENCES as readonly string[]).includes(input.target_audience)
+            ? input.target_audience
+            : 'all';
+    }
+    if (input.is_published !== undefined) dto.is_published = input.is_published;
+    return dto;
+}
+
 export function useAnnouncements(targetAudience?: string) {
     const queryClient = useQueryClient();
     const { profile } = useAuth();
@@ -124,7 +149,10 @@ export function useAnnouncements(targetAudience?: string) {
 
             await requirePermission(profile.id, "update", "announcements", id);
 
-            const response = await backendApi.patch<Announcement>(`/communication/announcements/${id}`, data);
+            const response = await backendApi.patch<Announcement>(
+                `/communication/announcements/${id}`,
+                mapUpdateAnnouncementToDto(data),
+            );
 
             await logAuditEvent({
                 userId: profile.id,

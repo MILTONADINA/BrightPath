@@ -448,6 +448,13 @@ export class CreateLogbookEntriesDto {
   @IsString()
   skills_learned?: string;
 
+  @ApiPropertyOptional({ description: 'Hours worked (0-24)' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(24)
+  hours_worked?: number;
+
   @ApiPropertyOptional({ description: 'Week number' })
   @IsOptional()
   @IsInt()

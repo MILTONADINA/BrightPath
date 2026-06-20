@@ -198,12 +198,13 @@ export function useMessageSend() {
       throw new Error("User profile not fully loaded");
     }
     const promises = recipientIds.map(async (recipientId) => {
+      // tenant_id is intentionally omitted: the backend derives tenant from
+      // the caller's JWT (CreateNotificationDto whitelist rejects unknown keys).
       await backendApi.post('/notifications', {
         user_id: recipientId,
         message: body,
         type: "email",
         title: subject,
-        tenant_id: profile.tenant_id,
         data: { status: "pending" },
       });
     });

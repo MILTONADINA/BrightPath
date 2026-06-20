@@ -175,4 +175,49 @@ describe('VoidInvoiceDialog', () => {
     wrap(<VoidInvoiceDialog {...defaultProps} />);
     expect(screen.getByText(/audit log/i)).toBeInTheDocument();
   });
+
+  it('voids invoice then posts audit log WITHOUT server-controlled identity fields', async () => {
+    const { backendApi } = await import('@/lib/backend-api');
+    wrap(<VoidInvoiceDialog {...defaultProps} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Duplicate invoice' } });
+    const voidButtons = screen.getAllByText('Void Invoice');
+    const voidButton = voidButtons[voidButtons.length - 1].closest('button')!;
+    fireEvent.click(voidButton);
+
+    await vi.waitFor(() => expect(backendApi.post).toHaveBeenCalled());
+
+    expect(backendApi.put).toHaveBeenCalledWith(
+      '/finance/invoices/inv-1/void',
+      expect.objectContaining({ status: 'cancelled' }),
+    );
+    const [path, body] = (backendApi.post as any).mock.calls[0];
+    expect(path).toBe('/audit-logs');
+    // Whitelisted DTO rejects unknown keys — must NOT send tenant_id/user_id.
+    expect(body).not.toHaveProperty('tenant_id');
+    expect(body).not.toHaveProperty('user_id');
+    expect(body).toMatchObject({
+      action: 'void_invoice',
+      entity_type: 'invoice',
+      entity_id: 'inv-1',
+    });
+  });
+
+  it('shows success toast even when the audit-log POST fails (does not mask a successful void)', async () => {
+    const { backendApi } = await import('@/lib/backend-api');
+    (backendApi.post as any).mockRejectedValueOnce(new Error('property tenant_id should not exist'));
+    wrap(<VoidInvoiceDialog {...defaultProps} />);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Duplicate invoice' } });
+    const voidButtons = screen.getAllByText('Void Invoice');
+    const voidButton = voidButtons[voidButtons.length - 1].closest('button')!;
+    fireEvent.click(voidButton);
+
+    await vi.waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Invoice voided' }),
+      ),
+    );
+    expect(mockToast).not.toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Error' }),
+    );
+  });
 });

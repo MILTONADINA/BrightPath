@@ -90,11 +90,11 @@ export function EventAttendeeSection({
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Class</Label>
           <Select
-            value={attendeeSettings.class_id}
+            value={attendeeSettings.class_section_id}
             onValueChange={(value) =>
               onAttendeeSettingsChange({
                 ...attendeeSettings,
-                class_id: value,
+                class_section_id: value,
               })
             }
           >

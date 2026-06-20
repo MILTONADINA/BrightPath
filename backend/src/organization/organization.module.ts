@@ -6,6 +6,8 @@ import { OrganizationConfigController } from './organization-config.controller';
 import { OrganizationDetailController } from './organization-detail.controller';
 import { OrganizationSchoolController } from './organization-school.controller';
 import { OrganizationBillingController } from './organization-billing.controller';
+import { OrganizationTaxConfigController } from './organization-tax-config.controller';
+import { OrganizationDunningController } from './organization-dunning.controller';
 import { OrganizationFeatureFlagsController } from './organization-feature-flags.controller';
 import { OrganizationService } from './organization.service';
 import { OrganizationPlanWriteService } from './organization-plan-write.service';
@@ -19,6 +21,8 @@ import { OrganizationSchoolWriteService } from './organization-school-write.serv
 import { OrganizationOnboardingService } from './organization-onboarding.service';
 import { OrganizationOnboardingReadService } from './organization-onboarding-read.service';
 import { OrganizationInitService } from './organization-init.service';
+import { OrganizationDunningService } from './organization-dunning.service';
+import { OrganizationTaxConfigService } from './organization-tax-config.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -31,6 +35,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     OrganizationDetailController,
     OrganizationSchoolController,
     OrganizationBillingController,
+    OrganizationTaxConfigController,
+    OrganizationDunningController,
     OrganizationFeatureFlagsController,
   ],
   providers: [
@@ -46,7 +52,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     OrganizationPlanWriteService,
     OrganizationTransferWriteService,
     OrganizationFeatureFlagsService,
+    OrganizationDunningService,
+    OrganizationTaxConfigService,
   ],
-  exports: [OrganizationService],
+  exports: [OrganizationService, OrganizationDunningService],
 })
 export class OrganizationModule {}

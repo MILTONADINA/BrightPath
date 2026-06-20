@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,6 +12,17 @@ vi.stubGlobal('PackagePlus', (props: any) => React.createElement('span', { 'data
 vi.stubGlobal('ArrowUpDown', (props: any) => React.createElement('span', { 'data-testid': 'icon-arrow-up-down', ...props }));
 
 vi.mock('@/hooks/useStores', () => ({}));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const exportStockValuationReport = vi.fn();
+const exportMovementReport = vi.fn();
+const exportReorderReport = vi.fn();
+vi.mock('@/pages/support/stores/storesReports', () => ({
+  exportStockValuationReport: (...a: any[]) => exportStockValuationReport(...a),
+  exportMovementReport: (...a: any[]) => exportMovementReport(...a),
+  exportReorderReport: (...a: any[]) => exportReorderReport(...a),
+}));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -73,5 +84,26 @@ describe('StoresTabContent', () => {
   it('renders empty transactions state', () => {
     const { getByText } = wrap(<StoresTabContent {...defaultProps} />);
     expect(getByText('No transactions recorded')).toBeTruthy();
+  });
+
+  it('disables report buttons when there is no data', () => {
+    const { getByText } = wrap(<StoresTabContent {...defaultProps} />);
+    expect((getByText('Stock Valuation').closest('button') as HTMLButtonElement).disabled).toBe(true);
+    expect((getByText('Movement Report').closest('button') as HTMLButtonElement).disabled).toBe(true);
+    expect((getByText('Reorder Report').closest('button') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('wires report buttons to the exporters when data is present', () => {
+    const inventory = [{ id: 'i1', name: 'Pencil', current_quantity: 5, min_stock_level: 10, unit_cost: 2 }] as any;
+    const transactions = [{ id: 'tx1', type: 'stock_out', quantity: 4, created_at: '2026-01-01T00:00:00Z', store_item: { name: 'Pencil' } }] as any;
+    const { getByText } = wrap(
+      <StoresTabContent {...defaultProps} inventory={inventory} transactions={transactions} />
+    );
+    fireEvent.click(getByText('Stock Valuation'));
+    fireEvent.click(getByText('Movement Report'));
+    fireEvent.click(getByText('Reorder Report'));
+    expect(exportStockValuationReport).toHaveBeenCalledWith(inventory);
+    expect(exportMovementReport).toHaveBeenCalledWith(transactions);
+    expect(exportReorderReport).toHaveBeenCalledWith(inventory);
   });
 });

@@ -159,7 +159,6 @@ describe('api/matron', () => {
         studentId: 's1',
         type: 'illness',
         description: 'Fever',
-        priority: 'high',
         requestedBy: 'user-9',
       };
       mockPost.mockResolvedValue({ data: { id: 'wr2' } });
@@ -179,6 +178,9 @@ describe('api/matron', () => {
       // The non-whitelisted legacy keys must be gone.
       expect(body).not.toHaveProperty('departure_date');
       expect(body).not.toHaveProperty('expected_return_date');
+      // priority has no exeat_requests column; it must not be sent (would be a
+      // non-whitelisted prop the ValidationPipe rejects).
+      expect(body).not.toHaveProperty('priority');
     });
   });
 

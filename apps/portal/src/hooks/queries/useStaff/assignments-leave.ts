@@ -27,7 +27,7 @@ export function useAssignSubject() {
         mutationFn: async (input: Parameters<typeof assignSubjectToStaff>[0]) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-            await requirePermission(profile.id, "update", "staff", input.staff_id);
+            await requirePermission(profile.id, "update", "staff", input.staffId);
 
             const result = await assignSubjectToStaff(input);
 
@@ -36,14 +36,14 @@ export function useAssignSubject() {
                 tenantId: profile.tenant_id,
                 action: "staff.subject_assigned",
                 entityType: "staff_assignment",
-                details: { staffId: input.staff_id, subjectId: input.subject_id },
+                details: { staffId: input.staffId, subjectId: input.subjectId },
             });
 
             return result;
         },
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({
-                queryKey: staffKeys.assignments(variables.staff_id)
+                queryKey: staffKeys.assignments(variables.staffId)
             });
             toast.success("Subject assigned successfully");
         },

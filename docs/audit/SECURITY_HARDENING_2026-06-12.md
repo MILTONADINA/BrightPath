@@ -2198,3 +2198,12 @@ Usage limit cut the first run after backend-0..35 (→5); the cut-off re-run fou
 - **LOW:** grades teacher-stats IDOR (self-scope), dead CTAs.
 
 **Central-verify (Node 24 Docker):** **804 suites / 14,466 tests PASS**; ci-gates PASS (bounded a new `findMany` in built practice-tests.service → take); lint 0/0; tsc 0; openapi regen. **Convergence: 67→53→67→26→~31 — plateauing ~26-31/sweep (deep portal drift backlog). NEXT: full sweep 6 (re-covers the 529'd backend-36..52 + portal-0..15).**
+
+## EXHAUSTIVE SWEEP 6 (2026-06-20) — 25 confirmed, all fixed (complete sweep)
+
+Full sweep found **25 (4 HIGH / 12 MED / 9 LOW)**. Highlights:
+- **HIGH:** `getStudentCount` raw SQL queried non-existent `class_id` → every `/classes/:id/student-count` 500'd (→ `class_section_id`); "Request Leave" 400 (`staff_id` from Supabase user that has none → server-derive); MTN payment page never sent `amount`; Reading-Program wrong backend path.
+- **MED:** exam-officer grade-verify endpoint omitted EXAM_OFFICER role, asset row View/Edit/Delete dead buttons (wired), OverdueBooks/StaffDialog/BulkGradeEntry data-shape, 8 payment hooks wrong shapes, Resend-Invoice/Mark-Attendance dead, edge AI-templates gate.
+- **LOW:** verify-grades `@IsUUID`, it-support `requested_by` spoof (server-forced), cancelSubscription P2025→404, store 'adjustment' enum dropped, RoleSwitcher no-op.
+
+**Central-verify (Node 24 Docker):** **805 suites / 14,491 tests PASS**; ci-gates PASS (bounded a new `findMany` in assignment-submissions → take:1000 + spec); lint 0/0; tsc 0; openapi regen. **Convergence: 67→53→67→26→31→25. NEXT: sweep 7.**

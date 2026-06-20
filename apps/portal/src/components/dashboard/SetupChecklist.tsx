@@ -14,7 +14,6 @@ import GroupAddIcon from "@mui/icons-material/GroupAdd";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import PaymentIcon from "@mui/icons-material/Payment";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import PaletteIcon from "@mui/icons-material/Palette";
 import ExtensionIcon from "@mui/icons-material/Extension";
 import AutoFixHighIcon from "@mui/icons-material/AutoFixHigh";
 
@@ -35,7 +34,7 @@ const CHECKLIST_ITEMS: ChecklistItem[] = [
     id: "add_class",
     label: "Add your first class",
     description: "Create a class or grade section",
-    href: "/school-admin/classes",
+    href: "/admin/classes",
     icon: SchoolIcon,
   },
   {
@@ -63,22 +62,14 @@ const CHECKLIST_ITEMS: ChecklistItem[] = [
     id: "academic_year",
     label: "Configure academic year",
     description: "Set up terms, semesters, and calendar",
-    href: "/settings/academic",
+    href: "/admin/academic-years",
     icon: CalendarMonthIcon,
-  },
-  {
-    id: "branding",
-    label: "Customize school branding",
-    description: "Add your logo and school colors",
-    href: "/settings/branding",
-    icon: PaletteIcon,
-    optional: true,
   },
   {
     id: "integrations",
     label: "Set up integrations",
     description: "Connect SMS, payments, and other services",
-    href: "/settings/integrations",
+    href: "/admin/integrations",
     icon: ExtensionIcon,
     optional: true,
   },

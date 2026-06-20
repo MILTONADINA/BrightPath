@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { toast } from "sonner";
 import { Assessment } from "@/types/common";
 
 interface BulkGradeEntrySheetProps {
@@ -109,19 +110,36 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
   };
 
   const handleSave = async () => {
+    // The backend CreateGradeDto requires subject_id as a non-empty UUID and
+    // max_marks as an integer >= 1 (backend/src/grades/dto/create-grade.dto.ts).
+    // A subject-less assessment (course_id === null) would send subject_id ""
+    // and the BulkGradesArrayPipe (whitelist + forbidNonWhitelisted) 400s the
+    // ENTIRE batch — every teacher's row silently fails. Block before the POST.
+    if (!assessment.course_id) {
+      setSaveStatus("error");
+      toast.error(
+        "This assessment is not linked to a subject. Set a subject before entering grades."
+      );
+      setTimeout(() => setSaveStatus("idle"), 3000);
+      return;
+    }
+
     // Map sheet rows to the backend CreateGradeDto shape consumed by
     // POST /grades/bulk-upsert: score->marks_obtained, grade->letter_grade,
     // and subject_id/term_id/class_id/max_marks sourced from the assessment.
+    // max_marks must be >= 1; fall back to the service default of 100 rather
+    // than 0 when the assessment has no explicit total_marks.
+    const maxMarks = assessment.total_marks ?? 100;
     const changedEntries = gradeEntries
       .filter((entry) => entry.changed && entry.score !== null)
       .map((entry) => ({
         student_id: entry.student_id,
-        subject_id: assessment.course_id ?? "",
+        subject_id: assessment.course_id!,
         assessment_id: assessment.id,
         term_id: assessment.term_id,
         class_id: assessment.class_id,
         marks_obtained: entry.score!,
-        max_marks: assessment.total_marks ?? 0,
+        max_marks: maxMarks,
         letter_grade: entry.grade,
         remarks: entry.remarks,
       }));
@@ -154,6 +172,12 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
             </CardDescription>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', lg: 'auto' } }}>
+            {!assessment.course_id && (
+              <Badge variant="outline" sx={{ fontSize: { md: '0.75rem' }, px: { md: 1 }, py: { md: 0.25 }, justifyContent: 'center', color: 'warning.main' }}>
+                <ErrorIcon sx={{ mr: { sm: 0.5 }, height: { md: 12 }, width: { md: 12 } }} />
+                No subject linked
+              </Badge>
+            )}
             {changedCount > 0 && (
               <Badge variant="secondary" sx={{ fontSize: { md: '0.75rem' }, px: { md: 1 }, py: { md: 0.25 }, justifyContent: 'center' }}>
                 <ErrorIcon sx={{ mr: { sm: 0.5 }, height: { md: 12 }, width: { md: 12 } }} />
@@ -168,7 +192,7 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
             )}
             <Button
               onClick={handleSave}
-              disabled={changedCount === 0 || saveStatus === "saving"}
+              disabled={changedCount === 0 || saveStatus === "saving" || !assessment.course_id}
 sx={{ minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
             >
               {saveStatus === "saving" ? (

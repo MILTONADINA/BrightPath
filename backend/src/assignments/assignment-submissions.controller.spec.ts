@@ -13,6 +13,7 @@ describe('AssignmentSubmissionsController', () => {
     saveDraft: jest.fn(),
     grade: jest.fn(),
     returnToStudent: jest.fn(),
+    listForAssignment: jest.fn(),
   };
 
   const req = {
@@ -81,6 +82,29 @@ describe('AssignmentSubmissionsController', () => {
     service.saveDraft.mockResolvedValue({ id: 'sub-1', status: 'draft' });
     await controller.saveDraft('asg-1', {}, {} as AuthenticatedRequest);
     expect(service.saveDraft).toHaveBeenCalledWith('asg-1', '', {}, undefined);
+  });
+
+  it('listForAssignment delegates with the JWT tenant, user and roles', async () => {
+    service.listForAssignment.mockResolvedValue([{ id: 'sub-1' }]);
+    const result = await controller.listForAssignment('asg-1', req);
+    expect(service.listForAssignment).toHaveBeenCalledWith(
+      'asg-1',
+      't1',
+      'u1',
+      ['teacher'],
+    );
+    expect(result).toEqual([{ id: 'sub-1' }]);
+  });
+
+  it('listForAssignment falls back to empty tenant/roles when req.user absent', async () => {
+    service.listForAssignment.mockResolvedValue([]);
+    await controller.listForAssignment('asg-1', {} as AuthenticatedRequest);
+    expect(service.listForAssignment).toHaveBeenCalledWith(
+      'asg-1',
+      '',
+      undefined,
+      [],
+    );
   });
 
   it('grade delegates with tenant, dto, user and roles', async () => {

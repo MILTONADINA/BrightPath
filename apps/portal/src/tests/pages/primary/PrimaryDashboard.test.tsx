@@ -47,4 +47,12 @@ describe('PrimaryDashboard', () => {
     const { container } = wrap(<PrimaryDashboard />);
     expect(container).toBeTruthy();
   });
+
+  it('points the Mark Attendance quick action at the registered tracker (not unrouted /attendance/mark)', () => {
+    const { getByText } = wrap(<PrimaryDashboard />);
+    const link = getByText('Mark Attendance').closest('a');
+    expect(link).toBeTruthy();
+    expect(link?.getAttribute('href')).toBe('/attendance/tracker');
+    expect(link?.getAttribute('href')).not.toBe('/attendance/mark');
+  });
 });

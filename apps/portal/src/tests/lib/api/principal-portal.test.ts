@@ -193,6 +193,37 @@ describe('api/principal-portal (principalPortalService)', () => {
     });
   });
 
+  // ---- getPendingAssessments ----
+
+  it('getPendingAssessments fetches the workflow approval list (not the bare list)', async () => {
+    // The bare GET /grades/assessments silently ignores is_published, so the
+    // approval queue MUST hit the purpose-built /grades/assessments/workflow route.
+    mockGet.mockResolvedValue({ data: [] });
+    await principalPortalService.getPendingAssessments('tenant1');
+    expect(mockGet).toHaveBeenCalledWith('/grades/assessments/workflow');
+  });
+
+  it('getPendingAssessments keeps only unpublished/non-released items and remaps term_name', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'a1', name: 'Midterm', type: 'exam', max_marks: 100, due_date: null, is_published: false, created_at: '2026-01-01', workflow_status: 'draft', term_name: 'Term 1' },
+        { id: 'a2', name: 'Final', type: 'exam', max_marks: 100, due_date: null, is_published: true, created_at: '2026-01-02', workflow_status: 'released', term_name: 'Term 1' },
+        { id: 'a3', name: 'Quiz', type: 'quiz', max_marks: 20, due_date: null, is_published: false, created_at: '2026-01-03', workflow_status: 'released', term_name: null },
+      ],
+    });
+    const result = await principalPortalService.getPendingAssessments('tenant1');
+    // Only a1 survives: a2 is published, a3 is released.
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('a1');
+    expect(result[0].terms).toEqual({ name: 'Term 1' });
+  });
+
+  it('getPendingAssessments returns [] when the workflow route yields no data', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await principalPortalService.getPendingAssessments('tenant1');
+    expect(result).toEqual([]);
+  });
+
   // ---- approveAssessment ----
 
   it('approveAssessment posts /grades/assessments/:id/verify-hod', async () => {

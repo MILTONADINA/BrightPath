@@ -8,7 +8,7 @@ import PaymentsIcon from "@mui/icons-material/Payments";
 import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -16,7 +16,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useInitiateMTNPayment, useMTNPaymentStatus } from "@/hooks/useMTNMobileMoney";
+import { useInvoices } from "@/hooks/useFees";
+import type { Invoice } from "@/types/common";
 
 import Box from "@mui/material/Box";
 
@@ -24,15 +27,31 @@ export default function MTNMobileMoneyPayments() {
 
   const [invoiceId, setInvoiceId] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [currency, setCurrency] = useState("UGX");
+  const [currency] = useState("UGX");
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateMTNPayment();
   const { data: paymentStatus, isLoading: statusLoading } = useMTNPaymentStatus(paymentId);
 
+  // Only invoices with an outstanding balance can be paid. The picker supplies a
+  // real invoice UUID (satisfies @IsUUID) and its outstanding balance becomes the
+  // `amount` the backend DTO requires (@IsNumber @Min(1)).
+  const { data: invoices } = useInvoices();
+  const payableInvoices = useMemo<Invoice[]>(
+    () =>
+      (Array.isArray(invoices) ? (invoices as Invoice[]) : []).filter(
+        (inv) => (inv.total_amount ?? 0) - (inv.paid_amount ?? 0) > 0 && inv.status !== "cancelled",
+      ),
+    [invoices],
+  );
+  const selectedInvoice = payableInvoices.find((inv) => inv.id === invoiceId) ?? null;
+  const amount = selectedInvoice
+    ? (selectedInvoice.total_amount ?? 0) - (selectedInvoice.paid_amount ?? 0)
+    : 0;
+
   const handleInitiate = () => {
-    if (!invoiceId || !phoneNumber) return;
-    initiatePayment.mutate({ invoiceId, phoneNumber, currency }, {
+    if (!invoiceId || !phoneNumber || amount <= 0) return;
+    initiatePayment.mutate({ invoiceId, phoneNumber, amount, currency }, {
       onSuccess: (data) => {
         if (data?.paymentId) setPaymentId(data.paymentId);
       }
@@ -76,7 +95,7 @@ export default function MTNMobileMoneyPayments() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Amount</CardTitle>
             <PaymentsIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{paymentStatus?.amount?.toLocaleString() || "0"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{(paymentStatus?.amount ?? amount)?.toLocaleString() || "0"}</Box></CardContent>
         </Card>
       </Box>
 
@@ -85,19 +104,30 @@ export default function MTNMobileMoneyPayments() {
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Invoice ID</Label>
-              <Input placeholder="Enter invoice ID" value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} />
+              <Label>Invoice</Label>
+              <Select value={invoiceId} onValueChange={setInvoiceId}>
+                <SelectTrigger aria-label="Invoice">
+                  <SelectValue placeholder="Select an invoice" />
+                </SelectTrigger>
+                <SelectContent>
+                  {payableInvoices.map((inv) => (
+                    <SelectItem key={inv.id} value={inv.id}>
+                      {inv.invoice_number} — {((inv.total_amount ?? 0) - (inv.paid_amount ?? 0)).toLocaleString()} outstanding
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Phone Number</Label>
               <Input placeholder="e.g. 256771234567" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Currency</Label>
-              <Input placeholder="UGX" value={currency} onChange={(e) => setCurrency(e.target.value)} />
+              <Label>Amount ({currency})</Label>
+              <Input value={amount ? amount.toLocaleString() : ""} placeholder="Select an invoice" readOnly disabled />
             </Box>
           </Box>
-          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !invoiceId || !phoneNumber}>
+          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !invoiceId || !phoneNumber || amount <= 0}>
             {initiatePayment.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
             Initiate Payment
           </Button>

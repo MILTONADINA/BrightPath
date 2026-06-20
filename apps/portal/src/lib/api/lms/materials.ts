@@ -95,11 +95,11 @@ export async function submitAssignment(assignmentId: string, _studentId: string,
 }
 
 export async function gradeAssignmentSubmission(submissionId: string, _userId: string, input: { score: number; feedback?: string }): Promise<AssignmentSubmission> {
-  const { data } = await backendApi.post<AssignmentSubmission>(`/lms/submissions/${submissionId}/grade`, input); return data;
+  const { data } = await backendApi.post<AssignmentSubmission>(`/assignments/submissions/${submissionId}/grade`, input); return data;
 }
 
 export async function fetchAssignmentSubmissions(assignmentId: string): Promise<AssignmentSubmission[]> {
-  const { data } = await backendApi.get<AssignmentSubmission[]>(`/lms/assignments/${assignmentId}/submissions`); return data;
+  const { data } = await backendApi.get<AssignmentSubmission[]>(`/assignments/${assignmentId}/submissions`); return data;
 }
 
 export async function fetchMySubmission(assignmentId: string): Promise<AssignmentSubmission | null> {

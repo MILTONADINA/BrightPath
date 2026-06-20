@@ -17,10 +17,10 @@ export class CreateStoreTransactionDto {
 
   @ApiProperty({
     description: 'Transaction type',
-    enum: ['stock_in', 'stock_out', 'adjustment'],
+    enum: ['stock_in', 'stock_out'],
   })
-  @IsIn(['stock_in', 'stock_out', 'adjustment'])
-  type!: 'stock_in' | 'stock_out' | 'adjustment';
+  @IsIn(['stock_in', 'stock_out'])
+  type!: 'stock_in' | 'stock_out';
 
   @ApiProperty({ description: 'Quantity moved', example: 10 })
   @IsInt()

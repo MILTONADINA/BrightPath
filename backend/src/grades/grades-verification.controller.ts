@@ -60,7 +60,7 @@ export class GradesVerificationController {
   }
 
   @Post('assessments/:id/verify-exam-officer')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(UserRole.EXAM_OFFICER, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: "Exam officer verifies an assessment's grades" })
   @ApiParam({ name: 'id', format: 'uuid' })
   verifyAsExamOfficer(

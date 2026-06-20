@@ -29,11 +29,13 @@ serve(async (req: Request) => {
     const { count: students } = await supabase
       .from("students")
       .select("*", { count: "exact", head: true })
-      .eq("tenant_id", tenantId);
+      .eq("tenant_id", tenantId)
+      .is("deleted_at", null);
     const { count: staff } = await supabase
       .from("staff")
       .select("*", { count: "exact", head: true })
-      .eq("tenant_id", tenantId);
+      .eq("tenant_id", tenantId)
+      .is("deleted_at", null);
     const { count: users } = await supabase
       .from("profiles")
       .select("*", { count: "exact", head: true })

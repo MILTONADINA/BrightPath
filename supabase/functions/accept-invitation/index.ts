@@ -175,26 +175,56 @@ serve(async (req: Request) => {
       userId = newUser.user.id;
     }
 
-    // Create or update profile
-    await supabase.from("profiles").upsert({
+    // Create or update profile using the REAL profiles columns. The profiles
+    // table has NO first_name/last_name/role/is_active — it has full_name and
+    // status, and roles live in the canonical user_roles table. Fail closed if
+    // the write fails so we never mark the invitation accepted without a profile.
+    const fullName =
+      [
+        first_name || invitation.metadata?.first_name,
+        last_name || invitation.metadata?.last_name,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .trim() || invitation.email;
+
+    const { error: profileError } = await supabase.from("profiles").upsert({
       id: userId,
       tenant_id: invitation.tenant_id,
       email: invitation.email,
-      role: invitation.role,
-      first_name: first_name || invitation.metadata?.first_name || "",
-      last_name: last_name || invitation.metadata?.last_name || "",
-      is_active: true,
+      full_name: fullName,
+      status: "active",
     });
 
-    // Create user role
-    await supabase.from("user_roles").upsert({
+    if (profileError) {
+      return new Response(
+        JSON.stringify({ error: "Failed to provision profile" }),
+        {
+          status: 500,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Create user role (canonical source of truth for roles).
+    const { error: roleError } = await supabase.from("user_roles").upsert({
       user_id: userId,
       tenant_id: invitation.tenant_id,
       role: invitation.role,
     });
 
-    // Mark invitation as accepted
-    await supabase
+    if (roleError) {
+      return new Response(
+        JSON.stringify({ error: "Failed to assign role" }),
+        {
+          status: 500,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Mark invitation as accepted — only after the profile + role writes succeeded.
+    const { error: acceptError } = await supabase
       .from("invitations")
       .update({
         status: "accepted",
@@ -202,6 +232,16 @@ serve(async (req: Request) => {
         accepted_by: userId,
       })
       .eq("id", invitation.id);
+
+    if (acceptError) {
+      return new Response(
+        JSON.stringify({ error: "Failed to finalize invitation" }),
+        {
+          status: 500,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
 
     return new Response(
       JSON.stringify({

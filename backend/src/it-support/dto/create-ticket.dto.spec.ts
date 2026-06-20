@@ -29,9 +29,16 @@ describe('CreateTicketDto', () => {
       await errorsFor({
         ...validBase,
         description: 'The projector in room 12 fails to power on.',
-        requested_by: 'user-123',
       }),
     ).toEqual([]);
+  });
+
+  // Anti-spoof: requested_by is derived server-side from the JWT sub and is NOT
+  // a DTO field, so forbidNonWhitelisted must reject any client attempt to set it.
+  it('rejects a client-supplied requested_by (whitelist guard)', async () => {
+    expect(
+      await errorsFor({ ...validBase, requested_by: 'someone-else' }),
+    ).toContain('requested_by');
   });
 
   // R34-01: POST /it-support/tickets is @SkipRoles (any authenticated user).
@@ -53,12 +60,6 @@ describe('CreateTicketDto', () => {
     expect(
       await errorsFor({ ...validBase, category: 'a'.repeat(101) }),
     ).toContain('category');
-  });
-
-  it('rejects an over-length requested_by (>100)', async () => {
-    expect(
-      await errorsFor({ ...validBase, requested_by: 'a'.repeat(101) }),
-    ).toContain('requested_by');
   });
 
   it('accepts a title at the 200-char boundary', async () => {

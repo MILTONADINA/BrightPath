@@ -13,6 +13,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useAssets', () => ({
   useCreateAsset: () => ({ mutate: vi.fn(), isPending: false }),
+  useUpdateAsset: () => ({ mutate: vi.fn(), isPending: false }),
   useAssetCategories: () => ({ data: [{ id: 'cat1', category_name: 'Electronics' }] }),
 }));
 

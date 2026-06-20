@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { assertClassFksInTenant, ClassFkInput } from './class-fk-guard';
 import { CLASS_WITH_TEACHER_INCLUDE } from './class-teacher-select';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 @Injectable()
 export class ClassesService {
@@ -156,18 +157,17 @@ export class ClassesService {
 
   async getStudentCount(classId: string, tenantId: string) {
     try {
-      // R99: mirror the ORM count paths (enrollments-query getActiveCount) —
-      // exclude soft-deleted rows (a soft-delete stamps deleted_at without
-      // clearing status) and use ENROLLED_STATUSES, not just legacy 'active'.
-      const result = await this.prisma.$queryRaw<{ count: bigint }[]>`
-            SELECT COUNT(*)::int as count
-            FROM "student_enrollments"
-            WHERE "class_id" = ${classId}::uuid
-            AND "tenant_id" = ${tenantId}::uuid
-            AND "deleted_at" IS NULL
-            AND "status" IN ('active', 'enrolled')
-        `;
-      return Number(result[0]?.count || 0);
+      // `classId` is the class_sections id. Mirror enrollments-query
+      // getActiveCount via the typed model so the column never drifts —
+      // student_enrollments has class_section_id (NOT class_id).
+      return await this.prisma.student_enrollments.count({
+        where: {
+          class_section_id: classId,
+          tenant_id: tenantId,
+          deleted_at: null,
+          status: { in: ENROLLED_STATUSES },
+        },
+      });
     } catch (e) {
       this.logger.error('Error counting students:', e);
       throw e; // never mask a transient DB error as an empty (0-student) class

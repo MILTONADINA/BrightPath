@@ -9077,6 +9077,35 @@
         ]
       }
     },
+    "/api/v1/finance/subscription-invoices/{id}/resend": {
+      "post": {
+        "operationId": "FinanceDocumentsController_resendSubscriptionInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Re-email a subscription invoice to the tenant's billing contact",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/procurement/stats": {
       "get": {
         "operationId": "FinanceProcurementController_stats",
@@ -32893,6 +32922,41 @@
         ]
       }
     },
+    "/api/v1/assignments/{id}/submissions": {
+      "get": {
+        "operationId": "AssignmentSubmissionsController_listForAssignment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Submissions returned"
+          },
+          "403": {
+            "description": "Forbidden - not your assignment"
+          },
+          "404": {
+            "description": "Assignment not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List submissions for an assignment (grading view)",
+        "tags": [
+          "Assignments"
+        ]
+      }
+    },
     "/api/v1/assignments/submissions/{id}/grade": {
       "post": {
         "operationId": "AssignmentSubmissionsController_grade",
@@ -53244,7 +53308,7 @@
           },
           "staff_id": {
             "type": "string",
-            "description": "Staff member UUID",
+            "description": "Staff member UUID — server-authoritative. The create endpoint is self-service (@SkipRoles), so the controller resolves the caller's own staff PK from the verified JWT subject and stamps this AFTER validation; the client never sends it. @IsOptional() lets the body validate without it while the type stays definite because the controller guarantees it is set before the service runs.",
             "example": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
           },
           "leave_type": {
@@ -53293,7 +53357,6 @@
           }
         },
         "required": [
-          "staff_id",
           "leave_type",
           "start_date",
           "end_date",
@@ -56306,8 +56369,7 @@
             "description": "Transaction type",
             "enum": [
               "stock_in",
-              "stock_out",
-              "adjustment"
+              "stock_out"
             ]
           },
           "quantity": {
@@ -61084,10 +61146,6 @@
               "high",
               "critical"
             ]
-          },
-          "requested_by": {
-            "type": "string",
-            "description": "User ID of the requester (defaults to authenticated user)"
           }
         },
         "required": [

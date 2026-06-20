@@ -101,6 +101,20 @@ export async function downloadSubscriptionInvoicePdf(invoiceId: string): Promise
   return data.url;
 }
 
+export interface ResendInvoiceResult {
+  sent: boolean;
+  message?: string;
+}
+
+export async function resendSubscriptionInvoice(
+  invoiceId: string
+): Promise<ResendInvoiceResult> {
+  const { data } = await backendApi.post<ResendInvoiceResult>(
+    `/finance/subscription-invoices/${invoiceId}/resend`
+  );
+  return data;
+}
+
 export async function fetchPaymentMethodDistribution(): Promise<PaymentMethodDistribution[]> {
   const { data } = await backendApi.get<PaymentMethodDistribution[]>('/finance/analytics/payment-methods');
   return data;

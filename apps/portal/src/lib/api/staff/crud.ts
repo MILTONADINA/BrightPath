@@ -179,19 +179,22 @@ export async function fetchStaffAssignments(staffId: string, academicYearId?: st
 // ============================================
 
 export async function createLeaveRequest(input: {
-  staff_id: string; leave_type: string; start_date: string; end_date: string; reason: string;
+  leave_type: string; start_date: string; end_date: string; reason: string;
 }): Promise<LeaveRequest> {
   // R49-02: the backend CreateLeaveRequestDto whitelists SNAKE_CASE fields plus
   // a REQUIRED total_days. The previous camelCase body (staffId/leaveType/…)
   // with no total_days was rejected by forbidNonWhitelisted -> 400 on every
   // submit (the dead "Request Leave" form). Send the DTO shape and derive
   // total_days from the inclusive date range (mirrors the LeaveRequestDialog).
+  // staff_id is NOT sent: the @SkipRoles create endpoint is self-service and
+  // resolves the caller's own staff PK server-side from the JWT (the client has
+  // no valid staff UUID — the Supabase User has no staff_id, so any value sent
+  // would be an empty string that @IsUUID rejected with a 400).
   const start = new Date(input.start_date);
   const end = new Date(input.end_date);
   const total_days =
     Math.ceil(Math.abs(end.getTime() - start.getTime()) / 86_400_000) + 1;
   const { data } = await backendApi.post<LeaveRequest>('/staff/leave/requests', {
-    staff_id: input.staff_id,
     leave_type: input.leave_type,
     start_date: input.start_date,
     end_date: input.end_date,

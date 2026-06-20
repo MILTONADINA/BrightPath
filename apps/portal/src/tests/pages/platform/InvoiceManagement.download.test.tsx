@@ -5,10 +5,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const downloadSubscriptionInvoicePdf = vi.fn();
+const resendSubscriptionInvoice = vi.fn();
 
 vi.mock('@/lib/api/financial', () => ({
   downloadSubscriptionInvoicePdf: (...args: unknown[]) =>
     downloadSubscriptionInvoicePdf(...args),
+  resendSubscriptionInvoice: (...args: unknown[]) =>
+    resendSubscriptionInvoice(...args),
 }));
 
 const toast = vi.fn();
@@ -64,6 +67,7 @@ const wrap = () =>
 describe('InvoiceManagement download button', () => {
   beforeEach(() => {
     downloadSubscriptionInvoicePdf.mockReset();
+    resendSubscriptionInvoice.mockReset();
     toast.mockReset();
   });
 
@@ -91,6 +95,62 @@ describe('InvoiceManagement download button', () => {
     await waitFor(() => {
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({ variant: 'destructive' }),
+      );
+    });
+  });
+
+  it('calls the resend endpoint and confirms only on a real send', async () => {
+    resendSubscriptionInvoice.mockResolvedValue({ sent: true });
+
+    const { getByLabelText } = wrap();
+    fireEvent.click(getByLabelText('Resend invoice SUB-0001'));
+
+    await waitFor(() => {
+      expect(resendSubscriptionInvoice).toHaveBeenCalledWith('inv-uuid-1');
+    });
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Invoice SUB-0001 resent to Acme School',
+        }),
+      );
+    });
+  });
+
+  it('does NOT show a success toast when the backend reports no send', async () => {
+    resendSubscriptionInvoice.mockResolvedValue({
+      sent: false,
+      message: 'Email provider not configured',
+    });
+
+    const { getByLabelText } = wrap();
+    fireEvent.click(getByLabelText('Resend invoice SUB-0001'));
+
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variant: 'destructive',
+          description: 'Email provider not configured',
+        }),
+      );
+    });
+    expect(toast).not.toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Invoice SUB-0001 resent to Acme School' }),
+    );
+  });
+
+  it('shows a destructive toast when the resend request throws', async () => {
+    resendSubscriptionInvoice.mockRejectedValue(new Error('boom'));
+
+    const { getByLabelText } = wrap();
+    fireEvent.click(getByLabelText('Resend invoice SUB-0001'));
+
+    await waitFor(() => {
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Failed to resend invoice SUB-0001',
+          variant: 'destructive',
+        }),
       );
     });
   });

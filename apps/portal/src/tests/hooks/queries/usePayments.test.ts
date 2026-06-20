@@ -191,7 +191,9 @@ describe('usePayments hooks', () => {
         result.current.mutate('ref1');
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(financialApi.approveRefund).toHaveBeenCalledWith('ref1', 'u1');
+      // approved_by is derived server-side from the JWT — the client must NOT
+      // pass an actor id (IDOR guard), so approveRefund takes only the refund id.
+      expect(financialApi.approveRefund).toHaveBeenCalledWith('ref1');
     });
   });
 

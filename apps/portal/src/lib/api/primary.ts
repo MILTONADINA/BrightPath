@@ -34,9 +34,12 @@ export async function fetchReadingLevelsWithStudents(
   _tenantId?: string,
   classId?: string
 ): Promise<ReadingStudentData[]> {
-  const { data } = await backendApi.get<ReadingStudentData[]>('/primary/reading-levels', {
-    params: { classId },
-  });
+  const { data } = await backendApi.get<ReadingStudentData[]>(
+    '/institution/primary/reading-levels',
+    {
+      params: { classId },
+    }
+  );
   return data;
 }
 
@@ -52,20 +55,4 @@ export async function recordReadingAssessment(
   }
 ): Promise<void> {
   await backendApi.post(`/primary/students/${studentId}/reading-assessment`, assessment);
-}
-
-/**
- * Get reading level statistics for a class
- */
-export async function getReadingLevelStats(classId?: string): Promise<{
-  averageFluency: number;
-  averageAccuracy: number;
-  levelDistribution: Record<string, number>;
-}> {
-  const { data } = await backendApi.get<{
-    averageFluency: number;
-    averageAccuracy: number;
-    levelDistribution: Record<string, number>;
-  }>('/primary/reading-levels/stats', { params: { classId } });
-  return data;
 }

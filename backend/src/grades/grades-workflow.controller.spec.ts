@@ -7,6 +7,7 @@ import { GradesOwnershipService } from './grades-ownership.service';
 import { GradesAssessmentDetailService } from './grades-assessment-detail.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { DomainException } from '../common/errors/domain.exception';
 
@@ -185,6 +186,18 @@ describe('GradesWorkflowController', () => {
     expect(
       mockGradesService.verifyAssessmentAsExamOfficer,
     ).toHaveBeenCalledWith('a-1', true, '', 'user-1', 'tenant-1');
+  });
+
+  it('verifyAsExamOfficer grants the exam_officer role its own endpoint', () => {
+    // The portal renders an "Exam Verify" button for hasRole("exam_officer");
+    // the endpoint must accept that actor role or the button 403s (dead-UI).
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      GradesVerificationController.prototype.verifyAsExamOfficer,
+    );
+    expect(roles).toContain('exam_officer');
+    expect(roles).toContain('admin');
+    expect(roles).toContain('principal');
   });
 
   it('releaseGrades should call service', () => {

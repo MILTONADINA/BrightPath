@@ -22,7 +22,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 import OrganizationBilling from '@/pages/owner/OrganizationBilling';
@@ -36,5 +36,13 @@ describe('OrganizationBilling', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<OrganizationBilling />);
     expect(container).toBeTruthy();
+  });
+
+  it('disables the Download Invoice button (no live org-invoice flow yet) instead of leaving a silent no-op', () => {
+    const { getByTestId } = wrap(<OrganizationBilling />);
+    const button = getByTestId('button') as HTMLButtonElement;
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', 'Coming soon');
+    expect(button).toHaveAttribute('aria-label', 'Download invoice (coming soon)');
   });
 });

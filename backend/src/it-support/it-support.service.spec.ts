@@ -199,40 +199,20 @@ describe('ItSupportService', () => {
       expect(result.status).toBe('open');
     });
 
-    it('should use requested_by from data when provided', async () => {
+    it('always attributes requested_by to the authenticated user (anti-spoof)', async () => {
       mockPrismaService.tenant_settings.create.mockResolvedValue({
         id: 'ts-1',
         created_at: new Date(),
       });
 
+      // Even if a client tried to smuggle requested_by past the DTO whitelist,
+      // the service ignores it and forces the JWT sub.
       await service.createTicket('tenant-1', 'user-1', {
         title: 'Ticket',
         category: 'network',
         priority: 'high',
         requested_by: 'other-user',
-      });
-
-      expect(mockPrismaService.tenant_settings.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            settings: expect.objectContaining({ requested_by: 'other-user' }),
-          }),
-        }),
-      );
-    });
-
-    it('should default requested_by to the authenticated user when blank/whitespace', async () => {
-      mockPrismaService.tenant_settings.create.mockResolvedValue({
-        id: 'ts-1',
-        created_at: new Date(),
-      });
-
-      await service.createTicket('tenant-1', 'user-1', {
-        title: 'Ticket',
-        category: 'network',
-        priority: 'high',
-        requested_by: '   ',
-      });
+      } as never);
 
       expect(mockPrismaService.tenant_settings.create).toHaveBeenCalledWith(
         expect.objectContaining({

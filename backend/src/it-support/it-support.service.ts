@@ -101,7 +101,6 @@ export class ItSupportService {
       description?: string;
       category: string;
       priority: string;
-      requested_by?: string;
     },
   ) {
     const ticketId = `it_ticket_${Date.now()}`;
@@ -116,7 +115,7 @@ export class ItSupportService {
           category: data.category,
           priority: data.priority,
           status: 'open',
-          requested_by: data.requested_by?.trim() || userId, // empty/whitespace → default to auth user
+          requested_by: userId, // authoritative from JWT sub — never client-supplied (anti-spoof)
         },
       },
     });

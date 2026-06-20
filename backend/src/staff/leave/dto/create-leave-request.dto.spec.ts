@@ -58,6 +58,29 @@ describe('CreateLeaveRequestDto', () => {
     expect(tenantError?.constraints).toHaveProperty('isUuid');
   });
 
+  // ===================== staff_id server-authoritative =====================
+  it('validates a payload WITHOUT staff_id (self-service — resolved server-side)', async () => {
+    // The create endpoint is @SkipRoles self-service: the controller resolves
+    // the caller's own staff PK from the JWT and stamps staff_id AFTER
+    // validation, so the client never sends it (and has no valid UUID to send).
+    const { staff_id: _omit, ...noStaff } = base();
+    const dto = plainToInstance(CreateLeaveRequestDto, noStaff);
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'staff_id')).toBeUndefined();
+    expect(errors).toHaveLength(0);
+  });
+
+  it('rejects a malformed staff_id when one is supplied', async () => {
+    const dto = plainToInstance(
+      CreateLeaveRequestDto,
+      base({ staff_id: 'not-a-uuid' }),
+    );
+    const errors = await validate(dto);
+    const staffError = errors.find((e) => e.property === 'staff_id');
+    expect(staffError).toBeDefined();
+    expect(staffError?.constraints).toHaveProperty('isUuid');
+  });
+
   // ===================== R35-03 unbounded free-text =====================
   it('R35-03: rejects a reason longer than 2000 chars', async () => {
     const dto = plainToInstance(

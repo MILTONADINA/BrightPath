@@ -14,9 +14,8 @@ import ErrorIcon from "@mui/icons-material/Error";
 import EditIcon from "@mui/icons-material/Edit";
 import { IconButton, Tooltip } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
-import { useQueryClient } from "@tanstack/react-query";
 import { usePlatformInvoices, useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
-import { downloadSubscriptionInvoicePdf } from "@/lib/api/financial";
+import { downloadSubscriptionInvoicePdf, resendSubscriptionInvoice } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -31,21 +30,13 @@ import { format, differenceInDays } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-// Helper function to determine invoice status
-function _getInvoiceStatus(inv: { status?: string; due_date?: string; paid_at?: string | null }): Invoice["status"] {
-  if (inv.paid_at) return "paid";
-  if (inv.status === "cancelled") return "cancelled";
-  if (inv.due_date && differenceInDays(new Date(), new Date(inv.due_date)) > 0) return "overdue";
-  return "pending";
-}
-
 export default function InvoiceManagement() {
 
   const { toast, } = useToast();
-  const _queryClient = useQueryClient();
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [resendingId, setResendingId] = useState<string | null>(null);
 
   // Use existing hook instead of inline query
   const { data: rawInvoices, isLoading, error, } = usePlatformInvoices();
@@ -85,9 +76,25 @@ export default function InvoiceManagement() {
   // Update invoice
   const updateMutation = updateInvoice;
 
-  // Resend invoice
-  const resendInvoice = (invoice: Invoice) => {
-    toast({ title: `Invoice ${invoice.invoice_number} resent to ${invoice.tenant_name}` });
+  // Resend invoice — calls the real backend; only confirms on an actual send.
+  const resendInvoice = async (invoice: Invoice) => {
+    setResendingId(invoice.id);
+    try {
+      const result = await resendSubscriptionInvoice(invoice.id);
+      if (result.sent) {
+        toast({ title: `Invoice ${invoice.invoice_number} resent to ${invoice.tenant_name}` });
+      } else {
+        toast({
+          title: `Invoice ${invoice.invoice_number} not sent`,
+          description: result.message ?? "Email delivery is not available.",
+          variant: "destructive",
+        });
+      }
+    } catch {
+      toast({ title: `Failed to resend invoice ${invoice.invoice_number}`, variant: "destructive" });
+    } finally {
+      setResendingId(null);
+    }
   };
 
   // Download invoice PDF
@@ -255,9 +262,11 @@ export default function InvoiceManagement() {
                         </Tooltip>
                         {invoice.status !== "paid" && (
                           <Tooltip title="Resend Invoice">
-                            <IconButton size="small" onClick={() => resendInvoice(invoice)} aria-label={`Resend invoice ${invoice.invoice_number}`}>
-                              <SendIcon fontSize="small" />
-                            </IconButton>
+                            <span>
+                              <IconButton size="small" disabled={resendingId === invoice.id} onClick={() => resendInvoice(invoice)} aria-label={`Resend invoice ${invoice.invoice_number}`}>
+                                <SendIcon fontSize="small" />
+                              </IconButton>
+                            </span>
                           </Tooltip>
                         )}
                         <Tooltip title="Download Invoice">

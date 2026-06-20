@@ -20,6 +20,7 @@ describe('FinanceDocumentsController', () => {
     } as unknown as jest.Mocked<FinancePdfService>;
     email = {
       sendReceiptEmail: jest.fn().mockResolvedValue({ sent: true }),
+      resendSubscriptionInvoice: jest.fn().mockResolvedValue({ sent: true }),
     } as unknown as jest.Mocked<FinanceEmailService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceDocumentsController],
@@ -55,6 +56,15 @@ describe('FinanceDocumentsController', () => {
       'pay-1',
       'a@x.com',
     );
+  });
+
+  it('resendSubscriptionInvoice delegates the JWT sub + invoice id', async () => {
+    const res = await controller.resendSubscriptionInvoice(req, 'sub-inv-1');
+    expect(email.resendSubscriptionInvoice).toHaveBeenCalledWith(
+      'u-1',
+      'sub-inv-1',
+    );
+    expect(res).toEqual({ sent: true });
   });
 
   it('falls back to empty sub when JWT has none', async () => {

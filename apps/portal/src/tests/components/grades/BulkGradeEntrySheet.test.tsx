@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,8 +19,10 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
+const bulkMutateAsync = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+
 vi.mock('@/hooks/useBulkOperations', () => ({
-  useBulkUpdateGrades: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useBulkUpdateGrades: () => ({ mutateAsync: bulkMutateAsync, isPending: false }),
 }));
 
 // Stable references (mirror react-query's memoized `data`). Defining these
@@ -106,6 +108,8 @@ const mockAssessment = {
   id: 'assess-1',
   name: 'Math Test',
   class_id: 'class-1',
+  course_id: 'course-1',
+  term_id: 'term-1',
   total_marks: 100,
   passing_marks: 50,
   assessment_type: 'exam',
@@ -113,6 +117,8 @@ const mockAssessment = {
   status: 'draft' as const,
   workflow_status: 'draft',
 };
+
+const subjectlessAssessment = { ...mockAssessment, course_id: null };
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
@@ -247,5 +253,44 @@ describe('BulkGradeEntrySheet', () => {
     expect((screen.getByTestId('input-number') as HTMLInputElement).value).toBe('88');
 
     stableHookData.existingGrades = [];
+  });
+
+  it('disables Save All and shows a warning when the assessment has no subject', () => {
+    wrap(<BulkGradeEntrySheet assessment={subjectlessAssessment as any} />);
+    expect(screen.getByText('No subject linked')).toBeTruthy();
+    const btn = screen.getByText('Save All').closest('button');
+    expect(btn?.disabled).toBe(true);
+  });
+
+  it('never POSTs an empty subject_id for a subject-less assessment', () => {
+    // The Save All button is disabled (asserted above), so a save can never be
+    // triggered — guaranteeing the empty-string subject_id that would 400 the
+    // whole batch is never sent to the backend.
+    bulkMutateAsync.mockClear();
+    wrap(<BulkGradeEntrySheet assessment={subjectlessAssessment as any} />);
+    const input = screen.getByTestId('input-number') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '55' } });
+    const btn = screen.getByText('Save All').closest('button') as HTMLButtonElement;
+    fireEvent.click(btn);
+    expect(bulkMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('POSTs marks with max_marks defaulting to 100 when total_marks is null', async () => {
+    bulkMutateAsync.mockClear();
+    const noTotal = { ...mockAssessment, total_marks: null };
+    wrap(<BulkGradeEntrySheet assessment={noTotal as any} />);
+
+    const input = screen.getByTestId('input-number') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '40' } });
+    const btn = screen.getByText('Save All').closest('button') as HTMLButtonElement;
+    fireEvent.click(btn);
+
+    await waitFor(() => expect(bulkMutateAsync).toHaveBeenCalled());
+    const payload = bulkMutateAsync.mock.calls[0][0] as {
+      grades: Array<{ subject_id: string; max_marks: number; marks_obtained: number }>;
+    };
+    expect(payload.grades[0].max_marks).toBe(100);
+    expect(payload.grades[0].subject_id).toBe('course-1');
+    expect(payload.grades[0].marks_obtained).toBe(40);
   });
 });

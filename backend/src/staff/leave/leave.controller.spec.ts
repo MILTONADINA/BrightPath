@@ -68,45 +68,65 @@ describe('LeaveController', () => {
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
 
   describe('createRequest', () => {
-    it('should create a leave request with tenant from JWT and forward the caller id (R6-22)', () => {
+    it('resolves the caller staff PK server-side, stamps tenant from JWT, and forwards the caller id (R6-22)', async () => {
       const dto: any = {
-        staff_id: 's1',
         leave_type: 'annual',
         start_date: '2026-04-10',
         end_date: '2026-04-12',
       };
+      mockSelfStaff.resolveSelfStaffId.mockResolvedValue('staff-pk-1');
       mockLeaveService.createRequest.mockResolvedValue({ id: 'lr-1' });
-      controller.createRequest(dto, req);
+      await controller.createRequest(dto, req);
+      // sub -> own staff.id resolution scoped to the caller tenant
+      expect(mockSelfStaff.resolveSelfStaffId).toHaveBeenCalledWith('u1', 't1');
       expect(mockLeaveService.createRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 't1' }),
+        expect.objectContaining({ tenant_id: 't1', staff_id: 'staff-pk-1' }),
         'u1',
       );
     });
 
-    it('should overwrite any body-supplied tenant_id with the JWT tenant', () => {
-      const dto: any = { staff_id: 's1', tenant_id: 'attacker-tenant' };
+    it('overwrites any body-supplied staff_id with the resolved self staff PK (IDOR guard)', async () => {
+      const dto: any = {
+        staff_id: 'attacker-staff',
+        tenant_id: 'attacker-tenant',
+      };
+      mockSelfStaff.resolveSelfStaffId.mockResolvedValue('staff-pk-1');
       mockLeaveService.createRequest.mockResolvedValue({ id: 'lr-1' });
-      controller.createRequest(dto, req);
+      await controller.createRequest(dto, req);
       expect(dto.tenant_id).toBe('t1');
+      expect(dto.staff_id).toBe('staff-pk-1');
       expect(mockLeaveService.createRequest).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 't1' }),
+        expect.objectContaining({ tenant_id: 't1', staff_id: 'staff-pk-1' }),
         'u1',
       );
     });
 
-    it('should reject a tenant-less user with ForbiddenException', () => {
-      const dto: any = { staff_id: 's1', tenant_id: 'attacker-tenant' };
-      expect(() =>
+    it('should reject a tenant-less user with ForbiddenException', async () => {
+      const dto: any = { tenant_id: 'attacker-tenant' };
+      await expect(
         controller.createRequest(dto, { user: { sub: 'u1' } } as any),
-      ).toThrow(ForbiddenException);
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockSelfStaff.resolveSelfStaffId).not.toHaveBeenCalled();
       expect(mockLeaveService.createRequest).not.toHaveBeenCalled();
     });
 
-    it('should reject a caller with no JWT subject (R6-22 — cannot prove self)', () => {
-      const dto: any = { staff_id: 's1' };
-      expect(() =>
+    it('should reject a caller with no JWT subject (R6-22 — cannot prove self)', async () => {
+      const dto: any = {};
+      await expect(
         controller.createRequest(dto, { user: { tenant_id: 't1' } } as any),
-      ).toThrow(ForbiddenException);
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockSelfStaff.resolveSelfStaffId).not.toHaveBeenCalled();
+      expect(mockLeaveService.createRequest).not.toHaveBeenCalled();
+    });
+
+    it('propagates NotFound when the caller sub maps to no staff row and never creates', async () => {
+      const dto: any = { leave_type: 'annual' };
+      mockSelfStaff.resolveSelfStaffId.mockRejectedValue(
+        new NotFoundException('Staff member not found'),
+      );
+      await expect(controller.createRequest(dto, req)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       expect(mockLeaveService.createRequest).not.toHaveBeenCalled();
     });
   });

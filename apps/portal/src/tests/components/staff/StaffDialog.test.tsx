@@ -193,4 +193,24 @@ describe('CreateStaffDialog (StaffDialog)', () => {
     expect(arg.data.designation).toBe('Senior Teacher');
     expect(arg.data.hire_date).toBe('2025-01-15');
   });
+
+  it('sends the department NAME (not the UUID) into staff.department on edit', () => {
+    updateMutateAsync.mockClear();
+    const staffMember = {
+      id: 's1', profile_id: 'p1', employee_id: 'emp1', school_id: 'sch1',
+      first_name: 'John', last_name: 'Doe', email: null, phone: null,
+      hire_date: '2025-01-15', status: null, created_at: '', updated_at: '',
+      designation: 'Senior Teacher', department_id: 'd1',
+      profiles: { full_name: 'John Doe', email: 'john@school.com', phone: null },
+    };
+    wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staffMember} />);
+    fireEvent.click(screen.getByText('Update Staff'));
+
+    const arg = updateMutateAsync.mock.calls[0][0];
+    // staff.department is a VarChar(50) NAME column. The <Select> binds the
+    // department UUID ('d1'), so the dialog must resolve it to the name ('Science')
+    // before sending — never write the raw 36-char UUID into the name column.
+    expect(arg.data.department).toBe('Science');
+    expect(arg.data.department).not.toBe('d1');
+  });
 });

@@ -198,17 +198,17 @@ describe('Staff API Service', () => {
     // R49-02: the backend CreateLeaveRequestDto whitelists snake_case fields +
     // a required total_days; the previous camelCase body 400'd. The body must
     // be snake_case with an inclusive total_days derived from the date range.
-    it('calls POST /staff/leave/requests with the snake_case DTO + total_days', async () => {
+    // staff_id is resolved server-side (self-service create) — the client never
+    // sends it (the Supabase User has no staff PK; an empty string 400'd).
+    it('calls POST /staff/leave/requests with the snake_case DTO + total_days and NO staff_id', async () => {
       mockPost.mockResolvedValueOnce({ data: { id: 'lr1', status: 'pending' } });
       const result = await createLeaveRequest({
-        staff_id: 's1',
         leave_type: 'annual',
         start_date: '2025-01-01',
         end_date: '2025-01-05',
         reason: 'Vacation',
       });
       expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests', {
-        staff_id: 's1',
         leave_type: 'annual',
         start_date: '2025-01-01',
         end_date: '2025-01-05',

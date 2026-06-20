@@ -13,8 +13,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const overdueRows = [
+  { id: 'b1', book_id: 'bk1', borrower_type: 'student', borrower_id: 'student-1234-aaaa', due_date: '2026-01-01T00:00:00.000Z', borrowed_date: '2025-12-01T00:00:00.000Z', status: 'overdue', library_books: { id: 'bk1', title: 'Things Fall Apart' } },
+  { id: 'b2', book_id: 'bk1', borrower_type: 'staff', borrower_id: 'staff-5678-bbbb', due_date: '2026-06-19T00:00:00.000Z', borrowed_date: '2026-06-01T00:00:00.000Z', status: 'overdue', library_books: { id: 'bk1', title: 'Things Fall Apart' } },
+];
+
+let mockOverdueData: any[] = [];
 vi.mock('@/hooks/queries/useLibraryTransport', () => ({
-  useOverdueBooks: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useOverdueBooks: () => ({ data: mockOverdueData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -55,7 +61,32 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('OverdueBooks', () => {
   it('renders without crashing', () => {
+    mockOverdueData = [];
     const { container } = wrap(<OverdueBooks />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the real backend fields: book title from library_books and borrower from type+id (no blank columns)', () => {
+    mockOverdueData = overdueRows;
+    const { container, getAllByText } = wrap(<OverdueBooks />);
+    // Book column reads library_books.title, not the non-existent book_title
+    expect(getAllByText('Things Fall Apart').length).toBe(2);
+    // Borrower column reads borrower_type + shortened borrower_id
+    expect(container.textContent).toContain('student student-');
+    expect(container.textContent).toContain('staff staff-56');
+    // Borrower id is truncated to 8 chars (no full PII id)
+    expect(container.textContent).not.toContain('student-1234-aaaa');
+  });
+
+  it('computes Books Affected from book_id (both rows are the same book => 1)', () => {
+    mockOverdueData = overdueRows;
+    const { getByText } = wrap(<OverdueBooks />);
+    // Find the "Books Affected" stat card and read its numeric value from the
+    // sibling CardContent. Both rows share book_id 'bk1' => 1 distinct book.
+    const title = getByText('Books Affected');
+    const card = title.closest('[data-testid="card"]');
+    expect(card).toBeTruthy();
+    const content = card?.querySelector('[data-testid="cardcontent"]');
+    expect(content?.textContent?.trim()).toBe('1');
   });
 });

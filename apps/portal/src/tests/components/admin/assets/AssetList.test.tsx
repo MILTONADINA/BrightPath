@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -96,5 +96,39 @@ describe('AssetList', () => {
   it('renders currency-formatted value', () => {
     const { getByText } = wrap(<AssetList assets={[mockAsset as any]} isLoading={false} />);
     expect(getByText(/KES/)).toBeTruthy();
+  });
+
+  it('invokes onView when the View action is clicked', () => {
+    const onView = vi.fn();
+    const { getByLabelText } = wrap(
+      <AssetList assets={[mockAsset as any]} isLoading={false} onView={onView} />,
+    );
+    fireEvent.click(getByLabelText('View Dell Laptop'));
+    expect(onView).toHaveBeenCalledWith(mockAsset);
+  });
+
+  it('invokes onEdit when the Edit action is clicked', () => {
+    const onEdit = vi.fn();
+    const { getByLabelText } = wrap(
+      <AssetList assets={[mockAsset as any]} isLoading={false} onEdit={onEdit} />,
+    );
+    fireEvent.click(getByLabelText('Edit Dell Laptop'));
+    expect(onEdit).toHaveBeenCalledWith(mockAsset);
+  });
+
+  it('invokes onDelete when the Delete action is clicked', () => {
+    const onDelete = vi.fn();
+    const { getByLabelText } = wrap(
+      <AssetList assets={[mockAsset as any]} isLoading={false} onDelete={onDelete} />,
+    );
+    fireEvent.click(getByLabelText('Delete Dell Laptop'));
+    expect(onDelete).toHaveBeenCalledWith(mockAsset);
+  });
+
+  it('does not throw when action callbacks are omitted', () => {
+    const { getByLabelText } = wrap(
+      <AssetList assets={[mockAsset as any]} isLoading={false} />,
+    );
+    expect(() => fireEvent.click(getByLabelText('View Dell Laptop'))).not.toThrow();
   });
 });

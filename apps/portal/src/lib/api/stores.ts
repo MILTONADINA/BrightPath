@@ -53,7 +53,7 @@ export interface StoreTransaction {
   id: string;
   tenant_id: string;
   item_id: string;
-  type: 'stock_in' | 'stock_out' | 'adjustment';
+  type: 'stock_in' | 'stock_out';
   quantity: number;
   reason?: string | null;
   reference?: string | null;

@@ -14,11 +14,23 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useOverdueBooks } from "@/hooks/queries/useLibraryTransport";
+import type { LibraryBorrowing } from "@/lib/api/library/books";
 import { format, differenceInDays } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface OverdueBook { id: string; book_title: string; borrower_name: string; borrower_type: string; due_date: string; borrowed_at: string; }
+// The backend GET /library/borrowings?status=overdue returns LibraryBorrowing
+// rows (library_borrowings columns + include: { library_books: true }). It does
+// NOT expose book_title / borrower_name / borrowed_at — render code must read
+// library_books.title, borrower_type, borrower_id and book_id only.
+type OverdueBook = LibraryBorrowing;
+
+// No borrower-name include exists on the backend findBorrowings; show the
+// borrower type plus a short, non-PII slice of the borrower id.
+function borrowerLabel(book: OverdueBook): string {
+  const shortId = book.borrower_id ? book.borrower_id.slice(0, 8) : "—";
+  return `${book.borrower_type} ${shortId}`;
+}
 
 export default function OverdueBooks() {
   const { data: overdueBooks, isLoading, error, } = useOverdueBooks();
@@ -38,7 +50,7 @@ export default function OverdueBooks() {
       />
     );
   }
-  const typedBooks = (overdueBooks || []) as unknown as OverdueBook[];
+  const typedBooks = (overdueBooks || []) as OverdueBook[];
   const criticalOverdue = typedBooks.filter(b => differenceInDays(new Date(), new Date(b.due_date)) > 14);
   const recentOverdue = typedBooks.filter(b => differenceInDays(new Date(), new Date(b.due_date)) <= 14);
 
@@ -73,7 +85,7 @@ export default function OverdueBooks() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Books Affected</CardTitle>
             <BookIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{new Set(typedBooks.map(b => b.book_title)).size}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{new Set(typedBooks.map(b => b.book_id)).size}</Box></CardContent>
         </Card>
       </Box>
 
@@ -90,8 +102,8 @@ export default function OverdueBooks() {
                   const daysOverdue = differenceInDays(new Date(), new Date(book.due_date));
                   return (
                     <TableRow key={book.id}>
-                      <TableCell sx={{ fontWeight: 500 }}>{book.book_title}</TableCell>
-                      <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />{book.borrower_name}</Box></TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{book.library_books?.title ?? "—"}</TableCell>
+                      <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />{borrowerLabel(book)}</Box></TableCell>
                       <TableCell><Badge variant="outline">{book.borrower_type}</Badge></TableCell>
                       <TableCell>{format(new Date(book.due_date), "MMM d, yyyy")}</TableCell>
                       <TableCell sx={{ textAlign: 'center' }}><Badge variant={daysOverdue > 14 ? "destructive" : "default"}>{daysOverdue} days</Badge></TableCell>

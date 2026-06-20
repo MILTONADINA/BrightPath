@@ -94,8 +94,11 @@ export function useApproveRefund() {
             if (!profile?.id) throw new Error("Not authenticated");
             // Check permission if needed
             // await requirePermission(profile.id, "approve", "refunds"); // Add permission check if 'refunds' resource exists
-            
-            await financialApi.approveRefund(refundId, profile.id);
+
+            // approved_by is derived SERVER-SIDE from req.user.sub by the backend
+            // (POST /finance/refunds/:id/approve) — never trust a client-supplied
+            // actor id, so we pass only the refund id here.
+            await financialApi.approveRefund(refundId);
             
             await logAuditEvent({
                 userId: profile.id,

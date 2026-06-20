@@ -106,7 +106,12 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
           id: staff.id,
           data: {
             designation: formData.designation || undefined,
-            department: formData.department_id || undefined,
+            // staff.department is a NAME string column (UpdateStaffDto.department,
+            // @db.VarChar(50)), but the <Select> binds the department's UUID. Resolve
+            // the selected UUID back to its name before sending so we don't clobber
+            // the human-readable department name with a raw 36-char UUID.
+            department:
+              departments?.find((d) => d.id === formData.department_id)?.name || undefined,
             hire_date: formData.hire_date || undefined,
             phone: formData.phone || undefined,
             address: formData.address || undefined,

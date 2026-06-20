@@ -101,7 +101,7 @@ export class EntitlementsPlansService {
   }
 
   async cancelSubscription(tenantId: string): Promise<void> {
-    await this.prisma.tenant_subscription.update({
+    const { count } = await this.prisma.tenant_subscription.updateMany({
       where: { tenant_id: tenantId },
       data: {
         cancel_at_period_end: true,
@@ -109,6 +109,9 @@ export class EntitlementsPlansService {
         updated_at: new Date(),
       },
     });
+    if (count === 0) {
+      throw new NotFoundException('No active subscription to cancel');
+    }
     this.logger.log(`Subscription cancelled for tenant ${tenantId}`);
   }
 }

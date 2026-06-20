@@ -1,4 +1,13 @@
-import { Controller, Post, Body, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Param,
+  ParseUUIDPipe,
+  HttpCode,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { FinancePdfService } from './finance-pdf.service';
@@ -13,6 +22,11 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
+const SUBSCRIPTION_ROLES = [
+  UserRole.ADMIN,
+  UserRole.FINANCE,
+  UserRole.PLATFORM_ADMIN,
+];
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -51,5 +65,18 @@ export class FinanceDocumentsController {
       dto.paymentId,
       dto.recipientEmail,
     );
+  }
+
+  @Post('subscription-invoices/:id/resend')
+  @HttpCode(200)
+  @Roles(...SUBSCRIPTION_ROLES)
+  @ApiOperation({
+    summary: "Re-email a subscription invoice to the tenant's billing contact",
+  })
+  resendSubscriptionInvoice(
+    @Req() req: Request,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.email.resendSubscriptionInvoice(this.sub(req), id);
   }
 }

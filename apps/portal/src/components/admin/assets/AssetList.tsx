@@ -21,6 +21,9 @@ type Asset = Tables<'assets'>;
 interface AssetListProps {
     assets?: Asset[];
     isLoading: boolean;
+    onView?: (asset: Asset) => void;
+    onEdit?: (asset: Asset) => void;
+    onDelete?: (asset: Asset) => void;
 }
 
 // Map asset status/condition to theme palette tokens; resolved to hex at render
@@ -42,7 +45,7 @@ const conditionPalette: Record<string, (t: Theme) => string> = {
     disposed: (t) => t.palette.grey[500],
 };
 
-export function AssetList({ assets, isLoading }: AssetListProps) {
+export function AssetList({ assets, isLoading, onView, onEdit, onDelete }: AssetListProps) {
     const theme = useTheme();
     if (isLoading) {
         return (
@@ -107,13 +110,13 @@ export function AssetList({ assets, isLoading }: AssetListProps) {
                         </TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
                             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                                <Button variant="ghost" size="icon" aria-label={`View ${asset.asset_name}`}>
+                                <Button variant="ghost" size="icon" aria-label={`View ${asset.asset_name}`} onClick={() => onView?.(asset)}>
                                     <VisibilityIcon sx={{ height: 16, width: 16 }} />
                                 </Button>
-                                <Button variant="ghost" size="icon" aria-label={`Edit ${asset.asset_name}`}>
+                                <Button variant="ghost" size="icon" aria-label={`Edit ${asset.asset_name}`} onClick={() => onEdit?.(asset)}>
                                     <EditIcon sx={{ height: 16, width: 16 }} />
                                 </Button>
-                                <Button variant="ghost" size="icon" aria-label={`Delete ${asset.asset_name}`}>
+                                <Button variant="ghost" size="icon" aria-label={`Delete ${asset.asset_name}`} onClick={() => onDelete?.(asset)}>
                                     <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                 </Button>
                             </Box>

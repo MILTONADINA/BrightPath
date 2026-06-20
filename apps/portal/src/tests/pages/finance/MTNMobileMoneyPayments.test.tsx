@@ -18,6 +18,26 @@ vi.mock('@/hooks/useMTNMobileMoney', () => ({
   useMTNPaymentStatus: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
+vi.mock('@/hooks/useFees', () => ({
+  useInvoices: () => ({
+    data: [
+      { id: 'inv-1', invoice_number: 'INV-001', total_amount: 1000, paid_amount: 200, status: 'partial' },
+      { id: 'inv-2', invoice_number: 'INV-002', total_amount: 500, paid_amount: 500, status: 'paid' },
+    ],
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
+  SelectContent: ({ children }: any) => <div data-testid="selectcontent">{children}</div>,
+  SelectItem: ({ children, value }: any) => <div data-testid="selectitem" data-value={value}>{children}</div>,
+  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
+  SelectValue: ({ placeholder }: any) => <div data-testid="selectvalue">{placeholder}</div>,
+}));
+
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
@@ -57,5 +77,14 @@ describe('MTNMobileMoneyPayments', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<MTNMobileMoneyPayments />);
     expect(container).toBeTruthy();
+  });
+
+  it('lists only invoices with an outstanding balance in the picker', () => {
+    const { getAllByTestId } = wrap(<MTNMobileMoneyPayments />);
+    const items = getAllByTestId('selectitem');
+    // INV-001 has 800 outstanding; INV-002 is fully paid and excluded.
+    expect(items).toHaveLength(1);
+    expect(items[0].getAttribute('data-value')).toBe('inv-1');
+    expect(items[0].textContent).toContain('INV-001');
   });
 });

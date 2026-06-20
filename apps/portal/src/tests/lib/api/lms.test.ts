@@ -25,6 +25,7 @@ import {
   updateLMSAssignment,
   deleteLMSAssignment,
   submitAssignment,
+  gradeAssignmentSubmission,
   fetchAssignmentSubmissions,
   createDiscussionForum,
   fetchDiscussionForums,
@@ -135,9 +136,19 @@ describe('api/lms', () => {
   });
 
   describe('fetchAssignmentSubmissions', () => {
-    it('calls GET /lms/assignments/:id/submissions', async () => {
+    it('calls GET /assignments/:id/submissions (served by AssignmentSubmissionsController)', async () => {
       await fetchAssignmentSubmissions('asgn1');
-      expect(mockGet).toHaveBeenCalledWith('/lms/assignments/asgn1/submissions');
+      expect(mockGet).toHaveBeenCalledWith('/assignments/asgn1/submissions');
+    });
+  });
+
+  describe('gradeAssignmentSubmission', () => {
+    it('calls POST /assignments/submissions/:id/grade (matches @Controller(assignments))', async () => {
+      await gradeAssignmentSubmission('sub1', 'u1', { score: 90, feedback: 'Good' });
+      expect(mockPost).toHaveBeenCalledWith('/assignments/submissions/sub1/grade', {
+        score: 90,
+        feedback: 'Good',
+      });
     });
   });
 

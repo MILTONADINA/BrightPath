@@ -44,10 +44,17 @@ export class CreateLeaveRequestDto {
   @IsUUID()
   tenant_id!: string;
 
-  @ApiProperty({
-    description: 'Staff member UUID',
+  @ApiPropertyOptional({
+    description:
+      'Staff member UUID — server-authoritative. The create endpoint is ' +
+      "self-service (@SkipRoles), so the controller resolves the caller's own " +
+      'staff PK from the verified JWT subject and stamps this AFTER validation; ' +
+      'the client never sends it. @IsOptional() lets the body validate without ' +
+      'it while the type stays definite because the controller guarantees it is ' +
+      'set before the service runs.',
     example: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
   })
+  @IsOptional()
   @IsUUID()
   staff_id!: string;
 

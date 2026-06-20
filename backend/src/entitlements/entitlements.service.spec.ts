@@ -532,18 +532,29 @@ describe('EntitlementsService', () => {
     it('should set cancel_at_period_end and cancelled_at', async () => {
       mockPrismaService.tenant_subscription = {
         ...mockPrismaService.tenant_subscription,
-        update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       };
 
       await service.cancelSubscription('tenant-1');
 
-      expect(mockPrismaService.tenant_subscription.update).toHaveBeenCalledWith(
-        {
-          where: { tenant_id: 'tenant-1' },
-          data: expect.objectContaining({
-            cancel_at_period_end: true,
-          }),
-        },
+      expect(
+        mockPrismaService.tenant_subscription.updateMany,
+      ).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+        data: expect.objectContaining({
+          cancel_at_period_end: true,
+        }),
+      });
+    });
+
+    it('should throw NotFoundException when no subscription row exists', async () => {
+      mockPrismaService.tenant_subscription = {
+        ...mockPrismaService.tenant_subscription,
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      };
+
+      await expect(service.cancelSubscription('tenant-no-sub')).rejects.toThrow(
+        'No active subscription to cancel',
       );
     });
   });

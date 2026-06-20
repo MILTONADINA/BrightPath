@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Patch,
   Body,
@@ -66,6 +67,27 @@ export class AssignmentSubmissionsController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.submissions.saveDraft(id, tenantId, dto, req.user?.sub);
+  }
+
+  @Get(':id/submissions')
+  @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'List submissions for an assignment (grading view)',
+  })
+  @ApiResponse({ status: 200, description: 'Submissions returned' })
+  @ApiResponse({ status: 403, description: 'Forbidden - not your assignment' })
+  @ApiResponse({ status: 404, description: 'Assignment not found' })
+  listForAssignment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.submissions.listForAssignment(
+      id,
+      tenantId,
+      req.user?.sub,
+      req.userRoles ?? [],
+    );
   }
 
   @Post('submissions/:id/grade')

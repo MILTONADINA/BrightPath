@@ -22,10 +22,24 @@ describe('FinanceEmailService', () => {
   const sendMail = jest.fn().mockResolvedValue({ messageId: 'm1' });
   const ORIGINAL = { ...process.env };
 
+  const subInvoice = {
+    invoice_number: 'SUB-INV-1',
+    total_amount: 12000,
+    currency: 'KES',
+    due_date: new Date('2026-07-01T00:00:00.000Z'),
+    status: 'pending',
+  };
+
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       payments: { findFirst: jest.fn().mockResolvedValue(pay) },
+      subscription_invoices: {
+        findFirst: jest.fn().mockResolvedValue(subInvoice),
+      },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ email: 'billing@school.io' }),
+      },
     };
     (mockedMailer.createTransport as jest.Mock).mockReturnValue({ sendMail });
     const module: TestingModule = await Test.createTestingModule({
@@ -83,5 +97,60 @@ describe('FinanceEmailService', () => {
     await expect(
       service.sendReceiptEmail(U, 'pay-x', 'a@x.com'),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  describe('resendSubscriptionInvoice', () => {
+    it('throws Forbidden without a tenant, NotFound for a missing invoice', async () => {
+      prisma.profiles.findUnique.mockResolvedValueOnce(null);
+      await expect(
+        service.resendSubscriptionInvoice(U, 'inv-1'),
+      ).rejects.toThrow(ForbiddenException);
+      prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.resendSubscriptionInvoice(U, 'inv-x'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('does not fabricate a send when no billing email is on file', async () => {
+      process.env.SMTP_HOST = 'smtp.example.com';
+      prisma.organizations.findFirst.mockResolvedValueOnce({ email: null });
+      expect(await service.resendSubscriptionInvoice(U, 'inv-1')).toEqual({
+        sent: false,
+        message: 'No billing email on file for tenant',
+      });
+      expect(sendMail).not.toHaveBeenCalled();
+    });
+
+    it('returns not-configured when SMTP_HOST is unset', async () => {
+      delete process.env.SMTP_HOST;
+      expect(await service.resendSubscriptionInvoice(U, 'inv-1')).toEqual({
+        sent: false,
+        message: 'Email provider not configured',
+      });
+      expect(sendMail).not.toHaveBeenCalled();
+    });
+
+    it('scopes the invoice lookup to the tenant and emails the billing contact', async () => {
+      process.env.SMTP_HOST = 'smtp.example.com';
+      process.env.SMTP_PORT = '587';
+      const res = await service.resendSubscriptionInvoice(U, 'inv-1');
+      expect(res).toEqual({ sent: true });
+      expect(prisma.subscription_invoices.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'inv-1', tenant_id: T },
+        }),
+      );
+      expect(prisma.organizations.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: T, is_active: true },
+        }),
+      );
+      expect(sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'billing@school.io',
+          subject: 'Subscription Invoice SUB-INV-1',
+        }),
+      );
+    });
   });
 });

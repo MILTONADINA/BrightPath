@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
 import { Box } from "@mui/material";
 
 export function UserMenu() {
@@ -38,8 +37,6 @@ export function UserMenu() {
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-      <RoleSwitcher />
-      
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" sx={{ position: 'relative', height: 40, width: 40, borderRadius: '50%' }} aria-label="Open account menu">

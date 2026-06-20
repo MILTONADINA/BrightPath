@@ -13,6 +13,7 @@ describe('AssignmentSubmissionsService', () => {
   const prisma = {
     assignment_submissions: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       update: jest.fn(),
       upsert: jest.fn(),
     },
@@ -481,6 +482,56 @@ describe('AssignmentSubmissionsService', () => {
         'teacher',
       ]);
       expect(prisma.assignment_submissions.update).toHaveBeenCalled();
+    });
+  });
+
+  describe('listForAssignment', () => {
+    const ASG_ID = 'asg-1';
+
+    it('404s when the assignment is not in the caller tenant', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue(null);
+      await expect(
+        service.listForAssignment(ASG_ID, TENANT, 'u1', ['teacher']),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
+    });
+
+    it('403s for a teacher who neither owns nor teaches the assignment', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        created_by: 'someone-else',
+        class_id: 'class-1',
+        subject_id: 'subj-1',
+      });
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.listForAssignment(ASG_ID, TENANT, 'intruder', ['teacher']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns tenant-scoped submissions for an authorized owner', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        created_by: 'owner-teacher',
+        class_id: 'class-1',
+        subject_id: 'subj-1',
+      });
+      prisma.assignment_submissions.findMany.mockResolvedValue([
+        { id: SUB_ID },
+      ]);
+
+      const result = await service.listForAssignment(
+        ASG_ID,
+        TENANT,
+        'owner-teacher',
+        ['teacher'],
+      );
+
+      expect(result).toEqual([{ id: SUB_ID }]);
+      expect(prisma.assignment_submissions.findMany).toHaveBeenCalledWith({
+        where: { assignment_id: ASG_ID, tenant_id: TENANT },
+        orderBy: { created_at: 'asc' },
+        take: 1000,
+      });
     });
   });
 

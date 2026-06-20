@@ -92,4 +92,30 @@ Deno.test("R6-AI: ai-suggest-message gates templates_enabled on the verified ten
     callerIdx < settingsIdx && callerIdx < scopeIdx,
     "the tenant must be resolved from the JWT before the ai_settings gate query",
   );
+
+  // The gate must read the flag where the portal toggle actually writes it: the
+  // JSONB `settings` column of the feature_key='detailed' row (a flat
+  // `templates_enabled` column does not exist on ai_settings). Without the
+  // feature_key filter the gate selects the wrong shape / errors on multiple
+  // rows, so the disabled-template 403 silently never fires.
+  assert(
+    /\.eq\(\s*["']feature_key["']\s*,\s*["']detailed["']\s*\)/.test(src),
+    "must filter the ai_settings lookup by feature_key='detailed'",
+  );
+  assert(
+    /\.select\(\s*["']settings["']\s*\)/.test(src),
+    "must select the JSONB settings column (templates_enabled is nested there)",
+  );
+  assert(
+    /settings\s*as\s*Record<string,\s*unknown>[^)]*\)?\??\.templates_enabled/
+      .test(src) || /\)\?\.templates_enabled/.test(src),
+    "must read templates_enabled out of the nested settings JSON",
+  );
+
+  // The lookup error must NOT be swallowed — a future schema/store divergence
+  // must fail closed (non-2xx) rather than silently disabling the gate.
+  assert(
+    /error:\s*aiErr/.test(src) && /if\s*\(\s*aiErr\s*\)/.test(src),
+    "must surface and fail closed on the ai_settings lookup error",
+  );
 });

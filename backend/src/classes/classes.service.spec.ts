@@ -30,6 +30,9 @@ describe('ClassesService', () => {
     class_subjects: {
       findMany: jest.fn(),
     },
+    student_enrollments: {
+      count: jest.fn(),
+    },
     // R18-01: FK-tenant guard reads (assertClassFksInTenant).
     staff: { findFirst: jest.fn() },
     academic_years: { findFirst: jest.fn() },
@@ -778,18 +781,24 @@ describe('ClassesService', () => {
   });
 
   describe('getStudentCount', () => {
-    it('should return count from raw query', async () => {
-      service['prisma'].$queryRaw = jest
-        .fn()
-        .mockResolvedValue([{ count: 15 }]);
+    it('should count active enrollments on class_section_id (not class_id)', async () => {
+      mockPrismaService.student_enrollments.count.mockResolvedValue(15);
       const result = await service.getStudentCount('c1', 't1');
       expect(result).toBe(15);
+      expect(mockPrismaService.student_enrollments.count).toHaveBeenCalledWith({
+        where: {
+          class_section_id: 'c1',
+          tenant_id: 't1',
+          deleted_at: null,
+          status: { in: ['active', 'enrolled'] },
+        },
+      });
     });
 
     it('should rethrow on DB error (never mask a failure as an empty class)', async () => {
-      service['prisma'].$queryRaw = jest
-        .fn()
-        .mockRejectedValue(new Error('fail'));
+      mockPrismaService.student_enrollments.count.mockRejectedValue(
+        new Error('fail'),
+      );
       await expect(service.getStudentCount('c1', 't1')).rejects.toThrow('fail');
     });
   });
@@ -828,13 +837,10 @@ describe('ClassesService', () => {
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
-    it('getStudentCount with empty result (L202 || arm)', async () => {
-      (mockPrismaService as any).$queryRaw = jest
-        .fn()
-        .mockResolvedValue([{ count: 0 }]);
-      try {
-        (await service.getStudentCount?.('cs1', 'tn1')) ?? true;
-      } catch (_) {}
+    it('getStudentCount returns 0 for an empty class', async () => {
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      const count = await service.getStudentCount('cs1', 'tn1');
+      expect(count).toBe(0);
     });
   });
 });

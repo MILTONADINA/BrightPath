@@ -19,22 +19,41 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useCreateAsset, useAssetCategories } from '@/hooks/useAssets';
-import { TablesInsert } from '@/types/database.types';
+import { useCreateAsset, useUpdateAsset, useAssetCategories } from '@/hooks/useAssets';
+import { TablesInsert, Tables } from '@/types/database.types';
 import { Box } from "@mui/material";
 
+type Asset = Tables<'assets'>;
 
-
-export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
+export function AssetForm({ asset, onSuccess }: { asset?: Asset; onSuccess: () => void }) {
     const { data: categories } = useAssetCategories();
     const createAsset = useCreateAsset();
+    const updateAsset = useUpdateAsset();
+    const isEdit = !!asset;
+    const isPending = createAsset.isPending || updateAsset.isPending;
 
     const form = useForm<AssetFormData>({
         resolver: zodResolver(assetSchema),
-        defaultValues: {
-            condition: 'good',
-            status: 'in_storage',
-        },
+        defaultValues: asset
+            ? {
+                asset_name: asset.asset_name ?? '',
+                asset_code: asset.asset_code ?? '',
+                asset_category_id: asset.asset_category_id ?? '',
+                description: asset.description ?? '',
+                serial_number: asset.serial_number ?? '',
+                manufacturer: asset.manufacturer ?? '',
+                model: asset.model ?? '',
+                purchase_date: asset.purchase_date ?? '',
+                purchase_price: asset.purchase_price ?? undefined,
+                supplier: asset.supplier ?? '',
+                location: asset.location ?? '',
+                condition: (asset.condition ?? 'good') as AssetFormData['condition'],
+                status: (asset.status ?? 'in_storage') as AssetFormData['status'],
+            }
+            : {
+                condition: 'good',
+                status: 'in_storage',
+            },
     });
 
     const onSubmit = (data: AssetFormData) => {
@@ -43,6 +62,18 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
         const clean = Object.fromEntries(
             Object.entries(data).filter(([, v]) => v !== ''),
         );
+        if (isEdit && asset) {
+            updateAsset.mutate(
+                { id: asset.id, updates: clean as Partial<Asset> },
+                {
+                    onSuccess: () => {
+                        form.reset();
+                        onSuccess();
+                    },
+                },
+            );
+            return;
+        }
         createAsset.mutate(clean as TablesInsert<'assets'>, {
             onSuccess: () => {
                 form.reset();
@@ -252,8 +283,10 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
                     <Button type="button" variant="outline" onClick={onSuccess}>
                         Cancel
                     </Button>
-                    <Button type="submit" disabled={createAsset.isPending}>
-                        {createAsset.isPending ? 'Creating...' : 'Create Asset'}
+                    <Button type="submit" disabled={isPending}>
+                        {isPending
+                            ? (isEdit ? 'Saving...' : 'Creating...')
+                            : (isEdit ? 'Save Changes' : 'Create Asset')}
                     </Button>
                 </Box>
             </Box>

@@ -9,7 +9,24 @@ import { principalPortalService } from './dashboard';
 Object.assign(principalPortalService, {
   async getPendingAssessments(_tenantId: string): Promise<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
-    const { data } = await backendApi.get<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; terms?: { name: string } | null }[]>('/grades/assessments', { params: { is_published: false, sort: 'created_at:desc' } }); return data || [];
+    // The bare GET /grades/assessments route silently ignores is_published/sort
+    // (bare @Query params, not a DTO), so it would return published + unpublished
+    // assessments. Use the purpose-built approval list at /grades/assessments/workflow
+    // and filter to pending (not yet published) client-side. That route returns a
+    // flat `term_name`; remap it to the `{ terms: { name } }` shape the page reads.
+    const { data } = await backendApi.get<{ id: string; name: string; type: string; max_marks: number; due_date: string | null; is_published: boolean; created_at: string; workflow_status?: string | null; term_name?: string | null }[]>('/grades/assessments/workflow');
+    return (data || [])
+      .filter((a) => a.is_published === false && (a.workflow_status ?? '').toLowerCase() !== 'released')
+      .map((a) => ({
+        id: a.id,
+        name: a.name,
+        type: a.type,
+        max_marks: a.max_marks,
+        due_date: a.due_date,
+        is_published: a.is_published,
+        created_at: a.created_at,
+        terms: a.term_name ? { name: a.term_name } : null,
+      }));
   },
 
   async getPendingLeaveRequests(_tenantId: string): Promise<{ id: string; start_date: string; end_date: string; leave_type: string; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } | null } | null }[]> {

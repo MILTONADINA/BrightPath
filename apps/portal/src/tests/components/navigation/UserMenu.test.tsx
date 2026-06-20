@@ -24,10 +24,6 @@ vi.mock('@/components/ui/button', () => ({
   Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/shared/RoleSwitcher', () => ({
-  RoleSwitcher: ({ children, ...props }: any) => <div data-testid="roleswitcher" {...props}>{children}</div>
-}));
-
 import { UserMenu } from '@/components/navigation/UserMenu';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

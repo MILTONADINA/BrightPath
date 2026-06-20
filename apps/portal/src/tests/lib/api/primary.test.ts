@@ -17,7 +17,6 @@ vi.mock('@/lib/api/backendApi', () => ({
 import {
   fetchReadingLevelsWithStudents,
   recordReadingAssessment,
-  getReadingLevelStats,
 } from '@/lib/api/primary';
 
 describe('api/primary', () => {
@@ -29,7 +28,7 @@ describe('api/primary', () => {
 
   // ---- fetchReadingLevelsWithStudents ----
 
-  it('fetchReadingLevelsWithStudents calls GET /primary/reading-levels', async () => {
+  it('fetchReadingLevelsWithStudents calls GET /institution/primary/reading-levels', async () => {
     mockGet.mockResolvedValue({
       data: [
         {
@@ -55,7 +54,7 @@ describe('api/primary', () => {
       ],
     });
     const result = await fetchReadingLevelsWithStudents();
-    expect(mockGet).toHaveBeenCalledWith('/primary/reading-levels', { params: { classId: undefined } });
+    expect(mockGet).toHaveBeenCalledWith('/institution/primary/reading-levels', { params: { classId: undefined } });
     expect(result).toHaveLength(2);
     expect(result[0].reading_level).toBe('B');
     expect(result[1].last_assessment).toBeNull();
@@ -64,7 +63,7 @@ describe('api/primary', () => {
   it('fetchReadingLevelsWithStudents passes classId filter when provided', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchReadingLevelsWithStudents(undefined, 'class1');
-    expect(mockGet).toHaveBeenCalledWith('/primary/reading-levels', {
+    expect(mockGet).toHaveBeenCalledWith('/institution/primary/reading-levels', {
       params: { classId: 'class1' },
     });
   });
@@ -73,7 +72,7 @@ describe('api/primary', () => {
     mockGet.mockResolvedValue({ data: [{ id: 's3', reading_level: 'C' }] });
     await fetchReadingLevelsWithStudents('any-tenant-id', 'class2');
     // tenantId is ignored; only classId is passed
-    expect(mockGet).toHaveBeenCalledWith('/primary/reading-levels', {
+    expect(mockGet).toHaveBeenCalledWith('/institution/primary/reading-levels', {
       params: { classId: 'class2' },
     });
   });
@@ -98,38 +97,5 @@ describe('api/primary', () => {
       '/primary/students/s2/reading-assessment',
       { reading_level: 'A' }
     );
-  });
-
-  // ---- getReadingLevelStats ----
-
-  it('getReadingLevelStats calls GET /primary/reading-levels/stats without classId', async () => {
-    mockGet.mockResolvedValue({
-      data: {
-        averageFluency: 65,
-        averageAccuracy: 89,
-        levelDistribution: { A: 5, B: 10, C: 8, D: 3 },
-      },
-    });
-    const result = await getReadingLevelStats();
-    expect(mockGet).toHaveBeenCalledWith('/primary/reading-levels/stats', {
-      params: { classId: undefined },
-    });
-    expect(result.averageFluency).toBe(65);
-    expect(result.levelDistribution['B']).toBe(10);
-  });
-
-  it('getReadingLevelStats passes classId when provided', async () => {
-    mockGet.mockResolvedValue({
-      data: {
-        averageFluency: 70,
-        averageAccuracy: 91,
-        levelDistribution: { A: 2, B: 8, C: 5 },
-      },
-    });
-    const result = await getReadingLevelStats('class1');
-    expect(mockGet).toHaveBeenCalledWith('/primary/reading-levels/stats', {
-      params: { classId: 'class1' },
-    });
-    expect(result.averageAccuracy).toBe(91);
   });
 });

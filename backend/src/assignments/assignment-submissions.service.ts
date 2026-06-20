@@ -107,6 +107,40 @@ export class AssignmentSubmissionsService {
     });
   }
 
+  /**
+   * List every submission for an assignment (teacher grading view). The parent
+   * assignment is loaded tenant-scoped and the caller must be able to grade it
+   * (own/teach; privileged roles bypass) — the same authz as a single grade so
+   * the RLS-bypassing Prisma role can never expose another teacher's roster.
+   */
+  async listForAssignment(
+    assignmentId: string,
+    tenantId: string,
+    userId?: string,
+    roles?: string[],
+  ) {
+    const assignment = await this.prisma.lms_assignments.findFirst({
+      where: { id: assignmentId, tenant_id: tenantId },
+      select: { created_by: true, class_id: true, subject_id: true },
+    });
+    if (!assignment) {
+      throw new NotFoundException('Assignment not found');
+    }
+
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment,
+      userId,
+      roles,
+    });
+
+    return this.prisma.assignment_submissions.findMany({
+      where: { assignment_id: assignmentId, tenant_id: tenantId },
+      orderBy: { created_at: 'asc' },
+      take: 1000,
+    });
+  }
+
   async grade(
     submissionId: string,
     tenantId: string,

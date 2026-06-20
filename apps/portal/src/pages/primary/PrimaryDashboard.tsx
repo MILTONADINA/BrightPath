@@ -60,7 +60,7 @@ const PrimaryDashboard: React.FC = () => {
 
   // Quick actions
   const quickActions = [
-    { label: 'Mark Attendance', href: '/attendance/mark', icon: AssignmentTurnedInIcon },
+    { label: 'Mark Attendance', href: '/attendance/tracker', icon: AssignmentTurnedInIcon },
     { label: 'Homework Tracker', href: '/primary/homework', icon: DescriptionIcon },
     { label: 'Reading Program', href: '/primary/reading', icon: MenuBookIcon },
     { label: 'Prefect System', href: '/primary/prefects', icon: EmojiEventsIcon },

@@ -39,16 +39,19 @@ export class LeaveController {
   @Post('requests')
   @SkipRoles() // Any authenticated staff member can submit their OWN request
   @ApiOperation({ summary: 'Create a leave request' })
-  createRequest(@Body() createDto: CreateLeaveRequestDto, @Req() req: Request) {
+  async createRequest(@Body() dto: CreateLeaveRequestDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id;
     const callerUserId = req.user?.sub;
     if (!tenantId || !callerUserId) {
       throw new ForbiddenException('User not associated with a tenant');
     }
-    // R6-22: never trust the body staff_id — the service proves it is the
-    // caller's own staff row, in-tenant, before filing the request.
-    createDto.tenant_id = tenantId;
-    return this.leaveService.createRequest(createDto, callerUserId);
+    // R6-22: never trust the body staff_id. The client has no valid staff PK
+    // (the JWT subject is staff.user_id/profile_id, a different column), so the
+    // endpoint is self-authoritative: resolve the caller's own staff.id and
+    // stamp both ids server-side AFTER validation.
+    dto.tenant_id = tenantId;
+    dto.staff_id = await this.selfStaff.resolveSelfStaffId(callerUserId, tenantId); // prettier-ignore
+    return this.leaveService.createRequest(dto, callerUserId);
   }
 
   @Get('requests')

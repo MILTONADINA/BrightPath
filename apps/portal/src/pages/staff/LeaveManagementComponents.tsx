@@ -33,7 +33,6 @@ import {
     useApproveLeaveRequest,
     useRejectLeaveRequest,
 } from '@/hooks/queries/useStaff';
-import { useAuth } from '@/contexts/AuthContext';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import Box from "@mui/material/Box";
@@ -199,7 +198,6 @@ export function LeaveRequestsList({
 }
 
 export function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-    const { user } = useAuth();
     const [formData, setFormData] = useState({
         leave_type: 'annual' as LeaveType,
         start_date: '',
@@ -210,10 +208,9 @@ export function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean
     const createMutation = useCreateLeaveRequest();
 
     const handleSubmit = async () => {
-        await createMutation.mutateAsync({
-            staff_id: user?.staff_id || '',
-            ...formData,
-        });
+        // staff_id is resolved server-side from the JWT (self-service create);
+        // the client has no valid staff UUID to send. See createLeaveRequest.
+        await createMutation.mutateAsync({ ...formData });
         toast.success('Leave request submitted successfully');
         onOpenChange(false);
         setFormData({ leave_type: 'annual', start_date: '', end_date: '', reason: '' });

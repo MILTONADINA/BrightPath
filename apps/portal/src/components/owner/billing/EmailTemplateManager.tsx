@@ -63,7 +63,6 @@ export function EmailTemplateManager() {
   const { profile } = useAuth();
   const [selectedTemplate, setSelectedTemplate] = useState("subscription-invoice");
   const [templates, setTemplates] = useState(DEFAULT_TEMPLATES);
-  const [testEmail, setTestEmail] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isSendingTest, setIsSendingTest] = useState(false);
 
@@ -94,11 +93,6 @@ export function EmailTemplateManager() {
   };
 
   const handleSendTest = async () => {
-    if (!testEmail) {
-      toast.error("Please enter a test email address");
-      return;
-    }
-
     setIsSendingTest(true);
     try {
       const template = templates[selectedTemplate as keyof typeof templates];
@@ -124,7 +118,8 @@ export function EmailTemplateManager() {
         body: testContent,
       });
       
-      toast.success(`Test email queued for ${testEmail}. Check your email inbox shortly.`);
+      const inbox = profile?.email ? `your inbox (${profile.email})` : "your inbox";
+      toast.success(`Test email queued to ${inbox}. Check shortly.`);
     } catch (error: unknown) {
       toast.error(`Failed to queue test email: ${(error instanceof Error ? error.message : String(error))}`);
     } finally {
@@ -186,18 +181,14 @@ export function EmailTemplateManager() {
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Send Test Email</Label>
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                  <input
-                    type="email"
-                    placeholder="test@example.com"
-                    aria-label="Test email address"
-                    value={testEmail}
-                    onChange={(e) => setTestEmail(e.target.value)}
-                    sx={{ flex: 1, px: 1.5, py: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}
-                  />
+                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                  Sends a test of this template to your own inbox
+                  {profile?.email ? ` (${profile.email})` : ''}.
+                </Box>
+                <Box sx={{ display: 'flex' }}>
                   <Button onClick={handleSendTest} variant="outline" disabled={isSendingTest}>
                     <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                    {isSendingTest ? "Sending..." : "Send Test"}
+                    {isSendingTest ? "Sending..." : "Send Test to Me"}
                   </Button>
                 </Box>
               </Box>

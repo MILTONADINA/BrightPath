@@ -1,15 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, user: { id: 'u1', staff_id: 's1' } }),
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, user: { id: 'u1' } }),
 }));
 
+const createMutateAsync = vi.fn().mockResolvedValue({ id: 'lr-new' });
 vi.mock('@/hooks/queries/useStaff', () => ({
-  useCreateLeaveRequest: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateLeaveRequest: () => ({ mutateAsync: createMutateAsync, isPending: false }),
   useApproveLeaveRequest: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useRejectLeaveRequest: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
@@ -140,6 +141,37 @@ describe('LeaveRequestsList', () => {
 });
 
 describe('CreateLeaveRequestDialog', () => {
+  beforeEach(() => createMutateAsync.mockClear());
+
+  it('submits WITHOUT staff_id — it is resolved server-side from the JWT (R-LEAVE self-service)', async () => {
+    // Regression guard: the dialog previously sent `staff_id: user?.staff_id ||
+    // ''` (the Supabase User has no staff_id), so every submit shipped an empty
+    // string the backend @IsUUID rejected with a 400. The create endpoint now
+    // resolves the caller's own staff PK server-side, so the client must send
+    // ONLY the form fields and never a (junk) staff_id.
+    const { container } = wrap(<CreateLeaveRequestDialog open={true} onOpenChange={vi.fn()} />);
+    const dateInputs = container.querySelectorAll('[data-testid="input"]');
+    fireEvent.change(dateInputs[0], { target: { value: '2026-07-01' } });
+    fireEvent.change(dateInputs[1], { target: { value: '2026-07-05' } });
+    const reason = container.querySelector('[data-testid="textarea"]')!;
+    fireEvent.change(reason, { target: { value: 'Family vacation' } });
+
+    const submitBtn = Array.from(
+      container.querySelectorAll('[data-testid="button"]'),
+    ).find((b) => b.textContent?.includes('Submit Request'))!;
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => expect(createMutateAsync).toHaveBeenCalledTimes(1));
+    const payload = createMutateAsync.mock.calls[0][0];
+    expect(payload).not.toHaveProperty('staff_id');
+    expect(payload).toEqual({
+      leave_type: 'annual',
+      start_date: '2026-07-01',
+      end_date: '2026-07-05',
+      reason: 'Family vacation',
+    });
+  });
+
   it('renders without crashing when closed', () => {
     const { container } = wrap(<CreateLeaveRequestDialog open={false} onOpenChange={vi.fn()} />);
     expect(container).toBeTruthy();

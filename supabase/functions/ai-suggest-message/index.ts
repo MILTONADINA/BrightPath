@@ -126,14 +126,41 @@ serve(async (req) => {
       );
     }
 
-    // Check AI settings for tenant
-    const { data: aiSettings } = await supabaseClient
+    // Check AI settings for tenant. The portal's "Templates & Writing Aids"
+    // toggle persists `templates_enabled` nested in the JSONB `settings` column
+    // of the ai_settings row keyed by feature_key='detailed' (see
+    // backend SettingsAiService.updateAISettingsDetailed → PATCH
+    // /settings/ai/detailed). A flat `templates_enabled` COLUMN does not exist
+    // on ai_settings, and the feature_key filter is required because a tenant
+    // can hold several ai_settings rows (one per feature_key) — without it
+    // maybeSingle() would error on multiple matches. Fail closed on any lookup
+    // error so a future schema/store divergence cannot silently re-disable this
+    // gate. Default to ENABLED when the row/flag is absent, mirroring the
+    // backend store's `?? true`.
+    const { data: aiRow, error: aiErr } = await supabaseClient
       .from("ai_settings")
-      .select("templates_enabled")
+      .select("settings")
       .eq("tenant_id", tenantId)
+      .eq("feature_key", "detailed")
       .maybeSingle();
 
-    if (aiSettings && !aiSettings.templates_enabled) {
+    if (aiErr) {
+      console.error("ai_settings lookup failed:", aiErr);
+      return new Response(
+        JSON.stringify({ error: "Internal server error" }),
+        {
+          status: 500,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    const templatesEnabled =
+      (aiRow?.settings as Record<string, unknown> | null)?.templates_enabled;
+    if (aiRow && templatesEnabled === false) {
       return new Response(
         JSON.stringify({
           error: "AI templates are disabled for this institution",

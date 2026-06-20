@@ -72,4 +72,12 @@ describe('EmailTemplateManager', () => {
     const { container } = wrap(<EmailTemplateManager />);
     expect(container).toBeTruthy();
   });
+
+  it('does not collect an external recipient (test always goes to self)', () => {
+    const { container } = wrap(<EmailTemplateManager />);
+    // The misleading external-recipient input was removed: the backend
+    // /notifications/test endpoint only ever sends to the caller.
+    expect(container.querySelector('input[type="email"]')).toBeNull();
+    expect(container.textContent).toContain('Send Test to Me');
+  });
 });

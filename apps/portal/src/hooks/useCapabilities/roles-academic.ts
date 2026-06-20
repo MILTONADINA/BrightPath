@@ -69,6 +69,8 @@ export const ACADEMIC_ROLES: Record<string, RoleCapabilities> = {
       '/finance/fee-profiles',
       '/finance/invoices',
       '/finance/payments-receipts',
+      '/finance/payment-history',
+      '/finance/refunds',
       '/finance/reconciliation',
       '/finance/reports',
     ],

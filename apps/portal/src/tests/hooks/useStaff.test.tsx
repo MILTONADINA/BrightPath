@@ -352,7 +352,7 @@ describe('useStaff Hooks', () => {
       const wrapper = createWrapper();
       const { result } = renderHook(() => useCreateLeaveRequest(), { wrapper });
 
-      const input = { staff_id: 's1', leave_type: 'annual', start_date: '2024-01-01', end_date: '2024-01-05', reason: 'Vacation' };
+      const input = { leave_type: 'annual', start_date: '2024-01-01', end_date: '2024-01-05', reason: 'Vacation' };
       await act(async () => {
         await result.current.mutateAsync(input);
       });

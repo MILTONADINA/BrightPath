@@ -5,10 +5,12 @@ import SearchIcon from "@mui/icons-material/Search";
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useAssets, useAssetCategories } from '@/hooks/useAssets';
+import { useAssets, useAssetCategories, useDeleteAsset } from '@/hooks/useAssets';
 import { AssetList } from '@/components/admin/assets/AssetList';
 import { AssetForm } from '@/components/admin/assets/AssetForm';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { Tables } from '@/types/database.types';
 import {
     Dialog,
     DialogContent,
@@ -25,11 +27,18 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
+type Asset = Tables<'assets'>;
+
 export default function AssetManagementPage() {
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('');
     const [categoryFilter, setCategoryFilter] = useState<string>('');
+    const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
+    const [viewingAsset, setViewingAsset] = useState<Asset | null>(null);
+    const [deletingAsset, setDeletingAsset] = useState<Asset | null>(null);
+
+    const deleteAsset = useDeleteAsset();
 
     const { data: assetsResponse, isLoading } = useAssets({
         status: statusFilter || undefined,
@@ -108,7 +117,13 @@ export default function AssetManagementPage() {
                     </Box>
                 </Box>
 
-                <AssetList assets={filteredAssets} isLoading={isLoading} />
+                <AssetList
+                    assets={filteredAssets}
+                    isLoading={isLoading}
+                    onView={(asset) => setViewingAsset(asset)}
+                    onEdit={(asset) => setEditingAsset(asset)}
+                    onDelete={(asset) => setDeletingAsset(asset)}
+                />
             </Card>
 
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
@@ -122,6 +137,94 @@ export default function AssetManagementPage() {
                     <AssetForm onSuccess={() => setIsCreateDialogOpen(false)} />
                 </DialogContent>
             </Dialog>
+
+            <Dialog open={!!editingAsset} onOpenChange={(open) => !open && setEditingAsset(null)}>
+                <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
+                    <DialogHeader>
+                        <DialogTitle>Edit Asset</DialogTitle>
+                        <DialogDescription>
+                            Update the details of this asset
+                        </DialogDescription>
+                    </DialogHeader>
+                    {editingAsset && (
+                        <AssetForm
+                            asset={editingAsset}
+                            onSuccess={() => setEditingAsset(null)}
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={!!viewingAsset} onOpenChange={(open) => !open && setViewingAsset(null)}>
+                <DialogContent sx={{ maxWidth: '2xl' }}>
+                    <DialogHeader>
+                        <DialogTitle>{viewingAsset?.asset_name}</DialogTitle>
+                        <DialogDescription>{viewingAsset?.asset_code}</DialogDescription>
+                    </DialogHeader>
+                    {viewingAsset && (
+                        <Box
+                            sx={{
+                                display: 'grid',
+                                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
+                                gap: 2,
+                            }}
+                        >
+                            {[
+                                ['Status', viewingAsset.status?.replace('_', ' ') ?? '-'],
+                                ['Condition', viewingAsset.condition ?? '-'],
+                                ['Location', viewingAsset.location || '-'],
+                                ['Serial Number', viewingAsset.serial_number || '-'],
+                                ['Manufacturer', viewingAsset.manufacturer || '-'],
+                                ['Model', viewingAsset.model || '-'],
+                                ['Purchase Date', viewingAsset.purchase_date || '-'],
+                                [
+                                    'Current Value',
+                                    viewingAsset.current_value
+                                        ? new Intl.NumberFormat('en-US', {
+                                            style: 'currency',
+                                            currency: 'KES',
+                                        }).format(viewingAsset.current_value)
+                                        : '-',
+                                ],
+                            ].map(([label, value]) => (
+                                <Box key={label}>
+                                    <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'uppercase' }}>
+                                        {label}
+                                    </Box>
+                                    <Box sx={{ fontSize: '0.875rem' }}>{value}</Box>
+                                </Box>
+                            ))}
+                            {viewingAsset.description && (
+                                <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
+                                    <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', textTransform: 'uppercase' }}>
+                                        Description
+                                    </Box>
+                                    <Box sx={{ fontSize: '0.875rem' }}>{viewingAsset.description}</Box>
+                                </Box>
+                            )}
+                        </Box>
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            <ConfirmationDialog
+                open={!!deletingAsset}
+                onOpenChange={(open) => !open && setDeletingAsset(null)}
+                title="Delete asset"
+                description={
+                    deletingAsset
+                        ? `Are you sure you want to delete "${deletingAsset.asset_name}"? This action cannot be undone.`
+                        : undefined
+                }
+                confirmText="Delete"
+                variant="destructive"
+                onConfirm={async () => {
+                    if (deletingAsset) {
+                        await deleteAsset.mutateAsync(deletingAsset.id);
+                        setDeletingAsset(null);
+                    }
+                }}
+            />
         </Box>
     );
 }

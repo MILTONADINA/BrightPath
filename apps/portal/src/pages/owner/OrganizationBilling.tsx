@@ -15,7 +15,7 @@ const OrganizationBilling = () => {
             Manage organization subscriptions and payments
           </Box>
         </div>
-        <Button>
+        <Button disabled title="Coming soon" aria-label="Download invoice (coming soon)">
           <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Download Invoice
         </Button>

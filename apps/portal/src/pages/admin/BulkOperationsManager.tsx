@@ -74,8 +74,12 @@ export default function BulkOperationsManager() {
 
   const enrollDisabled =
     !enrollYear || !enrollClass || !enrollGrade || enrollStudentIds.length === 0 || bulkEnroll.isPending;
+  const invoiceAcademicYearId = useMemo(
+    () => terms.find((t) => t.id === invoiceTerm)?.academic_year_id ?? "",
+    [terms, invoiceTerm],
+  );
   const invoiceDisabled =
-    !invoiceTerm || !invoiceDueDate || invoiceFeeIds.length === 0 || invoiceStudentIds.length === 0 || bulkInvoice.isPending;
+    !invoiceTerm || !invoiceAcademicYearId || !invoiceDueDate || invoiceFeeIds.length === 0 || invoiceStudentIds.length === 0 || bulkInvoice.isPending;
   const promoteDisabled =
     promoteEnrollmentIds.length === 0 || !newClass || !newGrade || !newYear || bulkPromote.isPending;
 
@@ -159,7 +163,7 @@ export default function BulkOperationsManager() {
               <Button
                 disabled={invoiceDisabled}
                 aria-label="Generate bulk invoices"
-                onClick={() => bulkInvoice.mutate({ studentIds: invoiceStudentIds, termId: invoiceTerm, feeProfileIds: invoiceFeeIds, dueDate: invoiceDueDate })}
+                onClick={() => bulkInvoice.mutate({ studentIds: invoiceStudentIds, academicYearId: invoiceAcademicYearId, termId: invoiceTerm, feeStructureIds: invoiceFeeIds, dueDate: invoiceDueDate })}
               >
                 {bulkInvoice.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <ReceiptIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Generate Invoices

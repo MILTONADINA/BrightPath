@@ -5,7 +5,13 @@ import DownloadIcon from "@mui/icons-material/Download";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 
-import { useCourseMaterials } from "@/hooks/useCourseMaterials";
+import {
+  useCourseMaterials,
+  useDeleteCourseMaterial,
+  useDownloadCourseMaterial,
+} from "@/hooks/useCourseMaterials";
+import { downloadCourseMaterial } from "@/lib/api/lms";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -27,7 +33,20 @@ export function CourseMaterialsTable({
   searchQuery,
 }: CourseMaterialsTableProps) {
   const { data: allMaterials, isLoading } = useCourseMaterials();
-  
+  const del = useDeleteCourseMaterial();
+  const dl = useDownloadCourseMaterial();
+
+  const handleView = async (id: string, filePath: string) => {
+    try {
+      const url = await downloadCourseMaterial(id, filePath || undefined);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      toast.error(
+        `Failed to open material: ${error instanceof Error ? error.message : "unknown error"}`,
+      );
+    }
+  };
+
   // Filter materials by search query on the client side since useCourseMaterials already handles tenant_id
   const materials = allMaterials?.filter((material) => {
     if (!searchQuery || !searchQuery.trim()) return true;
@@ -118,6 +137,7 @@ export function CourseMaterialsTable({
                     variant="ghost"
                     size="sm"
                     aria-label={`View ${material.title}`}
+                    onClick={() => handleView(material.id, material.file_path)}
                   >
                     <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
@@ -125,6 +145,14 @@ export function CourseMaterialsTable({
                     variant="ghost"
                     size="sm"
                     aria-label={`Download ${material.title}`}
+                    disabled={dl.isPending}
+                    onClick={() =>
+                      dl.mutate({
+                        id: material.id,
+                        filePath: material.file_path,
+                        fileName: material.file_name || material.title,
+                      })
+                    }
                   >
                     <DownloadIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
@@ -132,6 +160,12 @@ export function CourseMaterialsTable({
                     variant="ghost"
                     size="sm"
                     aria-label={`Delete ${material.title}`}
+                    disabled={del.isPending}
+                    onClick={() => {
+                      if (window.confirm(`Delete "${material.title}"?`)) {
+                        del.mutate({ id: material.id, filePath: material.file_path });
+                      }
+                    }}
                   >
                     <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>

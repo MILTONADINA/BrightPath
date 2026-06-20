@@ -220,6 +220,28 @@ describe('ItSupportService', () => {
         }),
       );
     });
+
+    it('should default requested_by to the authenticated user when blank/whitespace', async () => {
+      mockPrismaService.tenant_settings.create.mockResolvedValue({
+        id: 'ts-1',
+        created_at: new Date(),
+      });
+
+      await service.createTicket('tenant-1', 'user-1', {
+        title: 'Ticket',
+        category: 'network',
+        priority: 'high',
+        requested_by: '   ',
+      });
+
+      expect(mockPrismaService.tenant_settings.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            settings: expect.objectContaining({ requested_by: 'user-1' }),
+          }),
+        }),
+      );
+    });
   });
 
   describe('updateTicketStatus', () => {

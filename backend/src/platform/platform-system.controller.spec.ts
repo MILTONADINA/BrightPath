@@ -46,10 +46,16 @@ describe('PlatformSystemController', () => {
       await controller.saveMaintenanceConfig({
         enabled: true,
         message: 'down',
+        scheduled_start: '2026-01-01T00:00:00.000Z',
+        scheduled_end: '2026-01-01T02:00:00.000Z',
+        allowed_ips: ['10.0.0.1'],
       } as any);
       expect(platform.saveMaintenanceConfig).toHaveBeenCalledWith({
         enabled: true,
         message: 'down',
+        scheduled_start: '2026-01-01T00:00:00.000Z',
+        scheduled_end: '2026-01-01T02:00:00.000Z',
+        allowed_ips: ['10.0.0.1'],
       });
     });
   });

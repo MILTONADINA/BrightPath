@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsDateString,
   IsEmail,
   IsOptional,
   IsString,
@@ -86,6 +87,51 @@ export class StaffImportProfileDto {
   @IsString()
   @MaxLength(20)
   gender?: string;
+}
+
+/**
+ * Create the staff (HR) record for an already-provisioned import profile.
+ * `profileId` is the server-provisioned user id returned by the `profile`
+ * endpoint; the staff row's user_id/profile_id are stamped from it so the
+ * imported person — not the importing admin — owns the record. Tenant is
+ * always derived from req.user.sub (IDOR guard).
+ */
+export class StaffImportStaffRecordDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Server-provisioned profile/user id from the profile step',
+  })
+  @IsUUID()
+  profileId!: string;
+
+  @ApiPropertyOptional({ description: 'Employee/staff number' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  employeeNumber?: string;
+
+  @ApiPropertyOptional({ description: 'Free-text department name' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  department?: string;
+
+  @ApiPropertyOptional({ description: 'Specialization / subject area' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  specialization?: string;
+
+  @ApiPropertyOptional({ description: 'Highest qualification' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  qualification?: string;
+
+  @ApiPropertyOptional({ description: 'Date of hire (ISO date)' })
+  @IsOptional()
+  @IsDateString()
+  hireDate?: string;
 }
 
 /** Assign a staff member as class teacher of a named class section. */

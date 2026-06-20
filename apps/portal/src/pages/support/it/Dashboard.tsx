@@ -42,7 +42,14 @@ export default function ITSupportDashboard() {
   const updateStatusMutation = useUpdateITTicketStatus();
 
   const handleCreateTicket = () => {
-    createTicketMutation.mutate(newTicket, {
+    // Blank requester is omitted so the backend defaults to the authenticated user
+    // instead of persisting an empty-string requester.
+    const requestedBy = newTicket.requested_by?.trim();
+    const payload: CreateITTicketInput = {
+      ...newTicket,
+      requested_by: requestedBy ? requestedBy : undefined,
+    };
+    createTicketMutation.mutate(payload, {
       onSuccess: () => {
         setIsTicketDialogOpen(false);
         setNewTicket({ title: "", category: "", priority: "normal", description: "", requested_by: "" });

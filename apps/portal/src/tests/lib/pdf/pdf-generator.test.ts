@@ -35,7 +35,8 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-import { PDFGenerator, pdfGenerator } from '@/lib/pdf/pdf-generator';
+import { PDFGenerator, pdfGenerator, generateSeatingPdf } from '@/lib/pdf/pdf-generator';
+import type { SeatingPdfEntry } from '@/lib/pdf/pdf-generator';
 import { backendApi } from '@/lib/api/backendApi';
 
 const mockBackendApi = vi.mocked(backendApi);
@@ -268,6 +269,50 @@ describe('PDFGenerator', () => {
       });
       const generator = new PDFGenerator();
       const result = await generator.generateTimetable('class-004');
+      expect(result).toBeInstanceOf(Blob);
+    });
+  });
+
+  describe('generateSeatingPdf', () => {
+    const seating: SeatingPdfEntry[] = [
+      {
+        id: 's2',
+        seat_number: 'A-2',
+        room: 'Hall A',
+        row_number: 2,
+        column_number: 1,
+        students: { first_name: 'Jane', last_name: 'Doe', admission_number: 'ADM-002' },
+      },
+      {
+        id: 's1',
+        seat_number: 'A-1',
+        room: 'Hall A',
+        row_number: 1,
+        column_number: 1,
+        students: { first_name: 'John', last_name: 'Smith', admission_number: 'ADM-001' },
+      },
+    ];
+
+    it('returns a Blob from in-hand seating data without a backend call', () => {
+      const result = generateSeatingPdf('Hall A', seating);
+      expect(result).toBeInstanceOf(Blob);
+      expect(mockBackendApi.get).not.toHaveBeenCalled();
+    });
+
+    it('handles entries with missing student details', () => {
+      const result = generateSeatingPdf('Hall B', [
+        { id: 'x', seat_number: 'B-1', room: 'Hall B' },
+      ]);
+      expect(result).toBeInstanceOf(Blob);
+    });
+
+    it('handles an empty seating list', () => {
+      const result = generateSeatingPdf('Hall C', []);
+      expect(result).toBeInstanceOf(Blob);
+    });
+
+    it('falls back to a default room label when name is empty', () => {
+      const result = generateSeatingPdf('', seating);
       expect(result).toBeInstanceOf(Blob);
     });
   });

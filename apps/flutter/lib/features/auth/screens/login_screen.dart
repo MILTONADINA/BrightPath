@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/auth_service.dart';
+import 'login_recovery.dart';
 
 /// Login screen per UX_SPEC.md — simple email/password, BrightPath branding
 /// Designed for teachers in Nairobi classrooms and parents on Tecno phones
@@ -41,19 +42,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
     } catch (e) {
       setState(() {
-        _errorMessage = _getErrorMessage(e);
+        _errorMessage = authErrorMessage(e);
       });
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-  }
-
-  String _getErrorMessage(dynamic error) {
-    final msg = error.toString().toLowerCase();
-    if (msg.contains('invalid login')) return 'Invalid email or password';
-    if (msg.contains('network')) return 'No internet connection. Please check your network.';
-    if (msg.contains('too many')) return 'Too many attempts. Please wait and try again.';
-    return 'Login failed. Please try again.';
   }
 
   @override
@@ -178,10 +171,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Forgot password
+                    // Forgot password — sends a Supabase recovery email.
                     TextButton(
-                      onPressed: () {
-                      },
+                      onPressed: _isLoading
+                          ? null
+                          : () => sendPasswordReset(
+                                ref: ref,
+                                messenger: ScaffoldMessenger.of(context),
+                                email: _emailController.text,
+                                setState: (loading, error) => setState(() {
+                                  _isLoading = loading;
+                                  _errorMessage = error;
+                                }),
+                                isMounted: () => mounted,
+                              ),
                       child: const Text('Forgot password?'),
                     ),
                   ],

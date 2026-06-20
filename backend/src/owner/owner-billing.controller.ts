@@ -61,6 +61,16 @@ export class OwnerBillingController {
     return this.billing.getEligiblePrincipals(schoolId, tenantId);
   }
 
+  @Get('principal-transfer-requests')
+  @ApiOperation({
+    summary: "List the caller tenant's principal-transfer requests",
+  })
+  @Roles(UserRole.OWNER)
+  listPrincipalTransferRequests(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.billing.listPrincipalTransferRequests(tenantId);
+  }
+
   @Post('principal-transfer-requests')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Request a principal transfer for a school' })

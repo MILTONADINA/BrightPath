@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -121,15 +121,54 @@ describe('RecentBookIssuesTable', () => {
     expect(badges.length).toBeGreaterThan(0);
   });
 
-  it('renders Return button for issued transactions', () => {
-    wrap(<RecentBookIssuesTable transactions={sampleTransactions} />);
+  it('renders Return button for non-returned transactions when onReturn is provided', () => {
+    wrap(<RecentBookIssuesTable transactions={sampleTransactions} onReturn={vi.fn()} />);
     expect(screen.getByText('Return')).toBeDefined();
+  });
+
+  it('does not render Return button when no onReturn handler is provided', () => {
+    wrap(<RecentBookIssuesTable transactions={sampleTransactions} />);
+    expect(screen.queryByText('Return')).toBeNull();
   });
 
   it('does not render Return button for returned transactions', () => {
     const returnedOnly = [sampleTransactions[1]];
-    wrap(<RecentBookIssuesTable transactions={returnedOnly} />);
+    wrap(<RecentBookIssuesTable transactions={returnedOnly} onReturn={vi.fn()} />);
     expect(screen.queryByText('Return')).toBeNull();
+  });
+
+  it('calls onReturn with the transaction id when Return is clicked', () => {
+    const onReturn = vi.fn();
+    wrap(<RecentBookIssuesTable transactions={[sampleTransactions[0]]} onReturn={onReturn} />);
+    fireEvent.click(screen.getByText('Return'));
+    expect(onReturn).toHaveBeenCalledWith('tx1');
+  });
+
+  it('disables the Return button while a return is pending', () => {
+    wrap(
+      <RecentBookIssuesTable
+        transactions={[sampleTransactions[0]]}
+        onReturn={vi.fn()}
+        isReturning
+      />,
+    );
+    expect((screen.getByText('Return') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('derives status from the backend returned_date / due_date shape', () => {
+    const backendShape = [
+      {
+        id: 'b1',
+        due_date: '2024-01-15T00:00:00Z', // past due, not returned -> overdue
+        borrowed_date: '2024-01-01T00:00:00Z',
+        returned_date: null,
+        library_books: { title: 'Backend Book' },
+      },
+    ];
+    wrap(<RecentBookIssuesTable transactions={backendShape} onReturn={vi.fn()} />);
+    expect(screen.getByText('Backend Book')).toBeDefined();
+    expect(screen.getByText('overdue')).toBeDefined();
+    expect(screen.getByTestId('badge').getAttribute('data-variant')).toBe('destructive');
   });
 
   it('renders Unknown for missing student name', () => {

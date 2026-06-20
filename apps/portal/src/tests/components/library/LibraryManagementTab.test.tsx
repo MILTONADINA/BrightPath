@@ -15,7 +15,8 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useLibrary', () => ({
   useLibraryBooks: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useLibraryTransactions: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useLibraryTransactions: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useReturnBook: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false })
 }));
 
 vi.mock('@/components/ui/card', () => ({

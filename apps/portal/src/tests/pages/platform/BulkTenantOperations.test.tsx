@@ -16,7 +16,16 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/hooks/usePlatform', () => ({
-  useBulkTenants: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useBulkTenants: () => ({ data: [{ id: 't1', name: 'Tenant One', level: 'primary', plan: 'starter' }], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+const bulkEmailTenants = vi.fn().mockResolvedValue({ tenantsTargeted: 1, recipients: 2, queued: 1 });
+const bulkUpgradeTenantPlan = vi.fn().mockResolvedValue({ upgraded: 1 });
+const bulkRolloutFeature = vi.fn().mockResolvedValue({ affected: 1 });
+vi.mock('@/lib/api/platform', () => ({
+  bulkEmailTenants: (...args: unknown[]) => bulkEmailTenants(...args),
+  bulkUpgradeTenantPlan: (...args: unknown[]) => bulkUpgradeTenantPlan(...args),
+  bulkRolloutFeature: (...args: unknown[]) => bulkRolloutFeature(...args),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -59,8 +68,12 @@ vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
 }));
 
+let lastTabsProps: any = null;
 vi.mock('@/pages/platform/BulkOperationsTabs', () => ({
-  BulkOperationsTabs: (props: any) => <div data-testid="BulkOperationsTabs">{props.children || 'BulkOperationsTabs'}</div>
+  BulkOperationsTabs: (props: any) => {
+    lastTabsProps = props;
+    return <div data-testid="BulkOperationsTabs">{props.children || 'BulkOperationsTabs'}</div>;
+  }
 }));
 
 import BulkTenantOperations from '@/pages/platform/BulkTenantOperations';
@@ -70,9 +83,48 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+import { act, waitFor } from '@testing-library/react';
+
 describe('BulkTenantOperations', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<BulkTenantOperations />);
     expect(container).toBeTruthy();
+  });
+
+  it('wires Send Email to the real bulk-email backend call (no setTimeout fake)', async () => {
+    bulkEmailTenants.mockClear();
+    wrap(<BulkTenantOperations />);
+    await act(async () => {
+      lastTabsProps.onEmailSubjectChange('Hi');
+      lastTabsProps.onEmailBodyChange('Body');
+    });
+    await act(async () => {
+      lastTabsProps.onSendEmail();
+    });
+    await waitFor(() => expect(bulkEmailTenants).toHaveBeenCalledWith([], 'Hi', 'Body'));
+  });
+
+  it('wires Upgrade Plan to the real bulk-plan backend call', async () => {
+    bulkUpgradeTenantPlan.mockClear();
+    wrap(<BulkTenantOperations />);
+    await act(async () => {
+      lastTabsProps.onTargetPlanChange('professional');
+    });
+    await act(async () => {
+      lastTabsProps.onUpgradePlan();
+    });
+    await waitFor(() => expect(bulkUpgradeTenantPlan).toHaveBeenCalledWith([], 'professional'));
+  });
+
+  it('wires Enable Feature to the real bulk-feature backend call', async () => {
+    bulkRolloutFeature.mockClear();
+    wrap(<BulkTenantOperations />);
+    await act(async () => {
+      lastTabsProps.onSelectedFeatureChange('newDashboard');
+    });
+    await act(async () => {
+      lastTabsProps.onRolloutFeature();
+    });
+    await waitFor(() => expect(bulkRolloutFeature).toHaveBeenCalledWith([], 'newDashboard', true));
   });
 });

@@ -133,6 +133,50 @@ Deno.test("R7-03: generate-subscription-invoice-pdf 404s (tenant-scoped) before 
   );
 });
 
+// Schema-correctness regression for generate-student-report: the `grades` table
+// has NO `exams` relation and NO `score` column (it links to `assessments` via
+// assessment_id, carries a direct `term_id` FK, and stores the mark in
+// `marks_obtained`). The pre-fix code embedded `exam:exams(...)`, filtered
+// `.eq('exam.term_id', termId)`, and averaged `grade.score` — all of which
+// resolved to undefined/NaN or errored the read. Assert the corrected shape.
+Deno.test("generate-student-report queries grades against the real schema (assessments/term_id/marks_obtained, not exams/score)", async () => {
+  const src = await read("generate-student-report");
+
+  // No reference to the non-existent `exams` relation or `grade.score`.
+  assert(
+    !/exam:exams\(/.test(src),
+    "must not embed the non-existent `exams` relation on grades",
+  );
+  assert(
+    !/\.eq\(\s*["']exam\.term_id["']/.test(src),
+    "must not filter on the broken `exam.term_id` embed path",
+  );
+  assert(
+    !/grade\.score|g\.score/.test(src),
+    "must not read the non-existent `score` column off grades",
+  );
+
+  // Uses the real relation, the direct term_id filter, and marks_obtained.
+  assert(
+    /assessment:assessments\(/.test(src),
+    "must embed the real `assessments` relation via assessment_id",
+  );
+  assert(
+    /\.eq\(\s*["']term_id["']\s*,\s*termId\s*\)/.test(src),
+    "must filter on the direct grades.term_id column when a termId is given",
+  );
+  assert(
+    /grade\.marks_obtained|g\.marks_obtained/.test(src),
+    "must compute averages from the real `marks_obtained` column",
+  );
+
+  // The grades read error must no longer be swallowed.
+  assert(
+    /const\s*\{\s*data:\s*grades,\s*error:\s*gradesError\s*\}/.test(src),
+    "must surface the grades query error instead of ignoring it",
+  );
+});
+
 // The invoice MINTER is platform-billing: it must require a verified JWT AND the
 // platform_admin role before inserting a subscription_invoices row.
 Deno.test("R6: generate-subscription-invoice requires a verified JWT + platform_admin", async () => {

@@ -10,6 +10,11 @@ import SelectAllIcon from "@mui/icons-material/SelectAll";
 import PeopleIcon from "@mui/icons-material/People";
 import { useMutation } from "@tanstack/react-query";
 import { useBulkTenants } from "@/hooks/usePlatform";
+import {
+  bulkEmailTenants,
+  bulkUpgradeTenantPlan,
+  bulkRolloutFeature,
+} from "@/lib/api/platform";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { Label } from "@/components/ui/label";
@@ -37,43 +42,45 @@ export default function BulkTenantOperations() {
   // Use existing hook instead of inline queries
   const { data: tenants, isLoading, error, } = useBulkTenants();
 
-  // Bulk email mutation
+  // Bulk email mutation — enqueues a real send-bulk-email job per tenant
   const sendEmailMutation = useMutation({
-    mutationFn: async () => {
-      // Simulate sending emails
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      return { sent: selectedTenants.length };
-    },
+    mutationFn: () => bulkEmailTenants(selectedTenants, emailSubject, emailBody),
     onSuccess: (data) => {
-      toast({ title: `Emails sent to ${data.sent} tenants` });
+      toast({
+        title:
+          data.recipients > 0
+            ? `Queued email to ${data.recipients} admin(s) across ${data.queued} tenant(s)`
+            : "No tenant admins found for the selected tenants",
+      });
       setEmailSubject("");
       setEmailBody("");
     },
+    onError: () => {
+      toast({ title: "Failed to send bulk email", variant: "destructive" });
+    },
   });
 
-  // Bulk plan upgrade mutation
+  // Bulk plan upgrade mutation — updates subscription tier server-side
   const upgradePlanMutation = useMutation({
-    mutationFn: async () => {
-      // Simulate plan upgrades
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      return { upgraded: selectedTenants.length };
-    },
+    mutationFn: () => bulkUpgradeTenantPlan(selectedTenants, targetPlan),
     onSuccess: (data) => {
-      toast({ title: `Upgraded ${data.upgraded} tenants to ${targetPlan}` });
+      toast({ title: `Upgraded ${data.upgraded} tenant(s) to ${targetPlan}` });
       setTargetPlan("");
     },
+    onError: () => {
+      toast({ title: "Failed to upgrade plan", variant: "destructive" });
+    },
   });
 
-  // Feature rollout mutation
+  // Feature rollout mutation — merges the flag into each tenant's features JSON
   const rolloutFeatureMutation = useMutation({
-    mutationFn: async () => {
-      // Simulate feature rollout
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      return { affected: selectedTenants.length };
-    },
+    mutationFn: () => bulkRolloutFeature(selectedTenants, selectedFeature, true),
     onSuccess: (data) => {
-      toast({ title: `Feature enabled for ${data.affected} tenants` });
+      toast({ title: `Feature enabled for ${data.affected} tenant(s)` });
       setSelectedFeature("");
+    },
+    onError: () => {
+      toast({ title: "Failed to roll out feature", variant: "destructive" });
     },
   });
 

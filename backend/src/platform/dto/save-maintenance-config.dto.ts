@@ -1,4 +1,4 @@
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsBoolean, IsOptional, IsString } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class SaveMaintenanceConfigDto {
@@ -11,13 +11,27 @@ export class SaveMaintenanceConfigDto {
   @IsString()
   message?: string;
 
-  @ApiPropertyOptional({ description: 'Scheduled start time (ISO 8601)' })
+  @ApiPropertyOptional({
+    description: 'Scheduled start time to auto-enable maintenance (ISO 8601)',
+  })
   @IsOptional()
   @IsString()
-  startTime?: string;
+  scheduled_start?: string;
 
-  @ApiPropertyOptional({ description: 'Scheduled end time (ISO 8601)' })
+  @ApiPropertyOptional({
+    description: 'Scheduled end time to auto-disable maintenance (ISO 8601)',
+  })
   @IsOptional()
   @IsString()
-  endTime?: string;
+  scheduled_end?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'IP addresses allowed to bypass maintenance mode while enabled',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  allowed_ips?: string[];
 }

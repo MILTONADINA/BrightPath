@@ -89,10 +89,10 @@ export default function AlumniDashboard() {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Input placeholder="Event title" value={newEvent.title} onChange={(e) => setNewEvent({...newEvent, title: e.target.value})} />
             <Select value={newEvent.type} onValueChange={(v) => setNewEvent({...newEvent, type: v})}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="reunion">Reunion</SelectItem><SelectItem value="fundraising">Fundraiser</SelectItem><SelectItem value="networking">Networking</SelectItem></SelectContent></Select>
-            <Input type="date" value={newEvent.date} onChange={(e) => setNewEvent({...newEvent, date: e.target.value})} />
+            <Input type="date" required value={newEvent.date} onChange={(e) => setNewEvent({...newEvent, date: e.target.value})} />
             <Input placeholder="Location" value={newEvent.location} onChange={(e) => setNewEvent({...newEvent, location: e.target.value})} />
           </Box>
-          <DialogFooter><Button variant="outline" onClick={() => setIsEventDialogOpen(false)}>Cancel</Button><Button onClick={handleCreate} disabled={createEventMutation.isPending || !newEvent.title}>{createEventMutation.isPending ? "Creating..." : "Create"}</Button></DialogFooter>
+          <DialogFooter><Button variant="outline" onClick={() => setIsEventDialogOpen(false)}>Cancel</Button><Button onClick={handleCreate} disabled={createEventMutation.isPending || !newEvent.title || !newEvent.date}>{createEventMutation.isPending ? "Creating..." : "Create"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </Box>

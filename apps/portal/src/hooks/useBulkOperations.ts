@@ -42,26 +42,29 @@ export function useBulkGenerateInvoices() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ studentIds, termId, feeProfileIds, dueDate }: {
-      studentIds: string[]; termId: string; feeProfileIds: string[]; dueDate: string;
+    mutationFn: async ({ studentIds, academicYearId, termId, feeStructureIds, dueDate }: {
+      studentIds: string[]; academicYearId: string; termId?: string; feeStructureIds: string[]; dueDate: string;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "create", "invoices");
 
-      const result = await financialApi.bulkGenerateInvoices({ studentIds, termId, feeProfileIds, dueDate });
+      // Body matches BulkInvoiceDto exactly: academicYearId + feeStructureIds are
+      // required, termId is optional. Any extra key would be rejected by the
+      // backend's forbidNonWhitelisted ValidationPipe (400).
+      const result = await financialApi.bulkGenerateInvoices({ studentIds, academicYearId, termId, feeStructureIds, dueDate });
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "invoices.bulk_generated", entityType: "invoice",
-        details: { count: studentIds.length, termId },
+        details: { count: studentIds.length, academicYearId, termId },
       });
 
       return result;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      toast.success(`Successfully generated ${data.length} invoices`);
+      toast.success(`Successfully generated ${data.created} invoices`);
     },
     onError: (error: Error) => { toast.error(`Bulk invoice generation failed: ${error.message}`); },
   });

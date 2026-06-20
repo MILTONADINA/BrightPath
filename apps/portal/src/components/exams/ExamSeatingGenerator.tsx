@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useGenerateExamSeating, useExamSeating } from '@/hooks/queries/useAdvancedFeatures';
+import { generateSeatingPdf } from '@/lib/pdf/pdf-generator';
 import { toast } from 'sonner';
 import { Box } from "@mui/material";
 
@@ -142,11 +143,32 @@ function SeatingGrid({ seating }: { seating: SeatingEntry[] }) {
     const maxRow = Math.max(...seating.map(s => s.row_number || 0));
     const maxCol = Math.max(...seating.map(s => s.column_number || 0));
 
+    const handleExportPdf = () => {
+        if (seating.length === 0) {
+            toast.error('No seating to export');
+            return;
+        }
+        const room = seating[0]?.room || 'Room';
+        try {
+            const blob = generateSeatingPdf(room, seating);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `seating-map-${room.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        } catch {
+            toast.error('Failed to export seating PDF');
+        }
+    };
+
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box component="h3" sx={{ fontWeight: 600 }}>Seating Map</Box>
-                <Button size="sm" variant="outline">
+                <Button size="sm" variant="outline" onClick={handleExportPdf}>
                     <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Export PDF
                 </Button>

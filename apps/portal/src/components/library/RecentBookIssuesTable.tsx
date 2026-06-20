@@ -13,16 +13,24 @@ import { Box } from "@mui/material";
 
 interface Transaction {
   id: string;
-  status: string;
+  // The NestJS library/borrowings endpoint sends borrowed_date / due_date /
+  // returned_date (+ library_books) and NEVER a `status` string. Older callers
+  // may still pass a derived `status` + issue_date + nested book/student — keep
+  // both shapes optional so this table renders correctly for either.
+  status?: string;
   due_date: string;
-  issue_date: string;
+  issue_date?: string;
+  borrowed_date?: string;
+  returned_date?: string | null;
   student?: { profile?: { full_name?: string }; admission_number?: string };
   book?: { title?: string };
+  library_books?: { title?: string };
 }
 
 function getStatusColor(status: string) {
   switch (status) {
     case "active":
+    case "issued":
       return "default";
     case "overdue":
       return "destructive";
@@ -33,7 +41,41 @@ function getStatusColor(status: string) {
   }
 }
 
-export function RecentBookIssuesTable({ transactions }: { transactions: Transaction[] }) {
+// Guard date parsing so a missing/invalid value never crashes the row.
+function fmtDate(value?: string | null): string {
+  if (!value) return "-";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "-" : format(d, "PP");
+}
+
+function isPastDue(dueDate?: string | null): boolean {
+  if (!dueDate) return false;
+  const d = new Date(dueDate);
+  return !Number.isNaN(d.getTime()) && d < new Date();
+}
+
+// Derive a normalized status from whichever shape the row carries. A row is
+// "returned" if it has a returned_date or an explicit returned status; "overdue"
+// if it is still out and past due; otherwise "active" (currently issued).
+function deriveStatus(transaction: Transaction): "returned" | "overdue" | "active" {
+  const isReturned =
+    !!transaction.returned_date || transaction.status === "returned";
+  if (isReturned) return "returned";
+  if (isPastDue(transaction.due_date)) return "overdue";
+  return "active";
+}
+
+interface RecentBookIssuesTableProps {
+  transactions: Transaction[];
+  onReturn?: (id: string) => void;
+  isReturning?: boolean;
+}
+
+export function RecentBookIssuesTable({
+  transactions,
+  onReturn,
+  isReturning,
+}: RecentBookIssuesTableProps) {
   return (
     <Table>
       <TableHeader>
@@ -55,9 +97,10 @@ export function RecentBookIssuesTable({ transactions }: { transactions: Transact
           </TableRow>
         ) : (
           transactions.map((transaction) => {
-            const isOverdue = transaction.status === 'issued' &&
-              new Date(transaction.due_date) < new Date();
-            const status = isOverdue ? 'overdue' : transaction.status;
+            const status = deriveStatus(transaction);
+            const canReturn = status !== 'returned';
+            const title =
+              transaction.book?.title || transaction.library_books?.title || 'Unknown';
 
             return (
               <TableRow key={transaction.id}>
@@ -71,15 +114,20 @@ export function RecentBookIssuesTable({ transactions }: { transactions: Transact
                     </Box>
                   </div>
                 </TableCell>
-                <TableCell>{transaction.book?.title || 'Unknown'}</TableCell>
-                <TableCell>{format(new Date(transaction.issue_date), 'PP')}</TableCell>
-                <TableCell>{format(new Date(transaction.due_date), 'PP')}</TableCell>
+                <TableCell>{title}</TableCell>
+                <TableCell>{fmtDate(transaction.issue_date ?? transaction.borrowed_date)}</TableCell>
+                <TableCell>{fmtDate(transaction.due_date)}</TableCell>
                 <TableCell>
                   <Badge variant={getStatusColor(status)}>{status}</Badge>
                 </TableCell>
                 <TableCell>
-                  {transaction.status === 'issued' && (
-                    <Button variant="outline" size="sm">
+                  {canReturn && onReturn && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onReturn(transaction.id)}
+                      disabled={isReturning}
+                    >
                       Return
                     </Button>
                   )}

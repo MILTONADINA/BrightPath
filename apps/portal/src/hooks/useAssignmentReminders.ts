@@ -56,7 +56,7 @@ export function useUpdateReminder() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, _assignmentId, ...data }: {
+    mutationFn: async ({ id, assignmentId: _assignmentId, ...data }: {
       id: string; assignmentId: string; is_enabled?: boolean;
       message_template?: string; reminder_type?: assignmentsApi.AssignmentReminderType; days_offset?: number;
     }) => {
@@ -87,7 +87,7 @@ export function useDeleteReminder() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, _assignmentId }: { id: string; assignmentId: string }) => {
+    mutationFn: async ({ id, assignmentId: _assignmentId }: { id: string; assignmentId: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "delete", "assignment_reminders", id);

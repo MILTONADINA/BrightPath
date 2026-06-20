@@ -72,13 +72,26 @@ export async function fetchMessages(
 }
 
 export async function fetchMessageById(id: string): Promise<Message> {
-  const { data } = await backendApi.get<Message>(`/messages/${id}`);
+  // R85: the old GET /messages/:id had no backend handler (404 on every detail
+  // open). The live single-message route is GET /communication/messages/:id
+  // (CommunicationMessagesReadController -> CommunicationService.getMessage),
+  // role-gated and tenant-scoped from the JWT.
+  const { data } = await backendApi.get<Message>(`/communication/messages/${id}`);
   return data;
 }
 
 export async function fetchMessageThread(parentMessageId: string): Promise<Message[]> {
-  const { data } = await backendApi.get<Message[]>(`/messages/thread/${parentMessageId}`);
-  return data;
+  // R85: the old GET /messages/thread/:id had no backend handler. The live
+  // thread route is GET /communication/messages/:id/thread (MessagesController
+  // -> MessagesService.getThread), which returns { root, replies, totalReplies }.
+  // The hook (useMessageThread) consumes a flat Message[], so flatten
+  // root + replies in chronological order.
+  const { data } = await backendApi.get<{ root?: Message; replies?: Message[] }>(
+    `/communication/messages/${parentMessageId}/thread`
+  );
+  const root = data?.root ? [data.root] : [];
+  const replies = Array.isArray(data?.replies) ? data.replies : [];
+  return [...root, ...replies];
 }
 
 export async function sendMessage(

@@ -116,7 +116,7 @@ export class ItSupportService {
           category: data.category,
           priority: data.priority,
           status: 'open',
-          requested_by: data.requested_by ?? userId,
+          requested_by: data.requested_by?.trim() || userId, // empty/whitespace → default to auth user
         },
       },
     });

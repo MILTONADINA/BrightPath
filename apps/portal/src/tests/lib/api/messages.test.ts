@@ -69,23 +69,37 @@ describe('api/messages', () => {
 
   // ---- fetchMessageById ----
 
-  it('fetchMessageById calls GET /messages/:id', async () => {
+  it('fetchMessageById calls GET /communication/messages/:id', async () => {
     mockGet.mockResolvedValue({
       data: { id: 'msg1', subject: 'Hello', content: 'World', is_read: false },
     });
     const result = await fetchMessageById('msg1');
-    expect(mockGet).toHaveBeenCalledWith('/messages/msg1');
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages/msg1');
     expect(result.id).toBe('msg1');
     expect(result.subject).toBe('Hello');
   });
 
   // ---- fetchMessageThread ----
 
-  it('fetchMessageThread calls GET /messages/thread/:parentId', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'reply1' }, { id: 'reply2' }] });
+  it('fetchMessageThread calls GET /communication/messages/:id/thread and flattens root + replies', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        root: { id: 'root1' },
+        replies: [{ id: 'reply1' }, { id: 'reply2' }],
+        totalReplies: 2,
+      },
+    });
     const result = await fetchMessageThread('parent1');
-    expect(mockGet).toHaveBeenCalledWith('/messages/thread/parent1');
-    expect(result).toHaveLength(2);
+    expect(mockGet).toHaveBeenCalledWith('/communication/messages/parent1/thread');
+    expect(result).toHaveLength(3);
+    expect(result[0].id).toBe('root1');
+    expect(result[2].id).toBe('reply2');
+  });
+
+  it('fetchMessageThread tolerates an empty thread payload', async () => {
+    mockGet.mockResolvedValue({ data: {} });
+    const result = await fetchMessageThread('parent1');
+    expect(result).toEqual([]);
   });
 
   // ---- sendMessage ----

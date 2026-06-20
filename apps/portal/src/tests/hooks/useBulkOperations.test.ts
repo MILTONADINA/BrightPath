@@ -116,18 +116,23 @@ describe('useBulkOperations', () => {
 
       result.current.mutate({
         studentIds: ['s1', 's2', 's3'],
+        academicYearId: 'ay1',
         termId: 't1',
-        feeProfileIds: ['fp1'],
+        feeStructureIds: ['fs1'],
         dueDate: '2025-12-31',
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      // Body must match BulkInvoiceDto: academicYearId + feeStructureIds required.
       expect(mockBulkGenerateInvoices).toHaveBeenCalledWith({
         studentIds: ['s1', 's2', 's3'],
+        academicYearId: 'ay1',
         termId: 't1',
-        feeProfileIds: ['fp1'],
+        feeStructureIds: ['fs1'],
         dueDate: '2025-12-31',
       });
+      // Toast reads result.created (the API resolves { created, failed }).
+      expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('3 invoices'));
     });
 
     it('shows error toast on failure', async () => {
@@ -137,8 +142,9 @@ describe('useBulkOperations', () => {
 
       result.current.mutate({
         studentIds: ['s1'],
+        academicYearId: 'ay1',
         termId: 't1',
-        feeProfileIds: ['fp1'],
+        feeStructureIds: ['fs1'],
         dueDate: '2025-12-31',
       });
 

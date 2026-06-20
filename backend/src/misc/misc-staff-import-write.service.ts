@@ -11,6 +11,7 @@ import {
   StaffImportAssignClassTeacherDto,
   StaffImportAssignHodDto,
   StaffImportProfileDto,
+  StaffImportStaffRecordDto,
 } from './dto/misc-staff-import.dto';
 
 /**
@@ -73,6 +74,54 @@ export class MiscStaffImportWriteService {
         err instanceof Error ? err.message : 'Failed to create profile',
       );
     }
+  }
+
+  /**
+   * Create the staff (HR) record for an already-provisioned import profile.
+   * The staff row's user_id/profile_id are stamped from the pre-created
+   * profileId (the imported person), NOT the importing admin. The profile is
+   * asserted to belong to the caller's tenant before the staff row is written.
+   */
+  async createStaffRecord(userId: string, dto: StaffImportStaffRecordDto) {
+    const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
+
+    const profile = await this.prisma.profiles.findFirst({
+      where: { id: dto.profileId, tenant_id: tenantId },
+      select: { tenant_id: true },
+    });
+    if (!profile) {
+      throw new NotFoundException('Profile not found in tenant');
+    }
+
+    const org = await this.prisma.organizations.findFirst({
+      where: { tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!org) {
+      throw new BadRequestException('Tenant has no organization defined');
+    }
+
+    const staff = await this.prisma.staff.create({
+      data: {
+        user_id: dto.profileId,
+        profile_id: dto.profileId,
+        tenant_id: tenantId,
+        organization_id: org.id,
+        staff_number:
+          dto.employeeNumber || `STAFF-${Date.now().toString().slice(-6)}`,
+        employee_type: 'full_time',
+        designation: dto.specialization || 'Staff',
+        department: dto.department ?? null,
+        date_of_birth: new Date('1990-01-01'),
+        gender: 'not_specified',
+        phone: '',
+        hire_date: dto.hireDate ? new Date(dto.hireDate) : new Date(),
+        employment_status: 'active',
+        qualifications: dto.qualification ? [dto.qualification] : undefined,
+      },
+      select: { id: true, user_id: true, profile_id: true },
+    });
+    return staff;
   }
 
   async assignClassTeacher(

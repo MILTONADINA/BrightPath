@@ -77,7 +77,11 @@ const ActivityAssessment: React.FC = () => {
       student_id: newAssessment.student_id,
       activity_type: newAssessment.activity_type,
       activity_name: newAssessment.activity_name,
-      engagement_level: newAssessment.engagement_level,
+      // Omit engagement_level when unselected: '' fails backend @IsIn (@IsOptional
+      // only skips undefined/null), so send undefined rather than an empty string.
+      ...(newAssessment.engagement_level
+        ? { engagement_level: newAssessment.engagement_level }
+        : {}),
       skill_demonstrated: newAssessment.skill_demonstrated.split(',').map(s => s.trim()).filter(Boolean),
       observations: newAssessment.observations,
       assessment_date: new Date().toISOString().split('T')[0]

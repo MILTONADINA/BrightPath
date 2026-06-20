@@ -195,18 +195,19 @@ serve(async (req) => {
       59,
     );
 
-    await supabaseClient.from("usage_counters").upsert(
-      {
-        tenant_id: tenantId,
-        counter_key: "ai_homework",
-        period_start: periodStart.toISOString(),
-        period_end: periodEnd.toISOString(),
-        count_value: 1,
-      },
-      {
-        onConflict: "tenant_id,counter_key,period_start",
-      },
-    );
+    // Atomic increment — a plain upsert with a literal count_value clobbers the
+    // running total back to 1 on every call, silently defeating per-tenant AI
+    // quota/billing metering. The RPC does count_value = count_value + 1 in a
+    // single ON CONFLICT statement (see
+    // supabase/migrations/20260620090000_increment_usage_counter.sql and the
+    // canonical backend path entitlements-quota.service.ts incrementUsage).
+    await supabaseClient.rpc("increment_usage_counter", {
+      p_tenant_id: tenantId,
+      p_counter_key: "ai_homework",
+      p_period_start: periodStart.toISOString(),
+      p_period_end: periodEnd.toISOString(),
+      p_increment: 1,
+    });
 
     return new Response(JSON.stringify(result), {
       headers: {

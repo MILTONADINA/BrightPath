@@ -45,8 +45,9 @@ export const teacherPortalService = {
   /**
    * Get classes taught by a teacher
    */
-  async getTeacherClasses(staffId: string, _tenantId: string): Promise<TeacherClass[]> {
-    const { data } = await backendApi.get<TeacherClass[]>(`/teacher/${staffId}/classes`);
+  async getTeacherClasses(_staffId: string, _tenantId: string): Promise<TeacherClass[]> {
+    // Backend derives the teacher from the JWT (req.user.sub); no staffId segment.
+    const { data } = await backendApi.get<TeacherClass[]>('/teacher/classes');
     return data;
   },
 
@@ -54,7 +55,7 @@ export const teacherPortalService = {
    * Get class roster (students)
    */
   async getClassRoster(classId: string, _tenantId: string): Promise<TeacherStudent[]> {
-    const { data } = await backendApi.get<TeacherStudent[]>(`/classes/${classId}/roster`);
+    const { data } = await backendApi.get<TeacherStudent[]>(`/teacher/classes/${classId}/roster`);
     return data;
   },
 
@@ -62,7 +63,7 @@ export const teacherPortalService = {
    * Get current term
    */
   async getCurrentTerm(_tenantId: string): Promise<{ id: string; name: string } | null> {
-    const { data } = await backendApi.get<{ id: string; name: string } | null>('/academic/terms/current');
+    const { data } = await backendApi.get<{ id: string; name: string } | null>('/teacher/term');
     return data;
   },
 
@@ -110,7 +111,7 @@ export const teacherPortalService = {
    */
   async getClassStudentCount(_tenantId: string, classSectionId: string): Promise<number> {
     const { data } = await backendApi.get<{ count: number }>(
-      `/classes/${classSectionId}/students/count`
+      `/teacher/classes/${classSectionId}/count`
     );
     return data.count;
   },
@@ -228,7 +229,7 @@ export const teacherPortalService = {
    */
   async getClassEnrollments(classSectionId: string): Promise<{ student_id: string }[]> {
     const { data } = await backendApi.get<{ student_id: string }[]>(
-      `/classes/${classSectionId}/enrollments`
+      `/teacher/classes/${classSectionId}/enrollments`
     );
     return data;
   },
@@ -258,20 +259,21 @@ export const teacherPortalService = {
   /**
    * Get teacher's class-subject combinations
    */
-  async getTeacherClassSubjects(staffId: string): Promise<{
+  async getTeacherClassSubjects(_staffId: string): Promise<{
     classId: string;
     className: string;
     courseId: string;
     courseName: string;
     courseCode: string;
   }[]> {
+    // Backend derives the teacher from the JWT; no staffId segment, plural path.
     const { data } = await backendApi.get<{
       classId: string;
       className: string;
       courseId: string;
       courseName: string;
       courseCode: string;
-    }[]>(`/teacher/${staffId}/class-subjects`);
+    }[]>('/teacher/classes-subjects');
     return data;
   }
 };

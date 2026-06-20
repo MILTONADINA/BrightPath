@@ -95,40 +95,36 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const staffData = {
-      employee_number: formData.employee_id,
-      department: formData.department_id || null,
-      hire_date: formData.hire_date || null,
-      qualification: formData.qualifications || null,
-    };
-
-    const profileData = {
-      full_name: formData.full_name,
-      email: formData.email,
-      phone: formData.phone || null,
-      date_of_birth: formData.date_of_birth || null,
-      address: formData.address || null,
-      emergency_contact_name: formData.emergency_contact_name || null,
-      emergency_contact_phone: formData.emergency_contact_phone || null,
-    };
-
     try {
       if (staff) {
+        // PATCH /staff/:id whitelists the snake_case `staff` columns
+        // (UpdateStaffDto). updateStaff() PATCHes a Partial<Staff>, so send that
+        // shape directly — omitting empty optionals (the DTO @IsString/@IsDateString
+        // reject null/empty). Name/email live on `profiles`, not `staff`, so they
+        // are intentionally not sent through this endpoint.
         await updateMutation.mutateAsync({
           id: staff.id,
-          staff: staffData,
-          profile: {
-            ...profileData,
-            phone: profileData.phone || undefined,
+          data: {
+            designation: formData.designation || undefined,
+            department: formData.department_id || undefined,
+            hire_date: formData.hire_date || undefined,
+            phone: formData.phone || undefined,
+            address: formData.address || undefined,
+            emergency_contact_name: formData.emergency_contact_name || undefined,
+            emergency_contact_phone: formData.emergency_contact_phone || undefined,
+            date_of_birth: formData.date_of_birth || undefined,
           },
         });
       } else {
+        // POST /staff @Body() is CreateStaffDto (camelCase). The global
+        // ValidationPipe (forbidNonWhitelisted) rejects snake_case keys, and
+        // departmentId is @IsUUID() — pass `undefined` (NOT null/"") when empty.
         await createMutation.mutateAsync({
-          full_name: formData.full_name,
+          fullName: formData.full_name,
           email: formData.email,
-          phone: formData.phone || "",
-          department_id: formData.department_id && formData.department_id !== "" ? formData.department_id : null,
-          hire_date: formData.hire_date || new Date().toISOString().split('T')[0],
+          phone: formData.phone || undefined,
+          departmentId: formData.department_id || undefined,
+          hireDate: formData.hire_date || new Date().toISOString().split("T")[0],
           designation: formData.designation || undefined,
         });
       }

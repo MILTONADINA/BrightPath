@@ -57,7 +57,7 @@ describe('teacherPortalService', () => {
       ];
       mockGet.mockResolvedValue({ data: classes });
       const result = await teacherPortalService.getTeacherClasses('staff-1', 'tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/teacher/staff-1/classes');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/classes');
       expect(result).toHaveLength(2);
       expect(result[0].name).toBe('Form 1A');
     });
@@ -81,7 +81,7 @@ describe('teacherPortalService', () => {
       ];
       mockGet.mockResolvedValue({ data: students });
       const result = await teacherPortalService.getClassRoster('class-1', 'tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/classes/class-1/roster');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/classes/class-1/roster');
       expect(result).toHaveLength(2);
       expect(result[0].admission_number).toBe('ADM001');
     });
@@ -95,7 +95,7 @@ describe('teacherPortalService', () => {
     it('returns the current term', async () => {
       mockGet.mockResolvedValue({ data: { id: 'term-1', name: 'Term 1 2026' } });
       const result = await teacherPortalService.getCurrentTerm('tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/academic/terms/current');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/term');
       expect(result).toEqual({ id: 'term-1', name: 'Term 1 2026' });
     });
 
@@ -177,7 +177,7 @@ describe('teacherPortalService', () => {
       ];
       mockGet.mockResolvedValue({ data: combos });
       const result = await teacherPortalService.getTeacherClassSubjects('staff-1');
-      expect(mockGet).toHaveBeenCalledWith('/teacher/staff-1/class-subjects');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/classes-subjects');
       expect(result[0].courseName).toBe('Math');
     });
   });
@@ -228,7 +228,7 @@ describe('teacherPortalService', () => {
     it('returns student count for class', async () => {
       mockGet.mockResolvedValue({ data: { count: 42 } });
       const result = await teacherPortalService.getClassStudentCount('tenant-1', 'class-1');
-      expect(mockGet).toHaveBeenCalledWith('/classes/class-1/students/count');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/classes/class-1/count');
       expect(result).toBe(42);
     });
   });
@@ -308,7 +308,7 @@ describe('teacherPortalService', () => {
       const enrollments = [{ student_id: 's1' }, { student_id: 's2' }];
       mockGet.mockResolvedValue({ data: enrollments });
       const result = await teacherPortalService.getClassEnrollments('class-1');
-      expect(mockGet).toHaveBeenCalledWith('/classes/class-1/enrollments');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/classes/class-1/enrollments');
       expect(result).toHaveLength(2);
     });
   });

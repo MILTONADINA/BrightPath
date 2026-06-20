@@ -76,6 +76,53 @@ export async function fetchTenantsWithPlans(): Promise<Tenant[]> {
   return data;
 }
 
+// ============================================================================
+// BULK TENANT OPERATIONS (platform admin)
+// ============================================================================
+
+export interface BulkEmailResult {
+  tenantsTargeted: number;
+  recipients: number;
+  queued: number;
+}
+
+export async function bulkEmailTenants(
+  tenantIds: string[],
+  subject: string,
+  body: string
+): Promise<BulkEmailResult> {
+  const { data } = await backendApi.post<BulkEmailResult>('/platform/bulk/email', {
+    tenantIds,
+    subject,
+    body,
+  });
+  return data;
+}
+
+export async function bulkUpgradeTenantPlan(
+  tenantIds: string[],
+  tier: string
+): Promise<{ upgraded: number }> {
+  const { data } = await backendApi.post<{ upgraded: number }>('/platform/bulk/plan', {
+    tenantIds,
+    tier,
+  });
+  return data;
+}
+
+export async function bulkRolloutFeature(
+  tenantIds: string[],
+  feature: string,
+  enabled: boolean
+): Promise<{ affected: number }> {
+  const { data } = await backendApi.post<{ affected: number }>('/platform/bulk/feature', {
+    tenantIds,
+    feature,
+    enabled,
+  });
+  return data;
+}
+
 export interface AuditLogFilters {
   action?: string;
   entity_type?: string;

@@ -47,7 +47,7 @@ serve(async (req: Request) => {
 
     const { data: userProfile } = await supabase
       .from('profiles')
-      .select('tenant_id')
+      .select('tenant_id, role')
       .eq('id', user.id)
       .single();
 
@@ -55,6 +55,23 @@ serve(async (req: Request) => {
     if (!userTenantId) {
       return new Response(
         JSON.stringify({ error: "User has no tenant association" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // --- Role gate: mirror FIN_ROLES in finance-fee-reminders.controller.ts
+    // (ADMIN/FINANCE/BURSAR). The service-role key bypasses RLS and there is no
+    // NestJS RolesGuard here, so without this check ANY authenticated tenant
+    // member (student/parent/teacher) could trigger real outbound SMS/email/
+    // WhatsApp fee reminders for any enumerable invoice_id in their tenant and
+    // fabricate fee_reminder_logs delivery records. Fail closed.
+    const FIN_ROLES = ["admin", "finance", "bursar"];
+    if (!FIN_ROLES.includes(String(userProfile?.role ?? "").toLowerCase())) {
+      return new Response(
+        JSON.stringify({ error: "Forbidden" }),
         {
           status: 403,
           headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

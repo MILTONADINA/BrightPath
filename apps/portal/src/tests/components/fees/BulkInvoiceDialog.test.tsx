@@ -20,8 +20,8 @@ vi.mock('@/hooks/useBulkOperations', () => ({
 vi.mock('@/hooks/useAcademicData', () => ({
   useTerms: () => ({
     data: [
-      { id: 't1', name: 'Term 1 2026', is_current: true },
-      { id: 't2', name: 'Term 2 2026', is_current: false },
+      { id: 't1', name: 'Term 1 2026', is_current: true, academic_year_id: 'ay1' },
+      { id: 't2', name: 'Term 2 2026', is_current: false, academic_year_id: 'ay1' },
     ],
   }),
 }));
@@ -149,5 +149,36 @@ describe('BulkInvoiceDialog', () => {
     renderDialog();
     expect(screen.getByText('Annual tuition')).toBeInTheDocument();
     expect(screen.getByText('Sports and clubs')).toBeInTheDocument();
+  });
+
+  it('submits a body matching BulkInvoiceDto (academicYearId + feeStructureIds, no feeProfileIds)', async () => {
+    mockMutateAsync.mockResolvedValueOnce({ created: 1, failed: 0 });
+    renderDialog();
+
+    // Select the first student and the first fee profile via their checkboxes.
+    const checkboxes = screen.getAllByRole('checkbox');
+    fireEvent.click(checkboxes[0]); // first student
+    // Fee-profile checkboxes follow the student checkboxes (3 students here).
+    fireEvent.click(checkboxes[3]); // first fee profile
+
+    // Pick the term — academicYearId is derived from the term's academic_year_id.
+    fireEvent.mouseDown(screen.getByText('Select term'));
+    fireEvent.click(await screen.findByText(/Term 1 2026/));
+
+    // Fill the due date.
+    const dueDate = document.querySelector('input[type="date"]') as HTMLInputElement;
+    fireEvent.change(dueDate, { target: { value: '2026-09-01' } });
+
+    fireEvent.click(screen.getByText(/Generate 1 Invoices/));
+
+    await vi.waitFor(() =>
+      expect(mockMutateAsync).toHaveBeenCalledWith({
+        studentIds: ['s1'],
+        academicYearId: 'ay1',
+        termId: 't1',
+        feeStructureIds: ['fp1'],
+        dueDate: '2026-09-01',
+      }),
+    );
   });
 });

@@ -59,14 +59,16 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
     .reduce((sum, f) => sum + Number(f.amount), 0) || 0;
 
   const handleSubmit = async () => {
-    if (!termId || selectedStudentIds.length === 0 || selectedFeeProfileIds.length === 0 || !dueDate) {
+    const academicYearId = terms?.find((t) => t.id === termId)?.academic_year_id;
+    if (!termId || !academicYearId || selectedStudentIds.length === 0 || selectedFeeProfileIds.length === 0 || !dueDate) {
       return;
     }
 
     await bulkInvoiceMutation.mutateAsync({
       studentIds: selectedStudentIds,
+      academicYearId,
       termId,
-      feeProfileIds: selectedFeeProfileIds,
+      feeStructureIds: selectedFeeProfileIds,
       dueDate,
     });
 

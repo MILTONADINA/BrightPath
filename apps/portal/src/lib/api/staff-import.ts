@@ -122,6 +122,33 @@ export async function createImportProfile(profileData: ProfileInsertData) {
 }
 
 // ============================================================================
+// STAFF RECORD CREATION
+// ============================================================================
+
+export interface StaffRecordInsertData {
+  profileId: string;
+  employeeNumber?: string;
+  department?: string;
+  specialization?: string;
+  qualification?: string;
+  hireDate?: string;
+}
+
+/**
+ * Create the staff (HR) record for an already-provisioned import profile.
+ * Tenant is derived server-side; the staff row links to the imported person's
+ * profile (profileId), not the importing admin.
+ */
+export async function createImportStaffRecord(record: StaffRecordInsertData) {
+  const { data } = await backendApi.post<{
+    id: string;
+    user_id: string;
+    profile_id: string | null;
+  }>('/imports/staff/staff-record', record);
+  return data;
+}
+
+// ============================================================================
 // CLASS/DEPARTMENT ASSIGNMENT
 // ============================================================================
 

@@ -22,7 +22,7 @@ import {
 import { AddBookDialog } from "./BookDialog";
 import { IssueBookDialog } from "./IssueBookDialog";
 import { RecentBookIssuesTable } from "./RecentBookIssuesTable";
-import { useLibraryBooks, useLibraryTransactions } from "@/hooks/useLibrary";
+import { useLibraryBooks, useLibraryTransactions, useReturnBook } from "@/hooks/useLibrary";
 import { Box } from "@mui/material";
 
 export function LibraryManagementTab() {
@@ -32,6 +32,7 @@ export function LibraryManagementTab() {
   
   const { data: books, isLoading: booksLoading } = useLibraryBooks();
   const { data: transactions, isLoading: transactionsLoading } = useLibraryTransactions();
+  const returnBook = useReturnBook();
 
   // Calculate library stats from real data
   const libraryStats = useMemo(() => {
@@ -241,7 +242,11 @@ export function LibraryManagementTab() {
           <CardDescription sx={{ fontSize: { sm: '0.75rem' } }}>Latest book borrowing records</CardDescription>
         </CardHeader>
         <CardContent>
-          <RecentBookIssuesTable transactions={recentTransactions} />
+          <RecentBookIssuesTable
+            transactions={recentTransactions}
+            onReturn={(id) => returnBook.mutate(id)}
+            isReturning={returnBook.isPending}
+          />
         </CardContent>
       </Card>
 

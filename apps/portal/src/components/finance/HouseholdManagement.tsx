@@ -33,9 +33,10 @@ export function HouseholdManagement() {
     e.preventDefault();
     createHousehold(
       {
-        ...formData,
-        school_id: "", // Will be filled from profile context
-        primary_guardian_id: null,
+        name: formData.household_name,
+        primary_contact_phone: formData.phone || undefined,
+        primary_contact_email: formData.email || undefined,
+        address: formData.address || undefined,
       },
       {
         onSuccess: () => {
@@ -149,22 +150,22 @@ export function HouseholdManagement() {
               <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { sm: 1 } }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, minWidth: 0, flex: 1 }}>
                   <PeopleIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main', flexShrink: 0 }} />
-                  <CardTitle sx={{ fontSize: { md: '1.125rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{household.household_name}</CardTitle>
+                  <CardTitle sx={{ fontSize: { md: '1.125rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{household.name}</CardTitle>
                 </Box>
                 <Badge variant="secondary" sx={{ fontSize: { md: '0.75rem' }, flexShrink: 0 }}>Active</Badge>
               </Box>
             </CardHeader>
             <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
-              {household.phone && (
+              {household.primary_contact_phone && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '0.875rem' } }}>
                   <PhoneIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', flexShrink: 0 }} />
-                  <span>{household.phone}</span>
+                  <span>{household.primary_contact_phone}</span>
                 </Box>
               )}
-              {household.email && (
+              {household.primary_contact_email && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '0.875rem' } }}>
                   <MailIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', flexShrink: 0 }} />
-                  <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{household.email}</Box>
+                  <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{household.primary_contact_email}</Box>
                 </Box>
               )}
               {household.address && (

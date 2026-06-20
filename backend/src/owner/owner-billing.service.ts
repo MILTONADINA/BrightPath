@@ -13,6 +13,7 @@ import {
   runGenerateOverageInvoice,
   listPlanInstances,
 } from './owner-invoice.helper';
+import { listOwnerTransferRequests } from './owner-principal-transfer.helper';
 
 /**
  * Owner-level billing / principal-transfer / live-usage reads and writes.
@@ -190,5 +191,10 @@ export class OwnerBillingService {
   /** R81: tenant-scoped plan instances for GET /owner/plan-instances. */
   listPlanInstances(tenantId: string, status?: string, limit?: number) {
     return listPlanInstances(this.prisma, tenantId, status, limit);
+  }
+
+  /** Tenant-scoped principal-transfer requests for GET /owner/principal-transfer-requests. */
+  listPrincipalTransferRequests(tenantId: string) {
+    return listOwnerTransferRequests(this.prisma, tenantId);
   }
 }

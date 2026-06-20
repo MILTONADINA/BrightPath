@@ -66,11 +66,23 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
     }
 
     try {
+      // Map validated form values to the backend CreateBookDto shape.
+      // organization_id and created_by are stamped server-side (tenant-from-JWT),
+      // so they must NOT be sent. Rename location -> shelf_location,
+      // price -> purchase_price, description -> notes to match the DTO; any
+      // unknown key would be rejected by the forbidNonWhitelisted ValidationPipe.
       await addBook.mutateAsync({
-        ...values,
-        school_id: profile.school_id,
+        title: values.title,
+        author: values.author,
+        isbn: values.isbn,
+        category: values.category,
+        publisher: values.publisher,
+        publication_year: values.publication_year,
+        total_copies: values.total_copies,
         available_copies: values.total_copies, // Initially available = total
-        created_by: profile.id, // Optional depending on schema
+        shelf_location: values.location,
+        purchase_price: values.price,
+        notes: values.description,
       } as unknown as Parameters<typeof addBook.mutateAsync>[0]);
 
       form.reset();

@@ -81,7 +81,10 @@ export function PhoneOTPSignup() {
       if (result.success) {
         // Create account using authService
         const email = form.getValues("email");
-        const password = Math.random().toString(36).slice(-12); // Generate temp password
+        // Cryptographically strong placeholder credential — the phone-signup
+        // user never sets this, so it must not be derivable from PRNG state
+        // (audit MED crypto-secrets: replaced non-CSPRNG Math.random()).
+        const password = crypto.randomUUID();
 
         const authData = await signUpWithPhone({
           email: email || `${phoneNumber.replace(/\D/g, "")}@temp.local`,

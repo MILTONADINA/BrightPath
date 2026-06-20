@@ -40,12 +40,15 @@ export function MpesaSubscriptionPaymentDialog({
         phone = "254" + phone;
       }
 
+      // The edge function destructures snake_case keys (phone_number,
+      // invoice_id) and derives the charge from the invoice server-side, so a
+      // client-supplied amount is ignored. camelCase keys here would leave
+      // phone_number/invoice_id undefined and always 400.
       const data = await invokeEdgeFunction<{ success: boolean; error?: string }>(
         'initiate-mpesa-payment',
         {
-          invoiceId: invoice.id,
-          phoneNumber: phone,
-          amount: balance,
+          invoice_id: invoice.id,
+          phone_number: phone,
         }
       );
 

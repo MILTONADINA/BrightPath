@@ -2,7 +2,7 @@
  * Staff import submission — handles the actual API import with progress tracking.
  */
 import { useState } from "react";
-import { getStaffImportContext, checkDuplicateEmail, checkDuplicateEmployeeNumber, createImportProfile, assignClassTeacher, assignHOD } from "@/lib/api/staff-import";
+import { getStaffImportContext, checkDuplicateEmail, checkDuplicateEmployeeNumber, createImportProfile, createImportStaffRecord, assignClassTeacher, assignHOD } from "@/lib/api/staff-import";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
@@ -45,7 +45,7 @@ export function useStaffImportSubmit(correlationId: string, onComplete: () => vo
           const profileData = await createImportProfile(profileInsert);
           if (!profileData) throw new Error("Failed to create profile");
 
-          await backendApi.post('/staff', { profile_id: profileData.id, employee_number: staff.employee_number, department: staff.department || null, specialization: staff.specialization || null, qualification: staff.qualification || null, hire_date: staff.hire_date || null, tenant_id: profile.tenant_id, school_id: profile.school_id });
+          await createImportStaffRecord({ profileId: profileData.id, employeeNumber: staff.employee_number || undefined, department: staff.department || undefined, specialization: staff.specialization || undefined, qualification: staff.qualification || undefined, hireDate: staff.hire_date || undefined });
 
           if (staff.roles?.trim()) {
             for (const role of staff.roles.split(",").map(r => r.trim().toLowerCase()).filter(r => r.length > 0)) {

@@ -21,9 +21,10 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
 }));
 
+const mutateAsyncMock = vi.fn().mockResolvedValue({});
 vi.mock('@/hooks/useLibrary', () => ({
   useAddBook: () => ({
-    mutateAsync: vi.fn().mockResolvedValue({}),
+    mutateAsync: mutateAsyncMock,
     isPending: false,
   }),
 }));
@@ -158,5 +159,68 @@ describe('AddBookDialog', () => {
     const { AddBookDialog } = await import('@/components/library/BookDialog');
     render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
     expect(screen.getByText('Category')).toBeDefined();
+  });
+
+  it('maps form values to the CreateBookDto shape and sends no non-whitelisted keys', async () => {
+    // Drive onSubmit directly with the transformed (post-zod) values so we can
+    // assert the exact payload posted to the backend, independent of RHF wiring.
+    vi.resetModules();
+    let capturedOnSubmit: ((values: unknown) => unknown) | undefined;
+    vi.doMock('react-hook-form', () => ({
+      useForm: () => ({
+        control: {},
+        handleSubmit: (fn: (values: unknown) => unknown) => {
+          capturedOnSubmit = fn;
+          return (e?: { preventDefault?: () => void }) => {
+            e?.preventDefault?.();
+          };
+        },
+        reset: vi.fn(),
+        formState: { errors: {} },
+      }),
+    }));
+
+    const { AddBookDialog } = await import('@/components/library/BookDialog');
+    render(<Wrapper><AddBookDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+
+    expect(capturedOnSubmit).toBeDefined();
+    await capturedOnSubmit!({
+      title: 'Algorithms',
+      author: 'CLRS',
+      isbn: '978-0-262-03384-8',
+      category: 'Textbook',
+      publisher: 'MIT Press',
+      publication_year: 2009,
+      total_copies: 5,
+      price: 49.99,
+      location: 'A-12',
+      description: 'A classic.',
+    });
+
+    expect(mutateAsyncMock).toHaveBeenCalledTimes(1);
+    const payload = mutateAsyncMock.mock.calls[0][0] as Record<string, unknown>;
+
+    // Whitelisted DTO keys are present and renamed correctly.
+    expect(payload).toMatchObject({
+      title: 'Algorithms',
+      author: 'CLRS',
+      isbn: '978-0-262-03384-8',
+      category: 'Textbook',
+      publisher: 'MIT Press',
+      publication_year: 2009,
+      total_copies: 5,
+      available_copies: 5,
+      shelf_location: 'A-12',
+      purchase_price: 49.99,
+      notes: 'A classic.',
+    });
+
+    // None of the keys the forbidNonWhitelisted ValidationPipe would reject.
+    for (const forbidden of ['school_id', 'created_by', 'price', 'location', 'description']) {
+      expect(payload).not.toHaveProperty(forbidden);
+    }
+
+    vi.doUnmock('react-hook-form');
+    vi.resetModules();
   });
 });

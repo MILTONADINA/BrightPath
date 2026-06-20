@@ -117,13 +117,24 @@ describe('FacilitiesTab', () => {
     const { getByText } = wrap(<FacilitiesTab facilities={[sampleFacility]} />);
     expect(getByText('Academic Block')).toBeTruthy();
   });
+
+  it('disables the not-yet-implemented Inspect/History buttons with a coming-soon affordance', () => {
+    const { getByLabelText } = wrap(<FacilitiesTab facilities={[sampleFacility]} />);
+    const inspect = getByLabelText('Inspect (coming soon)') as HTMLButtonElement;
+    const history = getByLabelText('History (coming soon)') as HTMLButtonElement;
+    expect(inspect.disabled).toBe(true);
+    expect(history.disabled).toBe(true);
+  });
 });
 
 describe('ScheduleTab', () => {
-  it('renders scheduled tasks', () => {
-    const { getByText } = wrap(<ScheduleTab />);
+  it('renders an empty-state placeholder instead of fabricated rows', () => {
+    const { getByText, queryByText } = wrap(<ScheduleTab />);
     expect(getByText('Preventive Maintenance Schedule')).toBeTruthy();
-    expect(getByText('HVAC Filter Replacement')).toBeTruthy();
+    expect(getByText('No preventive maintenance scheduled')).toBeTruthy();
+    expect(getByText('Recurring maintenance scheduling coming soon')).toBeTruthy();
+    // The previously hardcoded placeholder rows must no longer be present.
+    expect(queryByText('HVAC Filter Replacement')).toBeNull();
   });
 });
 
@@ -132,6 +143,16 @@ describe('SuppliesTab', () => {
     const { getByText } = wrap(<SuppliesTab />);
     expect(getByText('Maintenance Supplies')).toBeTruthy();
     expect(getByText('Tools Inventory')).toBeTruthy();
+  });
+
+  it('disables the not-yet-implemented inventory buttons with a coming-soon affordance', () => {
+    const { getByLabelText } = wrap(<SuppliesTab />);
+    const tools = getByLabelText('Tools Inventory (coming soon)') as HTMLButtonElement;
+    const electrical = getByLabelText('Electrical Supplies (coming soon)') as HTMLButtonElement;
+    const plumbing = getByLabelText('Plumbing Supplies (coming soon)') as HTMLButtonElement;
+    expect(tools.disabled).toBe(true);
+    expect(electrical.disabled).toBe(true);
+    expect(plumbing.disabled).toBe(true);
   });
 });
 

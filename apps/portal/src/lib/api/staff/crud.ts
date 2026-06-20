@@ -81,10 +81,31 @@ export interface LeaveRequest {
 // Staff CRUD
 // ============================================
 
-export async function fetchStaff(params: {
-  page?: number; limit?: number; search?: string; status?: string;
-  department?: string; employmentType?: string; isTeaching?: boolean; organizationId?: string;
-}): Promise<Staff[]> {
+// Query params accepted by GET /staff (consumed by useStaff / staffKeys /
+// fetchStaff). Includes the legacy filter aliases existing callers already pass
+// (status<->employmentStatus, isTeaching<->isTeachingStaff, role) so the public
+// type matches real usage; fetchStaff only forwards the keys the backend reads.
+export interface StaffListParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: string;
+  employmentStatus?: string;
+  department?: string;
+  employmentType?: string;
+  isTeaching?: boolean;
+  isTeachingStaff?: boolean;
+  role?: string;
+  organizationId?: string;
+}
+
+// PATCH /staff/:id whitelists the REAL snake_case `staff` columns (see
+// UpdateStaffDto). updateStaff() PATCHes a Partial<Staff>, so the edit-staff
+// dialog must send that same snake_case column shape — not a {staff,profile}
+// wrapper.
+export type UpdateStaffInput = Partial<Staff>;
+
+export async function fetchStaff(params: StaffListParams): Promise<Staff[]> {
   const { data } = await backendApi.get('/staff', {
     params: { page: params.page, limit: params.limit, search: params.search, employmentStatus: params.status, department: params.department, employmentType: params.employmentType, organizationId: params.organizationId },
   });
@@ -106,7 +127,9 @@ export async function fetchStaffById(id: string): Promise<Staff> {
 export interface CreateStaffPayload {
   fullName: string;
   email: string;
-  phone: string;
+  // Optional to mirror CreateStaffDto (@IsOptional phone). Send `undefined`
+  // (not "") when empty so the field is simply omitted from the body.
+  phone?: string;
   hireDate: string;
   staffNumber?: string;
   departmentId?: string;
@@ -121,7 +144,7 @@ export async function createStaff(input: CreateStaffPayload) {
   return data;
 }
 
-export async function updateStaff(id: string, input: Partial<Staff>) {
+export async function updateStaff(id: string, input: UpdateStaffInput) {
   const { data } = await backendApi.patch(`/staff/${id}`, input);
   return data;
 }

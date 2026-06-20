@@ -17,7 +17,12 @@ describe('OwnerBilling', () => {
     schools: { findFirst: jest.Mock };
     staff: { findMany: jest.Mock; findFirst: jest.Mock; count: jest.Mock };
     students: { count: jest.Mock };
-    principal_transfer_requests: { create: jest.Mock; findFirst: jest.Mock };
+    principal_transfer_requests: {
+      create: jest.Mock;
+      findFirst: jest.Mock;
+      findMany: jest.Mock;
+    };
+    profiles: { findMany: jest.Mock };
     organizations: { findMany: jest.Mock };
     tenants: { findFirst: jest.Mock };
     subscription_invoices: { create: jest.Mock; findFirst: jest.Mock };
@@ -33,7 +38,12 @@ describe('OwnerBilling', () => {
       schools: { findFirst: jest.fn() },
       staff: { findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
       students: { count: jest.fn() },
-      principal_transfer_requests: { create: jest.fn(), findFirst: jest.fn() },
+      principal_transfer_requests: {
+        create: jest.fn(),
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+      },
+      profiles: { findMany: jest.fn() },
       organizations: { findMany: jest.fn() },
       tenants: { findFirst: jest.fn() },
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
@@ -158,6 +168,67 @@ describe('OwnerBilling', () => {
       await expect(
         controller.createPrincipalTransferRequest(dto as any, req() as any),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('listPrincipalTransferRequests', () => {
+    it('returns tenant-scoped requests with resolved principal names', async () => {
+      prisma.principal_transfer_requests.findMany.mockResolvedValue([
+        {
+          id: 'r-1',
+          status: 'pending',
+          reason: 'Reassignment',
+          effective_date: new Date('2026-07-01T00:00:00.000Z'),
+          created_at: new Date('2026-06-01T00:00:00.000Z'),
+          from_principal_id: 'u-from',
+          to_principal_id: 'u-to',
+        },
+      ]);
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'u-from', full_name: 'Old P', email: 'old@x.io' },
+        { id: 'u-to', full_name: 'New P', email: 'new@x.io' },
+      ]);
+
+      const res = await controller.listPrincipalTransferRequests(req() as any);
+
+      expect(prisma.principal_transfer_requests.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+      );
+      expect(prisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['u-from', 'u-to'] }, tenant_id: 'tenant-1' },
+        }),
+      );
+      expect(res).toEqual([
+        {
+          id: 'r-1',
+          status: 'pending',
+          reason: 'Reassignment',
+          effective_date: '2026-07-01',
+          created_at: '2026-06-01T00:00:00.000Z',
+          from_principal: {
+            id: 'u-from',
+            full_name: 'Old P',
+            email: 'old@x.io',
+          },
+          to_principal: { id: 'u-to', full_name: 'New P', email: 'new@x.io' },
+        },
+      ]);
+    });
+
+    it('returns an empty list (and skips the profiles lookup) with no rows', async () => {
+      prisma.principal_transfer_requests.findMany.mockResolvedValue([]);
+
+      const res = await controller.listPrincipalTransferRequests(req() as any);
+
+      expect(res).toEqual([]);
+      expect(prisma.profiles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('forbids when tenant context is missing', async () => {
+      await expect(
+        controller.listPrincipalTransferRequests(req(null) as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 

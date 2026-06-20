@@ -2171,3 +2171,12 @@ The fix wave (after the usage reset) fixed the 28 remaining sweep-3 findings (th
 - **LOW:** owner totalStaff undercount, owner analytics revenue/attendance truncation (→ DB `groupBy`/`aggregate`), message cursor `@IsUUID`, soft-delete count.
 
 **Central-verify (Node 24 Docker):** **798 suites / 14,381 tests PASS**; ci-gates PASS; lint 0/0; tsc 0; openapi regen. **Fixed the owner.service.spec facade ripple** (createInstitution `$transaction`, analytics `groupBy`/`aggregate`, `getInstitutions` `settings.parent_tenant_id` query — 8 tests). **NEXT: re-run the cut-off detect slices (portal-27..74 / edge / flutter) to complete sweep 3's audit.**
+
+## EXHAUSTIVE SWEEP 3 — cut-off slices (portal-27..74/edge/flutter) — 36 fixed + verified (sweep 3 = 67/67 complete)
+
+The cut-off detect found 36 (16 HIGH / 13 MED / 7 LOW); all fixed. Highlights: HIGH dead-UI/form-mapping — `messages.ts` detail+thread on dead `/messages/*` routes (→ `/communication/messages/*`), Household create 400 (field-mapping), Staff dialog wrong-shape (create 400 + edit no-op), `teacher-portal.ts` 6 dead routes, useAssignmentReminders `_assignmentId` mismatch, BulkTenantOperations fake-success (BUILT `platform-bulk` controller/service/DTO), CourseMaterials dead Download/Delete buttons; MED PhoneOTPSignup weak `Math.random` password (→ `crypto.randomUUID`); + 7 edge (bulk-create-users/ai-homework/network-usage/student-report/subscription-invoice-pdf/payment-reminder) + 1 flutter login.
+
+**Central-verify (Node 24 Docker):** **800 suites / 14,398 tests PASS**; ci-gates PASS (bounded 4 new unbounded `findMany` in platform-bulk/owner-transfer → `take`); lint 0/0 (fixed a `no-unsafe-return` in create-ticket DTO transform); tsc 0; openapi regen. **Sweep 3 = 67/67 remediated.**
+
+### Convergence (honest)
+Sweep 1 = 67, Sweep 2 = 53, Sweep 3 = 67 (31+36). NOT monotone — the portal has a deep form↔DTO-drift + dead-UI backlog (cf. the ~595-gap api-drift register), so each full exhaustive pass surfaces ~55–67 *genuine* broken features. ~150 fixed across 3 sweeps; a zero sweep is several cycles out. Each cycle = ~60 real bugs fixed + verified. **NEXT: sweep 4.**

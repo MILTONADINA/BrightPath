@@ -72,14 +72,15 @@ serve(async (req: Request) => {
     }
 
     // FAIL CLOSED: owner-billing/subscription-invoice data must never be
-    // readable or emailable by a STUDENT/PARENT. Fetch the caller's role via the
-    // service client and 403 unless it is in the finance/admin allowlist (matching
-    // the finance controllers) or platform_admin (platform-billing operator).
-    const { data: callerProfile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
+    // minted by a STUDENT/PARENT. Roles live in the canonical `user_roles`
+    // table (the `profiles` table has NO `role` column — selecting it errors and
+    // would 403 EVERY legitimate caller), keyed by the JWT user.id. Mirror the
+    // sibling sync-bank-account / get-integration-credentials functions. 403
+    // unless the caller holds a finance/admin role (or platform_admin operator).
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
+      .select("role, tenant_id")
+      .eq("user_id", user.id);
 
     const FINANCE_ADMIN_ROLES = [
       "admin",
@@ -90,12 +91,17 @@ serve(async (req: Request) => {
       "bursar",
       "platform_admin",
     ];
-    if (!callerProfile || !FINANCE_ADMIN_ROLES.includes(callerProfile.role)) {
+    const normalizedRoles = (callerRoles ?? []).map((r) => ({
+      role: String(r.role).toLowerCase(),
+      tenant_id: r.tenant_id,
+    }));
+    if (!normalizedRoles.some((r) => FINANCE_ADMIN_ROLES.includes(r.role))) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
+    const isPlatformAdmin = normalizedRoles.some((r) => r.role === "platform_admin");
 
     const body: SubscriptionInvoiceRequest = await req.json().catch(() => ({}));
     const { planInstanceId, billingPeriodStart, billingPeriodEnd } = body;
@@ -124,6 +130,24 @@ serve(async (req: Request) => {
         status: 404,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
+    }
+
+    // CROSS-TENANT WRITE GUARD: a finance/admin user of tenant A must not mint a
+    // subscription invoice against tenant B's plan instance. platform_admin is a
+    // global platform-billing operator and is exempt. For every other caller,
+    // require a finance/admin role scoped to the resolved plan-instance tenant.
+    if (!isPlatformAdmin) {
+      const authorizedForTenant = normalizedRoles.some(
+        (r) =>
+          r.tenant_id === planInstance.tenant_id &&
+          FINANCE_ADMIN_ROLES.includes(r.role),
+      );
+      if (!authorizedForTenant) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        });
+      }
     }
 
     let amount = 0;

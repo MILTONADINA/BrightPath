@@ -83,7 +83,13 @@ describe('api/data-ops', () => {
     const result = await ensureProgramExists('sc1', 'Arts');
     expect(mockPost).toHaveBeenCalledWith(
       '/academic/programs',
-      expect.objectContaining({ program_name: 'Arts', program_type: 'general' })
+      expect.objectContaining({
+        program_name: 'Arts',
+        program_type: 'general',
+        // duration_years is REQUIRED on CreateProgramDto — must be sent or the
+        // auto-create 400s.
+        duration_years: 1,
+      })
     );
     // a non-empty program_code must be derived (DTO requires it)
     const body = mockPost.mock.calls[0][1] as { program_code: string };
@@ -119,6 +125,13 @@ describe('api/data-ops', () => {
         program_id: 'prog1',
       })
     );
+  });
+
+  it('createCourse does NOT forward department_id (not whitelisted by CreateCourseDto → forbidNonWhitelisted)', async () => {
+    mockPost.mockResolvedValue({ data: {} });
+    await createCourse({ code: 'cs101', name: 'Intro to CS', program_id: 'prog1', department_id: 'dept-real-uuid', credits: 3 });
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('department_id');
   });
 
   it('createFeeProfile posts WITHOUT tenant_id (forbidNonWhitelisted)', async () => {

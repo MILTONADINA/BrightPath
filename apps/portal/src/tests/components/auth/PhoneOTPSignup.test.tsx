@@ -66,4 +66,24 @@ describe('PhoneOTPSignup', () => {
     const { container } = wrap(<PhoneOTPSignup />);
     expect(container).toBeTruthy();
   });
+
+  // Regression guard for audit MED (crypto-secrets): the placeholder Supabase
+  // auth credential created during phone-only signup must come from a CSPRNG
+  // (crypto.randomUUID), never from the predictable, non-cryptographic
+  // Math.random(). The mocked UI primitives can't drive the full OTP flow, so
+  // we assert the credential-generation source statically.
+  it('derives the placeholder credential from crypto.randomUUID, not Math.random', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const src = fs.readFileSync(
+      path.resolve(__dirname, '../../../components/auth/PhoneOTPSignup.tsx'),
+      'utf8',
+    );
+    const passwordLine = src
+      .split('\n')
+      .find((l) => /const\s+password\s*=/.test(l));
+    expect(passwordLine).toBeTruthy();
+    expect(passwordLine).toContain('crypto.randomUUID()');
+    expect(passwordLine).not.toContain('Math.random');
+  });
 });

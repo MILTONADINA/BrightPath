@@ -1,10 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+const createTicketMutate = vi.fn();
 
 vi.mock('@/hooks/useITSupport', () => ({
   useITStats: () => ({
@@ -29,12 +31,13 @@ vi.mock('@/hooks/useITSupport', () => ({
       { id: 'd1', name: 'Dell Laptop 01', type: 'laptop', status: 'active', asset_tag: 'IT-001', assigned_to: 'John', location: 'Lab 1' },
     ],
   }),
-  useCreateITTicket: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateITTicket: () => ({ mutate: createTicketMutate, isPending: false }),
   useUpdateITTicketStatus: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/pages/support/it/TicketDialog', () => ({
-  TicketDialog: ({ open }: any) => open ? <div data-testid="ticket-dialog" /> : null,
+  TicketDialog: ({ open, onCreate }: any) =>
+    open ? <button data-testid="ticket-dialog-create" onClick={onCreate}>create</button> : null,
 }));
 
 vi.mock('@/pages/support/it/ITTabContent', () => ({
@@ -109,6 +112,16 @@ describe('ITSupportDashboard', () => {
   it('renders New Ticket button', () => {
     const { getByText } = wrap(<ITSupportDashboard />);
     expect(getByText('New Ticket')).toBeTruthy();
+  });
+
+  it('omits a blank requested_by from the create payload (defaults to auth user server-side)', () => {
+    createTicketMutate.mockClear();
+    const { getByText, getByTestId } = wrap(<ITSupportDashboard />);
+    fireEvent.click(getByText('New Ticket'));
+    fireEvent.click(getByTestId('ticket-dialog-create'));
+    expect(createTicketMutate).toHaveBeenCalledTimes(1);
+    const payload = createTicketMutate.mock.calls[0][0];
+    expect(payload.requested_by).toBeUndefined();
   });
 
   it('does not show critical alert when criticalIssues is 0', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -141,5 +141,25 @@ describe('AlumniDashboard', () => {
   it('renders stat counts from mocked data', () => {
     const { getByText } = wrap(<AlumniDashboard />);
     expect(getByText('120')).toBeTruthy();
+  });
+
+  it('keeps Create disabled until both title and date are supplied', () => {
+    const { getByText, getByPlaceholderText, container } = wrap(<AlumniDashboard />);
+    // Open the Create Alumni Event dialog (header button).
+    fireEvent.click(getByText('Create Event'));
+
+    const createBtn = getByText('Create') as HTMLButtonElement;
+    // No title, no date -> disabled.
+    expect(createBtn.disabled).toBe(true);
+
+    // Title only -> still disabled because backend requires event_date (@IsDateString).
+    fireEvent.change(getByPlaceholderText('Event title'), { target: { value: 'Class of 2020 Reunion' } });
+    expect(createBtn.disabled).toBe(true);
+
+    // Title + date -> enabled.
+    const dateInput = container.querySelector('input[type="date"]') as HTMLInputElement;
+    expect(dateInput.required).toBe(true);
+    fireEvent.change(dateInput, { target: { value: '2026-08-01' } });
+    expect(createBtn.disabled).toBe(false);
   });
 });

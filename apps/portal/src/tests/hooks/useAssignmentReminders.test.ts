@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -40,6 +40,7 @@ import {
   REMINDER_TYPE_LABELS,
   REMINDER_TYPE_DESCRIPTIONS,
 } from '@/hooks/useAssignmentReminders';
+import * as assignmentsApi from '@/lib/api/assignments';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -75,6 +76,23 @@ describe('useUpdateReminder', () => {
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('strips assignmentId from the PATCH body (regression: forbidNonWhitelisted 400)', async () => {
+    const spy = vi.mocked(assignmentsApi.updateAssignmentReminder);
+    spy.mockClear();
+    const { result } = renderHook(() => useUpdateReminder(), { wrapper });
+
+    // Mirror the real caller (AssignmentReminderConfig handleToggle)
+    result.current.mutate({ id: 'r1', assignmentId: 'asgn1', is_enabled: true });
+
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+
+    const [reminderId, body] = spy.mock.calls[0];
+    expect(reminderId).toBe('r1');
+    expect(body).not.toHaveProperty('assignmentId');
+    expect(body).not.toHaveProperty('id');
+    expect(body).toEqual({ is_enabled: true });
   });
 });
 

@@ -1,8 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const createMutateAsync = vi.fn().mockResolvedValue({});
+const updateMutateAsync = vi.fn().mockResolvedValue({});
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -20,8 +23,8 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useStaff', () => ({
-  useCreateStaff: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
-  useUpdateStaff: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
+  useCreateStaff: () => ({ mutateAsync: createMutateAsync, isPending: false }),
+  useUpdateStaff: () => ({ mutateAsync: updateMutateAsync, isPending: false }),
   useDepartments: () => ({ data: [{ id: 'd1', name: 'Science', code: 'SCI' }] }),
   useStaff: () => ({ data: [], isLoading: false }),
 }));
@@ -146,5 +149,48 @@ describe('CreateStaffDialog (StaffDialog)', () => {
     };
     wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staffMember} />);
     expect(screen.getByText('Update Staff')).toBeTruthy();
+  });
+
+  it('submits a camelCase CreateStaffDto-shaped body on create (no snake_case keys)', () => {
+    createMutateAsync.mockClear();
+    wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} />);
+    fireEvent.click(screen.getByText('Add Staff'));
+
+    expect(createMutateAsync).toHaveBeenCalledTimes(1);
+    const body = createMutateAsync.mock.calls[0][0];
+    // camelCase keys the backend CreateStaffDto whitelists
+    expect(body).toHaveProperty('fullName');
+    expect(body).toHaveProperty('hireDate');
+    expect(typeof body.hireDate).toBe('string');
+    expect(body.hireDate.length).toBeGreaterThan(0);
+    // snake_case keys that forbidNonWhitelisted would 400 on must NOT be present
+    expect(body).not.toHaveProperty('full_name');
+    expect(body).not.toHaveProperty('hire_date');
+    expect(body).not.toHaveProperty('department_id');
+    // empty optionals are omitted (undefined), never null/"" — @IsUUID rejects them
+    expect(body.departmentId ?? undefined).toBeUndefined();
+  });
+
+  it('submits an { id, data } body on edit (not the old { staff, profile } wrapper)', () => {
+    updateMutateAsync.mockClear();
+    const staffMember = {
+      id: 's1', profile_id: 'p1', employee_id: 'emp1', school_id: 'sch1',
+      first_name: 'John', last_name: 'Doe', email: null, phone: null,
+      hire_date: '2025-01-15', status: null, created_at: '', updated_at: '',
+      designation: 'Senior Teacher', department_id: 'd1',
+      profiles: { full_name: 'John Doe', email: 'john@school.com', phone: null },
+    };
+    wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} staff={staffMember} />);
+    fireEvent.click(screen.getByText('Update Staff'));
+
+    expect(updateMutateAsync).toHaveBeenCalledTimes(1);
+    const arg = updateMutateAsync.mock.calls[0][0];
+    expect(arg.id).toBe('s1');
+    expect(arg).toHaveProperty('data');
+    expect(arg).not.toHaveProperty('staff');
+    expect(arg).not.toHaveProperty('profile');
+    // data carries the snake_case `staff` columns PATCH /staff/:id whitelists
+    expect(arg.data.designation).toBe('Senior Teacher');
+    expect(arg.data.hire_date).toBe('2025-01-15');
   });
 });

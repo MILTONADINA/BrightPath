@@ -16,6 +16,7 @@ describe('MiscStaffImportController', () => {
   };
   const write = {
     createProfile: jest.fn(),
+    createStaffRecord: jest.fn(),
     assignClassTeacher: jest.fn(),
     assignHod: jest.fn(),
   };
@@ -75,6 +76,12 @@ describe('MiscStaffImportController', () => {
     const dto: any = { full_name: 'A', email: 'a@b.c' };
     controller.createProfile(dto, user);
     expect(write.createProfile).toHaveBeenCalledWith('u1', dto);
+  });
+
+  it('createStaffRecord delegates dto + sub', () => {
+    const dto: any = { profileId: 'p1', employeeNumber: 'EMP1' };
+    controller.createStaffRecord(dto, user);
+    expect(write.createStaffRecord).toHaveBeenCalledWith('u1', dto);
   });
 
   it('assignClassTeacher delegates dto + sub', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -34,8 +34,22 @@ vi.mock('@/components/ui/select', () => ({
   SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
 }));
 
+const createActivityAssessmentMock = vi.fn().mockResolvedValue({ id: 'a1' });
+
+vi.mock('@/lib/api/institution', () => ({
+  fetchActivityAssessments: vi.fn().mockResolvedValue([]),
+  createActivityAssessment: (...args: any[]) => createActivityAssessmentMock(...args),
+  getActivityAssessmentStats: vi.fn().mockResolvedValue({ todayActivities: 0, highEngagement: 0 }),
+  fetchActiveStudents: vi.fn().mockResolvedValue([])
+}));
+
+// Capture props so the test can drive setNewAssessment + onSave directly.
+let dialogProps: any = null;
 vi.mock('@/pages/preprimary/RecordActivityDialog', () => ({
-  RecordActivityDialog: (props: any) => <div data-testid="RecordActivityDialog">{props.children || 'RecordActivityDialog'}</div>
+  RecordActivityDialog: (props: any) => {
+    dialogProps = props;
+    return <div data-testid="RecordActivityDialog">{props.children || 'RecordActivityDialog'}</div>;
+  }
 }));
 
 vi.mock('@/pages/preprimary/ActivityCards', () => ({
@@ -53,5 +67,59 @@ describe('ActivityAssessment', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ActivityAssessment />);
     expect(container).toBeTruthy();
+  });
+
+  it('omits engagement_level from the create payload when it is left unselected', async () => {
+    createActivityAssessmentMock.mockClear();
+    dialogProps = null;
+    const { act } = await import('@testing-library/react');
+    wrap(<ActivityAssessment />);
+    await waitFor(() => expect(dialogProps).toBeTruthy());
+
+    // Fill the required fields but leave engagement_level as the initial ''.
+    act(() => {
+      dialogProps.setNewAssessment({
+        student_id: 's1',
+        activity_type: 'play',
+        activity_name: 'Block Tower',
+        engagement_level: '',
+        skill_demonstrated: 'sharing',
+        observations: 'happy'
+      });
+    });
+    act(() => {
+      dialogProps.onSave();
+    });
+
+    await waitFor(() => expect(createActivityAssessmentMock).toHaveBeenCalledTimes(1));
+    const payload = createActivityAssessmentMock.mock.calls[0][0];
+    expect('engagement_level' in payload).toBe(false);
+    expect(payload.student_id).toBe('s1');
+  });
+
+  it('includes engagement_level when a level is selected', async () => {
+    createActivityAssessmentMock.mockClear();
+    dialogProps = null;
+    const { act } = await import('@testing-library/react');
+    wrap(<ActivityAssessment />);
+    await waitFor(() => expect(dialogProps).toBeTruthy());
+
+    act(() => {
+      dialogProps.setNewAssessment({
+        student_id: 's2',
+        activity_type: 'art',
+        activity_name: 'Painting',
+        engagement_level: 'high',
+        skill_demonstrated: '',
+        observations: ''
+      });
+    });
+    act(() => {
+      dialogProps.onSave();
+    });
+
+    await waitFor(() => expect(createActivityAssessmentMock).toHaveBeenCalledTimes(1));
+    const payload = createActivityAssessmentMock.mock.calls[0][0];
+    expect(payload.engagement_level).toBe('high');
   });
 });

@@ -17,16 +17,16 @@ const mockCreateHousehold = vi.fn();
 const mockHouseholds = [
   {
     id: 'hh-1',
-    household_name: 'The Kamau Family',
-    phone: '+254700000001',
-    email: 'kamau@example.com',
+    name: 'The Kamau Family',
+    primary_contact_phone: '+254700000001',
+    primary_contact_email: 'kamau@example.com',
     address: '123 Main St, Nairobi',
   },
   {
     id: 'hh-2',
-    household_name: 'The Wanjiku Family',
-    phone: null,
-    email: null,
+    name: 'The Wanjiku Family',
+    primary_contact_phone: null,
+    primary_contact_email: null,
     address: null,
   },
 ];
@@ -192,5 +192,34 @@ describe('HouseholdManagement', () => {
   it('shows Create Household submit button in form', () => {
     wrap(<HouseholdManagement />);
     expect(screen.getAllByText('Create Household').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('submits the create payload using backend DTO field names, omitting empty optionals and unknown keys', () => {
+    const { container } = wrap(<HouseholdManagement />);
+
+    fireEvent.change(container.querySelector('#household_name')!, {
+      target: { value: 'The Otieno Family' },
+    });
+    fireEvent.change(container.querySelector('#phone')!, {
+      target: { value: '+254711111111' },
+    });
+
+    fireEvent.submit(container.querySelector('form')!);
+
+    expect(mockCreateHousehold).toHaveBeenCalledTimes(1);
+    const [payload] = mockCreateHousehold.mock.calls[0];
+    // Maps to backend CreateHouseholdDto field names
+    expect(payload).toEqual({
+      name: 'The Otieno Family',
+      primary_contact_phone: '+254711111111',
+      primary_contact_email: undefined,
+      address: undefined,
+    });
+    // Never sends client-trusted / non-whitelisted keys
+    expect(payload).not.toHaveProperty('household_name');
+    expect(payload).not.toHaveProperty('phone');
+    expect(payload).not.toHaveProperty('email');
+    expect(payload).not.toHaveProperty('school_id');
+    expect(payload).not.toHaveProperty('primary_guardian_id');
   });
 });

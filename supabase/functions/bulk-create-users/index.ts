@@ -4,7 +4,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { canInviteRole } from "../_shared/invitation-roles.ts";
+import { canInviteRole, getRoleLevel } from "../_shared/invitation-roles.ts";
 
 interface UserRecord {
   email: string;
@@ -63,19 +63,17 @@ serve(async (req: Request) => {
       );
     }
 
-    // Get user profile to verify tenant and permissions. We read the caller's
-    // own role here so the per-user role gate below (canInviteRole) can fail
-    // closed: this function runs under the service-role key (RLS bypassed), so
-    // this in-code check is the only authZ backstop. Without it any tenant
-    // member (student/parent) could mass-create users and grant arbitrary roles
-    // — a same-tenant vertical privilege escalation (R7-11).
+    // Get the caller's profile for tenant/school scoping. The profiles table has
+    // NO `role` column — the canonical role source is the user_roles table (see
+    // get-integration-credentials / sync-bank-account). We resolve tenant first
+    // from the profile, then the caller's role(s) from user_roles below.
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("tenant_id, school_id, role")
+      .select("tenant_id, school_id")
       .eq("id", userData.user.id)
       .single();
 
-    if (profileError || !profile) {
+    if (profileError || !profile || !profile.tenant_id) {
       return new Response(
         JSON.stringify({ error: "User profile not found" }),
         {
@@ -85,12 +83,43 @@ serve(async (req: Request) => {
       );
     }
 
+    // Resolve the caller's role(s) from the canonical user_roles table, scoped to
+    // their tenant. This function runs under the service-role key (RLS bypassed),
+    // so this in-code check is the only authZ backstop. Without it any tenant
+    // member (student/parent) could mass-create users and grant arbitrary roles
+    // — a same-tenant vertical privilege escalation (R7-11). Fail closed when the
+    // caller holds no recognised role in this tenant.
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userData.user.id)
+      .eq("tenant_id", profile.tenant_id);
+
+    if (!callerRoles || callerRoles.length === 0) {
+      return new Response(
+        JSON.stringify({ error: "Insufficient privilege to create users" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Pick the caller's highest-authority role (lowest hierarchy level) so the
+    // strongest privilege they hold governs what they may grant.
+    const callerRole = callerRoles.reduce<string | null>((best, current) => {
+      const role = typeof current.role === "string" ? current.role : null;
+      if (!role) return best;
+      if (best === null) return role;
+      return getRoleLevel(role) < getRoleLevel(best) ? role : best;
+    }, null);
+
     // Gate the caller's authority before any privileged work. Only
     // management-tier-or-above accounts may bulk-create users at all; end users
     // (parent/student) and weaker support staff are denied outright. We probe
     // the lowest-authority creatable role (student) against the caller — if they
     // cannot even grant that, they cannot use this endpoint.
-    const baselineGate = canInviteRole(profile.role, "student");
+    const baselineGate = canInviteRole(callerRole, "student");
     if (!baselineGate.ok) {
       return new Response(
         JSON.stringify({ error: "Insufficient privilege to create users" }),
@@ -136,7 +165,7 @@ serve(async (req: Request) => {
         // authority is <= their own. This blocks a same-tenant vertical
         // escalation where an admin tries to create an owner, or an unknown
         // target role slips through. Fails closed per canInviteRole.
-        const roleGate = canInviteRole(profile.role, userRecord.role);
+        const roleGate = canInviteRole(callerRole, userRecord.role);
         if (!roleGate.ok) {
           results.errors.push({
             email: userRecord.email,

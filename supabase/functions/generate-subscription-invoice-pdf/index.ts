@@ -36,6 +36,42 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    // SECURITY (R85-xx): resolveCallerTenant authenticates the JWT and scopes
+    // to the caller's OWN tenant, but performs NO role check. Reading and
+    // (worse) EMAILING OUT subscription-invoice billing data (amount, plan,
+    // status, tenant name/settings) is a platform-billing operation — the
+    // canonical REST read GET /finance/subscription-invoices is gated to
+    // @Roles(ADMIN, FINANCE, PLATFORM_ADMIN) and owner-billing to OWNER. Since
+    // this service-role function is deployed by directory (reachable regardless
+    // of portal wiring) and bypasses RLS, the role gate MUST be enforced here,
+    // BEFORE the invoice lookup. Fail closed: any plain tenant member
+    // (student/parent/teacher) gets 403. Roles live in the canonical
+    // `user_roles` table (profiles has NO `role` column), keyed by the JWT
+    // user.id + caller tenant — never trusted from the body.
+    const BILLING_ROLES = [
+      "admin",
+      "school_admin",
+      "principal",
+      "owner",
+      "finance",
+      "bursar",
+      "platform_admin",
+    ];
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", caller.userId)
+      .eq("tenant_id", tenantId);
+    const hasBillingRole = (callerRoles ?? []).some((r) =>
+      BILLING_ROLES.includes(String(r.role).toLowerCase())
+    );
+    if (!hasBillingRole) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
     const body: InvoiceRequest = await req.json();
     const { invoiceId, email } = body;
 

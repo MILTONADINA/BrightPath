@@ -195,3 +195,22 @@ export async function requestPrincipalTransfer(params: {
 }): Promise<void> {
   await backendApi.post('/owner/principal-transfer-requests', params);
 }
+
+export interface OwnerTransferRequest {
+  id: string;
+  status: string;
+  reason: string | null;
+  effective_date: string | null;
+  created_at: string | null;
+  from_principal: { id: string; full_name: string; email: string } | null;
+  to_principal: { id: string; full_name: string; email: string } | null;
+}
+
+export async function fetchOwnerTransferRequests(): Promise<
+  OwnerTransferRequest[]
+> {
+  const { data } = await backendApi.get<OwnerTransferRequest[]>(
+    '/owner/principal-transfer-requests',
+  );
+  return data;
+}

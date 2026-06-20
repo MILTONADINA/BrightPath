@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -43,7 +43,10 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { MpesaSubscriptionPaymentDialog } from '@/components/owner/billing/MpesaSubscriptionPaymentDialog';
+import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 import { BillingInvoice } from '@/types/common';
+
+const mockedInvoke = invokeEdgeFunction as unknown as ReturnType<typeof vi.fn>;
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -68,6 +71,11 @@ const mockInvoice: BillingInvoice = {
 };
 
 describe('MpesaSubscriptionPaymentDialog', () => {
+  beforeEach(() => {
+    mockedInvoke.mockClear();
+    mockedInvoke.mockResolvedValue({ success: true });
+  });
+
   it('does not render when open is false', () => {
     const { queryByTestId } = wrap(
       <MpesaSubscriptionPaymentDialog invoice={mockInvoice} open={false} onOpenChange={vi.fn()} />
@@ -154,5 +162,23 @@ describe('MpesaSubscriptionPaymentDialog', () => {
     const input = getByPlaceholderText('254712345678');
     fireEvent.change(input, { target: { value: '254712345678' } });
     expect((input as HTMLInputElement).value).toBe('254712345678');
+  });
+
+  it('submits the snake_case keys the edge function destructures (no amount)', async () => {
+    const { getByPlaceholderText, getByText } = wrap(
+      <MpesaSubscriptionPaymentDialog invoice={mockInvoice} open={true} onOpenChange={vi.fn()} />
+    );
+    fireEvent.change(getByPlaceholderText('254712345678'), { target: { value: '0712345678' } });
+    fireEvent.click(getByText('Send STK Push'));
+
+    await waitFor(() => expect(mockedInvoke).toHaveBeenCalledTimes(1));
+    expect(mockedInvoke).toHaveBeenCalledWith('initiate-mpesa-payment', {
+      invoice_id: 'inv1',
+      phone_number: '254712345678',
+    });
+    const payload = mockedInvoke.mock.calls[0][1];
+    expect(payload).not.toHaveProperty('invoiceId');
+    expect(payload).not.toHaveProperty('phoneNumber');
+    expect(payload).not.toHaveProperty('amount');
   });
 });

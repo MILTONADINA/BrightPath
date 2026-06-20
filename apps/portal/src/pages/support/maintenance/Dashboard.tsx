@@ -69,7 +69,7 @@ export default function MaintenanceDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => setActiveTab("facilities")}>
             <ApartmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Facilities
           </Button>
@@ -95,7 +95,12 @@ export default function MaintenanceDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>
+            <Button
+              size="sm"
+              variant="outline"
+              sx={{ bgcolor: 'background.paper' }}
+              onClick={() => setActiveTab("requests")}
+            >
               View Urgent Requests
             </Button>
           </CardContent>

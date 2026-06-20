@@ -21,6 +21,7 @@ import {
   checkDuplicateEmail,
   checkDuplicateEmployeeNumber,
   createImportProfile,
+  createImportStaffRecord,
   assignClassTeacher,
   assignHOD,
 } from '@/lib/api/staff-import';
@@ -107,6 +108,30 @@ describe('api/staff-import', () => {
     });
     expect(mockPost).toHaveBeenCalledWith('/imports/staff/profile', expect.objectContaining({ full_name: 'John Doe' }));
     expect(result.full_name).toBe('John Doe');
+  });
+
+  // ---- Staff Record Creation ----
+
+  it('createImportStaffRecord POSTs /imports/staff/staff-record with camelCase body (no tenant_id)', async () => {
+    mockPost.mockResolvedValue({ data: { id: 's1', user_id: 'p1', profile_id: 'p1' } });
+    const result = await createImportStaffRecord({
+      profileId: 'p1',
+      employeeNumber: 'EMP001',
+      department: 'Science',
+      specialization: 'Physics',
+      qualification: 'BSc',
+      hireDate: '2025-01-15',
+    });
+    expect(mockPost).toHaveBeenCalledWith('/imports/staff/staff-record', {
+      profileId: 'p1',
+      employeeNumber: 'EMP001',
+      department: 'Science',
+      specialization: 'Physics',
+      qualification: 'BSc',
+      hireDate: '2025-01-15',
+    });
+    expect(result.id).toBe('s1');
+    expect(result.profile_id).toBe('p1');
   });
 
   // ---- Assignments ----

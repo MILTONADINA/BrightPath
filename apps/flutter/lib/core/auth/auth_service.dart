@@ -147,6 +147,15 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  /// Send a password-reset email for [email]. Supabase delivers a recovery
+  /// link to the address on file; the caller must surface a deliberately
+  /// non-enumerating message (it does not reveal whether the account exists).
+  /// The redirect targets the configured Supabase recovery page until a native
+  /// set-new-password destination ships.
+  Future<void> resetPassword({required String email}) async {
+    await Supabase.instance.client.auth.resetPasswordForEmail(email);
+  }
+
   Future<void> signOut() async {
     // SECURITY: Invalidate all user-scoped providers on logout.
     // Prevents stale tenant data rendering for next user on shared devices.

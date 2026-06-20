@@ -15,8 +15,10 @@ import 'package:brightpath/features/auth/screens/login_screen.dart';
 // ---------------------------------------------------------------------------
 class FakeAuthNotifier extends AuthNotifier {
   final List<Map<String, String>> signInCalls = [];
+  final List<String> resetCalls = [];
   bool shouldThrow = false;
   String? throwMessage;
+  bool resetShouldThrow = false;
 
   @override
   AuthState build() => const AuthState(status: AuthStatus.unauthenticated);
@@ -28,6 +30,14 @@ class FakeAuthNotifier extends AuthNotifier {
       throw Exception(throwMessage ?? 'invalid login credentials');
     }
     state = state.copyWith(status: AuthStatus.authenticated);
+  }
+
+  @override
+  Future<void> resetPassword({required String email}) async {
+    resetCalls.add(email);
+    if (resetShouldThrow) {
+      throw Exception('network error');
+    }
   }
 }
 
@@ -149,6 +159,50 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Invalid email or password'), findsOneWidget);
+    });
+
+    testWidgets('forgot password requires email to be entered first', (tester) async {
+      final notifier = FakeAuthNotifier();
+      await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
+
+      await tester.tap(find.widgetWithText(TextButton, 'Forgot password?'));
+      await tester.pump();
+
+      expect(notifier.resetCalls, isEmpty);
+      expect(find.text('Enter your email above to reset your password'),
+          findsOneWidget);
+    });
+
+    testWidgets('forgot password sends reset and shows non-enumerating message',
+        (tester) async {
+      final notifier = FakeAuthNotifier();
+      await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
+
+      await tester.enterText(
+          find.byType(TextFormField).first, 'parent@school.ke');
+      await tester.tap(find.widgetWithText(TextButton, 'Forgot password?'));
+      await tester.pumpAndSettle();
+
+      expect(notifier.resetCalls, ['parent@school.ke']);
+      expect(
+        find.text(
+            'If an account exists for that email, a reset link has been sent.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('forgot password surfaces error when reset throws',
+        (tester) async {
+      final notifier = FakeAuthNotifier()..resetShouldThrow = true;
+      await tester.pumpWidget(_buildLoginScreen(notifier: notifier));
+
+      await tester.enterText(
+          find.byType(TextFormField).first, 'parent@school.ke');
+      await tester.tap(find.widgetWithText(TextButton, 'Forgot password?'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No internet connection. Please check your network.'),
+          findsOneWidget);
     });
 
     testWidgets('password toggle shows visibility_off icon initially', (tester) async {

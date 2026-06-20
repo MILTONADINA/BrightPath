@@ -1,4 +1,5 @@
 import { IsString, IsOptional, IsIn, MaxLength } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateTicketDto {
@@ -30,6 +31,9 @@ export class CreateTicketDto {
     description: 'User ID of the requester (defaults to authenticated user)',
   })
   @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' && value.trim() === '' ? undefined : value,
+  )
   @IsString()
   @MaxLength(100)
   requested_by?: string;

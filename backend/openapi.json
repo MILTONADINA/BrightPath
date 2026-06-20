@@ -30489,6 +30489,96 @@
         ]
       }
     },
+    "/api/v1/platform/bulk/email": {
+      "post": {
+        "operationId": "PlatformBulkController_sendBulkEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mass-email the admins of the selected tenants",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/bulk/plan": {
+      "post": {
+        "operationId": "PlatformBulkController_upgradePlan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bulk-change subscription tier for tenants",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/bulk/feature": {
+      "post": {
+        "operationId": "PlatformBulkController_rolloutFeature",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkFeatureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Bulk feature-flag rollout for tenants",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
     "/api/v1/teacher/profile": {
       "get": {
         "operationId": "TeacherController_getStaffRecord",
@@ -37463,6 +37553,24 @@
       }
     },
     "/api/v1/owner/principal-transfer-requests": {
+      "get": {
+        "operationId": "OwnerBillingController_listPrincipalTransferRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the caller tenant's principal-transfer requests",
+        "tags": [
+          "Owner"
+        ]
+      },
       "post": {
         "operationId": "OwnerBillingController_createPrincipalTransferRequest",
         "parameters": [],
@@ -46199,6 +46307,36 @@
           }
         ],
         "summary": "Provision a staff profile for import",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/imports/staff/staff-record": {
+      "post": {
+        "operationId": "MiscStaffImportController_createStaffRecord",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffImportStaffRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create the staff record for an import profile",
         "tags": [
           "Imports"
         ]
@@ -57821,13 +57959,20 @@
             "type": "string",
             "description": "Message to display during maintenance"
           },
-          "startTime": {
+          "scheduled_start": {
             "type": "string",
-            "description": "Scheduled start time (ISO 8601)"
+            "description": "Scheduled start time to auto-enable maintenance (ISO 8601)"
           },
-          "endTime": {
+          "scheduled_end": {
             "type": "string",
-            "description": "Scheduled end time (ISO 8601)"
+            "description": "Scheduled end time to auto-disable maintenance (ISO 8601)"
+          },
+          "allowed_ips": {
+            "description": "IP addresses allowed to bypass maintenance mode while enabled",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -57932,6 +58077,83 @@
             "maxLength": 500
           }
         }
+      },
+      "BulkEmailDto": {
+        "type": "object",
+        "properties": {
+          "tenantIds": {
+            "description": "Tenant ids to target",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "subject": {
+            "type": "string",
+            "description": "Email subject"
+          },
+          "body": {
+            "type": "string",
+            "description": "Email body (plain text or HTML)"
+          }
+        },
+        "required": [
+          "tenantIds",
+          "subject",
+          "body"
+        ]
+      },
+      "BulkPlanDto": {
+        "type": "object",
+        "properties": {
+          "tenantIds": {
+            "description": "Tenant ids to target",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tier": {
+            "type": "string",
+            "description": "Target subscription tier",
+            "enum": [
+              "trial",
+              "starter",
+              "basic",
+              "professional",
+              "enterprise"
+            ]
+          }
+        },
+        "required": [
+          "tenantIds",
+          "tier"
+        ]
+      },
+      "BulkFeatureDto": {
+        "type": "object",
+        "properties": {
+          "tenantIds": {
+            "description": "Tenant ids to target",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "feature": {
+            "type": "string",
+            "description": "Feature flag key"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether to enable (true) or disable (false)"
+          }
+        },
+        "required": [
+          "tenantIds",
+          "feature",
+          "enabled"
+        ]
       },
       "CreateTeacherAssessmentDto": {
         "type": "object",
@@ -62839,6 +63061,39 @@
         },
         "required": [
           "full_name"
+        ]
+      },
+      "StaffImportStaffRecordDto": {
+        "type": "object",
+        "properties": {
+          "profileId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Server-provisioned profile/user id from the profile step"
+          },
+          "employeeNumber": {
+            "type": "string",
+            "description": "Employee/staff number"
+          },
+          "department": {
+            "type": "string",
+            "description": "Free-text department name"
+          },
+          "specialization": {
+            "type": "string",
+            "description": "Specialization / subject area"
+          },
+          "qualification": {
+            "type": "string",
+            "description": "Highest qualification"
+          },
+          "hireDate": {
+            "type": "string",
+            "description": "Date of hire (ISO date)"
+          }
+        },
+        "required": [
+          "profileId"
         ]
       },
       "StaffImportAssignClassTeacherDto": {

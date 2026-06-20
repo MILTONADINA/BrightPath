@@ -8,8 +8,13 @@ describe('MiscStaffImportWriteService', () => {
 
   beforeEach(() => {
     prisma = {
-      profiles: { findUnique: jest.fn(), upsert: jest.fn() },
-      staff: { findFirst: jest.fn() },
+      profiles: {
+        findUnique: jest.fn(),
+        findFirst: jest.fn(),
+        upsert: jest.fn(),
+      },
+      staff: { findFirst: jest.fn(), create: jest.fn() },
+      organizations: { findFirst: jest.fn() },
       class_sections: { findFirst: jest.fn(), update: jest.fn() },
       departments: { findFirst: jest.fn(), update: jest.fn() },
       hod_assignments: { upsert: jest.fn() },
@@ -93,6 +98,54 @@ describe('MiscStaffImportWriteService', () => {
         } as any),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith('real-id');
+    });
+  });
+
+  describe('createStaffRecord', () => {
+    it('stamps user_id/profile_id from the import profileId, not the admin', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({ tenant_id: 't1' });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'org1' });
+      prisma.staff.create.mockResolvedValue({
+        id: 'staff1',
+        user_id: 'p1',
+        profile_id: 'p1',
+      });
+      const out = await service.createStaffRecord('admin-sub', {
+        profileId: 'p1',
+        employeeNumber: 'EMP1',
+        department: 'Science',
+        qualification: 'BSc',
+        hireDate: '2025-01-15',
+      } as any);
+      expect(out).toEqual({ id: 'staff1', user_id: 'p1', profile_id: 'p1' });
+      expect(prisma.staff.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            user_id: 'p1',
+            profile_id: 'p1',
+            tenant_id: 't1',
+            organization_id: 'org1',
+            staff_number: 'EMP1',
+            qualifications: ['BSc'],
+          }),
+        }),
+      );
+    });
+
+    it('throws when the profile is not in the caller tenant (IDOR guard)', async () => {
+      prisma.profiles.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createStaffRecord('admin-sub', { profileId: 'p1' } as any),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.staff.create).not.toHaveBeenCalled();
+    });
+
+    it('throws when the tenant has no organization', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({ tenant_id: 't1' });
+      prisma.organizations.findFirst.mockResolvedValue(null);
+      await expect(
+        service.createStaffRecord('admin-sub', { profileId: 'p1' } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 

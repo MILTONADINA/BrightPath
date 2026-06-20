@@ -62,7 +62,8 @@ serve(async (req: Request) => {
       .eq("is_active", true);
     const { count: studentCount } = await supabase
       .from("students")
-      .select("*", { count: "exact", head: true });
+      .select("*", { count: "exact", head: true })
+      .is("deleted_at", null);
 
     // Real counts only. api_calls/storage/bandwidth come from a metering source
     // that is not wired yet — report null (honest) rather than fabricated

@@ -113,25 +113,35 @@ serve(async (req: Request) => {
       }
     }
 
-    // Get grades for the student (tenant-scoped, honor soft-delete)
+    // Get grades for the student (tenant-scoped). The `grades` table has no
+    // `deleted_at` column (so no soft-delete filter), no `exams` relation, and
+    // no `score` column — it links to `assessments` via assessment_id, carries
+    // a direct `term_id` FK, and stores the mark in `marks_obtained`
+    // (DECIMAL) / `percentage`. Query against the real schema.
     let gradesQuery = supabase
       .from("grades")
       .select(
         `
         *,
         subject:subjects(name, code),
-        exam:exams(name, type, term_id)
+        assessment:assessments(name, type)
       `
       )
       .eq("student_id", studentId)
-      .eq("tenant_id", tenantId)
-      .is("deleted_at", null);
+      .eq("tenant_id", tenantId);
 
     if (termId) {
-      gradesQuery = gradesQuery.eq("exam.term_id", termId);
+      gradesQuery = gradesQuery.eq("term_id", termId);
     }
 
-    const { data: grades } = await gradesQuery;
+    const { data: grades, error: gradesError } = await gradesQuery;
+    if (gradesError) {
+      console.error("Generate student report grades query error:", gradesError);
+      return new Response(JSON.stringify({ error: "Failed to generate report" }), {
+        status: 500,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
 
     // Get attendance summary (tenant-scoped)
     const { data: attendance } = await supabase
@@ -153,7 +163,14 @@ serve(async (req: Request) => {
       { subject: string; average: number; grades: number[] }
     > = {};
 
+    // `marks_obtained` is a DECIMAL, which PostgREST returns as a string —
+    // coerce to Number and skip non-numeric/null rows so the average math
+    // never produces NaN.
     for (const grade of grades || []) {
+      const mark = Number(grade.marks_obtained);
+      if (!Number.isFinite(mark)) {
+        continue;
+      }
       const subjectName = grade.subject?.name || "Unknown";
       if (!subjectAverages[subjectName]) {
         subjectAverages[subjectName] = {
@@ -162,7 +179,7 @@ serve(async (req: Request) => {
           grades: [],
         };
       }
-      subjectAverages[subjectName].grades.push(grade.score);
+      subjectAverages[subjectName].grades.push(mark);
     }
 
     for (const key in subjectAverages) {
@@ -171,8 +188,10 @@ serve(async (req: Request) => {
         gradeArr.reduce((a, b) => a + b, 0) / gradeArr.length;
     }
 
-    // Calculate overall average
-    const allGrades = grades?.map((g) => g.score) || [];
+    // Calculate overall average from the same coerced marks.
+    const allGrades = (grades || [])
+      .map((g) => Number(g.marks_obtained))
+      .filter((n) => Number.isFinite(n));
     const overallAverage =
       allGrades.length > 0
         ? allGrades.reduce((a, b) => a + b, 0) / allGrades.length

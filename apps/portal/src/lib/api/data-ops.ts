@@ -91,6 +91,10 @@ export async function ensureProgramExists(schoolId: string, name: string): Promi
     program_name: target,
     program_code: deriveCode(target, 'PROG'),
     program_type: 'general',
+    // duration_years is REQUIRED on CreateProgramDto (no @IsOptional); omitting
+    // it 400s the auto-create. A sane 1-year default lets validation pass so the
+    // course-import can link to a freshly created program.
+    duration_years: 1,
   });
   return data?.id ?? null;
 }
@@ -113,6 +117,13 @@ export async function checkCourseExists(code: string): Promise<boolean> {
 /**
  * Creates a new course via the routed POST /academic/courses endpoint, mapping
  * the import's field names to the backend DTO (course_code/course_name/...).
+ *
+ * NOTE: department_id is accepted (the CSV importer resolves a department UUID)
+ * but is NOT forwarded — CreateCourseDto whitelists only program_id (no
+ * department_id), and the `courses` table has no department column, so the
+ * course→program link is the only persistable linkage at create time. Sending
+ * department_id would trip the global ValidationPipe (forbidNonWhitelisted) and
+ * 400 every import row that carries a department.
  */
 export async function createCourse(params: { code: string, name: string, program_id: string | null, department_id: string | null, credits: number | null }) {
   await backendApi.post('/academic/courses', {
@@ -121,7 +132,6 @@ export async function createCourse(params: { code: string, name: string, program
     credit_hours: params.credits ?? 0,
     level: 1,
     program_id: params.program_id ?? undefined,
-    department_id: params.department_id ?? undefined,
   });
 }
 

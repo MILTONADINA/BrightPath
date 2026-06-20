@@ -34,7 +34,7 @@ vi.mock('@/hooks/useAcademicData/academic-years', () => ({
   useAcademicYears: () => ({ data: [{ id: 'yr1', name: '2025/2026' }] }),
 }));
 vi.mock('@/hooks/useAcademicData/terms', () => ({
-  useTerms: () => ({ data: [{ id: 'trm1', name: 'Term 1' }] }),
+  useTerms: () => ({ data: [{ id: 'trm1', name: 'Term 1', academic_year_id: 'yr1' }] }),
 }));
 vi.mock('@/hooks/useFees/fee-structures', () => ({
   useFeeStructures: () => ({ data: [{ id: 'fee1', name: 'Tuition' }] }),
@@ -122,7 +122,7 @@ describe('BulkOperationsManager', () => {
     expect(btn).not.toBeDisabled();
     fireEvent.click(btn);
     expect(invoiceMutate).toHaveBeenCalledWith({
-      studentIds: ['stu1'], termId: 'trm1', feeProfileIds: ['fee1'], dueDate: '2026-09-01',
+      studentIds: ['stu1'], academicYearId: 'yr1', termId: 'trm1', feeStructureIds: ['fee1'], dueDate: '2026-09-01',
     });
   });
 

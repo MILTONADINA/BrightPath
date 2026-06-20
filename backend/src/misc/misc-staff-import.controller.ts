@@ -21,6 +21,7 @@ import {
   StaffImportCheckEmailDto,
   StaffImportCheckEmployeeNumberDto,
   StaffImportProfileDto,
+  StaffImportStaffRecordDto,
 } from './dto/misc-staff-import.dto';
 
 type AuthUser = { sub: string; email?: string };
@@ -87,6 +88,16 @@ export class MiscStaffImportController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.write.createProfile(user.sub, dto);
+  }
+
+  @Post('staff-record')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create the staff record for an import profile' })
+  createStaffRecord(
+    @Body() dto: StaffImportStaffRecordDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.write.createStaffRecord(user.sub, dto);
   }
 
   @Post('assign-class-teacher')

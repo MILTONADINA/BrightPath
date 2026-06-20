@@ -1,13 +1,13 @@
 import { TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import BuildIcon from "@mui/icons-material/Build";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ConstructionIcon from "@mui/icons-material/Construction";
 import LightbulbIcon from "@mui/icons-material/Lightbulb";
 import WaterDropIcon from "@mui/icons-material/WaterDrop";
+import EventRepeatIcon from "@mui/icons-material/EventRepeat";
 import { format } from "date-fns";
 import type { MaintenanceRequest, Facility } from "@/hooks/useMaintenance";
 import Box from "@mui/material/Box";
@@ -122,10 +122,24 @@ export function FacilitiesTab({ facilities }: FacilitiesTabProps) {
                     )}
                   </Box>
                   <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
-                    <Button size="sm" variant="outline" sx={{ flex: 1 }}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      sx={{ flex: 1 }}
+                      disabled
+                      title="Facility inspection tooling coming soon"
+                      aria-label="Inspect (coming soon)"
+                    >
                       Inspect
                     </Button>
-                    <Button size="sm" variant="outline" sx={{ flex: 1 }}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      sx={{ flex: 1 }}
+                      disabled
+                      title="Facility history coming soon"
+                      aria-label="History (coming soon)"
+                    >
                       History
                     </Button>
                   </Box>
@@ -153,24 +167,12 @@ export function ScheduleTab() {
           <CardDescription>Planned maintenance activities</CardDescription>
         </CardHeader>
         <CardContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {[
-              { task: "HVAC Filter Replacement", frequency: "Monthly", nextDue: "Jan 15, 2026" },
-              { task: "Fire Extinguisher Inspection", frequency: "Quarterly", nextDue: "Jan 31, 2026" },
-              { task: "Electrical System Check", frequency: "Bi-annually", nextDue: "Feb 28, 2026" },
-              { task: "Roof Inspection", frequency: "Annually", nextDue: "Mar 15, 2026" },
-              { task: "Plumbing System Flush", frequency: "Quarterly", nextDue: "Jan 20, 2026" },
-            ].map((item) => (
-              <Box key={item.task} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                <div>
-                  <Box component="p" sx={{ fontWeight: 500 }}>{item.task}</Box>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.frequency}</Box>
-                </div>
-                <Box sx={{ textAlign: 'right' }}>
-                  <Badge variant="outline">{item.nextDue}</Badge>
-                </Box>
-              </Box>
-            ))}
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+            <EventRepeatIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+            <Box component="p" sx={{ fontWeight: 500 }}>No preventive maintenance scheduled</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem' }}>
+              Recurring maintenance scheduling coming soon
+            </Box>
           </Box>
         </CardContent>
       </Card>
@@ -188,15 +190,33 @@ export function SuppliesTab() {
         </CardHeader>
         <CardContent>
           <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
-            <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+            <Button
+              variant="outline"
+              sx={{ height: 80, flexDirection: 'column' }}
+              disabled
+              title="Tools inventory coming soon"
+              aria-label="Tools Inventory (coming soon)"
+            >
               <ConstructionIcon sx={{ height: 24, width: 24, mb: 1 }} />
               Tools Inventory
             </Button>
-            <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+            <Button
+              variant="outline"
+              sx={{ height: 80, flexDirection: 'column' }}
+              disabled
+              title="Electrical supplies inventory coming soon"
+              aria-label="Electrical Supplies (coming soon)"
+            >
               <LightbulbIcon sx={{ height: 24, width: 24, mb: 1 }} />
               Electrical Supplies
             </Button>
-            <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+            <Button
+              variant="outline"
+              sx={{ height: 80, flexDirection: 'column' }}
+              disabled
+              title="Plumbing supplies inventory coming soon"
+              aria-label="Plumbing Supplies (coming soon)"
+            >
               <WaterDropIcon sx={{ height: 24, width: 24, mb: 1 }} />
               Plumbing Supplies
             </Button>

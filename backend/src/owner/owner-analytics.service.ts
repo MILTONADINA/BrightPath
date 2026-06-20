@@ -14,20 +14,32 @@ export class OwnerAnalyticsService {
       : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const endDate = dateRange?.end ? new Date(dateRange.end) : new Date();
 
-    const attendanceByStatus = await this.prisma.attendance_records.groupBy({
-      by: ['status'],
-      where: { tenant_id: tenantId, date: { gte: startDate, lte: endDate } },
-      _count: { _all: true },
-    });
+    // attendance_records.status is the record lifecycle (draft/submitted/approved);
+    // the per-student present/absent/late status lives on attendance_entries.status.
+    // Count entries scoped by the related record's attendance date so the owner
+    // dashboard reflects the real present rate over the window.
+    const [totalEntries, presentEntries] = await Promise.all([
+      this.prisma.attendance_entries.count({
+        where: {
+          tenant_id: tenantId,
+          attendance_records: {
+            is: { date: { gte: startDate, lte: endDate } },
+          },
+        },
+      }),
+      this.prisma.attendance_entries.count({
+        where: {
+          tenant_id: tenantId,
+          status: 'present',
+          attendance_records: {
+            is: { date: { gte: startDate, lte: endDate } },
+          },
+        },
+      }),
+    ]);
 
-    const totalRecords = attendanceByStatus.reduce(
-      (sum, g) => sum + g._count._all,
-      0,
-    );
-    const presentRecords =
-      attendanceByStatus.find((g) => g.status === 'present')?._count._all ?? 0;
     const attendanceRate =
-      totalRecords > 0 ? (presentRecords / totalRecords) * 100 : 0;
+      totalEntries > 0 ? (presentEntries / totalEntries) * 100 : 0;
 
     const invoiceTotals = await this.prisma.invoices.aggregate({
       where: {

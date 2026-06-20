@@ -112,6 +112,53 @@ describe('SecondaryUniversityService', () => {
       expect(mockPrisma.university_applications.update).toHaveBeenCalled();
     });
 
+    // Mass-assignment: a STUDENT may edit notes on their own application but the
+    // client-supplied admissions decision `status` must NOT reach the update —
+    // only notes are patched, status stays staff-authored.
+    it('drops a STUDENT-supplied status on their own application (notes only)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findFirst.mockResolvedValue({
+        student_id: 'self-student',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-student' });
+      mockPrisma.university_applications.update.mockResolvedValue({
+        id: 'own-app',
+      });
+
+      await service.updateUniversityApplication(userId, 'own-app', {
+        status: 'accepted',
+        notes: 'please admit me',
+      });
+
+      expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
+        where: { id: 'own-app' },
+        data: { notes: 'please admit me' },
+      });
+    });
+
+    // Staff/counselor retains decision authority on update.
+    it('keeps a staff-supplied status on update', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.university_applications.findFirst.mockResolvedValue({
+        student_id: 'stu-1',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.university_applications.update.mockResolvedValue({
+        id: 'app-1',
+      });
+
+      await service.updateUniversityApplication(userId, 'app-1', {
+        status: 'accepted',
+        notes: 'admitted',
+      });
+
+      expect(mockPrisma.university_applications.update).toHaveBeenCalledWith({
+        where: { id: 'app-1' },
+        data: { status: 'accepted', notes: 'admitted' },
+      });
+    });
+
     it('throws NotFound and never updates a foreign-tenant application (IDOR)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       // Cross-tenant row: tenant-scoped findFirst returns null.
@@ -302,6 +349,47 @@ describe('SecondaryUniversityService', () => {
 
       expect(result.id).toBe('own-ua');
       expect(mockPrisma.university_applications.create).toHaveBeenCalled();
+    });
+
+    // Mass-assignment: a STUDENT cannot self-set the admissions decision on
+    // create — the persisted status is forced to 'pending' regardless of body.
+    it('forces a STUDENT-supplied status to pending on create', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'student' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-stu' });
+      mockPrisma.university_applications.findFirst.mockResolvedValue(null);
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.university_applications.create.mockResolvedValue({ id: 'ua' });
+
+      await service.createUniversityApplication(userId, {
+        student_id: 'self-stu',
+        university_name: 'X',
+        status: 'accepted',
+      } as any);
+
+      expect(mockPrisma.university_applications.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ status: 'pending' }),
+      });
+    });
+
+    // Staff/counselor may stamp an initial decision status on create.
+    it('honors a staff-supplied status on create', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.university_applications.findFirst.mockResolvedValue(null);
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.university_applications.create.mockResolvedValue({ id: 'ua' });
+
+      await service.createUniversityApplication(userId, {
+        student_id: 'stu-1',
+        university_name: 'X',
+        status: 'accepted',
+      } as any);
+
+      expect(mockPrisma.university_applications.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ status: 'accepted' }),
+      });
     });
   });
 

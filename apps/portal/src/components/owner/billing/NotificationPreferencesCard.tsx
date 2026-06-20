@@ -2,41 +2,70 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import ChatIcon from "@mui/icons-material/Chat";
 import MailIcon from "@mui/icons-material/Mail";
 import NotificationsIcon from "@mui/icons-material/Notifications";
+import ReceiptIcon from "@mui/icons-material/Receipt";
 import SaveIcon from "@mui/icons-material/Save";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Box } from "@mui/material";
+import { Box, CircularProgress } from "@mui/material";
+import {
+  fetchBillingNotificationPreferences,
+  saveBillingNotificationPreferences,
+  type BillingNotificationPreferences,
+} from "@/lib/api/billing-notification-preferences";
+
+const DEFAULTS: BillingNotificationPreferences = {
+  email: true,
+  sms: false,
+  inApp: true,
+  feeNotifications: true,
+};
 
 export function NotificationPreferencesCard() {
-  const [preferences, setPreferences] = useState({
-    email: { invoiceGenerated: true, paymentReceived: true, paymentFailed: true, invoiceOverdue: true, reminderSent: false },
-    sms: { invoiceGenerated: false, paymentReceived: true, paymentFailed: true, invoiceOverdue: true, reminderSent: false },
-    inApp: { invoiceGenerated: true, paymentReceived: true, paymentFailed: true, invoiceOverdue: true, reminderSent: true },
-  });
+  const [preferences, setPreferences] = useState<BillingNotificationPreferences>(DEFAULTS);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  const handleSave = () => {
-    toast.success("Notification preferences saved");
+  useEffect(() => {
+    let active = true;
+    fetchBillingNotificationPreferences()
+      .then((prefs) => {
+        if (active) setPreferences(prefs);
+      })
+      .catch(() => {
+        // Self-read failed (offline/unauthorized) — keep defaults rendered.
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await saveBillingNotificationPreferences(preferences);
+      toast.success("Notification preferences saved");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      toast.error(`Failed to save notification preferences: ${message}`);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const togglePreference = (channel: keyof typeof preferences, event: string) => {
-    setPreferences({
-      ...preferences,
-      [channel]: {
-        ...preferences[channel],
-        [event]: !preferences[channel][event as keyof typeof preferences.email],
-      },
-    });
+  const toggle = (key: keyof BillingNotificationPreferences) => {
+    setPreferences((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const events = [
-    { key: "invoiceGenerated", label: "Invoice Generated" },
-    { key: "paymentReceived", label: "Payment Received" },
-    { key: "paymentFailed", label: "Payment Failed" },
-    { key: "invoiceOverdue", label: "Invoice Overdue" },
-    { key: "reminderSent", label: "Reminder Sent" },
+  const channels: { key: keyof BillingNotificationPreferences; label: string; icon: React.ReactNode }[] = [
+    { key: "email", label: "Email", icon: <MailIcon sx={{ height: 18, width: 18 }} /> },
+    { key: "sms", label: "SMS", icon: <ChatIcon sx={{ height: 18, width: 18 }} /> },
+    { key: "inApp", label: "In-App", icon: <NotificationsIcon sx={{ height: 18, width: 18 }} /> },
   ];
 
   return (
@@ -52,46 +81,52 @@ export function NotificationPreferencesCard() {
       </CardHeader>
 
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 2, pb: 2, borderBottom: 1, borderColor: 'divider' }}>
-          <Box sx={{ fontWeight: 500, fontSize: '0.875rem' }}>Event</Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', fontWeight: 500 }}>
-            <MailIcon sx={{ height: 16, width: 16 }} />
-            Email
+        {loading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+            <CircularProgress size={24} />
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', fontWeight: 500 }}>
-            <ChatIcon sx={{ height: 16, width: 16 }} />
-            SMS
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', fontWeight: 500 }}>
-            <NotificationsIcon sx={{ height: 16, width: 16 }} />
-            In-App
-          </Box>
-        </Box>
+        ) : (
+          <>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, pb: 2, borderBottom: 1, borderColor: 'divider' }}>
+              <ReceiptIcon sx={{ height: 18, width: 18, color: 'text.secondary' }} />
+              <Box sx={{ flexGrow: 1 }}>
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Billing & Payment Alerts</Label>
+                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                  Invoices, payments, failures, overdue reminders
+                </Box>
+              </Box>
+              <Switch
+                checked={preferences.feeNotifications}
+                onCheckedChange={() => toggle("feeNotifications")}
+              />
+            </Box>
 
-        {events.map((event) => (
-          <Box key={event.key} sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 2, alignItems: 'center' }}>
-            <Label sx={{ fontSize: '0.875rem' }}>{event.label}</Label>
-            <Switch
-              checked={preferences.email[event.key as keyof typeof preferences.email]}
-              onCheckedChange={() => togglePreference("email", event.key)}
-            />
-            <Switch
-              checked={preferences.sms[event.key as keyof typeof preferences.sms]}
-              onCheckedChange={() => togglePreference("sms", event.key)}
-            />
-            <Switch
-              checked={preferences.inApp[event.key as keyof typeof preferences.inApp]}
-              onCheckedChange={() => togglePreference("inApp", event.key)}
-            />
-          </Box>
-        ))}
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Delivery Channels</Box>
+              {channels.map((channel) => (
+                <Box key={channel.key} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                  {channel.icon}
+                  <Label sx={{ flexGrow: 1, fontSize: '0.875rem' }}>{channel.label}</Label>
+                  <Switch
+                    checked={preferences[channel.key]}
+                    onCheckedChange={() => toggle(channel.key)}
+                  />
+                </Box>
+              ))}
+            </Box>
 
-        <Box sx={{ pt: 2 }}>
-          <Button onClick={handleSave} sx={{ width: '100%' }}>
-            <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Save Preferences
-          </Button>
-        </Box>
+            <Box sx={{ pt: 2 }}>
+              <Button onClick={handleSave} disabled={saving} sx={{ width: '100%' }}>
+                {saving ? (
+                  <CircularProgress size={16} sx={{ mr: 1, color: 'inherit' }} />
+                ) : (
+                  <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                )}
+                {saving ? "Saving..." : "Save Preferences"}
+              </Button>
+            </Box>
+          </>
+        )}
       </CardContent>
     </Card>
   );

@@ -16,6 +16,7 @@ import { IconButton, Tooltip } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePlatformInvoices, useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
+import { downloadSubscriptionInvoicePdf } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -49,6 +50,13 @@ export default function InvoiceManagement() {
   // Use existing hook instead of inline query
   const { data: rawInvoices, isLoading, error, } = usePlatformInvoices();
 
+  const getInvoiceStatus = (inv: { status?: string; due_date?: string; paid_at?: string }): Invoice["status"] => {
+    if (inv.paid_at) return "paid";
+    if (inv.status === "cancelled") return "cancelled";
+    if (inv.due_date && differenceInDays(new Date(), new Date(inv.due_date)) > 0) return "overdue";
+    return "pending";
+  };
+
   // Transform invoices to match component's expected format
   const data = useMemo(() => {
     const formattedInvoices: Invoice[] = (rawInvoices || []).map((inv, i) => ({
@@ -69,14 +77,8 @@ export default function InvoiceManagement() {
     const overdueAmount = formattedInvoices.filter(i => i.status === "overdue").reduce((sum, i) => sum + i.amount, 0);
 
     return { invoices: formattedInvoices, totalRevenue, pendingAmount, overdueAmount };
+     
   }, [rawInvoices]);
-
-  const getInvoiceStatus = (inv: { status?: string; due_date?: string; paid_at?: string }): Invoice["status"] => {
-    if (inv.paid_at) return "paid";
-    if (inv.status === "cancelled") return "cancelled";
-    if (inv.due_date && differenceInDays(new Date(), new Date(inv.due_date)) > 0) return "overdue";
-    return "pending";
-  };
 
   const { updateInvoice } = useSubscriptionBilling();
 
@@ -86,6 +88,21 @@ export default function InvoiceManagement() {
   // Resend invoice
   const resendInvoice = (invoice: Invoice) => {
     toast({ title: `Invoice ${invoice.invoice_number} resent to ${invoice.tenant_name}` });
+  };
+
+  // Download invoice PDF
+  const downloadInvoice = async (invoice: Invoice) => {
+    try {
+      const url = await downloadSubscriptionInvoicePdf(invoice.id);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${invoice.invoice_number}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch {
+      toast({ title: `Failed to download invoice ${invoice.invoice_number}`, variant: "destructive" });
+    }
   };
 
   const getStatusBadge = (status: string) => {
@@ -244,7 +261,7 @@ export default function InvoiceManagement() {
                           </Tooltip>
                         )}
                         <Tooltip title="Download Invoice">
-                          <IconButton size="small" aria-label={`Download invoice ${invoice.invoice_number}`}>
+                          <IconButton size="small" onClick={() => downloadInvoice(invoice)} aria-label={`Download invoice ${invoice.invoice_number}`}>
                             <DownloadIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>

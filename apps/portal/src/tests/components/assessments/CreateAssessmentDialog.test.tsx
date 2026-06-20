@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { backendApi } from '@/lib/backend-api';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -97,5 +98,19 @@ describe('CreateAssessmentDialog', () => {
     const { getAllByText } = wrap(<CreateAssessmentDialog />);
     // "Create Assessment" text appears on both trigger and submit button
     expect(getAllByText('Create Assessment').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('sources the Term dropdown from /academic/terms, not academic-years', async () => {
+    wrap(<CreateAssessmentDialog />);
+    await waitFor(() => {
+      expect(backendApi.get).toHaveBeenCalledWith(
+        '/academic/terms',
+        expect.anything(),
+      );
+    });
+    // It must NOT bind an academic_year id to term_id (the 403 root cause).
+    const getMock = vi.mocked(backendApi.get);
+    const calledPaths = getMock.mock.calls.map((c) => c[0]);
+    expect(calledPaths).not.toContain('/settings/academic-years');
   });
 });

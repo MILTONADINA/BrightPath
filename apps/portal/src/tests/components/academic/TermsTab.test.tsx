@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, act } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,12 +13,26 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const updateMutateAsync = vi.fn().mockResolvedValue({ id: 'term-1' });
+const createMutateAsync = vi.fn().mockResolvedValue({ id: 'term-new' });
+
+const sampleTerm = {
+  id: 'term-1',
+  tenant_id: 't1',
+  academic_year_id: 'ay-1',
+  name: 'Term 1',
+  number: 1,
+  start_date: '2026-01-15',
+  end_date: '2026-04-10',
+  is_current: true,
+};
+
 vi.mock('@/hooks/useAcademicData', () => ({
-  useTerms: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useCreateTerm: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useUpdateTerm: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDeleteTerm: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAcademicYears: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTerms: () => ({ data: [sampleTerm], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useCreateTerm: () => ({ data: null, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: createMutateAsync, isPending: false, refetch: vi.fn() }),
+  useUpdateTerm: () => ({ data: null, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: updateMutateAsync, isPending: false, refetch: vi.fn() }),
+  useDeleteTerm: () => ({ data: null, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useAcademicYears: () => ({ data: [{ id: 'ay-1', name: '2026' }], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -36,12 +50,22 @@ vi.mock('@/components/ui/confirmation-dialog', () => ({
   ConfirmationDialog: ({ children, ...props }: any) => <div data-testid="confirmationdialog" {...props}>{children}</div>
 }));
 
+// Capture the dialog props so tests can drive the edit/submit flow.
+let lastDialogProps: any = null;
 vi.mock('@/components/academic/TermFormDialog', () => ({
-  TermFormDialog: (props: any) => <div data-testid="TermFormDialog">{props.children || 'TermFormDialog'}</div>
+  TermFormDialog: (props: any) => {
+    lastDialogProps = props;
+    return <div data-testid="TermFormDialog">{props.children || 'TermFormDialog'}</div>;
+  }
 }));
 
+// Capture the table props so tests can trigger the edit handler.
+let lastTableProps: any = null;
 vi.mock('@/components/academic/TermsTable', () => ({
-  TermsTable: (props: any) => <div data-testid="TermsTable">{props.children || 'TermsTable'}</div>
+  TermsTable: (props: any) => {
+    lastTableProps = props;
+    return <div data-testid="TermsTable">{props.children || 'TermsTable'}</div>;
+  }
 }));
 
 import { TermsTab } from '@/components/academic/TermsTab';
@@ -55,5 +79,60 @@ describe('TermsTab', () => {
   it('renders TermsTab without crashing', () => {
     const { container } = wrap(<TermsTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('strips academic_year_id from the update payload on the edit path (UpdateTermDto whitelist)', async () => {
+    updateMutateAsync.mockClear();
+    wrap(<TermsTab />);
+
+    // Open the edit dialog for the sample term.
+    await act(async () => {
+      lastTableProps.onEdit(sampleTerm);
+    });
+
+    // Submit the edit form.
+    await act(async () => {
+      await lastDialogProps.onSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+
+    expect(updateMutateAsync).toHaveBeenCalledTimes(1);
+    const arg = updateMutateAsync.mock.calls[0][0];
+    expect(arg.id).toBe('term-1');
+    // The forbidden create-only field must NOT be sent — backend would 400 otherwise.
+    expect(arg.data).not.toHaveProperty('academic_year_id');
+    // The whitelisted fields must still be present.
+    expect(arg.data).toMatchObject({
+      name: 'Term 1',
+      number: 1,
+      start_date: '2026-01-15',
+      end_date: '2026-04-10',
+      is_current: true,
+    });
+  });
+
+  it('keeps academic_year_id on the create path (CreateTermDto requires it)', async () => {
+    createMutateAsync.mockClear();
+    wrap(<TermsTab />);
+
+    // Open the create dialog and supply a year + dates via setFormData.
+    await act(async () => {
+      lastTableProps.onCreate();
+    });
+    await act(async () => {
+      lastDialogProps.setFormData({
+        academic_year_id: 'ay-1',
+        name: 'Term 2',
+        number: 2,
+        start_date: '2026-05-01',
+        end_date: '2026-08-01',
+        is_current: false,
+      });
+    });
+    await act(async () => {
+      await lastDialogProps.onSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+
+    expect(createMutateAsync).toHaveBeenCalledTimes(1);
+    expect(createMutateAsync.mock.calls[0][0]).toHaveProperty('academic_year_id', 'ay-1');
   });
 });

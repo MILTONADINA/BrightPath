@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CommunicationDeliveryService } from './communication-delivery.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -138,6 +138,21 @@ describe('CommunicationDeliveryService', () => {
     expect(data.delivered_at).toBeNull();
     expect(data.read_at).toBeNull();
     expect(data.delivery_status).toBe('sent');
+  });
+
+  it('rejects a malformed deliveredAt with 400 before writing', async () => {
+    await expect(
+      service.track(TENANT, { messageId: MSG, deliveredAt: 'not-a-date' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.communication_recipients.update).not.toHaveBeenCalled();
+    expect(prisma.communication_recipients.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a malformed readAt with 400 before writing', async () => {
+    await expect(
+      service.track(TENANT, { messageId: MSG, readAt: 'nope' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.communication_recipients.create).not.toHaveBeenCalled();
   });
 
   it('throws NotFound patching a broadcast outside the tenant', async () => {

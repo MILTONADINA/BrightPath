@@ -36,7 +36,10 @@ import { prodConsole } from "@/lib/production-logger";
 
 const dormitorySchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters'),
-    capacity: z.coerce.number().min(1, 'Capacity must be at least 1').optional(),
+    capacity: z.coerce
+        .number({ invalid_type_error: 'Capacity is required' })
+        .int('Capacity must be a whole number')
+        .min(1, 'Capacity must be at least 1'),
     gender: z.enum(['male', 'female', 'mixed']).optional(),
     description: z.string().optional(),
     warden_id: z.string().optional(),
@@ -155,11 +158,12 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                         {/* Capacity & Gender */}
                         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                <Label htmlFor="capacity">Capacity</Label>
+                                <Label htmlFor="capacity">Capacity *</Label>
                                 <Input
                                     id="capacity"
                                     type="number"
                                     min={1}
+                                    required
                                     placeholder="Total beds"
                                     {...register('capacity')}
                                 />

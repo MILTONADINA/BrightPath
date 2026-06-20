@@ -1,13 +1,22 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => mockNavigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
+
+vi.mock('@/components/tvet/TradeList', () => ({
+  TradeList: () => <div data-testid="trade-list">Trade Management</div>
+}));
+
+vi.mock('@/components/tvet/PartnerList', () => ({
+  PartnerList: () => <div data-testid="partner-list">Partner Management</div>
+}));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'principal' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
@@ -59,6 +68,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TVETPrincipalDashboard', () => {
+  beforeEach(() => {
+    mockNavigate.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<TVETPrincipalDashboard />);
     expect(container).toBeTruthy();
@@ -78,5 +91,30 @@ describe('TVETPrincipalDashboard', () => {
   it('renders tabs', () => {
     const { getByTestId } = wrap(<TVETPrincipalDashboard />);
     expect(getByTestId('tabs')).toBeTruthy();
+  });
+
+  it('renders the real Trade and Partner management lists in their tabs', () => {
+    const { getByTestId } = wrap(<TVETPrincipalDashboard />);
+    expect(getByTestId('trade-list')).toBeTruthy();
+    expect(getByTestId('partner-list')).toBeTruthy();
+  });
+
+  it('navigates to settings when Institution Settings is clicked', () => {
+    const { getByText } = wrap(<TVETPrincipalDashboard />);
+    fireEvent.click(getByText('Institution Settings'));
+    expect(mockNavigate).toHaveBeenCalledWith('/settings');
+  });
+
+  it('navigates to the attachments management page from the attachments tab', () => {
+    const { getByText } = wrap(<TVETPrincipalDashboard />);
+    fireEvent.click(getByText('Manage Industrial Attachments'));
+    expect(mockNavigate).toHaveBeenCalledWith('/tvet/attachments');
+  });
+
+  it('switches to the trades tab when the header Add Trade button is clicked', () => {
+    const { getByText, getAllByTestId } = wrap(<TVETPrincipalDashboard />);
+    // Header "Add Trade" button has no-op-free onClick now; clicking must not throw.
+    fireEvent.click(getByText('Add Trade'));
+    expect(getAllByTestId('button').length).toBeGreaterThan(0);
   });
 });

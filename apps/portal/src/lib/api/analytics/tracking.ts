@@ -58,9 +58,22 @@ export async function fetchOnboardingState(_userId: string, _persona: string): P
 export async function createOnboardingState(
   data: Omit<OnboardingState, 'id' | 'created_at'>
 ): Promise<OnboardingState> {
+  // Only the DTO-whitelisted fields may be posted. The backend derives user_id
+  // from the JWT and sets tenant_id/timestamps server-side; including
+  // user_id/tenant_id/started_at/completed_at/last_updated_at here would trip
+  // the global ValidationPipe (forbidNonWhitelisted) and 400 the request.
+  const body = {
+    persona: data.persona,
+    current_step: data.current_step,
+    total_steps: data.total_steps,
+    completed_steps: data.completed_steps,
+    skipped_steps: data.skipped_steps,
+    correlation_id: data.correlation_id,
+    metadata: data.metadata ?? {},
+  };
   const { data: result } = await backendApi.post<OnboardingState>(
     '/analytics/onboarding/state',
-    data
+    body
   );
   return result;
 }

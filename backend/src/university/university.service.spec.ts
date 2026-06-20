@@ -1006,6 +1006,20 @@ describe('UniversityService', () => {
       expect(result.pendingGrades).toBe(5);
       expect(result.upcomingClasses).toBe(3);
     });
+
+    it('should tenant-scope the upcomingClasses timetable count', async () => {
+      mockPrismaService.course_sections.findMany.mockResolvedValue([]);
+      mockPrismaService.course_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.timetable_entries.count.mockResolvedValue(0);
+
+      await service.getLecturerStats(TENANT, 'user-1');
+
+      expect(mockPrismaService.timetable_entries.count).toHaveBeenCalledWith({
+        where: {
+          class_sections: { class_teacher_id: 'user-1', tenant_id: TENANT },
+        },
+      });
+    });
   });
 
   // =========================================================================

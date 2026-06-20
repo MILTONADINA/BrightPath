@@ -1,10 +1,8 @@
-import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import PaletteIcon from "@mui/icons-material/Palette";
 import PeopleIcon from "@mui/icons-material/People";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { type ActivityAssessment as ActivityAssessmentType } from '@/lib/api/institution';
@@ -89,15 +87,6 @@ export function ActivityCards({ assessments, isLoading }: ActivityCardsProps) {
                   <Box component="p" sx={{ fontSize: '0.875rem' }}>{activity.observations}</Box>
                 </div>
               )}
-              <Box sx={{ display: 'flex', gap: 1, pt: 1 }}>
-                <Button variant="outline" size="sm" sx={{ flex: 1 }}>
-                  <CameraAltIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                  Add Photo
-                </Button>
-                <Button variant="outline" size="sm" sx={{ flex: 1 }}>
-                  Edit
-                </Button>
-              </Box>
             </Box>
           </CardContent>
         </Card>

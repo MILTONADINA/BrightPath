@@ -7,17 +7,31 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { backendApi } from "@/lib/backend-api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+interface DashboardStats {
+  totalStudents: number;
+  activeStudents?: number;
+  totalStaff?: number;
+  totalClasses?: number;
+  attendanceRate: number;
+  collectionRate?: number;
+  passRate: number;
+  revenue: number;
+  pendingInvites?: number;
+}
+
 export default function AnalyticsStats() {
   const { data: stats } = useQuery({
     queryKey: ["analytics-stats"],
     queryFn: async () => {
       // Use backend API for analytics stats
-      const response = await backendApi.get("/analytics/dashboard/stats");
-      return response.data || {
+      const response = await backendApi.get<DashboardStats>(
+        "/analytics/dashboard/stats",
+      );
+      return response.data ?? {
         totalStudents: 0,
-        passRate: "0.0",
+        passRate: 0,
         revenue: 0,
-        attendanceRate: "85.0",
+        attendanceRate: 0,
       };
     },
   });
@@ -25,25 +39,25 @@ export default function AnalyticsStats() {
   const statCards = [
     {
       title: "Total Students",
-      value: stats?.totalStudents || 0,
+      value: stats?.totalStudents ?? 0,
       icon: PeopleIcon,
       color: "primary.main",
     },
     {
       title: "Pass Rate",
-      value: `${stats?.passRate || 0}%`,
+      value: `${stats?.passRate ?? 0}%`,
       icon: SchoolIcon,
       color: "success.main",
     },
     {
       title: "Revenue",
-      value: `$${stats?.revenue.toLocaleString() || 0}`,
+      value: `$${(stats?.revenue ?? 0).toLocaleString()}`,
       icon: AttachMoneyIcon,
       color: "warning.main",
     },
     {
       title: "Attendance Rate",
-      value: `${stats?.attendanceRate || 0}%`,
+      value: `${stats?.attendanceRate ?? 0}%`,
       icon: TrendingUpIcon,
       color: "secondary.main",
     },

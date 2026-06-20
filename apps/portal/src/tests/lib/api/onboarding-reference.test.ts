@@ -15,8 +15,6 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 import {
-  getCurrentUserForOnboarding,
-  getUserOnboardingContext,
   getDepartments,
   getClassSections,
   getImportedStaffWithoutAuth,
@@ -30,54 +28,16 @@ describe('api/onboarding-reference', () => {
     mockPost.mockResolvedValue({ data: {} });
   });
 
-  // ---- getCurrentUserForOnboarding ----
-
-  it('getCurrentUserForOnboarding calls GET /auth/me', async () => {
-    mockGet.mockResolvedValue({ data: { id: 'user1', email: 'admin@school.ke' } });
-    const result = await getCurrentUserForOnboarding();
-    expect(mockGet).toHaveBeenCalledWith('/auth/me');
-    expect(result).toEqual({ id: 'user1', email: 'admin@school.ke' });
-  });
-
-  it('getCurrentUserForOnboarding returns null when not authenticated', async () => {
-    mockGet.mockResolvedValue({ data: null });
-    const result = await getCurrentUserForOnboarding();
-    expect(result).toBeNull();
-  });
-
-  // ---- getUserOnboardingContext ----
-
-  it('getUserOnboardingContext calls GET /users/:id/onboarding-context', async () => {
-    mockGet.mockResolvedValue({
-      data: { tenant_id: 't1', school_id: 's1' },
-    });
-    const result = await getUserOnboardingContext('user1');
-    expect(mockGet).toHaveBeenCalledWith('/users/user1/onboarding-context');
-    expect(result.tenant_id).toBe('t1');
-    expect(result.school_id).toBe('s1');
-  });
-
-  it('getUserOnboardingContext returns null school_id when no school set', async () => {
-    mockGet.mockResolvedValue({
-      data: { tenant_id: 't2', school_id: null },
-    });
-    const result = await getUserOnboardingContext('user2');
-    expect(result.school_id).toBeNull();
-  });
-
   // ---- getDepartments ----
 
-  it('getDepartments calls GET /onboarding/departments', async () => {
+  it('getDepartments calls GET /imports/staff/departments and synthesizes id from name', async () => {
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'd1', name: 'Sciences' },
-        { id: 'd2', name: 'Humanities' },
-      ],
+      data: [{ name: 'Sciences' }, { name: 'Humanities' }],
     });
     const result = await getDepartments();
-    expect(mockGet).toHaveBeenCalledWith('/onboarding/departments');
+    expect(mockGet).toHaveBeenCalledWith('/imports/staff/departments');
     expect(result).toHaveLength(2);
-    expect(result[0].name).toBe('Sciences');
+    expect(result[0]).toEqual({ id: 'Sciences', name: 'Sciences' });
   });
 
   it('getDepartments returns empty array when API returns null', async () => {
@@ -88,13 +48,17 @@ describe('api/onboarding-reference', () => {
 
   // ---- getClassSections ----
 
-  it('getClassSections calls GET /onboarding/class-sections', async () => {
+  it('getClassSections calls GET /imports/staff/classes and synthesizes id from name', async () => {
     mockGet.mockResolvedValue({
-      data: [{ id: 'cs1', name: 'Grade 1A' }, { id: 'cs2', name: 'Grade 1B' }],
+      data: [
+        { name: 'Grade 1A', program: { name: 'STEM' } },
+        { name: 'Grade 1B', program: null },
+      ],
     });
     const result = await getClassSections();
-    expect(mockGet).toHaveBeenCalledWith('/onboarding/class-sections');
+    expect(mockGet).toHaveBeenCalledWith('/imports/staff/classes');
     expect(result).toHaveLength(2);
+    expect(result[0]).toEqual({ id: 'Grade 1A', name: 'Grade 1A' });
   });
 
   it('getClassSections returns empty array on null response', async () => {
@@ -105,14 +69,21 @@ describe('api/onboarding-reference', () => {
 
   // ---- getImportedStaffWithoutAuth ----
 
-  it('getImportedStaffWithoutAuth calls GET /onboarding/imported-staff-without-auth', async () => {
+  it('getImportedStaffWithoutAuth calls GET /imports/staff/imported-without-auth', async () => {
     mockGet.mockResolvedValue({
       data: [
-        { id: 's1', full_name: 'Jane Doe', email: 'jane@school.ke', phone: null, role: 'teacher', created_at: '2026-01-01' },
+        {
+          id: 's1',
+          full_name: 'Jane Doe',
+          email: 'jane@school.ke',
+          phone: null,
+          role: 'staff',
+          created_at: '2026-01-01',
+        },
       ],
     });
     const result = await getImportedStaffWithoutAuth();
-    expect(mockGet).toHaveBeenCalledWith('/onboarding/imported-staff-without-auth');
+    expect(mockGet).toHaveBeenCalledWith('/imports/staff/imported-without-auth');
     expect(result[0].full_name).toBe('Jane Doe');
   });
 
@@ -124,10 +95,9 @@ describe('api/onboarding-reference', () => {
 
   // ---- createInvitationProfile ----
 
-  it('createInvitationProfile posts to /onboarding/invitation-profile', async () => {
+  it('createInvitationProfile posts to /onboarding/invitation-profile without tenant_id', async () => {
     const profile = {
       id: 'user1',
-      tenant_id: 't1',
       school_id: 's1',
       full_name: 'Jane Doe',
       email: 'jane@school.ke',
@@ -136,17 +106,22 @@ describe('api/onboarding-reference', () => {
       gender: 'female',
     };
     await createInvitationProfile(profile);
-    expect(mockPost).toHaveBeenCalledWith('/onboarding/invitation-profile', profile);
+    expect(mockPost).toHaveBeenCalledWith(
+      '/onboarding/invitation-profile',
+      profile
+    );
   });
 
   it('createInvitationProfile works with minimal required fields', async () => {
     const profile = {
       id: 'user2',
-      tenant_id: 't1',
       full_name: 'John Smith',
       email: 'john@school.ke',
     };
     await createInvitationProfile(profile);
-    expect(mockPost).toHaveBeenCalledWith('/onboarding/invitation-profile', profile);
+    expect(mockPost).toHaveBeenCalledWith(
+      '/onboarding/invitation-profile',
+      profile
+    );
   });
 });

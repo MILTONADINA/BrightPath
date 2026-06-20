@@ -24,7 +24,7 @@ import Box from "@mui/material/Box";
 
 const DailyReports: React.FC = () => {
   const [selectedChild, setSelectedChild] = useState<string>('');
-  const [reportForm, setReportForm] = useState<DailyReportFormData>({
+  const emptyForm: DailyReportFormData = {
     mood: '',
     highlights: '',
     areas_to_work_on: '',
@@ -32,7 +32,8 @@ const DailyReports: React.FC = () => {
     meals_summary: '',
     nap_summary: '',
     bathroom_notes: ''
-  });
+  };
+  const [reportForm, setReportForm] = useState<DailyReportFormData>(emptyForm);
 
   const { data: children } = useEcdChildrenForReports();
   const { data: todaysReports } = useTodaysReports();
@@ -54,6 +55,16 @@ const DailyReports: React.FC = () => {
     sent: todaysReports?.filter(r => r.sent_to_parent).length || 0
   };
 
+  // Serialize save→send so the row persists before sent_to_parent flips.
+  const handleSend = async () => {
+    try {
+      await saveReportMutation.mutateAsync(reportForm);
+      await sendReportMutation.mutateAsync();
+    } catch {
+      /* onError toasts surface the failure */
+    }
+  };
+
   const getReportStatus = (childId: string) => {
     const report = todaysReports?.find(r => r.student_id === childId);
     if (!report) return 'pending';
@@ -73,21 +84,13 @@ const DailyReports: React.FC = () => {
         bathroom_notes: existingReport.bathroom_notes || ''
       });
     } else {
-      setReportForm({
-        mood: '',
-        highlights: '',
-        areas_to_work_on: '',
-        teacher_notes: '',
-        meals_summary: '',
-        nap_summary: '',
-        bathroom_notes: ''
-      });
+      setReportForm(emptyForm);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingReport, selectedChild]);
 
   return (
-    <>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -260,12 +263,14 @@ const DailyReports: React.FC = () => {
                     >
                       Save Draft
                     </Button>
-                    <Button 
-                      onClick={() => {
-                        saveReportMutation.mutate(reportForm);
-                        sendReportMutation.mutate();
-                      }}
-                      disabled={!reportForm.mood || existingReport?.sent_to_parent}
+                    <Button
+                      onClick={handleSend}
+                      disabled={
+                        !reportForm.mood ||
+                        existingReport?.sent_to_parent ||
+                        saveReportMutation.isPending ||
+                        sendReportMutation.isPending
+                      }
                     >
                       <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       Send to Parent
@@ -287,8 +292,7 @@ const DailyReports: React.FC = () => {
             </CardContent>
           </Card>
         </Box>
-      </Box>
-    </>
+    </Box>
   );
 };
 

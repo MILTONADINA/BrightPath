@@ -117,6 +117,18 @@ describe('PortalCompatService', () => {
     expect(arg.data.sent_to_parent).toBe(true);
   });
 
+  it('404s when send matches no report row (race: send before save committed)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+    mockPrisma.daily_activity_reports.updateMany.mockResolvedValue({
+      count: 0,
+    });
+
+    await expect(
+      service.sendDailyReport('u-1', 's-1', '2026-06-10'),
+    ).rejects.toThrow(NotFoundException);
+  });
+
   it('records milestone progress scoped to the caller tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
     mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });

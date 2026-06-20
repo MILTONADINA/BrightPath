@@ -116,6 +116,13 @@ describe('AddDormitoryDialog', () => {
     expect(getByLabelText('Dormitory Name *')).toBeTruthy();
   });
 
+  it('renders Capacity as a required field', () => {
+    const { getByLabelText } = wrap(
+      <AddDormitoryDialog open={true} onOpenChange={vi.fn()} />
+    );
+    expect(getByLabelText('Capacity *')).toBeTruthy();
+  });
+
   it('renders Active switch', () => {
     const { getByTestId } = wrap(
       <AddDormitoryDialog open={true} onOpenChange={vi.fn()} />

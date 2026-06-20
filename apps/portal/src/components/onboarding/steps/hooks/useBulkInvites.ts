@@ -3,11 +3,7 @@ import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { prodConsole } from "@/lib/production-logger";
-import {
-  getCurrentUserForOnboarding,
-  getUserOnboardingContext,
-  getImportedStaffWithoutAuth,
-} from "@/lib/api/onboarding-reference";
+import { getImportedStaffWithoutAuth } from "@/lib/api/onboarding-reference";
 
 export interface ImportedUser {
   id: string;
@@ -29,13 +25,8 @@ export function useBulkInvites(correlationId: string) {
 
   const loadImportedStaff = async () => {
     try {
-      const user = await getCurrentUserForOnboarding();
-      if (!user) return;
-
-      const context = await getUserOnboardingContext(user.id);
-      if (!context?.tenant_id) return;
-
-      const staff = await getImportedStaffWithoutAuth(context.tenant_id);
+      // Tenant is derived server-side from the JWT.
+      const staff = await getImportedStaffWithoutAuth();
       setImportedStaff(staff || []);
     } catch (error) {
       prodConsole.error("Error in loadImportedStaff:", error);

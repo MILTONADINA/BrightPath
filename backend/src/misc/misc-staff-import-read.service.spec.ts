@@ -7,7 +7,11 @@ describe('MiscStaffImportReadService', () => {
 
   beforeEach(() => {
     prisma = {
-      profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
+      profiles: {
+        findUnique: jest.fn(),
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+      },
       departments: { findMany: jest.fn() },
       class_sections: { findMany: jest.fn() },
       staff: { findFirst: jest.fn() },
@@ -82,5 +86,53 @@ describe('MiscStaffImportReadService', () => {
   it('checkEmployeeNumber returns null when none', async () => {
     prisma.staff.findFirst.mockResolvedValue(null);
     expect(await service.checkEmployeeNumber('u1', 'EMP1')).toBeNull();
+  });
+
+  it('getImportedStaffWithoutAuth scopes by tenant and unactivated auth users', async () => {
+    prisma.profiles.findMany.mockResolvedValue([
+      {
+        id: 'p1',
+        full_name: 'Jane Doe',
+        email: 'jane@s.ke',
+        phone: null,
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+    const result = await service.getImportedStaffWithoutAuth('u1');
+    expect(result).toEqual([
+      {
+        id: 'p1',
+        full_name: 'Jane Doe',
+        email: 'jane@s.ke',
+        phone: null,
+        role: 'staff',
+        created_at: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    expect(prisma.profiles.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: 't1',
+          email: { not: null },
+          staff: { some: { tenant_id: 't1', deleted_at: null } },
+          users: { confirmed_at: null, last_sign_in_at: null },
+        },
+      }),
+    );
+  });
+
+  it('getImportedStaffWithoutAuth defaults missing name/created_at', async () => {
+    prisma.profiles.findMany.mockResolvedValue([
+      {
+        id: 'p2',
+        full_name: null,
+        email: 'x@s.ke',
+        phone: '123',
+        created_at: null,
+      },
+    ]);
+    const result = await service.getImportedStaffWithoutAuth('u1');
+    expect(result[0].full_name).toBe('');
+    expect(typeof result[0].created_at).toBe('string');
   });
 });

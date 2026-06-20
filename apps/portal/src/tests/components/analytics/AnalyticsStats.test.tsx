@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockGet = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
-  backendApi: vi.fn()
+  backendApi: { get: (...args: unknown[]) => mockGet(...args) }
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -26,14 +27,44 @@ vi.mock('@/components/ui/card', () => ({
 
 import AnalyticsStats from '@/components/analytics/AnalyticsStats';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('AnalyticsStats', () => {
   it('renders without crashing', () => {
+    mockGet.mockResolvedValue({ data: {} });
     const { container } = wrap(<AnalyticsStats />);
     expect(container).toBeTruthy();
+  });
+
+  it('formats revenue from the backend payload without crashing', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        totalStudents: 100,
+        attendanceRate: 90,
+        collectionRate: 70,
+        passRate: 75,
+        revenue: 1234567,
+      },
+    });
+    const { findByText } = wrap(<AnalyticsStats />);
+    expect(await findByText('$1,234,567')).toBeTruthy();
+    expect(await findByText('75%')).toBeTruthy();
+    expect(await findByText('90%')).toBeTruthy();
+  });
+
+  it('does not crash when the backend omits revenue/passRate (regression)', async () => {
+    // The legacy backend payload had no revenue/passRate keys; the unguarded
+    // `stats.revenue.toLocaleString()` used to throw a TypeError here.
+    mockGet.mockResolvedValue({
+      data: { totalStudents: 5, attendanceRate: 88, collectionRate: 50 },
+    });
+    const { findByText } = wrap(<AnalyticsStats />);
+    expect(await findByText('$0')).toBeTruthy();
+    expect(await findByText('0%')).toBeTruthy();
   });
 });

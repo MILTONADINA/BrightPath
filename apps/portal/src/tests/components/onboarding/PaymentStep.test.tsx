@@ -31,7 +31,6 @@ vi.mock('@/hooks/useToast', () => ({
 vi.mock('@/lib/services/edgeFunctionService', () => ({
   generateSubscriptionInvoice: vi.fn().mockResolvedValue({ invoice: { id: 'inv1' } }),
   initiateMpesaPayment: vi.fn().mockResolvedValue({ CheckoutRequestID: 'req1' }),
-  processBankTransfer: vi.fn().mockResolvedValue({ success: true, transferRequest: { reference_number: 'REF001' } }),
   createStripePaymentIntent: vi.fn().mockResolvedValue({ client_secret: 'secret_123', clientSecret: 'secret_123' }),
 }));
 
@@ -51,11 +50,6 @@ vi.mock('@/components/onboarding/PaymentMethodForms', () => ({
   MpesaPaymentForm: ({ phoneNumber, onPhoneChange }: { phoneNumber: string; onPhoneChange: (v: string) => void }) => (
     <div data-testid="mpesa-form">
       <input data-testid="phone-input" value={phoneNumber} onChange={e => onPhoneChange(e.target.value)} />
-    </div>
-  ),
-  BankTransferForm: ({ bankDetails, onBankDetailsChange }: { bankDetails: Record<string, string>; onBankDetailsChange: (d: Record<string, string>) => void }) => (
-    <div data-testid="bank-form">
-      <input data-testid="bank-input" value={bankDetails.bank} onChange={e => onBankDetailsChange({ ...bankDetails, bank: e.target.value })} />
     </div>
   ),
 }));
@@ -155,9 +149,9 @@ describe('PaymentStep', () => {
     expect(screen.getByText('M-Pesa')).toBeTruthy();
   });
 
-  it('shows Bank Transfer radio option', () => {
+  it('does not show Bank Transfer radio option (fail-closed: unsupported)', () => {
     wrap(<PaymentStep {...defaultProps} />);
-    expect(screen.getByText('Bank Transfer')).toBeTruthy();
+    expect(screen.queryByText('Bank Transfer')).toBeNull();
   });
 
   it('shows CardPaymentForm by default (card method)', () => {

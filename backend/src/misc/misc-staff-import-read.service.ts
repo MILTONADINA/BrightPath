@@ -79,4 +79,49 @@ export class MiscStaffImportReadService {
     });
     return row ? { id: row.id } : null;
   }
+
+  /**
+   * Imported staff who have a profile but have not yet activated their auth
+   * account (invited, never signed in / confirmed). These are the candidates
+   * for the bulk re-invite flow on the onboarding Roles & Invites step. Tenant
+   * is resolved from the caller's JWT — no tenant id is ever read from the
+   * client.
+   */
+  async getImportedStaffWithoutAuth(userId: string): Promise<
+    {
+      id: string;
+      full_name: string;
+      email: string;
+      phone: string | null;
+      role: string;
+      created_at: string;
+    }[]
+  > {
+    const { tenantId } = await resolveStaffImportTenant(this.prisma, userId);
+    const rows = await this.prisma.profiles.findMany({
+      where: {
+        tenant_id: tenantId,
+        email: { not: null },
+        staff: { some: { tenant_id: tenantId, deleted_at: null } },
+        users: { confirmed_at: null, last_sign_in_at: null },
+      },
+      select: {
+        id: true,
+        full_name: true,
+        email: true,
+        phone: true,
+        created_at: true,
+      },
+      orderBy: { created_at: 'desc' },
+      take: 200,
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      full_name: r.full_name ?? '',
+      email: r.email ?? '',
+      phone: r.phone ?? null,
+      role: 'staff',
+      created_at: (r.created_at ?? new Date()).toISOString(),
+    }));
+  }
 }

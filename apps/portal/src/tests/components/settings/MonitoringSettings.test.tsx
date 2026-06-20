@@ -1,8 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { upsertSystemSetting } from '@/lib/api/settings';
+import { getMyProfile } from '@/lib/api/profile';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -18,6 +21,9 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() }, success: vi.fn() }));
+
+vi.mock('@/lib/api/settings', () => ({ upsertSystemSetting: vi.fn() }));
+vi.mock('@/lib/api/profile', () => ({ getMyProfile: vi.fn() }));
 
 vi.mock('@/lib/monitoring', () => ({
   MONITORING_PROVIDERS: [
@@ -101,6 +107,12 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('MonitoringSettings', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getMyProfile).mockResolvedValue({ tenant_id: 't1' } as never);
+    vi.mocked(upsertSystemSetting).mockResolvedValue(undefined as never);
+  });
+
   it('renders the card', () => {
     wrap(<MonitoringSettings />);
     expect(screen.getByTestId('card')).toBeTruthy();
@@ -191,5 +203,40 @@ describe('MonitoringSettings', () => {
     wrap(<MonitoringSettings />);
     const btn = screen.getByText('Save Monitoring Settings');
     expect(btn).toBeTruthy();
+  });
+
+  it('persists the monitoring config to system settings on save', async () => {
+    wrap(<MonitoringSettings />);
+    const select = screen.getByTestId('select-native');
+    fireEvent.change(select, { target: { value: 'sentry' } });
+    fireEvent.change(screen.getByTestId('input-dsn'), {
+      target: { value: 'https://dsn@sentry.io/1' },
+    });
+
+    fireEvent.click(screen.getByText('Save Monitoring Settings'));
+
+    await waitFor(() => {
+      expect(upsertSystemSetting).toHaveBeenCalledTimes(1);
+    });
+    const [, key, value] = vi.mocked(upsertSystemSetting).mock.calls[0];
+    expect(key).toBe('monitoring_config');
+    expect(value).toMatchObject({
+      provider: 'sentry',
+      dsn: 'https://dsn@sentry.io/1',
+    });
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('does not report success when persistence fails', async () => {
+    vi.mocked(upsertSystemSetting).mockRejectedValueOnce(new Error('boom'));
+    wrap(<MonitoringSettings />);
+
+    fireEvent.click(screen.getByText('Save Monitoring Settings'));
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledTimes(1);
+    });
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

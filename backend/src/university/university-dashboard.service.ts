@@ -103,7 +103,9 @@ export class UniversityDashboardService {
       },
     });
     const upcomingClasses = await this.prisma.timetable_entries.count({
-      where: { class_sections: { class_teacher_id: userId } },
+      where: {
+        class_sections: { class_teacher_id: userId, tenant_id: tenantId },
+      },
     });
     return { myCourses, totalStudents, pendingGrades, upcomingClasses };
   }

@@ -237,13 +237,18 @@ describe('api/messages', () => {
 
   // ---- updateMessageOptIn ----
 
-  it('updateMessageOptIn is a gated no-op (no message_opt_ins table yet)', async () => {
-    // The opt-in write is intentionally gated: the backend has no
-    // `message_opt_ins` table (guarded migration), so this resolves without
-    // firing a guaranteed-404 request. Restore the POST assertion when the
-    // table/endpoint lands.
-    await expect(updateMessageOptIn('user1', 'tenant1', 'whatsapp', true)).resolves.toBeUndefined();
-    expect(mockPost).not.toHaveBeenCalled();
+  it('updateMessageOptIn POSTs consent to /messages/opt-ins/:userId', async () => {
+    // The backend (MessagePrefsController -> MessageOptInsService.upsert) now
+    // persists consent; the body must match UpdateOptInDto { channelType,
+    // optedIn }, and tenant is resolved server-side from the JWT (not sent).
+    mockPost.mockResolvedValue({ data: {} });
+    await expect(
+      updateMessageOptIn('user1', 'tenant1', 'whatsapp', false),
+    ).resolves.toBeUndefined();
+    expect(mockPost).toHaveBeenCalledWith('/messages/opt-ins/user1', {
+      channelType: 'whatsapp',
+      optedIn: false,
+    });
   });
 
   // ---- fetchMessageDeliveryStatus ----

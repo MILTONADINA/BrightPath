@@ -40,13 +40,11 @@ export class PortalCompatService {
 
   /**
    * Canonical student-ownership guard (grades-tenant-guard rule). `studentId`
-   * arrives from the URL path and is attacker-controlled, so confirm it belongs
-   * to the caller's tenant before any write. Without this, the
-   * non-tenant-scoped unique upsert keys ((student_id, report_date) /
-   * (student_id, milestone_id)) would let a caller hit a foreign tenant's row
-   * via the update branch, and reading_levels.create would attach a row to a
-   * foreign student. 404 on miss (no cross-tenant existence leak). The Prisma
-   * DB role bypasses RLS, so this code-level check is the only tenant boundary.
+   * arrives attacker-controlled from the URL path, so confirm it belongs to the
+   * caller's tenant before any write — the non-tenant-scoped unique upsert keys
+   * would otherwise let a caller hit a foreign tenant's row via the update
+   * branch. 404 on miss (no leak). Prisma bypasses RLS, so this is the only
+   * tenant boundary.
    */
   private async assertStudentInTenant(studentId: string, tenantId: string) {
     const student = await this.prisma.students.findFirst({
@@ -103,7 +101,7 @@ export class PortalCompatService {
 
   async sendDailyReport(userId: string, studentId: string, date: string) {
     const { tenantId } = await this.ctx(userId);
-    return this.prisma.daily_activity_reports.updateMany({
+    const result = await this.prisma.daily_activity_reports.updateMany({
       where: {
         tenant_id: tenantId,
         student_id: studentId,
@@ -111,6 +109,9 @@ export class PortalCompatService {
       },
       data: { sent_to_parent: true, sent_at: new Date() },
     });
+    // No report row (send fired before the upsert committed) → 404, no false "sent".
+    if (result.count === 0) throw new NotFoundException('Report not found');
+    return result;
   }
 
   async recordMilestoneProgress(
@@ -121,9 +122,8 @@ export class PortalCompatService {
     const { tenantId, staffId } = await this.ctx(userId);
     await this.assertStudentInTenant(studentId, tenantId);
     // Cross-tenant FK guard: milestoneId is attacker-controlled and Prisma
-    // bypasses RLS, so confirm the milestone is the caller's before the write.
-    // Otherwise the milestone-progress read's include:{developmental_milestones}
-    // leaks a foreign tenant's milestone definition. 404 on miss (no leak).
+    // bypasses RLS, so confirm the milestone is the caller's before the write
+    // (else the progress read's include leaks a foreign milestone). 404 on miss.
     const milestone = await this.prisma.developmental_milestones.findFirst({
       where: { id: dto.milestoneId, tenant_id: tenantId },
       select: { id: true },

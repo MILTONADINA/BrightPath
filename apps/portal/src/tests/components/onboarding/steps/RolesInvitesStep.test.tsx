@@ -11,10 +11,9 @@ import { lightTheme } from '@/theme/muiTheme';
 
 // ── API mocks ─────────────────────────────────────────────────────────────────
 vi.mock('@/lib/api/onboarding-reference', () => ({
-  getCurrentUserForOnboarding: vi.fn().mockResolvedValue(null),
-  getUserOnboardingContext: vi.fn().mockResolvedValue(null),
   getDepartments: vi.fn().mockResolvedValue([]),
   getClassSections: vi.fn().mockResolvedValue([]),
+  getImportedStaffWithoutAuth: vi.fn().mockResolvedValue([]),
 }));
 
 // ── Production logger mock ────────────────────────────────────────────────────

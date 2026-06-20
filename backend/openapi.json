@@ -8136,6 +8136,35 @@
         ]
       }
     },
+    "/api/v1/finance/subscription-invoices/{id}/pdf": {
+      "get": {
+        "operationId": "FinanceSubscriptionsController_invoicePdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Subscription invoice PDF (base64 data-url, current tenant)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/subscription-invoices/recent": {
       "get": {
         "operationId": "FinanceSubscriptionsController_recentInvoices",
@@ -46222,6 +46251,26 @@
         ]
       }
     },
+    "/api/v1/imports/staff/imported-without-auth": {
+      "get": {
+        "operationId": "MiscStaffImportController_getImportedStaffWithoutAuth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Imported staff who have not yet activated their auth account",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
     "/api/v1/imports/staff/check-email": {
       "get": {
         "operationId": "MiscStaffImportController_checkEmail",
@@ -50179,10 +50228,12 @@
             "type": "string"
           },
           "deliveredAt": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time"
           },
           "readAt": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time"
           },
           "errorMessage": {
             "type": "string"
@@ -57096,7 +57147,16 @@
           "status": {
             "type": "string",
             "description": "Application status",
-            "maxLength": 50
+            "enum": [
+              "pending",
+              "drafting",
+              "submitted",
+              "under_review",
+              "accepted",
+              "waitlisted",
+              "rejected",
+              "enrolled"
+            ]
           },
           "application_date": {
             "type": "string",
@@ -57112,7 +57172,17 @@
         "properties": {
           "status": {
             "type": "string",
-            "description": "Application status"
+            "description": "Application status",
+            "enum": [
+              "pending",
+              "drafting",
+              "submitted",
+              "under_review",
+              "accepted",
+              "waitlisted",
+              "rejected",
+              "enrolled"
+            ]
           },
           "notes": {
             "type": "string",

@@ -14,6 +14,7 @@ describe('FinancePdfService', () => {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       invoices: { findFirst: jest.fn() },
       payments: { findFirst: jest.fn() },
+      subscription_invoices: { findFirst: jest.fn() },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -91,13 +92,54 @@ describe('FinancePdfService', () => {
     expect(res?.url.startsWith('data:application/pdf;base64,')).toBe(true);
   });
 
+  it('subscriptionInvoicePdf renders a tenant-scoped base64 PDF data-url', async () => {
+    prisma.subscription_invoices.findFirst.mockResolvedValueOnce({
+      invoice_number: 'SUB1',
+      status: 'pending',
+      amount: 4000,
+      tax_amount: 640,
+      total_amount: 4640,
+      currency: 'KES',
+      billing_period_start: new Date('2026-07-01'),
+      billing_period_end: new Date('2026-07-31'),
+      due_date: new Date('2026-08-01'),
+      line_items: [{ description: 'Pro plan', amount: 4000 }],
+    });
+    const res = await service.subscriptionInvoicePdf(U, 'sub-1');
+    expect(res?.url.startsWith('data:application/pdf;base64,')).toBe(true);
+    expect(res!.url.length).toBeGreaterThan(100);
+    expect(
+      prisma.subscription_invoices.findFirst.mock.calls[0][0].where,
+    ).toMatchObject({ id: 'sub-1', tenant_id: T });
+  });
+
+  it('subscriptionInvoicePdf renders without line items / defaults', async () => {
+    prisma.subscription_invoices.findFirst.mockResolvedValueOnce({
+      invoice_number: 'SUB2',
+      status: null,
+      amount: 0,
+      tax_amount: null,
+      total_amount: 0,
+      currency: null,
+      billing_period_start: new Date('2026-07-01'),
+      billing_period_end: new Date('2026-07-31'),
+      due_date: new Date('2026-08-01'),
+      line_items: null,
+    });
+    const res = await service.subscriptionInvoicePdf(U, 'sub-2');
+    expect(res?.url.startsWith('data:application/pdf;base64,')).toBe(true);
+  });
+
   it('returns null when not found / no tenant', async () => {
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
     expect(await service.invoicePdf(U, 'inv-x')).toBeNull();
     prisma.payments.findFirst.mockResolvedValueOnce(null);
     expect(await service.receiptPdf(U, 'pay-x')).toBeNull();
+    prisma.subscription_invoices.findFirst.mockResolvedValueOnce(null);
+    expect(await service.subscriptionInvoicePdf(U, 'sub-x')).toBeNull();
     prisma.profiles.findUnique.mockResolvedValue(null);
     expect(await service.invoicePdf(U, 'inv-1')).toBeNull();
     expect(await service.receiptPdf(U, 'pay-1')).toBeNull();
+    expect(await service.subscriptionInvoicePdf(U, 'sub-1')).toBeNull();
   });
 });

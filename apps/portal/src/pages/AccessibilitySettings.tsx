@@ -205,7 +205,7 @@ export default function AccessibilitySettings() {
               </Box>
               <Switch
                 id="focus-indicators"
-                checked={preferences?.focus_indicators || true}
+                checked={preferences?.focus_indicators ?? true}
                 onCheckedChange={() => toggleSetting('focus_indicators')}
                 disabled={isUpdating}
               />
@@ -223,7 +223,7 @@ export default function AccessibilitySettings() {
               </Box>
               <Switch
                 id="keyboard-nav"
-                checked={preferences?.keyboard_navigation || true}
+                checked={preferences?.keyboard_navigation ?? true}
                 onCheckedChange={() => toggleSetting('keyboard_navigation')}
                 disabled={isUpdating}
               />

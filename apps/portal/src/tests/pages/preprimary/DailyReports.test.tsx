@@ -1,8 +1,28 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// Capture the order of save vs send so we can assert serialization.
+const callOrder: string[] = [];
+const saveMutateAsync = vi.fn(async () => {
+  await new Promise((r) => setTimeout(r, 5));
+  callOrder.push('save');
+});
+const sendMutateAsync = vi.fn(async () => {
+  callOrder.push('send');
+});
+
+vi.mock('@/hooks/useDailyReports', () => ({
+  useEcdChildrenForReports: () => ({
+    data: [{ id: 'c1', first_name: 'Ada', last_name: 'Lovelace' }],
+  }),
+  useTodaysReports: () => ({ data: [] }),
+  useChildReport: () => ({ data: null }),
+  useSaveDailyReport: () => ({ mutateAsync: saveMutateAsync, mutate: vi.fn(), isPending: false }),
+  useSendReportToParent: () => ({ mutateAsync: sendMutateAsync, mutate: vi.fn(), isPending: false }),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -48,5 +68,28 @@ describe('DailyReports', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<DailyReports />);
     expect(container).toBeTruthy();
+  });
+
+  it('awaits the save before sending so the report row is persisted first', async () => {
+    callOrder.length = 0;
+    saveMutateAsync.mockClear();
+    sendMutateAsync.mockClear();
+    const { getByText, getAllByTestId } = wrap(<DailyReports />);
+
+    // Select the child to reveal the form.
+    fireEvent.click(getByText('Ada Lovelace'));
+    // Pick a mood (enables the Save/Send buttons).
+    fireEvent.click(getByText(/Happy/));
+    // Click "Send to Parent".
+    fireEvent.click(getByText('Send to Parent'));
+
+    // Flush the awaited mutateAsync chain.
+    await vi.waitFor(() => expect(sendMutateAsync).toHaveBeenCalled());
+
+    expect(saveMutateAsync).toHaveBeenCalledTimes(1);
+    expect(sendMutateAsync).toHaveBeenCalledTimes(1);
+    // Save must resolve before send fires (no race on first-time create+send).
+    expect(callOrder).toEqual(['save', 'send']);
+    expect(getAllByTestId('button').length).toBeGreaterThan(0);
   });
 });

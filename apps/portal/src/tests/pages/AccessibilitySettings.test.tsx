@@ -1,8 +1,26 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+// jsdom in this runner does not provide localStorage; the page reads it on mount.
+beforeAll(() => {
+  if (typeof globalThis.localStorage === 'undefined') {
+    const store = new Map<string, string>();
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+        setItem: (k: string, v: string) => { store.set(k, String(v)); },
+        removeItem: (k: string) => { store.delete(k); },
+        clear: () => { store.clear(); },
+        key: (i: number) => Array.from(store.keys())[i] ?? null,
+        get length() { return store.size; },
+      },
+    });
+  }
+});
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -13,8 +31,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockPreferences = {
+  user_id: 'u1', tenant_id: 't1',
+  large_text: false, high_contrast: false,
+  focus_indicators: false, keyboard_navigation: false,
+  screen_reader_mode: false, reduce_motion: false,
+};
 vi.mock('@/hooks/useAccessibility', () => ({
-  useAccessibility: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAccessibility: () => ({ preferences: mockPreferences, updatePreference: vi.fn(), isUpdating: false })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -30,7 +54,9 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ children, ...props }: any) => <div data-testid="switch" {...props}>{children}</div>
+  Switch: ({ children, checked, id, ...props }: any) => (
+    <div data-testid="switch" data-id={id} data-checked={String(!!checked)} {...props}>{children}</div>
+  )
 }));
 
 vi.mock('@/components/ui/radio-group', () => ({
@@ -49,5 +75,16 @@ describe('AccessibilitySettings', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AccessibilitySettings />);
     expect(container).toBeTruthy();
+  });
+
+  it('reflects a stored false for focus_indicators / keyboard_navigation (no `|| true` desync)', () => {
+    const { container } = wrap(<AccessibilitySettings />);
+    const focus = container.querySelector('[data-id="focus-indicators"]');
+    const keyboard = container.querySelector('[data-id="keyboard-nav"]');
+    expect(focus).toBeTruthy();
+    expect(keyboard).toBeTruthy();
+    // With preferences.focus_indicators === false, the switch must render OFF.
+    expect(focus?.getAttribute('data-checked')).toBe('false');
+    expect(keyboard?.getAttribute('data-checked')).toBe('false');
   });
 });

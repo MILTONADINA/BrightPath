@@ -2180,3 +2180,12 @@ The cut-off detect found 36 (16 HIGH / 13 MED / 7 LOW); all fixed. Highlights: H
 
 ### Convergence (honest)
 Sweep 1 = 67, Sweep 2 = 53, Sweep 3 = 67 (31+36). NOT monotone — the portal has a deep form↔DTO-drift + dead-UI backlog (cf. the ~595-gap api-drift register), so each full exhaustive pass surfaces ~55–67 *genuine* broken features. ~150 fixed across 3 sweeps; a zero sweep is several cycles out. Each cycle = ~60 real bugs fixed + verified. **NEXT: sweep 4.**
+
+## EXHAUSTIVE SWEEP 4 (2026-06-20) — 26 confirmed, all fixed (convergence DROPS: 67→53→67→26)
+
+Full sweep found **26 (7 HIGH / 11 MED / 8 LOW)** — less than half of sweep 3. The backlog is draining. Highlights:
+- **HIGH:** useStripe card-pay flow (stale call shapes), TermsTab edit 400 (academic_year_id), CreateAssessmentDialog term_id mis-bind (academic-year id), onboarding-reference dead endpoints, SchoolSettings persisted mock data, bank-transfer edge always-fail, **Stripe charge currency from untrusted client** (edge).
+- **MED:** owner aggregated attendance always 0% (**regression from sweep-3 — was grouping `attendance_records.status` lifecycle; fixed to count `attendance_entries.status`**), STUDENT self-set university-application `status` (mass-assignment → server-forced 'pending' + `@IsIn`), several "Save" no-op buttons (Monitoring/NotificationChannels/billing prefs), AnalyticsStats crash, dormitory capacity, messaging-consent no-op.
+- **LOW:** comm-delivery date validation, university-dashboard tenant scope, dead buttons (PrincipalReports/TVET/ActivityCards/InvoiceManagement).
+
+**Central-verify (Node 24 Docker):** **800 suites / 14,416 tests PASS**; ci-gates PASS; lint 0/0 (fixed a `no-base-to-string` in finance-pdf); tsc 0; openapi regen. **Fixed 2 facade-spec ripples** (owner + analytics getAggregatedMetrics: `attendance_entries.count`, `grades.count`). **Convergence: 67→53→67→26 — dropping. NEXT: sweep 5 (expect <26).**

@@ -5,6 +5,8 @@ import {
   assertOwnStudentScope,
   assertOwnStudentScopeResolving,
   assertModuleInTenant,
+  decisionStatus,
+  decisionUpdatePatch,
 } from './secondary-university-idor-guard';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -186,6 +188,34 @@ describe('secondary-university-idor-guard', () => {
       await expect(
         assertModuleInTenant(mockPrisma, tenantId, 'foreign'),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('decisionStatus (mass-assignment)', () => {
+    it('forces a student/parent-only caller to pending regardless of request', () => {
+      expect(decisionStatus(['student'], 'accepted')).toBe('pending');
+      expect(decisionStatus(['parent'], 'rejected')).toBe('pending');
+    });
+
+    it('honors a staff-supplied status and defaults to pending', () => {
+      expect(decisionStatus(['admin'], 'accepted')).toBe('accepted');
+      expect(decisionStatus(['admin'], undefined)).toBe('pending');
+      // Empty roles => non-restricted (internal) => honored.
+      expect(decisionStatus([], 'submitted')).toBe('submitted');
+    });
+  });
+
+  describe('decisionUpdatePatch (mass-assignment)', () => {
+    it('omits status for a student/parent-only caller (notes only)', () => {
+      expect(
+        decisionUpdatePatch(['student'], { status: 'accepted', notes: 'n' }),
+      ).toEqual({ notes: 'n' });
+    });
+
+    it('includes status for a staff caller', () => {
+      expect(
+        decisionUpdatePatch(['admin'], { status: 'accepted', notes: 'n' }),
+      ).toEqual({ status: 'accepted', notes: 'n' });
     });
   });
 });

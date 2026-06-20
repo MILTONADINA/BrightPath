@@ -11,6 +11,7 @@ describe('MiscStaffImportController', () => {
     getContext: jest.fn(),
     getDepartments: jest.fn(),
     getClasses: jest.fn(),
+    getImportedStaffWithoutAuth: jest.fn(),
     checkEmail: jest.fn(),
     checkEmployeeNumber: jest.fn(),
   };
@@ -60,6 +61,14 @@ describe('MiscStaffImportController', () => {
   it('getClasses delegates with sub', () => {
     controller.getClasses(user);
     expect(read.getClasses).toHaveBeenCalledWith('u1');
+  });
+
+  it('getImportedStaffWithoutAuth delegates with sub', () => {
+    read.getImportedStaffWithoutAuth.mockReturnValue([{ id: 'p1' }]);
+    expect(controller.getImportedStaffWithoutAuth(user)).toEqual([
+      { id: 'p1' },
+    ]);
+    expect(read.getImportedStaffWithoutAuth).toHaveBeenCalledWith('u1');
   });
 
   it('checkEmail delegates query email', () => {

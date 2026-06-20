@@ -95,7 +95,13 @@ serve(async (req: Request) => {
       );
     }
 
-    const results = { created: 0, failed: 0, emails_sent: 0, emails_failed: 0 };
+    const results = {
+      created: 0,
+      failed: 0,
+      skipped: 0,
+      emails_sent: 0,
+      emails_failed: 0,
+    };
     const emailOutcomes: InvitationOutcome[] = [];
     const frontendUrl = Deno.env.get("FRONTEND_URL") || "http://localhost:5173";
 
@@ -107,6 +113,31 @@ serve(async (req: Request) => {
         const inviteGate = canInviteRole(profile.role, inv.role);
         if (!inviteGate.ok) {
           results.failed++;
+          continue;
+        }
+
+        // Enforce the create-path invariant `one pending invitation per
+        // (email, tenant)` — the same guard the single-invite function
+        // create-invitation/index.ts applies. Without it a re-submitted bulk
+        // batch (double-click, retry, overlapping admin actions) would create
+        // duplicate pending rows and fire duplicate billable email sends.
+        // `.maybeSingle()` (not `.single()`) returns null without erroring when
+        // zero rows match.
+        const { data: existing } = await supabase
+          .from("invitations")
+          .select("id")
+          .eq("email", inv.email.toLowerCase())
+          .eq("tenant_id", profile.tenant_id)
+          .eq("status", "pending")
+          .maybeSingle();
+
+        if (existing) {
+          results.skipped++;
+          emailOutcomes.push({
+            email: inv.email,
+            ok: false,
+            error: "already invited",
+          });
           continue;
         }
 

@@ -88,7 +88,11 @@ export function TermsTab() {
     }
 
     if (editingTerm) {
-      await updateMutation.mutateAsync({ id: editingTerm.id, data: formData });
+      // academic_year_id is a create-only field; UpdateTermDto omits it and the
+      // backend's global ValidationPipe (forbidNonWhitelisted) 400s if it is sent.
+      // Strip it so the edit path matches the DTO's update whitelist.
+      const { academic_year_id: _academicYearId, ...updatePayload } = formData;
+      await updateMutation.mutateAsync({ id: editingTerm.id, data: updatePayload });
     } else {
       await createMutation.mutateAsync(formData);
     }

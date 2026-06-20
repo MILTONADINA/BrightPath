@@ -3,6 +3,7 @@ import { Request } from 'express';
 import { FinanceSubscriptionsController } from './finance-subscriptions.controller';
 import { FinanceSubscriptionsService } from './finance-subscriptions.service';
 import { FinanceSubscriptionCatalogService } from './finance-subscription-catalog.service';
+import { FinancePdfService } from './finance-pdf.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -12,6 +13,7 @@ describe('FinanceSubscriptionsController', () => {
   let controller: FinanceSubscriptionsController;
   let subs: jest.Mocked<FinanceSubscriptionsService>;
   let catalog: jest.Mocked<FinanceSubscriptionCatalogService>;
+  let pdf: jest.Mocked<FinancePdfService>;
 
   beforeEach(async () => {
     subs = {
@@ -26,12 +28,18 @@ describe('FinanceSubscriptionsController', () => {
       listAddons: jest.fn().mockResolvedValue([]),
       listTenants: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<FinanceSubscriptionCatalogService>;
+    pdf = {
+      subscriptionInvoicePdf: jest
+        .fn()
+        .mockResolvedValue({ url: 'data:application/pdf;base64,AAA' }),
+    } as unknown as jest.Mocked<FinancePdfService>;
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceSubscriptionsController],
       providers: [
         { provide: FinanceSubscriptionsService, useValue: subs },
         { provide: FinanceSubscriptionCatalogService, useValue: catalog },
+        { provide: FinancePdfService, useValue: pdf },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -57,6 +65,12 @@ describe('FinanceSubscriptionsController', () => {
     expect(subs.upcomingInvoices).toHaveBeenCalledWith('u-1', 7);
     await controller.upcomingInvoices(req);
     expect(subs.upcomingInvoices).toHaveBeenCalledWith('u-1', 30);
+  });
+
+  it('invoicePdf delegates to the PDF service with the JWT sub + invoice id', async () => {
+    const res = await controller.invoicePdf(req, 'sub-inv-1');
+    expect(pdf.subscriptionInvoicePdf).toHaveBeenCalledWith('u-1', 'sub-inv-1');
+    expect(res).toEqual({ url: 'data:application/pdf;base64,AAA' });
   });
 
   it('payments / plan-instances / billing-history delegate', async () => {

@@ -76,8 +76,8 @@ describe('useStripe', () => {
         client_secret: 'cs_123',
         checkout_url: null,
       });
-      mockGetInvoiceTenantId.mockResolvedValue({ tenant_id: 'tenant1' });
-      mockCreatePendingPayment.mockResolvedValue({ id: 'payment-1' });
+      mockGetInvoiceTenantId.mockResolvedValue('tenant1');
+      mockCreatePendingPayment.mockResolvedValue('payment-1');
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
@@ -91,17 +91,13 @@ describe('useStripe', () => {
         expect(res.clientSecret).toBe('cs_123');
       });
 
-      expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith('inv-1', 50000, 'kes');
+      expect(mockCreateStripePaymentIntent).toHaveBeenCalledWith('inv-1', 50000);
       expect(mockGetInvoiceTenantId).toHaveBeenCalledWith('inv-1');
-      expect(mockCreatePendingPayment).toHaveBeenCalledWith(
-        'inv-1',
-        'tenant1',
-        50000,
-        'stripe',
-        'stripe',
-        'pi_123',
-        expect.objectContaining({ payment_intent_id: 'pi_123', client_secret: 'cs_123' }),
-      );
+      expect(mockCreatePendingPayment).toHaveBeenCalledWith({
+        invoiceId: 'inv-1',
+        amount: 50000,
+        paymentIntentId: 'pi_123',
+      });
     });
 
     it('throws error when profile is missing required fields', async () => {
@@ -137,8 +133,8 @@ describe('useStripe', () => {
 
     it('shows success toast on successful payment', async () => {
       mockCreateStripePaymentIntent.mockResolvedValue({ payment_intent_id: 'pi_1' });
-      mockGetInvoiceTenantId.mockResolvedValue({ tenant_id: 'tenant1' });
-      mockCreatePendingPayment.mockResolvedValue({ id: 'pay-1' });
+      mockGetInvoiceTenantId.mockResolvedValue('tenant1');
+      mockCreatePendingPayment.mockResolvedValue('pay-1');
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
@@ -183,8 +179,8 @@ describe('useStripe', () => {
 
     it('uses fallback transaction ref when payment_intent_id is missing', async () => {
       mockCreateStripePaymentIntent.mockResolvedValue({});
-      mockGetInvoiceTenantId.mockResolvedValue({ tenant_id: 'tenant1' });
-      mockCreatePendingPayment.mockResolvedValue({ id: 'pay-1' });
+      mockGetInvoiceTenantId.mockResolvedValue('tenant1');
+      mockCreatePendingPayment.mockResolvedValue('pay-1');
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 
@@ -192,15 +188,11 @@ describe('useStripe', () => {
         await result.current.mutateAsync({ invoiceId: 'inv-1', amount: 5000 });
       });
 
-      expect(mockCreatePendingPayment).toHaveBeenCalledWith(
-        'inv-1',
-        'tenant1',
-        5000,
-        'stripe',
-        'stripe',
-        expect.stringMatching(/^STRIPE-\d+$/),
-        expect.any(Object),
-      );
+      expect(mockCreatePendingPayment).toHaveBeenCalledWith({
+        invoiceId: 'inv-1',
+        amount: 5000,
+        paymentIntentId: expect.stringMatching(/^STRIPE-\d+$/),
+      });
     });
 
     it('returns checkout_url when available', async () => {
@@ -208,8 +200,8 @@ describe('useStripe', () => {
         payment_intent_id: 'pi_1',
         checkout_url: 'https://checkout.stripe.com/pay/session123',
       });
-      mockGetInvoiceTenantId.mockResolvedValue({ tenant_id: 'tenant1' });
-      mockCreatePendingPayment.mockResolvedValue({ id: 'pay-1' });
+      mockGetInvoiceTenantId.mockResolvedValue('tenant1');
+      mockCreatePendingPayment.mockResolvedValue('pay-1');
 
       const { result } = renderHook(() => useInitiateStripePayment(), { wrapper });
 

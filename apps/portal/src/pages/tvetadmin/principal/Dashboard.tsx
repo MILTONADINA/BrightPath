@@ -1,4 +1,5 @@
 ﻿import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import BuildIcon from "@mui/icons-material/Build";
@@ -18,11 +19,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { TradeList } from "@/components/tvet/TradeList";
+import { PartnerList } from "@/components/tvet/PartnerList";
 
 import Box from "@mui/material/Box";
 
 export default function TVETPrincipalDashboard() {
   const { tenantId } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use hooks instead of inline queries
@@ -51,11 +55,11 @@ export default function TVETPrincipalDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => navigate("/settings")}>
             <SettingsIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Institution Settings
           </Button>
-          <Button>
+          <Button onClick={() => setActiveTab("trades")}>
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Trade
           </Button>
@@ -117,7 +121,7 @@ export default function TVETPrincipalDashboard() {
                   <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                     <BuildIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                     <p>No trade departments configured</p>
-                    <Button variant="link">Add Trade Department</Button>
+                    <Button variant="link" onClick={() => setActiveTab("trades")}>Add Trade Department</Button>
                   </Box>
                 )}
               </CardContent>
@@ -207,7 +211,7 @@ export default function TVETPrincipalDashboard() {
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No industry partners registered</p>
-                  <Button variant="link">Add Industry Partner</Button>
+                  <Button variant="link" onClick={() => setActiveTab("partners")}>Add Industry Partner</Button>
                 </Box>
               )}
             </CardContent>
@@ -215,23 +219,11 @@ export default function TVETPrincipalDashboard() {
         </TabsContent>
 
         <TabsContent value="trades">
-          <Card>
-            <CardHeader>
-              <CardTitle>Trade Department Management</CardTitle>
-              <CardDescription>Manage vocational training departments and instructors</CardDescription>
-            </CardHeader>
-              {/* <Box component="p" sx={{ color: 'text.secondary' }}>Full trade management coming soon...</Box> */}
-          </Card>
+          <TradeList />
         </TabsContent>
 
         <TabsContent value="partners">
-          <Card>
-            <CardHeader>
-              <CardTitle>Industry Partnership Management</CardTitle>
-              <CardDescription>Manage partnerships, MOUs, and company relationships</CardDescription>
-            </CardHeader>
-              {/* <Box component="p" sx={{ color: 'text.secondary' }}>Partner management coming soon...</Box> */}
-          </Card>
+          <PartnerList />
         </TabsContent>
 
         <TabsContent value="attachments">
@@ -240,7 +232,12 @@ export default function TVETPrincipalDashboard() {
               <CardTitle>Industrial Attachment Overview</CardTitle>
               <CardDescription>Track trainee placements and progress</CardDescription>
             </CardHeader>
-              {/* <Box component="p" sx={{ color: 'text.secondary' }}>Attachment tracking coming soon...</Box> */}
+            <CardContent>
+              <Button onClick={() => navigate("/tvet/attachments")}>
+                <WorkIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                Manage Industrial Attachments
+              </Button>
+            </CardContent>
           </Card>
         </TabsContent>
       </Tabs>

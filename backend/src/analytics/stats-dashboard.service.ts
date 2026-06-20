@@ -83,6 +83,18 @@ export class StatsDashboardService {
         ? Math.round((totalCollected / totalInvoiced) * 100)
         : 0;
 
+    const gradeWhere = { tenant_id: tenantId, deleted_at: null };
+    const [gradedCount, passedCount] = await Promise.all([
+      this.prisma.grades.count({
+        where: { ...gradeWhere, percentage: { not: null } },
+      }),
+      this.prisma.grades.count({
+        where: { ...gradeWhere, percentage: { gte: 50 } },
+      }),
+    ]);
+    const passRate =
+      gradedCount > 0 ? Math.round((passedCount / gradedCount) * 100) : 0;
+
     return {
       totalStudents,
       activeStudents,
@@ -90,6 +102,8 @@ export class StatsDashboardService {
       totalClasses,
       attendanceRate,
       collectionRate,
+      passRate,
+      revenue: totalCollected,
       pendingInvites,
     };
   }

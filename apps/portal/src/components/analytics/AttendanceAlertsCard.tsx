@@ -1,25 +1,46 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import WarningIcon from "@mui/icons-material/Warning";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CreateCommunicationDialog } from "@/components/communication/CommunicationDialog";
+import { fetchStudentsAtRisk, type StudentAtRisk } from "@/lib/api/analytics";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
+// Display row derived from the real, tenant-scoped at-risk query.
 interface AttendanceAlert {
-  id: number;
-  student: string;
+  id: string;
   studentId: string;
+  student: string;
   class: string;
   issue: string;
   severity: "high" | "medium" | "low";
-  date: string;
+  attendanceRate: number;
+}
+
+function toAlert(s: StudentAtRisk): AttendanceAlert {
+  const issue =
+    s.reasons && s.reasons.length > 0
+      ? s.reasons.join("; ")
+      : `Attendance ${s.attendanceRate}% / grade avg ${s.averageGrade}%`;
+  return {
+    id: s.id,
+    studentId: s.id,
+    student: s.name,
+    class: s.class,
+    issue,
+    severity: s.riskLevel,
+    attendanceRate: s.attendanceRate,
+  };
 }
 
 export function AttendanceAlertsCard() {
@@ -27,11 +48,13 @@ export function AttendanceAlertsCard() {
   const [selectedAlert, setSelectedAlert] = useState<AttendanceAlert | null>(null);
   const [showCommunicationDialog, setShowCommunicationDialog] = useState(false);
 
-  const alerts: AttendanceAlert[] = [
-    { id: 1, student: "John Kamau", studentId: "student-1", class: "Form 3 East", issue: "Absent 4 consecutive days", severity: "high", date: "2025-10-01" },
-    { id: 2, student: "Mary Wanjiku", studentId: "student-2", class: "Form 2 West", issue: "Attendance below 75%", severity: "medium", date: "2025-09-28" },
-    { id: 3, student: "Peter Omondi", studentId: "student-3", class: "Form 4 North", issue: "Late arrival 5 times this week", severity: "low", date: "2025-09-30" },
-  ];
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["analytics", "students-at-risk"],
+    queryFn: fetchStudentsAtRisk,
+    staleTime: 60_000,
+  });
+
+  const alerts: AttendanceAlert[] = (data ?? []).map(toAlert);
 
   const getNotificationRoute = (_alert: AttendanceAlert) => {
     if (hasRole('teacher')) return { route: 'Class Teacher', description: 'Class teacher will be notified and can contact parents', icon: '' };
@@ -69,51 +92,66 @@ export function AttendanceAlertsCard() {
           </Box>
         </CardHeader>
         <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, p: { md: 2 } }}>
-          {alerts.map((alert) => {
-            const route = getNotificationRoute(alert);
-            return (
-              <Alert key={alert.id} variant={alert.severity === "high" ? "destructive" : "default"} sx={{ p: { sm: 2 } }}>
-                <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 2.5, sm: 2 } }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.75, md: 0.5 }, flex: 1 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, flexWrap: 'wrap' }}>
-                      <Box component="p" sx={{ fontWeight: 600, fontSize: { xs: '1.125rem', sm: '1rem' } }}>{alert.student}</Box>
-                      <Badge variant={getSeverityColor(alert.severity)} sx={{ fontSize: { sm: '0.75rem' } }}>
-                        {alert.severity}
-                      </Badge>
+          {isLoading ? (
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+              <CircularProgress size={24} aria-label="Loading attendance alerts" />
+            </Box>
+          ) : isError ? (
+            <Alert variant="destructive" sx={{ p: { sm: 2 } }}>
+              <AlertDescription>Unable to load attendance alerts. Please try again.</AlertDescription>
+            </Alert>
+          ) : alerts.length === 0 ? (
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, py: 4, color: 'text.secondary' }}>
+              <CheckCircleIcon sx={{ height: 28, width: 28, color: 'success.main' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>No attendance alerts right now.</Box>
+            </Box>
+          ) : (
+            alerts.map((alert) => {
+              const route = getNotificationRoute(alert);
+              return (
+                <Alert key={alert.id} variant={alert.severity === "high" ? "destructive" : "default"} sx={{ p: { sm: 2 } }}>
+                  <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 2.5, sm: 2 } }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.75, md: 0.5 }, flex: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, flexWrap: 'wrap' }}>
+                        <Box component="p" sx={{ fontWeight: 600, fontSize: { xs: '1.125rem', sm: '1rem' } }}>{alert.student}</Box>
+                        <Badge variant={getSeverityColor(alert.severity)} sx={{ fontSize: { sm: '0.75rem' } }}>
+                          {alert.severity}
+                        </Badge>
+                      </Box>
+                      <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>{alert.class}</Box>
+                      <AlertDescription sx={{ fontSize: { sm: '0.875rem' } }}>{alert.issue}</AlertDescription>
+                      <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary' }}>Attendance {alert.attendanceRate}%</Box>
                     </Box>
-                    <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>{alert.class}</Box>
-                    <AlertDescription sx={{ fontSize: { sm: '0.875rem' } }}>{alert.issue}</AlertDescription>
-                    <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary' }}>{alert.date}</Box>
-                  </Box>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleNotify(alert)}
-                          sx={{ width: { sm: 'auto' }, minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' } }}
-                        >
-                          <NotificationsIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
-                          Notify
-                          <ArrowForwardIcon sx={{ ml: 1, height: { sm: 12 }, width: { sm: 12 } }} />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent side="left" sx={{ maxWidth: 'xs' }}>
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.5 } }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, fontWeight: 600, fontSize: { xs: '1rem', sm: '0.875rem' } }}>
-                            <Box component="span">{route.icon}</Box>
-                            <Box component="span">{route.route}</Box>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleNotify(alert)}
+                            sx={{ width: { sm: 'auto' }, minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' } }}
+                          >
+                            <NotificationsIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
+                            Notify
+                            <ArrowForwardIcon sx={{ ml: 1, height: { sm: 12 }, width: { sm: 12 } }} />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="left" sx={{ maxWidth: 'xs' }}>
+                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.5 } }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, fontWeight: 600, fontSize: { xs: '1rem', sm: '0.875rem' } }}>
+                              <Box component="span">{route.icon}</Box>
+                              <Box component="span">{route.route}</Box>
+                            </Box>
+                            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary' }}>{route.description}</Box>
                           </Box>
-                          <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary' }}>{route.description}</Box>
-                        </Box>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </Box>
-              </Alert>
-            );
-          })}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </Box>
+                </Alert>
+              );
+            })
+          )}
         </CardContent>
       </Card>
 
@@ -138,7 +176,7 @@ function AttendanceNotificationDialog({ open, onOpenChange, alert }: AttendanceN
   const getPrefilledMessage = () => {
     if (!alert) return { subject: "", body: "", recipientType: "staff" as const };
     const subject = `Attendance Alert: ${alert.student}`;
-    let body = `Dear Recipient,\n\nThis is to notify you about an attendance concern for ${alert.student} from ${alert.class}.\n\nIssue: ${alert.issue}\nDate Recorded: ${alert.date}\nSeverity: ${alert.severity.toUpperCase()}\n\n`;
+    let body = `Dear Recipient,\n\nThis is to notify you about an attendance concern for ${alert.student} from ${alert.class}.\n\nIssue: ${alert.issue}\nSeverity: ${alert.severity.toUpperCase()}\n\n`;
     let recipientType: "students" | "parents" | "staff" = "staff";
     if (hasRole('teacher')) {
       body += `As the subject teacher, I'm bringing this to your attention for appropriate follow-up with the parents/guardians.\n\n`;

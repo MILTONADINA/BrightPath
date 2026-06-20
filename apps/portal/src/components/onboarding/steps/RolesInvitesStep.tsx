@@ -15,8 +15,6 @@ import { BulkUserImportDialog } from "@/components/admin/BulkUserImportDialog";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { InviteUserWizard } from "./InviteUserWizard";
 import {
-  getCurrentUserForOnboarding,
-  getUserOnboardingContext,
   getDepartments,
   getClassSections,
 } from "@/lib/api/onboarding-reference";
@@ -54,16 +52,12 @@ export function RolesInvitesStep({
   useEffect(() => {
     const loadReferenceData = async () => {
       try {
-        const user = await getCurrentUserForOnboarding();
-        if (!user) return;
-
-        const context = await getUserOnboardingContext(user.id);
-        if (!context?.tenant_id) return;
-
-        const depts = await getDepartments(context.tenant_id);
+        // Tenant is derived server-side from the JWT — no client-side
+        // user/context lookup needed.
+        const depts = await getDepartments();
         setDepartments(depts);
 
-        const cls = await getClassSections(context.tenant_id);
+        const cls = await getClassSections();
         setClasses(cls);
       } catch (error) {
         prodConsole.error('Failed to load reference data:', error);

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsDateString,
   IsInt,
   IsOptional,
   IsString,
@@ -24,8 +25,14 @@ export class TrackDeliveryDto {
   @IsString()
   @MaxLength(30)
   status?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() deliveredAt?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() readAt?: string;
+  @ApiPropertyOptional({ format: 'date-time' })
+  @IsOptional()
+  @IsDateString()
+  deliveredAt?: string;
+  @ApiPropertyOptional({ format: 'date-time' })
+  @IsOptional()
+  @IsDateString()
+  readAt?: string;
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('OwnerAnalyticsService', () => {
   let service: OwnerAnalyticsService;
   const mockPrisma = {
-    attendance_records: { groupBy: jest.fn() },
+    attendance_entries: { count: jest.fn() },
     invoices: { aggregate: jest.fn() },
     schools: { findMany: jest.fn() },
     students: { groupBy: jest.fn() },
@@ -31,10 +31,10 @@ describe('OwnerAnalyticsService', () => {
 
   describe('getAggregatedMetrics', () => {
     it('aggregates revenue/invoiced over the full date range (no 100-row cap)', async () => {
-      mockPrisma.attendance_records.groupBy.mockResolvedValue([
-        { status: 'present', _count: { _all: 900 } },
-        { status: 'absent', _count: { _all: 100 } },
-      ]);
+      // Per-student entries: total 1000 (first count), 900 present (second count).
+      mockPrisma.attendance_entries.count
+        .mockResolvedValueOnce(1000)
+        .mockResolvedValueOnce(900);
       mockPrisma.invoices.aggregate.mockResolvedValue({
         _sum: { amount_paid: 75000, total_amount: 100000 },
       });
@@ -44,9 +44,9 @@ describe('OwnerAnalyticsService', () => {
         end: '2026-01-31',
       });
 
-      // No findMany/take:100 path — uses aggregate/groupBy.
+      // No findMany/take:100 path — uses aggregate/count.
       expect(mockPrisma.invoices.aggregate).toHaveBeenCalledTimes(1);
-      expect(mockPrisma.attendance_records.groupBy).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.attendance_entries.count).toHaveBeenCalledTimes(2);
       const invWhere = mockPrisma.invoices.aggregate.mock.calls[0][0].where;
       expect(invWhere).toEqual({
         tenant_id: mockTenantId,
@@ -56,7 +56,30 @@ describe('OwnerAnalyticsService', () => {
           lte: new Date('2026-01-31'),
         },
       });
-      // 1000 attendance records counted (not capped), 900 present.
+      // Total count scopes entries by the related record's attendance date.
+      expect(
+        mockPrisma.attendance_entries.count.mock.calls[0][0].where,
+      ).toEqual({
+        tenant_id: mockTenantId,
+        attendance_records: {
+          is: {
+            date: { gte: new Date('2026-01-01'), lte: new Date('2026-01-31') },
+          },
+        },
+      });
+      // Present count additionally filters status: 'present'.
+      expect(
+        mockPrisma.attendance_entries.count.mock.calls[1][0].where,
+      ).toEqual({
+        tenant_id: mockTenantId,
+        status: 'present',
+        attendance_records: {
+          is: {
+            date: { gte: new Date('2026-01-01'), lte: new Date('2026-01-31') },
+          },
+        },
+      });
+      // 1000 entries counted, 900 present → 90%.
       expect(result).toEqual({
         attendance_rate: 90,
         collection_rate: 75,
@@ -66,7 +89,9 @@ describe('OwnerAnalyticsService', () => {
     });
 
     it('treats null aggregate sums and empty attendance as zero', async () => {
-      mockPrisma.attendance_records.groupBy.mockResolvedValue([]);
+      mockPrisma.attendance_entries.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
       mockPrisma.invoices.aggregate.mockResolvedValue({
         _sum: { amount_paid: null, total_amount: null },
       });
@@ -82,9 +107,9 @@ describe('OwnerAnalyticsService', () => {
     });
 
     it('coerces Decimal sums via Number()', async () => {
-      mockPrisma.attendance_records.groupBy.mockResolvedValue([
-        { status: 'present', _count: { _all: 1 } },
-      ]);
+      mockPrisma.attendance_entries.count
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(1);
       // Simulate Prisma Decimal-like objects.
       mockPrisma.invoices.aggregate.mockResolvedValue({
         _sum: {

@@ -78,6 +78,40 @@ export class FinancePdfService {
     return this.dataUrl(buf);
   }
 
+  async subscriptionInvoicePdf(userId: string, invoiceId: string) {
+    const t = await this.tenant(userId);
+    if (!t) return null;
+    const inv = await this.prisma.subscription_invoices.findFirst({
+      where: { id: invoiceId, tenant_id: t },
+    });
+    if (!inv) return null;
+    const items = Array.isArray(inv.line_items)
+      ? (inv.line_items as Array<{ description?: unknown; amount?: unknown }>)
+      : [];
+    const buf = await this.render((doc) => {
+      doc.fontSize(20).text('SUBSCRIPTION INVOICE', { align: 'center' });
+      doc.moveDown();
+      doc.fontSize(11);
+      doc.text(`Invoice #: ${inv.invoice_number}`);
+      doc.text(`Status: ${inv.status ?? 'pending'}`);
+      doc.text(
+        `Billing period: ${inv.billing_period_start.toISOString().slice(0, 10)} — ${inv.billing_period_end.toISOString().slice(0, 10)}`,
+      );
+      doc.text(`Due: ${inv.due_date.toISOString().slice(0, 10)}`);
+      doc.moveDown();
+      for (const it of items) {
+        const label =
+          typeof it.description === 'string' ? it.description : 'Item';
+        doc.text(`${label}  —  ${money(it.amount)}`);
+      }
+      doc.moveDown();
+      doc.fontSize(13).text(`Subtotal: ${money(inv.amount)}`);
+      doc.text(`Tax: ${money(inv.tax_amount)}`);
+      doc.text(`Total: ${inv.currency ?? 'USD'} ${money(inv.total_amount)}`);
+    });
+    return this.dataUrl(buf);
+  }
+
   async receiptPdf(userId: string, paymentId: string) {
     const t = await this.tenant(userId);
     if (!t) return null;

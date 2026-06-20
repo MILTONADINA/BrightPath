@@ -94,6 +94,13 @@ export async function fetchSubscriptionInvoices(): Promise<SubscriptionInvoice[]
   return data;
 }
 
+export async function downloadSubscriptionInvoicePdf(invoiceId: string): Promise<string> {
+  const { data } = await backendApi.get<{ url: string }>(
+    `/finance/subscription-invoices/${invoiceId}/pdf`
+  );
+  return data.url;
+}
+
 export async function fetchPaymentMethodDistribution(): Promise<PaymentMethodDistribution[]> {
   const { data } = await backendApi.get<PaymentMethodDistribution[]>('/finance/analytics/payment-methods');
   return data;

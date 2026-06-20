@@ -1,4 +1,12 @@
-import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -8,6 +16,7 @@ import {
 import { Request } from 'express';
 import { FinanceSubscriptionsService } from './finance-subscriptions.service';
 import { FinanceSubscriptionCatalogService } from './finance-subscription-catalog.service';
+import { FinancePdfService } from './finance-pdf.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -31,6 +40,7 @@ export class FinanceSubscriptionsController {
   constructor(
     private readonly subs: FinanceSubscriptionsService,
     private readonly catalog: FinanceSubscriptionCatalogService,
+    private readonly pdf: FinancePdfService,
   ) {}
 
   private sub(req: Request): string {
@@ -49,6 +59,18 @@ export class FinanceSubscriptionsController {
   @ApiOperation({ summary: 'All subscription invoices (current tenant)' })
   allInvoices(@Req() req: Request) {
     return this.subs.listInvoices(this.sub(req), 500);
+  }
+
+  @Get('subscription-invoices/:id/pdf')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({
+    summary: 'Subscription invoice PDF (base64 data-url, current tenant)',
+  })
+  invoicePdf(
+    @Req() req: Request,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.pdf.subscriptionInvoicePdf(this.sub(req), id);
   }
 
   @Get('subscription-invoices/recent')

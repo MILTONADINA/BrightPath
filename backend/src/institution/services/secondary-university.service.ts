@@ -11,6 +11,8 @@ import {
   isParentOrStudentOnly,
   resolveRestrictedRoles,
   assertOwnStudentScope,
+  decisionStatus,
+  decisionUpdatePatch,
 } from './secondary-university-idor-guard';
 import {
   CreateUniversityApplicationDto,
@@ -142,7 +144,9 @@ export class SecondaryUniversityService {
         application_date: data.application_date
           ? new Date(data.application_date)
           : null,
-        status: data.status ?? 'pending',
+        // Mass-assignment guard: `status` is the admissions DECISION field; a
+        // parent/student-only caller is forced to 'pending', only staff author it.
+        status: decisionStatus(roles, data.status),
         counselor_id: staff?.id ?? null,
       },
     });
@@ -186,9 +190,11 @@ export class SecondaryUniversityService {
       profile.tenant_id,
     );
 
+    // Mass-assignment guard: parent/student-only callers may edit notes but NOT
+    // the admissions decision `status` (only staff/counselors author it).
     return this.prisma.university_applications.update({
       where: { id },
-      data: { status: data.status, notes: data.notes },
+      data: decisionUpdatePatch(roles, data),
     });
   }
 }

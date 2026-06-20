@@ -52,6 +52,7 @@ describe('StatsService', () => {
     grades: {
       findMany: jest.fn(),
       groupBy: jest.fn(),
+      count: jest.fn(),
     },
     onboarding_state: {
       aggregate: jest.fn(),
@@ -165,6 +166,10 @@ describe('StatsService', () => {
       mockPrismaService.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: 50000, amount_paid: 35000 },
       });
+      // gradedCount (percentage not null) then passedCount (>= 50)
+      mockPrismaService.grades.count
+        .mockResolvedValueOnce(40)
+        .mockResolvedValueOnce(30);
 
       const result = await service.getDashboardStats('user-1');
 
@@ -175,8 +180,21 @@ describe('StatsService', () => {
         totalClasses: 10,
         attendanceRate: 90,
         collectionRate: 70,
+        passRate: 75,
+        revenue: 35000,
         pendingInvites: 5,
       });
+      // Revenue surfaced to the dashboard equals collected (amount_paid).
+      expect(result.revenue).toBe(35000);
+      // Pass rate counts only graded rows, scoped to the tenant.
+      expect(mockPrismaService.grades.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
       // Revenue aggregate must exclude soft-deleted invoices.
       expect(mockPrismaService.invoices.aggregate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -197,11 +215,14 @@ describe('StatsService', () => {
       mockPrismaService.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: null, amount_paid: null },
       });
+      mockPrismaService.grades.count.mockResolvedValue(0);
 
       const result = await service.getDashboardStats('user-1');
 
       expect(result.attendanceRate).toBe(0);
       expect(result.collectionRate).toBe(0);
+      expect(result.passRate).toBe(0);
+      expect(result.revenue).toBe(0);
     });
 
     it('should return 0 collection rate when no invoices exist', async () => {
@@ -216,10 +237,14 @@ describe('StatsService', () => {
       mockPrismaService.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: 0, amount_paid: 0 },
       });
+      mockPrismaService.grades.count
+        .mockResolvedValueOnce(10)
+        .mockResolvedValueOnce(6);
 
       const result = await service.getDashboardStats('user-1');
 
       expect(result.collectionRate).toBe(0);
+      expect(result.passRate).toBe(60);
     });
   });
 

@@ -63,8 +63,12 @@ serve(async (req: Request) => {
     // table). The stripe-webhook reconciles the matching subscription_payments
     // row by payment_reference (the Stripe PaymentIntent id).
     const body: PaymentIntentRequest = await req.json();
-    // A client-supplied `amount` is deliberately ignored — derived below.
-    const { currency = "kes", invoice_id, customer_email, metadata } = body;
+    // A client-supplied `amount` AND `currency` are deliberately ignored —
+    // both are derived from the tenant-scoped invoice below. Trusting the
+    // client currency while locking the amount to the invoice would let a
+    // caller pass a zero-decimal currency (e.g. "ugx") to charge ~1/100th of
+    // a USD invoice and still have stripe-webhook reconcile it as paid.
+    const { invoice_id, customer_email, metadata } = body;
 
     if (!invoice_id) {
       return new Response(
@@ -88,7 +92,7 @@ serve(async (req: Request) => {
     // invoice paid for any smaller amount), and reject cross-tenant ids (404).
     const { data: invoice } = await supabase
       .from("subscription_invoices")
-      .select("total_amount")
+      .select("total_amount, currency")
       .eq("id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .maybeSingle();
@@ -99,6 +103,10 @@ serve(async (req: Request) => {
       });
     }
     const amount = Number(invoice.total_amount);
+    // Currency comes from the invoice too (schema default 'USD'), never the
+    // client body — keeps the Stripe charge, minor-unit conversion, and the
+    // persisted subscription_payments row all in the invoice's own currency.
+    const currency = (invoice.currency ?? "usd").toLowerCase();
 
     if (!stripeSecretKey) {
       // Fail-closed when the provider is not configured. Never fabricate a

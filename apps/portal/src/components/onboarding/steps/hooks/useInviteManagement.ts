@@ -7,11 +7,7 @@ import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { prodConsole } from "@/lib/production-logger";
 import type { InviteFormData } from "../InviteUserWizard";
-import {
-  getCurrentUserForOnboarding,
-  getUserOnboardingContext,
-  createInvitationProfile,
-} from "@/lib/api/onboarding-reference";
+import { createInvitationProfile } from "@/lib/api/onboarding-reference";
 
 const inviteSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -117,29 +113,13 @@ export function useInviteManagement(correlationId: string) {
     let successCount = 0;
 
     try {
-      const user = await getCurrentUserForOnboarding();
-      if (!user) {
-        toast({
-          title: "Authentication Required",
-          description: "Please log in to send invitations.",
-          variant: "destructive",
-        });
-        return;
-      }
-
       for (const invite of invites) {
         try {
-          const context = await getUserOnboardingContext(user.id);
-          if (!context?.tenant_id) {
-            throw new Error('No tenant context');
-          }
-
-          // STEP 1: Create complete profile record
+          // STEP 1: Create complete profile record. tenant_id/school_id are
+          // resolved server-side from the JWT — never sent from the client.
           const profileId = crypto.randomUUID();
           await createInvitationProfile({
             id: profileId,
-            tenant_id: context.tenant_id,
-            school_id: context.school_id,
             full_name: invite.full_name || invite.email.split('@')[0],
             email: invite.email,
             phone: invite.phone,

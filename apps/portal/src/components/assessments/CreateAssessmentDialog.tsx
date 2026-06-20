@@ -72,9 +72,15 @@ export default function CreateAssessmentDialog() {
   });
 
   const { data: terms } = useQuery({
-    queryKey: ["academic-years"],
+    queryKey: ["terms"],
     queryFn: async () => {
-      const response = await backendApi.get("/settings/academic-years", {
+      // The "Term" dropdown must be backed by real `terms` rows: the backend
+      // AssessmentsService.create() resolves term_id against the terms table
+      // (assertRefOwned('term', ...)). Sourcing this from /settings/academic-years
+      // bound an academic_year id to term_id, which is never in `terms` →
+      // AUTH_TENANT_MISMATCH (403) on every create. GET /academic/terms returns
+      // the actual terms rows ({ id, name }).
+      const response = await backendApi.get("/academic/terms", {
         params: { select: "id,name", orderBy: "name" }
       });
       return response.data;

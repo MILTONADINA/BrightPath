@@ -9,12 +9,8 @@ vi.mock('@/lib/backend-api', () => ({
   },
 }));
 
-const mockGetCurrentUser = vi.fn();
-const mockGetContext = vi.fn();
 const mockCreateProfile = vi.fn();
 vi.mock('@/lib/api/onboarding-reference', () => ({
-  getCurrentUserForOnboarding: () => mockGetCurrentUser(),
-  getUserOnboardingContext: (id: string) => mockGetContext(id),
   createInvitationProfile: (payload: unknown) => mockCreateProfile(payload),
 }));
 
@@ -49,8 +45,6 @@ const baseInvite: InviteFormData = {
 describe('useInviteManagement — staff record mapping', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetCurrentUser.mockResolvedValue({ id: 'user-1' });
-    mockGetContext.mockResolvedValue({ tenant_id: 'tenant-1', school_id: 'school-1' });
     mockCreateProfile.mockResolvedValue(undefined);
     // /staff, /auth/roles/contexts, /onboarding/invitations all succeed by default
     mockPost.mockImplementation((path: string) => {
@@ -91,6 +85,29 @@ describe('useInviteManagement — staff record mapping', () => {
     expect(body).not.toHaveProperty('qualification');
     expect(body).not.toHaveProperty('hire_date');
     expect(body).not.toHaveProperty('tenant_id');
+  });
+
+  it('creates the invitation profile without sending tenant_id (derived from JWT server-side)', async () => {
+    const { result } = renderHook(() => useInviteManagement('corr-1'));
+
+    act(() => {
+      result.current.addInviteFromWizard(baseInvite);
+    });
+
+    await act(async () => {
+      await result.current.sendInvites();
+    });
+
+    expect(mockCreateProfile).toHaveBeenCalledTimes(1);
+    const payload = mockCreateProfile.mock.calls[0][0] as Record<
+      string,
+      unknown
+    >;
+    expect(payload).not.toHaveProperty('tenant_id');
+    expect(payload).not.toHaveProperty('school_id');
+    expect(payload.email).toBe('jane@school.edu');
+    expect(payload.full_name).toBe('Jane Doe');
+    expect(result.current.invites[0].status).toBe('sent');
   });
 
   it('marks the invite as failed (not sent) when the staff POST rejects', async () => {

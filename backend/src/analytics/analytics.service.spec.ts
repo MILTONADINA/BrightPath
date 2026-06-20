@@ -43,6 +43,7 @@ describe('StatsService', () => {
     },
     grades: {
       findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     onboarding_state: {
       aggregate: jest.fn(),

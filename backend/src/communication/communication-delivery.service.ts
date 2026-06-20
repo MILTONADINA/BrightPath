@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { TrackDeliveryDto, UpdateBroadcastDto } from './dto/comm-delivery.dto';
@@ -36,15 +40,33 @@ export class CommunicationDeliveryService {
     return CommunicationDeliveryService.toStatus(messageId, row);
   }
 
+  /** Parse an ISO timestamp, rejecting malformed input with a clean 400. */
+  private static parseTimestamp(value: string | undefined, field: string) {
+    if (!value) return null;
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) {
+      throw new BadRequestException(`Invalid ${field}`);
+    }
+    return d;
+  }
+
   async track(tenantId: string, dto: TrackDeliveryDto) {
+    const deliveredAt = CommunicationDeliveryService.parseTimestamp(
+      dto.deliveredAt,
+      'deliveredAt',
+    );
+    const readAt = CommunicationDeliveryService.parseTimestamp(
+      dto.readAt,
+      'readAt',
+    );
     const existing = await this.prisma.communication_recipients.findFirst({
       where: { tenant_id: tenantId, communication_id: dto.messageId },
       select: { id: true },
     });
     const patch = {
       ...(dto.status !== undefined ? { delivery_status: dto.status } : {}),
-      ...(dto.deliveredAt ? { delivered_at: new Date(dto.deliveredAt) } : {}),
-      ...(dto.readAt ? { read_at: new Date(dto.readAt) } : {}),
+      ...(deliveredAt ? { delivered_at: deliveredAt } : {}),
+      ...(readAt ? { read_at: readAt } : {}),
       updated_at: new Date(),
     };
     const row = existing
@@ -58,8 +80,8 @@ export class CommunicationDeliveryService {
             communication_id: dto.messageId,
             recipient_type: dto.channel ?? null,
             delivery_status: dto.status ?? 'sent',
-            delivered_at: dto.deliveredAt ? new Date(dto.deliveredAt) : null,
-            read_at: dto.readAt ? new Date(dto.readAt) : null,
+            delivered_at: deliveredAt,
+            read_at: readAt,
           },
         });
     return CommunicationDeliveryService.toStatus(dto.messageId, row);

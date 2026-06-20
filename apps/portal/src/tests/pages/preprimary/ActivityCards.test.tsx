@@ -83,9 +83,9 @@ describe('ActivityCards', () => {
     expect(getByText('Child stacked 5 blocks successfully.')).toBeTruthy();
   });
 
-  it('renders Add Photo and Edit buttons', () => {
-    const { getAllByText } = wrap(<ActivityCards assessments={mockAssessments} isLoading={false} />);
-    expect(getAllByText('Add Photo').length).toBeGreaterThan(0);
-    expect(getAllByText('Edit').length).toBeGreaterThan(0);
+  it('does not render the removed dead-UI Add Photo / Edit controls', () => {
+    const { queryByText } = wrap(<ActivityCards assessments={mockAssessments} isLoading={false} />);
+    expect(queryByText('Add Photo')).toBeNull();
+    expect(queryByText('Edit')).toBeNull();
   });
 });

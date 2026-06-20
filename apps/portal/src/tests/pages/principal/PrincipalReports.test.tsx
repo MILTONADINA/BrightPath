@@ -1,12 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const navigateMock = vi.fn();
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => navigateMock, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
@@ -21,10 +23,6 @@ vi.mock('@/components/ui/card', () => ({
   CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
-}));
-
 import PrincipalReports from '@/pages/principal/PrincipalReports';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -36,5 +34,24 @@ describe('PrincipalReports', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<PrincipalReports />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not render a dead "Export Report" button', () => {
+    const { queryByText } = wrap(<PrincipalReports />);
+    expect(queryByText('Export Report')).toBeNull();
+  });
+
+  it('navigates to /reports when the Academic Performance card is clicked', () => {
+    navigateMock.mockClear();
+    const { getByLabelText } = wrap(<PrincipalReports />);
+    fireEvent.click(getByLabelText('Open academic performance reports'));
+    expect(navigateMock).toHaveBeenCalledWith('/reports');
+  });
+
+  it('navigates to /analytics when the Attendance Reports card is activated via keyboard', () => {
+    navigateMock.mockClear();
+    const { getByLabelText } = wrap(<PrincipalReports />);
+    fireEvent.keyDown(getByLabelText('Open attendance reports and insights'), { key: 'Enter' });
+    expect(navigateMock).toHaveBeenCalledWith('/analytics');
   });
 });

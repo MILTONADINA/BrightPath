@@ -11,13 +11,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   generateSubscriptionInvoice,
   initiateMpesaPayment,
-  processBankTransfer,
   createStripePaymentIntent,
 } from "@/lib/services/edgeFunctionService";
 import { getPlatformStripeSettings, getCurrentProfile } from "@/lib/api/payments";
 import { subscribeToPlan } from "@/lib/entitlements/planService";
 import { Box } from "@mui/material";
-import { CardPaymentForm, MpesaPaymentForm, BankTransferForm } from "./PaymentMethodForms";
+import { CardPaymentForm, MpesaPaymentForm } from "./PaymentMethodForms";
 
 interface PaymentStepProps {
   onNext: () => void;
@@ -35,10 +34,9 @@ interface PaymentStepProps {
 }
 
 export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStepProps) {
-  const [paymentMethod, setPaymentMethod] = useState<"card" | "mpesa" | "bank">("card");
+  const [paymentMethod, setPaymentMethod] = useState<"card" | "mpesa">("card");
   const [isProcessing, setIsProcessing] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [bankDetails, setBankDetails] = useState({ accountName: "", accountNumber: "", bank: "" });
   const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
   const [stripePublishableKey, setStripePublishableKey] = useState<string | null>(null);
   const [stripeInitializing, setStripeInitializing] = useState(false);
@@ -59,8 +57,6 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
     try {
       if (paymentMethod === "mpesa") {
         await handleMpesaPayment();
-      } else if (paymentMethod === "bank") {
-        await handleBankPayment();
       } else {
         await handleCardPayment();
       }
@@ -112,32 +108,6 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
     }
 
     toast({ title: "Subscription Created", description: "Payment will be processed later" });
-    onNext();
-  };
-
-  const handleBankPayment = async () => {
-    if (!bankDetails.accountName || !bankDetails.accountNumber || !bankDetails.bank) {
-      toast({ title: "Invalid bank details", description: "Please fill in all bank transfer details", variant: "destructive" });
-      setIsProcessing(false);
-      return;
-    }
-
-    await subscribeToPlan(profile!.tenant_id!, planId, false);
-
-    const idempotencyKey = `bank-${Date.now()}-${Math.random().toString(36).substring(7)}`;
-    let transferData: { success?: boolean; transferRequest?: { reference_number: string } } | null = null;
-    let transferError: Error | null = null;
-    try {
-      transferData = await processBankTransfer({ subscriptionId: planId, amount, currency: "KES", userBankName: bankDetails.bank, userAccountName: bankDetails.accountName, userAccountNumber: bankDetails.accountNumber }, idempotencyKey);
-    } catch (err) { transferError = err instanceof Error ? err : new Error(String(err)); }
-
-    if (transferError || !transferData?.success) {
-      toast({ title: "Request Failed", description: transferError?.message || "Failed to process bank transfer request. Please try again.", variant: "destructive" });
-      setIsProcessing(false);
-      return;
-    }
-
-    toast({ title: "Bank Transfer Instructions Sent", description: `Payment instructions sent to your email. Reference: ${transferData.transferRequest.reference_number}` });
     onNext();
   };
 
@@ -216,7 +186,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
           <CardDescription>Amount: {amount.toLocaleString()} KES/month</CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as "card" | "mpesa" | "bank")}>
+          <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as "card" | "mpesa")}>
             <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
               <RadioGroupItem value="card" id="card" />
               <Label htmlFor="card" sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}><CreditCardIcon sx={{ height: 16, width: 16 }} />Credit/Debit Card</Label>
@@ -224,10 +194,6 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
             <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
               <RadioGroupItem value="mpesa" id="mpesa" />
               <Label htmlFor="mpesa" sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}><SmartphoneIcon sx={{ height: 16, width: 16 }} />M-Pesa</Label>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
-              <RadioGroupItem value="bank" id="bank" />
-              <Label htmlFor="bank" sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}><CreditCardIcon sx={{ height: 16, width: 16 }} />Bank Transfer</Label>
             </Box>
           </RadioGroup>
 
@@ -243,7 +209,6 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
             />
           )}
           {paymentMethod === "mpesa" && <MpesaPaymentForm phoneNumber={phoneNumber} onPhoneChange={setPhoneNumber} />}
-          {paymentMethod === "bank" && <BankTransferForm bankDetails={bankDetails} onBankDetailsChange={setBankDetails} />}
         </CardContent>
       </Card>
 

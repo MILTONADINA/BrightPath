@@ -40,6 +40,22 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 // persisted.
 const ENGAGEMENT_LEVELS = ['high', 'moderate', 'low', 'disengaged'] as const;
 
+// university_applications.status allowlist. Grounded in the portal
+// UniversityApplications statusOptions (drafting…enrolled) plus the service
+// default 'pending'. The decision states (accepted/waitlisted/rejected/enrolled)
+// are staff-authored; the service forces a student/parent caller to 'pending'.
+// Anything outside this set is rejected with 400 rather than silently persisted.
+const UNIVERSITY_APPLICATION_STATUSES = [
+  'pending',
+  'drafting',
+  'submitted',
+  'under_review',
+  'accepted',
+  'waitlisted',
+  'rejected',
+  'enrolled',
+] as const;
+
 export class CreateActivityAssessmentDto {
   @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
@@ -661,9 +677,12 @@ export class CreateUniversityApplicationDto {
   @IsOptional()
   course?: string;
 
-  @ApiPropertyOptional({ description: 'Application status', maxLength: 50 })
+  @ApiPropertyOptional({
+    description: 'Application status',
+    enum: UNIVERSITY_APPLICATION_STATUSES,
+  })
   @IsString()
-  @MaxLength(50)
+  @IsIn(UNIVERSITY_APPLICATION_STATUSES)
   @IsOptional()
   status?: string;
 
@@ -674,8 +693,12 @@ export class CreateUniversityApplicationDto {
 }
 
 export class UpdateUniversityApplicationDto {
-  @ApiPropertyOptional({ description: 'Application status' })
+  @ApiPropertyOptional({
+    description: 'Application status',
+    enum: UNIVERSITY_APPLICATION_STATUSES,
+  })
   @IsString()
+  @IsIn(UNIVERSITY_APPLICATION_STATUSES)
   @IsOptional()
   status?: string;
 

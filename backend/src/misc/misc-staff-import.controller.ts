@@ -62,6 +62,14 @@ export class MiscStaffImportController {
     return this.read.getClasses(user.sub);
   }
 
+  @Get('imported-without-auth')
+  @ApiOperation({
+    summary: 'Imported staff who have not yet activated their auth account',
+  })
+  getImportedStaffWithoutAuth(@CurrentUser() user: AuthUser) {
+    return this.read.getImportedStaffWithoutAuth(user.sub);
+  }
+
   @Get('check-email')
   @ApiOperation({ summary: 'Check for a duplicate profile email in tenant' })
   checkEmail(

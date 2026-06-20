@@ -56,6 +56,7 @@ describe('OwnerService', () => {
       findMany: jest.fn(),
       groupBy: jest.fn().mockResolvedValue([]),
     },
+    attendance_entries: { count: jest.fn().mockResolvedValue(0) },
     $queryRaw: jest.fn().mockResolvedValue([]),
     // createInstitution wraps the tenant + subscription writes in a transaction;
     // run the callback against the same mock so tenants.create/tenant_subscription
@@ -263,11 +264,12 @@ describe('OwnerService', () => {
 
   describe('getAggregatedMetrics', () => {
     it('should return aggregated metrics with attendance and collection rates', async () => {
-      // R-owner-analytics: rates now derive from DB-side groupBy/_sum (no take-500 truncation).
-      mockPrisma.attendance_records.groupBy.mockResolvedValue([
-        { status: 'present', _count: { _all: 3 } },
-        { status: 'absent', _count: { _all: 1 } },
-      ]);
+      // R-sweep4: attendance rate counts attendance_ENTRIES (per-student present/
+      // absent), not attendance_records (lifecycle). present=3, total=4 → 75%.
+      mockPrisma.attendance_entries.count.mockImplementation(
+        (args?: { where?: { status?: string } }) =>
+          Promise.resolve(args?.where?.status === 'present' ? 3 : 4),
+      );
       mockPrisma.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: 3000, amount_paid: 2300 },
       });
@@ -289,7 +291,7 @@ describe('OwnerService', () => {
     });
 
     it('should return 0 rates when no data', async () => {
-      mockPrisma.attendance_records.groupBy.mockResolvedValue([]);
+      mockPrisma.attendance_entries.count.mockResolvedValue(0);
       mockPrisma.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: null, amount_paid: null },
       });
@@ -302,7 +304,7 @@ describe('OwnerService', () => {
     });
 
     it('should use custom date range when provided', async () => {
-      mockPrisma.attendance_records.groupBy.mockResolvedValue([]);
+      mockPrisma.attendance_entries.count.mockResolvedValue(0);
       mockPrisma.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: null, amount_paid: null },
       });
@@ -312,12 +314,16 @@ describe('OwnerService', () => {
         end: '2026-03-31',
       });
 
-      expect(mockPrisma.attendance_records.groupBy).toHaveBeenCalledWith(
+      expect(mockPrisma.attendance_entries.count).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            date: {
-              gte: new Date('2026-01-01'),
-              lte: new Date('2026-03-31'),
+            attendance_records: {
+              is: {
+                date: {
+                  gte: new Date('2026-01-01'),
+                  lte: new Date('2026-03-31'),
+                },
+              },
             },
           }),
         }),

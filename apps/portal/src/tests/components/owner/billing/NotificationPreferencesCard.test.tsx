@@ -1,8 +1,19 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const fetchBillingNotificationPreferences = vi.fn();
+const saveBillingNotificationPreferences = vi.fn();
+vi.mock('@/lib/api/billing-notification-preferences', () => ({
+  fetchBillingNotificationPreferences: () => fetchBillingNotificationPreferences(),
+  saveBillingNotificationPreferences: (p: unknown) => saveBillingNotificationPreferences(p),
+}));
+
+const toastSuccess = vi.fn();
+const toastError = vi.fn();
+vi.mock('sonner', () => ({ toast: { success: (m: string) => toastSuccess(m), error: (m: string) => toastError(m) } }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -54,8 +65,39 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('NotificationPreferencesCard', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fetchBillingNotificationPreferences.mockResolvedValue({ email: true, sms: false, inApp: true, feeNotifications: true });
+    saveBillingNotificationPreferences.mockResolvedValue(undefined);
+  });
+
   it('renders NotificationPreferencesCard without crashing', () => {
     const { container } = wrap(<NotificationPreferencesCard />);
     expect(container).toBeTruthy();
+  });
+
+  it('seeds initial state from the self-read endpoint on mount', async () => {
+    wrap(<NotificationPreferencesCard />);
+    await waitFor(() => expect(fetchBillingNotificationPreferences).toHaveBeenCalledTimes(1));
+  });
+
+  it('persists preferences via the save endpoint and toasts success', async () => {
+    const { findAllByTestId } = wrap(<NotificationPreferencesCard />);
+    await waitFor(() => expect(fetchBillingNotificationPreferences).toHaveBeenCalled());
+    const buttons = await findAllByTestId('button');
+    buttons[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await waitFor(() => expect(saveBillingNotificationPreferences).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Notification preferences saved'));
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('surfaces an error toast when saving fails (no fake success)', async () => {
+    saveBillingNotificationPreferences.mockRejectedValueOnce(new Error('boom'));
+    const { findAllByTestId } = wrap(<NotificationPreferencesCard />);
+    await waitFor(() => expect(fetchBillingNotificationPreferences).toHaveBeenCalled());
+    const buttons = await findAllByTestId('button');
+    buttons[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import BusinessIcon from "@mui/icons-material/Business";
 import SaveIcon from "@mui/icons-material/Save";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,19 +12,24 @@ import { SchoolCommunicationSettingsCard } from "./SchoolCommunicationSettingsCa
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateSchool } from "@/lib/api/settings";
+import { useSchoolProfile } from "@/hooks/useAdmin";
 import { Box } from "@mui/material";
 
 export function SchoolSettings() {
   const { profile } = useAuth();
+  const { data: schoolProfile, isLoading: isLoadingSchool } = useSchoolProfile(
+    profile?.school_id || undefined,
+  );
   const [settings, setSettings] = useState({
-    // School Information
-    schoolName: "Green Valley Academy",
-    schoolType: "Secondary",
-    address: "123 School Road, Nairobi",
-    phone: "+254712345678",
-    email: "info@greenvalley.edu",
-    website: "www.greenvalley.edu",
-    
+    // School Information — hydrated from the real organization (never seeded with
+    // placeholder values that would overwrite the tenant's profile on Save).
+    schoolName: "",
+    schoolType: "",
+    address: "",
+    phone: "",
+    email: "",
+    website: "",
+
     // Academic Settings
     academicYear: "2024/2025",
     termsPerYear: 3,
@@ -43,9 +48,28 @@ export function SchoolSettings() {
     defaultLanguage: "English",
   });
 
+  // Hydrate the editable School Information fields from the real organization so
+  // Save never PATCHes stale placeholders over the tenant's actual profile.
+  useEffect(() => {
+    if (!schoolProfile) return;
+    setSettings((prev) => ({
+      ...prev,
+      schoolName: schoolProfile.name || "",
+      schoolType: schoolProfile.type || "",
+      address: schoolProfile.address || "",
+      phone: schoolProfile.phone || "",
+      email: schoolProfile.email || "",
+      website: schoolProfile.website || "",
+    }));
+  }, [schoolProfile]);
+
   const handleSave = async () => {
     if (!profile?.school_id) {
       toast.error("School information not found");
+      return;
+    }
+    if (isLoadingSchool) {
+      toast.error("School information is still loading");
       return;
     }
 
@@ -254,9 +278,9 @@ export function SchoolSettings() {
       {/* Save Button */}
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: { sm: 1.5 }, bgcolor: 'background.paper' }}>
-        <Button onClick={handleSave} sx={{ width: { sm: 'auto' }, height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
+        <Button onClick={handleSave} disabled={isLoadingSchool} sx={{ width: { sm: 'auto' }, height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
           <SaveIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
-          Save Settings
+          {isLoadingSchool ? "Loading…" : "Save Settings"}
         </Button>
       </Box>
     </Box>

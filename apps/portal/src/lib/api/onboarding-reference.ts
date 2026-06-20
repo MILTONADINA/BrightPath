@@ -2,7 +2,8 @@
  * Onboarding Reference Data API
  *
  * Centralized API for fetching reference data during onboarding.
- * All endpoints are authenticated via JWT - tenant context is derived from token.
+ * All endpoints are authenticated via JWT - tenant context is derived from
+ * the caller's token server-side (never sent from the client body).
  */
 
 import { backendApi } from './backendApi';
@@ -31,45 +32,35 @@ export interface ImportedStaffMember {
 }
 
 // ============================================================================
-// USER & TENANT
-// ============================================================================
-
-/**
- * Get current user for onboarding context
- */
-export async function getCurrentUserForOnboarding() {
-  const { data } = await backendApi.get<{ id: string; email: string } | null>('/auth/me');
-  return data;
-}
-
-/**
- * Get tenant ID and school ID for current user
- */
-export async function getUserOnboardingContext(userId: string) {
-  const { data } = await backendApi.get<{ tenant_id: string; school_id: string | null }>(
-    `/users/${userId}/onboarding-context`
-  );
-  return data;
-}
-
-// ============================================================================
 // REFERENCE DATA
 // ============================================================================
 
 /**
- * Get departments for tenant
+ * Get departments for the caller's tenant.
+ *
+ * Backend (GET /imports/staff/departments) resolves the tenant from the JWT
+ * and returns `{ name }[]`. The wizard dropdowns key by `id` and submit `name`,
+ * so we synthesize `id` from `name` (department names are unique per tenant).
  */
-export async function getDepartments(_tenantId?: string): Promise<Department[]> {
-  const { data } = await backendApi.get<Department[]>('/onboarding/departments');
-  return data || [];
+export async function getDepartments(): Promise<Department[]> {
+  const { data } = await backendApi.get<Array<{ name: string }>>(
+    '/imports/staff/departments'
+  );
+  return (data || []).map((d) => ({ id: d.name, name: d.name }));
 }
 
 /**
- * Get class sections for tenant
+ * Get class sections for the caller's tenant.
+ *
+ * Backend (GET /imports/staff/classes) resolves the tenant from the JWT and
+ * returns `{ name, program }[]`. The wizard dropdowns key by `id` and submit
+ * `name`, so we synthesize `id` from `name`.
  */
-export async function getClassSections(_tenantId?: string): Promise<ClassSection[]> {
-  const { data } = await backendApi.get<ClassSection[]>('/onboarding/class-sections');
-  return data || [];
+export async function getClassSections(): Promise<ClassSection[]> {
+  const { data } = await backendApi.get<
+    Array<{ name: string; program?: { name: string } | null }>
+  >('/imports/staff/classes');
+  return (data || []).map((c) => ({ id: c.name, name: c.name }));
 }
 
 // ============================================================================
@@ -77,23 +68,28 @@ export async function getClassSections(_tenantId?: string): Promise<ClassSection
 // ============================================================================
 
 /**
- * Get imported staff without auth users
+ * Get imported staff who have not yet activated their auth account.
+ *
+ * Backend (GET /imports/staff/imported-without-auth) resolves the tenant from
+ * the JWT — no tenant id is sent from the client.
  */
-export async function getImportedStaffWithoutAuth(
-  _tenantId?: string
-): Promise<ImportedStaffMember[]> {
+export async function getImportedStaffWithoutAuth(): Promise<
+  ImportedStaffMember[]
+> {
   const { data } = await backendApi.get<ImportedStaffMember[]>(
-    '/onboarding/imported-staff-without-auth'
+    '/imports/staff/imported-without-auth'
   );
   return data || [];
 }
 
 /**
- * Create profile during invitation
+ * Create the profile record during invitation.
+ *
+ * tenant_id is NOT sent — the backend (POST /onboarding/invitation-profile)
+ * forces it to the caller's JWT tenant server-side.
  */
 export async function createInvitationProfile(profile: {
   id: string;
-  tenant_id: string;
   school_id?: string;
   full_name: string;
   email: string;

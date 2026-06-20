@@ -1,10 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import DescriptionIcon from "@mui/icons-material/Description";
-import DownloadIcon from "@mui/icons-material/Download";
-import { Button } from "@/components/ui/button";
 import Box from "@mui/material/Box";
+import { useNavigate } from "react-router-dom";
 
 const PrincipalReports = () => {
+  const navigate = useNavigate();
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -14,14 +15,22 @@ const PrincipalReports = () => {
             School-level academic and engagement reports
           </Box>
         </div>
-        <Button>
-          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          Export Report
-        </Button>
       </Box>
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
+        <Card
+          role="button"
+          tabIndex={0}
+          aria-label="Open academic performance reports"
+          onClick={() => navigate("/reports")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              navigate("/reports");
+            }
+          }}
+          sx={{ cursor: "pointer" }}
+        >
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <DescriptionIcon sx={{ height: 20, width: 20 }} />
@@ -36,7 +45,19 @@ const PrincipalReports = () => {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card
+          role="button"
+          tabIndex={0}
+          aria-label="Open attendance reports and insights"
+          onClick={() => navigate("/analytics")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              navigate("/analytics");
+            }
+          }}
+          sx={{ cursor: "pointer" }}
+        >
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <DescriptionIcon sx={{ height: 20, width: 20 }} />

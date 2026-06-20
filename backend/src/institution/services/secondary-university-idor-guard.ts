@@ -48,6 +48,30 @@ export async function resolveRestrictedRoles(
   return rows.map((r) => r.role);
 }
 
+// Mass-assignment guard for the admissions DECISION field. `status` is authored
+// by staff/counselors, not the applying student: a parent/student-only caller is
+// forced to 'pending' on create regardless of what they sent; staff may set any
+// (DTO-validated) status. Use on the create path where 'pending' is the default.
+export function decisionStatus(
+  roles: string[],
+  requested: string | undefined,
+): string {
+  if (isParentOrStudentOnly(roles)) return 'pending';
+  return requested ?? 'pending';
+}
+
+// Build the update payload for a university application. A parent/student-only
+// caller may edit notes but NOT the admissions decision `status` (only staff/
+// counselors author it), so omit `status` from their patch entirely.
+export function decisionUpdatePatch(
+  roles: string[],
+  data: { status?: string; notes?: string },
+): { status?: string; notes?: string } {
+  const patch: { status?: string; notes?: string } = { notes: data.notes };
+  if (!isParentOrStudentOnly(roles)) patch.status = data.status;
+  return patch;
+}
+
 // Horizontal IDOR guard for per-student institution records: a STUDENT/PARENT
 // caller may only touch their own / their child's record (named by studentId);
 // staff short-circuit inside validateParentChildAccess. No-ops when no

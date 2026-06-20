@@ -25,27 +25,23 @@ export function useInitiateStripePayment() {
       await requirePermission(profile.id, "create", "payments");
 
       // Create payment intent via edge function
-      const data = await financialApi.createStripePaymentIntent(invoiceId, amount, 'kes');
+      const data = await financialApi.createStripePaymentIntent(invoiceId, amount);
 
-      // Get invoice tenant_id
-      const invoice = await financialApi.getInvoiceTenantId(invoiceId);
-      if (!invoice) {
+      // Confirm the invoice exists (getInvoiceTenantId returns the tenant id
+      // string, or null when the invoice is missing/out of tenant). The backend
+      // derives tenant from the JWT/invoice for the pending-payment call, so we
+      // only need the not-found guard here.
+      const tenantId = await financialApi.getInvoiceTenantId(invoiceId);
+      if (!tenantId) {
         throw new Error("Invoice not found");
       }
 
-      // Create pending payment record
-      const payment = await financialApi.createPendingPayment(
+      // Create pending payment record (returns the new payment id string)
+      const paymentId = await financialApi.createPendingPayment({
         invoiceId,
-        invoice.tenant_id,
         amount,
-        'stripe',
-        'stripe',
-        data?.payment_intent_id || `STRIPE-${Date.now()}`,
-        {
-          payment_intent_id: data?.payment_intent_id,
-          client_secret: data?.client_secret,
-        }
-      );
+        paymentIntentId: data?.payment_intent_id || `STRIPE-${Date.now()}`,
+      });
 
       // Audit log
       await logAuditEvent({
@@ -53,13 +49,13 @@ export function useInitiateStripePayment() {
         tenantId: profile.tenant_id,
         action: "stripe_payment.initiated",
         entityType: "payment",
-        entityId: payment.id,
+        entityId: paymentId,
         details: { invoiceId, amount, paymentIntentId: data?.payment_intent_id },
       });
 
       return {
         success: true,
-        paymentId: payment.id,
+        paymentId,
         clientSecret: data?.client_secret,
         checkoutUrl: data?.checkout_url,
         paymentIntentId: data?.payment_intent_id,

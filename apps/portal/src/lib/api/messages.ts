@@ -201,7 +201,8 @@ function asArray<T>(payload: unknown): T[] {
 }
 
 export async function fetchMessageChannels(_tenantId?: string): Promise<MessageChannel[]> {
-  // NOTE: GET /messages/channels does not exist on the backend yet — degrade to [].
+  // GET /messages/channels (MessagePrefsController) returns [] until the channel
+  // registry is backed; the try/catch degrades only on genuine errors.
   try {
     const { data } = await backendApi.get<MessageChannel[]>('/messages/channels');
     return asArray<MessageChannel>(data);
@@ -211,7 +212,8 @@ export async function fetchMessageChannels(_tenantId?: string): Promise<MessageC
 }
 
 export async function fetchMessageOptIns(userId: string): Promise<MessageOptIn[]> {
-  // NOTE: GET /messages/opt-ins/:userId does not exist on the backend yet — degrade to [].
+  // GET /messages/opt-ins/:userId (MessagePrefsController) returns the caller's
+  // real opt-ins; the try/catch degrades only on genuine errors.
   try {
     const { data } = await backendApi.get<MessageOptIn[]>(`/messages/opt-ins/${userId}`);
     return asArray<MessageOptIn>(data);
@@ -221,17 +223,19 @@ export async function fetchMessageOptIns(userId: string): Promise<MessageOptIn[]
 }
 
 export async function updateMessageOptIn(
-  _userId: string,
+  userId: string,
   _tenantId: string,
-  _channelType: 'sms' | 'whatsapp' | 'push',
-  _optedIn: boolean
+  channelType: 'sms' | 'whatsapp' | 'push',
+  optedIn: boolean
 ): Promise<void> {
-  // GATED: messaging channel opt-ins require a `message_opt_ins` table that
-  // does not exist yet (guarded migration). The read counterparts
-  // (fetchMessageOptIns/fetchMessageChannels) already degrade to []; this write
-  // is a no-op so the consent toggle does not 404. Restore when the table lands:
-  //   await backendApi.post(`/messages/opt-ins/${_userId}`, { channelType: _channelType, optedIn: _optedIn });
-  return;
+  // Persists messaging consent via POST /messages/opt-ins/:userId
+  // (MessagePrefsController -> MessageOptInsService.upsert), matching
+  // UpdateOptInDto { channelType, optedIn }. The backend asserts self (IDOR
+  // guard) and resolves tenant from the caller JWT, so _tenantId is unused here.
+  await backendApi.post(`/messages/opt-ins/${userId}`, {
+    channelType,
+    optedIn,
+  });
 }
 
 export async function fetchMessageDeliveryStatus(messageId: string): Promise<MessageDelivery[]> {

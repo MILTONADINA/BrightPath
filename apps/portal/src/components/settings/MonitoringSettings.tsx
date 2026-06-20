@@ -9,6 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { MONITORING_PROVIDERS, type MonitoringProvider } from "@/lib/monitoring";
+import { upsertSystemSetting } from "@/lib/api/settings";
+import { getMyProfile } from "@/lib/api/profile";
+import { prodConsole } from "@/lib/production-logger";
 import { Box } from "@mui/material";
 
 export function MonitoringSettings() {
@@ -18,24 +21,42 @@ export function MonitoringSettings() {
   const [enablePerformance, setEnablePerformance] = useState(true);
   const [enableSession, setEnableSession] = useState(false);
   const [sampleRate, setSampleRate] = useState("0.1");
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSave = () => {
-    // Save to system settings
-    const config = {
-      provider,
-      dsn: dsn || undefined,
-      environment,
-      enablePerformance,
-      enableSession,
-      sampleRate: parseFloat(sampleRate),
-    };
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const config = {
+        provider,
+        dsn: dsn || undefined,
+        environment,
+        enablePerformance,
+        enableSession,
+        sampleRate: parseFloat(sampleRate),
+      };
 
-    import('@/lib/production-logger').then(({ prodConsole }) => {
-      prodConsole.log('Saving monitoring config:', config);
-    });
-    
-    // In production, save to system_settings table
-    toast.success("Monitoring settings saved. Please refresh the app for changes to take effect.");
+      // tenant_id is derived server-side from the caller's JWT; the param is kept
+      // only for the call-site signature and is never sent in the body.
+      const profile = await getMyProfile();
+      await upsertSystemSetting(
+        profile.tenant_id ?? "",
+        "monitoring_config",
+        config as Record<string, unknown>
+      );
+
+      toast.success(
+        "Monitoring settings saved. Please refresh the app for changes to take effect."
+      );
+    } catch (error) {
+      prodConsole.error("Error saving monitoring settings:", error);
+      toast.error(
+        `Failed to save monitoring settings: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const selectedProvider = MONITORING_PROVIDERS.find((p) => p.value === provider);
@@ -163,8 +184,8 @@ export function MonitoringSettings() {
           </>
         )}
 
-        <Button onClick={handleSave}>
-          Save Monitoring Settings
+        <Button onClick={handleSave} disabled={isSaving}>
+          {isSaving ? "Saving..." : "Save Monitoring Settings"}
         </Button>
 
         <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 2, fontSize: '0.875rem' }}>

@@ -355,7 +355,22 @@ describe('Analytics API', () => {
       const created = { id: 'obs1', ...input, created_at: '2024-01-01' };
       mockPost.mockResolvedValue({ data: created } as never);
       const result = await createOnboardingState(input);
-      expect(mockPost).toHaveBeenCalledWith('/analytics/onboarding/state', input);
+      // Only the DTO-whitelisted fields must be posted; user_id/tenant_id and
+      // the *_at timestamps are derived server-side and would trip the global
+      // ValidationPipe (forbidNonWhitelisted) if forwarded.
+      expect(mockPost).toHaveBeenCalledWith('/analytics/onboarding/state', {
+        persona: 'admin',
+        current_step: 0,
+        total_steps: 5,
+        completed_steps: [],
+        skipped_steps: [],
+        correlation_id: 'corr1',
+        metadata: {},
+      });
+      const [, postedBody] = mockPost.mock.calls[0];
+      expect(postedBody).not.toHaveProperty('user_id');
+      expect(postedBody).not.toHaveProperty('tenant_id');
+      expect(postedBody).not.toHaveProperty('started_at');
       expect(result).toEqual(created);
     });
   });

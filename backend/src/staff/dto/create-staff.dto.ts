@@ -26,15 +26,15 @@ export class CreateStaffDto {
   @IsEmail()
   email!: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     description: 'Phone number',
     example: '+254712345678',
     maxLength: 20,
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   @MaxLength(20)
-  phone!: string;
+  phone?: string;
 
   @ApiPropertyOptional({
     description: 'Staff number / employee ID',

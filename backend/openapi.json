@@ -50585,7 +50585,6 @@
         "required": [
           "fullName",
           "email",
-          "phone",
           "hireDate"
         ]
       },

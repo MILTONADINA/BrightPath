@@ -69,14 +69,15 @@ export class StaffCoreService {
             tenant_id: tenantId,
             full_name: createStaffDto.fullName,
             email: createStaffDto.email,
-            phone: createStaffDto.phone,
+            // profiles.phone is nullable (String?) — store null when omitted.
+            phone: createStaffDto.phone ?? null,
             status: 'active',
             created_at: new Date(),
             updated_at: new Date(),
           },
           update: {
             full_name: createStaffDto.fullName,
-            phone: createStaffDto.phone,
+            phone: createStaffDto.phone ?? null,
             tenant_id: tenantId,
           },
         });
@@ -95,7 +96,9 @@ export class StaffCoreService {
             employee_type: createStaffDto.employeeType || 'full_time',
             designation: createStaffDto.designation || 'Staff',
             department: createStaffDto.departmentId,
-            phone: createStaffDto.phone,
+            // staff.phone is NOT NULL (String @db.VarChar(20)) — write '' (not
+            // null) when the optional phone is omitted, else Prisma rejects it.
+            phone: createStaffDto.phone ?? '',
             hire_date: new Date(createStaffDto.hireDate),
             date_of_birth: createStaffDto.dateOfBirth
               ? new Date(createStaffDto.dateOfBirth)

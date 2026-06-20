@@ -131,7 +131,9 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
           // optional @IsUUID — send undefined (not null) when unset.
           fullName: data.full_name,
           email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
-          phone: data.phone || "",
+          // phone is an optional @IsString — send undefined (never "") when
+          // blank so the global ValidationPipe doesn't reject an empty string.
+          phone: data.phone?.trim() || undefined,
           designation: data.role,
           departmentId: data.department_id || undefined,
           hireDate: data.hire_date,

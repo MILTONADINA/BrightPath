@@ -2114,3 +2114,14 @@ The dead-UI lens caught the **third instance** of the assignments-module "portal
 | MED | **CSV formula injection in the bulk-import error export *header row*** (`Object.keys(...).join`) — R124 neutralized the cell values but not the header. | Apply `neutralizeSpreadsheetValue` + quote-escape to each header key (completes R124). |
 
 **Central-verify (Node 24 Docker):** backend **781 suites / 14,142 tests PASS, coverage 99.32/99.15/99.1/81.41** (≥ gate); ci-local-gates PASS; lint 0/0; backend+portal tsc 0; openapi unchanged (no DTO/controller). **R134 = re-run the mega-sweep.**
+
+## Round 134 — mega-sweep re-run — 1 confirmed, fixed; **+ LOOP ARCHITECTURE UPGRADE**
+
+| Sev | Finding | Fix |
+|-----|---------|-----|
+| HIGH | **Add-Staff "Optional" phone 400s + orphans the invite** — the form labels phone optional (zod-optional) and POSTs `""`, but `CreateStaffDto.phone` was `@IsNotEmpty` → 400 under the ValidationPipe, *after* the invite/user was already created → orphan invite, no staff row. | `phone` → `@IsOptional` (matches the UI + already-optional email/department); service writes `profiles.phone ?? null` and `staff.phone ?? ''` (NOT NULL VarChar); client sends `undefined` not `""`. |
+
+**Central-verify:** 782 suites / 14,151 tests PASS; gates PASS; lint 0/0; tsc 0; openapi regen (phone optional). **Followup (broader): the invite is created portal-side before the `/staff` POST, so ANY `/staff` failure orphans it — needs transactional cleanup (logged).**
+
+### ⚡ Loop architecture upgraded to EXHAUSTIVE partition-and-fan-out
+The per-round 17-lens *sampling* sweep was finding only 1–3/round because each lens agent samples the whole codebase. Switched to **exhaustive**: the platform (~3,800 source files) is partitioned into ~148 slices (backend 55 / portal 75 / edge 10 / flutter 8); each agent deterministically derives its ~25-file slice (`find|sort|awk`) and **deep-reads every file** across all 17 lenses → adversarial verify → ALL confirmed findings in one pass; then a massive parallel fix wave (disjoint files) fixes everything; central-verify; repeat until an exhaustive sweep returns zero (then one confirm). Replaces ~30 sampling rounds per cycle.

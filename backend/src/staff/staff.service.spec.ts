@@ -156,6 +156,63 @@ describe('StaffService', () => {
       );
     });
 
+    it('creates a staff member with no phone — profiles.phone=null, staff.phone="" (no crash)', async () => {
+      // phone is now optional on CreateStaffDto. profiles.phone is nullable so it
+      // takes null; staff.phone is NOT NULL (VarChar 20) so it must take ''.
+      (mockPrismaService as any).profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+
+      mockSupabaseClient.auth.admin = {
+        ...mockSupabaseClient.auth.admin,
+        inviteUserByEmail: jest.fn().mockResolvedValue({
+          data: { user: { id: 'auth-no-phone' } },
+          error: null,
+        }),
+        deleteUser: jest.fn(),
+      } as any;
+
+      const profilesUpsertMock = jest.fn().mockResolvedValue({});
+      const staffCreateMock = jest
+        .fn()
+        .mockResolvedValue({ id: 'staff-no-phone' });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => {
+          return fn({
+            profiles: { upsert: profilesUpsertMock },
+            staff: { create: staffCreateMock },
+            organizations: {
+              findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+            },
+          });
+        });
+
+      // No `phone` key at all — the optional field is omitted.
+      const dto = {
+        email: 'nophone@school.edu',
+        fullName: 'No Phone',
+        hireDate: '2025-01-01',
+      } as any;
+
+      const result = await service.create(dto, 'creator-1', 'tenant-1');
+
+      expect(result).toEqual({ id: 'staff-no-phone' });
+      // profiles.phone tolerates null
+      expect(profilesUpsertMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({ phone: null }),
+          update: expect.objectContaining({ phone: null }),
+        }),
+      );
+      // staff.phone is NOT NULL — must be written as '' (empty string)
+      expect(staffCreateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ phone: '' }),
+        }),
+      );
+    });
+
     it('should throw BadRequestException when auth user creation fails', async () => {
       mockSupabaseClient.auth.admin = {
         ...mockSupabaseClient.auth.admin,

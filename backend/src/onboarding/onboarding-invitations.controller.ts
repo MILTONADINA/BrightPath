@@ -75,14 +75,18 @@ export class OnboardingInvitationsController {
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateInvitationProfileDto,
   ) {
-    return this.managementService.createInvitationProfile(req.user?.tenant_id, {
-      id: dto.id,
-      school_id: dto.school_id,
-      full_name: dto.full_name,
-      email: dto.email,
-      phone: dto.phone,
-      gender: dto.gender,
-    });
+    return this.managementService.createInvitationProfile(
+      req.user?.tenant_id,
+      req.user?.sub,
+      {
+        id: dto.id,
+        school_id: dto.school_id,
+        full_name: dto.full_name,
+        email: dto.email,
+        phone: dto.phone,
+        gender: dto.gender,
+      },
+    );
   }
 
   /** Accept an invitation by token and user ID. */

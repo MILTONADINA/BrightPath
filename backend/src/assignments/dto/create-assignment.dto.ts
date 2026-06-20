@@ -2,6 +2,7 @@ import {
   IsString,
   IsOptional,
   IsNumber,
+  IsBoolean,
   IsUUID,
   IsDateString,
   MaxLength,
@@ -82,4 +83,22 @@ export class CreateAssignmentDto {
   @IsString()
   @MaxLength(50)
   status?: string;
+
+  @ApiPropertyOptional({
+    description: 'Whether submissions are accepted after the due date',
+  })
+  @IsOptional()
+  @IsBoolean()
+  allow_late_submission?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Percentage penalty applied to late submissions (0-100)',
+    minimum: 0,
+    maximum: 100,
+  })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  late_penalty_percent?: number;
 }

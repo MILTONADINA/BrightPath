@@ -190,7 +190,6 @@ describe('api/behavior', () => {
       incident_id: 'inc1',
       action_type: 'detention',
       action_date: '2026-01-11',
-      assigned_by: 'principal1',
     });
     expect(mockPost).toHaveBeenCalledWith(
       '/disciplinary/actions',

@@ -390,12 +390,16 @@ describe('FinanceController', () => {
         student_id: 's-1',
         status: 'completed',
         method: 'mpesa',
+        start_date: '2024-01-01T00:00:00.000Z',
+        end_date: '2024-01-31T23:59:59.999Z',
       } as any);
       expect(mockPaymentService.findAll).toHaveBeenCalledWith(
         'user-1',
         's-1',
         'completed',
         'mpesa',
+        '2024-01-01T00:00:00.000Z',
+        '2024-01-31T23:59:59.999Z',
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -1568,6 +1572,8 @@ describe('FinanceController', () => {
         'stu-1',
         'completed',
         'mpesa',
+        undefined,
+        undefined,
       );
     });
 

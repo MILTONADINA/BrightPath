@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -24,32 +24,99 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
+import { useStudents } from "@/hooks/useStudents";
+import { usePaymentPlans } from "@/hooks/usePaymentPlans";
 
 interface CreatePaymentPlanDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+interface InstallmentRow {
+  amount: string;
+  dueDate: Date | undefined;
+  id: string;
+}
+
 export function CreatePaymentPlanDialog({
   open,
   onOpenChange,
 }: CreatePaymentPlanDialogProps) {
-  const [installments, setInstallments] = useState([
-    { amount: "", dueDate: undefined as Date | undefined, id: crypto.randomUUID() },
+  const { data: students } = useStudents();
+  const { createPlan, isCreating } = usePaymentPlans();
+
+  const [studentId, setStudentId] = useState("");
+  const [totalAmount, setTotalAmount] = useState("");
+  const [frequency, setFrequency] = useState("monthly");
+  const [installments, setInstallments] = useState<InstallmentRow[]>([
+    { amount: "", dueDate: undefined, id: crypto.randomUUID() },
   ]);
 
+  const resetForm = () => {
+    setStudentId("");
+    setTotalAmount("");
+    setFrequency("monthly");
+    setInstallments([{ amount: "", dueDate: undefined, id: crypto.randomUUID() }]);
+  };
+
   const addInstallment = () => {
-    setInstallments([...installments, { amount: "", dueDate: undefined, id: crypto.randomUUID() }]);
+    setInstallments([
+      ...installments,
+      { amount: "", dueDate: undefined, id: crypto.randomUUID() },
+    ]);
   };
 
   const removeInstallment = (index: number) => {
     setInstallments(installments.filter((_, i) => i !== index));
   };
 
-  const updateInstallment = (index: number, field: string, value: string | Date | undefined) => {
+  const updateInstallment = (
+    index: number,
+    field: keyof Omit<InstallmentRow, "id">,
+    value: string | Date | undefined,
+  ) => {
     const updated = [...installments];
     updated[index] = { ...updated[index], [field]: value };
     setInstallments(updated);
+  };
+
+  // The backend derives each installment's amount/due-date from
+  // totalAmount + installmentsCount + frequency + startDate (the per-row
+  // editor stays as a planning aid). startDate = the earliest due date the
+  // user picked, falling back to today.
+  const startDate = useMemo(() => {
+    const dates = installments
+      .map((i) => i.dueDate)
+      .filter((d): d is Date => d instanceof Date);
+    if (dates.length === 0) return new Date();
+    return dates.reduce((earliest, d) => (d < earliest ? d : earliest), dates[0]);
+  }, [installments]);
+
+  const totalAmountNum = Number(totalAmount);
+  const isValid =
+    !!studentId &&
+    Number.isFinite(totalAmountNum) &&
+    totalAmountNum > 0 &&
+    installments.length >= 1;
+
+  const handleCreate = () => {
+    if (!isValid || isCreating) return;
+    createPlan(
+      {
+        studentId,
+        totalAmount: totalAmountNum,
+        installmentsCount: installments.length,
+        frequency,
+        startDate: startDate.toISOString().slice(0, 10),
+        currency: "KES",
+      },
+      {
+        onSuccess: () => {
+          resetForm();
+          onOpenChange(false);
+        },
+      },
+    );
   };
 
   return (
@@ -66,21 +133,50 @@ export function CreatePaymentPlanDialog({
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="student">Student</Label>
-              <Select>
+              <Select value={studentId} onValueChange={setStudentId}>
                 <SelectTrigger id="student">
                   <SelectValue placeholder="Select student" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="1">John Kamau - 2024/001</SelectItem>
-                  <SelectItem value="2">Sarah Wanjiku - 2024/002</SelectItem>
+                  {students?.map((student) => {
+                    const studentName =
+                      student.profiles?.full_name ||
+                      `${student.first_name ?? ''} ${student.last_name ?? ''}`.trim() ||
+                      student.admission_number;
+                    return (
+                      <SelectItem key={student.id} value={student.id}>
+                        {studentName} ({student.admission_number})
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="total">Total Amount (KES)</Label>
-              <Input id="total" type="number" placeholder="150000" />
+              <Input
+                id="total"
+                type="number"
+                placeholder="150000"
+                value={totalAmount}
+                onChange={(e) => setTotalAmount(e.target.value)}
+              />
             </Box>
+          </Box>
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label htmlFor="frequency">Frequency</Label>
+            <Select value={frequency} onValueChange={setFrequency}>
+              <SelectTrigger id="frequency">
+                <SelectValue placeholder="Select frequency" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="monthly">Monthly</SelectItem>
+                <SelectItem value="weekly">Weekly</SelectItem>
+                <SelectItem value="termly">Termly</SelectItem>
+              </SelectContent>
+            </Select>
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -175,7 +271,9 @@ export function CreatePaymentPlanDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button>Create Payment Plan</Button>
+          <Button onClick={handleCreate} disabled={!isValid || isCreating}>
+            {isCreating ? "Creating..." : "Create Payment Plan"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,8 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const createMutate = vi.fn().mockResolvedValue({ id: 'e1' });
+const updateMutate = vi.fn().mockResolvedValue({ id: 'e1' });
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -20,8 +23,18 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useTimetable', () => ({
-  useCreateTimetableSlot: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useUpdateTimetableSlot: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateTimetableSlot: () => ({ mutateAsync: createMutate, isPending: false }),
+  useUpdateTimetableSlot: () => ({ mutateAsync: updateMutate, isPending: false }),
+}));
+
+vi.mock('@/hooks/useScheduleCreator', () => ({
+  useActiveTimetable: () => ({ data: { id: 'tt-active' } }),
+}));
+
+vi.mock('@/hooks/queries/useStaff', () => ({
+  useStaff: () => ({
+    data: [{ id: 's1', user_id: 'teacher-uuid', staff_number: 'T001', profiles: { full_name: 'Jane Doe' } }],
+  }),
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({
@@ -31,8 +44,8 @@ vi.mock('@/hooks/useAcademicData', () => ({
 
 vi.mock('@/types/timetable', () => ({
   DAYS_OF_WEEK: [
-    { value: '1', label: 'Monday' },
-    { value: '2', label: 'Tuesday' },
+    { value: 'monday', label: 'Monday' },
+    { value: 'tuesday', label: 'Tuesday' },
   ],
   STANDARD_PERIODS: [
     { label: 'Period 1', start_time: '08:00', end_time: '08:45' },
@@ -58,13 +71,27 @@ vi.mock('@/components/ui/input', () => ({
   Input: (props: any) => <input {...props} />,
 }));
 
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children }: any) => <div>{children}</div>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
-  SelectTrigger: ({ children }: any) => <div>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
-}));
+// Provide onValueChange to each SelectItem so tests can drive form state by
+// clicking an item (real Radix Select internals are not exercised here).
+vi.mock('@/components/ui/select', () => {
+  const SelectCtx = React.createContext<((v: string) => void) | undefined>(undefined);
+  return {
+    Select: ({ children, onValueChange }: any) => (
+      <SelectCtx.Provider value={onValueChange}>{children}</SelectCtx.Provider>
+    ),
+    SelectContent: ({ children }: any) => <div>{children}</div>,
+    SelectItem: ({ children, value }: any) => {
+      const onChange = React.useContext(SelectCtx);
+      return (
+        <button type="button" data-value={value} onClick={() => onChange?.(value)}>
+          {children}
+        </button>
+      );
+    },
+    SelectTrigger: ({ children }: any) => <div>{children}</div>,
+    SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+  };
+});
 
 vi.mock('@/components/ui/label', () => ({
   Label: ({ children }: any) => <label>{children}</label>,
@@ -109,9 +136,32 @@ describe('CreateSlotDialog', () => {
     expect(screen.getByText('Class *')).toBeTruthy();
   });
 
-  it('shows Course label', () => {
+  it('shows Subject label (renamed from Course)', () => {
     wrap(<CreateSlotDialog open onOpenChange={vi.fn()} />);
-    expect(screen.getByText('Course *')).toBeTruthy();
+    expect(screen.getByText('Subject *')).toBeTruthy();
+  });
+
+  it('submits a payload matching CreateTimetableEntryDto (timetable_id + period_number + subject_id, no course_id/term_id)', () => {
+    createMutate.mockClear();
+    wrap(<CreateSlotDialog open onOpenChange={vi.fn()} />);
+
+    // Drive the mocked Selects to populate required state.
+    fireEvent.click(screen.getByText('Form 1A'));
+    fireEvent.click(screen.getByText('MATH - Mathematics'));
+    fireEvent.click(screen.getByText('Monday'));
+    fireEvent.click(screen.getByText('Period 1'));
+
+    fireEvent.click(screen.getByText('Create Slot'));
+
+    expect(createMutate).toHaveBeenCalledTimes(1);
+    const payload = createMutate.mock.calls[0][0];
+    expect(payload.timetable_id).toBe('tt-active');
+    expect(payload.period_number).toBe(1);
+    expect(payload.subject_id).toBe('c1');
+    expect(payload.class_section_id).toBe('cs1');
+    expect(payload.day_of_week).toBe('monday');
+    expect(payload).not.toHaveProperty('course_id');
+    expect(payload).not.toHaveProperty('term_id');
   });
 
   it('shows Day of Week label', () => {

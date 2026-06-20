@@ -26,8 +26,17 @@ export class PaymentsService {
     studentId?: string,
     status?: string,
     method?: string,
+    startDate?: string,
+    endDate?: string,
   ) {
-    return this.query.findAll(userId, studentId, status, method);
+    return this.query.findAll(
+      userId,
+      studentId,
+      status,
+      method,
+      startDate,
+      endDate,
+    );
   }
   findOne(userId: string, id: string) {
     return this.query.findOne(userId, id);

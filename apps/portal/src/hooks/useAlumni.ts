@@ -45,23 +45,23 @@ export function useCreateAlumni() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
+    // Body must match the backend CreateAlumniDto exactly (ValidationPipe runs
+    // whitelist + forbidNonWhitelisted): student_id (required UUID FK) and
+    // graduation_year (required int) plus the only accepted extras
+    // current_email/current_phone/is_contactable. tenant_id is injected by the
+    // controller from the JWT — never send it from the client.
     mutationFn: async (input: {
-      student_id?: string;
-      first_name: string;
-      last_name: string;
-      email?: string;
-      phone?: string;
-      graduation_year?: number;
-      graduation_class?: string;
+      student_id: string;
+      graduation_year: number;
+      current_email?: string;
+      current_phone?: string;
+      is_contactable?: boolean;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "create", "alumni");
 
-      const result = await alumniApi.createAlumni({
-        tenant_id: profile.tenant_id,
-        ...input,
-      }, profile.id);
+      const result = await alumniApi.createAlumni(input);
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,

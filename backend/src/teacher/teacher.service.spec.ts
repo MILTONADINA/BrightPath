@@ -9,6 +9,7 @@ import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
 import { TeacherLmsService } from './teacher-lms.service';
 import { TeacherGradesService } from './teacher-grades.service';
+import { TeacherGradesReadsService } from './teacher-grades-reads.service';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherStudentsService } from './teacher-students.service';
 import { TeacherParentsService } from './teacher-parents.service';
@@ -28,6 +29,7 @@ describe('TeacherService', () => {
     },
     timetable_entries: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       groupBy: jest.fn(),
       count: jest.fn(),
     },
@@ -98,6 +100,7 @@ describe('TeacherService', () => {
         TeacherAssessmentsService,
         TeacherLmsService,
         TeacherGradesService,
+        TeacherGradesReadsService,
         TeacherStudentsService,
         TeacherParentsService,
         GradesOwnershipService,
@@ -1279,13 +1282,105 @@ describe('TeacherService', () => {
     it('should filter by termId when provided', async () => {
       mockPrismaService.grades.findMany.mockResolvedValue([]);
 
-      await service.getClassGrades('cs-1', 'subj-1', 'tenant-1', 'term-1');
+      await service.getClassGrades(
+        'cs-1',
+        'subj-1',
+        'tenant-1',
+        undefined,
+        'term-1',
+      );
 
       expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ term_id: 'term-1' }),
         }),
       );
+    });
+  });
+
+  // ── Object-level auth (cross-class/cross-subject IDOR) on the class/grade
+  // reads. A plain TEACHER who does not own the class/subject gets 403; an
+  // ADMIN bypasses. Mirrors the hardened getClassParents sibling.
+  describe('class-read object-level authorization', () => {
+    const teacher = { userId: 'tch-1', roles: ['teacher'] };
+    const admin = { userId: 'adm-1', roles: ['admin'] };
+
+    beforeEach(() => {
+      // class-level gate (assertCallerOwnsClass): resolve the staff row...
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      // ...but the teacher has NO timetable_entries / class_subjects row for the
+      // requested class/subject → not assigned.
+      mockPrismaService.timetable_entries.findFirst.mockResolvedValue(null);
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+    });
+
+    it('getClassRoster: 403 for a non-owning teacher', async () => {
+      await expect(
+        service.getClassRoster('foreign-class', 'tenant-1', teacher),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('getClassRoster: ADMIN bypasses ownership', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      await expect(
+        service.getClassRoster('any-class', 'tenant-1', admin),
+      ).resolves.toEqual([]);
+    });
+
+    it('getClassEnrollments: 403 for a non-owning teacher', async () => {
+      await expect(
+        service.getClassEnrollments('foreign-class', 'tenant-1', teacher),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('getClassEnrollments: ADMIN bypasses ownership', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      await expect(
+        service.getClassEnrollments('any-class', 'tenant-1', admin),
+      ).resolves.toEqual([]);
+    });
+
+    it('getClassStudentCount: 403 for a non-owning teacher', async () => {
+      await expect(
+        service.getClassStudentCount('foreign-class', 'tenant-1', teacher),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(
+        mockPrismaService.student_enrollments.count,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('getClassStudentCount: ADMIN bypasses ownership', async () => {
+      mockPrismaService.student_enrollments.count.mockResolvedValue(7);
+      await expect(
+        service.getClassStudentCount('any-class', 'tenant-1', admin),
+      ).resolves.toBe(7);
+    });
+
+    it('getClassGrades: 403 for a teacher not assigned to the (class,subject)', async () => {
+      await expect(
+        service.getClassGrades('cls', 'subj', 'tenant-1', teacher),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+    });
+
+    it('getClassGrades: ADMIN bypasses ownership', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      await expect(
+        service.getClassGrades('cls', 'subj', 'tenant-1', admin),
+      ).resolves.toEqual([]);
+    });
+
+    it('getClassRoster: an OWNING teacher is allowed', async () => {
+      mockPrismaService.timetable_entries.findFirst.mockResolvedValue({
+        id: 'tt-1',
+      });
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      await expect(
+        service.getClassRoster('own-class', 'tenant-1', teacher),
+      ).resolves.toEqual([]);
     });
   });
 

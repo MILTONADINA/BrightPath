@@ -12,6 +12,7 @@ describe('OnboardingController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: OnboardingController & OnboardingInvitationsController;
   let service: typeof mockService;
+  let managementService: { createInvitationProfile: jest.Mock };
 
   const mockService = {
     getIncompleteState: jest.fn(),
@@ -19,6 +20,12 @@ describe('OnboardingController', () => {
     createInvitation: jest.fn(),
     sendOtp: jest.fn(),
     verifyOtp: jest.fn(),
+  };
+
+  const mockManagementService = {
+    createInvitationProfile: jest.fn(),
+    list: jest.fn(),
+    resend: jest.fn(),
   };
 
   const mockPrisma = {
@@ -47,11 +54,7 @@ describe('OnboardingController', () => {
         OnboardingInvitationAcceptanceService,
         {
           provide: InvitationsManagementService,
-          useValue: {
-            createInvitationProfile: jest.fn(),
-            list: jest.fn(),
-            resend: jest.fn(),
-          },
+          useValue: mockManagementService,
         },
       ],
     })
@@ -80,6 +83,7 @@ describe('OnboardingController', () => {
       }
     }
     service = mockService;
+    managementService = mockManagementService;
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -143,6 +147,31 @@ describe('OnboardingController', () => {
         invitationToken: 'tok',
       } as any);
       expect(result).toEqual({ success: true });
+    });
+
+    it('createInvitationProfile forwards tenant AND JWT subject to the service', async () => {
+      managementService.createInvitationProfile.mockResolvedValue({ id: 'u1' });
+      const req = { user: { tenant_id: 't1', sub: 'u1' } } as any;
+      await controller.createInvitationProfile(req, {
+        id: 'u1',
+        school_id: 's1',
+        full_name: 'A',
+        email: 'a@b.com',
+        phone: '+254700000000',
+        gender: 'F',
+      } as any);
+      expect(managementService.createInvitationProfile).toHaveBeenCalledWith(
+        't1',
+        'u1',
+        {
+          id: 'u1',
+          school_id: 's1',
+          full_name: 'A',
+          email: 'a@b.com',
+          phone: '+254700000000',
+          gender: 'F',
+        },
+      );
     });
   });
 

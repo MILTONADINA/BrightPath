@@ -2,12 +2,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherGradesService } from './teacher-grades.service';
+import { TeacherGradesReadsService } from './teacher-grades-reads.service';
 import { assertAssessmentHasNoGrades } from '../assessments/assessment-delete-guard';
 import {
   assertCallerCanMutateAssessment,
   type AssessmentCaller,
 } from '../assessments/assessment-ownership';
 import { assertTeacherAssessmentRefsInTenant } from './teacher-assessment-tenant-guard';
+import { assertCallerOwnsClass } from './teacher-class-ownership';
+import { TeacherCaller } from './teacher-caller';
 
 @Injectable()
 export class TeacherAssessmentsService {
@@ -15,6 +18,7 @@ export class TeacherAssessmentsService {
     private prisma: PrismaService,
     private classesService: TeacherClassesService,
     private gradesService: TeacherGradesService,
+    private gradesReads: TeacherGradesReadsService,
   ) {}
 
   async getTeacherAssessments(userId: string, tenantId: string) {
@@ -124,7 +128,13 @@ export class TeacherAssessmentsService {
     });
   }
 
-  async getClassStudentCount(classId: string, tenantId: string) {
+  async getClassStudentCount(
+    classId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    // Object-level auth: a plain teacher may only count their OWN class (IDOR).
+    await assertCallerOwnsClass(this.prisma, classId, tenantId, caller);
     return this.prisma.student_enrollments.count({
       where: {
         deleted_at: null,
@@ -141,12 +151,14 @@ export class TeacherAssessmentsService {
     classId: string,
     subjectId: string,
     tenantId: string,
+    caller?: TeacherCaller,
     termId?: string,
   ) {
     return this.gradesService.getClassGrades(
       classId,
       subjectId,
       tenantId,
+      caller,
       termId,
     );
   }
@@ -175,15 +187,11 @@ export class TeacherAssessmentsService {
     return this.gradesService.getGradeStatus(classId, subjectId, tenantId);
   }
 
-  getCATs(
-    classId: string | undefined,
-    termId: string | undefined,
-    tenantId: string,
-  ) {
-    return this.gradesService.getCATs(classId, termId, tenantId);
+  getCATs(classId: string | undefined, termId: string | undefined, t: string) {
+    return this.gradesReads.getCATs(classId, termId, t);
   }
 
   getAssignmentStats(userId: string, tenantId: string) {
-    return this.gradesService.getAssignmentStats(userId, tenantId);
+    return this.gradesReads.getAssignmentStats(userId, tenantId);
   }
 }

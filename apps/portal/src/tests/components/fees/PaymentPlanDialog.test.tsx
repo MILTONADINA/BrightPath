@@ -79,7 +79,22 @@ vi.mock('@mui/material', () => ({
 
 vi.mock('@mui/icons-material/Add', () => ({ default: () => <span data-testid="add-icon" /> }));
 vi.mock('@mui/icons-material/Delete', () => ({ default: () => <span data-testid="delete-icon" /> }));
+vi.mock('@mui/icons-material/CalendarToday', () => ({ default: () => <span data-testid="calendar-icon" /> }));
 vi.stubGlobal('CalendarIcon', () => <span data-testid="calendar-icon" />);
+
+const mockCreatePlan = vi.fn();
+let mockIsCreating = false;
+vi.mock('@/hooks/usePaymentPlans', () => ({
+  usePaymentPlans: () => ({ createPlan: mockCreatePlan, isCreating: mockIsCreating }),
+}));
+
+const mockStudents = [
+  { id: '11111111-1111-4111-8111-111111111111', first_name: 'John', last_name: 'Kamau', admission_number: '2024/001' },
+  { id: '22222222-2222-4222-8222-222222222222', first_name: 'Sarah', last_name: 'Wanjiku', admission_number: '2024/002' },
+];
+vi.mock('@/hooks/useStudents', () => ({
+  useStudents: () => ({ data: mockStudents }),
+}));
 
 import { CreatePaymentPlanDialog } from '@/components/fees/PaymentPlanDialog';
 
@@ -95,6 +110,7 @@ const wrap = (ui: React.ReactElement) =>
 describe('CreatePaymentPlanDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsCreating = false;
   });
 
   it('renders without crashing when open', () => {
@@ -171,5 +187,59 @@ describe('CreatePaymentPlanDialog', () => {
   it('shows total amount in summary', () => {
     wrap(<CreatePaymentPlanDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText('Total Amount:')).toBeInTheDocument();
+  });
+
+  it('renders real student options from useStudents (no hardcoded mock students)', () => {
+    wrap(<CreatePaymentPlanDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText(/John Kamau \(2024\/001\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Sarah Wanjiku \(2024\/002\)/)).toBeInTheDocument();
+  });
+
+  it('keeps the submit button disabled until a student and valid total amount are set', () => {
+    wrap(<CreatePaymentPlanDialog open={true} onOpenChange={vi.fn()} />);
+    const submit = screen.getByRole('button', { name: /Create Payment Plan/i });
+    expect(submit).toBeDisabled();
+  });
+
+  it('calls createPlan with the camelCase CreatePaymentPlanInput when submitted', () => {
+    const onOpenChange = vi.fn();
+    mockCreatePlan.mockImplementation((_payload, opts) => opts?.onSuccess?.());
+    wrap(<CreatePaymentPlanDialog open={true} onOpenChange={onOpenChange} />);
+
+    // Pick the first student via the mocked native <select> (the Student select
+    // is the first one rendered).
+    const selects = screen.getAllByRole('combobox');
+    fireEvent.change(selects[0], { target: { value: '11111111-1111-4111-8111-111111111111' } });
+
+    // Set the total amount.
+    fireEvent.change(screen.getByPlaceholderText('150000'), { target: { value: '150000' } });
+
+    const submit = screen.getByRole('button', { name: /Create Payment Plan/i });
+    expect(submit).not.toBeDisabled();
+    fireEvent.click(submit);
+
+    expect(mockCreatePlan).toHaveBeenCalledTimes(1);
+    const [payload] = mockCreatePlan.mock.calls[0];
+    expect(payload).toMatchObject({
+      studentId: '11111111-1111-4111-8111-111111111111',
+      totalAmount: 150000,
+      installmentsCount: 1,
+      frequency: 'monthly',
+      currency: 'KES',
+    });
+    expect(payload.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Must be camelCase only — no snake_case keys the ValidationPipe would reject.
+    expect(payload).not.toHaveProperty('student_id');
+    expect(payload).not.toHaveProperty('total_amount');
+    expect(payload).not.toHaveProperty('tenant_id');
+    // Dialog closes on success.
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('does not submit when isCreating (button shows Creating...)', () => {
+    mockIsCreating = true;
+    wrap(<CreatePaymentPlanDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Creating...')).toBeInTheDocument();
+    expect(screen.getByText('Creating...').closest('button')).toBeDisabled();
   });
 });

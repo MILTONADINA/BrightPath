@@ -156,6 +156,26 @@ describe('api/subjects', () => {
     expect(result.code).toBe('BIO');
   });
 
+  it('createSubjectSimple never forwards a client tenant_id (backend forbidNonWhitelisted)', async () => {
+    mockPost.mockResolvedValue({ data: { id: 's2', code: 'CHEM', name: 'Chemistry' } });
+    // Even if a tenant_id is smuggled in at runtime, it must not reach the backend body.
+    await createSubjectSimple({
+      code: 'CHEM',
+      name: 'Chemistry',
+      category: 'core',
+      tenant_id: 'attacker-tenant',
+    } as Parameters<typeof createSubjectSimple>[0]);
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('tenant_id');
+    expect(body).toEqual({
+      code: 'CHEM',
+      name: 'Chemistry',
+      description: undefined,
+      category: 'core',
+      is_active: true,
+    });
+  });
+
   // ---- softDeleteSubject ----
 
   it('softDeleteSubject calls PATCH /academic/subjects/:id with is_active=false', async () => {

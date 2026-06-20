@@ -721,6 +721,40 @@ describe('PaymentsService', () => {
         }),
       );
     });
+
+    it('should filter by an inclusive created_at date range', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+
+      const start = '2024-01-01T00:00:00.000Z';
+      const end = '2024-01-31T23:59:59.999Z';
+      await service.findAll(
+        userId,
+        undefined,
+        undefined,
+        undefined,
+        start,
+        end,
+      );
+
+      expect(mockPrisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            created_at: { gte: new Date(start), lte: new Date(end) },
+          }),
+        }),
+      );
+    });
+
+    it('should omit created_at when no date bounds are supplied', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findMany.mockResolvedValue([]);
+
+      await service.findAll(userId);
+
+      const callArg = mockPrisma.payments.findMany.mock.calls[0][0];
+      expect(callArg.where).not.toHaveProperty('created_at');
+    });
   });
 
   // =========================================================================

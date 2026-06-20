@@ -12,6 +12,7 @@ describe('TransportAssignmentsService', () => {
     students: { findFirst: jest.fn() },
     transport_routes: { findFirst: jest.fn(), count: jest.fn() },
     route_stops: { findFirst: jest.fn() },
+    academic_years: { findFirst: jest.fn() },
     transport_drivers: { findFirst: jest.fn(), count: jest.fn() },
     transport_vehicles: { findFirst: jest.fn(), count: jest.fn() },
     transport_assignments: {
@@ -59,6 +60,11 @@ describe('TransportAssignmentsService', () => {
         id: 'r1',
       });
       mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 'st1' });
+      // academic_year_id is a required FK resolved server-side from the tenant's
+      // current year (the portal never sends it).
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-current',
+      });
     };
 
     it('throws when student is not in the caller tenant', async () => {
@@ -105,7 +111,6 @@ describe('TransportAssignmentsService', () => {
         studentId: 's1',
         routeId: 'r1',
         stopId: 'st1',
-        academicYearId: 'ay1',
         tenantId: 'tenant-1',
       });
 
@@ -113,16 +118,20 @@ describe('TransportAssignmentsService', () => {
       const arg =
         mockPrismaService.transport_assignments.create.mock.calls[0][0];
       expect(arg.data.stop_id).toBe('st1');
-      expect(arg.data.academic_year_id).toBe('ay1');
+      // academic_year_id is the server-resolved current year, not a client value.
+      expect(arg.data.academic_year_id).toBe('ay-current');
       // start_date is the tenant-local calendar date as a YYYY-MM-DD string.
       expect(arg.data.start_date).toBe('2026-06-16');
       jest.useRealTimers();
     });
 
-    it('skips stop validation and defaults optional ids (stopId branch false)', async () => {
+    it('skips stop validation and defaults optional stop_id (stopId branch false)', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
+      });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-current',
       });
       mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
       mockPrismaService.transport_assignments.create.mockResolvedValue({
@@ -138,9 +147,29 @@ describe('TransportAssignmentsService', () => {
       expect(mockPrismaService.route_stops.findFirst).not.toHaveBeenCalled();
       const arg =
         mockPrismaService.transport_assignments.create.mock.calls[0][0];
-      // `?? (undefined as unknown as string)` right-hand defaults
+      // stop_id falls back to the `?? (undefined as unknown as string)` default.
       expect(arg.data.stop_id).toBeUndefined();
-      expect(arg.data.academic_year_id).toBeUndefined();
+      // academic_year_id is always the server-resolved current year.
+      expect(arg.data.academic_year_id).toBe('ay-current');
+    });
+
+    it('throws BadRequest when the tenant has no active academic year', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      // No current academic_year row -> required FK cannot be resolved.
+      mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(
+        mockPrismaService.transport_assignments.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('throws BadRequest when the student already has an active assignment', async () => {

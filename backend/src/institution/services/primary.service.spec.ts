@@ -226,6 +226,70 @@ describe('PrimaryService', () => {
     expect(mockPrisma.reading_levels.create).not.toHaveBeenCalled();
   });
 
+  // The DTO whitelists reading_level/fluency_wpm/accuracy_percent/
+  // comprehension_score/assessment_date — the service must read those names
+  // (not the legacy level/fluency/accuracy/date) and write them to the columns.
+  describe('recordReadingAssessment — DTO field names', () => {
+    it('maps reading_level/fluency_wpm/accuracy_percent/comprehension_score', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrisma.reading_levels.create.mockResolvedValue({ id: 'rl-1' });
+
+      await service.recordReadingAssessment(userId, {
+        student_id: 's1',
+        assessment_date: '2026-05-01',
+        reading_level: 'fluent',
+        fluency_wpm: 90,
+        accuracy_percent: 88,
+        comprehension_score: 75,
+        notes: 'great progress',
+      });
+
+      expect(mockPrisma.reading_levels.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          assessment_date: new Date('2026-05-01'),
+          reading_level: 'fluent',
+          fluency_wpm: 90,
+          accuracy_percent: 88,
+          comprehension_score: 75,
+          notes: 'great progress',
+          assessed_by: 'staff-1',
+        }),
+      });
+    });
+
+    it('defaults assessment_date to now when omitted (no Invalid Date)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrisma.reading_levels.create.mockResolvedValue({ id: 'rl-1' });
+
+      await service.recordReadingAssessment(userId, {
+        student_id: 's1',
+        reading_level: 'beginner',
+      });
+
+      const arg = mockPrisma.reading_levels.create.mock.calls[0][0];
+      expect(arg.data.assessment_date).toBeInstanceOf(Date);
+      expect(isNaN(arg.data.assessment_date.getTime())).toBe(false);
+    });
+
+    it('rejects an invalid assessment_date and never creates', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
+
+      await expect(
+        service.recordReadingAssessment(userId, {
+          student_id: 's1',
+          reading_level: 'fluent',
+          assessment_date: 'not-a-date',
+        }),
+      ).rejects.toThrow('Invalid assessment_date');
+      expect(mockPrisma.reading_levels.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('findAllModules — subject filter', () => {
     it('should filter by subject when provided', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
@@ -284,6 +348,53 @@ describe('PrimaryService', () => {
       });
 
       expect(result).toEqual({ id: 'prog-1' });
+    });
+
+    // The DTO whitelists progress_percentage/is_complete (not `score`).
+    // Toggling to in_progress must persist the percent into `score`, set
+    // status='in_progress', clear completed_at, and NOT bump attempts.
+    it('maps progress_percentage→score, derives in_progress, no attempt bump', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'm1' });
+      mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p' });
+
+      await service.updateProgress(userId, {
+        module_id: 'm1',
+        progress_percentage: 50,
+        is_complete: false,
+      });
+
+      const arg = mockPrisma.kcpe_student_progress.upsert.mock.calls[0][0];
+      expect(arg.update).toEqual({
+        score: 50,
+        status: 'in_progress',
+        completed_at: null,
+      });
+      expect(arg.create).toMatchObject({
+        score: 50,
+        status: 'in_progress',
+        completed_at: null,
+        attempts: 0,
+      });
+    });
+
+    // is_complete:true → status='completed', completed_at set, attempts bumped.
+    it('maps is_complete→completed, sets completed_at, bumps attempts', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'm1' });
+      mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p' });
+
+      await service.updateProgress(userId, {
+        module_id: 'm1',
+        progress_percentage: 100,
+        is_complete: true,
+      });
+
+      const arg = mockPrisma.kcpe_student_progress.upsert.mock.calls[0][0];
+      expect(arg.update.status).toBe('completed');
+      expect(arg.update.completed_at).toBeInstanceOf(Date);
+      expect(arg.update.attempts).toEqual({ increment: 1 });
+      expect(arg.create.attempts).toBe(1);
     });
 
     it('should throw when profile has no tenant', async () => {

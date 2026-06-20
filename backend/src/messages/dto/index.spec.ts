@@ -181,6 +181,24 @@ describe('Messages DTO barrel exports', () => {
       const errors = await validate(dto);
       expect(errors.find((e) => e.property === 'limit')).toBeDefined();
     });
+
+    it('should accept a valid UUID after cursor', async () => {
+      const dto = plainToInstance(MessagesQueryDto, {
+        conversationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        after: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+      });
+      const errors = await validate(dto);
+      expect(errors).toHaveLength(0);
+    });
+
+    it('should reject a non-UUID after cursor', async () => {
+      const dto = plainToInstance(MessagesQueryDto, {
+        conversationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        after: 'not-a-uuid',
+      });
+      const errors = await validate(dto);
+      expect(errors.find((e) => e.property === 'after')).toBeDefined();
+    });
   });
 
   describe('UpdateReadReceiptDto', () => {

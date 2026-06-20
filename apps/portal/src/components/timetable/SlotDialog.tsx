@@ -22,12 +22,16 @@ import {
   useCreateTimetableSlot,
   useUpdateTimetableSlot,
   type TimetableSlotWithDetails,
+  type TimetableEntryFormData,
 } from "@/hooks/useTimetable";
+import { useActiveTimetable } from "@/hooks/useScheduleCreator";
+import { useStaff } from "@/hooks/queries/useStaff";
 import { DAYS_OF_WEEK, STANDARD_PERIODS } from "@/types/timetable";
 import { useClassSections, useCourses } from "@/hooks/useAcademicData";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { prodConsole } from "@/lib/production-logger";
 import { Box } from "@mui/material";
+import { emptySlotForm, periodNumberForStart, type SlotFormState } from "./slotForm";
 
 interface CreateSlotDialogProps {
   open: boolean;
@@ -40,75 +44,67 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
   const updateMutation = useUpdateTimetableSlot();
   const { data: classSections } = useClassSections();
   const { data: courses } = useCourses();
+  const { data: activeTimetable } = useActiveTimetable();
+  const { data: staff } = useStaff();
+  const teachers = Array.isArray(staff) ? staff : [];
 
-  const [formData, setFormData] = useState({
-    class_section_id: "",
-    course_id: "",
-    teacher_id: "",
-    day_of_week: "1",
-    start_time: "",
-    end_time: "",
-    room: "",
-    term_id: "",
-  });
+  const [formData, setFormData] = useState<SlotFormState>(emptySlotForm);
 
   useEffect(() => {
     if (slot) {
       setFormData({
         class_section_id: slot.class_section_id,
-        course_id: slot.course_id || "",
+        subject_id: slot.subject_id || "",
         teacher_id: slot.teacher_id || "",
-        day_of_week: String(slot.day_of_week),
+        day_of_week: slot.day_of_week || "monday",
         start_time: slot.start_time,
         end_time: slot.end_time,
         room: slot.room || "",
-        term_id: slot.term_id || "",
+        period_number: slot.period_number ?? periodNumberForStart(slot.start_time),
       });
     } else {
-      setFormData({
-        class_section_id: "",
-        course_id: "",
-        teacher_id: "",
-        day_of_week: "1",
-        start_time: "",
-        end_time: "",
-        room: "",
-        term_id: "",
-      });
+      setFormData(emptySlotForm);
     }
   }, [slot, open]);
 
   const handlePeriodSelect = (period: string) => {
-    const selected = STANDARD_PERIODS.find((p) => p.label === period);
-    if (selected) {
-      setFormData({
-        ...formData,
+    const idx = STANDARD_PERIODS.findIndex((p) => p.label === period);
+    if (idx >= 0) {
+      const selected = STANDARD_PERIODS[idx];
+      setFormData((prev) => ({
+        ...prev,
         start_time: selected.start_time,
         end_time: selected.end_time,
-      });
+        period_number: idx + 1,
+      }));
     }
   };
 
+  // timetable_id is required by CreateTimetableEntryDto.
+  const timetableId = slot?.timetable_id ?? activeTimetable?.id ?? "";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!timetableId) {
+      prodConsole.error("Cannot save slot: no active timetable resolved");
+      return;
+    }
 
-    const submitData = {
+    const submitData: Omit<TimetableEntryFormData, "tenant_id" | "id"> = {
+      timetable_id: timetableId,
       class_section_id: formData.class_section_id,
-      course_id: formData.course_id,
+      subject_id: formData.subject_id || null,
       teacher_id: formData.teacher_id || null,
       room: formData.room || null,
-      day_of_week: parseInt(formData.day_of_week),
+      day_of_week: formData.day_of_week,
+      period_number: formData.period_number || periodNumberForStart(formData.start_time),
       start_time: formData.start_time,
       end_time: formData.end_time,
-      term_id: formData.term_id,
     };
 
     try {
       if (slot) {
-        await updateMutation.mutateAsync({
-          id: slot.id,
-          data: submitData,
-        });
+        await updateMutation.mutateAsync({ id: slot.id, data: submitData });
       } else {
         await createMutation.mutateAsync(submitData);
       }
@@ -144,9 +140,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                 <Label htmlFor="class_section_id">Class *</Label>
                 <Select
                   value={formData.class_section_id}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, class_section_id: value })
-                  }
+                  onValueChange={(value) => setFormData({ ...formData, class_section_id: value })}
                   required
                 >
                   <SelectTrigger>
@@ -163,16 +157,14 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
               </Box>
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="course_id">Course *</Label>
+                <Label htmlFor="subject_id">Subject *</Label>
                 <Select
-                  value={formData.course_id}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, course_id: value })
-                  }
+                  value={formData.subject_id}
+                  onValueChange={(value) => setFormData({ ...formData, subject_id: value })}
                   required
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select course" />
+                    <SelectValue placeholder="Select subject" />
                   </SelectTrigger>
                   <SelectContent>
                     {courses?.map((course) => (
@@ -186,18 +178,24 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="teacher_id">Teacher ID (Optional)</Label>
-              <Input
-                id="teacher_id"
-                placeholder="Enter teacher's user ID (get from profiles table)"
+              <Label htmlFor="teacher_id">Teacher (Optional)</Label>
+              <Select
                 value={formData.teacher_id}
-                onChange={(e) =>
-                  setFormData({ ...formData, teacher_id: e.target.value })
-                }
-              />
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                In a production system, this would be a dropdown of teachers. For now, enter the teacher's ID from the profiles table.
-              </Box>
+                onValueChange={(value) => setFormData({ ...formData, teacher_id: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select teacher" />
+                </SelectTrigger>
+                <SelectContent>
+                  {teachers.map((t) => (
+                    <SelectItem key={t.id} value={t.user_id}>
+                      {t.profiles?.full_name ||
+                        [t.users?.first_name, t.users?.last_name].filter(Boolean).join(" ") ||
+                        t.staff_number}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Box>
 
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
@@ -205,9 +203,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                 <Label htmlFor="day_of_week">Day of Week *</Label>
                 <Select
                   value={formData.day_of_week}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, day_of_week: value })
-                  }
+                  onValueChange={(value) => setFormData({ ...formData, day_of_week: value })}
                   required
                 >
                   <SelectTrigger>
@@ -229,9 +225,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                   id="room"
                   placeholder="e.g., Lab 1, Room 204"
                   value={formData.room}
-                  onChange={(e) =>
-                    setFormData({ ...formData, room: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, room: e.target.value })}
                 />
               </Box>
             </Box>
@@ -259,9 +253,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                   id="start_time"
                   type="time"
                   value={formData.start_time}
-                  onChange={(e) =>
-                    setFormData({ ...formData, start_time: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
                   required
                 />
               </Box>
@@ -272,9 +264,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                   id="end_time"
                   type="time"
                   value={formData.end_time}
-                  onChange={(e) =>
-                    setFormData({ ...formData, end_time: e.target.value })
-                  }
+                  onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
                   required
                 />
               </Box>

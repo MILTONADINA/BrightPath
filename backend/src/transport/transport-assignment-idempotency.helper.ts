@@ -36,11 +36,21 @@ export async function createStudentAssignmentGuarded(
     studentId: string;
     routeId: string;
     stopId?: string;
-    academicYearId?: string;
     startDate: string;
     tenantId: string;
   },
 ) {
+  // academic_year_id is a required NOT-NULL FK with no DB default and the portal
+  // never sends it, so resolve the tenant's current year server-side inside the
+  // same transaction. A missing value would otherwise be a Prisma 500 on create.
+  const currentYear = await tx.academic_years.findFirst({
+    where: { tenant_id: data.tenantId, is_current: true },
+    select: { id: true },
+  });
+  if (!currentYear) {
+    throw new BadRequestException('No active academic year configured');
+  }
+
   const existing = await tx.transport_assignments.findFirst({
     where: {
       student_id: data.studentId,
@@ -57,7 +67,7 @@ export async function createStudentAssignmentGuarded(
       student_id: data.studentId,
       route_id: data.routeId,
       stop_id: data.stopId ?? (undefined as unknown as string),
-      academic_year_id: data.academicYearId ?? (undefined as unknown as string),
+      academic_year_id: currentYear.id,
       start_date: data.startDate,
       is_active: true,
       tenant_id: data.tenantId,

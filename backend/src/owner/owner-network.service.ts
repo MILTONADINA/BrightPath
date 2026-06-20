@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -15,11 +15,16 @@ export class OwnerNetworkService {
           current_status: 'active',
         },
       }),
+      // Count every currently-employed staff member, not just `permanent`.
+      // The schema default is `probation`, and African schools run large
+      // contract/temporary/on-leave cohorts — narrowing to a single
+      // employment type understated network headcount. Exclude only staff
+      // who have actually left (`terminated`).
       this.prisma.staff.count({
         where: {
           tenant_id: tenantId,
           deleted_at: null,
-          employment_status: 'permanent',
+          employment_status: { not: 'terminated' },
         },
       }),
     ]);
@@ -38,16 +43,18 @@ export class OwnerNetworkService {
   }
 
   async getInstitutions(tenantId: string) {
-    const orgs = await this.prisma.organizations.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true },
-      take: 100,
-    });
-    const orgIds = orgs.map((o) => o.id);
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    // Institutions are child tenants the owner created. They are linked back
+    // to the owner's tenant via `settings.parent_tenant_id` (see
+    // createInstitution). Querying on that link is what makes a just-created
+    // institution discoverable in this list.
     return this.prisma.tenants.findMany({
       where: {
         id: { not: tenantId },
-        organizations: { some: { id: { in: orgIds } } },
+        settings: {
+          path: ['parent_tenant_id'],
+          equals: tenantId,
+        },
       },
       include: { schools: true },
       orderBy: { created_at: 'desc' },
@@ -63,16 +70,48 @@ export class OwnerNetworkService {
       admin_name: string;
       plan_id?: string;
     },
-    _parentTenantId: string,
+    parentTenantId: string,
   ) {
-    return this.prisma.tenants.create({
-      data: {
-        name: data.name,
-        slug: data.slug ?? data.name.toLowerCase().replace(/\s+/g, '-'),
-        type: 'k12',
-        country_code: 'KE',
-        status: 'active',
-      },
+    if (!parentTenantId)
+      throw new ForbiddenException('Tenant context required');
+
+    // Provision the institution and its initial state atomically: the child
+    // tenant (linked to the owner so getInstitutions() can find it), its
+    // pending administrator contact, and — when a plan was chosen — the
+    // subscription row. A failure on any step rolls the whole thing back so we
+    // never leave an orphaned/half-provisioned tenant behind.
+    return this.prisma.$transaction(async (tx) => {
+      const tenant = await tx.tenants.create({
+        data: {
+          name: data.name,
+          slug: data.slug ?? data.name.toLowerCase().replace(/\s+/g, '-'),
+          type: 'k12',
+          country_code: 'KE',
+          status: 'active',
+          // settings is the migration-free linkage store: parent_tenant_id
+          // makes this a discoverable child of the owner's tenant, and
+          // pending_admin carries the administrator the owner must onboard.
+          settings: {
+            parent_tenant_id: parentTenantId,
+            pending_admin: {
+              email: data.admin_email,
+              name: data.admin_name,
+            },
+          },
+        },
+      });
+
+      if (data.plan_id) {
+        await tx.tenant_subscription.create({
+          data: {
+            tenant_id: tenant.id,
+            plan_id: data.plan_id,
+            status: 'active',
+          },
+        });
+      }
+
+      return tenant;
     });
   }
 }

@@ -14,11 +14,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import { useHouseholds } from "@/hooks/useHouseholds";
+import type { Household } from "@/lib/api/financial";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
-
-interface Household { id: string; household_name: string; phone?: string | null; email?: string | null; address?: string | null; primary_guardian_id?: string | null; created_at: string }
 
 export default function HouseholdsManager() {
   const { households, isLoading, error } = useHouseholds();
@@ -38,10 +37,10 @@ export default function HouseholdsManager() {
       />
     );
   }
-  const typedHouseholds = (households || []) as Household[];
-  const withEmail = typedHouseholds.filter(h => h.email);
-  const withPhone = typedHouseholds.filter(h => h.phone);
-  const withGuardian = typedHouseholds.filter(h => h.primary_guardian_id);
+  const typedHouseholds: Household[] = households || [];
+  const withEmail = typedHouseholds.filter(h => h.primary_contact_email);
+  const withPhone = typedHouseholds.filter(h => h.primary_contact_phone);
+  const withAddress = typedHouseholds.filter(h => h.address);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -71,10 +70,10 @@ export default function HouseholdsManager() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>With Guardian</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>With Address</CardTitle>
             <LinkIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{withGuardian.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{withAddress.length}</Box></CardContent>
         </Card>
       </Box>
 
@@ -87,9 +86,9 @@ export default function HouseholdsManager() {
               <TableBody>
                 {typedHouseholds.slice(0, 20).map((h) => (
                   <TableRow key={h.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{h.household_name}</TableCell>
-                    <TableCell>{h.phone || "-"}</TableCell>
-                    <TableCell>{h.email || "-"}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{h.name}</TableCell>
+                    <TableCell>{h.primary_contact_phone || "-"}</TableCell>
+                    <TableCell>{h.primary_contact_email || "-"}</TableCell>
                     <TableCell>{h.address?.slice(0, 30) || "-"}</TableCell>
                     <TableCell>{format(new Date(h.created_at), "MMM d, yyyy")}</TableCell>
                   </TableRow>

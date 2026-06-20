@@ -105,6 +105,9 @@ vi.mock('@mui/icons-material/Download', () => ({ default: () => <span data-testi
 vi.stubGlobal('CalendarIcon', () => React.createElement('span', { 'data-testid': 'calendar-icon' }));
 
 import { PaymentExportDialog } from '@/components/fees/PaymentExportDialog';
+import { backendApi } from '@/lib/backend-api';
+import { toast } from 'sonner';
+import axios from 'axios';
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -217,5 +220,27 @@ describe('PaymentExportDialog', () => {
   it('shows "Select date" placeholder buttons for date range', () => {
     wrap(<PaymentExportDialog {...defaultProps} />);
     expect(screen.getAllByText('Select date').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('surfaces the backend error message when the export request fails', async () => {
+    const axiosError = Object.assign(new Error('Request failed'), {
+      isAxiosError: true,
+      response: { data: { message: 'start_date must be a valid ISO 8601 date string' } },
+    });
+    vi.mocked(backendApi.get).mockImplementation((url: string) =>
+      url.startsWith('/finance/payments')
+        ? Promise.reject(axiosError)
+        : Promise.resolve({ data: [] } as never),
+    );
+    vi.spyOn(axios, 'isAxiosError').mockReturnValue(true);
+
+    wrap(<PaymentExportDialog {...defaultProps} />);
+    fireEvent.click(screen.getByText('Export'));
+
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'start_date must be a valid ISO 8601 date string',
+      ),
+    );
   });
 });

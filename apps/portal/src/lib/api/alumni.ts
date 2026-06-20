@@ -74,19 +74,16 @@ export interface AlumniEvent {
   updated_at: string;
 }
 
+// Matches the backend CreateAlumniDto exactly (whitelist + forbidNonWhitelisted):
+// the only accepted fields are the required student_id/graduation_year plus the
+// optional current_email/current_phone/is_contactable. tenant_id is derived by
+// the controller from the JWT and must NOT be sent in the body.
 export interface CreateAlumniInput {
   student_id: string;
   graduation_year: number;
-  graduation_class?: string;
-  degree_earned?: string;
-  achievements?: string;
-  current_occupation?: string;
-  current_company?: string;
-  current_location?: string;
-  linkedin_url?: string;
-  is_willing_to_mentor?: boolean;
-  is_public_profile?: boolean;
-  bio?: string;
+  current_email?: string;
+  current_phone?: string;
+  is_contactable?: boolean;
 }
 
 export type UpdateAlumniInput = Partial<CreateAlumniInput>;

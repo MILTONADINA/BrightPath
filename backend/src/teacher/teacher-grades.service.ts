@@ -4,12 +4,11 @@ import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
+import { TeacherCaller } from './teacher-caller';
 // prettier-ignore
-import { assertGradeStudentsInTenant, loadTeacherAssignmentStats, CLASS_GRADES_INCLUDE, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
+import { assertGradeStudentsInTenant, CLASS_GRADES_INCLUDE, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
 
-/**
- * TeacherGradesService — grade/assessment entry operations split from TeacherAssessmentsService.
- */
+// TeacherGradesService — grade/assessment entry, split from TeacherAssessmentsService.
 @Injectable()
 export class TeacherGradesService {
   constructor(
@@ -21,8 +20,19 @@ export class TeacherGradesService {
     classId: string,
     subjectId: string,
     tenantId: string,
+    caller?: TeacherCaller,
     termId?: string,
   ) {
+    // Object-level auth: a plain teacher may only read grades for a (class,
+    // subject) they are assigned to — not any in-tenant pair (cross-class /
+    // cross-subject IDOR). Privileged roles bypass inside assertCanImport.
+    await this.ownership.assertCanImport(
+      classId,
+      subjectId,
+      tenantId,
+      caller?.userId,
+      caller?.roles,
+    );
     const where: Prisma.gradesWhereInput = {
       class_section_id: classId,
       subject_id: subjectId,
@@ -176,25 +186,5 @@ export class TeacherGradesService {
       },
     });
     return { graded, total };
-  }
-
-  async getCATs(
-    classId: string | undefined,
-    termId: string | undefined,
-    tenantId: string,
-  ) {
-    return this.prisma.assessments.findMany({
-      where: {
-        tenant_id: tenantId,
-        type: 'CAT',
-        ...(classId ? { class_section_id: classId } : {}),
-        ...(termId ? { term_id: termId } : {}),
-      },
-      take: 100,
-    });
-  }
-
-  getAssignmentStats(userId: string, tenantId: string) {
-    return loadTeacherAssignmentStats(this.prisma, userId, tenantId);
   }
 }

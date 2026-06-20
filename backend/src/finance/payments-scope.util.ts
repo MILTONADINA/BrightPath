@@ -1,5 +1,30 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_HIERARCHY } from '../auth/app-roles';
+
+/**
+ * Comma-separated value -> Prisma string filter. `pending,processing` becomes
+ * an `{ in: [...] }`, a single token stays a plain equality.
+ */
+export function csv(value: string): string | Prisma.StringFilter {
+  return value.includes(',') ? { in: value.split(',') } : value;
+}
+
+/**
+ * Build an inclusive created_at range filter from optional ISO8601 bounds.
+ * The export dialog already pushes end_date to end-of-day, so both ends are
+ * inclusive (gte/lte). Returns undefined when neither bound is supplied so the
+ * caller can leave created_at off the where clause entirely.
+ */
+export function buildCreatedAtRange(
+  startDate?: string,
+  endDate?: string,
+): Prisma.DateTimeFilter | undefined {
+  const range: Prisma.DateTimeFilter = {};
+  if (startDate) range.gte = new Date(startDate);
+  if (endDate) range.lte = new Date(endDate);
+  return range.gte || range.lte ? range : undefined;
+}
 
 /**
  * IDOR scope resolver for by-invoice payment reads. Extracted verbatim from

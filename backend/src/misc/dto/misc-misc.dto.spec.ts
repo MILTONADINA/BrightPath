@@ -7,7 +7,6 @@ import {
   ImportCourseUnitsDto,
   LinkHouseholdStudentDto,
   LogEquipmentMaintenanceDto,
-  MarkPhoneVerifiedDto,
   TvetEquipmentQueryDto,
 } from './misc-misc.dto';
 
@@ -134,25 +133,5 @@ describe('ImportCourseUnitsDto', () => {
     const dto = plainToInstance(ImportCourseUnitsDto, { units });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'units')).toBeUndefined();
-  });
-});
-
-describe('MarkPhoneVerifiedDto', () => {
-  it('passes with a uuid and phone', async () => {
-    const dto = plainToInstance(MarkPhoneVerifiedDto, {
-      userId: UUID,
-      phone: '+254700000000',
-    });
-    expect(await validate(dto)).toHaveLength(0);
-  });
-
-  it('rejects a non-uuid userId and an over-length phone', async () => {
-    const dto = plainToInstance(MarkPhoneVerifiedDto, {
-      userId: 'x',
-      phone: '0'.repeat(21),
-    });
-    const errors = await validate(dto);
-    expect(errors.find((e) => e.property === 'userId')).toBeDefined();
-    expect(errors.find((e) => e.property === 'phone')).toBeDefined();
   });
 });

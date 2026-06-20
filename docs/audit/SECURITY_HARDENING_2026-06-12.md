@@ -2162,3 +2162,12 @@ Sweep 2 (exhaustive re-audit, every file) found **53 new confirmed (13 HIGH / 20
 ## EXHAUSTIVE SWEEP 2 — final 6 fixed (53/53 complete)
 
 The 6 deferred batch-6 files fixed + verified: ReportCardGenerator (HIGH dead-UI — hardcoded term ids → generate-report-card 404), InvoiceDialog (MED due_date required), generate-subscription-invoice (LOW idempotency), **bulk-import-execute (HIGH cross-tenant IDOR** — client student_id/subject_id/exam_id under service-role), send-invitation-whatsapp (LOW IDOR), sync-bank-account (MED broken authz — gate read non-existent `profiles.role` → 403 for everyone). **Verify:** portal tsc 0, lint 0, 21 tests pass; gates PASS; backend unchanged (797/14,323). 4 edge fns added to the deploy-reminder. **Sweep 2 = 53/53 remediated. NEXT: exhaustive sweep 3 (expect count < 53).**
+
+## EXHAUSTIVE SWEEP 3 (2026-06-20, partial — backend + half portal) — 28 of 31 fixed + verified
+
+The fix wave (after the usage reset) fixed the 28 remaining sweep-3 findings (the 1 HIGH assessment-status bypass was hand-fixed earlier in abf6b1524). Highlights:
+- **HIGH:** storekeeper dashboard RBAC (7 routes gated ADMIN+TEACHER → ADMIN+STORE_KEEPER), JSS practical-assessments peer-grade leak (eager `jss_practical_scores` include → clamped), transport assignment always-500 (missing required `academic_year_id`), `email.processor` broadcast_logs all-zero UUID FK violation, teacher class-roster/grades cross-class IDOR (4 reads now ownership-gated), `onboarding-invitations` @SkipRoles, + 5 portal HIGH (PaymentExportDialog/CommunicationTemplateForm/SlotDialog/useAlumni/subjects.ts).
+- **MED:** owner createInstitution orphaned tenant (now provisions + links via `settings.parent_tenant_id`), misc-auth-otp `markPhoneVerified` client-spoofable (route+DTO removed), finance UpdatePaymentDto `@MaxLength`, primary KCPE PATCH discarded input, + form-mapping.
+- **LOW:** owner totalStaff undercount, owner analytics revenue/attendance truncation (→ DB `groupBy`/`aggregate`), message cursor `@IsUUID`, soft-delete count.
+
+**Central-verify (Node 24 Docker):** **798 suites / 14,381 tests PASS**; ci-gates PASS; lint 0/0; tsc 0; openapi regen. **Fixed the owner.service.spec facade ripple** (createInstitution `$transaction`, analytics `groupBy`/`aggregate`, `getInstitutions` `settings.parent_tenant_id` query — 8 tests). **NEXT: re-run the cut-off detect slices (portal-27..74 / edge / flutter) to complete sweep 3's audit.**

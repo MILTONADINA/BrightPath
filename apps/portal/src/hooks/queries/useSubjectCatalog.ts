@@ -28,7 +28,7 @@ export function useCreateSubject() {
     mutationFn: async (input: subjectsApi.CreateSubjectInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "subjects");
-      const result = await subjectsApi.createSubjectSimple({ ...input, tenant_id: profile.tenant_id });
+      const result = await subjectsApi.createSubjectSimple(input);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "subject.created", entityType: "subject", entityId: result?.id, details: { name: input.name } });
       return result;
     },

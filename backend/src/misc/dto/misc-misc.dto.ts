@@ -113,21 +113,9 @@ export class ImportCourseUnitsDto {
 }
 
 // ============ AUTH OTP PHONE VERIFICATION ============
-
-export class MarkPhoneVerifiedDto {
-  // Ignored by the controller — the target user is always the authenticated
-  // caller (req.user.sub), never this client-supplied id (audit F-002). Kept
-  // optional for backward compatibility with older clients that still send it.
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
-  userId?: string;
-
-  @ApiProperty({ description: 'Verified phone number' })
-  @IsString()
-  @MaxLength(20)
-  phone!: string;
-}
+// NOTE (audit MED auth-control-bypass): MarkPhoneVerifiedDto was removed along
+// with the POST /auth/otp/mark-phone-verified route. phone_verified_at is now
+// stamped solely by POST /auth/otp/verify after a real OTP challenge.verify().
 
 /**
  * Request an SMS OTP for the caller's OWN phone. The caller is always

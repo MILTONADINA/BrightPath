@@ -108,11 +108,9 @@ export function StepUpVerification({
       const result = await otpService.verifyOTP(verificationId, otpCode);
 
       if (result.success) {
-        // Mark phone as verified
-        if (profile?.phone) {
-          await otpService.markPhoneVerified(user.id, profile.phone);
-        }
-
+        // The backend stamps phone_verified_at server-side inside
+        // /auth/otp/verify after the real OTP challenge — no separate
+        // mark-verified call (audit MED auth-control-bypass).
         toast({
           title: "Verified",
           description: "Phone number verified successfully",

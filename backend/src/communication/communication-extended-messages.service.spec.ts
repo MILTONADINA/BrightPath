@@ -90,6 +90,20 @@ describe('CommunicationExtendedMessagesService', () => {
       });
     });
 
+    it('maps all_teachers to the teaching-role cluster, not a literal role', async () => {
+      await service.broadcast('t-1', 'u-1', {
+        body: 'Staff meeting at 4pm',
+        recipientType: 'all_teachers',
+      });
+      expect(dispatch.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenant_id: 't-1',
+          recipient_type: 'role',
+          filter_ids: ['teacher', 'hod', 'principal'],
+        }),
+      );
+    });
+
     it('passes the audience through as a role when unmapped', async () => {
       await service.broadcast('t-1', 'u-1', {
         body: 'hi',

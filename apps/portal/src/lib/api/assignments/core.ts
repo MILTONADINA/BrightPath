@@ -49,6 +49,8 @@ export interface AssignmentFormData {
   due_date: string;
   total_points: number;
   status?: string;
+  allow_late_submission?: boolean;
+  late_penalty_percent?: number;
 }
 
 export interface GradeSubmissionData {

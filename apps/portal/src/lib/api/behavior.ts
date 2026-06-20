@@ -193,8 +193,11 @@ export async function createDisciplineAction(input: {
   action_date: string;
   duration_days?: number;
   description?: string;
-  assigned_by: string;
 }): Promise<DisciplineAction> {
+  // assigned_by is derived server-side from req.user.sub; the backend
+  // CreateActionDto whitelists only these 5 fields (incident_id, action_type,
+  // action_date, duration_days, description, plus optional notes), so sending
+  // assigned_by would 400 via forbidNonWhitelisted.
   const { data } = await backendApi.post<DisciplineAction>('/disciplinary/actions', input);
   return data;
 }

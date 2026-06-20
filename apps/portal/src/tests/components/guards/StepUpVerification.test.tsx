@@ -27,7 +27,6 @@ vi.mock('@/lib/auth/otpService', () => ({
     isPhoneVerified: vi.fn().mockResolvedValue(false),
     sendOTP: vi.fn().mockResolvedValue({ success: true, verificationId: 'vid123' }),
     verifyOTP: vi.fn().mockResolvedValue({ success: true }),
-    markPhoneVerified: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
@@ -112,7 +111,6 @@ describe('StepUpVerification', () => {
         isPhoneVerified: vi.fn().mockResolvedValue(false),
         sendOTP: vi.fn(),
         verifyOTP: vi.fn(),
-        markPhoneVerified: vi.fn(),
       },
     }));
     const { StepUpVerification } = await import('@/components/guards/StepUpVerification');

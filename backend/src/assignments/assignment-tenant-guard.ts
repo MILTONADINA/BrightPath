@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
+import { UpdateAssignmentDto } from './dto/update-assignment.dto';
 
 // Roles allowed to manage ANY assignment in the tenant. A plain teacher may
 // only manage assignments they created.
@@ -157,10 +158,42 @@ export async function dedupeOrCreateAssignment(
       instructions: dto.instructions,
       due_date: dto.due_date,
       max_score: dto.total_points,
+      allow_late_submission: dto.allow_late_submission,
+      late_penalty_percent: dto.late_penalty_percent,
       created_by: userId,
       // lms_assignments has no `status` column — publication state is the
       // boolean is_published (the read layer maps it back to status).
       is_published: dto.status === 'published',
     } as Prisma.lms_assignmentsUncheckedCreateInput,
   });
+}
+
+/**
+ * Build the lms_assignments UPDATE payload from a (partial) UpdateAssignmentDto.
+ * Submission-policy fields (allow_late_submission, late_penalty_percent) and
+ * is_published are only included when the caller actually supplied them, so a
+ * partial PATCH never silently resets the late-submission window or unpublishes.
+ * Extracted here to keep AssignmentsService under its 200-line limit.
+ */
+export function buildAssignmentUpdateData(
+  dto: UpdateAssignmentDto,
+): Prisma.lms_assignmentsUncheckedUpdateInput {
+  return {
+    title: dto.title,
+    description: dto.description,
+    instructions: dto.instructions,
+    due_date: dto.due_date,
+    class_id: dto.class_section_id,
+    max_score: dto.total_points,
+    ...(dto.allow_late_submission !== undefined
+      ? { allow_late_submission: dto.allow_late_submission }
+      : {}),
+    ...(dto.late_penalty_percent !== undefined
+      ? { late_penalty_percent: dto.late_penalty_percent }
+      : {}),
+    // Map status → is_published (the real column); skip when not provided.
+    ...(dto.status !== undefined
+      ? { is_published: dto.status === 'published' }
+      : {}),
+  };
 }

@@ -77,6 +77,14 @@ describe('JssService', () => {
     );
   });
 
+  it('findAllAssessments does NOT nest jss_practical_scores (peer-grade leak)', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.jss_practical_assessments.findMany.mockResolvedValue([]);
+    await service.findAllAssessments(userId);
+    const arg = mockPrisma.jss_practical_assessments.findMany.mock.calls[0][0];
+    expect(arg.include).toBeUndefined();
+  });
+
   it('findAllAssessments throws ForbiddenException without tenant', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({
       id: userId,

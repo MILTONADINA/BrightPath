@@ -132,7 +132,7 @@ describe('InvitationsManagementService', () => {
   describe('createInvitationProfile', () => {
     it('rejects without a tenant', async () => {
       await expect(
-        service.createInvitationProfile(undefined, {
+        service.createInvitationProfile(undefined, 'u1', {
           id: 'u1',
           full_name: 'A',
           email: 'a@b.com',
@@ -140,11 +140,34 @@ describe('InvitationsManagementService', () => {
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
+    it('rejects when data.id is not the caller JWT subject (cross-user tamper)', async () => {
+      await expect(
+        service.createInvitationProfile('tenant-1', 'attacker-id', {
+          id: 'victim-id',
+          full_name: 'Mallory',
+          email: 'm@evil.com',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.profiles.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.profiles.upsert).not.toHaveBeenCalled();
+    });
+
+    it('rejects when the caller JWT subject is missing', async () => {
+      await expect(
+        service.createInvitationProfile('tenant-1', undefined, {
+          id: 'u1',
+          full_name: 'A',
+          email: 'a@b.com',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.profiles.upsert).not.toHaveBeenCalled();
+    });
+
     it('forces the JWT tenant onto the upserted profile', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
       mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
       mockPrisma.profiles.upsert.mockResolvedValue({ id: 'u1' });
-      await service.createInvitationProfile('tenant-1', {
+      await service.createInvitationProfile('tenant-1', 'u1', {
         id: 'u1',
         school_id: 'org-1',
         full_name: 'A',
@@ -162,7 +185,7 @@ describe('InvitationsManagementService', () => {
         tenant_id: 'tenant-1',
       });
       mockPrisma.profiles.upsert.mockResolvedValue({ id: 'u1' });
-      await service.createInvitationProfile('tenant-1', {
+      await service.createInvitationProfile('tenant-1', 'u1', {
         id: 'u1',
         full_name: 'A',
         email: 'a@b.com',
@@ -175,7 +198,7 @@ describe('InvitationsManagementService', () => {
         tenant_id: 'tenant-2',
       });
       await expect(
-        service.createInvitationProfile('tenant-1', {
+        service.createInvitationProfile('tenant-1', 'victim-id', {
           id: 'victim-id',
           full_name: 'Mallory',
           email: 'm@evil.com',
@@ -188,7 +211,7 @@ describe('InvitationsManagementService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(null);
       mockPrisma.organizations.findFirst.mockResolvedValue(null);
       await expect(
-        service.createInvitationProfile('tenant-1', {
+        service.createInvitationProfile('tenant-1', 'u1', {
           id: 'u1',
           school_id: 'foreign-org',
           full_name: 'A',

@@ -1,46 +1,21 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * Phone-verification stamps on public_users.phone_verified_at. Used by the
- * portal OTP flow after a successful phone OTP challenge.
+ * Reads the caller's phone-verification status.
+ *
+ * SECURITY (audit MED crypto-secrets / auth-control-bypass): there is NO
+ * "mark verified" write here. The ONLY way phone_verified_at gets stamped is
+ * via POST /auth/otp/verify (MiscAuthOtpChallengeService.verify), which stamps
+ * it + writes the user_phone_verifications audit row AFTER a real OTP
+ * challenge.verify() against the server-stored code. A separate unconditional
+ * "stamp this client-supplied phone as verified" path was removed because it
+ * let any authenticated user mark an arbitrary phone (one they do not control)
+ * as verified on their own account, bypassing the phone-verification gate.
  */
 @Injectable()
 export class MiscAuthOtpService {
   constructor(private readonly prisma: PrismaService) {}
-
-  async markPhoneVerified(userId: string, phone: string) {
-    const user = await this.prisma.public_users.findUnique({
-      where: { id: userId },
-      select: { id: true, tenant_id: true },
-    });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-    const now = new Date();
-    // F-040: stamp + audit row must be atomic — otherwise the phone can be
-    // marked verified with no corresponding verification-history row.
-    await this.prisma.$transaction(async (tx) => {
-      await tx.public_users.update({
-        where: { id: userId },
-        data: { phone_verified_at: now, phone, updated_at: now },
-      });
-      // Persist an audit-trail row for every successful phone OTP challenge so
-      // verification history is queryable (the public_users stamp only keeps
-      // the latest verification). tenant_id is required by the table's RLS.
-      if (user.tenant_id) {
-        await tx.user_phone_verifications.create({
-          data: {
-            tenant_id: user.tenant_id,
-            user_id: userId,
-            phone,
-            verified_at: now,
-          },
-        });
-      }
-    });
-    return { success: true };
-  }
 
   async isPhoneVerified(userId: string): Promise<{ phone_verified: boolean }> {
     const user = await this.prisma.public_users.findUnique({

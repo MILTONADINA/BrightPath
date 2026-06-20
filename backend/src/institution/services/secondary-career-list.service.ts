@@ -47,7 +47,7 @@ export class SecondaryCareerListService {
       // cohort as active secondary students in the tenant. A missing grade model
       // must never throw the dashboard, so this is a best-effort count.
       this.prisma.students
-        .count({ where: { tenant_id: tenantId } })
+        .count({ where: { tenant_id: tenantId, deleted_at: null } })
         .catch(() => 0),
     ]);
 

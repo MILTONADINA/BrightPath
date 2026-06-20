@@ -226,6 +226,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getClassEnrollments).toHaveBeenCalledWith(
         'class-1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
       );
       expect(result).toEqual([]);
     });
@@ -244,6 +245,7 @@ describe('TeacherController', () => {
         'class-1',
         'subj-1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
         'term-1',
       );
       expect(result).toEqual([]);
@@ -368,6 +370,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getClassRoster).toHaveBeenCalledWith(
         'class-1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
       );
       expect(result).toEqual([]);
     });
@@ -652,6 +655,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getClassStudentCount).toHaveBeenCalledWith(
         'class-1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
       );
       expect(result).toEqual({ count: 25 });
     });
@@ -723,6 +727,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getClassEnrollments).toHaveBeenCalledWith(
         'c1',
         '',
+        { userId: 'u1', roles: [] },
       );
     });
 
@@ -733,6 +738,7 @@ describe('TeacherController', () => {
         'c1',
         's1',
         '',
+        { userId: 'u1', roles: [] },
         undefined,
       );
     });
@@ -744,6 +750,7 @@ describe('TeacherController', () => {
         'c1',
         's1',
         '',
+        { userId: 'u1', roles: [] },
         'term-1',
       );
     });
@@ -848,7 +855,10 @@ describe('TeacherController', () => {
     it('getClassRoster with missing tenantId', async () => {
       mockTeacherService.getClassRoster.mockResolvedValue([]);
       await controller.getClassRoster(reqNoTenant, 'c1');
-      expect(mockTeacherService.getClassRoster).toHaveBeenCalledWith('c1', '');
+      expect(mockTeacherService.getClassRoster).toHaveBeenCalledWith('c1', '', {
+        userId: 'u1',
+        roles: [],
+      });
     });
 
     it('getSubjects with missing tenantId', async () => {
@@ -1021,6 +1031,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getClassStudentCount).toHaveBeenCalledWith(
         'c1',
         '',
+        { userId: 'u1', roles: [] },
       );
       expect(result).toEqual({ count: 0 });
     });
@@ -1139,6 +1150,7 @@ describe('TeacherController', () => {
         'c1',
         's1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
         'term-1',
       );
     });
@@ -1150,6 +1162,7 @@ describe('TeacherController', () => {
         'c1',
         's1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
         undefined,
       );
     });
@@ -1227,6 +1240,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getClassEnrollments).toHaveBeenCalledWith(
         'c1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
       );
     });
 
@@ -1266,6 +1280,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getClassRoster).toHaveBeenCalledWith(
         'c1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
       );
     });
 
@@ -1445,6 +1460,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getClassStudentCount).toHaveBeenCalledWith(
         'c1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
       );
       expect(result).toEqual({ count: 30 });
     });

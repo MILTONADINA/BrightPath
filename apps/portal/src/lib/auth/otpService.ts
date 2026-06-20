@@ -90,13 +90,10 @@ export class OTPService {
     }
   }
 
-  /**
-   * Mark the caller's own phone as verified. The backend derives the user from
-   * the JWT (audit F-002); phone is the only meaningful field.
-   */
-  async markPhoneVerified(_userId: string, phone: string): Promise<void> {
-    await backendApi.post("/auth/otp/mark-phone-verified", { phone });
-  }
+  // NOTE (audit MED auth-control-bypass): markPhoneVerified was removed. There
+  // is no client-driven "stamp this phone as verified" call — the backend
+  // stamps phone_verified_at server-side inside /auth/otp/verify after a real
+  // OTP challenge, so calling verifyOTP() successfully is sufficient.
 }
 
 export const otpService = new OTPService();

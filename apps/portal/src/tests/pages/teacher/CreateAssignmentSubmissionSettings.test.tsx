@@ -58,24 +58,27 @@ describe('CreateAssignmentSubmissionSettings', () => {
     expect(getByText('Submission Settings')).toBeTruthy();
   });
 
-  it('renders require text entry label', () => {
-    const { getByText } = wrap(<CreateAssignmentSubmissionSettings form={makeForm()} />);
-    expect(getByText('Require text entry')).toBeTruthy();
-  });
-
   it('renders allow late submissions label', () => {
     const { getByText } = wrap(<CreateAssignmentSubmissionSettings form={makeForm()} />);
     expect(getByText('Allow late submissions')).toBeTruthy();
   });
 
-  it('shows late penalty fields when allow_late_submission is true', () => {
+  it('shows late penalty field when allow_late_submission is true', () => {
     const { getByText } = wrap(<CreateAssignmentSubmissionSettings form={makeForm(true)} />);
     expect(getByText('Late penalty %')).toBeTruthy();
-    expect(getByText('Max late days')).toBeTruthy();
   });
 
-  it('does not show late penalty fields when allow_late_submission is false', () => {
+  it('does not show late penalty field when allow_late_submission is false', () => {
     const { queryByText } = wrap(<CreateAssignmentSubmissionSettings form={makeForm(false)} />);
     expect(queryByText('Late penalty %')).toBeNull();
+  });
+
+  it('does not render controls with no backend persistence (inert settings removed)', () => {
+    const { queryByText } = wrap(<CreateAssignmentSubmissionSettings form={makeForm(true)} />);
+    // These had no backing columns/enforcement and silently discarded values.
+    expect(queryByText('Require text entry')).toBeNull();
+    expect(queryByText('Require file upload')).toBeNull();
+    expect(queryByText('Max late days')).toBeNull();
+    expect(queryByText('Allow resubmission')).toBeNull();
   });
 });

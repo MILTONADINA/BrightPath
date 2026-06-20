@@ -58,7 +58,7 @@ export interface CommunicationTemplate {
     | "emergency";
   subject_template?: string | null;
   body_template: string;
-  variables?: Record<string, string> | null;
+  variables?: string[] | null;
   default_channels: string[];
   requires_approval: boolean;
   is_active: boolean;

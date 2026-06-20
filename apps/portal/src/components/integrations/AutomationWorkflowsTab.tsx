@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import AddIcon from "@mui/icons-material/Add";
 import BoltIcon from "@mui/icons-material/Bolt";
@@ -7,11 +8,47 @@ import Box from "@mui/material/Box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { useAutomationWorkflows } from "@/hooks/useAutomationWorkflows";
-import { formatDistanceToNow } from "date-fns";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { useAutomationWorkflows, type AutomationWorkflow } from "@/hooks/useAutomationWorkflows";
+import { WorkflowFormDialog, type WorkflowFormValues } from "./WorkflowFormDialog";
 
 export function AutomationWorkflowsTab() {
-  const { workflows, isLoading, toggleWorkflow } = useAutomationWorkflows();
+  const { workflows, isLoading, createWorkflow, updateWorkflow, toggleWorkflow, deleteWorkflow } =
+    useAutomationWorkflows();
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<AutomationWorkflow | undefined>(undefined);
+  const [pendingDelete, setPendingDelete] = useState<AutomationWorkflow | undefined>(undefined);
+
+  const openCreate = () => {
+    setEditing(undefined);
+    setFormOpen(true);
+  };
+
+  const openEdit = (workflow: AutomationWorkflow) => {
+    setEditing(workflow);
+    setFormOpen(true);
+  };
+
+  const handleSubmit = (values: WorkflowFormValues) => {
+    if (editing) {
+      updateWorkflow({
+        id: editing.id,
+        name: values.name,
+        description: values.description,
+        trigger_type: values.trigger_type,
+        is_enabled: values.is_enabled,
+      });
+    } else {
+      createWorkflow({
+        name: values.name,
+        description: values.description || undefined,
+        trigger_type: values.trigger_type,
+        is_enabled: values.is_enabled,
+      });
+    }
+    setFormOpen(false);
+  };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -24,7 +61,7 @@ export function AutomationWorkflowsTab() {
                 Set up automated actions based on triggers
               </CardDescription>
             </Box>
-            <Button>
+            <Button onClick={openCreate}>
               <AddIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
               Create Workflow
             </Button>
@@ -42,7 +79,7 @@ export function AutomationWorkflowsTab() {
                     <Box sx={{ flex: 1 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                         <Box component="p" sx={{ fontWeight: 500 }}>{workflow.name}</Box>
-                        {workflow.is_active ? (
+                        {workflow.is_enabled ? (
                           <Badge variant="secondary">Active</Badge>
                         ) : (
                           <Badge variant="outline">Inactive</Badge>
@@ -55,30 +92,20 @@ export function AutomationWorkflowsTab() {
                       )}
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.75rem', color: 'text.secondary' }}>
                         <span>Trigger: {workflow.trigger_type}</span>
-                        <span>•</span>
-                        <span>Executed {workflow.execution_count} times</span>
-                        {workflow.last_executed_at && (
-                          <>
-                            <span>•</span>
-                            <span>
-                              Last run {formatDistanceToNow(new Date(workflow.last_executed_at), { addSuffix: true })}
-                            </span>
-                          </>
-                        )}
                       </Box>
                     </Box>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     <Switch
-                      checked={workflow.is_active}
+                      checked={workflow.is_enabled}
                       onCheckedChange={(checked) =>
                         toggleWorkflow({ id: workflow.id, is_active: checked })
                       }
                     />
-                    <Button size="sm" variant="outline">
+                    <Button size="sm" variant="outline" aria-label="Edit workflow" onClick={() => openEdit(workflow)}>
                       <SettingsIcon sx={{ height: '1rem', width: '1rem' }} />
                     </Button>
-                    <Button size="sm" variant="destructive">
+                    <Button size="sm" variant="destructive" aria-label="Delete workflow" onClick={() => setPendingDelete(workflow)}>
                       <DeleteIcon sx={{ height: '1rem', width: '1rem' }} />
                     </Button>
                   </Box>
@@ -94,6 +121,32 @@ export function AutomationWorkflowsTab() {
           )}
         </CardContent>
       </Card>
+
+      <WorkflowFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        workflow={editing}
+        onSubmit={handleSubmit}
+      />
+
+      <ConfirmationDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(undefined);
+        }}
+        title="Delete workflow"
+        description={
+          pendingDelete
+            ? `Delete "${pendingDelete.name}"? This action cannot be undone.`
+            : undefined
+        }
+        confirmText="Delete"
+        variant="destructive"
+        onConfirm={() => {
+          if (pendingDelete) deleteWorkflow(pendingDelete.id);
+          setPendingDelete(undefined);
+        }}
+      />
     </Box>
   );
 }

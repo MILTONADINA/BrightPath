@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const mockUseDeployments = vi.fn(() => ({ data: [], isLoading: false, error: null }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,7 +16,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useDeployments', () => ({
-  useDeployments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useDeployments: () => mockUseDeployments(),
   Deployment: vi.fn()
 }));
 
@@ -24,10 +26,6 @@ vi.mock('@/components/ui/card', () => ({
   CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
   CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
   CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
-}));
-
-vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -49,9 +47,33 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const deployedFixture = [
+  {
+    id: 'd1',
+    version: '1.2.3',
+    environment: 'production',
+    status: 'deployed',
+    deployed_at: new Date().toISOString(),
+    waves: [{ name: 'Wave 1', progress: 100, status: 'complete' }],
+    release_notes: 'Initial release notes here',
+  },
+];
+
 describe('PlatformDeployments', () => {
   it('renders without crashing', () => {
+    mockUseDeployments.mockReturnValue({ data: [], isLoading: false, error: null });
     const { container } = wrap(<PlatformDeployments />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders release notes inline and exposes no inert action buttons', () => {
+    mockUseDeployments.mockReturnValue({ data: deployedFixture as any, isLoading: false, error: null });
+    const { container } = wrap(<PlatformDeployments />);
+    // Release notes are shown directly (no redundant "View Release Notes" button).
+    expect(screen.getByText('Initial release notes here')).toBeTruthy();
+    expect(screen.queryByText('View Release Notes')).toBeNull();
+    expect(screen.queryByText('New Deployment')).toBeNull();
+    // useDeployments is read-only — the page must not render any inert <button>.
+    expect(container.querySelectorAll('button').length).toBe(0);
   });
 });

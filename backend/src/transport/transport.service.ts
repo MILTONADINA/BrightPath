@@ -118,7 +118,6 @@ export class TransportService {
     studentId: string;
     routeId: string;
     stopId?: string;
-    academicYearId?: string;
     tenantId: string;
   }) {
     return this.assignments.assignStudentToRoute(data);

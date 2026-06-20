@@ -272,6 +272,34 @@ describe('finance DTO money bounds (F-018)', () => {
     });
   });
 
+  // R85: payment_method/payment_reference/receipt_number map to VarChar(50/255/100)
+  // columns. Without @MaxLength an overlong PATCH string reaches Postgres and
+  // raises "value too long for type character varying(n)" → unhandled 500 instead
+  // of a clean 400. Each cap must match its column width.
+  describe('UpdatePaymentDto varchar length caps (R85)', () => {
+    async function fieldErrors(field: string, value: unknown) {
+      const dto = plainToInstance(UpdatePaymentDto, { [field]: value });
+      const errors = await validate(dto);
+      return errors.some((e) => e.property === field);
+    }
+
+    const cases: Array<[string, number]> = [
+      ['payment_method', 50],
+      ['payment_reference', 255],
+      ['receipt_number', 100],
+    ];
+
+    for (const [field, max] of cases) {
+      it(`rejects ${field} longer than ${max} chars`, async () => {
+        expect(await fieldErrors(field, 'x'.repeat(max + 1))).toBe(true);
+      });
+
+      it(`accepts ${field} at exactly ${max} chars`, async () => {
+        expect(await fieldErrors(field, 'x'.repeat(max))).toBe(false);
+      });
+    }
+  });
+
   // Money columns store 2dp — sub-cent precision on a payment/refund amount
   // would silently round into the ledger, so the create/update DTOs cap decimals.
   describe('CreatePaymentDto.amount decimal precision', () => {

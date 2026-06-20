@@ -8,6 +8,8 @@ import {
   assertOwnStudentScopeResolving,
 } from './secondary-university-idor-guard';
 import { findExistingReadingAssessment } from './primary-reading-dedup.helper';
+import { mapKcpeProgressFields } from './primary-progress-map.helper';
+import { mapReadingAssessmentFields } from './primary-reading-map.helper';
 
 @Injectable()
 export class PrimaryService {
@@ -72,7 +74,6 @@ export class PrimaryService {
       | undefined;
     const studentId = suppliedStudentId || userId;
     const moduleId = (data.module_id ?? data.moduleId) as string;
-    const score = data.score as number;
 
     // Supplied student_id: cross-tenant FK guard + horizontal-IDOR (a STUDENT
     // may upsert ONLY their own record, not a classmate's). See kcpe-progress.
@@ -88,27 +89,24 @@ export class PrimaryService {
     }
     // Cross-tenant FK guard — runs even when a STUDENT omits student_id.
     await assertModuleInTenant(this.prisma, profile.tenant_id, moduleId);
+    const fields = mapKcpeProgressFields(data);
     return this.prisma.kcpe_student_progress.upsert({
-      where: {
-        student_id_module_id: {
-          student_id: studentId,
-          module_id: moduleId,
-        },
-      },
+      where: { student_id_module_id: { student_id: studentId, module_id: moduleId } }, // prettier-ignore
+      // Only bump attempts when (re)completing; toggling to in_progress must not.
       update: {
-        score: score,
-        completed_at: new Date(),
-        attempts: { increment: 1 },
-        status: 'completed',
+        score: fields.score,
+        status: fields.status,
+        completed_at: fields.completedAt,
+        ...(fields.isComplete ? { attempts: { increment: 1 } } : {}),
       },
       create: {
         tenant_id: profile.tenant_id,
         student_id: studentId,
         module_id: moduleId,
-        score: score,
-        attempts: 1,
-        status: 'completed',
-        completed_at: new Date(),
+        score: fields.score,
+        status: fields.status,
+        completed_at: fields.completedAt,
+        attempts: fields.isComplete ? 1 : 0,
       },
     });
   }
@@ -175,25 +173,25 @@ export class PrimaryService {
     // getReadingLevels's include:{students:{profiles}} leaks that tenant's PII.
     await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
 
+    // Map DTO field names onto columns (guards Invalid Date); old reads of
+    // data.level/fluency/accuracy/date were stripped by the whitelist.
+    const f = mapReadingAssessmentFields(data);
     // R92 idempotency: dedup on (tenant, student, date) so a replay yields one row.
-    const assessmentDate = new Date(data.date as string);
-    const existing = await findExistingReadingAssessment(this.prisma, profile.tenant_id, studentId, assessmentDate); // prettier-ignore
+    const existing = await findExistingReadingAssessment(this.prisma, profile.tenant_id, studentId, f.assessmentDate); // prettier-ignore
     if (existing) return existing;
-
-    const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
-    });
-    const staffId = staff?.id || userId;
-
+    // assessed_by is derived server-side (never client-supplied).
+    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId } }); // prettier-ignore
     return this.prisma.reading_levels.create({
       data: {
         tenant_id: profile.tenant_id,
         student_id: studentId,
-        assessment_date: assessmentDate,
-        reading_level: data.level as string,
-        fluency_wpm: data.fluency ? Number(data.fluency) : null,
-        accuracy_percent: data.accuracy ? Number(data.accuracy) : null,
-        assessed_by: staffId,
+        assessment_date: f.assessmentDate,
+        reading_level: f.readingLevel,
+        fluency_wpm: f.fluencyWpm,
+        accuracy_percent: f.accuracyPercent,
+        comprehension_score: f.comprehensionScore,
+        notes: f.notes,
+        assessed_by: staff?.id || userId,
       },
     });
   }

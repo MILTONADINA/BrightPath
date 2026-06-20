@@ -41,7 +41,6 @@ export interface CreateSubjectInput {
   description?: string;
   category: 'core' | 'elective' | 'co-curricular';
   is_active?: boolean;
-  tenant_id?: string;
 }
 
 export interface CreateSubjectUIInput {
@@ -159,11 +158,14 @@ export async function fetchSubjectCategories(_tenantId?: string) {
 /**
  * Create a subject (simpler version)
  */
-export async function createSubjectSimple(
-  input: CreateSubjectInput & { tenant_id?: string }
-): Promise<Subject> {
+export async function createSubjectSimple(input: CreateSubjectInput): Promise<Subject> {
+  // Tenant is derived server-side from the JWT (req.user.tenant_id); never forward
+  // a client tenant_id — the backend ValidationPipe (forbidNonWhitelisted) rejects it.
   const { data } = await backendApi.post<Subject>('/academic/subjects', {
-    ...input,
+    code: input.code,
+    name: input.name,
+    description: input.description,
+    category: input.category,
     is_active: true,
   });
   return data;

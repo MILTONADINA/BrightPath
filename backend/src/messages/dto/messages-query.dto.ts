@@ -1,4 +1,4 @@
-import { IsUUID, IsOptional, IsInt, Min, Max, IsString } from 'class-validator';
+import { IsUUID, IsOptional, IsInt, Min, Max } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 
@@ -17,7 +17,7 @@ export class MessagesQueryDto {
     example: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
   })
   @IsOptional()
-  @IsString()
+  @IsUUID()
   after?: string;
 
   @ApiPropertyOptional({

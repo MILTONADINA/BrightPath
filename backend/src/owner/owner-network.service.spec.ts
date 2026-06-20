@@ -8,9 +8,13 @@ describe('OwnerNetworkService', () => {
     schools: { count: jest.fn() },
     students: { count: jest.fn() },
     staff: { count: jest.fn() },
-    tenant_subscription: { findFirst: jest.fn() },
+    tenant_subscription: { findFirst: jest.fn(), create: jest.fn() },
     organizations: { findMany: jest.fn() },
     tenants: { findMany: jest.fn(), create: jest.fn() },
+    // $transaction runs the callback against the same mock client.
+    $transaction: jest.fn((cb: (tx: typeof mockPrisma) => unknown) =>
+      cb(mockPrisma),
+    ),
   };
 
   const mockTenantId = 'tenant-uuid-1';
@@ -45,7 +49,7 @@ describe('OwnerNetworkService', () => {
       });
     });
 
-    it('should scope counts to tenant with active/permanent filters', async () => {
+    it('should scope counts to tenant and count all non-terminated staff', async () => {
       mockPrisma.schools.count.mockResolvedValue(0);
       mockPrisma.students.count.mockResolvedValue(0);
       mockPrisma.staff.count.mockResolvedValue(0);
@@ -62,11 +66,13 @@ describe('OwnerNetworkService', () => {
           current_status: 'active',
         },
       });
+      // Headcount must include contract/probation/on-leave staff — only the
+      // departed (`terminated`) are excluded.
       expect(mockPrisma.staff.count).toHaveBeenCalledWith({
         where: {
           tenant_id: mockTenantId,
           deleted_at: null,
-          employment_status: 'permanent',
+          employment_status: { not: 'terminated' },
         },
       });
     });
@@ -103,11 +109,7 @@ describe('OwnerNetworkService', () => {
   });
 
   describe('getInstitutions', () => {
-    it('should return tenants linked through organizations', async () => {
-      mockPrisma.organizations.findMany.mockResolvedValue([
-        { id: 'org-1' },
-        { id: 'org-2' },
-      ]);
+    it('should return child tenants linked via settings.parent_tenant_id', async () => {
       mockPrisma.tenants.findMany.mockResolvedValue([
         { id: 'tenant-2', schools: [] },
       ]);
@@ -118,35 +120,26 @@ describe('OwnerNetworkService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             id: { not: mockTenantId },
-            organizations: { some: { id: { in: ['org-1', 'org-2'] } } },
+            settings: { path: ['parent_tenant_id'], equals: mockTenantId },
           }),
         }),
       );
       expect(result).toHaveLength(1);
     });
 
-    it('should return empty when no organizations exist', async () => {
-      mockPrisma.organizations.findMany.mockResolvedValue([]);
-      mockPrisma.tenants.findMany.mockResolvedValue([]);
-
-      const result = await service.getInstitutions(mockTenantId);
-
-      expect(mockPrisma.tenants.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            organizations: { some: { id: { in: [] } } },
-          }),
-        }),
+    it('should reject a missing tenant context', async () => {
+      await expect(service.getInstitutions('')).rejects.toThrow(
+        'Tenant context required',
       );
-      expect(result).toEqual([]);
+      expect(mockPrisma.tenants.findMany).not.toHaveBeenCalled();
     });
   });
 
   describe('createInstitution', () => {
-    it('should create a tenant with slug derived from name', async () => {
+    it('should create a child tenant linked to the owner with a pending admin', async () => {
       mockPrisma.tenants.create.mockResolvedValue({ id: 'new-tenant' });
 
-      await service.createInstitution(
+      const result = await service.createInstitution(
         {
           name: 'My School',
           admin_email: 'admin@test.com',
@@ -155,6 +148,7 @@ describe('OwnerNetworkService', () => {
         mockTenantId,
       );
 
+      expect(mockPrisma.$transaction).toHaveBeenCalled();
       expect(mockPrisma.tenants.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           name: 'My School',
@@ -162,8 +156,15 @@ describe('OwnerNetworkService', () => {
           type: 'k12',
           country_code: 'KE',
           status: 'active',
+          settings: {
+            parent_tenant_id: mockTenantId,
+            pending_admin: { email: 'admin@test.com', name: 'Admin' },
+          },
         }),
       });
+      // No plan provided → no subscription row.
+      expect(mockPrisma.tenant_subscription.create).not.toHaveBeenCalled();
+      expect(result).toEqual({ id: 'new-tenant' });
     });
 
     it('should use provided slug', async () => {
@@ -182,6 +183,38 @@ describe('OwnerNetworkService', () => {
       expect(mockPrisma.tenants.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ slug: 'custom-slug' }),
       });
+    });
+
+    it('should provision a subscription when a plan_id is supplied', async () => {
+      mockPrisma.tenants.create.mockResolvedValue({ id: 'new-tenant' });
+
+      await service.createInstitution(
+        {
+          name: 'My School',
+          admin_email: 'admin@test.com',
+          admin_name: 'Admin',
+          plan_id: 'plan-1',
+        },
+        mockTenantId,
+      );
+
+      expect(mockPrisma.tenant_subscription.create).toHaveBeenCalledWith({
+        data: { tenant_id: 'new-tenant', plan_id: 'plan-1', status: 'active' },
+      });
+    });
+
+    it('should reject a missing tenant context', async () => {
+      await expect(
+        service.createInstitution(
+          {
+            name: 'My School',
+            admin_email: 'admin@test.com',
+            admin_name: 'Admin',
+          },
+          '',
+        ),
+      ).rejects.toThrow('Tenant context required');
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
   });
 });

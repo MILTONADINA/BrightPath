@@ -18,11 +18,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { MiscAuthOtpService } from './misc-auth-otp.service';
 import { MiscAuthOtpChallengeService } from './misc-auth-otp-challenge.service';
-import {
-  MarkPhoneVerifiedDto,
-  SendPhoneOtpDto,
-  VerifyPhoneOtpDto,
-} from './dto/misc-misc.dto';
+import { SendPhoneOtpDto, VerifyPhoneOtpDto } from './dto/misc-misc.dto';
 
 @ApiTags('Auth OTP')
 @ApiBearerAuth('supabase-jwt')
@@ -84,22 +80,12 @@ export class MiscAuthOtpController {
     );
   }
 
-  /**
-   * SELF-ONLY. The target user is ALWAYS the authenticated caller (req.user.sub),
-   * never a client-supplied id — otherwise any authenticated user could overwrite
-   * an arbitrary (cross-tenant) user's phone + verification stamp (audit F-002).
-   * dto.phone is the caller's own phone to record; dto.userId (if sent) is ignored.
-   */
-  @Post('mark-phone-verified')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary: "Mark the caller's own phone as verified after OTP success",
-  })
-  markPhoneVerified(@Body() dto: MarkPhoneVerifiedDto, @Req() req: Request) {
-    const callerId = req.user?.sub;
-    if (!callerId) throw new ForbiddenException('No authenticated user');
-    return this.service.markPhoneVerified(callerId, dto.phone);
-  }
+  // SECURITY (audit MED auth-control-bypass): the former
+  // POST /auth/otp/mark-phone-verified route was removed. It stamped a
+  // client-supplied phone as verified with NO OTP check, letting any
+  // authenticated user mark an arbitrary phone as verified on their own
+  // account. POST /auth/otp/verify is now the sole path that stamps
+  // phone_verified_at — and only after a real challenge.verify().
 
   /** SELF-ONLY: returns the caller's own phone-verification status (audit F-072). */
   @Get('phone-verified')

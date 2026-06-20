@@ -61,6 +61,11 @@ describe('TransportService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    // academic_year_id is a required FK on transport_assignments; the service
+    // resolves the tenant's current year server-side before creating.
+    academic_years: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'ay-current' }),
+    },
     // R42-02: createVehicle/createDriver/createRoute validate a client-supplied
     // organization_id against the caller's tenant via assertOrganizationInTenant.
     organizations: {

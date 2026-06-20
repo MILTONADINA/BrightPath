@@ -27,6 +27,13 @@ export class CommunicationExtendedMessagesService {
       recipient_type: 'role',
       roles: ['teacher', 'hod', 'principal', 'admin', 'finance'],
     },
+    // Teaching staff only (distinct from all_staff, which also reaches
+    // admin/finance). Without this entry the portal "All Teachers" option falls
+    // through to the literal-role fallback and resolves to 0 recipients.
+    all_teachers: {
+      recipient_type: 'role',
+      roles: ['teacher', 'hod', 'principal'],
+    },
     all_students: { recipient_type: 'role', roles: ['student'] },
   };
 

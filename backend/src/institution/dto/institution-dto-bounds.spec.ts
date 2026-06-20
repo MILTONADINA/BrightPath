@@ -108,7 +108,7 @@ describe('institution assessment DTO score bounds', () => {
       return (await validate(dto)).some((e) => e.property === field);
     }
 
-    for (const field of ['fluency_score', 'comprehension_score']) {
+    for (const field of ['fluency_wpm', 'comprehension_score']) {
       it(`rejects a negative ${field}`, async () => {
         expect(await hasError(field, -1)).toBe(true);
       });
@@ -125,6 +125,18 @@ describe('institution assessment DTO score bounds', () => {
         expect(await hasError(field, 80)).toBe(false);
       });
     }
+
+    it('rejects accuracy_percent above 100', async () => {
+      expect(await hasError('accuracy_percent', 101)).toBe(true);
+    });
+
+    it('rejects a negative accuracy_percent', async () => {
+      expect(await hasError('accuracy_percent', -1)).toBe(true);
+    });
+
+    it('accepts a valid accuracy_percent', async () => {
+      expect(await hasError('accuracy_percent', 95)).toBe(false);
+    });
   });
 
   describe('CreatePracticalAssessmentDto.max_score (divisor)', () => {

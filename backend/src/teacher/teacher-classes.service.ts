@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { TeacherCaller } from './teacher-caller';
+import { assertCallerOwnsClass } from './teacher-class-ownership';
 
 @Injectable()
 export class TeacherClassesService {
@@ -14,11 +16,8 @@ export class TeacherClassesService {
     return staffId;
   }
 
-  /**
-   * Resolve the caller's staff id, or `null` when they have no staff/teacher
-   * row. Lets graceful endpoints (e.g. GET /teacher/subjects) return an empty
-   * result instead of 404 for a user who simply teaches nothing.
-   */
+  // Resolve the caller's staff id, or null when they teach nothing — lets
+  // graceful endpoints (e.g. GET /teacher/subjects) return [] instead of 404.
   async getStaffIdOrNull(
     userId: string,
     tenantId: string,
@@ -60,9 +59,8 @@ export class TeacherClassesService {
 
   async getTimetable(userId: string, tenantId: string, date?: string) {
     const staffId = await this.getStaffId(userId, tenantId);
-    // R70-09: derive the weekday in the TENANT timezone, not server-UTC (Vercel).
-    // Near midnight an EAT (UTC+3) teacher would otherwise be shown the previous
-    // day's timetable on the high-frequency native attendance/timetable screen.
+    // R70-09: weekday in the TENANT timezone, not server-UTC (Vercel) — near
+    // midnight an EAT teacher would otherwise see the previous day's timetable.
     const tz = await resolveTenantTimezone(this.prisma, tenantId);
     const dayOfWeek = (date ? new Date(date) : new Date()).toLocaleDateString(
       'en-US',
@@ -118,7 +116,8 @@ export class TeacherClassesService {
     }));
   }
 
-  async getClassRoster(classId: string, tenantId: string) {
+  async getClassRoster(classId: string, tenantId: string, c?: TeacherCaller) {
+    await assertCallerOwnsClass(this.prisma, classId, tenantId, c);
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
         deleted_at: null,
@@ -166,7 +165,12 @@ export class TeacherClassesService {
     }));
   }
 
-  async getClassEnrollments(classId: string, tenantId: string) {
+  async getClassEnrollments(
+    classId: string,
+    tenantId: string,
+    c?: TeacherCaller,
+  ) {
+    await assertCallerOwnsClass(this.prisma, classId, tenantId, c);
     return this.prisma.student_enrollments.findMany({
       where: {
         deleted_at: null,

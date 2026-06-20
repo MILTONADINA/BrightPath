@@ -1,5 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { OfflineController } from './offline.controller';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('OfflineController', () => {
   let packs: {
@@ -58,5 +61,44 @@ describe('OfflineController', () => {
       platform: 'android',
     });
     expect(out).toEqual({ success: true });
+  });
+
+  describe('RBAC posture (guard metadata)', () => {
+    const reflector = new Reflector();
+    // Mirror RolesGuard.canActivate: SKIP_ROLES is resolved [handler, class]
+    // first and short-circuits, so a class-level skip would defeat any
+    // method @Roles(). These assertions prove the skip is NOT on the class.
+    const skip = (method: keyof OfflineController) =>
+      reflector.getAllAndOverride<boolean>(SKIP_ROLES_KEY, [
+        OfflineController.prototype[method],
+        OfflineController,
+      ]);
+    const roles = (method: keyof OfflineController) =>
+      reflector.getAllAndOverride<string[]>(ROLES_KEY, [
+        OfflineController.prototype[method],
+        OfflineController,
+      ]);
+
+    it('does NOT apply @SkipRoles() at the class level', () => {
+      expect(reflector.get(SKIP_ROLES_KEY, OfflineController)).toBeUndefined();
+    });
+
+    it('keeps consumer routes (list/download/install) auth-only via @SkipRoles', () => {
+      expect(skip('list')).toBe(true);
+      expect(skip('download')).toBe(true);
+      expect(skip('install')).toBe(true);
+      // No role policy on consumer routes (skip is sufficient).
+      expect(roles('list')).toBeUndefined();
+    });
+
+    it('gates the authoring write (create) behind staff roles, never skipped', () => {
+      expect(skip('create')).toBeUndefined();
+      expect(roles('create')).toEqual([
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+        UserRole.TEACHER,
+        UserRole.HOD,
+      ]);
+    });
   });
 });

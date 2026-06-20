@@ -173,7 +173,9 @@ export function useCreateAssignmentForm() {
 
       // Build the body STRICTLY to the backend CreateAssignmentDto
       // (whitelist + forbidNonWhitelisted). Only DTO-recognized keys, with
-      // class_section_id mapped from the form's class_id.
+      // class_section_id mapped from the form's class_id. The submission-policy
+      // fields the teacher edits (allow_late_submission, late_penalty_percent)
+      // map to real lms_assignments columns and are enforced at submit time.
       const assignmentData: CreateAssignmentBody = {
         title: data.title,
         description: data.description,
@@ -184,6 +186,10 @@ export function useCreateAssignmentForm() {
         term_id: data.term_id,
         due_date: dueDateWithTime.toISOString(),
         total_points: data.total_points,
+        allow_late_submission: data.allow_late_submission,
+        late_penalty_percent: data.allow_late_submission
+          ? data.late_penalty_percent
+          : 0,
       };
 
       let resultId: string;

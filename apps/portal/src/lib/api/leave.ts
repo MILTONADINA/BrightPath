@@ -48,7 +48,13 @@ export interface CreateLeaveRequestInput {
   leave_type: LeaveRequest['leave_type'];
   start_date: string;
   end_date: string;
-  days_requested: number;
+  // Wire field MUST be `total_days` — the backend CreateLeaveRequestDto
+  // whitelists `total_days` (@IsInt @Min(1) @Max(366)) and the global
+  // ValidationPipe (whitelist + forbidNonWhitelisted) 400s on the read-only
+  // `days_requested` key while also rejecting the body for the missing
+  // required `total_days`. `createLeaveRequest` posts this verbatim, so the
+  // input itself has to carry `total_days`.
+  total_days: number;
   reason: string;
   attachment_url?: string;
 }

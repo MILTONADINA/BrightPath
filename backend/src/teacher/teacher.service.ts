@@ -4,6 +4,7 @@ import { TeacherAssessmentsService } from './teacher-assessments.service';
 import { TeacherLmsService } from './teacher-lms.service';
 import { TeacherStudentsService } from './teacher-students.service';
 import { TeacherParentsService } from './teacher-parents.service';
+import { TeacherCaller } from './teacher-caller';
 
 @Injectable()
 export class TeacherService {
@@ -28,14 +29,18 @@ export class TeacherService {
   getMyClasses(userId: string, tenantId: string) {
     return this.classes.getMyClasses(userId, tenantId);
   }
-  getClassRoster(classId: string, tenantId: string) {
-    return this.classes.getClassRoster(classId, tenantId);
+  getClassRoster(classId: string, tenantId: string, caller?: TeacherCaller) {
+    return this.classes.getClassRoster(classId, tenantId, caller);
   }
   getTeacherSubjects(userId: string, tenantId: string) {
     return this.classes.getTeacherSubjects(userId, tenantId);
   }
-  getClassEnrollments(classId: string, tenantId: string) {
-    return this.classes.getClassEnrollments(classId, tenantId);
+  getClassEnrollments(
+    classId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    return this.classes.getClassEnrollments(classId, tenantId, caller);
   }
   getCurrentTerm(tenantId: string) {
     return this.classes.getCurrentTerm(tenantId);
@@ -66,12 +71,14 @@ export class TeacherService {
     classId: string,
     subjectId: string,
     tenantId: string,
+    caller?: TeacherCaller,
     termId?: string,
   ) {
     return this.assessments.getClassGrades(
       classId,
       subjectId,
       tenantId,
+      caller,
       termId,
     );
   }
@@ -157,8 +164,12 @@ export class TeacherService {
   getGradeStatus(classId: string, subjectId: string, tenantId: string) {
     return this.assessments.getGradeStatus(classId, subjectId, tenantId);
   }
-  getClassStudentCount(classId: string, tenantId: string) {
-    return this.assessments.getClassStudentCount(classId, tenantId);
+  getClassStudentCount(
+    classId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    return this.assessments.getClassStudentCount(classId, tenantId, caller);
   }
   getAssignmentStats(userId: string, tenantId: string) {
     return this.assessments.getAssignmentStats(userId, tenantId);

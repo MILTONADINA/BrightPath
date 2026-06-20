@@ -32,7 +32,6 @@ export class TransportAssignmentsService {
     studentId: string;
     routeId: string;
     stopId?: string;
-    academicYearId?: string;
     tenantId: string;
   }) {
     // Tenant-ownership (Prisma bypasses RLS, so these guards are the only layer).

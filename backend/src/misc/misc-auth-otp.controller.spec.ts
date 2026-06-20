@@ -13,7 +13,6 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('MiscAuthOtpController', () => {
   let controller: MiscAuthOtpController;
   const service = {
-    markPhoneVerified: jest.fn(),
     isPhoneVerified: jest.fn(),
   };
   const challenge = {
@@ -39,16 +38,13 @@ describe('MiscAuthOtpController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('markPhoneVerified uses the AUTHENTICATED caller id (not the body) + phone', () => {
-    service.markPhoneVerified.mockReturnValue({ success: true });
-    // body userId is a DIFFERENT user — must be ignored (F-002).
-    const dto: any = { userId: 'attacker-target', phone: '+254700' };
-    const req: any = { user: { sub: 'caller-1' } };
-    expect(controller.markPhoneVerified(dto, req)).toEqual({ success: true });
-    expect(service.markPhoneVerified).toHaveBeenCalledWith(
-      'caller-1',
-      '+254700',
-    );
+  it('exposes NO mark-phone-verified route — verification is stamped only by /verify after a real OTP challenge (audit MED auth-control-bypass)', () => {
+    expect(
+      (controller as unknown as Record<string, unknown>).markPhoneVerified,
+    ).toBeUndefined();
+    expect(
+      (service as Record<string, unknown>).markPhoneVerified,
+    ).toBeUndefined();
   });
 
   it('isPhoneVerified uses the authenticated caller id (F-072)', () => {

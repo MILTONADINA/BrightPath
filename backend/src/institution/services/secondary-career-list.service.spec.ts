@@ -73,6 +73,11 @@ describe('SecondaryCareerListService (R5-14)', () => {
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
     );
+    // The Form-4 cohort count must exclude soft-deleted (withdrawn/expelled)
+    // students so the dashboard stat is not inflated.
+    expect(studentsCount).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-1', deleted_at: null },
+    });
   });
 
   it('getCareerStats does not throw if the student count fails', async () => {

@@ -56,16 +56,22 @@ export class UpdatePaymentDto {
   @ApiPropertyOptional({ description: 'Payment method', example: 'mpesa' })
   @IsOptional()
   @IsString()
+  // Matches payments.payment_method VarChar(50) — overlong → 400, not DB 500.
+  @MaxLength(50)
   payment_method?: string;
 
   @ApiPropertyOptional({ description: 'External payment reference' })
   @IsOptional()
   @IsString()
+  // Matches payments.payment_reference VarChar(255).
+  @MaxLength(255)
   payment_reference?: string;
 
   @ApiPropertyOptional({ description: 'Receipt number' })
   @IsOptional()
   @IsString()
+  // Matches payments.receipt_number VarChar(100).
+  @MaxLength(100)
   receipt_number?: string;
 
   @ApiPropertyOptional({ description: 'Associated invoice UUID' })

@@ -351,12 +351,19 @@ export class RecordReadingAssessmentDto {
   @IsString()
   reading_level!: string;
 
-  @ApiPropertyOptional({ description: 'Fluency score' })
+  @ApiPropertyOptional({ description: 'Fluency in words per minute' })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(1000)
   @IsOptional()
-  fluency_score?: number;
+  fluency_wpm?: number;
+
+  @ApiPropertyOptional({ description: 'Accuracy percentage' })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  @IsOptional()
+  accuracy_percent?: number;
 
   @ApiPropertyOptional({ description: 'Comprehension score' })
   @IsNumber({ maxDecimalPlaces: 2 })

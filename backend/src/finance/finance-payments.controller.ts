@@ -67,6 +67,8 @@ export class FinancePaymentsController {
       query.student_id,
       query.status,
       query.method,
+      query.start_date,
+      query.end_date,
     );
   }
 

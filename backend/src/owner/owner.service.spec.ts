@@ -51,9 +51,18 @@ describe('OwnerService', () => {
     user_roles: { findFirst: jest.fn(), findMany: jest.fn() },
     profiles: { findUnique: jest.fn(), findMany: jest.fn() },
     org_users: { findFirst: jest.fn() },
-    tenant_subscription: { findFirst: jest.fn() },
-    attendance_records: { findMany: jest.fn() },
+    tenant_subscription: { findFirst: jest.fn(), create: jest.fn() },
+    attendance_records: {
+      findMany: jest.fn(),
+      groupBy: jest.fn().mockResolvedValue([]),
+    },
     $queryRaw: jest.fn().mockResolvedValue([]),
+    // createInstitution wraps the tenant + subscription writes in a transaction;
+    // run the callback against the same mock so tenants.create/tenant_subscription
+    // .create assertions still observe the calls.
+    $transaction: jest.fn(async (cb: (tx: unknown) => unknown) =>
+      cb(mockPrisma),
+    ),
   };
 
   const mockTenantId = 'tenant-uuid-1';
@@ -117,11 +126,13 @@ describe('OwnerService', () => {
   });
 
   it('getInstitutions scopes to tenant', async () => {
-    mockPrisma.organizations.findMany.mockResolvedValue([]);
+    mockPrisma.tenants.findMany.mockResolvedValue([]);
     await service.getInstitutions(mockTenantId);
-    expect(mockPrisma.organizations.findMany).toHaveBeenCalledWith(
+    expect(mockPrisma.tenants.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: mockTenantId }),
+        where: expect.objectContaining({
+          settings: { path: ['parent_tenant_id'], equals: mockTenantId },
+        }),
       }),
     );
   });
@@ -252,16 +263,14 @@ describe('OwnerService', () => {
 
   describe('getAggregatedMetrics', () => {
     it('should return aggregated metrics with attendance and collection rates', async () => {
-      mockPrisma.attendance_records.findMany.mockResolvedValue([
-        { status: 'present' },
-        { status: 'present' },
-        { status: 'absent' },
-        { status: 'present' },
+      // R-owner-analytics: rates now derive from DB-side groupBy/_sum (no take-500 truncation).
+      mockPrisma.attendance_records.groupBy.mockResolvedValue([
+        { status: 'present', _count: { _all: 3 } },
+        { status: 'absent', _count: { _all: 1 } },
       ]);
-      mockPrisma.invoices.findMany.mockResolvedValue([
-        { total_amount: 1000, amount_paid: 800 },
-        { total_amount: 2000, amount_paid: 1500 },
-      ]);
+      mockPrisma.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 3000, amount_paid: 2300 },
+      });
 
       const result = await service.getAggregatedMetrics(mockTenantId);
 
@@ -269,7 +278,7 @@ describe('OwnerService', () => {
       expect(result.collection_rate).toBe(77); // 2300/3000
       expect(result.total_revenue).toBe(2300);
       expect(result.total_invoiced).toBe(3000);
-      expect(mockPrisma.invoices.findMany).toHaveBeenCalledWith(
+      expect(mockPrisma.invoices.aggregate).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: mockTenantId,
@@ -280,8 +289,10 @@ describe('OwnerService', () => {
     });
 
     it('should return 0 rates when no data', async () => {
-      mockPrisma.attendance_records.findMany.mockResolvedValue([]);
-      mockPrisma.invoices.findMany.mockResolvedValue([]);
+      mockPrisma.attendance_records.groupBy.mockResolvedValue([]);
+      mockPrisma.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: null, amount_paid: null },
+      });
 
       const result = await service.getAggregatedMetrics(mockTenantId);
 
@@ -291,15 +302,17 @@ describe('OwnerService', () => {
     });
 
     it('should use custom date range when provided', async () => {
-      mockPrisma.attendance_records.findMany.mockResolvedValue([]);
-      mockPrisma.invoices.findMany.mockResolvedValue([]);
+      mockPrisma.attendance_records.groupBy.mockResolvedValue([]);
+      mockPrisma.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: null, amount_paid: null },
+      });
 
       await service.getAggregatedMetrics(mockTenantId, {
         start: '2026-01-01',
         end: '2026-03-31',
       });
 
-      expect(mockPrisma.attendance_records.findMany).toHaveBeenCalledWith(
+      expect(mockPrisma.attendance_records.groupBy).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             date: {
@@ -1159,11 +1172,7 @@ describe('OwnerService', () => {
   });
 
   describe('getInstitutions', () => {
-    it('should return tenants linked through organizations', async () => {
-      mockPrisma.organizations.findMany.mockResolvedValue([
-        { id: 'org-1' },
-        { id: 'org-2' },
-      ]);
+    it('should return child tenants linked via settings.parent_tenant_id', async () => {
       mockPrisma.tenants.findMany.mockResolvedValue([
         { id: 'tenant-2', schools: [] },
       ]);
@@ -1174,7 +1183,7 @@ describe('OwnerService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             id: { not: mockTenantId },
-            organizations: { some: { id: { in: ['org-1', 'org-2'] } } },
+            settings: { path: ['parent_tenant_id'], equals: mockTenantId },
           }),
         }),
       );

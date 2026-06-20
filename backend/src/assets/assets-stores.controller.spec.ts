@@ -1,8 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Reflector } from '@nestjs/core';
 import { AssetsStoresController } from './assets-stores.controller';
 import { AssetsStoresService } from './assets-stores.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import type { AppRole } from '../auth/app-roles';
 
 describe('AssetsStoresController', () => {
   let controller: AssetsStoresController;
@@ -83,6 +86,35 @@ describe('AssetsStoresController', () => {
       'user-1',
       'r1',
       'approved',
+    );
+  });
+
+  describe('RBAC role policy (RolesGuard contract)', () => {
+    // RolesGuard is exact set-membership (no hierarchy), so the @Roles
+    // metadata is the contract: the store_keeper that owns the dashboard must
+    // be admitted, and teacher must be dropped from these inventory writes.
+    const reflector = new Reflector();
+    const proto = AssetsStoresController.prototype;
+    const handlers: Array<keyof AssetsStoresController> = [
+      'getStats',
+      'listItems',
+      'updateItem',
+      'listTransactions',
+      'createTransaction',
+      'listRequisitions',
+      'processRequisition',
+    ];
+
+    it.each(handlers)(
+      '%s admits ADMIN + STORE_KEEPER and never TEACHER',
+      (handler) => {
+        const roles = reflector.get<AppRole[]>(
+          ROLES_KEY,
+          proto[handler] as (...args: never[]) => unknown,
+        );
+        expect(roles).toEqual([UserRole.ADMIN, UserRole.STORE_KEEPER]);
+        expect(roles).not.toContain(UserRole.TEACHER);
+      },
     );
   });
 });

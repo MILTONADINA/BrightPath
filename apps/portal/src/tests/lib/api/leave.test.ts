@@ -70,17 +70,22 @@ describe('api/leave', () => {
   });
 
   describe('createLeaveRequest', () => {
-    it('calls POST /staff/leave/requests', async () => {
+    it('calls POST /staff/leave/requests with total_days (never days_requested)', async () => {
       const input = {
         staff_id: 'staff1',
         leave_type: 'annual' as const,
         start_date: '2026-05-01',
         end_date: '2026-05-07',
-        days_requested: 7,
+        total_days: 7,
         reason: 'Vacation',
       };
       await createLeaveRequest(input);
       expect(mockPost).toHaveBeenCalledWith('/staff/leave/requests', input);
+      // The backend whitelists total_days and forbidNonWhitelisted 400s on the
+      // read-only days_requested key — guard against a regression.
+      const [, body] = mockPost.mock.calls[0];
+      expect(body).toHaveProperty('total_days', 7);
+      expect(body).not.toHaveProperty('days_requested');
     });
 
     it('returns created leave request', async () => {
@@ -90,7 +95,7 @@ describe('api/leave', () => {
         leave_type: 'annual',
         start_date: '2026-05-01',
         end_date: '2026-05-07',
-        days_requested: 7,
+        total_days: 7,
         reason: 'Vacation',
       });
       expect(result.id).toBe('lr2');

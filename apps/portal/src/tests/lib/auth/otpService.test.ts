@@ -140,23 +140,15 @@ describe('OTPService', () => {
   });
 
   // ============================================================================
-  // markPhoneVerified
+  // markPhoneVerified removed (audit MED auth-control-bypass)
   // ============================================================================
 
   describe('markPhoneVerified', () => {
-    const service = new OTPService();
-
-    it('marks phone as verified via backend (phone only; user derived from JWT)', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } });
-      await service.markPhoneVerified('user-1', '+254700000000');
-      expect(mockPost).toHaveBeenCalledWith('/auth/otp/mark-phone-verified', {
-        phone: '+254700000000',
-      });
-    });
-
-    it('propagates API errors', async () => {
-      mockPost.mockRejectedValue(new Error('Forbidden'));
-      await expect(service.markPhoneVerified('user-1', '+254700000000')).rejects.toThrow('Forbidden');
+    it('no longer exists — verification is stamped server-side by /auth/otp/verify', () => {
+      const service = new OTPService();
+      expect(
+        (service as unknown as Record<string, unknown>).markPhoneVerified,
+      ).toBeUndefined();
     });
   });
 });

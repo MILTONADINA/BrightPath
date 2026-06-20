@@ -19,6 +19,7 @@ import { backendApi } from "@/lib/backend-api";
 import { exportPayments } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import { z } from "zod";
+import axios from "axios";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@mui/material";
 import { exportSchema } from "./paymentExportSchema";
@@ -133,7 +134,12 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
         setValidationError(error.errors[0].message);
         toast.error(error.errors[0].message);
       } else {
-        toast.error("Failed to export payments");
+        const message =
+          (axios.isAxiosError(error) &&
+            (error.response?.data as { message?: string } | undefined)
+              ?.message) ||
+          "Failed to export payments";
+        toast.error(message);
       }
     } finally {
       setIsExporting(false);

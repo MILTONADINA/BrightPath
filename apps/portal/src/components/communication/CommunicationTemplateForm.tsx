@@ -48,7 +48,7 @@ export function CommunicationTemplateForm() {
     e.preventDefault();
     createTemplate({
       ...formData,
-      variables: {},
+      variables: [],
       is_active: true,
     });
   };

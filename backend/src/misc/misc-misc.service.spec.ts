@@ -278,10 +278,7 @@ describe('MiscCourseUnitsImportService', () => {
 describe('MiscAuthOtpService', () => {
   let service: MiscAuthOtpService;
   const prisma = {
-    public_users: { findUnique: jest.fn(), update: jest.fn() },
-    user_phone_verifications: { create: jest.fn() },
-    // F-040: callback-form $transaction runs the body against the tx client.
-    $transaction: jest.fn((cb: (tx: typeof prisma) => unknown) => cb(prisma)),
+    public_users: { findUnique: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -295,45 +292,10 @@ describe('MiscAuthOtpService', () => {
     jest.clearAllMocks();
   });
 
-  it('404s marking a non-existent user', async () => {
-    prisma.public_users.findUnique.mockResolvedValueOnce(null);
-    await expect(service.markPhoneVerified('u1', '+254')).rejects.toThrow(
-      NotFoundException,
-    );
-  });
-
-  it('stamps phone_verified_at', async () => {
-    prisma.public_users.findUnique.mockResolvedValueOnce({ id: 'u1' });
-    prisma.public_users.update.mockResolvedValue({});
-    const res = await service.markPhoneVerified('u1', '+254700');
-    expect(res).toEqual({ success: true });
-    expect(prisma.public_users.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'u1' },
-        data: expect.objectContaining({ phone_verified_at: expect.any(Date) }),
-      }),
-    );
-    // No tenant_id on the user → audit row must NOT be written (else arm).
-    expect(prisma.user_phone_verifications.create).not.toHaveBeenCalled();
-  });
-
-  it('also writes a user_phone_verifications audit row when the user has a tenant_id', async () => {
-    prisma.public_users.findUnique.mockResolvedValueOnce({
-      id: 'u1',
-      tenant_id: 'tenant-1',
-    });
-    prisma.public_users.update.mockResolvedValue({});
-    prisma.user_phone_verifications.create.mockResolvedValue({});
-    const res = await service.markPhoneVerified('u1', '+254711');
-    expect(res).toEqual({ success: true });
-    expect(prisma.user_phone_verifications.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        tenant_id: 'tenant-1',
-        user_id: 'u1',
-        phone: '+254711',
-        verified_at: expect.any(Date),
-      }),
-    });
+  it('has NO markPhoneVerified write path — verification is stamped only by /verify after a real OTP challenge (audit MED auth-control-bypass)', () => {
+    expect(
+      (service as unknown as Record<string, unknown>).markPhoneVerified,
+    ).toBeUndefined();
   });
 
   it('isPhoneVerified reflects stamp presence', async () => {

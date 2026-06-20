@@ -25,10 +25,11 @@ export class JssAssessmentsService {
     };
     if (subject && subject !== 'All Subjects') where.subject = subject;
 
+    // Metadata only — do NOT nest jss_practical_scores (a STUDENT reaches this
+    // route); scores are served by the guarded getScores path.
     return this.prisma.jss_practical_assessments.findMany({
       where,
       orderBy: { created_at: 'desc' },
-      include: { jss_practical_scores: true },
       take: 100,
     });
   }

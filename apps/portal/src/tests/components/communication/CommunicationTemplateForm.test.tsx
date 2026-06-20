@@ -15,8 +15,9 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() } }));
 
+const createTemplateMock = vi.fn();
 vi.mock('@/hooks/useCommunicationTemplates', () => ({
-  useCommunicationTemplates: () => ({ createTemplate: vi.fn(), isCreating: false, templates: [], isLoading: false })
+  useCommunicationTemplates: () => ({ createTemplate: createTemplateMock, isCreating: false, templates: [], isLoading: false })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -107,5 +108,18 @@ describe('CommunicationTemplateForm', () => {
   it('renders channel badges', () => {
     const { getAllByTestId } = wrap(<CommunicationTemplateForm />);
     expect(getAllByTestId('badge').length).toBeGreaterThan(0);
+  });
+
+  it('submits variables as an array (not an object) so the DTO @IsArray validation passes', () => {
+    createTemplateMock.mockClear();
+    const { container } = wrap(<CommunicationTemplateForm />);
+    const form = container.querySelector('form');
+    expect(form).toBeTruthy();
+    form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(createTemplateMock).toHaveBeenCalledTimes(1);
+    const payload = createTemplateMock.mock.calls[0][0];
+    expect(Array.isArray(payload.variables)).toBe(true);
+    expect(payload.variables).toEqual([]);
+    expect(payload.is_active).toBe(true);
   });
 });

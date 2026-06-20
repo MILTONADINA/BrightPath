@@ -534,6 +534,43 @@ describe('AssignmentsService', () => {
       );
     });
 
+    it('writes submission-policy fields when supplied', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a-1' });
+
+      await service.update('a-1', 'tenant-1', {
+        allow_late_submission: false,
+        late_penalty_percent: 25,
+      } as any);
+
+      expect(mockPrismaService.lms_assignments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            allow_late_submission: false,
+            late_penalty_percent: 25,
+          }),
+        }),
+      );
+    });
+
+    it('omits submission-policy fields from the write when not supplied', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a-1' });
+
+      await service.update('a-1', 'tenant-1', { title: 'X' } as any);
+
+      const writtenData =
+        mockPrismaService.lms_assignments.update.mock.calls[0][0].data;
+      expect('allow_late_submission' in writtenData).toBe(false);
+      expect('late_penalty_percent' in writtenData).toBe(false);
+    });
+
     // Floor guard: lowering max_score below an already-graded submission's score
     // must be refused (400) and NEVER write — the assessment twin precedent.
     it('rejects lowering max_score below a graded submission (400, no write)', async () => {

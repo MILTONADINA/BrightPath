@@ -1,12 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const createAlumniMock = vi.fn().mockResolvedValue({ id: 'alum1' });
 
 vi.mock('@/lib/api/alumni', () => ({
   getAlumniStatistics: vi.fn().mockResolvedValue({ total: 0 }),
   fetchAlumni: vi.fn().mockResolvedValue([]),
-  createAlumni: vi.fn().mockResolvedValue({ id: 'alum1' }),
+  createAlumni: (...args: unknown[]) => createAlumniMock(...args),
   fetchAlumniEvents: vi.fn().mockResolvedValue([]),
   createAlumniEvent: vi.fn().mockResolvedValue({ id: 'evt1' }),
   fetchAlumniDonations: vi.fn().mockResolvedValue([]),
@@ -78,6 +80,33 @@ describe('useCreateAlumni', () => {
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('posts only the CreateAlumniDto fields with no tenant_id/full_name and a single arg', async () => {
+    createAlumniMock.mockClear();
+    const { result } = renderHook(() => useCreateAlumni(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        student_id: '11111111-1111-1111-1111-111111111111',
+        graduation_year: 2024,
+        current_email: 'grad@example.com',
+      });
+    });
+
+    await waitFor(() => expect(createAlumniMock).toHaveBeenCalledTimes(1));
+    // Exactly one argument (no trailing profile.id) and body equals the DTO shape.
+    expect(createAlumniMock.mock.calls[0]).toHaveLength(1);
+    expect(createAlumniMock).toHaveBeenCalledWith({
+      student_id: '11111111-1111-1111-1111-111111111111',
+      graduation_year: 2024,
+      current_email: 'grad@example.com',
+    });
+    const body = createAlumniMock.mock.calls[0][0] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('tenant_id');
+    expect(body).not.toHaveProperty('full_name');
+    expect(body).not.toHaveProperty('first_name');
+    expect(body).not.toHaveProperty('last_name');
   });
 });
 

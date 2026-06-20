@@ -157,9 +157,13 @@ export async function fetchReadingLevels(
 export async function recordReadingAssessment(
   input: Omit<ReadingLevel, 'id' | 'tenant_id' | 'created_at'>
 ): Promise<ReadingLevel> {
+  // assessor_id is derived server-side from the JWT (reading_levels.assessed_by);
+  // it is NOT in RecordReadingAssessmentDto, so sending it trips
+  // forbidNonWhitelisted (400). Strip it; forward only whitelisted fields.
+  const { assessor_id: _assessor_id, ...body } = input;
   const { data } = await backendApi.post<ReadingLevel>(
     '/institution/primary/reading-levels',
-    input
+    body
   );
   return data;
 }

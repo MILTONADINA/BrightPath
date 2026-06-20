@@ -222,7 +222,9 @@ describe('Institution API', () => {
       mockPost.mockResolvedValue({ data: { id: '1', ...input } });
 
       const result = await recordReadingAssessment(input);
-      expect(mockPost).toHaveBeenCalledWith('/institution/primary/reading-levels', input);
+      // assessor_id is server-derived and stripped before POST (whitelist).
+      const { assessor_id: _assessor_id, ...body } = input;
+      expect(mockPost).toHaveBeenCalledWith('/institution/primary/reading-levels', body);
       expect(result.reading_level).toBe('Grade 3');
     });
 

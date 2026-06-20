@@ -7,7 +7,6 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import ErrorIcon from "@mui/icons-material/Error";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
@@ -76,13 +75,6 @@ const PlatformDeployments = () => {
         description="Monitor current version, rollout waves, and release notes" 
       />
 
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <Button>
-          <RocketLaunchIcon sx={{ mr: 1, height: 16, width: 16 }} />
-          New Deployment
-        </Button>
-      </Box>
-
       {/* Current Deployment */}
       {currentDeployment && (
         <Card>
@@ -121,13 +113,10 @@ const PlatformDeployments = () => {
                 </Box>
               </Box>
             ))}
-            <Box sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
+            <Box sx={{ pt: 1, borderTop: 1, borderColor: 'divider', display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+              <DescriptionIcon sx={{ height: 16, width: 16, mt: '2px', color: 'text.secondary', flexShrink: 0 }} />
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{currentDeployment.release_notes}</Box>
             </Box>
-            <Button variant="outline" sx={{ width: '100%' }}>
-              <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              View Release Notes
-            </Button>
           </CardContent>
         </Card>
       )}

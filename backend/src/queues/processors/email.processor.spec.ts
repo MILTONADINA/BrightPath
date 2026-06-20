@@ -149,8 +149,85 @@ describe('EmailProcessor', () => {
           subject: 'Tenant Email',
           recipient_count: 1,
           channels: ['email'],
+          // R85: NEVER a synthetic all-zero UUID (FK P2003); default to null.
+          initiated_by: null,
         }),
       });
+    });
+
+    it('should write the real initiating user id when initiatedBy is threaded through', async () => {
+      mockEmailService.sendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'msg-init',
+      });
+      mockPrisma.broadcast_logs.create.mockResolvedValue({});
+
+      const job = createMockJob('send-email', {
+        to: 'test@example.com',
+        subject: 'Tenant Email',
+        html: '<p>Content</p>',
+        tenantId: 'tenant-1',
+        initiatedBy: '11111111-1111-1111-1111-111111111111',
+      });
+
+      await processor.process(job);
+
+      expect(mockPrisma.broadcast_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          initiated_by: '11111111-1111-1111-1111-111111111111',
+        }),
+      });
+    });
+
+    it('should NEVER persist the synthetic all-zero UUID for initiated_by', async () => {
+      mockEmailService.sendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'msg-zero',
+      });
+      mockPrisma.broadcast_logs.create.mockResolvedValue({});
+
+      const job = createMockJob('send-email', {
+        to: 'test@example.com',
+        subject: 'Tenant Email',
+        html: '<p>Content</p>',
+        tenantId: 'tenant-1',
+      });
+
+      await processor.process(job);
+
+      const writtenData = mockPrisma.broadcast_logs.create.mock.calls[0][0]
+        .data as { initiated_by: string | null };
+      expect(writtenData.initiated_by).not.toBe(
+        '00000000-0000-0000-0000-000000000000',
+      );
+    });
+
+    it('should swallow a broadcast_logs write failure (email already sent — no re-throw, no re-delivery)', async () => {
+      mockEmailService.sendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'msg-log-fail',
+      });
+      // Simulate a Postgres FK violation (P2003) on the broadcast_logs write.
+      mockPrisma.broadcast_logs.create.mockRejectedValue(
+        new Error('Foreign key constraint failed (P2003)'),
+      );
+
+      const job = createMockJob('send-email', {
+        to: 'test@example.com',
+        subject: 'Tenant Email',
+        html: '<p>Content</p>',
+        tenantId: 'tenant-1',
+      });
+
+      // Must resolve, not reject — otherwise JobDrainService reschedules the
+      // durable job and re-delivers the already-sent email.
+      const result = (await processor.process(job)) as {
+        success: boolean;
+        messageId?: string;
+      };
+
+      expect(result.success).toBe(true);
+      expect(result.messageId).toBe('msg-log-fail');
     });
 
     it('should count multiple recipients for broadcast_logs', async () => {

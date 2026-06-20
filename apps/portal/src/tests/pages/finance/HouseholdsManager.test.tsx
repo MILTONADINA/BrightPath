@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const householdsRef: { current: any[] } = { current: [] };
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,7 +16,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useHouseholds', () => ({
-  useHouseholds: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useHouseholds: () => ({ households: householdsRef.current, isLoading: false, error: null })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -51,7 +53,46 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('HouseholdsManager', () => {
   it('renders without crashing', () => {
+    householdsRef.current = [];
     const { container } = wrap(<HouseholdsManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders canonical household response fields (name, phone, email) and stat counts', () => {
+    householdsRef.current = [
+      {
+        id: 'h1',
+        tenant_id: 't1',
+        name: 'Okeke Family',
+        primary_contact_name: null,
+        primary_contact_phone: '+234800111222',
+        primary_contact_email: 'okeke@example.com',
+        address: '12 Lagos Road',
+        created_at: '2026-01-02T00:00:00.000Z',
+      },
+      {
+        id: 'h2',
+        tenant_id: 't1',
+        name: 'Mwangi Family',
+        primary_contact_name: null,
+        primary_contact_phone: undefined,
+        primary_contact_email: undefined,
+        address: undefined,
+        created_at: '2026-01-03T00:00:00.000Z',
+      },
+    ];
+    wrap(<HouseholdsManager />);
+
+    // Table cells show real response fields, not the old non-existent household_name/phone/email
+    expect(screen.getByText('Okeke Family')).toBeTruthy();
+    expect(screen.getByText('Mwangi Family')).toBeTruthy();
+    expect(screen.getByText('+234800111222')).toBeTruthy();
+    expect(screen.getByText('okeke@example.com')).toBeTruthy();
+
+    // Stat cards count off canonical fields: 1 with email, 1 with phone, 1 with address, 2 total
+    expect(screen.getByText('With Email')).toBeTruthy();
+    expect(screen.getByText('With Phone')).toBeTruthy();
+    expect(screen.getByText('With Address')).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
   });
 });

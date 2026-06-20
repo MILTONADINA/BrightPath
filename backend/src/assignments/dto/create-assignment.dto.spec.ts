@@ -133,3 +133,67 @@ describe('CreateAssignmentDto bounds & types (R39-02)', () => {
     },
   );
 });
+
+/**
+ * Submission-policy fields the teacher edits on the create form. These map to
+ * real lms_assignments columns (allow_late_submission Boolean,
+ * late_penalty_percent Decimal(5,2)); allow_late_submission is enforced at
+ * submit time. Without explicit validation, forbidNonWhitelisted would 400 the
+ * whole request (silently dropping the teacher's choice was the original bug).
+ */
+describe('CreateAssignmentDto submission-policy fields', () => {
+  const validBase = {
+    title: 'Essay 1',
+    assignment_type: 'homework',
+    course_id: '11111111-1111-4111-8111-111111111111',
+    class_section_id: '22222222-2222-4222-8222-222222222222',
+    term_id: '33333333-3333-4333-8333-333333333333',
+    due_date: '2026-03-31T00:00:00.000Z',
+    total_points: 100,
+  };
+
+  async function errorsFor(overrides: Record<string, unknown>, prop: string) {
+    const dto = plainToInstance(CreateAssignmentDto, {
+      ...validBase,
+      ...overrides,
+    });
+    const errors = await validate(dto);
+    return errors.filter((e) => e.property === prop);
+  }
+
+  it('accepts allow_late_submission + late_penalty_percent at bounds', async () => {
+    const dto = plainToInstance(CreateAssignmentDto, {
+      ...validBase,
+      allow_late_submission: true,
+      late_penalty_percent: 100,
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects a non-boolean allow_late_submission', async () => {
+    expect(
+      await errorsFor(
+        { allow_late_submission: 'yes' },
+        'allow_late_submission',
+      ),
+    ).not.toHaveLength(0);
+  });
+
+  it('rejects a negative late_penalty_percent', async () => {
+    expect(
+      await errorsFor({ late_penalty_percent: -1 }, 'late_penalty_percent'),
+    ).not.toHaveLength(0);
+  });
+
+  it('rejects a late_penalty_percent above 100', async () => {
+    expect(
+      await errorsFor({ late_penalty_percent: 101 }, 'late_penalty_percent'),
+    ).not.toHaveLength(0);
+  });
+
+  it('rejects 3-decimal-place late_penalty_percent', async () => {
+    expect(
+      await errorsFor({ late_penalty_percent: 12.345 }, 'late_penalty_percent'),
+    ).not.toHaveLength(0);
+  });
+});

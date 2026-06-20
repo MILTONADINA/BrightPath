@@ -14,37 +14,32 @@ export class OwnerAnalyticsService {
       : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const endDate = dateRange?.end ? new Date(dateRange.end) : new Date();
 
-    const attendanceRecords = await this.prisma.attendance_records.findMany({
+    const attendanceByStatus = await this.prisma.attendance_records.groupBy({
+      by: ['status'],
       where: { tenant_id: tenantId, date: { gte: startDate, lte: endDate } },
-      select: { status: true },
-      take: 100,
+      _count: { _all: true },
     });
 
-    const totalRecords = attendanceRecords.length;
-    const presentRecords = attendanceRecords.filter(
-      (r) => r.status === 'present',
-    ).length;
+    const totalRecords = attendanceByStatus.reduce(
+      (sum, g) => sum + g._count._all,
+      0,
+    );
+    const presentRecords =
+      attendanceByStatus.find((g) => g.status === 'present')?._count._all ?? 0;
     const attendanceRate =
       totalRecords > 0 ? (presentRecords / totalRecords) * 100 : 0;
 
-    const invoices = await this.prisma.invoices.findMany({
+    const invoiceTotals = await this.prisma.invoices.aggregate({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
         created_at: { gte: startDate, lte: endDate },
       },
-      select: { total_amount: true, amount_paid: true },
-      take: 100,
+      _sum: { total_amount: true, amount_paid: true },
     });
 
-    const totalRevenue = invoices.reduce(
-      (sum, inv) => sum + Number(inv.amount_paid || 0),
-      0,
-    );
-    const totalInvoiced = invoices.reduce(
-      (sum, inv) => sum + Number(inv.total_amount || 0),
-      0,
-    );
+    const totalRevenue = Number(invoiceTotals._sum.amount_paid ?? 0);
+    const totalInvoiced = Number(invoiceTotals._sum.total_amount ?? 0);
     const collectionRate =
       totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
 

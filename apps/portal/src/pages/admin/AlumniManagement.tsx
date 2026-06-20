@@ -17,7 +17,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { useAlumni, useCreateAlumni, useAlumniStats } from "@/hooks/useAlumni";
+import { useQuery } from "@tanstack/react-query";
+import { fetchStudentsBasicList } from "@/lib/api/students";
 
 import Box from "@mui/material/Box";
 
@@ -27,18 +30,33 @@ interface Alumni {
   location?: string; status: string;
 }
 
+const emptyForm = { student_id: "", current_email: "", graduation_year: new Date().getFullYear() };
+
 export default function AlumniManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [newAlumni, setNewAlumni] = useState({ full_name: "", email: "", graduation_year: new Date().getFullYear() });
+  const [newAlumni, setNewAlumni] = useState(emptyForm);
 
   const { data: alumni, isLoading, error } = useAlumni();
   const { data: stats, error: statsError } = useAlumniStats();
+  const { data: students = [] } = useQuery({
+    queryKey: ["students-basic-list"],
+    queryFn: fetchStudentsBasicList,
+  });
   const createAlumni = useCreateAlumni();
 
   const handleCreate = () => {
-    createAlumni.mutate(newAlumni as Partial<Alumni>, {
-      onSuccess: () => { setShowCreateDialog(false); setNewAlumni({ full_name: "", email: "", graduation_year: new Date().getFullYear() }); },
-    });
+    // CreateAlumniDto requires a real student_id (UUID FK) and graduation_year;
+    // current_email is the only contact field the DTO accepts (optional).
+    createAlumni.mutate(
+      {
+        student_id: newAlumni.student_id,
+        graduation_year: newAlumni.graduation_year,
+        ...(newAlumni.current_email.trim() ? { current_email: newAlumni.current_email.trim() } : {}),
+      },
+      {
+        onSuccess: () => { setShowCreateDialog(false); setNewAlumni(emptyForm); },
+      },
+    );
   };
 
   if (isLoading) {
@@ -132,15 +150,27 @@ export default function AlumniManagement() {
         <DialogContent>
           <DialogHeader><DialogTitle>Add Alumni</DialogTitle></DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Full Name</Label><Input value={newAlumni.full_name} onChange={(e) => setNewAlumni({ ...newAlumni, full_name: e.target.value })} /></Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label>Student</Label>
+              <Select value={newAlumni.student_id} onValueChange={(v) => setNewAlumni({ ...newAlumni, student_id: v })}>
+                <SelectTrigger aria-label="Select student"><SelectValue placeholder="Select a student" /></SelectTrigger>
+                <SelectContent>
+                  {students.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.full_name}{s.admission_number ? ` (${s.admission_number})` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Email</Label><Input type="email" value={newAlumni.email} onChange={(e) => setNewAlumni({ ...newAlumni, email: e.target.value })} /></Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Email</Label><Input type="email" value={newAlumni.current_email} onChange={(e) => setNewAlumni({ ...newAlumni, current_email: e.target.value })} /></Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Graduation Year</Label><Input type="number" value={newAlumni.graduation_year} onChange={(e) => setNewAlumni({ ...newAlumni, graduation_year: parseInt(e.target.value) || new Date().getFullYear() })} /></Box>
             </Box>
           </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)} aria-label="Cancel addition">Cancel</Button>
-            <Button onClick={handleCreate} disabled={!newAlumni.full_name || createAlumni.isPending} aria-label="Confirm add alumni">
+            <Button onClick={handleCreate} disabled={!newAlumni.student_id || createAlumni.isPending} aria-label="Confirm add alumni">
                 {createAlumni.isPending ? "Adding..." : "Add"}
             </Button>
           </DialogFooter>

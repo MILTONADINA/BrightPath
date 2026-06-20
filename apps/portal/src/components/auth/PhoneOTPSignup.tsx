@@ -92,9 +92,10 @@ export function PhoneOTPSignup() {
         });
 
         if (authData.user) {
-          // Mark phone as verified
-          await otpService.markPhoneVerified(authData.user.id, phoneNumber);
-
+          // Phone verification is recorded at sign-up (phoneVerified: true) and
+          // stamped server-side by /auth/otp/verify after the real OTP
+          // challenge — no separate mark-verified call (audit MED
+          // auth-control-bypass).
           setStep("complete");
           toast({
             title: "Account created",

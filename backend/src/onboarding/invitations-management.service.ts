@@ -38,16 +38,15 @@ export class InvitationsManagementService {
    * invitation link, always with a freshly generated id (create path).
    * tenant_id is forced to the caller's JWT tenant.
    *
-   * SECURITY: the upsert is keyed by a client-supplied `id`. Without a tenant
-   * guard, an attacker could post a *victim's* existing profile id and have the
-   * update branch overwrite that profile's fields — including relocating it into
-   * the attacker's tenant (cross-tenant takeover, since the request tenant is
-   * derived from profiles.tenant_id). So we reject up front if `id` already
-   * belongs to a different tenant; new ids (the legitimate flow) and the
-   * caller's own-tenant ids proceed.
+   * SECURITY: the upsert is keyed by a client-supplied `id`. The endpoint is
+   * @SkipRoles (any authed user), so we require `data.id` to equal the caller's
+   * JWT subject — the invitation flow only ever creates the caller's own
+   * profile. This blocks same-tenant cross-user tamper and cross-tenant
+   * takeover. The cross-tenant guard below stays as defense-in-depth.
    */
   async createInvitationProfile(
     tenantId: string | undefined,
+    callerSub: string | undefined,
     data: {
       id: string;
       school_id?: string;
@@ -58,6 +57,9 @@ export class InvitationsManagementService {
     },
   ) {
     const tenant = this.assertTenant(tenantId);
+    if (!callerSub || data.id !== callerSub) {
+      throw new ForbiddenException('You may only create your own profile');
+    }
     const existing = await this.prisma.profiles.findUnique({
       where: { id: data.id },
       select: { tenant_id: true },

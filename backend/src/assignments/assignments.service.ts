@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import {
   assertAssignmentMutator,
   assertAssignmentRefsInTenant,
+  buildAssignmentUpdateData,
   dedupeOrCreateAssignment,
 } from './assignment-tenant-guard';
 import { assertAssignmentHasNoSubmissions } from './assignment-delete-guard';
@@ -139,18 +140,7 @@ export class AssignmentsService {
     );
     return this.prisma.lms_assignments.update({
       where: { id },
-      data: {
-        title: updateAssignmentDto.title,
-        description: updateAssignmentDto.description,
-        instructions: updateAssignmentDto.instructions,
-        due_date: updateAssignmentDto.due_date,
-        class_id: updateAssignmentDto.class_section_id,
-        max_score: updateAssignmentDto.total_points,
-        // Map status → is_published (the real column); skip when not provided.
-        ...(updateAssignmentDto.status !== undefined
-          ? { is_published: updateAssignmentDto.status === 'published' }
-          : {}),
-      },
+      data: buildAssignmentUpdateData(updateAssignmentDto),
     });
   }
 

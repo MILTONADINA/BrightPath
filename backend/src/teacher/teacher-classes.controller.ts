@@ -1,11 +1,4 @@
-import {
-  Controller,
-  Get,
-  UseGuards,
-  Query,
-  Param,
-  Request,
-} from '@nestjs/common';
+import { Controller, Get, UseGuards, Param, Request } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -62,8 +55,15 @@ export class TeacherClassesController {
     @Request() req: AuthenticatedRequest,
     @Param('classId') classId: string,
   ) {
-    const tenantId = req.tenantId ?? '';
-    return this.teacherService.getClassEnrollments(classId, tenantId);
+    // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
+    return this.teacherService.getClassEnrollments(
+      classId,
+      req.tenantId ?? '',
+      {
+        userId: req.user.sub,
+        roles: req.userRoles ?? [],
+      },
+    );
   }
 
   @Get('classes/:classId/roster')
@@ -80,8 +80,11 @@ export class TeacherClassesController {
     @Request() req: AuthenticatedRequest,
     @Param('classId') classId: string,
   ) {
-    const tenantId = req.tenantId ?? '';
-    return this.teacherService.getClassRoster(classId, tenantId);
+    // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
+    return this.teacherService.getClassRoster(classId, req.tenantId ?? '', {
+      userId: req.user.sub,
+      roles: req.userRoles ?? [],
+    });
   }
 
   @Get('classes/:classId/count')
@@ -94,10 +97,11 @@ export class TeacherClassesController {
     @Request() req: AuthenticatedRequest,
     @Param('classId') classId: string,
   ) {
-    const tenantId = req.tenantId ?? '';
+    // SECURITY: service gates non-admin teachers to their OWN classes (IDOR).
     const count = await this.teacherService.getClassStudentCount(
       classId,
-      tenantId,
+      req.tenantId ?? '',
+      { userId: req.user.sub, roles: req.userRoles ?? [] },
     );
     return { count };
   }
@@ -122,29 +126,6 @@ export class TeacherClassesController {
       req.user.sub,
       tenantId,
       req.userRoles ?? [],
-    );
-  }
-
-  @Get('classes/:classId/subjects/:subjectId/grades')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  @ApiOperation({ summary: 'Get grades for a class subject' })
-  @ApiParam({ name: 'classId', format: 'uuid' })
-  @ApiParam({ name: 'subjectId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Grades for the class and subject' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Class or subject not found' })
-  async getClassGrades(
-    @Request() req: AuthenticatedRequest,
-    @Param('classId') classId: string,
-    @Param('subjectId') subjectId: string,
-    @Query('termId') termId?: string,
-  ) {
-    const tenantId = req.tenantId ?? '';
-    return this.teacherService.getClassGrades(
-      classId,
-      subjectId,
-      tenantId,
-      termId,
     );
   }
 }

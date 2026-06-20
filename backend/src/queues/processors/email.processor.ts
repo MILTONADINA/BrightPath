@@ -14,6 +14,13 @@ interface SendEmailData {
   html?: string;
   text?: string;
   tenantId?: string;
+  /**
+   * Real id of the user who initiated the broadcast (from req.user.sub).
+   * Optional — when absent the broadcast_logs row is written with
+   * initiated_by: null (the column is nullable). NEVER substitute a synthetic
+   * all-zero UUID: no such user row exists, so the FK (P2003) would throw.
+   */
+  initiatedBy?: string;
 }
 
 interface SendTemplateEmailData {
@@ -90,23 +97,36 @@ export class EmailProcessor {
       );
     }
 
-    // Log to database if tenantId provided
+    // Log to database if tenantId provided. The email is ALREADY sent by this
+    // point, so a logging failure must never re-throw — otherwise JobDrainService
+    // would reschedule the durable job and re-deliver the same email. Isolate the
+    // write in its own try/catch and swallow (log) any error.
     if (data.tenantId) {
       const recipientCount = Array.isArray(data.to) ? data.to.length : 1;
-      await this.prisma.broadcast_logs.create({
-        data: {
-          tenant_id: data.tenantId,
-          broadcast_type: 'email',
-          subject: data.subject,
-          content: data.html || data.text || '',
-          recipient_count: recipientCount,
-          sent_count: recipientCount,
-          delivered_count: recipientCount,
-          initiated_by: '00000000-0000-0000-0000-000000000000',
-          sent_at: new Date(),
-          channels: ['email'],
-        },
-      });
+      try {
+        await this.prisma.broadcast_logs.create({
+          data: {
+            tenant_id: data.tenantId,
+            broadcast_type: 'email',
+            subject: data.subject,
+            content: data.html || data.text || '',
+            recipient_count: recipientCount,
+            sent_count: recipientCount,
+            delivered_count: recipientCount,
+            // Nullable FK: write the real initiating user id when threaded
+            // through, else null. A synthetic zero UUID would violate the FK.
+            initiated_by: data.initiatedBy ?? null,
+            sent_at: new Date(),
+            channels: ['email'],
+          },
+        });
+      } catch (logError) {
+        this.logger.warn(
+          `Email sent but broadcast_logs write failed (swallowed to avoid re-delivery): ${
+            logError instanceof Error ? logError.message : String(logError)
+          }`,
+        );
+      }
     }
 
     return {

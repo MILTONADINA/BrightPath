@@ -42,7 +42,7 @@ export class AssetsStoresController {
   constructor(private readonly service: AssetsStoresService) {}
 
   @Get('stores/stats')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Storekeeper dashboard summary stats' })
   @ApiResponse({ status: 200, description: 'Stores stats' })
   getStats(@Request() req: { user: { sub: string } }) {
@@ -50,7 +50,7 @@ export class AssetsStoresController {
   }
 
   @Get('stores/items')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'List store items' })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'limit', required: false })
@@ -67,7 +67,7 @@ export class AssetsStoresController {
   }
 
   @Patch('stores/items/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Update a store item on-hand quantity' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateItem(
@@ -83,7 +83,7 @@ export class AssetsStoresController {
   }
 
   @Get('stores/transactions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'List recent store transactions' })
   @ApiQuery({ name: 'limit', required: false })
   listTransactions(
@@ -97,7 +97,7 @@ export class AssetsStoresController {
   }
 
   @Post('stores/transactions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Record a store stock movement' })
   @ApiResponse({ status: 201, description: 'Transaction recorded' })
   createTransaction(
@@ -108,7 +108,7 @@ export class AssetsStoresController {
   }
 
   @Get('stores/requisitions')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'List store requisitions' })
   @ApiQuery({ name: 'status', required: false })
   listRequisitions(
@@ -119,7 +119,7 @@ export class AssetsStoresController {
   }
 
   @Patch('stores/requisitions/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Approve / reject a store requisition' })
   @ApiParam({ name: 'id', format: 'uuid' })
   processRequisition(

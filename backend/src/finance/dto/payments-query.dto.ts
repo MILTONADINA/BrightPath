@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsISO8601, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 /**
@@ -28,4 +28,18 @@ export class PaymentsQueryDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(100)
   method?: string;
+
+  @ApiPropertyOptional({
+    description: 'Inclusive lower bound on created_at (ISO 8601 timestamp)',
+  })
+  @IsOptional()
+  @IsISO8601()
+  start_date?: string;
+
+  @ApiPropertyOptional({
+    description: 'Inclusive upper bound on created_at (ISO 8601 timestamp)',
+  })
+  @IsOptional()
+  @IsISO8601()
+  end_date?: string;
 }

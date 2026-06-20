@@ -89,6 +89,10 @@ const DTO_KEYS = [
   'term_id',
   'due_date',
   'total_points',
+  // Submission-policy fields now map to real lms_assignments columns and are
+  // forwarded (allow_late_submission is enforced at submit time).
+  'allow_late_submission',
+  'late_penalty_percent',
 ];
 
 describe('useCreateAssignmentForm.onSubmit', () => {
@@ -121,13 +125,15 @@ describe('useCreateAssignmentForm.onSubmit', () => {
     expect(body.term_id).toBe('term-1');
     expect(body.total_points).toBe(80);
 
-    // None of the 12 non-whitelisted keys are forwarded
+    // Submission-policy fields are forwarded (they map to real columns)
+    expect(body.allow_late_submission).toBe(true);
+    expect(body.late_penalty_percent).toBe(10);
+
+    // None of the non-whitelisted keys are forwarded
     for (const extra of [
       'close_date',
       'passing_points',
       'weight',
-      'allow_late_submission',
-      'late_penalty_percent',
       'max_late_days',
       'allow_resubmission',
       'max_resubmissions',
@@ -139,5 +145,19 @@ describe('useCreateAssignmentForm.onSubmit', () => {
     ]) {
       expect(body).not.toHaveProperty(extra);
     }
+  });
+
+  it('forces late_penalty_percent to 0 when late submissions are disallowed', async () => {
+    const { result } = renderHook(() => useCreateAssignmentForm(), { wrapper });
+
+    await result.current.onSubmit({
+      ...fullFormData,
+      allow_late_submission: false,
+      late_penalty_percent: 25,
+    });
+
+    const body = createMutateAsync.mock.calls[0][0];
+    expect(body.allow_late_submission).toBe(false);
+    expect(body.late_penalty_percent).toBe(0);
   });
 });

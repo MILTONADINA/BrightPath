@@ -6870,6 +6870,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "start_date",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive lower bound on created_at (ISO 8601 timestamp)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "end_date",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive upper bound on created_at (ISO 8601 timestamp)",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -30756,59 +30774,6 @@
         ]
       }
     },
-    "/api/v1/teacher/classes/{classId}/subjects/{subjectId}/grades": {
-      "get": {
-        "operationId": "TeacherClassesController_getClassGrades",
-        "parameters": [
-          {
-            "name": "classId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "subjectId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "termId",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Grades for the class and subject"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "404": {
-            "description": "Class or subject not found"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get grades for a class subject",
-        "tags": [
-          "Teacher"
-        ]
-      }
-    },
     "/api/v1/teacher/assessments": {
       "get": {
         "operationId": "TeacherAssessmentsController_getAssessments",
@@ -31119,6 +31084,62 @@
           }
         ],
         "summary": "Get grading status for a class subject",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/classes/{classId}/subjects/{subjectId}/grades": {
+      "get": {
+        "operationId": "TeacherGradesController_getClassGrades",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "subjectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "termId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grades for the class and subject"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not assigned to this class/subject"
+          },
+          "404": {
+            "description": "Class or subject not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get grades for a class subject",
         "tags": [
           "Teacher"
         ]
@@ -41300,7 +41321,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Create an offline content pack",
+        "summary": "Create an offline content pack (staff only)",
         "tags": [
           "LMS Offline"
         ]
@@ -46298,36 +46319,6 @@
           }
         ],
         "summary": "Verify an SMS OTP for the caller's own phone",
-        "tags": [
-          "Auth OTP"
-        ]
-      }
-    },
-    "/api/v1/auth/otp/mark-phone-verified": {
-      "post": {
-        "operationId": "MiscAuthOtpController_markPhoneVerified",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkPhoneVerifiedDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Mark the caller's own phone as verified after OTP success",
         "tags": [
           "Auth OTP"
         ]
@@ -56588,9 +56579,13 @@
             "type": "string",
             "description": "Reading level"
           },
-          "fluency_score": {
+          "fluency_wpm": {
             "type": "number",
-            "description": "Fluency score"
+            "description": "Fluency in words per minute"
+          },
+          "accuracy_percent": {
+            "type": "number",
+            "description": "Accuracy percentage"
           },
           "comprehension_score": {
             "type": "number",
@@ -58227,6 +58222,16 @@
             "type": "string",
             "description": "Assignment status (e.g. draft, published)",
             "maxLength": 50
+          },
+          "allow_late_submission": {
+            "type": "boolean",
+            "description": "Whether submissions are accepted after the due date"
+          },
+          "late_penalty_percent": {
+            "type": "number",
+            "description": "Percentage penalty applied to late submissions (0-100)",
+            "minimum": 0,
+            "maximum": 100
           }
         },
         "required": [
@@ -58294,6 +58299,16 @@
             "type": "string",
             "description": "Assignment status (e.g. draft, published)",
             "maxLength": 50
+          },
+          "allow_late_submission": {
+            "type": "boolean",
+            "description": "Whether submissions are accepted after the due date"
+          },
+          "late_penalty_percent": {
+            "type": "number",
+            "description": "Percentage penalty applied to late submissions (0-100)",
+            "minimum": 0,
+            "maximum": 100
           }
         }
       },
@@ -62889,22 +62904,6 @@
         },
         "required": [
           "code"
-        ]
-      },
-      "MarkPhoneVerifiedDto": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "phone": {
-            "type": "string",
-            "description": "Verified phone number"
-          }
-        },
-        "required": [
-          "phone"
         ]
       }
     }

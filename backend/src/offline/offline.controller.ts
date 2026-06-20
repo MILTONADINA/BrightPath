@@ -19,6 +19,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { Roles, UserRole } from '../auth/roles.decorator';
 import { OfflinePacksService, OfflinePackView } from './offline-packs.service';
 import { CreateOfflinePackDto } from './dto/create-offline-pack.dto';
 import { RecordDownloadDto } from './dto/record-download.dto';
@@ -33,12 +34,18 @@ interface AuthedRequest extends Request {
  * Shares the `lms` route prefix with LmsController (NestJS merges them); the
  * paths here are fully-specified so there is no `:param` shadowing risk.
  * Authenticated; tenant is always derived from the JWT, never the body.
+ *
+ * SECURITY: @SkipRoles() is applied PER-HANDLER (never on the class) only to the
+ * routes every authenticated user must reach to consume packs — list, download,
+ * install. The authoring write (create/publish) carries an explicit @Roles()
+ * staff gate. NOTE: a class-level @SkipRoles() would short-circuit RolesGuard
+ * (getAllAndOverride([handler, class]) returns the class value first) and silently
+ * defeat any method-level @Roles(), so the skip MUST stay off the class.
  */
 @ApiTags('LMS Offline')
 @ApiBearerAuth('supabase-jwt')
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
-@SkipRoles()
 export class OfflineController {
   constructor(private readonly packs: OfflinePacksService) {}
 
@@ -49,6 +56,7 @@ export class OfflineController {
   }
 
   @Get('offline/packs')
+  @SkipRoles()
   @ApiOperation({ summary: 'List offline content packs for the tenant' })
   @ApiResponse({ status: 200, description: 'Packs returned' })
   list(
@@ -59,7 +67,8 @@ export class OfflineController {
   }
 
   @Post('offline/packs')
-  @ApiOperation({ summary: 'Create an offline content pack' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  @ApiOperation({ summary: 'Create an offline content pack (staff only)' })
   @ApiResponse({ status: 201, description: 'Pack created' })
   create(
     @Request() req: AuthedRequest,
@@ -69,6 +78,7 @@ export class OfflineController {
   }
 
   @Post('offline/packs/:id/download')
+  @SkipRoles()
   @ApiOperation({ summary: 'Record an offline pack download' })
   @ApiResponse({ status: 201, description: 'Download recorded' })
   async download(
@@ -86,6 +96,7 @@ export class OfflineController {
   }
 
   @Post('pwa/install')
+  @SkipRoles()
   @ApiOperation({ summary: 'Log a PWA installation' })
   @ApiResponse({ status: 201, description: 'Installation logged' })
   async install(

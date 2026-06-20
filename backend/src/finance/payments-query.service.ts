@@ -1,7 +1,11 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { resolveAccessibleStudentIds } from './payments-scope.util';
+import {
+  buildCreatedAtRange,
+  csv,
+  resolveAccessibleStudentIds,
+} from './payments-scope.util';
 import {
   paymentsByMethod,
   verifyReceiptUniqueness,
@@ -24,6 +28,8 @@ export class PaymentsQueryService {
     studentId?: string,
     status?: string,
     method?: string,
+    startDate?: string,
+    endDate?: string,
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -36,14 +42,10 @@ export class PaymentsQueryService {
       deleted_at: null,
     };
     if (studentId) where.student_id = studentId;
-    if (status) {
-      where.status = status.includes(',') ? { in: status.split(',') } : status;
-    }
-    if (method) {
-      where.payment_method = method.includes(',')
-        ? { in: method.split(',') }
-        : method;
-    }
+    if (status) where.status = csv(status);
+    if (method) where.payment_method = csv(method);
+    const createdAt = buildCreatedAtRange(startDate, endDate);
+    if (createdAt) where.created_at = createdAt;
 
     return this.prisma.payments.findMany({
       where,
@@ -190,10 +192,7 @@ export class PaymentsQueryService {
     return paymentsByMethod(this.prisma, userId, startDate, endDate);
   }
 
-  verifyReceiptUniqueness(
-    receiptNumber: string,
-    tenantId: string,
-  ): Promise<boolean> {
-    return verifyReceiptUniqueness(this.prisma, receiptNumber, tenantId);
+  verifyReceiptUniqueness(receipt: string, tenantId: string): Promise<boolean> {
+    return verifyReceiptUniqueness(this.prisma, receipt, tenantId);
   }
 }

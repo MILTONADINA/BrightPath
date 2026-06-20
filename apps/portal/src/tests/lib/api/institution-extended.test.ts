@@ -263,7 +263,10 @@ describe('Institution API Service', () => {
       };
       mockPost.mockResolvedValue({ data: { id: 'rl1', ...input } });
       const result = await recordReadingAssessment(input);
-      expect(mockPost).toHaveBeenCalledWith('/institution/primary/reading-levels', input);
+      // assessor_id is derived server-side and stripped from the body so the
+      // backend whitelist (forbidNonWhitelisted) accepts the request.
+      const { assessor_id: _assessor_id, ...body } = input;
+      expect(mockPost).toHaveBeenCalledWith('/institution/primary/reading-levels', body);
       expect(result.fluency_wpm).toBe(85);
     });
   });

@@ -1,8 +1,16 @@
-import { Controller, Get, UseGuards, Query, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  UseGuards,
+  Query,
+  Param,
+  Request,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
@@ -47,6 +55,36 @@ export class TeacherGradesController {
       classId,
       subjectId,
       req.tenantId ?? '',
+    );
+  }
+
+  @Get('classes/:classId/subjects/:subjectId/grades')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Get grades for a class subject' })
+  @ApiParam({ name: 'classId', format: 'uuid' })
+  @ApiParam({ name: 'subjectId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Grades for the class and subject' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Not assigned to this class/subject',
+  })
+  @ApiResponse({ status: 404, description: 'Class or subject not found' })
+  async getClassGrades(
+    @Request() req: AuthenticatedRequest,
+    @Param('classId') classId: string,
+    @Param('subjectId') subjectId: string,
+    @Query('termId') termId?: string,
+  ) {
+    // SECURITY (object-level auth): the service asserts a plain teacher is
+    // assigned to this (class, subject) before returning grades (cross-class
+    // IDOR). Privileged roles bypass.
+    return this.teacherService.getClassGrades(
+      classId,
+      subjectId,
+      req.tenantId ?? '',
+      { userId: req.user.sub, roles: req.userRoles ?? [] },
+      termId,
     );
   }
 }

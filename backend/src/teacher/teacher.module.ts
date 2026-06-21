@@ -18,6 +18,7 @@ import { TeacherGradesReadsService } from './teacher-grades-reads.service';
 import { TeacherStudentsService } from './teacher-students.service';
 import { TeacherParentsService } from './teacher-parents.service';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
+import { GradesTeacherResolverService } from '../grades/grades-teacher-resolver.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -44,6 +45,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TeacherStudentsService,
     TeacherParentsService,
     GradesOwnershipService,
+    GradesTeacherResolverService,
   ],
 })
 export class TeacherModule {}

@@ -1,11 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
-import ChatIcon from "@mui/icons-material/Chat";
-import MailIcon from "@mui/icons-material/Mail";
 import PeopleIcon from "@mui/icons-material/People";
-import PhoneIcon from "@mui/icons-material/Phone";
 import CircularProgress from "@mui/material/CircularProgress";
 import {
   Dialog,
@@ -18,7 +14,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -54,11 +49,6 @@ export function BulkMessagingDialog({
   onOpenChange,
 }: BulkMessagingDialogProps) {
   const { profile } = useAuth();
-  const [channels, setChannels] = useState({
-    email: true,
-    sms: false,
-    whatsapp: false,
-  });
   const [message, setMessage] = useState("");
   const [selectedGroup, setSelectedGroup] =
     useState<keyof BroadcastRecipientCounts | "">("");
@@ -102,19 +92,6 @@ export function BulkMessagingDialog({
     if (!selectedGroup || !recipientCounts) return 0;
     return recipientCounts[selectedGroup] ?? 0;
   }, [selectedGroup, recipientCounts]);
-
-  const getChannelIcon = (channel: string) => {
-    switch (channel) {
-      case "email":
-        return <MailIcon sx={{ height: 16, width: 16 }} />;
-      case "sms":
-        return <PhoneIcon sx={{ height: 16, width: 16 }} />;
-      case "whatsapp":
-        return <ChatBubbleIcon sx={{ height: 16, width: 16 }} />;
-      default:
-        return <ChatIcon sx={{ height: 16, width: 16 }} />;
-    }
-  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -162,60 +139,6 @@ export function BulkMessagingDialog({
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label>Communication Channels</Label>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
-                <Checkbox
-                  id="email"
-                  checked={channels.email}
-                  onCheckedChange={(checked) =>
-                    setChannels({ ...channels, email: checked as boolean })
-                  }
-                />
-                <Box component="label"
-                  htmlFor="email"
-                  sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1, lineHeight: 1, cursor: 'pointer' }}
-                >
-                  {getChannelIcon("email")}
-                  Email
-                </Box>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
-                <Checkbox
-                  id="sms"
-                  checked={channels.sms}
-                  onCheckedChange={(checked) =>
-                    setChannels({ ...channels, sms: checked as boolean })
-                  }
-                />
-                <Box component="label"
-                  htmlFor="sms"
-                  sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1, lineHeight: 1, cursor: 'pointer' }}
-                >
-                  {getChannelIcon("sms")}
-                  SMS
-                </Box>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
-                <Checkbox
-                  id="whatsapp"
-                  checked={channels.whatsapp}
-                  onCheckedChange={(checked) =>
-                    setChannels({ ...channels, whatsapp: checked as boolean })
-                  }
-                />
-                <Box component="label"
-                  htmlFor="whatsapp"
-                  sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1, lineHeight: 1, cursor: 'pointer' }}
-                >
-                  {getChannelIcon("whatsapp")}
-                  WhatsApp
-                </Box>
-              </Box>
-            </Box>
-          </Box>
-
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="message">Message Content</Label>
             <Textarea
               id="message"
@@ -239,13 +162,6 @@ export function BulkMessagingDialog({
                 {totalRecipients}
               </Badge>
             </Box>
-            <Box sx={{ mt: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
-              Messages will be sent via:{" "}
-              {Object.entries(channels)
-                .filter(([_, enabled]) => enabled)
-                .map(([channel]) => channel)
-                .join(", ") || "No channels selected"}
-            </Box>
           </Box>
         </Box>
 
@@ -255,10 +171,7 @@ export function BulkMessagingDialog({
           </Button>
           <Button
             disabled={
-              !message.trim() ||
-              !selectedGroup ||
-              !Object.values(channels).some((enabled) => enabled) ||
-              sendMutation.isPending
+              !message.trim() || !selectedGroup || sendMutation.isPending
             }
             onClick={() => sendMutation.mutate()}
           >

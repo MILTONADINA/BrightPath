@@ -199,21 +199,25 @@ describe('api/reports', () => {
 
   // ---- PDF Generation ----
 
-  it('generateSubscriptionInvoicePDF calls POST /reports/pdf/subscription-invoice', async () => {
-    mockPost.mockResolvedValue({ data: { pdfUrl: 'https://example.com/invoice.pdf' } });
+  it('generateSubscriptionInvoicePDF calls GET /finance/subscription-invoices/:id/pdf', async () => {
+    mockGet.mockResolvedValue({ data: { url: 'data:application/pdf;base64,AAAA' } });
     const result = await generateSubscriptionInvoicePDF('inv1');
-    expect(mockPost).toHaveBeenCalledWith('/reports/pdf/subscription-invoice', { invoiceId: 'inv1' });
-    expect(result.pdfUrl).toBe('https://example.com/invoice.pdf');
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/inv1/pdf');
+    expect(result.url).toBe('data:application/pdf;base64,AAAA');
+    expect(result.pdfUrl).toBe('data:application/pdf;base64,AAAA');
   });
 
-  it('generateAndEmailInvoicePDF calls POST with invoiceId and email', async () => {
-    mockPost.mockResolvedValue({ data: { success: true } });
-    const result = await generateAndEmailInvoicePDF('inv1', 'user@example.com');
-    expect(mockPost).toHaveBeenCalledWith('/reports/pdf/subscription-invoice/email', {
-      invoiceId: 'inv1',
-      email: 'user@example.com',
-    });
-    expect(result.success).toBe(true);
+  it('generateSubscriptionInvoicePDF tolerates a null body', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await generateSubscriptionInvoicePDF('inv1');
+    expect(result.url).toBeUndefined();
+  });
+
+  it('generateAndEmailInvoicePDF POSTs to the subscription-invoice resend route', async () => {
+    mockPost.mockResolvedValue({ data: { sent: true } });
+    const result = await generateAndEmailInvoicePDF('inv1');
+    expect(mockPost).toHaveBeenCalledWith('/finance/subscription-invoices/inv1/resend');
+    expect(result.sent).toBe(true);
   });
 
   // ---- Additional Reports ----

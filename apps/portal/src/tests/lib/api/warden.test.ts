@@ -95,7 +95,7 @@ describe('Warden API', () => {
       ];
       mockGet.mockResolvedValue({ data: allocations });
       const result = await fetchPendingAllocations(TENANT);
-      expect(mockGet).toHaveBeenCalledWith('/boarding/allocations', {
+      expect(mockGet).toHaveBeenCalledWith('/boarding/warden/allocations', {
         params: { status: 'pending' },
       });
       expect(result[0].status).toBe('pending');
@@ -107,7 +107,7 @@ describe('Warden API', () => {
       const approved = { id: 'al1', status: 'active', tenant_id: 't1', student_id: 'stu-1', boarding_house_id: 'bh1', created_at: '' };
       mockPatch.mockResolvedValue({ data: approved });
       const result = await approveAllocation('al1', true);
-      expect(mockPatch).toHaveBeenCalledWith('/boarding/allocations/al1', { status: 'active' });
+      expect(mockPatch).toHaveBeenCalledWith('/boarding/warden/allocations/al1', { status: 'active' });
       expect(result.status).toBe('active');
     });
 
@@ -115,16 +115,19 @@ describe('Warden API', () => {
       const rejected = { id: 'al1', status: 'rejected', tenant_id: 't1', student_id: 'stu-1', boarding_house_id: 'bh1', created_at: '' };
       mockPatch.mockResolvedValue({ data: rejected });
       const result = await approveAllocation('al1', false);
-      expect(mockPatch).toHaveBeenCalledWith('/boarding/allocations/al1', { status: 'rejected' });
+      expect(mockPatch).toHaveBeenCalledWith('/boarding/warden/allocations/al1', { status: 'rejected' });
       expect(result.status).toBe('rejected');
     });
   });
 
   describe('createAllocation', () => {
-    // R25-08: takes (tenantId, input) and POSTs the camelCase AllocateBedDto
-    // fields (studentId/roomId/bedNumber/startDate). The previous snake_case body
-    // matched no DTO key and was rejected with a 400 by the whitelisting pipe.
-    it('POSTs the camelCase AllocateBedDto fields', async () => {
+    // R85-xx: takes (tenantId, input) and POSTs to the warden subsystem
+    // (/boarding/warden/allocations) with CreateBoardingAllocationDto fields
+    // (studentId / boardingHouseId / roomNumber / academicYearId). The previous
+    // code POSTed to the dormitory subsystem (/boarding/allocations) and
+    // mis-mapped the boarding-house id into the dormitory_rooms-backed `roomId`,
+    // producing a 404 'Room not found' on every attempt.
+    it('POSTs the CreateBoardingAllocationDto fields to the warden subsystem', async () => {
       const input = {
         studentId: 'stu-1',
         hostelId: 'bh1',
@@ -145,28 +148,34 @@ describe('Warden API', () => {
       const result = await createAllocation(TENANT, input);
       const url = mockPost.mock.calls[0][0] as string;
       const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
-      expect(url).toBe('/boarding/allocations');
+      expect(url).toBe('/boarding/warden/allocations');
       expect(body).toMatchObject({
         studentId: 'stu-1',
-        roomId: 'bh1',
-        bedNumber: 'R101',
+        boardingHouseId: 'bh1',
+        roomNumber: 'R101',
+        academicYearId: 'ay-1',
       });
-      expect(typeof body.startDate).toBe('string');
-      // The old snake_case keys (none of which match the DTO) must be gone.
+      // The hostel id must NOT be mis-mapped into the dormitory `roomId` field,
+      // and the dormitory-only `bedNumber`/`startDate` keys must be absent.
+      expect(body).not.toHaveProperty('roomId');
+      expect(body).not.toHaveProperty('bedNumber');
+      expect(body).not.toHaveProperty('startDate');
+      // The old snake_case keys must be gone too.
       expect(body).not.toHaveProperty('student_id');
       expect(body).not.toHaveProperty('boarding_house_id');
       expect(body).not.toHaveProperty('room_number');
       expect(result.id).toBe('al2');
     });
 
-    it('maps the warden room label to bedNumber for the DTO', async () => {
+    it('maps the warden hostel selection to boardingHouseId and omits academicYearId when unset', async () => {
       const input = { studentId: 'stu-2', hostelId: 'bh2', roomNumber: 'R202' };
       mockPost.mockResolvedValue({ data: { id: 'al3' } });
       await createAllocation(TENANT, input);
       const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
       expect(body.studentId).toBe('stu-2');
-      expect(body.roomId).toBe('bh2');
-      expect(body.bedNumber).toBe('R202');
+      expect(body.boardingHouseId).toBe('bh2');
+      expect(body.roomNumber).toBe('R202');
+      expect(body).not.toHaveProperty('academicYearId');
     });
   });
 

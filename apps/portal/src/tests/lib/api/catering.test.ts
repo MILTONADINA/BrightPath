@@ -23,6 +23,7 @@ import {
   fetchMealPlans,
   createMealPlan,
   fetchKitchenInventory,
+  fetchDietaryRequirements,
 } from '@/lib/api/catering';
 
 describe('api/catering', () => {
@@ -128,6 +129,27 @@ describe('api/catering', () => {
   it('fetchKitchenInventory returns empty array when data is falsy', async () => {
     mockGet.mockResolvedValue({ data: null });
     const result = await fetchKitchenInventory();
+    expect(result).toEqual([]);
+  });
+
+  // ---- Dietary Requirements ----
+
+  it('fetchDietaryRequirements calls GET /boarding/catering/dietary-requirements', async () => {
+    mockGet.mockResolvedValue({
+      data: [
+        { type: 'Vegetarian', count: 7 },
+        { type: 'Halal', count: 3 },
+      ],
+    });
+    const result = await fetchDietaryRequirements('t1');
+    expect(mockGet).toHaveBeenCalledWith('/boarding/catering/dietary-requirements');
+    expect(result).toHaveLength(2);
+    expect(result[0]).toEqual({ type: 'Vegetarian', count: 7 });
+  });
+
+  it('fetchDietaryRequirements returns empty array when data is falsy', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await fetchDietaryRequirements();
     expect(result).toEqual([]);
   });
 });

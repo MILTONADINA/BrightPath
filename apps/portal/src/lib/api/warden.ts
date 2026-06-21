@@ -1,7 +1,9 @@
 /**
  * Warden API Service (Hostel Management)
  *
- * Handles boarding_houses, boarding_allocations, attendance for hostel wardens.
+ * Handles boarding_houses, boarding_house_allocations, hostel_attendance for
+ * hostel wardens (the warden subsystem — distinct from the dormitory
+ * dormitory_rooms / bed_allocations subsystem).
  * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
@@ -127,24 +129,34 @@ export async function fetchBoardingHouses(
  * Fetch pending allocations.
  *
  * `_tenantId` matches the hook's tenant-first call convention. See R25-08.
+ *
+ * R85-xx: the warden allocation lifecycle lives in the boarding_houses /
+ * boarding_house_allocations subsystem (house-level), NOT the dormitory
+ * dormitory_rooms / bed_allocations subsystem. The previous `/boarding/allocations`
+ * route is served by BoardingAllocationsService against bed_allocations, so the
+ * warden's pending tab queried the wrong table. These now hit the warden-owned
+ * `/boarding/warden/allocations` endpoints (BoardingWardenAllocationsService).
  */
 export async function fetchPendingAllocations(
   _tenantId?: string
 ): Promise<BoardingAllocation[]> {
-  return safeGet<BoardingAllocation[]>('/boarding/allocations', [], {
+  return safeGet<BoardingAllocation[]>('/boarding/warden/allocations', [], {
     params: { status: 'pending' },
   });
 }
 
 /**
  * Approve or reject allocation.
+ *
+ * Transitions a pending boarding_house_allocations row (pending -> active |
+ * rejected) via the warden subsystem. See fetchPendingAllocations.
  */
 export async function approveAllocation(
   allocationId: string,
   approved: boolean
 ): Promise<BoardingAllocation> {
   const { data } = await backendApi.patch<BoardingAllocation>(
-    `/boarding/allocations/${allocationId}`,
+    `/boarding/warden/allocations/${allocationId}`,
     { status: approved ? 'active' : 'rejected' }
   );
   return data;
@@ -157,25 +169,28 @@ export async function approveAllocation(
  * derived from the JWT on the backend). Without the leading param the hook's
  * `profile.tenant_id` arg bound to `input`, discarding the real payload (R25-08).
  *
- * POST /boarding/allocations is validated by the camelCase `AllocateBedDto`
- * (`studentId`/`roomId` @IsUUID, `bedNumber` @IsNotEmpty, `startDate`
- * @IsDateString). The previous snake_case body (`student_id`/`boarding_house_id`/
- * `room_number`/`academic_year_id`) matched none of those keys, so the global
- * whitelisting ValidationPipe rejected every request with a 400. We send the
- * exact DTO fields: the warden's hostel selection is the room id, the typed room
- * label is the bed number, and the allocation starts today.
+ * POST /boarding/warden/allocations is validated by `CreateBoardingAllocationDto`
+ * (`studentId`/`boardingHouseId` @IsUUID, `roomNumber` optional string,
+ * `academicYearId` optional uuid) and inserts a pending boarding_house_allocations
+ * row. The warden's hostel selection IS a boarding_houses id, so it maps to
+ * `boardingHouseId` (the previous code mis-mapped it into the dormitory_rooms-backed
+ * `roomId`, producing a 404 'Room not found' on every attempt). The typed room
+ * label is `roomNumber`; the allocation is created in 'pending' status for the
+ * warden to approve.
  */
 export async function createAllocation(
   _tenantId: string,
   input: CreateAllocationInput
 ): Promise<BoardingAllocation> {
   const { data } = await backendApi.post<BoardingAllocation>(
-    '/boarding/allocations',
+    '/boarding/warden/allocations',
     {
       studentId: input.studentId,
-      roomId: input.hostelId,
-      bedNumber: input.roomNumber,
-      startDate: new Date().toISOString().slice(0, 10),
+      boardingHouseId: input.hostelId,
+      roomNumber: input.roomNumber,
+      ...(input.academicYearId
+        ? { academicYearId: input.academicYearId }
+        : {}),
     }
   );
   return data;

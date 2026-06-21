@@ -10,7 +10,10 @@ import {
   Min,
   Max,
   Matches,
+  IsISO8601,
+  IsBooleanString,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CheckPermissionDto {
   @ApiPropertyOptional({
@@ -174,4 +177,59 @@ export class LogImpersonationActionDto {
   @IsString()
   @MaxLength(2000)
   details?: string;
+}
+
+export class ImpersonationLogsQueryDto {
+  @ApiPropertyOptional({
+    description: 'Filter sessions started on/after this ISO date',
+  })
+  @IsOptional()
+  @IsISO8601()
+  startDate?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter sessions started on/before this ISO date',
+  })
+  @IsOptional()
+  @IsISO8601()
+  endDate?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by impersonator (admin) user id',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  impersonatorId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by impersonated (target) user id',
+  })
+  @IsOptional()
+  @IsUUID('4')
+  impersonatedId?: string;
+
+  @ApiPropertyOptional({ description: 'Only active (not yet ended) sessions' })
+  @IsOptional()
+  @IsBooleanString()
+  isActive?: string;
+
+  @ApiPropertyOptional({ description: 'Max rows to return (1-500)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  limit?: number;
+}
+
+export class ImpersonationStatsQueryDto {
+  @ApiPropertyOptional({
+    description: 'Window in days to aggregate over (1-365)',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  periodDays?: number;
 }

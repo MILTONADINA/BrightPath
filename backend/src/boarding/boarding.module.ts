@@ -15,6 +15,7 @@ import { BoardingStatsService } from './boarding-stats.service';
 import { BoardingHostelsService } from './boarding-hostels.service';
 import { BoardingCateringService } from './boarding-catering.service';
 import { BoardingWardenService } from './boarding-warden.service';
+import { BoardingWardenAllocationsService } from './boarding-warden-allocations.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -38,6 +39,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     BoardingHostelsService,
     BoardingCateringService,
     BoardingWardenService,
+    BoardingWardenAllocationsService,
   ],
   exports: [BoardingService],
 })

@@ -2062,6 +2062,111 @@
         ]
       }
     },
+    "/api/v1/auth/impersonation/logs": {
+      "get": {
+        "operationId": "AuthImpersonationController_getImpersonationLogs",
+        "parameters": [
+          {
+            "name": "startDate",
+            "required": false,
+            "in": "query",
+            "description": "Filter sessions started on/after this ISO date",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "required": false,
+            "in": "query",
+            "description": "Filter sessions started on/before this ISO date",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "impersonatorId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by impersonator (admin) user id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "impersonatedId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by impersonated (target) user id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "isActive",
+            "required": false,
+            "in": "query",
+            "description": "Only active (not yet ended) sessions",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Max rows to return (1-500)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List impersonation audit logs for the tenant",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/impersonation/stats": {
+      "get": {
+        "operationId": "AuthImpersonationController_getImpersonationStats",
+        "parameters": [
+          {
+            "name": "periodDays",
+            "required": false,
+            "in": "query",
+            "description": "Window in days to aggregate over (1-365)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Aggregate impersonation stats for the tenant",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/impersonation/start": {
       "post": {
         "operationId": "AuthImpersonationController_startImpersonation",
@@ -21681,6 +21786,26 @@
         ]
       }
     },
+    "/api/v1/boarding/catering/dietary-requirements": {
+      "get": {
+        "operationId": "BoardingCateringController_listDietaryRequirements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Dietary requirement counts"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Aggregate per-student dietary requirements",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
     "/api/v1/boarding/warden/stats": {
       "get": {
         "operationId": "BoardingWardenController_getStats",
@@ -21773,6 +21898,109 @@
           }
         ],
         "summary": "Mark hostel attendance",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/warden/allocations": {
+      "get": {
+        "operationId": "BoardingWardenController_listAllocations",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "pending"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pending allocation requests"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List pending boarding-house allocation requests",
+        "tags": [
+          "Boarding"
+        ]
+      },
+      "post": {
+        "operationId": "BoardingWardenController_createAllocation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBoardingAllocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Allocation request created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a pending boarding-house allocation",
+        "tags": [
+          "Boarding"
+        ]
+      }
+    },
+    "/api/v1/boarding/warden/allocations/{id}": {
+      "patch": {
+        "operationId": "BoardingWardenController_transitionAllocation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBoardingAllocationStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Allocation status updated"
+          },
+          "404": {
+            "description": "Allocation not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Approve or reject a pending boarding allocation",
         "tags": [
           "Boarding"
         ]
@@ -31834,6 +32062,9 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -44175,6 +44406,36 @@
         ]
       }
     },
+    "/api/v1/finance/bank-transfers": {
+      "get": {
+        "operationId": "BillingBankTransfersController_list",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by request status",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List bank-transfer requests for the tenant (optional status)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/bank-transfers/{requestId}/{action}": {
       "patch": {
         "operationId": "BillingBankTransfersController_review",
@@ -54940,6 +55201,52 @@
         "required": [
           "student_id",
           "date",
+          "status"
+        ]
+      },
+      "CreateBoardingAllocationDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "description": "Student ID",
+            "format": "uuid"
+          },
+          "boardingHouseId": {
+            "type": "string",
+            "description": "Boarding house ID",
+            "format": "uuid"
+          },
+          "roomNumber": {
+            "type": "string",
+            "description": "Room number label",
+            "maxLength": 50
+          },
+          "academicYearId": {
+            "type": "string",
+            "description": "Academic year ID",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "studentId",
+          "boardingHouseId"
+        ]
+      },
+      "UpdateBoardingAllocationStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Target status for a pending allocation request",
+            "enum": [
+              "active",
+              "rejected"
+            ],
+            "example": "active"
+          }
+        },
+        "required": [
           "status"
         ]
       },

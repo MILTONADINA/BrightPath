@@ -71,4 +71,12 @@ export class BoardingCateringController {
   listInventory(@Req() req: Request) {
     return this.service.listInventory(req.user?.tenant_id ?? '');
   }
+
+  @Get('catering/dietary-requirements')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Aggregate per-student dietary requirements' })
+  @ApiResponse({ status: 200, description: 'Dietary requirement counts' })
+  listDietaryRequirements(@Req() req: Request) {
+    return this.service.listDietaryRequirements(req.user?.tenant_id ?? '');
+  }
 }

@@ -1,8 +1,10 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Param,
+  Query,
   UseGuards,
   Request,
 } from '@nestjs/common';
@@ -14,9 +16,12 @@ import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
 import { ImpersonationService } from './impersonation.service';
+import { ImpersonationAuditService } from './impersonation-audit.service';
 import {
   StartImpersonationDto,
   LogImpersonationActionDto,
+  ImpersonationLogsQueryDto,
+  ImpersonationStatsQueryDto,
 } from './dto/auth.dto';
 
 class EndImpersonationDto {
@@ -33,7 +38,35 @@ interface AuthenticatedRequest extends Request {
 @SkipSubscription()
 @UseGuards(SupabaseGuard)
 export class AuthImpersonationController {
-  constructor(private readonly impersonation: ImpersonationService) {}
+  constructor(
+    private readonly impersonation: ImpersonationService,
+    private readonly impersonationAudit: ImpersonationAuditService,
+  ) {}
+
+  @Get('impersonation/logs')
+  @ApiOperation({ summary: 'List impersonation audit logs for the tenant' })
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  async getImpersonationLogs(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: ImpersonationLogsQueryDto,
+  ) {
+    return this.impersonationAudit.fetchLogs(req.user.tenant_id || '', query);
+  }
+
+  @Get('impersonation/stats')
+  @ApiOperation({ summary: 'Aggregate impersonation stats for the tenant' })
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  async getImpersonationStats(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: ImpersonationStatsQueryDto,
+  ) {
+    return this.impersonationAudit.fetchStats(
+      req.user.tenant_id || '',
+      query.periodDays,
+    );
+  }
 
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @Post('impersonation/start')

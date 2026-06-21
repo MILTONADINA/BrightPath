@@ -8,6 +8,15 @@ import {
   Min,
 } from 'class-validator';
 
+/** Optional status filter for the bank-transfer review list. */
+export class ListBankTransfersQueryDto {
+  @ApiPropertyOptional({ description: 'Filter by request status' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  status?: string;
+}
+
 /** Verify / reject a bank-transfer request; optional reviewer notes. */
 export class VerifyBankTransferDto {
   @ApiPropertyOptional({ description: 'Reviewer notes' })

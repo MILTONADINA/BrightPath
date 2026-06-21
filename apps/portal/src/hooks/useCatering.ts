@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 
-export type { MealPlan, KitchenInventory, FoodOrder, CateringStats, CreateMealPlanInput } from "@/lib/api/catering";
+export type { MealPlan, KitchenInventory, FoodOrder, CateringStats, CreateMealPlanInput, DietaryRequirement } from "@/lib/api/catering";
 
 export function useCateringStats() {
   const { profile } = useAuth();
@@ -73,6 +73,19 @@ export function useKitchenInventory() {
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
       return cateringApi.fetchKitchenInventory(profile.tenant_id);
+    },
+    enabled: !!profile?.tenant_id,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+export function useDietaryRequirements() {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["dietary-requirements", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      return cateringApi.fetchDietaryRequirements(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000, // 5 minutes

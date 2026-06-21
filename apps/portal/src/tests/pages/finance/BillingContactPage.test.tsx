@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const hookState: any = { contact: null, isLoading: true, error: null, upsertContact: { mutate: vi.fn(), isPending: false } };
 vi.mock('@/hooks/useOrganizationBillingContact', () => ({
-  useOrganizationBillingContact: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useOrganizationBillingContact: () => hookState
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -38,7 +39,7 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ children, ...props }: any) => <input data-testid="input" {...props}>{children}</input>
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -54,7 +55,23 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('BillingContactPage', () => {
   it('renders without crashing', () => {
+    hookState.contact = null;
+    hookState.isLoading = true;
     const { container } = wrap(<BillingContactPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not render a dead Finance Email field that is dropped on save', () => {
+    // The backend BillingContactDto is name/email/phone only; a finance_email
+    // input would be silently discarded by the hook + ValidationPipe whitelist.
+    hookState.contact = { name: 'Jane', email: 'billing@school.com', phone: '+254700000000' };
+    hookState.isLoading = false;
+    const { container, queryByText } = wrap(<BillingContactPage />);
+    expect(container.querySelector('#finance_email')).toBeNull();
+    expect(queryByText('Finance Email')).toBeNull();
+    // The persisted fields remain present.
+    expect(container.querySelector('#billing_email')).not.toBeNull();
+    expect(container.querySelector('#billing_phone')).not.toBeNull();
+    expect(container.querySelector('#billing_contact_name')).not.toBeNull();
   });
 });

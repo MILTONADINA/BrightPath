@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { callerOwnsExistingAccount } from "./ownership.ts";
+import { findUserByEmail } from "./find-user-by-email.ts";
 
 interface AcceptInvitationRequest {
   token: string;
@@ -67,14 +68,16 @@ serve(async (req: Request) => {
       });
     }
 
-    // Check if user already exists
-    const { data: existingUser } = await supabase.auth.admin.getUserByEmail(
+    // Check if user already exists. supabase-js v2 has NO admin.getUserByEmail
+    // — resolve the email via the supported admin.listUsers() pagination.
+    const existingAccount = await findUserByEmail(
+      (params) => supabase.auth.admin.listUsers(params),
       invitation.email
     );
 
     let userId: string;
 
-    if (existingUser?.user) {
+    if (existingAccount) {
       // R8-22: An account already exists for this invited email. Re-homing it
       // into the inviter's tenant (overwriting tenant_id/role below) is a
       // privileged mutation — so we MUST prove the caller IS that account,
@@ -109,7 +112,7 @@ serve(async (req: Request) => {
       if (
         !callerOwnsExistingAccount({
           invitationEmail: invitation.email,
-          existingUserId: existingUser.user.id,
+          existingUserId: existingAccount.id,
           caller,
         }) &&
         password
@@ -124,7 +127,7 @@ serve(async (req: Request) => {
 
       const authenticatedAsInvitee = callerOwnsExistingAccount({
         invitationEmail: invitation.email,
-        existingUserId: existingUser.user.id,
+        existingUserId: existingAccount.id,
         caller,
         passwordVerifiedAsUserId,
       });
@@ -148,7 +151,7 @@ serve(async (req: Request) => {
       }
 
       // Proven: the caller owns this account.
-      userId = existingUser.user.id;
+      userId = existingAccount.id;
     } else {
       // Create new user
       if (!password) {

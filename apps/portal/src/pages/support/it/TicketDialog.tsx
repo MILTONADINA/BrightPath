@@ -91,15 +91,6 @@ export function TicketDialog({
             </Select>
           </div>
           <div>
-            <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reported By</label>
-            <Input
-              value={newTicket.requested_by}
-              onChange={(e) => setNewTicket({ ...newTicket, requested_by: e.target.value })}
-              placeholder="Name or email of requester"
-              sx={{ mt: 0.5 }}
-            />
-          </div>
-          <div>
             <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</label>
             <Textarea
               value={newTicket.description}

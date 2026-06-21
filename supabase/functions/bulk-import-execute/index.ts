@@ -7,6 +7,10 @@ import {
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { canInviteRole, getRoleLevel } from "../_shared/invitation-roles.ts";
+import {
+  validateFeeAmount,
+  validateGradeScore,
+} from "../_shared/import-bounds.ts";
 
 interface ImportRequest {
   data: Record<string, unknown>[];
@@ -615,13 +619,19 @@ async function importGrade(
   assertInTenant(refs.subjectIds, row.subject_id, "subject");
   if (row.exam_id) assertInTenant(refs.examIds, row.exam_id, "exam");
 
+  // Domain-bound the score before insert. This service-role path bypasses RLS
+  // and is the only backstop, so it must enforce the SAME [0, 1000] band the
+  // online GradeEntryDto (@Min(0)/@Max(1000)) rejects — otherwise a negative or
+  // absurd score (e.g. 99999) would silently persist. Throws per-row on failure.
+  const score = validateGradeScore(row.score);
+
   // R58: check { error } so a failed insert is not counted as a created row.
   const { error: gradeError } = await supabase.from("grades").insert({
     tenant_id: tenantId,
     student_id: row.student_id,
     subject_id: row.subject_id,
     exam_id: row.exam_id || null,
-    score: row.score,
+    score,
     grade: row.grade || null,
     remarks: row.remarks || null,
   });
@@ -639,11 +649,18 @@ async function importFee(
   // raised against it. Mirrors grades-tenant-guard.ts.
   assertInTenant(refs.studentIds, row.student_id, "student");
 
+  // Domain-bound the amount before insert. This service-role path bypasses RLS
+  // and is the only backstop, so it enforces the SAME strictly-positive,
+  // <= MONEY_MAX, <= 2-decimal money rules the online @Min(0.01)/@Max(10_000_000)
+  // path rejects — otherwise a negative or absurd fee would silently persist.
+  // Throws per-row on failure.
+  const amount = validateFeeAmount(row.amount);
+
   // R58: check { error } so a failed insert is not counted as a created row.
   const { error: feeError } = await supabase.from("fee_items").insert({
     tenant_id: tenantId,
     student_id: row.student_id,
-    amount: row.amount,
+    amount,
     fee_type: row.fee_type,
     due_date: row.due_date || null,
     description: row.description || null,

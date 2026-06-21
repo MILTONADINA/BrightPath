@@ -15,10 +15,20 @@ export function usePDFInvoiceGeneration() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "read", "invoice_pdfs");
       const result = await reportsApi.generateSubscriptionInvoicePDF(invoiceId);
+      if (!result?.url) throw new Error("Invoice PDF not available");
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invoice_pdf.generated", entityType: "invoice_pdf", entityId: invoiceId, details: { downloaded: true } });
-      return result;
+      return { ...result, invoiceId };
     },
-    onSuccess: (data) => { if (data?.pdfUrl) window.open(data.pdfUrl, "_blank"); toast.success("Invoice PDF generated successfully"); },
+    onSuccess: (data) => {
+      const href = data.url ?? data.pdfUrl;
+      if (href) {
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = `invoice-${data.invoiceId}.pdf`;
+        a.click();
+      }
+      toast.success("Invoice PDF downloaded");
+    },
     onError: (error: Error) => { toast.error(`Failed to generate PDF: ${error.message}`); },
   });
 
@@ -26,11 +36,13 @@ export function usePDFInvoiceGeneration() {
     mutationFn: async ({ invoiceId, email }: { invoiceId: string; email: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "invoice_pdf_emails");
-      const result = await reportsApi.generateAndEmailInvoicePDF(invoiceId, email);
+      // Recipient is resolved server-side from the tenant's billing email.
+      const result = await reportsApi.generateAndEmailInvoicePDF(invoiceId);
+      if (!result?.sent) throw new Error(result?.message ?? "Email could not be sent");
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "invoice_pdf.emailed", entityType: "invoice_pdf", entityId: invoiceId, details: { email } });
       return result;
     },
-    onSuccess: () => { toast.success("Invoice PDF sent via email"); },
+    onSuccess: () => { toast.success("Invoice emailed to your billing contact"); },
     onError: (error: Error) => { toast.error(`Failed to send PDF: ${error.message}`); },
   });
 

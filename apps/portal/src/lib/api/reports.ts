@@ -69,8 +69,16 @@ export type { StudentReport, StudentReportData } from './reports-types';
 export { generateStudentReport } from './reports-student';
 
 export interface PDFGenerationResult {
+  /** Base64 data-url returned by the backend ({ url }). */
+  url?: string;
+  /** Legacy alias kept for older consumers; mirrors `url`. */
   pdfUrl?: string;
   success?: boolean;
+}
+
+export interface InvoiceEmailResult {
+  sent: boolean;
+  message?: string;
 }
 
 // ============================================
@@ -203,23 +211,36 @@ export async function deleteReportTemplate(id: string): Promise<void> {
 // PDF Generation
 // ============================================
 
+/**
+ * Generate a subscription-invoice PDF.
+ *
+ * Backend: GET /finance/subscription-invoices/:id/pdf -> { url } (a base64
+ * `data:application/pdf;...` url) or null when the invoice/tenant is missing.
+ * We normalize that into PDFGenerationResult (url + legacy pdfUrl alias) so the
+ * consuming hook can trigger a client-side download.
+ */
 export async function generateSubscriptionInvoicePDF(
   invoiceId: string
 ): Promise<PDFGenerationResult> {
-  const { data } = await backendApi.post<PDFGenerationResult>(
-    '/reports/pdf/subscription-invoice',
-    { invoiceId }
+  const { data } = await backendApi.get<{ url?: string } | null>(
+    `/finance/subscription-invoices/${invoiceId}/pdf`
   );
-  return data;
+  const url = data?.url;
+  return { url, pdfUrl: url };
 }
 
+/**
+ * Re-email a subscription invoice to the tenant's billing contact.
+ *
+ * Backend: POST /finance/subscription-invoices/:id/resend -> { sent, message? }.
+ * The recipient is derived server-side from the tenant's billing email, so no
+ * email is sent in the request body.
+ */
 export async function generateAndEmailInvoicePDF(
-  invoiceId: string,
-  email: string
-): Promise<PDFGenerationResult> {
-  const { data } = await backendApi.post<PDFGenerationResult>(
-    '/reports/pdf/subscription-invoice/email',
-    { invoiceId, email }
+  invoiceId: string
+): Promise<InvoiceEmailResult> {
+  const { data } = await backendApi.post<InvoiceEmailResult>(
+    `/finance/subscription-invoices/${invoiceId}/resend`
   );
   return data;
 }

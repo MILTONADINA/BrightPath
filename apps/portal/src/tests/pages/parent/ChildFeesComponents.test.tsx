@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -48,7 +48,12 @@ vi.mock('@/components/ui/table', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
+}));
+
+const receiptMutate = vi.fn();
+vi.mock('@/hooks/usePdf', () => ({
+  useGenerateReceiptPDF: () => ({ mutate: receiptMutate, isPending: false }),
 }));
 
 import { InvoicesTable, PaymentHistoryTable } from '@/pages/parent/ChildFeesComponents';
@@ -146,6 +151,47 @@ describe('PaymentHistoryTable', () => {
     }];
     const { getByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
     expect(getByTestId('table')).toBeTruthy();
+  });
+
+  // Dead-UI fix: the parent-facing "Receipt" button must invoke the receipt-PDF
+  // hook with the row's payment id (was previously an inert no-op).
+  it('downloads the receipt for a completed payment when clicked', () => {
+    receiptMutate.mockClear();
+    const payments = [{
+      id: 'p1',
+      paid_at: '2025-02-15',
+      created_at: '2025-02-15',
+      payment_method: 'mpesa',
+      payment_reference: 'REF123',
+      amount: 2500,
+      status: 'completed',
+      invoices: { invoice_number: 'INV-001', description: 'Term 1' }
+    }];
+    const { getAllByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+    const receiptButtons = getAllByTestId('button');
+    const completedBtn = receiptButtons[receiptButtons.length - 1];
+    expect((completedBtn as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(completedBtn);
+    expect(receiptMutate).toHaveBeenCalledWith({ paymentId: 'p1' });
+  });
+
+  // Receipts are only valid for completed payments — the button is disabled and
+  // does not fire the mutation for a pending payment.
+  it('disables the receipt button for a non-completed payment', () => {
+    receiptMutate.mockClear();
+    const payments = [{
+      id: 'p2',
+      created_at: '2025-02-15',
+      payment_method: 'mpesa',
+      amount: 2500,
+      status: 'pending',
+    }];
+    const { getAllByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+    const receiptButtons = getAllByTestId('button');
+    const pendingBtn = receiptButtons[receiptButtons.length - 1];
+    expect((pendingBtn as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(pendingBtn);
+    expect(receiptMutate).not.toHaveBeenCalled();
   });
 });
 

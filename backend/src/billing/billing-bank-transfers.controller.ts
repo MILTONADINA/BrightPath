@@ -2,12 +2,14 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -24,6 +26,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreatePaymentEventDto,
+  ListBankTransfersQueryDto,
   VerifyBankTransferDto,
 } from './dto/bank-transfer.dto';
 
@@ -47,6 +50,15 @@ export class BillingBankTransfersController {
 
   private sub(req: Request): string {
     return req.user?.sub ?? '';
+  }
+
+  @Get('bank-transfers')
+  @Roles(...FIN_ROLES)
+  @ApiOperation({
+    summary: 'List bank-transfer requests for the tenant (optional status)',
+  })
+  list(@Req() req: Request, @Query() query: ListBankTransfersQueryDto) {
+    return this.svc.list(this.sub(req), query.status);
   }
 
   @Patch('bank-transfers/:requestId/:action')

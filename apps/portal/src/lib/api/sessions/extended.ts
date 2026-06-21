@@ -27,17 +27,41 @@ export interface ImpersonationStats {
   avg_session_duration_minutes: number;
 }
 
+export interface ImpersonationLogFilters {
+  startDate?: string;
+  endDate?: string;
+  impersonatorId?: string;
+  impersonatedId?: string;
+  isActive?: boolean;
+  limit?: number;
+}
+
+// The backend derives tenant_id from the caller's JWT — it is NEVER sent from
+// the client. Real route is GET /auth/impersonation/logs (ImpersonationLogsQueryDto).
 export async function fetchImpersonationLogs(
-  limit = 100
+  filters?: ImpersonationLogFilters
 ): Promise<ImpersonationLog[]> {
-  const { data } = await backendApi.get<ImpersonationLog[]>('/security/impersonation/logs', {
-    params: { limit },
+  const params: Record<string, string | number> = {
+    limit: filters?.limit ?? 100,
+  };
+  if (filters?.startDate) params.startDate = filters.startDate;
+  if (filters?.endDate) params.endDate = filters.endDate;
+  if (filters?.impersonatorId) params.impersonatorId = filters.impersonatorId;
+  if (filters?.impersonatedId) params.impersonatedId = filters.impersonatedId;
+  if (filters?.isActive !== undefined) params.isActive = String(filters.isActive);
+  const { data } = await backendApi.get<ImpersonationLog[]>('/auth/impersonation/logs', {
+    params,
   });
   return data;
 }
 
-export async function fetchImpersonationStats(): Promise<ImpersonationStats> {
-  const { data } = await backendApi.get<ImpersonationStats>('/security/impersonation/stats');
+// Real route is GET /auth/impersonation/stats (ImpersonationStatsQueryDto).
+export async function fetchImpersonationStats(
+  periodDays = 30
+): Promise<ImpersonationStats> {
+  const { data } = await backendApi.get<ImpersonationStats>('/auth/impersonation/stats', {
+    params: { periodDays },
+  });
   return data;
 }
 

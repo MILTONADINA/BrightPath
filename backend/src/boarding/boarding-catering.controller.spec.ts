@@ -11,6 +11,7 @@ describe('BoardingCateringController', () => {
     listMealPlans: jest.fn().mockResolvedValue([]),
     createMealPlan: jest.fn().mockResolvedValue({ id: 'mp1' }),
     listInventory: jest.fn().mockResolvedValue([]),
+    listDietaryRequirements: jest.fn().mockResolvedValue([]),
   };
   const req = { user: { tenant_id: 'tenant-1' } } as never;
 
@@ -54,5 +55,12 @@ describe('BoardingCateringController', () => {
   it('listInventory uses the JWT tenant', async () => {
     await controller.listInventory(req);
     expect(service.listInventory).toHaveBeenCalledWith('tenant-1');
+  });
+
+  it('listDietaryRequirements uses the JWT tenant (and the empty-tenant fallback)', async () => {
+    await controller.listDietaryRequirements(req);
+    expect(service.listDietaryRequirements).toHaveBeenCalledWith('tenant-1');
+    await controller.listDietaryRequirements({ user: {} } as never);
+    expect(service.listDietaryRequirements).toHaveBeenLastCalledWith('');
   });
 });

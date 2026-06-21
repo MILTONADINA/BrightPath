@@ -75,32 +75,44 @@ export default function EmailSmsConfiguration() {
   };
 
   const handleTestEmail = async () => {
-    if (!testEmail) {
-      toast({ title: "Enter test email address", variant: "destructive" });
-      return;
-    }
     setTestingEmail(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      toast({ title: "Test email sent!", description: `Check ${testEmail}` });
-    } catch {
-      toast({ title: "Test failed", variant: "destructive" });
+      const { testIntegrationConnection } = await import("@/lib/api/platform");
+      const result = await testIntegrationConnection("email", emailSettings.provider, {
+        smtpHost: emailSettings.smtp_host,
+        smtpPort: emailSettings.smtp_port,
+        smtpUsername: emailSettings.smtp_user,
+        smtpPassword: emailSettings.smtp_password,
+      });
+      if (result.success) {
+        toast({ title: "Email connection verified", description: result.message });
+      } else {
+        toast({ title: "Email test failed", description: result.error, variant: "destructive" });
+      }
+    } catch (err) {
+      toast({ title: "Email test failed", description: String(err), variant: "destructive" });
     } finally {
       setTestingEmail(false);
     }
   };
 
   const handleTestSms = async () => {
-    if (!testPhone) {
-      toast({ title: "Enter test phone number", variant: "destructive" });
-      return;
-    }
     setTestingSms(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      toast({ title: "Test SMS sent!", description: `Check ${testPhone}` });
-    } catch {
-      toast({ title: "Test failed", variant: "destructive" });
+      const { testIntegrationConnection } = await import("@/lib/api/platform");
+      const result = await testIntegrationConnection("sms", smsSettings.provider, {
+        apiKey: smsSettings.api_key,
+        // Africa's Talking username is captured in the api_secret field (see
+        // SmsSettingsTab "Username" input); sender_id is the alphanumeric tag.
+        username: smsSettings.api_secret,
+      });
+      if (result.success) {
+        toast({ title: "SMS connection verified", description: result.message });
+      } else {
+        toast({ title: "SMS test failed", description: result.error, variant: "destructive" });
+      }
+    } catch (err) {
+      toast({ title: "SMS test failed", description: String(err), variant: "destructive" });
     } finally {
       setTestingSms(false);
     }

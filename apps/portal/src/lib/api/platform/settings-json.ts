@@ -84,3 +84,30 @@ export async function testPlatformWebhook(
   );
   return data;
 }
+
+/** Real outcome of a server-side integration connection probe. */
+export interface IntegrationTestResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+  details?: Record<string, unknown>;
+}
+
+/**
+ * Probe an email/SMS (or other) integration connection server-side and return
+ * the true outcome. The backend (POST /integrations/test/:type) performs the
+ * actual SMTP verify / provider balance check behind an SSRF guard — the portal
+ * must NEVER fake a "test sent" confirmation. `credentials` carries the
+ * unsaved, currently-entered config so admins can validate before saving.
+ */
+export async function testIntegrationConnection(
+  type: 'email' | 'sms',
+  provider: string,
+  credentials: Record<string, unknown>,
+): Promise<IntegrationTestResult> {
+  const { data } = await backendApi.post<IntegrationTestResult>(
+    `/integrations/test/${encodeURIComponent(type)}`,
+    { provider, credentials },
+  );
+  return data;
+}

@@ -11,7 +11,11 @@ describe('BillingBankTransfersService', () => {
   let service: BillingBankTransfersService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    bank_transfer_requests: { findFirst: jest.Mock; update: jest.Mock };
+    bank_transfer_requests: {
+      findFirst: jest.Mock;
+      findMany: jest.Mock;
+      update: jest.Mock;
+    };
     payment_events: { create: jest.Mock };
   };
 
@@ -20,6 +24,7 @@ describe('BillingBankTransfersService', () => {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       bank_transfer_requests: {
         findFirst: jest.fn().mockResolvedValue({ id: 'bt-1' }),
+        findMany: jest.fn().mockResolvedValue([]),
         update: jest.fn().mockResolvedValue({ id: 'bt-1', status: 'verified' }),
       },
       payment_events: { create: jest.fn().mockResolvedValue({ id: 'pe-1' }) },
@@ -34,6 +39,57 @@ describe('BillingBankTransfersService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('list scopes to tenant, orders newest-first, and projects rows', async () => {
+    const created = new Date('2026-01-02T03:04:05.000Z');
+    prisma.bank_transfer_requests.findMany.mockResolvedValueOnce([
+      {
+        id: 'bt-1',
+        amount: new Prisma.Decimal('1500.50'),
+        status: 'instructions_sent',
+        reason: 'pending review',
+        created_at: created,
+      },
+    ]);
+    const res = await service.list(U);
+    const arg = prisma.bank_transfer_requests.findMany.mock.calls[0][0];
+    expect(arg.where).toEqual({ tenant_id: T });
+    expect(arg.orderBy).toEqual({ created_at: 'desc' });
+    expect(res[0]).toMatchObject({
+      id: 'bt-1',
+      reference_number: 'bt-1',
+      amount: 1500.5,
+      status: 'instructions_sent',
+      verification_notes: 'pending review',
+      created_at: created.toISOString(),
+    });
+  });
+
+  it('list applies the status filter when supplied', async () => {
+    await service.list(U, 'verified');
+    expect(
+      prisma.bank_transfer_requests.findMany.mock.calls[0][0].where,
+    ).toEqual({ tenant_id: T, status: 'verified' });
+  });
+
+  it('list defaults amount/status and nulls reason safely', async () => {
+    prisma.bank_transfer_requests.findMany.mockResolvedValueOnce([
+      {
+        id: 'bt-2',
+        amount: null,
+        status: null,
+        reason: null,
+        created_at: null,
+      },
+    ]);
+    const res = await service.list(U);
+    expect(res[0]).toMatchObject({
+      amount: 0,
+      status: 'pending',
+      created_at: '',
+      verification_notes: undefined,
+    });
+  });
 
   it('verify stamps status + reviewer scoped to tenant', async () => {
     const res = await service.review(U, 'bt-1', 'verify', { notes: 'ok' });

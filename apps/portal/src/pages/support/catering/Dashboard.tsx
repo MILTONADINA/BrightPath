@@ -13,14 +13,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MenuPlanDialog } from "./MenuPlanDialog";
+import { getDietaryEmoji } from "./dietary-emoji";
 import { format } from "date-fns";
 import {
   useCateringStats,
   useMealPlans,
   useKitchenInventory,
+  useDietaryRequirements,
   useCreateMealPlan,
   MealPlan,
   KitchenInventory,
+  DietaryRequirement,
   CreateMealPlanInput,
 } from "@/hooks/useCatering";
 
@@ -43,6 +46,7 @@ export default function CateringDashboard() {
   const { data: stats, isLoading: statsLoading, } = useCateringStats();
   const { data: mealPlans, isLoading: mealsLoading } = useMealPlans(14);
   const { data: inventory, } = useKitchenInventory();
+  const { data: dietary, isLoading: dietaryLoading } = useDietaryRequirements();
 
   const createMenuMutation = useCreateMealPlan();
 
@@ -81,7 +85,7 @@ export default function CateringDashboard() {
           <Box component="p" sx={{ color: 'text.secondary' }}>Menu planning, kitchen operations, and meal service</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" disabled title="Catering reports coming soon" aria-label="Reports (coming soon)">
             <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Reports
           </Button>
@@ -233,15 +237,15 @@ export default function CateringDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Supply ordering coming soon" aria-label="New Order (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <AddIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   New Order
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Order history coming soon" aria-label="Order History (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <AssignmentIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Order History
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Vendor management coming soon" aria-label="Vendors (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Vendors
                 </Button>
@@ -254,28 +258,27 @@ export default function CateringDashboard() {
           <Card>
             <CardHeader>
               <CardTitle>Dietary Requirements</CardTitle>
-              <CardDescription>Manage special dietary needs</CardDescription>
+              <CardDescription>Special dietary needs recorded in student medical records</CardDescription>
             </CardHeader>
             <CardContent>
-              <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                {[
-                  { type: "Vegetarian", count: 45, emoji: "🥗" },
-                  { type: "Vegan", count: 12, emoji: "🌱" },
-                  { type: "Halal", count: 28, emoji: "🍖" },
-                  { type: "Gluten-Free", count: 8, emoji: "🌾" },
-                  { type: "Nut Allergy", count: 15, emoji: "🥜" },
-                  { type: "Lactose-Free", count: 22, emoji: "🥛" },
-                  { type: "Kosher", count: 5, emoji: "✡️" },
-                  { type: "Other", count: 10, emoji: "📋" },
-                ].map((diet) => (
-                  <Box key={diet.type} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2, textAlign: 'center' }}>
-                    <Box component="span" sx={{ fontSize: '1.875rem' }}>{diet.emoji}</Box>
-                    <Box component="p" sx={{ fontWeight: 500, mt: 1 }}>{diet.type}</Box>
-                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>{diet.count}</Box>
-                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>students</Box>
-                  </Box>
-                ))}
-              </Box>
+              {dietaryLoading ? (
+                <p>Loading dietary requirements...</p>
+              ) : dietary && dietary.length > 0 ? (
+                <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                  {dietary.map((diet: DietaryRequirement) => (
+                    <Box key={diet.type} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2, textAlign: 'center' }}>
+                      <Box component="span" sx={{ fontSize: '1.875rem' }}>{getDietaryEmoji(diet.type)}</Box>
+                      <Box component="p" sx={{ fontWeight: 500, mt: 1 }}>{diet.type}</Box>
+                      <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>{diet.count}</Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{diet.count === 1 ? "student" : "students"}</Box>
+                    </Box>
+                  ))}
+                </Box>
+              ) : (
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <p>No dietary requirements recorded</p>
+                </Box>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

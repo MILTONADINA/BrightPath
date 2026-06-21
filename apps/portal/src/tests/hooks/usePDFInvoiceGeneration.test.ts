@@ -35,11 +35,17 @@ vi.mock('@/lib/audit/auditLogger', () => ({
   logAuditEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
-// Mock window.open
-const mockWindowOpen = vi.fn();
-Object.defineProperty(window, 'open', {
-  value: mockWindowOpen,
-  writable: true,
+// Capture the anchor used for client-side download.
+const mockAnchorClick = vi.fn();
+const realCreateElement = document.createElement.bind(document);
+let lastAnchor: HTMLAnchorElement | null = null;
+vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+  const el = realCreateElement(tag);
+  if (tag === 'a') {
+    lastAnchor = el as HTMLAnchorElement;
+    (el as HTMLAnchorElement).click = mockAnchorClick;
+  }
+  return el;
 });
 
 import { usePDFInvoiceGeneration } from '@/hooks/usePDFInvoiceGeneration';
@@ -53,15 +59,17 @@ describe('usePDFInvoiceGeneration', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    lastAnchor = null;
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
   });
 
   describe('generatePDF mutation', () => {
-    it('generates PDF and opens pdfUrl in new tab', async () => {
+    it('downloads the PDF data-url via an anchor', async () => {
       mockGenerateSubscriptionInvoicePDF.mockResolvedValue({
-        pdfUrl: 'https://example.com/invoice.pdf',
+        url: 'data:application/pdf;base64,AAAA',
+        pdfUrl: 'data:application/pdf;base64,AAAA',
       });
 
       const { result } = renderHook(() => usePDFInvoiceGeneration(), { wrapper });
@@ -71,24 +79,29 @@ describe('usePDFInvoiceGeneration', () => {
       });
 
       expect(mockGenerateSubscriptionInvoicePDF).toHaveBeenCalledWith('inv-1');
-      expect(mockWindowOpen).toHaveBeenCalledWith(
-        'https://example.com/invoice.pdf',
-        '_blank'
-      );
-      expect(toast.success).toHaveBeenCalledWith('Invoice PDF generated successfully');
+      expect(mockAnchorClick).toHaveBeenCalled();
+      expect(lastAnchor?.href).toContain('data:application/pdf;base64,AAAA');
+      expect(lastAnchor?.download).toBe('invoice-inv-1.pdf');
+      expect(toast.success).toHaveBeenCalledWith('Invoice PDF downloaded');
     });
 
-    it('does not call window.open when pdfUrl is absent', async () => {
-      mockGenerateSubscriptionInvoicePDF.mockResolvedValue({ pdfUrl: null });
+    it('errors when the PDF url is absent', async () => {
+      mockGenerateSubscriptionInvoicePDF.mockResolvedValue({ url: undefined });
 
       const { result } = renderHook(() => usePDFInvoiceGeneration(), { wrapper });
 
       await act(async () => {
-        await result.current.generatePDF.mutateAsync('inv-1');
+        try {
+          await result.current.generatePDF.mutateAsync('inv-1');
+        } catch {
+          // expected
+        }
       });
 
-      expect(mockWindowOpen).not.toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith('Invoice PDF generated successfully');
+      expect(mockAnchorClick).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(
+        'Failed to generate PDF: Invoice PDF not available'
+      );
     });
 
     it('shows error toast on generatePDF failure', async () => {
@@ -111,7 +124,7 @@ describe('usePDFInvoiceGeneration', () => {
   });
 
   describe('generateAndEmailPDF mutation', () => {
-    it('generates and emails PDF, shows success toast', async () => {
+    it('resends the invoice (recipient resolved server-side), shows success toast', async () => {
       mockGenerateAndEmailInvoicePDF.mockResolvedValue({ sent: true });
 
       const { result } = renderHook(() => usePDFInvoiceGeneration(), { wrapper });
@@ -123,11 +136,34 @@ describe('usePDFInvoiceGeneration', () => {
         });
       });
 
-      expect(mockGenerateAndEmailInvoicePDF).toHaveBeenCalledWith(
-        'inv-1',
-        'parent@school.com'
+      // Email is NOT forwarded to the API — the backend derives the billing
+      // contact from the tenant.
+      expect(mockGenerateAndEmailInvoicePDF).toHaveBeenCalledWith('inv-1');
+      expect(toast.success).toHaveBeenCalledWith('Invoice emailed to your billing contact');
+    });
+
+    it('errors when the backend reports the email was not sent', async () => {
+      mockGenerateAndEmailInvoicePDF.mockResolvedValue({
+        sent: false,
+        message: 'No billing email on file for tenant',
+      });
+
+      const { result } = renderHook(() => usePDFInvoiceGeneration(), { wrapper });
+
+      await act(async () => {
+        try {
+          await result.current.generateAndEmailPDF.mutateAsync({
+            invoiceId: 'inv-1',
+            email: 'parent@school.com',
+          });
+        } catch {
+          // expected
+        }
+      });
+
+      expect(toast.error).toHaveBeenCalledWith(
+        'Failed to send PDF: No billing email on file for tenant'
       );
-      expect(toast.success).toHaveBeenCalledWith('Invoice PDF sent via email');
     });
 
     it('shows error toast on email failure', async () => {

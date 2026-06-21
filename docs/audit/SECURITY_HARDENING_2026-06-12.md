@@ -2207,3 +2207,12 @@ Full sweep found **25 (4 HIGH / 12 MED / 9 LOW)**. Highlights:
 - **LOW:** verify-grades `@IsUUID`, it-support `requested_by` spoof (server-forced), cancelSubscription P2025→404, store 'adjustment' enum dropped, RoleSwitcher no-op.
 
 **Central-verify (Node 24 Docker):** **805 suites / 14,491 tests PASS**; ci-gates PASS (bounded a new `findMany` in assignment-submissions → take:1000 + spec); lint 0/0; tsc 0; openapi regen. **Convergence: 67→53→67→26→31→25. NEXT: sweep 7.**
+
+## EXHAUSTIVE SWEEP 7 (2026-06-20) — 21 confirmed, all fixed (lowest complete sweep yet)
+
+Full sweep found **21 (5 HIGH / 9 MED / 7 LOW)** — convergence's lowest. Highlights:
+- **HIGH dead-UI built/repointed:** Impersonation-Audit dashboard (BUILT `GET /auth/impersonation/logs` + `/stats`), bank-transfer review list (BUILT `billing-bank-transfers` controller/service), IT-ticket 400, ReportCardGenerator wrong query-param, warden Allocate wrong body.
+- **MED:** courses create dropped theory/practical/elective/active fields, teacher-stats IDOR (self-scope), owner invoice PDF/email 404→`/finance/subscription-invoices`, SMS reminder field-shape, EmailSms test-buttons fake-success, edge bulk-import/webauthn/fee-reminder.
+- **LOW:** bulk-messaging channels, parent receipt button, catering fabricated data, billing email field.
+
+**Central-verify (Node 24 Docker):** **808 suites / 14,535 tests PASS**; ci-gates PASS (bounded a new `findMany` in built bank-transfers → take); lint 0/0; tsc 0; openapi regen. **Fixed an auth.controller.spec ripple** (120 tests — the new `AuthImpersonationController` needed `ImpersonationAuditService` in the test module). **Convergence: 67→53→67→26→31→25→21 — declining. NEXT: sweep 8.**

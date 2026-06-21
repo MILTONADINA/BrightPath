@@ -31,7 +31,7 @@ export function useOrganizationBillingContact(organizationId?: string) {
   });
 
   const upsertContact = useMutation({
-    mutationFn: async (contactData: { billing_contact_name?: string; billing_email?: string; billing_phone?: string; finance_email?: string }) => {
+    mutationFn: async (contactData: { billing_contact_name?: string; billing_email?: string; billing_phone?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       if (!orgId) throw new Error("No organization context");
       await requirePermission(profile.id, "update", "billing_contacts");

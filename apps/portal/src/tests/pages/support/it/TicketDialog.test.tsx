@@ -51,7 +51,6 @@ const defaultTicket = {
   category: '',
   priority: 'normal' as const,
   description: '',
-  requested_by: '',
 };
 
 describe('TicketDialog', () => {

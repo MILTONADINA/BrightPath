@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { backendApi } from "@/lib/backend-api";
+import { fetchClassEnrollmentsWithDetails } from "@/lib/api/enrollments/core";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
@@ -59,10 +60,9 @@ export default function ReportCardGenerator() {
     queryKey: ["class-enrollments", selectedClass],
     queryFn: async () => {
       if (!selectedClass) return [];
-      const response = await backendApi.get("/enrollments", {
-        params: { class_section_id: selectedClass, status: "active" },
-      });
-      return response.data || [];
+      // GET /enrollments/class/:id/detailed returns a bare array (no { data, meta }
+      // envelope) and includes students.profiles.full_name for the filename.
+      return fetchClassEnrollmentsWithDetails(selectedClass, "", "active");
     },
     enabled: !!selectedClass,
   });

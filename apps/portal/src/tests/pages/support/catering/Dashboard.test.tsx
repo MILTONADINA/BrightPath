@@ -33,6 +33,13 @@ vi.mock('@/hooks/useCatering', () => ({
       { id: 'i1', name: 'Rice', category: 'Grains', quantity: 50, unit: 'kg' },
     ],
   }),
+  useDietaryRequirements: () => ({
+    data: [
+      { type: 'Vegetarian', count: 7 },
+      { type: 'Halal', count: 3 },
+    ],
+    isLoading: false,
+  }),
   useCreateMealPlan: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -123,5 +130,24 @@ describe('CateringDashboard', () => {
   it('does not show low stock alert when lowStock is 0', () => {
     const { queryByText } = wrap(<CateringDashboard />);
     expect(queryByText(/Running Low/)).toBeNull();
+  });
+
+  it('renders real dietary requirement data from the hook (not fabricated counts)', () => {
+    const { getByText, queryByText } = wrap(<CateringDashboard />);
+    // backed by useDietaryRequirements mock
+    expect(getByText('Vegetarian')).toBeTruthy();
+    expect(getByText('7')).toBeTruthy();
+    expect(getByText('Halal')).toBeTruthy();
+    // the old hardcoded literal counts must NOT appear
+    expect(queryByText('45')).toBeNull();
+    expect(queryByText('28')).toBeNull();
+  });
+
+  it('marks unbuilt action buttons as disabled (coming soon)', () => {
+    const { getByText } = wrap(<CateringDashboard />);
+    expect((getByText('Reports').closest('button') as HTMLButtonElement).disabled).toBe(true);
+    expect((getByText('New Order').closest('button') as HTMLButtonElement).disabled).toBe(true);
+    expect((getByText('Order History').closest('button') as HTMLButtonElement).disabled).toBe(true);
+    expect((getByText('Vendors').closest('button') as HTMLButtonElement).disabled).toBe(true);
   });
 });

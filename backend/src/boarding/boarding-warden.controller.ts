@@ -2,25 +2,34 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Body,
+  Param,
   Query,
   UseGuards,
   Req,
   BadRequestException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiParam,
   ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { BoardingWardenService } from './boarding-warden.service';
+import { BoardingWardenAllocationsService } from './boarding-warden-allocations.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { MarkHostelAttendanceDto } from './dto/warden.dto';
+import {
+  MarkHostelAttendanceDto,
+  CreateBoardingAllocationDto,
+  UpdateBoardingAllocationStatusDto,
+} from './dto/warden.dto';
 
 /**
  * BoardingWardenController — Warden Dashboard endpoints (R5-05), wired to the
@@ -32,7 +41,10 @@ import { MarkHostelAttendanceDto } from './dto/warden.dto';
 @Controller('boarding')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BoardingWardenController {
-  constructor(private readonly service: BoardingWardenService) {}
+  constructor(
+    private readonly service: BoardingWardenService,
+    private readonly allocations: BoardingWardenAllocationsService,
+  ) {}
 
   @Get('warden/stats')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
@@ -70,5 +82,49 @@ export class BoardingWardenController {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.service.markAttendance(tenantId, data);
+  }
+
+  @Get('warden/allocations')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.WARDEN,
+    UserRole.MATRON,
+    UserRole.TEACHER,
+  )
+  @ApiOperation({ summary: 'List pending boarding-house allocation requests' })
+  @ApiQuery({ name: 'status', required: false, enum: ['pending'] })
+  @ApiResponse({ status: 200, description: 'Pending allocation requests' })
+  listAllocations(@Req() req: Request) {
+    return this.allocations.listPending(req.user?.tenant_id ?? '');
+  }
+
+  @Post('warden/allocations')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.WARDEN, UserRole.MATRON)
+  @ApiOperation({ summary: 'Create a pending boarding-house allocation' })
+  @ApiResponse({ status: 201, description: 'Allocation request created' })
+  createAllocation(
+    @Body() data: CreateBoardingAllocationDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    return this.allocations.create(tenantId, data);
+  }
+
+  @Patch('warden/allocations/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.WARDEN, UserRole.MATRON)
+  @ApiOperation({ summary: 'Approve or reject a pending boarding allocation' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Allocation status updated' })
+  @ApiResponse({ status: 404, description: 'Allocation not found' })
+  transitionAllocation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateBoardingAllocationStatusDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    return this.allocations.transition(id, tenantId, data.status);
   }
 }

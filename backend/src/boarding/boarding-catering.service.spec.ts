@@ -72,4 +72,23 @@ describe('BoardingCateringService (R5-03)', () => {
     await service.listInventory('tenant-3');
     expect(boundValues()).toContain('tenant-3');
   });
+
+  it('listDietaryRequirements scopes to the tenant and maps bigint counts', async () => {
+    queryRaw.mockResolvedValue([
+      { type: 'Vegetarian', count: 5n },
+      { type: 'Halal', count: 2n },
+    ]);
+    const result = await service.listDietaryRequirements('tenant-7');
+    expect(boundValues()).toContain('tenant-7');
+    expect(result).toEqual([
+      { type: 'Vegetarian', count: 5 },
+      { type: 'Halal', count: 2 },
+    ]);
+  });
+
+  it('listDietaryRequirements returns an empty array when no records', async () => {
+    queryRaw.mockResolvedValue([]);
+    const result = await service.listDietaryRequirements('tenant-8');
+    expect(result).toEqual([]);
+  });
 });

@@ -7,7 +7,11 @@ import { RolesGuard } from '../auth/roles.guard';
 
 describe('BillingBankTransfersController', () => {
   let controller: BillingBankTransfersController;
-  const svc = { review: jest.fn(), logPaymentEvent: jest.fn() };
+  const svc = {
+    list: jest.fn(),
+    review: jest.fn(),
+    logPaymentEvent: jest.fn(),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -25,6 +29,20 @@ describe('BillingBankTransfersController', () => {
   afterEach(() => jest.clearAllMocks());
 
   const req: any = { user: { sub: 'u1' } };
+
+  it('list delegates with the caller sub and status filter', () => {
+    svc.list.mockReturnValue([{ id: 'r1' }]);
+    expect(controller.list(req, { status: 'instructions_sent' })).toEqual([
+      { id: 'r1' },
+    ]);
+    expect(svc.list).toHaveBeenCalledWith('u1', 'instructions_sent');
+  });
+
+  it('list passes undefined status when omitted', () => {
+    svc.list.mockReturnValue([]);
+    controller.list(req, {});
+    expect(svc.list).toHaveBeenCalledWith('u1', undefined);
+  });
 
   it('review delegates a valid verify action', () => {
     svc.review.mockReturnValue({ id: 'r1', status: 'verified' });

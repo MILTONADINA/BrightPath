@@ -1,4 +1,11 @@
-import { Controller, Get, Param, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  UseGuards,
+  Request,
+  ForbiddenException,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -7,23 +14,69 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { TeacherStatsService } from './teacher-stats.service';
+import { GradesTeacherResolverService } from '../grades/grades-teacher-resolver.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { AppRole, APP_ROLES } from '../auth/app-roles';
 
 /**
  * TeacherStatsController — teacher-scoped assignment statistics.
  *
  * Tenant is always resolved from the caller's JWT (never the path param).
  * `:teacherId` only selects WHICH teacher's data within that tenant.
+ *
+ * Object-level auth: ADMIN/PRINCIPAL/HOD legitimately need a cross-teacher
+ * view, so they may pass any in-tenant `:teacherId`. A plain TEACHER (no
+ * leadership/admin role) is self-scoped — they may only read their own
+ * assignment stats, preventing enumeration of colleagues' grading workload.
  */
 @ApiTags('Teacher')
 @ApiBearerAuth('supabase-jwt')
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherStatsController {
-  constructor(private readonly teacherStatsService: TeacherStatsService) {}
+  /** Roles allowed to view ANY teacher's stats within the tenant. */
+  private static readonly CROSS_TEACHER_ROLES: AppRole[] = [
+    APP_ROLES.ADMIN,
+    APP_ROLES.SCHOOL_ADMIN,
+    APP_ROLES.PRINCIPAL,
+    APP_ROLES.HOD,
+  ];
+
+  constructor(
+    private readonly teacherStatsService: TeacherStatsService,
+    private readonly resolver: GradesTeacherResolverService,
+  ) {}
+
+  /**
+   * Throw unless the caller may read `teacherId`'s stats: privileged roles
+   * (admin/principal/hod) get the cross-teacher view; everyone else (plain
+   * TEACHER) must resolve to the same staff record as the path param.
+   */
+  private async assertCanViewTeacher(
+    teacherId: string,
+    tenantId: string,
+    req: AuthenticatedRequest,
+  ): Promise<void> {
+    const roles = req.userRoles ?? [];
+    const isPrivileged = roles.some((r) =>
+      TeacherStatsController.CROSS_TEACHER_ROLES.includes(r),
+    );
+    if (isPrivileged) return;
+
+    const own = await this.resolver.isSameStaff(
+      req.user.sub,
+      teacherId,
+      tenantId,
+    );
+    if (!own) {
+      throw new ForbiddenException(
+        'You may only view your own teacher dashboard',
+      );
+    }
+  }
 
   @Get(':teacherId/assignment-stats')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
@@ -31,11 +84,13 @@ export class TeacherStatsController {
   @ApiParam({ name: 'teacherId', description: 'Teacher user/staff id' })
   @ApiResponse({ status: 200, description: 'Assignment statistics summary' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
   async getAssignmentStats(
     @Param('teacherId') teacherId: string,
     @Request() req: AuthenticatedRequest,
   ) {
-    const tenantId = req.tenantId ?? '';
+    const tenantId = req.tenantId ?? req.user.tenant_id ?? '';
+    await this.assertCanViewTeacher(teacherId, tenantId, req);
     return this.teacherStatsService.getAssignmentStats(teacherId, tenantId);
   }
 }

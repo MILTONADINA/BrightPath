@@ -79,11 +79,17 @@ export function SendInvoiceReminder({
           throw new Error("No phone numbers found for SMS");
         }
 
-        await invokeEdgeFunction("send-sms", {
-          tenant_id: profile.tenant_id || userProfile?.tenant_id,
-          to: phoneNumbers,
-          message,
-        });
+        // send-sms takes a singular `phone_number` (not a `to` array) and binds
+        // tenant from the authenticated caller, so invoke once per recipient.
+        // Promise.allSettled so one bad number doesn't abort the rest.
+        const results = await Promise.allSettled(
+          phoneNumbers.map((phone) =>
+            invokeEdgeFunction("send-sms", { phone_number: phone, message })
+          )
+        );
+        if (results.every((r) => r.status === "rejected")) {
+          throw new Error("Failed to send SMS to any recipient");
+        }
       } else if (channel === "whatsapp") {
         const phoneNumbers: string[] = [];
         if (profile.phone) phoneNumbers.push(profile.phone);

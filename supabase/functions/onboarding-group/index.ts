@@ -101,6 +101,27 @@ serve(async (req) => {
         throw new Error('Profile not found')
       }
 
+      // Validate the supplied parent organization belongs to the caller's
+      // tenant and is a group. Without this, a crafted request could point a
+      // new school at a FOREIGN tenant's organization (dangling cross-tenant
+      // FK). The SELECT is itself RLS-scoped, so a foreign id returns no row
+      // and fails closed — the explicit tenant_id/type check makes intent
+      // unambiguous and robust if the SELECT policy ever changes.
+      const { data: parentOrg, error: parentErr } = await supabaseClient
+        .from('organizations')
+        .select('id, tenant_id, type')
+        .eq('id', body.organization_id)
+        .single()
+
+      if (
+        parentErr ||
+        !parentOrg ||
+        parentOrg.tenant_id !== profile.tenant_id ||
+        parentOrg.type !== 'group'
+      ) {
+        throw new Error('Invalid organization_id')
+      }
+
       // Create schools and invitations
       const results = []
       for (const school of body.schools) {
@@ -109,7 +130,7 @@ serve(async (req) => {
           .from('organizations')
           .insert({
             tenant_id: profile.tenant_id,
-            parent_organization_id: body.organization_id,
+            parent_organization_id: parentOrg.id,
             name: school.name,
             type: 'school',
             country_code: school.country_code,

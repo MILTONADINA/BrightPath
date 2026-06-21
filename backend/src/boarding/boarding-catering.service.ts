@@ -85,4 +85,32 @@ export class BoardingCateringService {
       LIMIT 500
     `);
   }
+
+  /**
+   * Aggregate per-student dietary requirements for the tenant. Sources the real
+   * `medical_records.special_dietary_requirements` free-text flag, scoped to the
+   * tenant and to non-deleted students only, grouped + counted. No fabricated
+   * data — an empty result is an honest empty state on the dashboard.
+   */
+  async listDietaryRequirements(tenantId: string) {
+    const rows = await this.prisma.$queryRaw<
+      Array<{ type: string; count: bigint }>
+    >(Prisma.sql`
+      SELECT
+        btrim(mr.special_dietary_requirements) AS type,
+        count(*) AS count
+      FROM public.medical_records mr
+      JOIN public.students s
+        ON s.id = mr.student_id
+       AND s.tenant_id = ${tenantId}::uuid
+       AND s.deleted_at IS NULL
+      WHERE mr.tenant_id = ${tenantId}::uuid
+        AND mr.special_dietary_requirements IS NOT NULL
+        AND btrim(mr.special_dietary_requirements) <> ''
+      GROUP BY btrim(mr.special_dietary_requirements)
+      ORDER BY count DESC, type ASC
+      LIMIT 100
+    `);
+    return rows.map((r) => ({ type: r.type, count: Number(r.count) }));
+  }
 }

@@ -34,6 +34,10 @@ export class CoursesService {
       credit_hours: courseData.credit_hours,
       level: courseData.level,
       description: courseData.description,
+      theory_hours: courseData.theory_hours,
+      practical_hours: courseData.practical_hours,
+      is_elective: courseData.is_elective,
+      is_active: courseData.is_active,
       tenants: { connect: { id: user.tenant_id } },
     };
 

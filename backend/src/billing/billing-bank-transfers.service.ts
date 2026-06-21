@@ -32,6 +32,40 @@ export class BillingBankTransfersService {
     return u.tenant_id;
   }
 
+  /**
+   * List bank-transfer requests for the caller's tenant, newest first. An
+   * absent status means "no status filter". Rows are projected to the shape
+   * the portal review table consumes; columns the table lacks (bank/account
+   * names, proof url) are returned as empty strings so the UI renders safely.
+   */
+  async list(userId: string, status?: string) {
+    const tenantId = await this.tenant(userId);
+    const rows = await this.prisma.bank_transfer_requests.findMany({
+      where: {
+        tenant_id: tenantId,
+        ...(status ? { status } : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: 500,
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      reference_number: r.id,
+      amount: r.amount ? Number(r.amount) : 0,
+      currency: '',
+      user_bank_name: '',
+      user_account_name: '',
+      user_account_number: '',
+      recipient_bank_name: '',
+      recipient_account_name: '',
+      recipient_account_number: '',
+      status: r.status ?? 'pending',
+      created_at: r.created_at ? r.created_at.toISOString() : '',
+      expires_at: '',
+      verification_notes: r.reason ?? undefined,
+    }));
+  }
+
   /** Verify or reject a bank-transfer request inside the caller's tenant. */
   async review(
     userId: string,

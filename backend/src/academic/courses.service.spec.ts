@@ -95,6 +95,36 @@ describe('CoursesService', () => {
       );
     });
 
+    it('should persist theory/practical hours and elective/active flags on create', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.courses.create.mockResolvedValue({ id: 'c-1' });
+
+      await service.create('user-1', {
+        course_code: 'TV201',
+        course_name: 'Welding',
+        credit_hours: 4,
+        level: 2,
+        description: 'Practical welding',
+        theory_hours: 10,
+        practical_hours: 30,
+        is_elective: true,
+        is_active: false,
+      } as any);
+
+      expect(mockPrismaService.courses.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            theory_hours: 10,
+            practical_hours: 30,
+            is_elective: true,
+            is_active: false,
+          }),
+        }),
+      );
+    });
+
     it('should create course with program_id link', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',

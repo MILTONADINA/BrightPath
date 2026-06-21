@@ -19,11 +19,7 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@mui/icons-material/Chat', () => ({ default: (props: any) => <span data-testid="chat-icon" {...props} /> }));
-vi.mock('@mui/icons-material/ChatBubble', () => ({ default: (props: any) => <span data-testid="chat-bubble-icon" {...props} /> }));
-vi.mock('@mui/icons-material/Mail', () => ({ default: (props: any) => <span data-testid="mail-icon" {...props} /> }));
 vi.mock('@mui/icons-material/People', () => ({ default: (props: any) => <span data-testid="people-icon" {...props} /> }));
-vi.mock('@mui/icons-material/Phone', () => ({ default: (props: any) => <span data-testid="phone-icon" {...props} /> }));
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
@@ -47,12 +43,6 @@ vi.mock('@/components/ui/label', () => ({
 vi.mock('@/components/ui/textarea', () => ({
   Textarea: ({ value, onChange, placeholder, ...props }: any) => (
     <textarea data-testid="textarea" value={value} onChange={onChange} placeholder={placeholder} {...props} />
-  ),
-}));
-
-vi.mock('@/components/ui/checkbox', () => ({
-  Checkbox: ({ id, checked, onCheckedChange, ...props }: any) => (
-    <input type="checkbox" id={id} checked={checked} onChange={(e) => onCheckedChange?.(e.target.checked)} data-testid={`checkbox-${id}`} {...props} />
   ),
 }));
 
@@ -95,17 +85,13 @@ describe('BulkMessagingDialog', () => {
     expect(screen.getByText('Select recipient group')).toBeTruthy();
   });
 
-  it('shows channel checkboxes', () => {
+  it('does not render channel selection (backend broadcast has no channel field)', () => {
     wrap(<BulkMessagingDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByTestId('checkbox-email')).toBeTruthy();
-    expect(screen.getByTestId('checkbox-sms')).toBeTruthy();
-    expect(screen.getByTestId('checkbox-whatsapp')).toBeTruthy();
-  });
-
-  it('shows email checkbox checked by default', () => {
-    wrap(<BulkMessagingDialog open={true} onOpenChange={vi.fn()} />);
-    const emailCheckbox = screen.getByTestId('checkbox-email') as HTMLInputElement;
-    expect(emailCheckbox.checked).toBe(true);
+    expect(screen.queryByTestId('checkbox-email')).toBeNull();
+    expect(screen.queryByTestId('checkbox-sms')).toBeNull();
+    expect(screen.queryByTestId('checkbox-whatsapp')).toBeNull();
+    expect(screen.queryByText('Communication Channels')).toBeNull();
+    expect(screen.queryByText(/Messages will be sent via/)).toBeNull();
   });
 
   it('shows message textarea', () => {

@@ -16,7 +16,7 @@ export function useImpersonationAudit(filters?: { startDate?: string; endDate?: 
 
   return useQuery({
     queryKey: ["impersonation-audit", profile?.tenant_id, filters],
-    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); if (profile.role !== "super_admin" && profile.role !== "admin") throw new Error("Insufficient permissions"); return sessionsApi.fetchImpersonationLogs(profile.tenant_id, filters); },
+    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); if (profile.role !== "super_admin" && profile.role !== "admin") throw new Error("Insufficient permissions"); return sessionsApi.fetchImpersonationLogs(filters); },
     enabled: !!profile?.tenant_id && ["super_admin", "admin"].includes(profile?.role || ""),
   });
 }
@@ -25,7 +25,7 @@ export function useImpersonationStats(period: "7d" | "30d" | "90d" = "30d") {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["impersonation-stats", profile?.tenant_id, period],
-    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); const periodDays = period === "7d" ? 7 : period === "30d" ? 30 : 90; return sessionsApi.fetchImpersonationStats(profile.tenant_id, periodDays); },
+    queryFn: async () => { if (!profile?.tenant_id) throw new Error("No tenant context"); const periodDays = period === "7d" ? 7 : period === "30d" ? 30 : 90; return sessionsApi.fetchImpersonationStats(periodDays); },
     enabled: !!profile?.tenant_id && ["super_admin", "admin"].includes(profile?.role || ""),
   });
 }

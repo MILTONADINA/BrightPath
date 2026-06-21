@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,7 +14,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const toastMock = vi.fn();
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: toastMock }) }));
+
+const testIntegrationConnection = vi.fn();
+vi.mock('@/lib/api/platform', () => ({ testIntegrationConnection: (...args: any[]) => testIntegrationConnection(...args) }));
+
+vi.mock('@/hooks/usePlatformSettings', () => ({
+  usePlatformSettingsValue: () => ({ data: null, isLoading: false, error: null }),
+  useSavePlatformSettingsValue: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 
 vi.mock('@/components/ui/tabs', () => ({
   Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
@@ -31,11 +41,19 @@ vi.mock('@/components/shared/ErrorState', () => ({
 }));
 
 vi.mock('@/pages/platform/EmailSettingsTab', () => ({
-  EmailSettingsTab: (props: any) => <div data-testid="EmailSettingsTab">{props.children || 'EmailSettingsTab'}</div>
+  EmailSettingsTab: (props: any) => (
+    <div data-testid="EmailSettingsTab">
+      <button onClick={props.onTestEmail}>test-email</button>
+    </div>
+  )
 }));
 
 vi.mock('@/pages/platform/SmsSettingsTab', () => ({
-  SmsSettingsTab: (props: any) => <div data-testid="SmsSettingsTab">{props.children || 'SmsSettingsTab'}</div>
+  SmsSettingsTab: (props: any) => (
+    <div data-testid="SmsSettingsTab">
+      <button onClick={props.onTestSms}>test-sms</button>
+    </div>
+  )
 }));
 
 import EmailSmsConfiguration from '@/pages/platform/EmailSmsConfiguration';
@@ -46,8 +64,48 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EmailSmsConfiguration', () => {
+  beforeEach(() => {
+    toastMock.mockClear();
+    testIntegrationConnection.mockReset();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<EmailSmsConfiguration />);
     expect(container).toBeTruthy();
+  });
+
+  it('calls the real email connection-probe endpoint and toasts the verified result', async () => {
+    testIntegrationConnection.mockResolvedValue({ success: true, message: 'SMTP Connection Verified' });
+    wrap(<EmailSmsConfiguration />);
+    await userEvent.click(screen.getByText('test-email'));
+    await waitFor(() => expect(testIntegrationConnection).toHaveBeenCalledWith(
+      'email',
+      'smtp',
+      expect.objectContaining({ smtpHost: '', smtpPort: 587, smtpUsername: '' }),
+    ));
+    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Email connection verified', description: 'SMTP Connection Verified' }));
+  });
+
+  it('toasts a destructive error when the email probe reports failure (no fake success)', async () => {
+    testIntegrationConnection.mockResolvedValue({ success: false, error: 'Connection failed: unable to reach SMTP server' });
+    wrap(<EmailSmsConfiguration />);
+    await userEvent.click(screen.getByText('test-email'));
+    await waitFor(() => expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Email test failed',
+      description: 'Connection failed: unable to reach SMTP server',
+      variant: 'destructive',
+    })));
+  });
+
+  it('calls the real sms connection-probe endpoint with apiKey/username from settings', async () => {
+    testIntegrationConnection.mockResolvedValue({ success: true, message: "SMS Connection Verified (Africa's Talking)" });
+    wrap(<EmailSmsConfiguration />);
+    await userEvent.click(screen.getByText('test-sms'));
+    await waitFor(() => expect(testIntegrationConnection).toHaveBeenCalledWith(
+      'sms',
+      'africas_talking',
+      expect.objectContaining({ apiKey: '', username: '' }),
+    ));
+    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'SMS connection verified' }));
   });
 });

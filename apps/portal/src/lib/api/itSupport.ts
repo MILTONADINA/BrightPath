@@ -79,7 +79,9 @@ export interface CreateITTicketInput {
   description?: string;
   category: string;
   priority: ITTicket['priority'];
-  requested_by?: string;
+  // No requested_by: the backend always attributes the ticket to the
+  // authenticated JWT user (anti-spoof). Sending it would 400 against the
+  // forbidNonWhitelisted ValidationPipe.
 }
 
 export async function createITTicket(

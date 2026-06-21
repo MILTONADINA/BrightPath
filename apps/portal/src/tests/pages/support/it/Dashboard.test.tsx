@@ -114,14 +114,16 @@ describe('ITSupportDashboard', () => {
     expect(getByText('New Ticket')).toBeTruthy();
   });
 
-  it('omits a blank requested_by from the create payload (defaults to auth user server-side)', () => {
+  it('never sends requested_by — requester is the JWT user server-side (anti-spoof)', () => {
     createTicketMutate.mockClear();
     const { getByText, getByTestId } = wrap(<ITSupportDashboard />);
     fireEvent.click(getByText('New Ticket'));
     fireEvent.click(getByTestId('ticket-dialog-create'));
     expect(createTicketMutate).toHaveBeenCalledTimes(1);
     const payload = createTicketMutate.mock.calls[0][0];
-    expect(payload.requested_by).toBeUndefined();
+    // requested_by is omitted entirely so the forbidNonWhitelisted backend
+    // ValidationPipe accepts the POST (a populated value would 400).
+    expect('requested_by' in payload).toBe(false);
   });
 
   it('does not show critical alert when criticalIssues is 0', () => {

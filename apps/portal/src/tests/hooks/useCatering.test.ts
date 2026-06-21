@@ -8,6 +8,7 @@ vi.mock('@/lib/api/catering', () => ({
   fetchMealPlans: vi.fn().mockResolvedValue([]),
   createMealPlan: vi.fn().mockResolvedValue({ id: 'mp-1' }),
   fetchKitchenInventory: vi.fn().mockResolvedValue([]),
+  fetchDietaryRequirements: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -39,6 +40,7 @@ import {
   useMealPlans,
   useCreateMealPlan,
   useKitchenInventory,
+  useDietaryRequirements,
 } from '@/hooks/useCatering';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
@@ -90,6 +92,14 @@ describe('useCatering', () => {
   describe('useKitchenInventory', () => {
     it('returns query object', () => {
       const { result } = renderHook(() => useKitchenInventory(), { wrapper });
+      expect(result.current).toBeDefined();
+      expect(result.current).toHaveProperty('isLoading');
+    });
+  });
+
+  describe('useDietaryRequirements', () => {
+    it('returns query object', () => {
+      const { result } = renderHook(() => useDietaryRequirements(), { wrapper });
       expect(result.current).toBeDefined();
       expect(result.current).toHaveProperty('isLoading');
     });

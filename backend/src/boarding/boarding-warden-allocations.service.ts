@@ -1,0 +1,127 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * BoardingWardenAllocationsService — warden-subsystem allocation lifecycle on
+ * the boarding_house_allocations table (house-level), distinct from the
+ * dormitory bed_allocations subsystem (dormitory_rooms/bed_allocations). Split
+ * out of BoardingWardenService to keep each file under the 200-line limit.
+ *
+ * The backing table (boarding_house_allocations) is created by
+ * supabase/migrations/20260612030000_warden_dashboard.sql (owner-applied) and is
+ * not yet in the Prisma schema, so these use parameterized $queryRaw. tenant_id
+ * is always supplied by the controller from the JWT and bound as a parameter.
+ */
+@Injectable()
+export class BoardingWardenAllocationsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * List pending boarding-house allocation requests for the warden's
+   * pending-requests tab. Joins boarding_houses (house name) and students
+   * (identity fields only — never the full PII row). Tenant-scoped + row-bounded.
+   */
+  async listPending(tenantId: string) {
+    return this.prisma.$queryRaw(Prisma.sql`
+      SELECT a.*,
+        json_build_object('name', h.name) AS boarding_houses,
+        json_build_object(
+          'first_name', s.first_name,
+          'last_name', s.last_name,
+          'admission_number', s.admission_number
+        ) AS students
+      FROM public.boarding_house_allocations a
+      JOIN public.boarding_houses h
+        ON h.id = a.boarding_house_id AND h.tenant_id = a.tenant_id
+      JOIN public.students s
+        ON s.id = a.student_id AND s.deleted_at IS NULL
+      WHERE a.tenant_id = ${tenantId}::uuid AND a.status = 'pending'
+      ORDER BY a.created_at DESC
+      LIMIT 100
+    `);
+  }
+
+  /**
+   * Create a pending boarding-house allocation. The student and boarding house
+   * are tenant-scoped (the DB role bypasses RLS) so a warden cannot allocate a
+   * foreign-tenant student into a foreign house — mirroring markAttendance's FK
+   * guard. The row is stamped with the JWT tenant only.
+   */
+  async create(
+    tenantId: string,
+    data: {
+      studentId: string;
+      boardingHouseId: string;
+      roomNumber?: string;
+      academicYearId?: string;
+    },
+  ) {
+    const [student] = await this.prisma.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`
+        SELECT id FROM public.students
+        WHERE id = ${data.studentId}::uuid
+          AND tenant_id = ${tenantId}::uuid
+          AND deleted_at IS NULL
+        LIMIT 1
+      `,
+    );
+    if (!student) throw new NotFoundException('Student not found');
+
+    const [house] = await this.prisma.$queryRaw<Array<{ id: string }>>(
+      Prisma.sql`
+        SELECT id FROM public.boarding_houses
+        WHERE id = ${data.boardingHouseId}::uuid
+          AND tenant_id = ${tenantId}::uuid
+        LIMIT 1
+      `,
+    );
+    if (!house) throw new NotFoundException('Boarding house not found');
+
+    const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
+      Prisma.sql`
+        INSERT INTO public.boarding_house_allocations
+          (tenant_id, student_id, boarding_house_id, room_number, status, academic_year_id)
+        VALUES (
+          ${tenantId}::uuid,
+          ${data.studentId}::uuid,
+          ${data.boardingHouseId}::uuid,
+          ${data.roomNumber ?? null},
+          'pending',
+          ${data.academicYearId ?? null}::uuid
+        )
+        RETURNING *
+      `,
+    );
+    return row;
+  }
+
+  /**
+   * Approve (-> active) or reject a pending boarding-house allocation. The
+   * UPDATE is an atomic compare-and-set scoped by tenant AND status='pending':
+   * a foreign id or an already-processed request matches 0 rows, so two
+   * concurrent approvals cannot both win. approved_at is stamped on approval.
+   */
+  async transition(
+    allocationId: string,
+    tenantId: string,
+    target: 'active' | 'rejected',
+  ) {
+    const approvedAt =
+      target === 'active' ? Prisma.sql`now()` : Prisma.sql`approved_at`;
+    const [updated] = await this.prisma.$queryRaw<
+      Array<Record<string, unknown>>
+    >(
+      Prisma.sql`
+        UPDATE public.boarding_house_allocations
+        SET status = ${target}, approved_at = ${approvedAt}, updated_at = now()
+        WHERE id = ${allocationId}::uuid
+          AND tenant_id = ${tenantId}::uuid
+          AND status = 'pending'
+        RETURNING *
+      `,
+    );
+    if (!updated) throw new NotFoundException('Allocation not found');
+    return updated;
+  }
+}

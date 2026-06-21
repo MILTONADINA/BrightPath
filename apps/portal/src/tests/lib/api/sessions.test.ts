@@ -512,20 +512,48 @@ describe('Sessions API', () => {
   // ============================================================================
 
   describe('fetchImpersonationLogs', () => {
-    it('should get logs', async () => {
+    it('should get logs with default limit and tenant-from-JWT (no tenant_id sent)', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'il1' }] });
-      const res = await fetchImpersonationLogs(50);
-      expect(mockGet).toHaveBeenCalledWith('/security/impersonation/logs', { params: { limit: 50 } });
+      const res = await fetchImpersonationLogs();
+      expect(mockGet).toHaveBeenCalledWith('/auth/impersonation/logs', { params: { limit: 100 } });
       expect(res).toEqual([{ id: 'il1' }]);
+    });
+
+    it('should forward filters as query params', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchImpersonationLogs({
+        limit: 50,
+        startDate: '2026-01-01',
+        endDate: '2026-02-01',
+        impersonatorId: 'a1',
+        impersonatedId: 't1',
+        isActive: true,
+      });
+      expect(mockGet).toHaveBeenCalledWith('/auth/impersonation/logs', {
+        params: {
+          limit: 50,
+          startDate: '2026-01-01',
+          endDate: '2026-02-01',
+          impersonatorId: 'a1',
+          impersonatedId: 't1',
+          isActive: 'true',
+        },
+      });
     });
   });
 
   describe('fetchImpersonationStats', () => {
-    it('should get stats', async () => {
+    it('should get stats with default period', async () => {
       mockGet.mockResolvedValue({ data: { total_sessions: 10 } });
       const res = await fetchImpersonationStats();
-      expect(mockGet).toHaveBeenCalledWith('/security/impersonation/stats');
+      expect(mockGet).toHaveBeenCalledWith('/auth/impersonation/stats', { params: { periodDays: 30 } });
       expect(res.total_sessions).toBe(10);
+    });
+
+    it('should forward an explicit period', async () => {
+      mockGet.mockResolvedValue({ data: { total_sessions: 1 } });
+      await fetchImpersonationStats(7);
+      expect(mockGet).toHaveBeenCalledWith('/auth/impersonation/stats', { params: { periodDays: 7 } });
     });
   });
 

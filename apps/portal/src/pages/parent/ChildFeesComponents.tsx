@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
 import Box from "@mui/material/Box";
+import { useGenerateReceiptPDF } from "@/hooks/usePdf";
 import { getStatusIcon, getStatusBadgeVariant } from "./ChildFeesComponents.helpers";
 
 interface Invoice {
@@ -135,6 +136,7 @@ interface PaymentHistoryTableProps {
 }
 
 export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTableProps) {
+  const generateReceiptPDF = useGenerateReceiptPDF();
   return (
     <Card>
       <CardHeader>
@@ -199,7 +201,12 @@ export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTable
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Button variant="ghost" size="sm">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => generateReceiptPDF.mutate({ paymentId: payment.id })}
+                      disabled={generateReceiptPDF.isPending || payment.status !== "completed"}
+                    >
                       <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                       Receipt
                     </Button>

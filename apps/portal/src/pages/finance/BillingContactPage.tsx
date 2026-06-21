@@ -25,7 +25,6 @@ export default function BillingContactPage() {
     billing_email: contact?.email || "",
     billing_phone: contact?.phone || "",
     billing_contact_name: contact?.name || "",
-    finance_email: "",
   });
 
   if (isLoading) {
@@ -92,10 +91,6 @@ export default function BillingContactPage() {
           <Box sx={{ display: 'grid', gap: 1 }}>
             <Label htmlFor="billing_email">Billing Email</Label>
             <Input id="billing_email" type="email" value={formData.billing_email} onChange={(e) => setFormData({ ...formData, billing_email: e.target.value })} placeholder="billing@school.com" />
-          </Box>
-          <Box sx={{ display: 'grid', gap: 1 }}>
-            <Label htmlFor="finance_email">Finance Email</Label>
-            <Input id="finance_email" type="email" value={formData.finance_email} onChange={(e) => setFormData({ ...formData, finance_email: e.target.value })} placeholder="finance@school.com" />
           </Box>
           <Box sx={{ display: 'grid', gap: 1 }}>
             <Label htmlFor="billing_phone">Phone</Label>

@@ -1,22 +1,33 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { TeacherStatsController } from './teacher-stats.controller';
 import { TeacherStatsService } from './teacher-stats.service';
+import { GradesTeacherResolverService } from '../grades/grades-teacher-resolver.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { APP_ROLES, AppRole } from '../auth/app-roles';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 describe('TeacherStatsController', () => {
   let controller: TeacherStatsController;
 
   const mockService = { getAssignmentStats: jest.fn() };
+  const mockResolver = { isSameStaff: jest.fn() };
 
-  const makeReq = (tenantId?: string): AuthenticatedRequest =>
-    ({ user: { sub: 'user-1' }, tenantId }) as AuthenticatedRequest;
+  const makeReq = (
+    tenantId?: string,
+    userRoles: AppRole[] = [APP_ROLES.TEACHER],
+    sub = 'user-1',
+  ): AuthenticatedRequest =>
+    ({ user: { sub }, tenantId, userRoles }) as AuthenticatedRequest;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TeacherStatsController],
-      providers: [{ provide: TeacherStatsService, useValue: mockService }],
+      providers: [
+        { provide: TeacherStatsService, useValue: mockService },
+        { provide: GradesTeacherResolverService, useValue: mockResolver },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -32,15 +43,21 @@ describe('TeacherStatsController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('delegates assignment-stats with teacherId + tenant from JWT', async () => {
+  it('delegates assignment-stats for a TEACHER viewing their OWN stats', async () => {
     const stats = { total: 5, graded: 2, pending: 1, submitted: 3, overdue: 1 };
+    mockResolver.isSameStaff.mockResolvedValue(true);
     mockService.getAssignmentStats.mockResolvedValue(stats);
 
     const result = await controller.getAssignmentStats(
       'teacher-7',
-      makeReq('tenant-1'),
+      makeReq('tenant-1', [APP_ROLES.TEACHER]),
     );
 
+    expect(mockResolver.isSameStaff).toHaveBeenCalledWith(
+      'user-1',
+      'teacher-7',
+      'tenant-1',
+    );
     expect(mockService.getAssignmentStats).toHaveBeenCalledWith(
       'teacher-7',
       'tenant-1',
@@ -48,9 +65,55 @@ describe('TeacherStatsController', () => {
     expect(result).toBe(stats);
   });
 
-  it('falls back to empty tenant when JWT has none', async () => {
+  it('forbids a plain TEACHER from reading a COLLEAGUE’s stats', async () => {
+    mockResolver.isSameStaff.mockResolvedValue(false);
+
+    await expect(
+      controller.getAssignmentStats(
+        'other-teacher',
+        makeReq('tenant-1', [APP_ROLES.TEACHER]),
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    expect(mockService.getAssignmentStats).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    APP_ROLES.ADMIN,
+    APP_ROLES.SCHOOL_ADMIN,
+    APP_ROLES.PRINCIPAL,
+    APP_ROLES.HOD,
+  ])(
+    'allows %s to read ANY teacher without self-scope resolution',
+    async (role) => {
+      const stats = { total: 1 };
+      mockService.getAssignmentStats.mockResolvedValue(stats);
+
+      const result = await controller.getAssignmentStats(
+        'any-teacher',
+        makeReq('tenant-1', [role]),
+      );
+
+      expect(mockResolver.isSameStaff).not.toHaveBeenCalled();
+      expect(mockService.getAssignmentStats).toHaveBeenCalledWith(
+        'any-teacher',
+        'tenant-1',
+      );
+      expect(result).toBe(stats);
+    },
+  );
+
+  it('falls back to JWT tenant_id then empty tenant when none on request', async () => {
+    mockResolver.isSameStaff.mockResolvedValue(true);
     mockService.getAssignmentStats.mockResolvedValue({});
-    await controller.getAssignmentStats('teacher-7', makeReq(undefined));
+
+    const req = {
+      user: { sub: 'user-1' },
+      userRoles: [APP_ROLES.TEACHER],
+    } as AuthenticatedRequest;
+
+    await controller.getAssignmentStats('teacher-7', req);
+
     expect(mockService.getAssignmentStats).toHaveBeenCalledWith(
       'teacher-7',
       '',

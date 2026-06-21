@@ -51,6 +51,19 @@ Deno.test("SG-25: remaining-amount filter uses the real `balance` column", () =>
   );
 });
 
+// --- Soft-deleted (voided) invoices must never trigger a fee reminder ---
+//
+// invoices is soft-deleting (backend/prisma/schema.prisma model invoices,
+// deleted_at DateTime?). The online REST/finance reads scope invoices with
+// deleted_at: null; the service-role cron bypasses RLS, so it must apply the
+// same scope or it will SMS/email parents a payment demand for a voided fee.
+Deno.test("SG-25: unpaid-invoice query excludes soft-deleted (voided) invoices", () => {
+  assert(
+    src.includes('.is("deleted_at", null)'),
+    "the invoices query must filter deleted_at IS NULL to match the REST soft-delete contract",
+  );
+});
+
 // --- The window comes from days_before_due / days_after_due ---
 
 Deno.test("SG-25: due-date window derives from days_before_due / days_after_due", () => {

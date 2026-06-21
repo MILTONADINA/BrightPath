@@ -98,6 +98,7 @@ serve(async (req: Request) => {
           `,
           )
           .eq("tenant_id", rule.tenant_id)
+          .is("deleted_at", null)
           .in("status", ["sent", "partial"])
           .gt("balance", 0)
           .eq("due_date", targetDueDate);

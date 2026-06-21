@@ -75,6 +75,11 @@ export interface CateringStats {
   pendingOrders: number;
 }
 
+export interface DietaryRequirement {
+  type: string;
+  count: number;
+}
+
 // ============================================
 // Stats Functions
 // ============================================
@@ -123,4 +128,14 @@ export async function createMealPlan(
 
 export async function fetchKitchenInventory(_tenantId?: string): Promise<KitchenInventory[]> {
   return safeGet<KitchenInventory[]>('/boarding/catering/inventory', []);
+}
+
+// ============================================
+// Dietary Requirement Functions
+// ============================================
+
+export async function fetchDietaryRequirements(
+  _tenantId?: string,
+): Promise<DietaryRequirement[]> {
+  return safeGet<DietaryRequirement[]>('/boarding/catering/dietary-requirements', []);
 }

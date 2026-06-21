@@ -31,7 +31,6 @@ export default function ITSupportDashboard() {
     category: "",
     priority: "normal",
     description: "",
-    requested_by: "",
   });
 
   const { data: stats, isLoading: statsLoading } = useITStats();
@@ -42,17 +41,14 @@ export default function ITSupportDashboard() {
   const updateStatusMutation = useUpdateITTicketStatus();
 
   const handleCreateTicket = () => {
-    // Blank requester is omitted so the backend defaults to the authenticated user
-    // instead of persisting an empty-string requester.
-    const requestedBy = newTicket.requested_by?.trim();
-    const payload: CreateITTicketInput = {
-      ...newTicket,
-      requested_by: requestedBy ? requestedBy : undefined,
-    };
-    createTicketMutation.mutate(payload, {
+    // The requester is always the authenticated JWT user (set server-side as an
+    // anti-spoof invariant) — never client-supplied. We therefore send no
+    // requested_by field; including it would be rejected by the backend's
+    // forbidNonWhitelisted ValidationPipe (400).
+    createTicketMutation.mutate(newTicket, {
       onSuccess: () => {
         setIsTicketDialogOpen(false);
-        setNewTicket({ title: "", category: "", priority: "normal", description: "", requested_by: "" });
+        setNewTicket({ title: "", category: "", priority: "normal", description: "" });
       },
     });
   };

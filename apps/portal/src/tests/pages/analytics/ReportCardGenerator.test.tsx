@@ -36,6 +36,12 @@ vi.mock('@/lib/backend-api', () => ({
   backendApi: { get: (...args: any[]) => backendGet(...args) }
 }));
 
+const fetchClassEnrollmentsWithDetails = vi.fn(async () => [] as any[]);
+vi.mock('@/lib/api/enrollments/core', () => ({
+  fetchClassEnrollmentsWithDetails: (...args: any[]) =>
+    fetchClassEnrollmentsWithDetails(...args),
+}));
+
 vi.mock('@/lib/utils/download', () => ({
   downloadFile: vi.fn()
 }));
@@ -69,6 +75,7 @@ const wrap = (ui: React.ReactElement) => {
 describe('ReportCardGenerator', () => {
   beforeEach(() => {
     backendGet.mockClear();
+    fetchClassEnrollmentsWithDetails.mockClear();
   });
 
   it('renders without crashing', () => {
@@ -83,5 +90,21 @@ describe('ReportCardGenerator', () => {
     await waitFor(() => {
       expect(backendGet).toHaveBeenCalledWith('/academic/terms');
     });
+  });
+
+  it('never hits the broken GET /enrollments envelope route for the class roster', async () => {
+    wrap(<ReportCardGenerator />);
+    // The roster must be fetched via the bare-array /enrollments/class/:id/detailed
+    // helper (which sends classSectionId + unwraps the array), NOT the paginated
+    // GET /enrollments route with a mis-named class_section_id query param.
+    await waitFor(() => {
+      expect(backendGet).toHaveBeenCalledWith('/academic/terms');
+    });
+    const enrollmentsCalls = backendGet.mock.calls.filter(
+      ([url]) => url === '/enrollments',
+    );
+    expect(enrollmentsCalls).toHaveLength(0);
+    // With no class selected (enabled: false), the roster fetcher must not fire.
+    expect(fetchClassEnrollmentsWithDetails).not.toHaveBeenCalled();
   });
 });

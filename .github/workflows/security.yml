@@ -10,7 +10,7 @@ jobs:
   dependency-audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
@@ -23,7 +23,7 @@ jobs:
     container:
       image: returntocorp/semgrep:1.97.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: semgrep scan --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --json > semgrep-report.json || true
       - uses: actions/upload-artifact@v4
         with: { name: semgrep-report, path: semgrep-report.json }
@@ -40,7 +40,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: gitleaks/gitleaks-action@v3
         env:

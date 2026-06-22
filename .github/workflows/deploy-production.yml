@@ -28,7 +28,7 @@ jobs:
     # wired (the action hard-fails without VERCEL_TOKEN). See repo settings.
     if: ${{ github.event_name == 'workflow_dispatch' || vars.PORTAL_AUTODEPLOY == 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Manual run: the supplied version/tag. Push run: the merged commit.
           ref: ${{ github.event.inputs.version || github.sha }}

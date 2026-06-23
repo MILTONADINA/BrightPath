@@ -393,7 +393,23 @@ describe('StatsService', () => {
           where: expect.objectContaining({
             tenant_id: 'tenant-1',
             deleted_at: null,
-            status: { not: 'canceled' },
+            status: { not: 'cancelled' },
+          }),
+        }),
+      );
+    });
+
+    it("excludes cancelled invoices via the canonical 'cancelled' spelling", async () => {
+      // The persisted status is 'cancelled' (double-l); a stale 'canceled'
+      // predicate never matches, so cancelled invoices would inflate totals.
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      await service.getFinancialTrends('user-1');
+
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { not: 'cancelled' },
           }),
         }),
       );

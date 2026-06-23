@@ -97,9 +97,17 @@ export function ManualPaymentDialog({
       return;
     }
 
+    // CreatePaymentDto requires a non-empty UUID student_id. When the invoice
+    // row carries no joined student the prop is undefined; coercing to '' just
+    // guarantees a backend 400. Guard up-front with a clear message instead.
+    if (!studentId) {
+      toast.error("This invoice is not linked to a student; cannot record a payment.");
+      return;
+    }
+
     recordPaymentMut.mutate({
       invoice_id: invoiceId,
-      student_id: studentId ?? '',
+      student_id: studentId,
       amount: data.amount,
       payment_method: data.receipt_type,
       // CreatePaymentDto requires receipt_number (the typed receipt/reference)
@@ -281,7 +289,7 @@ export function ManualPaymentDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isRecording || verificationStatus === 'duplicate'}>
+            <Button type="submit" disabled={isRecording || verificationStatus === 'duplicate' || !studentId}>
               {isRecording ? "Recording..." : "Record Payment"}
             </Button>
           </Box>

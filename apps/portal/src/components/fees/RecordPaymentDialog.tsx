@@ -105,27 +105,24 @@ export function RecordPaymentDialog({
 
       if (sendEmailReceipt && payment) {
         try {
+          // The backend /finance/invoices/:id/student-profile selects
+          // students.profiles.email — the receipt-email endpoint
+          // (ReceiptEmailDto.recipientEmail @IsEmail) needs the address, not a
+          // profile UUID, so read and forward `email` under the hook's { email } key.
           const invoiceData = await fetchInvoiceStudentProfile(invoice.id) as {
-            students?: { profiles?: { id: string } | null } | null;
+            students?: { profiles?: { email?: string | null } | null } | null;
           } | null;
 
-          const parentProfileId =
-            invoiceData?.students &&
-            typeof invoiceData.students === "object" &&
-            "profiles" in invoiceData.students &&
-            invoiceData.students.profiles &&
-            typeof invoiceData.students.profiles === "object" &&
-            "id" in invoiceData.students.profiles
-              ? (invoiceData.students.profiles as { id: string }).id
-              : undefined;
+          const parentEmail =
+            invoiceData?.students?.profiles?.email ?? undefined;
 
-          if (parentProfileId) {
+          if (parentEmail) {
             await sendReceiptEmailMutation.mutateAsync({
               paymentId: payment.id,
-              recipientId: parentProfileId,
+              email: parentEmail,
             });
           } else {
-            toast.warning("Parent profile not found. Email receipt not sent.");
+            toast.warning("Parent email not found. Email receipt not sent.");
           }
         } catch (emailError) {
           import("@/lib/production-logger")

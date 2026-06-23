@@ -84,7 +84,9 @@ export function useGenerateTimetable() {
         subject_id: slot.assignment.courseId,
         teacher_id: slot.assignment.teacherId,
         room: slot.assignment.room || null,
-        day_of_week: slot.dayOfWeek.toString().toLowerCase(),
+        // Pass the raw day number; bulkCreateTimetableEntries' typeof==='number'
+        // guard maps 1→monday … 5→friday (stringifying gave "1", not a day name).
+        day_of_week: slot.dayOfWeek,
         period_number: index + 1,
         start_time: slot.startTime,
         end_time: slot.endTime,

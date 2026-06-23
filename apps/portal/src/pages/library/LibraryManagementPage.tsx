@@ -20,7 +20,7 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 interface LibraryBook { id: string; title: string; author: string; category?: string; total_copies: number; available_copies: number; isbn?: string }
-interface LibraryBorrowing { id: string; book_id: string; borrowed_at: string; due_date: string; returned_at?: string; fine_amount?: number }
+interface LibraryBorrowing { id: string; book_id: string; borrowed_date: string; due_date: string; returned_date?: string | null; fine_amount?: number }
 
 export default function LibraryManagementPage() {
   const { data: books, isLoading: booksLoading, error, } = useLibraryBooks();
@@ -47,7 +47,7 @@ export default function LibraryManagementPage() {
   const typedBorrowings = (borrowings || []) as LibraryBorrowing[];
   const totalBooks = typedBooks.reduce((s, b) => s + b.total_copies, 0);
   const availableBooks = typedBooks.reduce((s, b) => s + b.available_copies, 0);
-  const overdueTransactions = typedBorrowings.filter(t => !t.returned_at && new Date(t.due_date) < new Date());
+  const overdueTransactions = typedBorrowings.filter(t => !t.returned_date && new Date(t.due_date) < new Date());
 
   // Status colors removed - using inline styles
 
@@ -123,9 +123,9 @@ export default function LibraryManagementPage() {
                   <TableBody>
                     {typedBorrowings.slice(0, 15).map((t) => (
                       <TableRow key={t.id}>
-                        <TableCell>{format(new Date(t.borrowed_at), "MMM d, yyyy")}</TableCell>
-                        <TableCell>{format(new Date(t.due_date), "MMM d, yyyy")}</TableCell>
-                        <TableCell>{t.returned_at ? format(new Date(t.returned_at), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{t.borrowed_date ? format(new Date(t.borrowed_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{t.due_date ? format(new Date(t.due_date), "MMM d, yyyy") : "-"}</TableCell>
+                        <TableCell>{t.returned_date ? format(new Date(t.returned_date), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{t.fine_amount ? `$${t.fine_amount}` : "-"}</TableCell>
                       </TableRow>
                     ))}

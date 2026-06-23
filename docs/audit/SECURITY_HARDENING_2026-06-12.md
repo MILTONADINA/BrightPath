@@ -2216,3 +2216,12 @@ Full sweep found **21 (5 HIGH / 9 MED / 7 LOW)** — convergence's lowest. Highl
 - **LOW:** bulk-messaging channels, parent receipt button, catering fabricated data, billing email field.
 
 **Central-verify (Node 24 Docker):** **808 suites / 14,535 tests PASS**; ci-gates PASS (bounded a new `findMany` in built bank-transfers → take); lint 0/0; tsc 0; openapi regen. **Fixed an auth.controller.spec ripple** (120 tests — the new `AuthImpersonationController` needed `ImpersonationAuditService` in the test module). **Convergence: 67→53→67→26→31→25→21 — declining. NEXT: sweep 8.**
+
+## EXHAUSTIVE SWEEP 8 (2026-06-20) — 20 confirmed; 13 fixed (weekly limit hit mid-fix-wave)
+
+The fix wave hit the **weekly usage limit** (resets Jun 26 6am Chicago) after completing 6 files; I **hand-fixed** 7 more (subagents blocked ~6 days). 13/20 fixed + verified:
+- **HIGH:** useTenants create/update sent non-whitelisted keys (org_id/region) → 400 (mapped to Create/UpdateTenantDto); batch.ts `getClassCapacity` 404 (→ read `/classes/:id`); teachers.ts `checkSlotConflicts` forwarded non-whitelisted tenantId (→ DTO-shaped body); HelpReportFAB `requested_by` spoof (server-derived); LibraryManagementPage crash (`borrowed_at`/`returned_at` → `borrowed_date`/`returned_date` + guards).
+- **MED:** subjects controller fail-open on null tenant (→ fail-closed); stats-trends `'canceled'`→`'cancelled'` (revenue inflation); ManualPayment empty `student_id` guard; RecordPayment email key; UsageMonitoring envelope; useTimetableGenerator numeric `day_of_week`.
+- **LOW:** institution reading_level `@MaxLength(100)`.
+
+**Central-verify (Node 24 Docker):** **808 suites / 14,538 tests PASS**; ci-gates PASS; lint 0/0; tsc 0; openapi regen. **Remaining 7 (deferred — need subagent fleet or larger backend builds, blocked until weekly reset): useBatchOperations, dashboard-stats-roles revenue-scope, attendance/integrations/MessageTemplates/storage dead-routes, SupportTickets race.** Convergence: 67→53→67→26→31→25→21→20.

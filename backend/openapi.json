@@ -57238,7 +57238,8 @@
           },
           "reading_level": {
             "type": "string",
-            "description": "Reading level"
+            "description": "Reading level",
+            "maxLength": 100
           },
           "fluency_wpm": {
             "type": "number",

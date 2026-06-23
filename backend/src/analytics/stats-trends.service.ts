@@ -71,7 +71,11 @@ export class StatsTrendsService {
         tenant_id: tenantId,
         deleted_at: null,
         created_at: { gte: startDate },
-        status: { not: 'canceled' },
+        // Canonical spelling is 'cancelled' (double-l); the legacy single-l
+        // 'canceled' can never match a persisted row (CHECK constraint +
+        // status-normalization backfill), so the exclusion silently no-op'd
+        // and cancelled invoices inflated invoiced/collected/outstanding.
+        status: { not: 'cancelled' },
       },
       select: { created_at: true, total_amount: true, amount_paid: true },
       take: 100,

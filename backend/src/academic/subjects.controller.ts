@@ -52,8 +52,13 @@ export class SubjectsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async findAll(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user.tenant_id;
+    // Fail closed: a tenant-less profile (unassigned/platform) must not see
+    // every tenant's catalog. Mirror invoices-query.service (`if (!tenant_id)
+    // return []`) — the service-role connection bypasses RLS, so a concrete
+    // tenant_id in the where clause is the only isolation barrier.
+    if (!tenantId) return [];
     return this.prisma.subjects.findMany({
-      where: tenantId ? { tenant_id: tenantId } : undefined,
+      where: { tenant_id: tenantId },
       orderBy: { name: 'asc' },
       take: 200,
     });
@@ -83,8 +88,11 @@ export class SubjectsController {
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id;
+    // Fail closed: a tenant-less caller must not fetch any subject row by id
+    // cross-tenant. Always require a concrete tenant_id in the where clause.
+    if (!tenantId) return null;
     return this.prisma.subjects.findFirst({
-      where: { id, ...(tenantId ? { tenant_id: tenantId } : {}) },
+      where: { id, tenant_id: tenantId },
     });
   }
 }

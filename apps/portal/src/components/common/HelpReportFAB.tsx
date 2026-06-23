@@ -75,7 +75,8 @@ export function HelpReportFAB() {
         description: fullDescription,
         category,
         priority: category === "billing" ? "high" : "normal",
-        requested_by: profile.id,
+        // requested_by is server-derived from the JWT (anti-spoof); the
+        // requester id is also preserved in the appended context JSON above.
       });
 
       setTicketId(ticket.id);

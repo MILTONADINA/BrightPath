@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -225,6 +225,27 @@ describe('ManualPaymentDialog', () => {
     wrap(<ManualPaymentDialog {...defaultProps} />);
     const recordBtn = screen.getByRole('button', { name: 'Recording...' });
     expect(recordBtn).toBeDisabled();
+  });
+
+  it('disables the Record Payment button when the invoice has no linked student', () => {
+    wrap(<ManualPaymentDialog {...defaultProps} studentId={undefined} />);
+    const recordBtn = screen.getByRole('button', { name: 'Record Payment' });
+    expect(recordBtn).toBeDisabled();
+  });
+
+  it('does not POST (no empty student_id) and toasts when studentId is missing', async () => {
+    const { toast } = await import('sonner');
+    const { container } = wrap(<ManualPaymentDialog {...defaultProps} studentId={undefined} />);
+    fireEvent.change(container.querySelector('#receipt_number')!, { target: { value: 'RCP-NO-STUDENT' } });
+    fireEvent.change(container.querySelector('#payer_name')!, { target: { value: 'Jane Payer' } });
+    // Button is disabled, but submit the form directly to prove the guard fires.
+    fireEvent.submit(container.querySelector('form')!);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'This invoice is not linked to a student; cannot record a payment.',
+      ),
+    );
+    expect(mockRecordPayment).not.toHaveBeenCalled();
   });
 
   it('submits a CreatePaymentDto-shaped payload (receipt_number + payment_date + student_id)', async () => {

@@ -14,7 +14,9 @@ export async function checkExistingEnrollment(studentId: string, classSectionId:
 }
 
 export async function getClassCapacity(classSectionId: string, _tenantId?: string): Promise<number> {
-  const { data } = await backendApi.get<{ capacity: number }>(`/classes/${classSectionId}/capacity`); return data.capacity;
+  // No /classes/:id/capacity route exists; read capacity off the class resource
+  // (classes.service.findOne returns the full row including capacity).
+  const { data } = await backendApi.get<{ capacity?: number }>(`/classes/${classSectionId}`); return data?.capacity ?? 0;
 }
 
 export async function getActiveEnrollmentCount(classSectionId: string, _tenantId?: string): Promise<number> {

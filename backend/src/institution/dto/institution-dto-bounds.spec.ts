@@ -137,6 +137,26 @@ describe('institution assessment DTO score bounds', () => {
     it('accepts a valid accuracy_percent', async () => {
       expect(await hasError('accuracy_percent', 95)).toBe(false);
     });
+
+    it('rejects a reading_level over 100 chars (@MaxLength → VarChar(100))', async () => {
+      const dto = plainToInstance(RecordReadingAssessmentDto, {
+        student_id: UUID,
+        reading_level: 'a'.repeat(101),
+      });
+      expect(
+        (await validate(dto)).some((e) => e.property === 'reading_level'),
+      ).toBe(true);
+    });
+
+    it('accepts a reading_level at the 100-char boundary', async () => {
+      const dto = plainToInstance(RecordReadingAssessmentDto, {
+        student_id: UUID,
+        reading_level: 'a'.repeat(100),
+      });
+      expect(
+        (await validate(dto)).some((e) => e.property === 'reading_level'),
+      ).toBe(false);
+    });
   });
 
   describe('CreatePracticalAssessmentDto.max_score (divisor)', () => {

@@ -363,8 +363,9 @@ export class RecordReadingAssessmentDto {
   @IsUUID()
   student_id!: string;
 
-  @ApiProperty({ description: 'Reading level' })
+  @ApiProperty({ description: 'Reading level', maxLength: 100 })
   @IsString()
+  @MaxLength(100)
   reading_level!: string;
 
   @ApiPropertyOptional({ description: 'Fluency in words per minute' })

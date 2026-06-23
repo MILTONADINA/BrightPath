@@ -56,7 +56,18 @@ export function useTenants() {
 
       // Canonical platform-admin tenant creation lives under /platform/tenants
       // (sibling of the existing GET /platform/tenants + PATCH /platform/tenants/:id).
-      const response = await backendApi.post('/platform/tenants', newTenant);
+      // Forward only CreateTenantDto-whitelisted keys — organization_id/region
+      // are not in the DTO and forbidNonWhitelisted would 400 the raw object.
+      const createPayload = {
+        name: newTenant.name,
+        country_code: newTenant.country_code,
+        currency: newTenant.currency,
+        tier: newTenant.tier,
+        active: newTenant.active,
+        ...(newTenant.subdomain ? { subdomain: newTenant.subdomain } : {}),
+        ...(newTenant.custom_domain ? { custom_domain: newTenant.custom_domain } : {}),
+      };
+      const response = await backendApi.post('/platform/tenants', createPayload);
 
       // Audit log
       await logAuditEvent({
@@ -93,7 +104,17 @@ export function useTenants() {
       // Authorization check - platform admin only
       await requirePermission(profile.id, "update", "tenants", id);
 
-      const response = await backendApi.patch(`/platform/tenants/${id}`, updates);
+      // Map to UpdateTenantDto-whitelisted keys (custom_domain→domain,
+      // active→status). organization_id/region/currency aren't whitelisted, and
+      // the portal `tier` vocabulary doesn't map to the backend subscription_tier
+      // enum, so tier is intentionally not sent here (raw `updates` would 400).
+      const updatePayload: Record<string, unknown> = {};
+      if (updates.name !== undefined) updatePayload.name = updates.name;
+      if (updates.country_code !== undefined) updatePayload.country_code = updates.country_code;
+      if (updates.custom_domain !== undefined) updatePayload.domain = updates.custom_domain;
+      if (updates.active !== undefined) updatePayload.status = updates.active ? "active" : "suspended";
+
+      const response = await backendApi.patch(`/platform/tenants/${id}`, updatePayload);
 
       // Audit log
       await logAuditEvent({

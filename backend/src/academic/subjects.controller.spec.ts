@@ -290,18 +290,18 @@ describe('SubjectsController', () => {
       );
     });
 
-    it('findAll with falsy tenant_id passes undefined where (L49 arm=1)', async () => {
-      await ctrl2.findAll(falsyReq);
-      expect(mockPrisma2.subjects.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: undefined }),
-      );
+    it('findAll fails closed for a tenant-less caller (returns [] without querying)', async () => {
+      // Tenant-less profile must NOT see every tenant's catalog. Mirror the
+      // finance query services: no concrete tenant_id => empty result, no query.
+      const result = await ctrl2.findAll(falsyReq);
+      expect(result).toEqual([]);
+      expect(mockPrisma2.subjects.findMany).not.toHaveBeenCalled();
     });
 
-    it('findOne with falsy tenant_id omits tenant_id from where (L70 arm=1)', async () => {
-      await ctrl2.findOne('s1', falsyReq);
-      expect(mockPrisma2.subjects.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 's1' } }),
-      );
+    it('findOne fails closed for a tenant-less caller (returns null without querying)', async () => {
+      const result = await ctrl2.findOne('s1', falsyReq);
+      expect(result).toBeNull();
+      expect(mockPrisma2.subjects.findFirst).not.toHaveBeenCalled();
     });
 
     it('update with falsy tenant_id omits tenant_id from where (L115 arm=1)', async () => {

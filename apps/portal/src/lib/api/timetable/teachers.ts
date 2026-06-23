@@ -43,7 +43,17 @@ export async function getStudentClassSectionId(studentId: string, _tenantId?: st
 export interface ConflictCheckInput { tenantId: string; class_section_id: string; subject_id?: string | null; teacher_id?: string | null; room?: string | null; day_of_week: string; start_time: string; end_time: string; excludeEntryId?: string; }
 
 export async function checkSlotConflicts(input: ConflictCheckInput): Promise<string[]> {
-  const { data } = await backendApi.post<string[]>('/timetables/check-slot-conflicts', input); return data;
+  // Send only the DTO-whitelisted fields — tenantId is server-derived from the
+  // JWT and forbidNonWhitelisted rejects the raw input's extra keys (tenantId).
+  const body = {
+    class_section_id: input.class_section_id,
+    day_of_week: input.day_of_week,
+    start_time: input.start_time,
+    end_time: input.end_time,
+    ...(input.teacher_id ? { teacher_id: input.teacher_id } : {}),
+    ...(input.excludeEntryId ? { excludeEntryId: input.excludeEntryId } : {}),
+  };
+  const { data } = await backendApi.post<string[]>('/timetables/check-slot-conflicts', body); return data;
 }
 
 // ============================================

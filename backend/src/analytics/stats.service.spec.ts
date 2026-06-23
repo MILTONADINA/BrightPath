@@ -171,7 +171,7 @@ describe('StatsService', () => {
         .mockResolvedValueOnce(40)
         .mockResolvedValueOnce(30);
 
-      const result = await service.getDashboardStats('user-1');
+      const result = await service.getDashboardStats('user-1', ['admin']);
 
       expect(result).toEqual({
         totalStudents: 100,
@@ -203,6 +203,12 @@ describe('StatsService', () => {
       );
     });
 
+    it('omits revenue + collectionRate for a non-finance role (TEACHER)', async () => {
+      const teacher = await service.getDashboardStats('user-1', ['teacher']);
+      expect(teacher).not.toHaveProperty('revenue');
+      expect(teacher).not.toHaveProperty('collectionRate');
+      expect(teacher).toHaveProperty('attendanceRate');
+    });
     it('should return 0 attendance rate when no attendance entries exist', async () => {
       mockPrismaService.students.count.mockResolvedValue(0);
       mockPrismaService.staff.count.mockResolvedValue(0);
@@ -217,7 +223,7 @@ describe('StatsService', () => {
       });
       mockPrismaService.grades.count.mockResolvedValue(0);
 
-      const result = await service.getDashboardStats('user-1');
+      const result = await service.getDashboardStats('user-1', ['admin']);
 
       expect(result.attendanceRate).toBe(0);
       expect(result.collectionRate).toBe(0);
@@ -241,7 +247,7 @@ describe('StatsService', () => {
         .mockResolvedValueOnce(10)
         .mockResolvedValueOnce(6);
 
-      const result = await service.getDashboardStats('user-1');
+      const result = await service.getDashboardStats('user-1', ['admin']);
 
       expect(result.collectionRate).toBe(0);
       expect(result.passRate).toBe(60);

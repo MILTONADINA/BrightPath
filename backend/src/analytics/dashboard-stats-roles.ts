@@ -31,3 +31,17 @@ export const DASHBOARD_STATS_ROLES = [
   UserRole.COUNSELOR,
   UserRole.TEACHER,
 ] as const;
+
+// Subset of DASHBOARD_STATS_ROLES allowed to see school-wide revenue + collection
+// rate. Excludes TEACHER (native HomeScreen) + non-finance mgmt (LIBRARIAN/COUNSELOR).
+export const FINANCE_VIEW_ROLES: string[] = [
+  UserRole.OWNER,
+  UserRole.ADMIN,
+  UserRole.SCHOOL_ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.PLATFORM_ADMIN,
+  UserRole.FINANCE,
+  UserRole.BURSAR,
+  UserRole.REGISTRAR,
+  UserRole.EXAM_OFFICER,
+];

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, UseGuards, Query, Req } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -43,8 +43,16 @@ export class AnalyticsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(...DASHBOARD_STATS_ROLES)
-  async getDashboardStats(@CurrentUser() user: { userId: string }) {
-    return this.statsService.getDashboardStats(user.userId);
+  async getDashboardStats(
+    @CurrentUser() user: { userId: string },
+    @Req() req: { userRoles?: string[] },
+  ) {
+    // Forward the caller's roles so the service field-scopes school-wide revenue
+    // + collection rate to finance/leadership roles only (TEACHER must not see).
+    return this.statsService.getDashboardStats(
+      user.userId,
+      req.userRoles ?? [],
+    );
   }
 
   @Get('insights')

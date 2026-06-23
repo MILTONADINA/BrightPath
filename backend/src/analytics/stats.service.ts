@@ -20,8 +20,8 @@ export class StatsService {
     return this.dashboardService.getTenantId(userId);
   }
 
-  getDashboardStats(userId: string) {
-    return this.dashboardService.getDashboardStats(userId);
+  getDashboardStats(userId: string, roles: string[] = []) {
+    return this.dashboardService.getDashboardStats(userId, roles);
   }
 
   getAttendanceTrends(userId: string, days?: number) {

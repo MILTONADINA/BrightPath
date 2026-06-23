@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UsageMetricsService } from './usage-metrics.service';
+import { FINANCE_VIEW_ROLES } from './dashboard-stats-roles';
 
 @Injectable()
 export class StatsDashboardService {
@@ -20,7 +21,7 @@ export class StatsDashboardService {
     return profile?.tenant_id || '';
   }
 
-  async getDashboardStats(userId: string) {
+  async getDashboardStats(userId: string, roles: string[] = []) {
     const tenantId = await this.getTenantId(userId);
     const [
       totalStudents,
@@ -95,16 +96,18 @@ export class StatsDashboardService {
     const passRate =
       gradedCount > 0 ? Math.round((passedCount / gradedCount) * 100) : 0;
 
+    const canSeeFinance = roles.some((r) => FINANCE_VIEW_ROLES.includes(r));
     return {
       totalStudents,
       activeStudents,
       totalStaff,
       totalClasses,
       attendanceRate,
-      collectionRate,
       passRate,
-      revenue: totalCollected,
       pendingInvites,
+      // Financial fields are gated: only finance/leadership roles see school-wide
+      // revenue + collection rate (a subject teacher must not).
+      ...(canSeeFinance ? { collectionRate, revenue: totalCollected } : {}),
     };
   }
 

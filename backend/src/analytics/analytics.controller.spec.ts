@@ -54,9 +54,23 @@ describe('AnalyticsController', () => {
     it('should return dashboard statistics', async () => {
       const stats = { totalStudents: 500 };
       mockStatsService.getDashboardStats.mockResolvedValue(stats);
-      const result = await controller.getDashboardStats(mockUser);
+      const result = await controller.getDashboardStats(mockUser, {
+        userRoles: ['admin'],
+      });
       expect(result).toEqual(stats);
-      expect(mockStatsService.getDashboardStats).toHaveBeenCalledWith('user-1');
+      expect(mockStatsService.getDashboardStats).toHaveBeenCalledWith(
+        'user-1',
+        ['admin'],
+      );
+    });
+
+    it('forwards an empty roles array (no finance fields) when caller has no roles', async () => {
+      mockStatsService.getDashboardStats.mockResolvedValue({});
+      await controller.getDashboardStats(mockUser, {});
+      expect(mockStatsService.getDashboardStats).toHaveBeenCalledWith(
+        'user-1',
+        [],
+      );
     });
   });
 
@@ -187,7 +201,7 @@ describe('AnalyticsController', () => {
   // ========== BRANCH COVERAGE PHASE-ALL ==========
   it('getDashboardStats — falsy userId', async () => {
     try {
-      await controller.getDashboardStats({ userId: '', tenant_id: '' });
+      await controller.getDashboardStats({ userId: '', tenant_id: '' }, {});
     } catch (_) {}
   });
 

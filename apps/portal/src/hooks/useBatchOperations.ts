@@ -16,26 +16,30 @@ export function useBatchOperations() {
   const { data: operations, isLoading } = useQuery({
     queryKey: ["batch-operations"],
     queryFn: async () => {
-      return enrollmentsApi.fetchBatchOperations(50);
+      // fetchBatchOperations(type?, status?) — the first arg is the operation
+      // TYPE enum, not a page size; passing 50 made the backend query DTO reject it.
+      return enrollmentsApi.fetchBatchOperations();
     },
   });
 
   const createBatchOperation = useMutation({
     mutationFn: async (params: {
-      operation_type: string; entity_type: string; total_records: number; parameters: Record<string, unknown>;
+      type: enrollmentsApi.BatchOperation["type"];
+      records: Array<Record<string, unknown>>;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "create", "batch_operations");
 
+      // API contract is createBatchOperation(type, records[]) — POST {type, records}.
       const result = await enrollmentsApi.createBatchOperation(
-        profile.tenant_id, params.operation_type, params.entity_type, params.total_records, params.parameters
+        params.type, params.records
       );
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "batch_operation.created", entityType: "batch_operation", entityId: result?.id,
-        details: { operationType: params.operation_type, totalRecords: params.total_records },
+        details: { type: params.type, totalRecords: params.records.length },
       });
 
       return result;

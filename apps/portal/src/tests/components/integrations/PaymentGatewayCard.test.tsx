@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -64,6 +64,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 import { PaymentGatewayCard } from '@/components/integrations/PaymentGatewayCard';
+import { upsertPaymentGateway } from '@/lib/api/settings';
 
 const makeQC = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -135,5 +136,19 @@ describe('PaymentGatewayCard', () => {
   it('renders card-content', () => {
     wrap(<PaymentGatewayCard gateway={stripeGateway} countryCode="KE" />);
     expect(screen.getByTestId('card-content')).toBeDefined();
+  });
+
+  it('saves via the provider route without sending tenant_id', async () => {
+    wrap(<PaymentGatewayCard gateway={stripeGateway} countryCode="KE" />);
+    // After the (null) settings query settles, the Configure button appears.
+    const configure = await screen.findByText('Configure Gateway');
+    fireEvent.click(configure);
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(upsertPaymentGateway).toHaveBeenCalled());
+    const [provider, payload] = (upsertPaymentGateway as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(provider).toBe('stripe');
+    expect(payload).not.toHaveProperty('tenant_id');
+    expect(payload).not.toHaveProperty('provider');
+    expect(payload).toHaveProperty('is_enabled');
   });
 });

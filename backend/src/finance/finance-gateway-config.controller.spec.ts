@@ -1,0 +1,76 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
+import { Request } from 'express';
+import { FinanceGatewayConfigController } from './finance-gateway-config.controller';
+import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+const req = { user: { sub: 'u-1' } } as unknown as Request;
+
+describe('FinanceGatewayConfigController', () => {
+  let controller: FinanceGatewayConfigController;
+  let svc: jest.Mocked<FinanceGatewaySettingsService>;
+
+  beforeEach(async () => {
+    svc = {
+      get: jest
+        .fn()
+        .mockResolvedValue({ is_enabled: true, is_configured: true }),
+      upsert: jest.fn().mockResolvedValue({ success: true }),
+    } as unknown as jest.Mocked<FinanceGatewaySettingsService>;
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [FinanceGatewayConfigController],
+      providers: [{ provide: FinanceGatewaySettingsService, useValue: svc }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(FinanceGatewayConfigController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('GET delegates to the service with the normalized provider', async () => {
+    await controller.getGateway(req, 'Stripe');
+    expect(svc.get).toHaveBeenCalledWith('u-1', 'stripe');
+  });
+
+  it('POST flattens config + flags and derives the sub from the JWT', async () => {
+    await controller.setGateway(req, 'paystack', {
+      config: { api_key: 'pk' },
+      is_enabled: true,
+      is_sandbox: false,
+    });
+    expect(svc.upsert).toHaveBeenCalledWith('u-1', 'paystack', {
+      api_key: 'pk',
+      is_enabled: true,
+      is_sandbox: false,
+    });
+  });
+
+  it('POST tolerates an omitted config blob', async () => {
+    await controller.setGateway(req, 'bank_transfer', { is_enabled: true });
+    expect(svc.upsert).toHaveBeenCalledWith('u-1', 'bank_transfer', {
+      is_enabled: true,
+    });
+  });
+
+  it('rejects an unsupported provider slug', () => {
+    expect(() => controller.getGateway(req, 'evilcorp')).toThrow(
+      BadRequestException,
+    );
+    expect(() =>
+      controller.setGateway(req, '../admin', { is_enabled: true }),
+    ).toThrow(BadRequestException);
+    expect(svc.get).not.toHaveBeenCalled();
+    expect(svc.upsert).not.toHaveBeenCalled();
+  });
+
+  it('falls back to empty sub when JWT has none', async () => {
+    await controller.getGateway({ user: {} } as unknown as Request, 'mpesa');
+    expect(svc.get).toHaveBeenCalledWith('', 'mpesa');
+  });
+});

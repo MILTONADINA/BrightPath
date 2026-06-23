@@ -13,7 +13,6 @@ interface UserRecord {
   role: "student" | "teacher" | "parent" | "staff";
   phone?: string;
   admission_number?: string;
-  employee_id?: string;
   date_of_birth?: string;
   gender?: string;
   metadata?: Record<string, unknown>;
@@ -69,7 +68,7 @@ serve(async (req: Request) => {
     // from the profile, then the caller's role(s) from user_roles below.
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("tenant_id, school_id")
+      .select("tenant_id, school_id, organization_id")
       .eq("id", userData.user.id)
       .single();
 
@@ -220,6 +219,7 @@ serve(async (req: Request) => {
             phone: userRecord.phone || null,
             tenant_id: profile.tenant_id,
             school_id: profile.school_id,
+            organization_id: profile.organization_id ?? profile.school_id,
           });
 
         if (profileInsertError) {
@@ -260,17 +260,60 @@ serve(async (req: Request) => {
           continue;
         }
 
-        // Create role-specific record (student, teacher, etc.)
+        // Create role-specific record. Only `students` is a real table here.
+        // staff/teacher provisioning is the dedicated HR onboarding path
+        // (bulk-import-execute / staff-onboarding) — it requires NOT NULL
+        // columns (staff_number, employee_type, designation, hire_date, phone,
+        // …) this endpoint does not collect, so we do NOT insert a staff row
+        // here. (There is no `teachers` table in the schema at all.)
         if (userRecord.role === "student" && userRecord.admission_number) {
+          // `students` carries NOT NULL organization_id/first_name/last_name/
+          // date_of_birth/gender/enrollment_date (and NO school_id column).
+          // organization_id is the canonical FK; school_id is the transition
+          // fallback (same organizations.id). Fail the record with a clear
+          // message instead of coercing to null and hitting an opaque DB
+          // constraint violation.
+          const organizationId = profile.organization_id ?? profile.school_id;
+          const { firstName, lastName } = splitFullName(userRecord.full_name);
+          const dateOfBirth = (userRecord.date_of_birth || "").trim();
+          const gender = (userRecord.gender || "").trim();
+
+          let validationError: string | null = null;
+          if (!organizationId) {
+            validationError = "No organization for tenant";
+          } else if (!firstName || !lastName) {
+            validationError = "Student full_name must include first and last name";
+          } else if (!dateOfBirth) {
+            validationError = "Student date_of_birth is required";
+          } else if (!gender) {
+            validationError = "Student gender is required";
+          }
+
+          if (validationError) {
+            // Rollback the auth user + profile + role we already created.
+            await supabase.from("user_roles").delete().eq("user_id", authData.user.id);
+            await supabase.from("profiles").delete().eq("id", authData.user.id);
+            await supabase.auth.admin.deleteUser(authData.user.id);
+            results.errors.push({
+              email: userRecord.email,
+              error: validationError,
+            });
+            continue;
+          }
+
           const { error: studentError } = await supabase
             .from("students")
             .insert({
               profile_id: authData.user.id,
               admission_number: userRecord.admission_number,
-              date_of_birth: userRecord.date_of_birth || null,
-              gender: userRecord.gender || null,
+              first_name: firstName,
+              last_name: lastName,
+              date_of_birth: dateOfBirth,
+              gender,
+              enrollment_date: new Date().toISOString().slice(0, 10),
+              current_status: "active",
               tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
+              organization_id: organizationId,
             });
 
           if (studentError) {
@@ -281,33 +324,6 @@ serve(async (req: Request) => {
             console.error(
               `Student record creation failed for ${userRecord.email}:`,
               studentError.message
-            );
-            results.errors.push({
-              email: userRecord.email,
-              error: "Failed to create user record",
-            });
-            continue;
-          }
-        }
-
-        if (userRecord.role === "teacher" && userRecord.employee_id) {
-          const { error: teacherError } = await supabase
-            .from("teachers")
-            .insert({
-              profile_id: authData.user.id,
-              employee_id: userRecord.employee_id,
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-            });
-
-          if (teacherError) {
-            // Rollback
-            await supabase.from("user_roles").delete().eq("user_id", authData.user.id);
-            await supabase.from("profiles").delete().eq("id", authData.user.id);
-            await supabase.auth.admin.deleteUser(authData.user.id);
-            console.error(
-              `Teacher record creation failed for ${userRecord.email}:`,
-              teacherError.message
             );
             results.errors.push({
               email: userRecord.email,
@@ -376,6 +392,16 @@ serve(async (req: Request) => {
     );
   }
 });
+
+// Split a full_name into first/last for the students table's NOT NULL
+// first_name/last_name columns: first token is first_name, the remainder is
+// last_name. A single-token name yields an empty last_name (caller rejects it).
+function splitFullName(fullName: string): { firstName: string; lastName: string } {
+  const parts = (fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { firstName: "", lastName: "" };
+  if (parts.length === 1) return { firstName: parts[0], lastName: "" };
+  return { firstName: parts[0], lastName: parts.slice(1).join(" ") };
+}
 
 // Helper function to generate secure random password
 function generateSecurePassword(): string {

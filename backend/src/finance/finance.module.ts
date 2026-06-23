@@ -59,6 +59,7 @@ import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CommonModule } from '../common/common.module';
 import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
+import { FinanceGatewayConfigController } from './finance-gateway-config.controller';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceGatewaysService } from './finance-gateways.service';
 import { FinanceGatewayPaymentsController } from './finance-gateway-payments.controller';
@@ -107,6 +108,7 @@ import { FinanceIdempotencyService } from './finance-idempotency.service';
     FinanceDashboardController,
     FinancePlatformWritesController,
     FinanceGatewaySettingsController,
+    FinanceGatewayConfigController,
     FinanceGatewayPaymentsController,
     FinanceDocumentsController,
     FinanceProcurementController,

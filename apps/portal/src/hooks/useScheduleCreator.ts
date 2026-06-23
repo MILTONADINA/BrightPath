@@ -11,24 +11,24 @@ import {
   fetchScheduleCreatorSubjects,
   fetchScheduleCreatorTeachers,
   fetchTimetableEntries,
-  createTimetableEntry,
-  type ActiveTimetable,
-  type ClassOption,
-  type SubjectOption,
-  type TeacherOption,
+  createScheduleEntry,
+  type Timetable,
+  type ScheduleClass,
+  type ScheduleSubject,
+  type ScheduleTeacher,
   type TimetableEntry,
-  type TimetableEntryInput,
+  type CreateScheduleEntryInput,
 } from "@/lib/api/scheduling";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 
 export type {
-  ActiveTimetable,
-  ClassOption,
-  SubjectOption,
-  TeacherOption,
+  Timetable,
+  ScheduleClass,
+  ScheduleSubject,
+  ScheduleTeacher,
   TimetableEntry,
-  TimetableEntryInput,
+  CreateScheduleEntryInput,
 };
 
 /**
@@ -38,7 +38,7 @@ export function useActiveTimetable() {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["active-timetable", profile?.tenant_id],
-    queryFn: () => fetchActiveTimetable(profile!.tenant_id!),
+    queryFn: () => fetchActiveTimetable(),
     enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000,
   });
@@ -51,7 +51,7 @@ export function useScheduleClasses() {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["classes", profile?.tenant_id],
-    queryFn: () => fetchScheduleCreatorClasses(profile!.tenant_id!),
+    queryFn: () => fetchScheduleCreatorClasses(),
     enabled: !!profile?.tenant_id,
     staleTime: 10 * 60 * 1000,
   });
@@ -64,7 +64,7 @@ export function useScheduleSubjects() {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["subjects", profile?.tenant_id],
-    queryFn: () => fetchScheduleCreatorSubjects(profile!.tenant_id!),
+    queryFn: () => fetchScheduleCreatorSubjects(),
     enabled: !!profile?.tenant_id,
     staleTime: 10 * 60 * 1000,
   });
@@ -77,7 +77,7 @@ export function useScheduleTeachers() {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["staff-teachers", profile?.tenant_id],
-    queryFn: () => fetchScheduleCreatorTeachers(profile!.tenant_id!),
+    queryFn: () => fetchScheduleCreatorTeachers(),
     enabled: !!profile?.tenant_id,
     staleTime: 10 * 60 * 1000,
   });
@@ -90,7 +90,7 @@ export function useScheduleEntries(timetableId?: string) {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["timetable-entries", timetableId, profile?.tenant_id],
-    queryFn: () => fetchTimetableEntries(profile!.tenant_id!, timetableId!),
+    queryFn: () => fetchTimetableEntries(timetableId!),
     enabled: !!timetableId && !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000,
   });
@@ -104,12 +104,15 @@ export function useCreateScheduleEntry(timetableId?: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: TimetableEntryInput) => {
+    mutationFn: async (data: Omit<CreateScheduleEntryInput, "timetable_id">) => {
       if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
-      
+
       await requirePermission(profile.id, "create", "timetable_entry");
 
-      const result = await createTimetableEntry(profile.tenant_id, timetableId!, data);
+      const result = await createScheduleEntry({
+        ...data,
+        timetable_id: timetableId!,
+      });
 
       await logAuditEvent({
         userId: profile.id,
@@ -117,7 +120,11 @@ export function useCreateScheduleEntry(timetableId?: string) {
         action: "timetable_entry.created",
         entityType: "timetable_entry",
         entityId: result?.id,
-        details: { timetableId, classId: data.classId, subjectId: data.subjectId },
+        details: {
+          timetableId,
+          classId: data.class_id,
+          subjectId: data.subject_id,
+        },
       });
 
       return result;

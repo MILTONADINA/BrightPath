@@ -21,12 +21,16 @@ export interface SchoolProfileData {
     id: string;
     name: string;
     type?: string;
-    region?: string;
+    // Matches UpdateOrgSchoolDto: the backend column is `city`, not `region`.
+    city?: string;
     address?: string;
     phone?: string;
     email?: string;
     code?: string;
     website?: string;
+    // `motto` is returned top-level by GET /organization/schools/:id/basic
+    // (read from the org settings JSON server-side) and accepted top-level by
+    // PATCH /organization/schools/:id (UpdateOrgSchoolDto.motto).
     motto?: string;
 }
 

@@ -30,18 +30,23 @@ vi.mock('lucide-react', async (importOriginal) => {
   return mocked;
 });
 
+// Real flat shape returned by the `/students` list endpoint
+// (STUDENTS_LIST_SELECT): snake_case name fields, no `profiles`/`photo_url`
+// (PII-clamped), enrolled class via student_enrollments[].class_sections.classes.name.
 const mockStudents = [
   {
     id: 's1',
     admission_number: 'ADM-001',
-    profiles: { full_name: 'Alice Johnson', avatar_url: null },
-    enrollments: [{ class_sections: { name: 'Grade 5A' } }],
+    first_name: 'Alice',
+    last_name: 'Johnson',
+    student_enrollments: [{ class_sections: { classes: { name: 'Grade 5A' } } }],
   },
   {
     id: 's2',
     admission_number: 'ADM-002',
-    profiles: { full_name: 'Bob Smith', avatar_url: null },
-    enrollments: [],
+    first_name: 'Bob',
+    last_name: 'Smith',
+    student_enrollments: [],
   },
 ];
 

@@ -80,7 +80,7 @@ export function useGradeEntry(assessmentId: string | undefined) {
   const handleSaveDraft = useCallback(async () => {
     if (!assessmentId) return;
 
-    const gradesToSave = buildGradesToSave(assessmentId, grades);
+    const gradesToSave = buildGradesToSave(assessmentId, grades, assessment);
     if (gradesToSave.length === 0) return;
 
     if (!isOnline) {
@@ -113,7 +113,7 @@ export function useGradeEntry(assessmentId: string | undefined) {
     isOnline,
     queueOperation,
     bulkUpsertMutation,
-    assessment?.workflow_status,
+    assessment,
     updateStatusMutation,
   ]);
 
@@ -136,10 +136,21 @@ export function useGradeEntry(assessmentId: string | undefined) {
   const handleSaveGrades = async (submitForVerification = false) => {
     if (!assessmentId) return;
 
-    const gradesToSave = buildGradesToSave(assessmentId, grades);
+    const gradesToSave = buildGradesToSave(assessmentId, grades, assessment);
 
     if (gradesToSave.length === 0) {
-      toast.error("Please enter at least one grade");
+      // Empty either because no scores were entered, or because the assessment
+      // is missing the subject/class/term/max_marks the bulk-upsert DTO requires.
+      const hasEnteredScores = Object.values(grades).some(
+        (g) => g.score !== null && g.score !== undefined
+      );
+      if (hasEnteredScores) {
+        toast.error(
+          "Cannot save grades: this assessment is missing its subject, class, term or maximum marks."
+        );
+      } else {
+        toast.error("Please enter at least one grade");
+      }
       return;
     }
 

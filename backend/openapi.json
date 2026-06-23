@@ -2857,6 +2857,29 @@
         ]
       }
     },
+    "/api/v1/user-roles/all": {
+      "get": {
+        "operationId": "UserRolesController_listAssignableRoles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Assignable role identifiers"
+          },
+          "403": {
+            "description": "Forbidden — insufficient role"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the roles assignable within the platform",
+        "tags": [
+          "User Roles"
+        ]
+      }
+    },
     "/api/v1/user-roles/{id}": {
       "get": {
         "operationId": "UserRolesController_listRoles",
@@ -8888,6 +8911,90 @@
           }
         ],
         "summary": "Enable or disable a payment gateway",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/settings/gateways/{provider}": {
+      "get": {
+        "operationId": "FinanceGatewayConfigController_getGateway",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "mpesa",
+                "stripe",
+                "paystack",
+                "flutterwave",
+                "airtel",
+                "mtn",
+                "bank_transfer"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a payment gateway config (secrets redacted)",
+        "tags": [
+          "Finance"
+        ]
+      },
+      "post": {
+        "operationId": "FinanceGatewayConfigController_setGateway",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "mpesa",
+                "stripe",
+                "paystack",
+                "flutterwave",
+                "airtel",
+                "mtn",
+                "bank_transfer"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GatewayConfigDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upsert a payment gateway config",
         "tags": [
           "Finance"
         ]
@@ -50020,6 +50127,27 @@
           "enabled"
         ]
       },
+      "GatewayConfigDto": {
+        "type": "object",
+        "properties": {
+          "config": {
+            "type": "object",
+            "description": "Provider-specific credential/config fields (encrypted at rest)",
+            "additionalProperties": true
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "description": "Whether the gateway should be active"
+          },
+          "is_sandbox": {
+            "type": "boolean",
+            "description": "Use the gateway sandbox/test environment"
+          }
+        },
+        "required": [
+          "is_enabled"
+        ]
+      },
       "MpesaInitiateDto": {
         "type": "object",
         "properties": {
@@ -56511,6 +56639,11 @@
           "motto": {
             "type": "string",
             "description": "House motto"
+          },
+          "house_master_id": {
+            "type": "string",
+            "description": "House master (staff) ID",
+            "format": "uuid"
           }
         }
       },

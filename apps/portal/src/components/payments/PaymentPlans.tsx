@@ -21,7 +21,7 @@ const paymentPlanSchema = z.object({
     student_id: z.string().uuid(),
     total_amount: z.number().positive(),
     installments_count: z.number().int().min(2).max(12),
-    frequency: z.enum(['weekly', 'biweekly', 'monthly', 'termly', 'quarterly']),
+    frequency: z.enum(['weekly', 'monthly', 'termly']),
     start_date: z.date(),
     currency: z.string().default('USD'),
 });
@@ -144,16 +144,14 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                         {/* Frequency */}
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="frequency">Payment Frequency</Label>
-                            <Select defaultValue="monthly" onValueChange={(value: 'weekly' | 'biweekly' | 'monthly' | 'termly' | 'quarterly') => setValue('frequency', value)}>
+                            <Select defaultValue="monthly" onValueChange={(value: 'weekly' | 'monthly' | 'termly') => setValue('frequency', value)}>
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="weekly">Weekly</SelectItem>
-                                    <SelectItem value="biweekly">Bi-weekly</SelectItem>
                                     <SelectItem value="monthly">Monthly</SelectItem>
                                     <SelectItem value="termly">Termly (3 months)</SelectItem>
-                                    <SelectItem value="quarterly">Quarterly</SelectItem>
                                 </SelectContent>
                             </Select>
                         </Box>

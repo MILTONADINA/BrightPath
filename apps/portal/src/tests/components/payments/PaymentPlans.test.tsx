@@ -71,4 +71,17 @@ describe('PaymentPlans', () => {
     const { container } = wrap(<PaymentPlans studentId="id1" />);
     expect(container).toBeTruthy();
   });
+
+  it('only offers frequencies the backend @IsIn(PAYMENT_PLAN_FREQUENCIES) accepts', () => {
+    // Backend DTO accepts only ['monthly','weekly','termly']. The dropdown must
+    // not surface 'biweekly'/'quarterly', which would yield a 400 the user
+    // cannot diagnose.
+    const { container } = wrap(<PaymentPlans studentId="id1" />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('Weekly');
+    expect(text).toContain('Monthly');
+    expect(text).toContain('Termly');
+    expect(text).not.toContain('Bi-weekly');
+    expect(text).not.toContain('Quarterly');
+  });
 });

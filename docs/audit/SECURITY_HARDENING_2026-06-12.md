@@ -2233,3 +2233,14 @@ Weekly-limit false alarm cleared; fleet resumed. Sweep 9: 24 confirmed (8 HIGH/6
 - **MED/LOW:** HOD cross-department reads (headship assertion on 5 read endpoints); attendance trends `days` NaN→500 (bounded @IsInt @Min @Max DTO); financial RecordPaymentDto payment_method/transaction_reference @MaxLength; payment-plan frequency enum; exam time @Matches range; TVET competency double-count; +9 more (alumni, EventsList, ReadingProgram, CommunicationCenter, IdentityStep, DiscountManagement, StandaloneSchool, CreateFeeStructure, assetSchema).
 
 **Central-verify (Node 24 Docker):** 809 suites / 14,589 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated (attendance-sessions + 6 DTOs). Convergence: 67→53→67→26→31→25→21→20→24.
+
+## EXHAUSTIVE SWEEP 10 (2026-06-23) — 20 confirmed, 20 fixed+verified
+
+20 confirmed (5 HIGH/8 MED/7 LOW), all fixed (0 failed), 2 portal slices throttle-deferred.
+- **HIGH:** School Settings "Save" broken — wrong mutation key (id vs schoolId) → PATCH /organization/schools/undefined (fixed key + API client); StudentSelector read non-existent nested fields off useStudents() shape.
+- **MED:** disciplinary DTOs @MaxLength(100) vs VarChar(50) → 500 (→ 50, both Create+Update); announcements staff PATCH/DELETE always 404 (is_published gate wrongly applied to mutations → includeUnpublished=true); enrollments getStats undercounted 'active' (→ ENROLLED_STATUSES); integrations payment-gateway 404 (built finance-gateway-config controller+DTO); messages unread-count 404 (built GET /communication/messages/unread-count); AttendanceSessionsList edit nav; PaymentPlans frequency enum.
+- **LOW:** clinic temp/weight + immunization dose bounds; +6 more.
+
+Known CI-debt (not a finding, out of loop scope): portal tsconfig.app.json carries ~8975 pre-existing stale-config errors (Sentry/react-router/shadcn-Select types) so app-file type errors escape the enforced solution-mode `tsc` gate. School-settings runtime bug itself fixed.
+
+**Central-verify (Node 24 Docker):** 810 suites / 14,598 tests PASS; ci-gates ALL PASS; backend+portal(solution) tsc 0; lint 0/0; openapi regenerated (finance-gateway-config + messages-unread + DTOs). Convergence: …21→20→24→20.

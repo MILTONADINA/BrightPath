@@ -26,19 +26,27 @@ export function useSchoolSettingsProfile() {
       setProfileForm({
         name: schoolProfile.name || "", type: schoolProfile.type || "", region: schoolProfile.city || "",
         address: schoolProfile.address || "", phone: schoolProfile.phone || "", email: schoolProfile.email || "",
-        code: schoolProfile.code || "", website: schoolProfile.website || "", motto: (schoolProfile.settings as Record<string, string>)?.motto || "",
+        code: schoolProfile.code || "", website: schoolProfile.website || "", motto: schoolProfile.motto || "",
       });
     }
   }, [schoolProfile]);
 
   const handleSaveProfile = async () => {
+    const schoolId = profile?.school_id;
+    if (!schoolId) {
+      toast.error("No school is associated with your account");
+      return;
+    }
     setIsSaving(true);
     try {
-      await updateSchoolProfile({ id: profile?.school_id || "", data: {
+      // Body must match UpdateOrgSchoolDto: top-level fields only (motto is a
+      // top-level field persisted into the org settings JSON server-side). A
+      // nested `settings` object would be rejected by forbidNonWhitelisted (400).
+      await updateSchoolProfile({ schoolId, data: {
         name: profileForm.name, type: profileForm.type, city: profileForm.region,
         address: profileForm.address, phone: profileForm.phone, email: profileForm.email,
         code: profileForm.code, website: profileForm.website,
-        settings: { ...(schoolProfile?.settings as Record<string, unknown> || {}), motto: profileForm.motto },
+        motto: profileForm.motto,
       }});
       toast.success("School profile updated");
     } catch { toast.error("Failed to save profile"); }

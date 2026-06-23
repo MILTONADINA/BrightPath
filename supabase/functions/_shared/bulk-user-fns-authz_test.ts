@@ -101,6 +101,57 @@ Deno.test("R7-13: bulk-create-users keeps its CSPRNG password generator", async 
   );
 });
 
+// ---- Column-contract regression: bulk-create-users role-specific inserts ----
+// The students table has NO `school_id` column (FK is organization_id, NOT NULL)
+// and there is no `teachers` table at all. The pre-fix code inserted school_id
+// into students, omitted required NOT NULL columns, and targeted a non-existent
+// `teachers` table — so every student-with-admission-number and every
+// teacher-with-employee_id silently rolled back as "Failed to create user
+// record". These tests lock the corrected column contract into the real source.
+
+Deno.test("bulk-create-users: students insert uses organization_id, not school_id", async () => {
+  const src = await read("bulk-create-users");
+  const studentsInsert = src.slice(src.indexOf('.from("students")'));
+  assert(
+    /organization_id\s*:/.test(studentsInsert),
+    "students insert must supply organization_id (the canonical NOT NULL FK)",
+  );
+  // No `school_id:` key inside the students insert object (students has no such
+  // column). school_id may still appear in the profiles insert, so scope to the
+  // students insert slice up to the studentError handling.
+  const insertObject = studentsInsert.slice(0, studentsInsert.indexOf("studentError"));
+  assert(
+    !/school_id\s*:/.test(insertObject),
+    "students insert must NOT write school_id (no such column on students)",
+  );
+});
+
+Deno.test("bulk-create-users: students insert supplies all NOT NULL columns", async () => {
+  const src = await read("bulk-create-users");
+  const studentsInsert = src.slice(src.indexOf('.from("students")'));
+  const insertObject = studentsInsert.slice(0, studentsInsert.indexOf("studentError"));
+  for (const col of [
+    "first_name",
+    "last_name",
+    "date_of_birth",
+    "gender",
+    "enrollment_date",
+  ]) {
+    assert(
+      new RegExp(`${col}\\s*[:,]`).test(insertObject),
+      `students insert must supply NOT NULL column ${col}`,
+    );
+  }
+});
+
+Deno.test("bulk-create-users: no longer references a non-existent teachers table", async () => {
+  const src = await read("bulk-create-users");
+  assert(
+    !/\.from\(\s*["']teachers["']\s*\)/.test(src),
+    "bulk-create-users must not insert into a non-existent `teachers` table",
+  );
+});
+
 // ---- R7-11 / R7-12: the escalation vectors the gate must block --------------
 
 Deno.test("R7-11/12: a student CANNOT mass-create users / assign any role", () => {

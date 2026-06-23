@@ -219,40 +219,15 @@ export async function upsertSsoSettings(
 // PAYMENT GATEWAYS
 // ============================================================================
 
-export interface PaymentGatewayConfig {
-  id?: string;
-  tenant_id?: string;
-  provider: string;
-  config?: Record<string, unknown>;
-  is_active?: boolean;
-  is_test_mode?: boolean;
-  created_at?: string;
-  updated_at?: string;
-}
-
-export async function fetchPaymentGateway(
-  provider: string
-): Promise<PaymentGatewayConfig | null> {
-  try {
-    const { data } = await backendApi.get<PaymentGatewayConfig | null>(
-      '/settings/integrations/payment-gateways',
-      { params: { provider } }
-    );
-    return data;
-  } catch {
-    return null;
-  }
-}
-
-export async function upsertPaymentGateway(
-  input: Partial<PaymentGatewayConfig>
-): Promise<PaymentGatewayConfig> {
-  const { data } = await backendApi.post<PaymentGatewayConfig>(
-    '/settings/integrations/payment-gateways',
-    input
-  );
-  return data;
-}
+// Payment-gateway config is backed by the finance gateway-settings contract
+// (GET/POST /finance/settings/gateways/:provider) — extracted to its own module
+// to keep this file within the portal line limit. Re-exported for import stability.
+export {
+  fetchPaymentGateway,
+  upsertPaymentGateway,
+  type PaymentGatewaySettings,
+  type UpsertPaymentGatewayPayload,
+} from './payment-gateways';
 
 // ============================================================================
 // AI SETTINGS (Detailed)

@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchPaymentGateway, upsertPaymentGateway, type PaymentGatewayConfig } from "@/lib/api/settings";
+import { fetchPaymentGateway, upsertPaymentGateway, type PaymentGatewaySettings } from "@/lib/api/settings";
 
 interface PaymentGateway {
   key: string;
@@ -37,8 +37,8 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
   const [formData, setFormData] = useState<Record<string, unknown>>({});
   const [isConfiguring, setIsConfiguring] = useState(false);
 
-  // Fetch existing settings
-  const { data: settings } = useQuery<PaymentGatewayConfig | null>({
+  // Fetch existing settings (safe view — secrets are never returned).
+  const { data: settings } = useQuery<PaymentGatewaySettings | null>({
     queryKey: ["payment-gateway", profile?.tenant_id, gateway.key],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
@@ -47,23 +47,24 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
     enabled: !!profile?.tenant_id,
   });
 
+  // Secrets are write-only and never returned, so the form starts empty on each
+  // load — re-entering a secret overwrites it; leaving it blank preserves the
+  // stored value server-side. Only the non-secret sandbox flag is seeded.
   useEffect(() => {
-    if (settings?.config) {
-      setFormData(settings.config as Record<string, unknown>);
+    if (settings && typeof settings.is_sandbox === "boolean") {
+      setFormData((prev) => ({ ...prev, is_sandbox: settings.is_sandbox }));
     }
   }, [settings]);
 
   const saveMutation = useMutation({
     mutationFn: async (data: { config: Record<string, unknown>; is_enabled: boolean }) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
-
-      await upsertPaymentGateway({
-        id: settings?.id,
-        tenant_id: profile.tenant_id,
-        provider: gateway.key,
-        config: data.config,
-        is_active: data.is_enabled,
-        is_test_mode: (data.config.is_sandbox as boolean) ?? true,
+      const { is_sandbox, ...config } = data.config;
+      // tenant_id is NEVER sent — the backend derives it from the JWT.
+      await upsertPaymentGateway(gateway.key, {
+        config,
+        is_enabled: data.is_enabled,
+        is_sandbox: (is_sandbox as boolean) ?? true,
       });
     },
     onSuccess: () => {
@@ -81,10 +82,13 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
   };
 
   const handleSave = () => {
-    saveMutation.mutate({ config: formData, is_enabled: settings?.is_active ?? false });
+    saveMutation.mutate({ config: formData, is_enabled: settings?.is_enabled ?? false });
   };
 
-  const isConfigured = gateway.key === 'bank_transfer' || Object.keys(formData).length > 0;
+  const isConfigured =
+    gateway.key === 'bank_transfer' ||
+    (settings?.is_configured ?? false) ||
+    Object.keys(formData).some((k) => k !== 'is_sandbox');
 
   const renderConfigFields = () => {
     if (gateway.key === 'bank_transfer') {
@@ -177,7 +181,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
             )}
             {gateway.key !== 'bank_transfer' && (
               <Switch
-                checked={settings?.is_active ?? false}
+                checked={settings?.is_enabled ?? false}
                 onCheckedChange={handleToggle}
                 disabled={!isConfigured || saveMutation.isPending}
               />
@@ -194,7 +198,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
           <>
             {!isConfiguring && gateway.key !== 'bank_transfer' ? (
               <Button variant="outline" onClick={() => setIsConfiguring(true)} sx={{ width: '100%' }}>
-                {settings?.id ? "Update Configuration" : "Configure Gateway"}
+                {settings?.is_configured ? "Update Configuration" : "Configure Gateway"}
               </Button>
             ) : (
               <>

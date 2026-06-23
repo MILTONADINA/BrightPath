@@ -37,6 +37,17 @@ describe('UsersRolesAdminService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
+  describe('listAssignableRoles', () => {
+    it('returns every platform role as a { role } object, no DB call', () => {
+      const result = service.listAssignableRoles();
+      expect(Array.isArray(result)).toBe(true);
+      expect(result.length).toBeGreaterThan(0);
+      expect(result).toContainEqual({ role: 'admin' });
+      expect(result.every((r) => typeof r.role === 'string')).toBe(true);
+      expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('assignRole', () => {
     it('rejects when the caller has no tenant', async () => {
       await expect(

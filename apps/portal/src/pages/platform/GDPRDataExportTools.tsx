@@ -87,7 +87,13 @@ export default function GDPRDataExportTools() {
 
     let updated: DataRequest;
     if (action === "complete") {
-      updated = { ...request, status: "completed", completed_at: new Date().toISOString(), download_url: `/exports/${request.tenant_name.toLowerCase().replace(/\s/g, "-")}-export.zip` };
+      // This page is a compliance LEDGER only: marking a request "fulfilled"
+      // records the operator's action against the gdpr_requests settings array.
+      // It does NOT itself export or delete tenant data — that is performed via
+      // the dedicated backend GDPR routes (per-user) or tenant-deletion tooling.
+      // Only export requests carry a download link (set by the real export job);
+      // never fabricate one for deletion/access requests.
+      updated = { ...request, status: "completed", completed_at: new Date().toISOString() };
     } else if (action === "approve") {
       updated = { ...request, status: "processing" };
     } else {
@@ -238,14 +244,18 @@ export default function GDPRDataExportTools() {
         <Dialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Confirm Data Deletion</DialogTitle>
+              <DialogTitle>Mark Deletion Request Fulfilled</DialogTitle>
               <DialogDescription>
-                This action cannot be undone. All data for {selectedRequest?.tenant_name} will be permanently deleted.
+                Record that the deletion request for {selectedRequest?.tenant_name} has been
+                fulfilled. This updates the compliance ledger only — it does not itself erase
+                tenant data.
               </DialogDescription>
             </DialogHeader>
             <Alert>
-              <AlertDescription sx={{ color: 'error.main' }}>
-                ⚠️ This will delete all students, staff, grades, and financial records for this tenant.
+              <AlertDescription sx={{ color: 'warning.main' }}>
+                ⚠️ Confirm only after the tenant's data (students, staff, grades, financial
+                records) has actually been erased via the backend GDPR erasure or tenant-deletion
+                tooling. Marking this here does not perform the deletion.
               </AlertDescription>
             </Alert>
             <DialogFooter>
@@ -255,7 +265,7 @@ export default function GDPRDataExportTools() {
                 onClick={() => selectedRequest && handleProcess(selectedRequest.id, "complete")}
               >
                 <DeleteIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                Delete All Data
+                Mark Fulfilled
               </Button>
             </DialogFooter>
           </DialogContent>

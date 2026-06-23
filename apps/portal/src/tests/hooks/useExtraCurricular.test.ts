@@ -56,6 +56,7 @@ import {
   useEnrollInActivity,
   useActivitySessions,
   useHouses,
+  useUpdateHouse,
   useHousePointsLeaderboard,
   useActivitiesStats,
 } from '@/hooks/useExtraCurricular';
@@ -160,6 +161,43 @@ describe('useExtraCurricular', () => {
     await waitFor(() => expect(result.current.data).toBeDefined());
     expect(Array.isArray(result.current.data)).toBe(true);
     expect(result.current.data?.[0]?.id).toBe('h1');
+  });
+
+  // PATCHes only the columns UpdateHouseDto whitelists. Raw House fields
+  // (tenant_id, _count, head_student_id) must be dropped — they'd 400 under
+  // forbidNonWhitelisted — and patron_staff_id must map to house_master_id.
+  it('useUpdateHouse sends a whitelisted payload (patron_staff_id → house_master_id)', async () => {
+    (backendApi.patch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'h1', name: 'Green' },
+    });
+    const { result } = renderHook(() => useUpdateHouse(), { wrapper });
+    await result.current.mutateAsync({
+      id: 'h1',
+      name: 'Green',
+      color: '#0f0',
+      patron_staff_id: 'staff-7',
+      tenant_id: 't1',
+      head_student_id: 'stu-9',
+      _count: { student_house_assignments: 3 },
+    } as Parameters<typeof result.current.mutateAsync>[0]);
+    expect(backendApi.patch).toHaveBeenCalledWith('/activities/houses/h1', {
+      name: 'Green',
+      color: '#0f0',
+      house_master_id: 'staff-7',
+    });
+  });
+
+  it('useUpdateHouse omits undefined keys for a partial edit', async () => {
+    (backendApi.patch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'h1' },
+    });
+    const { result } = renderHook(() => useUpdateHouse(), { wrapper });
+    await result.current.mutateAsync({ id: 'h1', motto: 'Onward' } as Parameters<
+      typeof result.current.mutateAsync
+    >[0]);
+    expect(backendApi.patch).toHaveBeenCalledWith('/activities/houses/h1', {
+      motto: 'Onward',
+    });
   });
 
   it('useHousePointsLeaderboard returns query result', () => {

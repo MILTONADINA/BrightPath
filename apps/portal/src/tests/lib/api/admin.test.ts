@@ -75,6 +75,7 @@ describe('admin API', () => {
     mockGet.mockResolvedValue({ data: [{ id: 'u1', full_name: 'Alice' }] });
     const users = await fetchUsersWithRoles('t1');
     expect(users).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/users/profiles-with-roles');
   });
 
   it('fetchTenantUsersWithRoles returns users', async () => {
@@ -88,6 +89,7 @@ describe('admin API', () => {
     mockGet.mockResolvedValue({ data: [{ role: 'admin' }] });
     const roles = await fetchAllRoles();
     expect(roles).toEqual([{ role: 'admin' }]);
+    expect(mockGet).toHaveBeenCalledWith('/user-roles/all');
   });
 
   // ---- School Settings ----
@@ -167,8 +169,13 @@ describe('admin API', () => {
 
   it('createApiKey creates key', async () => {
     mockPost.mockResolvedValue({ data: { key: 'bp_abc123' } });
-    const result = await createApiKey('t1', 'My Key', ['read']);
+    const result = await createApiKey('My Key', ['read']);
     expect(result.key).toBe('bp_abc123');
+    // tenant is derived server-side — the body must not leak a tenant_id.
+    expect(mockPost).toHaveBeenCalledWith('/security/api-keys', {
+      name: 'My Key',
+      permissions: ['read'],
+    });
   });
 
   // ---- School Profile ----

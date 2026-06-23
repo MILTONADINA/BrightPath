@@ -243,6 +243,42 @@ describe('ActivitiesSportsFacadeService', () => {
         facade.updateHouse('bad', 'tenant-1', {} as any),
       ).rejects.toThrow('House not found');
     });
+
+    it('validates a reassigned house_master in-tenant before updating', async () => {
+      (mockPrismaService.houses as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'h1' });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.houses.update.mockResolvedValue({ id: 'h1' });
+
+      await facade.updateHouse('h1', 'tenant-1', {
+        house_master_id: 'staff-1',
+      } as any);
+
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { id: 'staff-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
+      expect(mockPrismaService.houses.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ house_master_id: 'staff-1' }),
+        }),
+      );
+    });
+
+    it('404s (and never writes) when house_master_id is in another tenant', async () => {
+      (mockPrismaService.houses as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: 'h1' });
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        facade.updateHouse('h1', 'tenant-1', {
+          house_master_id: 'foreign-staff',
+        } as any),
+      ).rejects.toThrow('House master not found');
+      expect(mockPrismaService.houses.update).not.toHaveBeenCalled();
+    });
   });
 
   // =========================================================================

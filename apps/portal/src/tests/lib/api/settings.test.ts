@@ -517,13 +517,21 @@ describe('Settings API', () => {
   // ============================================================================
 
   describe('fetchPaymentGateway', () => {
-    it('should get gateway config', async () => {
-      mockGet.mockResolvedValue({ data: { provider: 'stripe' } });
-      const res = await fetchPaymentGateway('stripe');
-      expect(mockGet).toHaveBeenCalledWith('/settings/integrations/payment-gateways', {
-        params: { provider: 'stripe' },
+    it('should get the gateway config from the finance contract', async () => {
+      mockGet.mockResolvedValue({
+        data: { is_enabled: true, is_configured: true },
       });
-      expect(res?.provider).toBe('stripe');
+      const res = await fetchPaymentGateway('stripe');
+      expect(mockGet).toHaveBeenCalledWith('/finance/settings/gateways/stripe');
+      expect(res?.is_configured).toBe(true);
+    });
+
+    it('should url-encode the provider segment', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      await fetchPaymentGateway('bank_transfer');
+      expect(mockGet).toHaveBeenCalledWith(
+        '/finance/settings/gateways/bank_transfer'
+      );
     });
 
     it('should return null on error', async () => {
@@ -534,11 +542,21 @@ describe('Settings API', () => {
   });
 
   describe('upsertPaymentGateway', () => {
-    it('should post gateway config', async () => {
-      mockPost.mockResolvedValue({ data: { provider: 'mpesa' } });
-      const res = await upsertPaymentGateway({ provider: 'mpesa' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/integrations/payment-gateways', { provider: 'mpesa' });
-      expect(res.provider).toBe('mpesa');
+    it('should post the config to the provider route without tenant_id', async () => {
+      mockPost.mockResolvedValue({ data: { success: true } });
+      const res = await upsertPaymentGateway('mpesa', {
+        config: { consumer_key: 'ck' },
+        is_enabled: true,
+        is_sandbox: false,
+      });
+      expect(mockPost).toHaveBeenCalledWith('/finance/settings/gateways/mpesa', {
+        config: { consumer_key: 'ck' },
+        is_enabled: true,
+        is_sandbox: false,
+      });
+      // tenant_id must never be sent from the client.
+      expect(mockPost.mock.calls[0][1]).not.toHaveProperty('tenant_id');
+      expect(res.success).toBe(true);
     });
   });
 

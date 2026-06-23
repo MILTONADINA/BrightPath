@@ -10,24 +10,23 @@
 import { describe, it, expect, vi } from 'vitest';
 // helpers.ts is a pure module (no offline-sync/React-Query chain), so it is
 // safe to import directly even though the full useGradeEntry hook is not.
-import { buildGradeEntryEvent } from '@/hooks/useGradeEntry/helpers';
+// We exercise the REAL buildGradesToSave (not a local copy) so the
+// backend CreateGradeDto / EnterGradeInput contract is actually enforced.
+import {
+  buildGradeEntryEvent,
+  buildGradesToSave,
+  type GradeAssessmentInfo,
+} from '@/hooks/useGradeEntry/helpers';
 
-// ── Pure logic from useGradeEntry ────────────────────────────────────────────
-
-function buildGradesToSave(
-  assessmentId: string,
-  grades: Record<string, { score: number | null; grade: string; remarks: string }>
-) {
-  return Object.entries(grades)
-    .filter(([, g]) => g.score !== null && g.score !== undefined)
-    .map(([studentId, g]) => ({
-      assessment_id: assessmentId,
-      student_id: studentId,
-      score: g.score as number,
-      grade: g.grade,
-      remarks: g.remarks || null,
-    }));
-}
+// A fully-populated assessment so buildGradesToSave can emit the required
+// subject_id / class_id / term_id / max_marks the bulk-upsert DTO demands.
+const ASSESSMENT: GradeAssessmentInfo = {
+  id: 'a1',
+  subject_id: 'subj-1',
+  class_id: 'class-1',
+  term_id: 'term-1',
+  max_marks: 100,
+};
 
 function handleScoreChange(
   grades: Record<string, { score: number | null; grade: string; remarks: string }>,
@@ -53,23 +52,46 @@ describe('useGradeEntry (logic)', () => {
         s1: { score: 80, grade: 'A', remarks: '' },
         s2: { score: null, grade: '', remarks: '' },
       };
-      const result = buildGradesToSave('a1', grades);
+      const result = buildGradesToSave('a1', grades, ASSESSMENT);
       expect(result).toHaveLength(1);
       expect(result[0].student_id).toBe('s1');
     });
 
-    it('maps grades to correct shape', () => {
+    it('emits the backend CreateGradeDto / EnterGradeInput whitelist shape', () => {
       const grades = {
         s1: { score: 75, grade: 'B', remarks: 'Good' },
       };
-      const result = buildGradesToSave('a1', grades);
-      expect(result[0]).toMatchObject({
+      const result = buildGradesToSave('a1', grades, ASSESSMENT);
+
+      // Required DTO fields present with the CORRECT names.
+      expect(result[0]).toEqual({
         assessment_id: 'a1',
         student_id: 's1',
-        score: 75,
-        grade: 'B',
+        subject_id: 'subj-1',
+        class_id: 'class-1',
+        term_id: 'term-1',
+        marks_obtained: 75,
+        max_marks: 100,
+        letter_grade: 'B',
         remarks: 'Good',
       });
+
+      // The legacy non-whitelisted keys MUST NOT appear (they 400 the bulk
+      // upsert via forbidNonWhitelisted).
+      expect(result[0]).not.toHaveProperty('score');
+      expect(result[0]).not.toHaveProperty('grade');
+    });
+
+    it('falls back to total_marks when max_marks is absent', () => {
+      const assessment: GradeAssessmentInfo = {
+        subject_id: 'subj-1',
+        class_id: 'class-1',
+        term_id: 'term-1',
+        total_marks: 50,
+      };
+      const grades = { s1: { score: 40, grade: 'A', remarks: '' } };
+      const result = buildGradesToSave('a1', grades, assessment);
+      expect(result[0].max_marks).toBe(50);
     });
 
     it('returns empty array when no scores entered', () => {
@@ -77,14 +99,33 @@ describe('useGradeEntry (logic)', () => {
         s1: { score: null, grade: '', remarks: '' },
         s2: { score: null, grade: '', remarks: '' },
       };
-      const result = buildGradesToSave('a1', grades);
+      const result = buildGradesToSave('a1', grades, ASSESSMENT);
       expect(result).toHaveLength(0);
     });
 
-    it('sets remarks to null when empty string', () => {
+    it('omits remarks/letter_grade when empty (DTO optionals stay absent)', () => {
+      const grades = { s1: { score: 90, grade: '', remarks: '' } };
+      const result = buildGradesToSave('a1', grades, ASSESSMENT);
+      expect(result[0]).not.toHaveProperty('remarks');
+      expect(result[0]).not.toHaveProperty('letter_grade');
+    });
+
+    it('returns empty array when assessment is undefined', () => {
       const grades = { s1: { score: 90, grade: 'A', remarks: '' } };
-      const result = buildGradesToSave('a1', grades);
-      expect(result[0].remarks).toBeNull();
+      expect(buildGradesToSave('a1', grades, undefined)).toHaveLength(0);
+    });
+
+    it('returns empty array when assessment is missing required UUIDs', () => {
+      const grades = { s1: { score: 90, grade: 'A', remarks: '' } };
+      // subject_id/term_id absent → cannot satisfy the DTO, so emit nothing
+      // rather than a guaranteed-400 payload.
+      const incomplete: GradeAssessmentInfo = { class_id: 'class-1', max_marks: 100 };
+      expect(buildGradesToSave('a1', grades, incomplete)).toHaveLength(0);
+    });
+
+    it('returns empty array when assessmentId is undefined', () => {
+      const grades = { s1: { score: 90, grade: 'A', remarks: '' } };
+      expect(buildGradesToSave(undefined, grades, ASSESSMENT)).toHaveLength(0);
     });
   });
 

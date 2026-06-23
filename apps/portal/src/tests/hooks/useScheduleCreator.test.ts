@@ -13,7 +13,7 @@ vi.mock('@/lib/api/scheduling', () => ({
   fetchScheduleCreatorSubjects: vi.fn().mockResolvedValue([{ id: 's1', name: 'Math' }]),
   fetchScheduleCreatorTeachers: vi.fn().mockResolvedValue([{ id: 't1', name: 'Teacher A' }]),
   fetchTimetableEntries: vi.fn().mockResolvedValue([{ id: 'e1' }]),
-  createTimetableEntry: vi.fn().mockResolvedValue({ id: 'e2' }),
+  createScheduleEntry: vi.fn().mockResolvedValue({ id: 'e2' }),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -41,6 +41,7 @@ import {
   useScheduleEntries,
   useCreateScheduleEntry,
 } from '@/hooks/useScheduleCreator';
+import { createScheduleEntry } from '@/lib/api/scheduling';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -99,9 +100,41 @@ describe('useScheduleEntries', () => {
 });
 
 describe('useCreateScheduleEntry', () => {
+  beforeEach(() => {
+    vi.mocked(createScheduleEntry).mockClear();
+  });
+
   it('returns a mutation object', () => {
     const { result } = renderHook(() => useCreateScheduleEntry('tt1'), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('posts a fully-shaped CreateScheduleEntryInput with the timetable_id injected', async () => {
+    const { result } = renderHook(() => useCreateScheduleEntry('tt1'), { wrapper });
+
+    await result.current.mutateAsync({
+      class_id: 'c1',
+      subject_id: 's1',
+      teacher_id: 't1',
+      day_of_week: 'monday',
+      period_number: 1,
+      start_time: '08:00',
+      end_time: '08:45',
+      room: 'R1',
+    });
+
+    expect(createScheduleEntry).toHaveBeenCalledTimes(1);
+    expect(createScheduleEntry).toHaveBeenCalledWith({
+      timetable_id: 'tt1',
+      class_id: 'c1',
+      subject_id: 's1',
+      teacher_id: 't1',
+      day_of_week: 'monday',
+      period_number: 1,
+      start_time: '08:00',
+      end_time: '08:45',
+      room: 'R1',
+    });
   });
 });

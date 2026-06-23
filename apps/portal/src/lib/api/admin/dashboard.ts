@@ -101,7 +101,7 @@ export async function fetchAdminStats(_tenantId: string): Promise<AdminStats> {
  * Fetch users with roles
  */
 export async function fetchUsersWithRoles(_tenantId: string): Promise<UserProfile[]> {
-    const { data } = await backendApi.get('/users/profiles');
+    const { data } = await backendApi.get<UserProfile[]>('/users/profiles-with-roles');
     return data;
 }
 
@@ -117,7 +117,7 @@ export async function fetchTenantUsersWithRoles(_tenantId: string): Promise<User
  * Fetch all roles
  */
 export async function fetchAllRoles() {
-    const { data } = await backendApi.get('/users/roles');
+    const { data } = await backendApi.get('/user-roles/all');
     return data;
 }
 
@@ -229,9 +229,11 @@ export async function testMpesaConnection(config: Record<string, unknown>) {
 /**
  * Create API key
  */
-export async function createApiKey(tenantId: string, name: string, permissions: string[]) {
+export async function createApiKey(name: string, permissions: string[]) {
+    // tenant is derived server-side from the JWT (sub); the backend
+    // CreateApiKeyDto whitelists only name/permissions/rate_limit/expires_at,
+    // so a client-supplied tenant_id would be rejected by forbidNonWhitelisted.
     const { data } = await backendApi.post('/security/api-keys', {
-        tenant_id: tenantId,
         name,
         permissions
     });

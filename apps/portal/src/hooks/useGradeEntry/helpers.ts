@@ -16,11 +16,60 @@ export interface StudentInfo {
   admissionNumber: string;
 }
 
+/**
+ * The assessment fields {@link buildGradesToSave} needs to satisfy the backend
+ * CreateGradeDto / EnterGradeInput contract. The marks divisor lives under
+ * either `max_marks` (api/grades core type) or `total_marks` (db type) depending
+ * on the source query, so both are accepted and coalesced.
+ */
+export interface GradeAssessmentInfo {
+  id?: string;
+  subject_id?: string | null;
+  class_id?: string | null;
+  term_id?: string | null;
+  max_marks?: number | null;
+  total_marks?: number | null;
+}
+
+/**
+ * The on-the-wire grade row consumed by useBulkUpsertGrades →
+ * bulkUpsertGrades → POST /grades/bulk-upsert. MUST match the backend
+ * CreateGradeDto whitelist (marks_obtained / letter_grade + the required
+ * subject_id / class_id / term_id / max_marks UUIDs+int). Any extra key
+ * (e.g. the legacy `score`/`grade`) is rejected by forbidNonWhitelisted (400),
+ * and a missing required field fails @IsUUID/@IsInt (400). tenant_id is
+ * injected downstream by useBulkUpsertGrades, so it is intentionally omitted
+ * here.
+ */
+export interface GradeUpsertRow {
+  assessment_id: string;
+  student_id: string;
+  subject_id: string;
+  class_id: string;
+  term_id: string;
+  marks_obtained: number;
+  max_marks: number;
+  letter_grade?: string;
+  remarks?: string;
+}
+
 export function buildGradesToSave(
   assessmentId: string | undefined,
-  grades: Record<string, GradeData>
-) {
-  if (!assessmentId) return [];
+  grades: Record<string, GradeData>,
+  assessment: GradeAssessmentInfo | undefined
+): GradeUpsertRow[] {
+  if (!assessmentId || !assessment) return [];
+
+  // The bulk-upsert DTO REQUIRES these UUIDs + the marks divisor; without them
+  // every row would 400 at the ValidationPipe. Bail out (rather than emit an
+  // invalid payload) so the caller can surface a clear error instead of a
+  // server-side 400 / silent offline-queue of a broken shape.
+  const subjectId = assessment.subject_id ?? undefined;
+  const classId = assessment.class_id ?? undefined;
+  const termId = assessment.term_id ?? undefined;
+  const maxMarks = assessment.max_marks ?? assessment.total_marks ?? undefined;
+  if (!subjectId || !classId || !termId || !maxMarks) return [];
+
   return Object.entries(grades)
     .filter(
       ([, gradeData]) => gradeData.score !== null && gradeData.score !== undefined
@@ -29,13 +78,18 @@ export function buildGradesToSave(
       if (gradeData.score === null || gradeData.score === undefined) {
         throw new Error(`Invalid score for student ${studentId}`);
       }
-      return {
+      const row: GradeUpsertRow = {
         assessment_id: assessmentId,
         student_id: studentId,
-        score: gradeData.score,
-        grade: gradeData.grade,
-        remarks: gradeData.remarks || null,
+        subject_id: subjectId,
+        class_id: classId,
+        term_id: termId,
+        marks_obtained: gradeData.score,
+        max_marks: maxMarks,
       };
+      if (gradeData.grade) row.letter_grade = gradeData.grade;
+      if (gradeData.remarks) row.remarks = gradeData.remarks;
+      return row;
     });
 }
 

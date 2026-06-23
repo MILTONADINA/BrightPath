@@ -15,6 +15,11 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
+vi.mock('@/hooks/usePlatformSettings', () => ({
+  usePlatformSettingsValue: () => ({ data: [], isLoading: false, error: null }),
+  useSavePlatformSettingsArrayItem: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
@@ -92,5 +97,15 @@ describe('GDPRDataExportTools', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<GDPRDataExportTools />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not falsely promise permanent deletion in the confirm dialog', () => {
+    const { container } = wrap(<GDPRDataExportTools />);
+    const text = container.textContent ?? '';
+    // The page is a compliance ledger and does not itself erase tenant data;
+    // it must not claim data "will be permanently deleted".
+    expect(text).not.toMatch(/will be permanently deleted/i);
+    expect(text).toMatch(/does not itself erase tenant data/i);
+    expect(text).toMatch(/Mark Fulfilled/);
   });
 });

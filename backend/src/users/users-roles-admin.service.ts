@@ -4,7 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { isValidRole } from '../auth/app-roles';
+import { isValidRole, APP_ROLES } from '../auth/app-roles';
 import {
   assertInviterCanGrant,
   resolveInviterRoles,
@@ -49,6 +49,11 @@ export class UsersRolesAdminService {
       throw new BadRequestException(`Invalid role: ${role}`);
     }
     return normalized;
+  }
+
+  /** List the role identifiers that can be assigned across the platform. */
+  listAssignableRoles(): { role: string }[] {
+    return Object.values(APP_ROLES).map((role) => ({ role }));
   }
 
   /** List a user's role rows within the caller's tenant. */

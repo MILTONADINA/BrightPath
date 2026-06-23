@@ -11,6 +11,7 @@ describe('UserRolesController', () => {
     assignRole: jest.fn(),
     listRoles: jest.fn(),
     setRoles: jest.fn(),
+    listAssignableRoles: jest.fn(),
   };
 
   const caller = { sub: 'admin-1', tenant_id: 'tenant-1' };
@@ -44,6 +45,13 @@ describe('UserRolesController', () => {
       'tenant-1',
       'admin-1',
     );
+  });
+
+  it('GET /all delegates to listAssignableRoles', () => {
+    const roles = [{ role: 'admin' }, { role: 'teacher' }];
+    mockService.listAssignableRoles.mockReturnValue(roles);
+    expect(controller.listAssignableRoles()).toEqual(roles);
+    expect(mockService.listAssignableRoles).toHaveBeenCalled();
   });
 
   it('GET lists roles scoped to the caller tenant', () => {

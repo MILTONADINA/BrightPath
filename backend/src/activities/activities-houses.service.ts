@@ -70,6 +70,20 @@ export class ActivitiesHousesService {
       where: { id, tenant_id: tenantId },
     });
     if (!house) throw new NotFoundException('House not found');
+    // Prisma bypasses RLS — if the update reassigns the house master, confirm
+    // that staff belongs to the caller's tenant (mirrors createHouse) so a
+    // cross-tenant staff id can't be linked.
+    if (data.house_master_id) {
+      const staff = await this.prisma.staff.findFirst({
+        where: {
+          id: data.house_master_id as string,
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
+      if (!staff) throw new NotFoundException('House master not found');
+    }
     return this.prisma.houses.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

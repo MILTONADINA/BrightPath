@@ -65,11 +65,21 @@ export function useUpdateHouse() {
     mutationFn: async ({ id, ...data }: Partial<House> & { id: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "houses", id);
-      const response = await backendApi.patch(`/activities/houses/${id}`, data);
+      // Send only the columns UpdateHouseDto whitelists (the global
+      // ValidationPipe runs forbidNonWhitelisted, so raw House fields like
+      // tenant_id/_count/head_student_id would 400). Drop undefined keys so a
+      // partial edit only patches provided fields, and map the staff patron to
+      // house_master_id — the real FK — mirroring the create path.
+      const payload: Record<string, unknown> = {};
+      if (data.name !== undefined) payload.name = data.name;
+      if (data.color !== undefined) payload.color = data.color;
+      if (data.motto !== undefined) payload.motto = data.motto;
+      if (data.patron_staff_id !== undefined) payload.house_master_id = data.patron_staff_id;
+      const response = await backendApi.patch(`/activities/houses/${id}`, payload);
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "house.updated", entityType: "house", entityId: id,
-        details: { updates: Object.keys(data) },
+        details: { updates: Object.keys(payload) },
       });
       return response.data?.data ?? response.data;
     },

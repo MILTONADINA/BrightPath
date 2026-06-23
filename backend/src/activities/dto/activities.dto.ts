@@ -381,6 +381,14 @@ export class UpdateHouseDto {
   @IsOptional()
   @IsString()
   motto?: string;
+
+  @ApiPropertyOptional({
+    description: 'House master (staff) ID',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  house_master_id?: string;
 }
 
 export class AssignStudentToHouseDto {

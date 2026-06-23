@@ -61,6 +61,16 @@ export class UserRolesController {
     );
   }
 
+  // Static route — MUST precede @Get(':id') so 'all' isn't parsed as a UUID.
+  @Get('all')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'List the roles assignable within the platform' })
+  @ApiResponse({ status: 200, description: 'Assignable role identifiers' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
+  listAssignableRoles() {
+    return this.rolesService.listAssignableRoles();
+  }
+
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: "List a user's roles (tenant-scoped)" })

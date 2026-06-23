@@ -362,6 +362,7 @@ describe('AssetsService', () => {
           manufacturer: 'Dell',
           model: 'Latitude 5520',
           purchase_price: 85000,
+          supplier: 'Text Book Centre',
           location: 'ICT Lab',
           status: 'available',
         } as any,
@@ -374,6 +375,9 @@ describe('AssetsService', () => {
           tenant_id: tenantId,
           asset_name: 'Dell Laptop',
           status: 'available',
+          // The supplier column must be persisted (CreateAssetDto now
+          // whitelists it) so an edit can round-trip without a 400.
+          supplier: 'Text Book Centre',
         }),
       });
     });

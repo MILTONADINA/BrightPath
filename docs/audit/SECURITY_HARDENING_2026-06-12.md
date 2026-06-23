@@ -2225,3 +2225,11 @@ The fix wave hit the **weekly usage limit** (resets Jun 26 6am Chicago) after co
 - **LOW:** institution reading_level `@MaxLength(100)`.
 
 **Central-verify (Node 24 Docker):** **808 suites / 14,538 tests PASS**; ci-gates PASS; lint 0/0; tsc 0; openapi regen. **Remaining 7 (deferred — need subagent fleet or larger backend builds, blocked until weekly reset): useBatchOperations, dashboard-stats-roles revenue-scope, attendance/integrations/MessageTemplates/storage dead-routes, SupportTickets race.** Convergence: 67→53→67→26→31→25→21→20.
+
+## EXHAUSTIVE SWEEP 9 (2026-06-23) — 24 confirmed, 24 fixed+verified (fleet restored)
+
+Weekly-limit false alarm cleared; fleet resumed. Sweep 9: 24 confirmed (8 HIGH/6 MED/10 LOW), all 24 fixed by the fix wave (0 failed), 3 portal slices throttle-deferred to next sweep.
+- **HIGH:** assessment self-certification — a teacher could PATCH published→verified→released, self-approving the HOD-verify + exam-officer-release chain (privileged-role gate added in BOTH assessment-status-transition.ts AND grades-assessments-workflow.service.ts); rubrics saveRubricScore mass-assignment (submission_id spread); /security/events 404 (built backend security audit-events read/create); attendance fetchAttendanceSessions/WeeklySummary 404 (built attendance-sessions controller+service + GET summary/weekly).
+- **MED/LOW:** HOD cross-department reads (headship assertion on 5 read endpoints); attendance trends `days` NaN→500 (bounded @IsInt @Min @Max DTO); financial RecordPaymentDto payment_method/transaction_reference @MaxLength; payment-plan frequency enum; exam time @Matches range; TVET competency double-count; +9 more (alumni, EventsList, ReadingProgram, CommunicationCenter, IdentityStep, DiscountManagement, StandaloneSchool, CreateFeeStructure, assetSchema).
+
+**Central-verify (Node 24 Docker):** 809 suites / 14,589 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated (attendance-sessions + 6 DTOs). Convergence: 67→53→67→26→31→25→21→20→24.

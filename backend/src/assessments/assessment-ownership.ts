@@ -25,8 +25,12 @@ const PRIVILEGED_ASSESSMENT_ROLES = [
   'exam_officer',
 ];
 
-function isPrivileged(roles?: string[]): boolean {
+export function isPrivilegedAssessmentRole(roles?: string[]): boolean {
   return (roles ?? []).some((r) => PRIVILEGED_ASSESSMENT_ROLES.includes(r));
+}
+
+function isPrivileged(roles?: string[]): boolean {
+  return isPrivilegedAssessmentRole(roles);
 }
 
 /** Caller identity for object-level (teaching-assignment) authorization. */

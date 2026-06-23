@@ -31,7 +31,7 @@ export default function CompetencySummaryPage() {
 
   const typedCompetencies = (competencies || []) as unknown as CompetencyUnit[];
   const completed = typedCompetencies.filter(c => c.status === "completed" || c.status === "competent");
-  const pending = typedCompetencies.filter(c => c.status === "pending" || c.status !== "completed");
+  const pending = typedCompetencies.filter(c => c.status !== "completed" && c.status !== "competent");
   const completionRate = typedCompetencies.length > 0 ? (completed.length / typedCompetencies.length) * 100 : 0;
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { completed: "success", competent: "success", pending: "warning", "not-yet-competent": "destructive", "in-progress": "secondary" };

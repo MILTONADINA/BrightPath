@@ -108,6 +108,15 @@ export class CreateAssetDto {
   @Max(10_000_000)
   current_value?: number;
 
+  // The assets table has a supplier VarChar(255) column (schema.prisma); the
+  // edit form round-trips an existing asset's supplier value, so the DTO must
+  // accept it or forbidNonWhitelisted 400s the save.
+  @ApiPropertyOptional({ description: 'Supplier', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  supplier?: string;
+
   @ApiPropertyOptional({
     description: 'Location',
     example: 'Room 201',
@@ -204,6 +213,13 @@ export class UpdateAssetDto {
   @Min(0)
   @Max(10_000_000)
   current_value?: number;
+
+  // Mirror CreateAssetDto: the edit form re-submits an asset's supplier value.
+  @ApiPropertyOptional({ description: 'Supplier', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  supplier?: string;
 
   @ApiPropertyOptional({ description: 'Location', maxLength: 255 })
   @IsOptional()

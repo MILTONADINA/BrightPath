@@ -198,9 +198,10 @@ describe('AssessmentsService', () => {
 
   // HIGH (state-machine bypass): the general PATCH /:id update path must NOT
   // write a privileged status directly. A teacher self-releasing a draft via
-  // { status: 'released' } has to route through the transition state machine,
-  // which rejects draft->released — and no row is ever written.
-  it('update routes a status change through the state machine and blocks draft->released self-release', async () => {
+  // { status: 'released' } routes through the transition state machine, where
+  // the role-gate rejects the move to a privileged terminal state for a
+  // non-privileged caller — and no row is ever written.
+  it('update routes a status change through the state machine and blocks a teacher self-release', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
       status: 'draft',
@@ -213,7 +214,9 @@ describe('AssessmentsService', () => {
         userId: 'teacher-x',
         roles: ['teacher'],
       }),
-    ).rejects.toThrow('Invalid assessment status transition');
+    ).rejects.toThrow(
+      'Only HOD/exam-officer/admin may verify or release an assessment',
+    );
     // The forbidden transition aborts before any write.
     expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
     expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
@@ -717,7 +720,7 @@ describe('AssessmentsService', () => {
     expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
   });
 
-  it('updateStatus allows the owning teacher', async () => {
+  it('updateStatus allows the owning teacher a non-privileged transition (published → draft)', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',
       status: 'published',
@@ -726,11 +729,75 @@ describe('AssessmentsService', () => {
     });
     mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-a' });
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
-    await service.updateStatus('a1', tenantId, 'verified', {
+    await service.updateStatus('a1', tenantId, 'draft', {
       userId: 'teacher-1',
       roles: ['teacher'],
     });
     expect(mockPrisma.assessments.updateMany).toHaveBeenCalled();
+  });
+
+  // Self-certification escalation: an owning teacher must NOT be able to walk a
+  // `published` assessment through published→verified→released via the generic
+  // status transition — verified/released are reachable ONLY through the
+  // role-gated HOD-verify / exam-officer-release named transitions.
+  it('updateStatus forbids an owning teacher from self-verifying (published → verified)', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'published',
+      class_section_id: 'cs1',
+      subject_id: 'sub1',
+    });
+    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-a' });
+    await expect(
+      service.updateStatus('a1', tenantId, 'verified', {
+        userId: 'teacher-1',
+        roles: ['teacher'],
+      }),
+    ).rejects.toThrow(
+      'Only HOD/exam-officer/admin may verify or release an assessment',
+    );
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('updateStatus forbids an owning teacher from self-releasing (verified → released)', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'verified',
+      class_section_id: 'cs1',
+      subject_id: 'sub1',
+    });
+    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-a' });
+    await expect(
+      service.updateStatus('a1', tenantId, 'released', {
+        userId: 'teacher-1',
+        roles: ['teacher'],
+      }),
+    ).rejects.toThrow(
+      'Only HOD/exam-officer/admin may verify or release an assessment',
+    );
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('updateStatus allows a privileged HOD to verify (published → verified)', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'published',
+      class_section_id: 'cs1',
+      subject_id: 'sub1',
+    });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
+    await service.updateStatus('a1', tenantId, 'verified', {
+      userId: 'hod-1',
+      roles: ['hod'],
+    });
+    expect(mockPrisma.assessments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: 'verified',
+          workflow_status: 'verified',
+        }),
+      }),
+    );
   });
 
   it('updateStatus rejects an invalid transition (draft → released)', async () => {

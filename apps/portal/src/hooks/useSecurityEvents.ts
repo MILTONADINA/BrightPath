@@ -14,7 +14,9 @@ export function useSecurityEvents(filters?: { severity?: "info" | "warning" | "c
 
   const { data: events, isLoading } = useQuery({
     queryKey: ["security-events", filters],
-    queryFn: async () => sessionsApi.fetchSecurityAuditEvents(filters),
+    // The list endpoint returns recent tenant-scoped events; severity/resolved
+    // filtering is applied client-side in the consuming page.
+    queryFn: async () => sessionsApi.fetchSecurityAuditEvents(),
   });
 
   const createEvent = useMutation({

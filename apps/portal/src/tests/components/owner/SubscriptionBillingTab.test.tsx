@@ -96,9 +96,6 @@ vi.mock('@/components/owner/billing/EmailTemplateManager', () => ({
   EmailTemplateManager: (props: any) => <div data-testid="EmailTemplateManager">{props.children || 'EmailTemplateManager'}</div>
 }));
 
-vi.mock('@/components/owner/billing/DiscountManagementCard', () => ({
-  DiscountManagementCard: (props: any) => <div data-testid="DiscountManagementCard">{props.children || 'DiscountManagementCard'}</div>
-}));
 
 vi.mock('@/components/owner/billing/AutomationSettingsCard', () => ({
   AutomationSettingsCard: (props: any) => <div data-testid="AutomationSettingsCard">{props.children || 'AutomationSettingsCard'}</div>

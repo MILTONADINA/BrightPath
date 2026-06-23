@@ -54,12 +54,19 @@ describe('api/attendance', () => {
       'teacher1'
     );
 
-    // First POST: create the attendance record
+    // First POST: create the attendance record — only the DTO-whitelisted
+    // fields (class_id, date as ISO string). marked_by/marked_at/status are
+    // derived server-side and must NOT be sent (forbidNonWhitelisted → 400).
     expect(mockPost).toHaveBeenNthCalledWith(
       1,
       '/attendance/records',
-      expect.objectContaining({ class_id: 'c1', marked_by: 'teacher1', status: 'draft' })
+      expect.objectContaining({ class_id: 'c1', date: '2026-01-10' })
     );
+    const recordBody = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(recordBody).not.toHaveProperty('marked_by');
+    expect(recordBody).not.toHaveProperty('marked_at');
+    expect(recordBody).not.toHaveProperty('status');
+    expect(recordBody.date).toBe('2026-01-10');
     // Second POST: bulk upsert entries
     expect(mockPost).toHaveBeenNthCalledWith(
       2,

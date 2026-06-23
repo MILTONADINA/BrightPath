@@ -6,14 +6,12 @@ import {
   assertHeadsDepartment,
   assertCanRevokeDelegation,
   createDelegationIdempotent,
+  findHeadedDepartment,
+  HodCaller,
 } from './hod-headship';
 import { DEPARTMENT_STAFF_SELECT } from './department-staff-select';
 
-/** Caller identity used for object-level (headship) authorization. */
-export interface HodCaller {
-  userId: string;
-  roles?: string[];
-}
+export type { HodCaller } from './hod-headship';
 
 @Injectable()
 export class HodService {
@@ -29,18 +27,14 @@ export class HodService {
     return this.prisma.departments.findFirst({ where });
   }
 
-  async findDepartmentById(departmentId: string, tenantId: string) {
-    const department = await this.prisma.departments.findFirst({
-      where: { id: departmentId, tenant_id: tenantId },
-    });
-    if (!department) throw new NotFoundException('Department not found');
-    return department;
+  async findDepartmentById(id: string, tenantId: string, caller?: HodCaller) {
+    return findHeadedDepartment(this.prisma, id, tenantId, caller);
   }
 
   // ========== DEPARTMENT STAFF ==========
 
-  async findDepartmentStaff(departmentId: string, tenantId: string) {
-    const department = await this.findDepartmentById(departmentId, tenantId);
+  async findDepartmentStaff(id: string, tenantId: string, caller?: HodCaller) {
+    const department = await this.findDepartmentById(id, tenantId, caller);
     return this.prisma.staff.findMany({
       where: {
         tenant_id: tenantId,
@@ -53,8 +47,8 @@ export class HodService {
     });
   }
 
-  async countDepartmentStaff(departmentId: string, tenantId: string) {
-    const department = await this.findDepartmentById(departmentId, tenantId);
+  async countDepartmentStaff(id: string, tenantId: string, caller?: HodCaller) {
+    const department = await this.findDepartmentById(id, tenantId, caller);
     return this.prisma.staff.count({
       where: {
         tenant_id: tenantId,
@@ -157,8 +151,12 @@ export class HodService {
 
   // ========== DEPARTMENT SUBJECTS ==========
 
-  async findDepartmentSubjects(departmentId: string, tenantId: string) {
-    const department = await this.findDepartmentById(departmentId, tenantId);
+  async findDepartmentSubjects(
+    id: string,
+    tenantId: string,
+    caller?: HodCaller,
+  ) {
+    const department = await this.findDepartmentById(id, tenantId, caller);
     return this.prisma.subjects.findMany({
       where: { tenant_id: tenantId, category: department.name },
       orderBy: { name: 'asc' },
@@ -173,17 +171,12 @@ export class HodService {
   }
 
   verifyGrades(
-    gradeIds: string[],
+    ids: string[],
     verifierId: string,
-    tenantId: string,
+    tid: string,
     roles?: string[],
   ) {
-    return this.gradesService.verifyGrades(
-      gradeIds,
-      verifierId,
-      tenantId,
-      roles,
-    );
+    return this.gradesService.verifyGrades(ids, verifierId, tid, roles);
   }
 
   findDepartmentAnnouncements(authorId: string, tenantId: string) {
@@ -194,7 +187,9 @@ export class HodService {
     return this.gradesService.createAnnouncement(data);
   }
 
-  getStats(departmentId: string, tenantId: string) {
-    return this.gradesService.getStats(departmentId, tenantId);
+  async getStats(id: string, tenantId: string, caller?: HodCaller) {
+    // Assert headship (and existence) before delegating the stats aggregation.
+    await findHeadedDepartment(this.prisma, id, tenantId, caller);
+    return this.gradesService.getStats(id, tenantId);
   }
 }

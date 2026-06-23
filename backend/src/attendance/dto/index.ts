@@ -12,3 +12,7 @@ export {
   AttendanceTrendsQueryDto,
   ClassStatsQueryDto,
 } from './attendance-query.dto';
+export {
+  AttendanceSessionsQueryDto,
+  CreateAttendanceSessionDto,
+} from './attendance-session.dto';

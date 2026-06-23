@@ -14457,8 +14457,10 @@
             "in": "query",
             "description": "Number of days to analyze (default: 7)",
             "schema": {
-              "example": "30",
-              "type": "string"
+              "minimum": 1,
+              "maximum": 365,
+              "example": 30,
+              "type": "number"
             }
           }
         ],
@@ -14473,6 +14475,90 @@
           }
         ],
         "summary": "Get attendance trends over a period",
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/sessions": {
+      "get": {
+        "operationId": "AttendanceSessionsController_listSessions",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of sessions to return (default 20, max 100)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attendance sessions returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List recent attendance sessions (records) for the directory",
+        "tags": [
+          "Attendance"
+        ]
+      },
+      "post": {
+        "operationId": "AttendanceSessionsController_createSession",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAttendanceSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Attendance session created"
+          },
+          "403": {
+            "description": "Class section not found in tenant"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create an attendance session (record) for a class section/date",
+        "tags": [
+          "Attendance"
+        ]
+      }
+    },
+    "/api/v1/attendance/summary/weekly": {
+      "get": {
+        "operationId": "AttendanceSessionsController_getWeeklySummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Weekly attendance summary"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Weekly attendance summary cards (last 7 days, tenant-wide)",
         "tags": [
           "Attendance"
         ]
@@ -49589,7 +49675,12 @@
           },
           "frequency": {
             "type": "string",
-            "description": "Payment frequency (e.g. monthly, weekly, termly)"
+            "description": "Payment frequency",
+            "enum": [
+              "monthly",
+              "weekly",
+              "termly"
+            ]
           },
           "startDate": {
             "type": "string",
@@ -52215,6 +52306,36 @@
           "date",
           "studentIds",
           "status"
+        ]
+      },
+      "CreateAttendanceSessionDto": {
+        "type": "object",
+        "properties": {
+          "class_section_id": {
+            "type": "string",
+            "description": "Class section ID",
+            "format": "uuid"
+          },
+          "course_id": {
+            "type": "object",
+            "description": "Course ID (accepted, not persisted)",
+            "format": "uuid",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Session date",
+            "example": "2026-03-20"
+          },
+          "session_type": {
+            "type": "string",
+            "description": "Session type label (accepted, not persisted)",
+            "example": "morning"
+          }
+        },
+        "required": [
+          "class_section_id",
+          "date"
         ]
       },
       "CreateOnboardingStateDto": {
@@ -56765,6 +56886,11 @@
             "description": "Current value",
             "example": 20000
           },
+          "supplier": {
+            "type": "string",
+            "description": "Supplier",
+            "maxLength": 255
+          },
           "location": {
             "type": "string",
             "description": "Location",
@@ -56840,6 +56966,11 @@
           "current_value": {
             "type": "number",
             "description": "Current value"
+          },
+          "supplier": {
+            "type": "string",
+            "description": "Supplier",
+            "maxLength": 255
           },
           "location": {
             "type": "string",

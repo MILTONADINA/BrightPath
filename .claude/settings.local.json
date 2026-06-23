@@ -179,7 +179,11 @@
       "Bash(find ~/.claude/projects/ -name \"*.jsonl\" -delete)",
       "Bash(find ~/.claude/projects/ -name \"subagents\" -type d -exec rm -rf {} +)",
       "Bash(rm -f ~/.claude/history.jsonl)",
-      "Bash(find ~/.claude/projects/ -name *.jsonl)"
+      "Bash(find ~/.claude/projects/ -name *.jsonl)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(taskkill //F //IM node.exe)",
+      "Bash(tasklist //FI \"IMAGENAME eq node.exe\")"
     ]
   }
 }

@@ -50,4 +50,9 @@ describe('CommunicationCenter', () => {
     const { container } = wrap(<CommunicationCenter studentId="id1" />);
     expect(container).toBeTruthy();
   });
+
+  it('does not render a non-functional "Call School" button', () => {
+    const { queryByText } = wrap(<CommunicationCenter studentId="id1" />);
+    expect(queryByText('Call School')).toBeNull();
+  });
 });

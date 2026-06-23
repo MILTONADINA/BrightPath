@@ -59,31 +59,20 @@ export interface MarkAttendanceInput {
 /**
  * Mark attendance for a class
  */
-export async function markAttendance(input: MarkAttendanceInput, userId: string) {
-    // Determine status based on input? Backend logic default is 'draft'?
-    // Logic: if all present, maybe submitted?
-    // We'll use the bulk endpoint which handles creation/upsert
-    // But attendance.ts used separate record creation then entry insertion.
-    // Backend `markBulkAttendance` does exactly this (Upserts record then entries).
-    // We map input to backend format.
-    const _studentIds = input.entries.map(e => e.student_id);
-    // Warning: Backend `markBulkAttendance` takes ONE status for ALL students?
-    // See AttendanceController: `data: { classId, date, studentIds, status }`
-    // This is for "Bulk Mark All Present".
-    // BUT `markAttendance` here supports INDIVIDUAL status per student.
-    // So we CANNOT use `markBulkAttendance` if statuses differ.
-    // We should use `createRecord` then `bulkUpsertEntries`.
-    
-    // 1. Create Record
+export async function markAttendance(input: MarkAttendanceInput, _userId: string) {
+    // `markAttendance` supports INDIVIDUAL status per student, so we cannot use
+    // the single-status bulk endpoint. We create the record header then bulk
+    // upsert the per-student entries.
+    //
+    // 1. Create Record — send ONLY the fields CreateAttendanceRecordDto
+    // whitelists (class_id, date, notes). The backend derives marked_by /
+    // marked_at from req.user and defaults status='draft'; sending those keys
+    // (or a Date object for `date`) would be rejected by the global
+    // forbidNonWhitelisted ValidationPipe / @IsDateString.
     const { data: record } = await backendApi.post<AttendanceRecord>('/attendance/records', {
         class_id: input.class_id,
-        date: new Date(input.date), // Backend expects Date object or ISO string? UncheckedCreateInput uses Date or string? Prisma usually implies Date object for DateTime field. NestJS pipe?
-        // Controller uses `Prisma.attendance_recordsUncheckedCreateInput`.
-        // We send ISO string.
-        marked_by: userId,
-        marked_at: new Date(),
-        status: 'draft',
-        notes: input.notes
+        date: input.date, // raw ISO date string — satisfies @IsDateString
+        ...(input.notes !== undefined ? { notes: input.notes } : {}),
     });
 
     // 2. Upsert Entries
@@ -249,11 +238,22 @@ export interface AttendanceSummaryData {
     attendanceRate: number;
 }
 
+/**
+ * Weekly attendance summary cards. Backed by GET /attendance/summary/weekly
+ * (AttendanceSessionsController) which aggregates the last 7 days of
+ * attendance_entries tenant-wide into AttendanceSummaryData.
+ */
 export async function fetchAttendanceWeeklySummary(): Promise<AttendanceSummaryData> {
     const { data } = await backendApi.get<AttendanceSummaryData>('/attendance/summary/weekly');
     return data;
 }
 
+/**
+ * Recent attendance sessions for the directory / session-detail views. Backed
+ * by GET /attendance/sessions (AttendanceSessionsController) which maps
+ * tenant-scoped attendance_records into the AttendanceSession shape (nested
+ * class_sections, profiles, and attendance_records[].status from entries).
+ */
 export async function fetchAttendanceSessions(limit = 20): Promise<AttendanceSession[]> {
     const { data } = await backendApi.get<AttendanceSession[]>('/attendance/sessions', {
         params: { limit },

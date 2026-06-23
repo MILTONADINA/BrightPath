@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import Box from "@mui/material/Box";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -24,16 +25,58 @@ import { useClassSections } from "@/hooks/useAcademicData";
 import { useClassAttendanceStats, useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { Progress } from "@/components/ui/progress";
+import { exportToExcel } from "@/lib/excel-utils";
 import type { ClassSectionWithProgram } from "@/types/database";
 
 export function AttendanceReportsTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
+  const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const { data: classSections } = useClassSections();
   const { data: classStats } = useClassAttendanceStats(selectedClass);
   const { data: enrollments } = useClassEnrollments(selectedClass);
+
+  const handleExport = async () => {
+    if (!selectedClass || !classStats) {
+      toast.error("Select a class with attendance data before exporting");
+      return;
+    }
+
+    const className =
+      classSections?.find((s: ClassSectionWithProgram) => s.id === selectedClass)
+        ?.name || selectedClass;
+
+    const rows = [
+      {
+        Class: className,
+        "Start Date": startDate || "All",
+        "End Date": endDate || "All",
+        "Total Records": classStats.total,
+        Present: classStats.present,
+        Absent: classStats.absent,
+        Late: classStats.late,
+        Excused: classStats.excused,
+        "Attendance Rate (%)": Number(classStats.attendanceRate.toFixed(1)),
+        Students: enrollments?.length ?? 0,
+      },
+    ];
+
+    setIsExporting(true);
+    try {
+      await exportToExcel(
+        rows,
+        `attendance-report-${className}`.replace(/\s+/g, "-"),
+        "Attendance",
+      );
+      toast.success("Attendance report exported");
+    } catch {
+      toast.error("Failed to export attendance report");
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2.5, md: 2 } }}>
@@ -90,9 +133,14 @@ export function AttendanceReportsTab() {
             </Box>
           </Box>
 
-          <Button variant="outline" sx={{ width: { sm: 'auto' }, height: { lg: 36 }, fontSize: { md: '0.875rem' } }}>
+          <Button
+            variant="outline"
+            onClick={handleExport}
+            disabled={!selectedClass || !classStats || isExporting}
+            sx={{ width: { sm: 'auto' }, height: { lg: 36 }, fontSize: { md: '0.875rem' } }}
+          >
             <DownloadIcon sx={{ mr: 1, height: { md: 12 }, width: { md: 12 } }} />
-            Export to Excel
+            {isExporting ? "Exporting..." : "Export to Excel"}
           </Button>
         </CardContent>
       </Card>

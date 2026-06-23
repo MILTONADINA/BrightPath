@@ -23,7 +23,17 @@ vi.mock('@/lib/constants/attendance', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
+}));
+
+const mockDownloadText = vi.fn();
+vi.mock('@/lib/utils/download', () => ({
+  downloadText: (...args: unknown[]) => mockDownloadText(...args),
+}));
+
+vi.mock('@/lib/spreadsheet-safe', () => ({
+  neutralizeSpreadsheetValue: (v: unknown) =>
+    typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v,
 }));
 
 vi.mock('@/components/ui/skeleton', () => ({
@@ -76,5 +86,64 @@ describe('AttendanceReports', () => {
     // instead of throwing on the { data, meta } object.
     await waitFor(() => expect(screen.getByText('Ada Lovelace')).toBeInTheDocument());
     expect(screen.getByText('ADM-1')).toBeInTheDocument();
+  });
+
+  it('does not render a no-op "Detailed" report-type option', () => {
+    mockGet.mockResolvedValue({ data: [] });
+    makeWrap()(<AttendanceReports />);
+    expect(screen.queryByText('Detailed')).not.toBeInTheDocument();
+  });
+
+  it('disables Export when there are no rows and never downloads', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (typeof url === 'string' && url.startsWith('/attendance/records')) {
+        return Promise.resolve({ data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } } });
+      }
+      return Promise.resolve({ data: [] });
+    });
+    const { container } = makeWrap()(<AttendanceReports />);
+    const exportBtn = await waitFor(() =>
+      screen.getByText('Export').closest('button') as HTMLButtonElement
+    );
+    expect(exportBtn).toBeDisabled();
+    exportBtn.click();
+    expect(mockDownloadText).not.toHaveBeenCalled();
+    expect(container).toBeTruthy();
+  });
+
+  it('exports a CSV with header + rows, neutralizing formula injection and quoting commas', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (typeof url === 'string' && url.startsWith('/attendance/records')) {
+        return Promise.resolve({
+          data: {
+            data: [
+              { student_id: 's1', status: 'present', students: { admission_number: '=CMD()', profiles: { full_name: 'Smith, John' } } },
+              { student_id: 's1', status: 'late', students: { admission_number: '=CMD()', profiles: { full_name: 'Smith, John' } } },
+            ],
+            meta: { total: 2, page: 1, limit: 25, hasMore: false },
+          },
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+
+    makeWrap()(<AttendanceReports />);
+    const exportBtn = await waitFor(() =>
+      screen.getByText('Export').closest('button') as HTMLButtonElement
+    );
+    await waitFor(() => expect(exportBtn).not.toBeDisabled());
+    exportBtn.click();
+
+    expect(mockDownloadText).toHaveBeenCalledTimes(1);
+    const [csv, filename, mime] = mockDownloadText.mock.calls[0];
+    expect(mime).toBe('text/csv');
+    expect(filename).toMatch(/^attendance-report-\d{4}-\d{2}-\d{2}\.csv$/);
+    // formula-injection neutralized (leading '=' prefixed with quote) and the
+    // resulting value still wrapped because it begins with the neutralizing quote
+    expect(csv).toContain("'=CMD()");
+    // embedded comma in the name is RFC-4180 quoted
+    expect(csv).toContain('"Smith, John"');
+    // header present
+    expect(csv).toContain('Admission No.,Student Name,Present');
   });
 });

@@ -554,6 +554,27 @@ describe('ExamsService', () => {
         mockPrismaService.exam_timetable_entries.create,
       ).not.toHaveBeenCalled();
     });
+
+    // Defence in depth: an out-of-range HH:MM that slips past a loose regex
+    // yields an Invalid Date → clean 400, never reaching the DB Time column.
+    it('400s and never writes when start_time is an out-of-range HH:MM', async () => {
+      await expect(
+        service.createTimetableEntry(
+          {
+            exam_session_id: 'session-1',
+            subject_id: 'subj-1',
+            exam_date: '2026-03-28',
+            start_time: '25:99',
+            end_time: '10:00',
+            duration_minutes: 120,
+          } as any,
+          'tenant-1',
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(
+        mockPrismaService.exam_timetable_entries.create,
+      ).not.toHaveBeenCalled();
+    });
   });
 
   describe('getTimetable', () => {

@@ -175,7 +175,7 @@ export function useRecentSecurityAuditLogs(limit: number = 5) {
     queryKey: ["security-audit-logs", limit],
     queryFn: async () => {
       const { fetchSecurityAuditEvents } = await import("@/lib/api/sessions");
-      return fetchSecurityAuditEvents(undefined, limit);
+      return fetchSecurityAuditEvents(limit);
     },
     staleTime: 60 * 1000, // 1 minute
   });

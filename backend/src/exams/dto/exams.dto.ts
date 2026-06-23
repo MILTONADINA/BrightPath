@@ -123,13 +123,17 @@ export class CreateExamTimetableEntryDto {
   @ApiProperty({ description: 'Start time (HH:MM)', example: '08:00' })
   @IsString()
   @IsNotEmpty()
-  @Matches(/^\d{2}:\d{2}$/, { message: 'Start time must be in HH:MM format' })
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, {
+    message: 'Start time must be a valid 24h HH:MM',
+  })
   start_time!: string;
 
   @ApiProperty({ description: 'End time (HH:MM)', example: '10:00' })
   @IsString()
   @IsNotEmpty()
-  @Matches(/^\d{2}:\d{2}$/, { message: 'End time must be in HH:MM format' })
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, {
+    message: 'End time must be a valid 24h HH:MM',
+  })
   end_time!: string;
 
   @ApiProperty({ description: 'Duration in minutes', example: 120 })

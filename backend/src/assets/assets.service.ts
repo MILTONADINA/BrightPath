@@ -91,6 +91,7 @@ export class AssetsService {
         purchase_date: data.purchase_date,
         purchase_price: purchasePrice,
         current_value: data.current_value,
+        supplier: (assetData.supplier as string | undefined) ?? undefined,
         location: data.location,
         status: data.status || 'available',
         condition: condition,

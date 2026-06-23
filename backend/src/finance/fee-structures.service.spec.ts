@@ -212,6 +212,55 @@ describe('FeeStructuresService', () => {
       );
       expect(mockPrismaService.fee_structures.create).toHaveBeenCalled();
     });
+
+    it('persists is_active=false when the create dialog unchecks Active', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: ACADEMIC_YEAR_ID,
+      });
+      mockPrismaService.fee_structures.findFirst.mockResolvedValue(null);
+      mockPrismaService.fee_structures.create.mockResolvedValue({ id: 'fs-3' });
+
+      await service.create('user-1', {
+        name: 'Inactive Fee',
+        category: 'tuition',
+        billing_frequency: 'termly',
+        academic_year_id: ACADEMIC_YEAR_ID,
+        is_active: false,
+      } as any);
+
+      expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ is_active: false }),
+        }),
+      );
+    });
+
+    it('defaults is_active to true when omitted', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: ACADEMIC_YEAR_ID,
+      });
+      mockPrismaService.fee_structures.findFirst.mockResolvedValue(null);
+      mockPrismaService.fee_structures.create.mockResolvedValue({ id: 'fs-4' });
+
+      await service.create('user-1', {
+        name: 'Default Active Fee',
+        category: 'tuition',
+        billing_frequency: 'termly',
+        academic_year_id: ACADEMIC_YEAR_ID,
+      } as any);
+
+      expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ is_active: true }),
+        }),
+      );
+    });
   });
 
   describe('findAll', () => {

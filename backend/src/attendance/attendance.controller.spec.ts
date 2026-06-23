@@ -1,7 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
+import { validate as classValidate } from 'class-validator';
+import { AttendanceTrendsQueryDto } from './dto';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceWriteController } from './attendance-write.controller';
 import { AttendanceStatsController } from './attendance-stats.controller';
+import { AttendanceSessionsController } from './attendance-sessions.controller';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -11,7 +15,8 @@ describe('AttendanceController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
   let controller: AttendanceController &
     AttendanceWriteController &
-    AttendanceStatsController;
+    AttendanceStatsController &
+    AttendanceSessionsController;
 
   const mockAttendanceService = {
     createRecord: jest.fn(),
@@ -29,6 +34,7 @@ describe('AttendanceController', () => {
         AttendanceController,
         AttendanceWriteController,
         AttendanceStatsController,
+        AttendanceSessionsController,
       ],
       providers: [
         {
@@ -52,13 +58,17 @@ describe('AttendanceController', () => {
     const _statsCtrl = module.get<AttendanceStatsController>(
       AttendanceStatsController,
     );
+    const _sessionsCtrl = module.get<AttendanceSessionsController>(
+      AttendanceSessionsController,
+    );
     controller = Object.assign(
       Object.create(null),
       _baseCtrl,
       _writeCtrl,
       _statsCtrl,
+      _sessionsCtrl,
     ) as any;
-    for (const ctrl of [_baseCtrl, _writeCtrl, _statsCtrl]) {
+    for (const ctrl of [_baseCtrl, _writeCtrl, _statsCtrl, _sessionsCtrl]) {
       for (const key of Object.getOwnPropertyNames(
         Object.getPrototypeOf(ctrl),
       )) {
@@ -113,6 +123,46 @@ describe('AttendanceController', () => {
         ['s1', 's2'],
         'present',
       );
+    });
+  });
+
+  describe('sessions endpoints', () => {
+    it('listSessions delegates with the user sub and limit', async () => {
+      mockAttendanceService.listSessions = jest.fn().mockResolvedValue([]);
+      await controller.listSessions(req, { limit: 50 } as any);
+      expect(mockAttendanceService.listSessions).toHaveBeenCalledWith('u1', 50);
+    });
+
+    it('listSessions defaults limit to 20', async () => {
+      mockAttendanceService.listSessions = jest.fn().mockResolvedValue([]);
+      await controller.listSessions(req, {} as any);
+      expect(mockAttendanceService.listSessions).toHaveBeenCalledWith('u1', 20);
+    });
+
+    it('createSession delegates section id + date from the DTO', async () => {
+      mockAttendanceService.createSession = jest
+        .fn()
+        .mockResolvedValue({ id: 's1' });
+      const dto: any = {
+        class_section_id: 'sec-1',
+        date: '2026-03-20',
+        session_type: 'morning',
+      };
+      const result = await controller.createSession(req, dto);
+      expect(mockAttendanceService.createSession).toHaveBeenCalledWith(
+        'u1',
+        'sec-1',
+        '2026-03-20',
+      );
+      expect(result).toEqual({ id: 's1' });
+    });
+
+    it('getWeeklySummary delegates with the user sub', async () => {
+      mockAttendanceService.getWeeklySummary = jest
+        .fn()
+        .mockResolvedValue({ totalRecords: 0 });
+      await controller.getWeeklySummary(req);
+      expect(mockAttendanceService.getWeeklySummary).toHaveBeenCalledWith('u1');
     });
   });
 
@@ -180,7 +230,8 @@ describe('AttendanceController', () => {
   describe('getTrends', () => {
     it('should delegate trend computation', async () => {
       mockAttendanceService.getTrends = jest.fn().mockResolvedValue([]);
-      await controller.getTrends(req, { days: '14' } as any);
+      // days arrives already coerced to a number by the ValidationPipe transform
+      await controller.getTrends(req, { days: 14 } as any);
       expect(mockAttendanceService.getTrends).toHaveBeenCalledWith('u1', 14);
     });
   });
@@ -400,11 +451,11 @@ describe('AttendanceController', () => {
   });
 
   describe('branch: getTrends with days', () => {
-    it('should parse days when provided', async () => {
+    it('should pass through days when provided', async () => {
       getSvc().getTrends = jest.fn().mockResolvedValue([]);
       await controller.getTrends(
         { user: { sub: 'u1' } } as any,
-        { days: '30' } as any,
+        { days: 30 } as any,
       );
       expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 30);
     });
@@ -615,15 +666,16 @@ describe('AttendanceController', () => {
     });
   });
 
-  describe('branch coverage — getTrends days ternary', () => {
-    it('should parse days=0 as 0 (string "0" is truthy so parseInt runs)', async () => {
+  describe('branch coverage — getTrends days nullish', () => {
+    it('should default to 7 when days is null', async () => {
       getSvc().getTrends = jest.fn().mockResolvedValue([]);
       await controller.getTrends(
         { user: { sub: 'u1' } } as any,
-        { days: '0' } as any,
+        { days: null } as any,
       );
-      // '0' is a truthy string, so parseInt('0') = 0 is used
-      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 0);
+      // days is bounded (1..365) by the DTO; nullish-coalescing yields the
+      // default 7. parseInt/NaN path is gone, so no Invalid Date can reach Prisma.
+      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7);
     });
   });
 
@@ -864,5 +916,46 @@ describe('AttendanceController', () => {
     try {
       await controller.getClassStats({ user: {} } as any, 'id1', {} as any);
     } catch {}
+  });
+
+  describe('AttendanceTrendsQueryDto.days validation', () => {
+    // Mirrors the global ValidationPipe (transform + whitelist).
+    const validate = (raw: Record<string, unknown>) => {
+      const dto = plainToInstance(AttendanceTrendsQueryDto, raw, {
+        enableImplicitConversion: false,
+      });
+      return classValidate(dto);
+    };
+
+    it('coerces a numeric string to a number', async () => {
+      const dto = plainToInstance(AttendanceTrendsQueryDto, { days: '30' });
+      const errors = await classValidate(dto);
+      expect(errors).toHaveLength(0);
+      expect(dto.days).toBe(30);
+      expect(typeof dto.days).toBe('number');
+    });
+
+    it('rejects a non-numeric days value (no NaN reaches the service)', async () => {
+      const errors = await validate({ days: 'abc' });
+      expect(errors.length).toBeGreaterThan(0);
+      expect(errors[0].property).toBe('days');
+    });
+
+    it('rejects days below the minimum (0)', async () => {
+      const errors = await validate({ days: '0' });
+      expect(errors.length).toBeGreaterThan(0);
+      expect(errors[0].property).toBe('days');
+    });
+
+    it('rejects days above the maximum (366)', async () => {
+      const errors = await validate({ days: '366' });
+      expect(errors.length).toBeGreaterThan(0);
+      expect(errors[0].property).toBe('days');
+    });
+
+    it('allows days to be omitted', async () => {
+      const errors = await validate({});
+      expect(errors).toHaveLength(0);
+    });
   });
 });

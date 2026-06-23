@@ -87,6 +87,7 @@ describe('HodController', () => {
       expect(mockHodService.findDepartmentById).toHaveBeenCalledWith(
         'd-1',
         'tenant-1',
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
   });
@@ -96,7 +97,10 @@ describe('HodController', () => {
       mockHodService.getStats.mockReturnValue({ staff: 10, subjects: 5 });
       const result = controller.getStats('d-1', mockReq);
       expect(result).toEqual({ staff: 10, subjects: 5 });
-      expect(mockHodService.getStats).toHaveBeenCalledWith('d-1', 'tenant-1');
+      expect(mockHodService.getStats).toHaveBeenCalledWith('d-1', 'tenant-1', {
+        userId: 'staff-1',
+        roles: ['hod'],
+      });
     });
   });
 
@@ -111,6 +115,7 @@ describe('HodController', () => {
       expect(mockHodService.findDepartmentStaff).toHaveBeenCalledWith(
         'd-1',
         'tenant-1',
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
   });
@@ -123,6 +128,7 @@ describe('HodController', () => {
       expect(mockHodService.countDepartmentStaff).toHaveBeenCalledWith(
         'd-1',
         'tenant-1',
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
   });
@@ -312,7 +318,10 @@ describe('HodController', () => {
     it('should fall back to empty string', async () => {
       mockHodService.findDepartmentById.mockResolvedValue(null);
       await controller.findDepartment('d1', noTenantReq());
-      expect(mockHodService.findDepartmentById).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDepartmentById).toHaveBeenCalledWith('d1', '', {
+        userId: '',
+        roles: undefined,
+      });
     });
   });
 
@@ -320,7 +329,10 @@ describe('HodController', () => {
     it('should fall back to empty string', async () => {
       mockHodService.getStats.mockResolvedValue({});
       await controller.getStats('d1', noTenantReq());
-      expect(mockHodService.getStats).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.getStats).toHaveBeenCalledWith('d1', '', {
+        userId: '',
+        roles: undefined,
+      });
     });
   });
 
@@ -328,7 +340,14 @@ describe('HodController', () => {
     it('should fall back to empty string', async () => {
       mockHodService.findDepartmentStaff.mockResolvedValue([]);
       await controller.findDepartmentStaff('d1', noTenantReq());
-      expect(mockHodService.findDepartmentStaff).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDepartmentStaff).toHaveBeenCalledWith(
+        'd1',
+        '',
+        {
+          userId: '',
+          roles: undefined,
+        },
+      );
     });
   });
 
@@ -339,6 +358,7 @@ describe('HodController', () => {
       expect(mockHodService.countDepartmentStaff).toHaveBeenCalledWith(
         'd1',
         '',
+        { userId: '', roles: undefined },
       );
     });
   });
@@ -350,6 +370,7 @@ describe('HodController', () => {
       expect(mockHodService.findDepartmentSubjects).toHaveBeenCalledWith(
         'd1',
         '',
+        { userId: '', roles: undefined },
       );
     });
   });
@@ -495,19 +516,32 @@ describe('HodController', () => {
     it('findDepartment with undefined req.user', () => {
       mockHodService.findDepartmentById.mockResolvedValue({});
       controller.findDepartment('d1', reqNoUser());
-      expect(mockHodService.findDepartmentById).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDepartmentById).toHaveBeenCalledWith('d1', '', {
+        userId: '',
+        roles: undefined,
+      });
     });
 
     it('getStats with undefined req.user', () => {
       mockHodService.getStats.mockResolvedValue({});
       controller.getStats('d1', reqNoUser());
-      expect(mockHodService.getStats).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.getStats).toHaveBeenCalledWith('d1', '', {
+        userId: '',
+        roles: undefined,
+      });
     });
 
     it('findDepartmentStaff with undefined req.user', () => {
       mockHodService.findDepartmentStaff.mockResolvedValue([]);
       controller.findDepartmentStaff('d1', reqNoUser());
-      expect(mockHodService.findDepartmentStaff).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDepartmentStaff).toHaveBeenCalledWith(
+        'd1',
+        '',
+        {
+          userId: '',
+          roles: undefined,
+        },
+      );
     });
 
     it('countDepartmentStaff with undefined req.user', () => {
@@ -516,6 +550,7 @@ describe('HodController', () => {
       expect(mockHodService.countDepartmentStaff).toHaveBeenCalledWith(
         'd1',
         '',
+        { userId: '', roles: undefined },
       );
     });
 
@@ -525,6 +560,7 @@ describe('HodController', () => {
       expect(mockHodService.findDepartmentSubjects).toHaveBeenCalledWith(
         'd1',
         '',
+        { userId: '', roles: undefined },
       );
     });
 

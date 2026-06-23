@@ -2058,6 +2058,63 @@ describe('GradesService', () => {
       });
       expect(mockPrismaService.assessments.updateMany).toHaveBeenCalled();
     });
+
+    // Self-certification escalation guard: an owning teacher must NOT walk a
+    // published assessment through published→verified→released via the generic
+    // status flip. verified/released are role-gated (HOD-verify / exam-officer
+    // -release named transitions only).
+    it('forbids an owning teacher from self-verifying (published → verified)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'published',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValueOnce({
+        id: 'cs-assigned',
+      });
+      await expect(
+        service.updateAssessmentStatus('a1', 'tenant-1', 'verified', {
+          userId: 'owner',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('forbids an owning teacher from self-releasing (verified → released)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'verified',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      mockPrismaService.class_subjects.findFirst.mockResolvedValueOnce({
+        id: 'cs-assigned',
+      });
+      await expect(
+        service.updateAssessmentStatus('a1', 'tenant-1', 'released', {
+          userId: 'owner',
+          roles: ['teacher'],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('lets a privileged HOD verify via the generic flip (published → verified)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'published',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
+      await service.updateAssessmentStatus('a1', 'tenant-1', 'verified', {
+        userId: 'hod-user',
+        roles: ['hod'],
+      });
+      expect(mockPrismaService.assessments.updateMany).toHaveBeenCalled();
+    });
   });
 
   describe('getAssessmentGrades', () => {

@@ -12,6 +12,8 @@ import { z } from "zod";
 
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
+import { useMFA } from "@/hooks/useMFA";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +45,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
   const [isSettingUpPasskey, setIsSettingUpPasskey] = useState(false);
   const { toast } = useToast();
   const { user, profile } = useAuth();
+  const { setupMFAAsync } = useMFA();
 
   const {
     register,
@@ -113,16 +116,21 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
     }
   };
 
-  const onSubmit = async (_data: PasswordForm) => {
+  const onSubmit = async (data: PasswordForm) => {
     setIsSaving(true);
     try {
-      await new Promise<void>((resolve) => setTimeout(resolve, 1500));
+      // Rotate the (possibly temporary) password to the user's chosen one.
+      const { error } = await supabase.auth.updateUser({ password: data.password });
+      if (error) throw error;
+      // Enroll real MFA now instead of pretending it happens "later".
+      if (data.enableMFA) await setupMFAAsync({ method: "totp" });
 
       toast({
         title: "Success",
-        description: enableMFA ? "Password and MFA configured" : "Password set successfully",
+        description: data.enableMFA
+          ? "Password updated. Finish MFA setup in security settings."
+          : "Password set successfully",
       });
-
       onNext();
     } catch (error: unknown) {
       toast({
@@ -155,7 +163,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
               <Alert>
                 <InfoIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription sx={{ fontSize: '0.75rem' }}>
-                  Password must be at least 8 characters with uppercase, lowercase, and numbers
+                  Password must be at least 12 characters with uppercase, lowercase, and numbers
                 </AlertDescription>
               </Alert>
 
@@ -243,9 +251,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
               {enableMFA && (
                 <Alert>
                   <SecurityIcon sx={{ height: 16, width: 16 }} />
-                  <AlertDescription sx={{ fontSize: '0.75rem' }}>
-                    You'll be prompted to set up MFA after completing this step
-                  </AlertDescription>
+                  <AlertDescription sx={{ fontSize: '0.75rem' }}>An authenticator (TOTP) method will be enrolled now; verify it from your security settings to activate it.</AlertDescription>
                 </Alert>
               )}
 

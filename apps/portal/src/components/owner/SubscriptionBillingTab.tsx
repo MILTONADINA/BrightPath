@@ -26,7 +26,6 @@ import { TaxConfigurationCard } from "./billing/TaxConfigurationCard";
 import { PaymentMethodsCard } from "./billing/PaymentMethodsCard";
 import { NotificationPreferencesCard } from "./billing/NotificationPreferencesCard";
 import { EmailTemplateManager } from "./billing/EmailTemplateManager";
-import { DiscountManagementCard } from "./billing/DiscountManagementCard";
 import { AutomationSettingsCard } from "./billing/AutomationSettingsCard";
 
 export function SubscriptionBillingTab() {
@@ -140,7 +139,6 @@ export function SubscriptionBillingTab() {
           <PaymentMethodsCard />
           <NotificationPreferencesCard />
           <EmailTemplateManager />
-          <DiscountManagementCard />
           <AutomationSettingsCard />
         </TabsContent>
       </Tabs>

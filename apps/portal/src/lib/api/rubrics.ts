@@ -142,9 +142,14 @@ export async function saveRubricScore(
   },
   _tenantId?: string
 ): Promise<SubmissionRubricScore> {
+  // `submission_id` is a route param, not a body field. The bound backend
+  // SaveRubricScoreDto whitelists only criteria_id/level_id/points_awarded/
+  // feedback (forbidNonWhitelisted:true), so sending submission_id in the body
+  // would 400. Strip it and post only the DTO fields.
+  const { submission_id, ...body } = scoreData;
   const { data } = await backendApi.post<SubmissionRubricScore>(
-    `/rubrics/submissions/${scoreData.submission_id}/scores`,
-    scoreData
+    `/rubrics/submissions/${submission_id}/scores`,
+    body
   );
   return data;
 }

@@ -1,7 +1,12 @@
 import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateExamSessionDto, RoomDto, GenerateSeatingDto } from './exams.dto';
+import {
+  CreateExamSessionDto,
+  CreateExamTimetableEntryDto,
+  RoomDto,
+  GenerateSeatingDto,
+} from './exams.dto';
 
 describe('CreateExamSessionDto', () => {
   it('should pass with valid data', async () => {
@@ -172,5 +177,48 @@ describe('RoomDto — dimension bounds (R17-05 defense-in-depth)', () => {
     });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'capacity')).toBe(true);
+  });
+});
+
+describe('CreateExamTimetableEntryDto — time bounds', () => {
+  const base = {
+    exam_session_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567890',
+    subject_id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567891',
+    exam_date: '2026-03-28',
+    duration_minutes: 120,
+  };
+
+  it('accepts a valid 24h HH:MM range', async () => {
+    const dto = plainToInstance(CreateExamTimetableEntryDto, {
+      ...base,
+      start_time: '08:00',
+      end_time: '23:59',
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+
+  // An out-of-range HH:MM previously passed the loose /^\d{2}:\d{2}$/ regex and
+  // produced an Invalid Date that 500'd at the @db.Time(6) column.
+  it('rejects an out-of-range start_time (25:99)', async () => {
+    const dto = plainToInstance(CreateExamTimetableEntryDto, {
+      ...base,
+      start_time: '25:99',
+      end_time: '10:00',
+    });
+    const errors = await validate(dto);
+    const e = errors.find((x) => x.property === 'start_time');
+    expect(e?.constraints).toHaveProperty('matches');
+  });
+
+  it('rejects an out-of-range end_time (24:00)', async () => {
+    const dto = plainToInstance(CreateExamTimetableEntryDto, {
+      ...base,
+      start_time: '08:00',
+      end_time: '24:00',
+    });
+    const errors = await validate(dto);
+    const e = errors.find((x) => x.property === 'end_time');
+    expect(e?.constraints).toHaveProperty('matches');
   });
 });

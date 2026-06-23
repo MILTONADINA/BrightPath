@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -8,6 +9,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   assertCallerCanMutateAssessment,
+  isPrivilegedAssessmentRole,
   type AssessmentCaller,
 } from '../assessments/assessment-ownership';
 
@@ -76,6 +78,19 @@ export class GradesAssessmentsWorkflowService {
       tenantId,
       caller,
     );
+    // Role gate (parity with assessment-status-transition.ts): verified/released
+    // are reachable ONLY through the HOD-verify / exam-officer-release named
+    // transitions. Deny the generic status flip to them for any non-privileged
+    // caller so a teacher can't self-certify published->verified->released.
+    if (
+      caller &&
+      !isPrivilegedAssessmentRole(caller.roles) &&
+      (status === 'verified' || status === 'released')
+    ) {
+      throw new ForbiddenException(
+        'Only HOD/exam-officer/admin may verify or release an assessment; use the approval workflow',
+      );
+    }
     // State-machine guard (parity with assessment-status-transition.ts): the
     // verified/released terminal states are reachable ONLY via the HOD-verify →
     // exam-officer-release chain. Reject terminal moves + the draft→verified /

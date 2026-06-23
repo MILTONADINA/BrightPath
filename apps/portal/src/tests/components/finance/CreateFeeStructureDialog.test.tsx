@@ -237,7 +237,28 @@ describe('CreateFeeStructureDialog', () => {
         amount: 1500,
         billing_frequency: 'per_term',
         is_mandatory: true,
+        is_active: true,
       })
+    );
+  });
+
+  it('forwards is_active=false when the Active checkbox is unchecked', async () => {
+    const onOpenChange = vi.fn();
+    const { container } = wrap(
+      <CreateFeeStructureDialog open={true} onOpenChange={onOpenChange} />
+    );
+    const nameInput = container.querySelector('input[placeholder^="e.g., Term 1 Tuition"]') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'Inactive Fee' } });
+    const amountInput = container.querySelector('input[type="number"]') as HTMLInputElement;
+    fireEvent.change(amountInput, { target: { value: '500' } });
+    // Uncheck the Active checkbox (default checked) so the create intent is inactive.
+    const checkbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    fireEvent.click(checkbox);
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalled());
+    expect(mockMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ is_active: false })
     );
   });
 });

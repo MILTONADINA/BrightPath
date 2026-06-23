@@ -184,10 +184,6 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
                   <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Send Message
                 </Button>
-                <Button variant="outline">
-                  <PhoneIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                  Call School
-                </Button>
               </Box>
             </CardContent>
           </Card>

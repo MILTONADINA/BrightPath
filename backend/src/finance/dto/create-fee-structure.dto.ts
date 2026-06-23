@@ -57,6 +57,15 @@ export class CreateFeeStructureDto {
   @IsBoolean()
   is_mandatory?: boolean;
 
+  @ApiPropertyOptional({
+    description:
+      'Whether the fee structure is active and can be assigned to students',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+
   @ApiProperty({
     description: 'Academic year UUID',
     example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',

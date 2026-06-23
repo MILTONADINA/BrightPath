@@ -92,9 +92,11 @@ describe('edgeFunctionService', () => {
 
       const data = {
         school_name: 'Test School',
-        country_code: 'KE',
-        region: 'Nairobi',
-        institution_level: 'secondary',
+        school_type: 'secondary' as const,
+        country: 'KE',
+        admin_email: 'admin@test.school',
+        admin_name: 'Admin User',
+        address: 'Nairobi',
       };
       const result = await invokeOnboardingStandalone(data);
       expect(result).toEqual({ id: 'school1' });

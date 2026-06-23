@@ -19,7 +19,6 @@ import { AutomationSettingsCard } from "./billing/AutomationSettingsCard";
 import { EmailTemplateManager } from "./billing/EmailTemplateManager";
 import { PaymentMethodsCard } from "./billing/PaymentMethodsCard";
 import { TaxConfigurationCard } from "./billing/TaxConfigurationCard";
-import { DiscountManagementCard } from "./billing/DiscountManagementCard";
 import { NotificationPreferencesCard } from "./billing/NotificationPreferencesCard";
 import { useQuery } from "@tanstack/react-query";
 import { fetchAllPlanInstances } from "@/lib/api/owner";
@@ -147,7 +146,6 @@ export function BillingTab() {
           <AutomationSettingsCard />
           <PaymentMethodsCard />
           <TaxConfigurationCard />
-          <DiscountManagementCard />
           <NotificationPreferencesCard />
           <EmailTemplateManager />
         </TabsContent>

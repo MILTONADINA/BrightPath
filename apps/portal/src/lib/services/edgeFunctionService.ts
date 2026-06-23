@@ -41,12 +41,23 @@ export async function invokeEdgeFunction<T = unknown>(
 // ONBOARDING FUNCTIONS
 // ============================================================================
 
+// Mirrors the deployed onboarding-standalone edge function contract
+// (supabase/functions/onboarding-standalone/index.ts -> OnboardingRequest).
+// The function requires school_name/school_type/country/admin_email and never
+// reads country_code/region/institution_level/deputy_email; keep this in sync.
+export type StandaloneSchoolType =
+  | 'primary' | 'secondary' | 'mixed' | 'nursery' | 'tvet' | 'university';
+
 export interface StandaloneSchoolData {
   school_name: string;
-  country_code: string;
-  region: string;
-  institution_level: string;
-  deputy_email?: string;
+  school_type: StandaloneSchoolType;
+  country: string;
+  admin_email: string;
+  admin_name: string;
+  curriculum?: string;
+  plan_id?: string;
+  phone?: string;
+  address?: string;
 }
 
 export async function invokeOnboardingStandalone(data: StandaloneSchoolData) {

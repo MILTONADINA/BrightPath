@@ -80,17 +80,50 @@ describe('api/alumni', () => {
 
   // ---- Employment ----
 
-  it('addAlumniEmployment calls POST /alumni/employment', async () => {
+  it('addAlumniEmployment calls POST /alumni/:alumniId/employment (not /alumni/employment)', async () => {
     mockPost.mockResolvedValue({ data: { id: 'emp1', company_name: 'Safaricom' } });
     const result = await addAlumniEmployment({
       alumni_id: 'al1',
       company_name: 'Safaricom',
       job_title: 'Engineer',
+      industry: 'Telecommunications',
+      start_date: '2024-01-01',
+      is_current: true,
+      description: 'should be dropped',
+    });
+    // Repointed to the registered path-param create route.
+    expect(mockPost).toHaveBeenCalledWith(
+      '/alumni/al1/employment',
+      expect.objectContaining({ company_name: 'Safaricom' })
+    );
+    // Must NOT hit the non-existent dead-write route.
+    expect(mockPost).not.toHaveBeenCalledWith('/alumni/employment', expect.anything());
+    // Body must match CreateEmploymentDto whitelist only — no alumni_id/description
+    // (would 400 under forbidNonWhitelisted).
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('alumni_id');
+    expect(body).not.toHaveProperty('description');
+    expect(body).toMatchObject({
+      company_name: 'Safaricom',
+      job_title: 'Engineer',
+      industry: 'Telecommunications',
       start_date: '2024-01-01',
       is_current: true,
     });
-    expect(mockPost).toHaveBeenCalledWith('/alumni/employment', expect.objectContaining({ company_name: 'Safaricom' }));
     expect(result.company_name).toBe('Safaricom');
+  });
+
+  it('addAlumniEmployment throws when alumni_id is missing (no path target)', async () => {
+    await expect(
+      addAlumniEmployment({
+        alumni_id: '',
+        company_name: 'Safaricom',
+        job_title: 'Engineer',
+        start_date: '2024-01-01',
+        is_current: true,
+      })
+    ).rejects.toThrow(/alumni_id/);
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('updateAlumniEmployment calls PATCH /alumni/employment/:id', async () => {

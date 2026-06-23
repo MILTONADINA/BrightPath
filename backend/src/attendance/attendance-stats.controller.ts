@@ -121,9 +121,6 @@ export class AttendanceStatsController {
     description: 'Daily attendance rates over the specified period',
   })
   getTrends(@Req() req: Request, @Query() query: AttendanceTrendsQueryDto) {
-    return this.attendanceService.getTrends(
-      req.user!.sub,
-      query.days ? parseInt(query.days) : 7,
-    );
+    return this.attendanceService.getTrends(req.user!.sub, query.days ?? 7);
   }
 }

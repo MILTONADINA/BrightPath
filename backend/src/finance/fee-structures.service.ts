@@ -51,6 +51,7 @@ export class FeeStructuresService {
         academic_year_id: dto.academic_year_id,
         grade_level_id: dto.grade_level_id ?? null,
         is_mandatory: dto.is_mandatory ?? true,
+        is_active: dto.is_active ?? true,
       },
     });
   }

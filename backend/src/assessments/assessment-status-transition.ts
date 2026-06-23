@@ -1,12 +1,14 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertCallerCanMutateAssessment,
+  isPrivilegedAssessmentRole,
   type AssessmentCaller,
 } from './assessment-ownership';
 
@@ -65,6 +67,23 @@ export async function transitionAssessmentStatus(
 
   // Object-level auth: bind a plain teacher to the assessments they teach.
   await assertCallerCanMutateAssessment(prisma, assessment, tenantId, caller);
+
+  // Role gate: `verified`/`released` are the HOD-verify / exam-officer-release
+  // terminal states of the approval chain. A non-privileged teacher who teaches
+  // the class would otherwise pass the ownership check and walk a `published`
+  // assessment through published->verified->released, self-certifying the whole
+  // chain. These states may be set ONLY via the role-gated named transitions
+  // (verifyAssessmentAsHOD / verifyAssessmentAsExamOfficer / releaseGrades), so
+  // deny the generic transition to them for any non-privileged caller.
+  if (
+    caller &&
+    !isPrivilegedAssessmentRole(caller.roles) &&
+    (status === 'verified' || status === 'released')
+  ) {
+    throw new ForbiddenException(
+      'Only HOD/exam-officer/admin may verify or release an assessment; use the approval workflow',
+    );
+  }
 
   // Snapshot-based state-machine guard (friendly 400 message only).
   const current = assessment.status ?? 'draft';

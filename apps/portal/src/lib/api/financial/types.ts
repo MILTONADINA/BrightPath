@@ -130,6 +130,7 @@ export interface CreateFeeStructureInput {
     billing_frequency: FeeStructure['billing_frequency'];
     grade_level_id?: string;
     is_mandatory?: boolean;
+    is_active?: boolean;
     description?: string;
 }
 

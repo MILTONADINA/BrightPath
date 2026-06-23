@@ -1,5 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsUUID, IsDateString } from 'class-validator';
+import {
+  IsOptional,
+  IsUUID,
+  IsDateString,
+  IsInt,
+  Min,
+  Max,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 // Extends PaginationQueryDto so page/limit are whitelisted on the SAME DTO. The
@@ -58,10 +66,16 @@ export class AttendanceStatsQueryDto {
 export class AttendanceTrendsQueryDto {
   @ApiPropertyOptional({
     description: 'Number of days to analyze (default: 7)',
-    example: '30',
+    example: 30,
+    minimum: 1,
+    maximum: 365,
   })
   @IsOptional()
-  days?: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  days?: number;
 }
 
 export class ClassStatsQueryDto {

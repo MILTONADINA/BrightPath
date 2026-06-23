@@ -839,6 +839,107 @@ describe('HodService', () => {
     });
   });
 
+  describe('object-level headship authorization — READS', () => {
+    const HOD = { userId: 'hod-user', roles: ['hod'] };
+    const ADMIN = { userId: 'admin-user', roles: ['admin'] };
+
+    it('lets a privileged caller (admin) read any department by id', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-9',
+        name: 'Sciences',
+      });
+
+      const result = await service.findDepartmentById(
+        'dept-9',
+        'tenant-1',
+        ADMIN,
+      );
+
+      expect(result.id).toBe('dept-9');
+      // privileged → no staff/headship lookup
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('lets a heading HOD read the department they head', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst
+        .mockResolvedValueOnce({ head_of_department_id: 'staff-9' }) // headship
+        .mockResolvedValueOnce({ id: 'dept-1', name: 'Maths' }); // row
+
+      const result = await service.findDepartmentById(
+        'dept-1',
+        'tenant-1',
+        HOD,
+      );
+
+      expect(result.id).toBe('dept-1');
+    });
+
+    it('forbids a plain HOD reading a foreign department (staff list)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        head_of_department_id: 'someone-else',
+      });
+
+      await expect(
+        service.findDepartmentStaff('dept-foreign', 'tenant-1', HOD),
+      ).rejects.toThrow('You do not head this department');
+      expect(mockPrismaService.staff.findMany).not.toHaveBeenCalled();
+    });
+
+    it('forbids a plain HOD counting staff of a foreign department', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        head_of_department_id: 'someone-else',
+      });
+
+      await expect(
+        service.countDepartmentStaff('dept-foreign', 'tenant-1', HOD),
+      ).rejects.toThrow('You do not head this department');
+      expect(mockPrismaService.staff.count).not.toHaveBeenCalled();
+    });
+
+    it('forbids a plain HOD reading subjects of a foreign department', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        head_of_department_id: 'someone-else',
+      });
+
+      await expect(
+        service.findDepartmentSubjects('dept-foreign', 'tenant-1', HOD),
+      ).rejects.toThrow('You do not head this department');
+      expect(mockPrismaService.subjects.findMany).not.toHaveBeenCalled();
+    });
+
+    it('forbids a plain HOD reading stats of a foreign department (no delegation to grades)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        head_of_department_id: 'someone-else',
+      });
+
+      await expect(
+        service.getStats('dept-foreign', 'tenant-1', HOD),
+      ).rejects.toThrow('You do not head this department');
+      // headship blocked before the stats aggregation runs
+      expect(mockPrismaService.staff.count).not.toHaveBeenCalled();
+    });
+
+    it('lets a privileged caller read stats for any department', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        name: 'Mathematics',
+      });
+      mockPrismaService.staff.count.mockResolvedValue(3);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+      mockPrismaService.grades.count.mockResolvedValue(0);
+
+      const result = await service.getStats('dept-1', 'tenant-1', ADMIN);
+
+      expect(result.departmentName).toBe('Mathematics');
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+    });
+  });
+
   describe('createAnnouncement', () => {
     it('should create an announcement with is_published and publish_at', async () => {
       const inputData = {

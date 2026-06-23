@@ -5,6 +5,7 @@ import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceMarkService } from './attendance-mark.service';
 import { AttendanceStatsService } from './attendance-stats.service';
 import { AttendanceTrendsService } from './attendance-trends.service';
+import { AttendanceSessionsService } from './attendance-sessions.service';
 
 @Injectable()
 export class AttendanceService {
@@ -14,6 +15,7 @@ export class AttendanceService {
     private readonly markSvc: AttendanceMarkService,
     private readonly statsSvc: AttendanceStatsService,
     private readonly trendsSvc: AttendanceTrendsService,
+    private readonly sessionsSvc: AttendanceSessionsService,
   ) {}
 
   createRecord(
@@ -144,5 +146,17 @@ export class AttendanceService {
 
   getTrends(userId: string, days = 7) {
     return this.trendsSvc.getTrends(userId, days);
+  }
+
+  listSessions(userId: string, limit = 20) {
+    return this.sessionsSvc.listSessions(userId, limit);
+  }
+
+  createSession(userId: string, classSectionId: string, date: string) {
+    return this.sessionsSvc.createSession(userId, classSectionId, date);
+  }
+
+  getWeeklySummary(userId: string) {
+    return this.sessionsSvc.weeklySummary(userId);
   }
 }

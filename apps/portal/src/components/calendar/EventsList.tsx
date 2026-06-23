@@ -1,8 +1,13 @@
+import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { useCalendarEvents } from "@/hooks/useCalendarEvents";
+import {
+  useCalendarEvents,
+  useDeleteCalendarEvent,
+  type CalendarEvent,
+} from "@/hooks/useCalendarEvents";
 import {
   Table,
   TableBody,
@@ -13,6 +18,15 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { CalendarEventDialog } from "@/components/calendar/CalendarEventDialog";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
 
@@ -22,7 +36,12 @@ interface EventsListProps {
 
 export default function EventsList({ selectedDate }: EventsListProps) {
   useAuth();
-  
+  const deleteMutation = useDeleteCalendarEvent();
+
+  const [viewEvent, setViewEvent] = useState<CalendarEvent | null>(null);
+  const [editEvent, setEditEvent] = useState<CalendarEvent | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CalendarEvent | null>(null);
+
   const dateStr = selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined;
   const { data: events, isLoading } = useCalendarEvents(
     dateStr,
@@ -69,13 +88,13 @@ export default function EventsList({ selectedDate }: EventsListProps) {
                 </TableCell>
                 <TableCell sx={{ textAlign: 'right' }}>
                   <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                    <Button variant="ghost" size="icon" aria-label="View event">
+                    <Button variant="ghost" size="icon" aria-label="View event" onClick={() => setViewEvent(event)}>
                       <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="icon" aria-label="Edit event">
+                    <Button variant="ghost" size="icon" aria-label="Edit event" onClick={() => setEditEvent(event)}>
                       <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="icon" aria-label="Delete event">
+                    <Button variant="ghost" size="icon" aria-label="Delete event" onClick={() => setDeleteTarget(event)}>
                       <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
                   </Box>
@@ -92,6 +111,57 @@ export default function EventsList({ selectedDate }: EventsListProps) {
           </TableBody>
         </Table>
       </Box>
+
+      <Dialog open={!!viewEvent} onOpenChange={(open) => !open && setViewEvent(null)}>
+        <DialogContent aria-label="Event details">
+          <DialogHeader>
+            <DialogTitle>{viewEvent?.title}</DialogTitle>
+            <DialogDescription>
+              {viewEvent ? viewEvent.event_type : ""}
+            </DialogDescription>
+          </DialogHeader>
+          {viewEvent && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box>
+                <strong>Start:</strong> {format(new Date(viewEvent.start_date), "PPpp")}
+              </Box>
+              <Box>
+                <strong>End:</strong> {format(new Date(viewEvent.end_date), "PPpp")}
+              </Box>
+              <Box>
+                <strong>Description:</strong> {viewEvent.description || "-"}
+              </Box>
+            </Box>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {editEvent && (
+        <CalendarEventDialog
+          open={!!editEvent}
+          onOpenChange={(open) => !open && setEditEvent(null)}
+          event={editEvent}
+        />
+      )}
+
+      <ConfirmationDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Delete event"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete "${deleteTarget.title}"? This action cannot be undone.`
+            : undefined
+        }
+        confirmText="Delete"
+        variant="destructive"
+        onConfirm={async () => {
+          if (deleteTarget) {
+            await deleteMutation.mutateAsync(deleteTarget.id);
+            setDeleteTarget(null);
+          }
+        }}
+      />
     </Box>
   );
 }

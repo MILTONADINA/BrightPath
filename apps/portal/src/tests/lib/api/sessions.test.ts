@@ -484,7 +484,7 @@ describe('Sessions API', () => {
     it('should get audit events', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'sae1' }] });
       const res = await fetchSecurityAuditEvents(50);
-      expect(mockGet).toHaveBeenCalledWith('/security/audit-events', { params: { limit: 50 } });
+      expect(mockGet).toHaveBeenCalledWith('/security/audit-logs', { params: { limit: 50 } });
       expect(res).toEqual([{ id: 'sae1' }]);
     });
   });
@@ -494,7 +494,14 @@ describe('Sessions API', () => {
       const event = { tenant_id: 't1', event_type: 'login', severity: 'low' as const, description: 'User logged in' };
       mockPost.mockResolvedValue({ data: { id: 'sae1', ...event } });
       const res = await createSecurityAuditEvent(event);
-      expect(mockPost).toHaveBeenCalledWith('/security/audit-events', event);
+      // tenant_id is derived server-side; only the LogSecurityEventDto payload
+      // is sent to the real POST /security/events route.
+      expect(mockPost).toHaveBeenCalledWith('/security/events', {
+        event_type: 'login',
+        severity: 'low',
+        description: 'User logged in',
+        ip_address: undefined,
+      });
       expect(res.id).toBe('sae1');
     });
   });

@@ -99,5 +99,12 @@ export async function createExamTimetableEntryForTenant(
  */
 function timeToDate(value: string): Date {
   const full = /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
-  return new Date(`1970-01-01T${full}Z`);
+  const date = new Date(`1970-01-01T${full}Z`);
+  // Defence in depth: an out-of-range HH:MM (e.g. '25:99') yields an Invalid
+  // Date, whose NaN getTime() would slip past the endTime<=startTime guard and
+  // 500 at the @db.Time(6) column. Reject it as a clean 400 instead.
+  if (Number.isNaN(date.getTime())) {
+    throw new BadRequestException('Invalid time value');
+  }
+  return date;
 }

@@ -88,9 +88,6 @@ vi.mock('@/components/owner/billing/TaxConfigurationCard', () => ({
   TaxConfigurationCard: (props: any) => <div data-testid="TaxConfigurationCard">{props.children || 'TaxConfigurationCard'}</div>
 }));
 
-vi.mock('@/components/owner/billing/DiscountManagementCard', () => ({
-  DiscountManagementCard: (props: any) => <div data-testid="DiscountManagementCard">{props.children || 'DiscountManagementCard'}</div>
-}));
 
 vi.mock('@/components/owner/billing/NotificationPreferencesCard', () => ({
   NotificationPreferencesCard: (props: any) => <div data-testid="NotificationPreferencesCard">{props.children || 'NotificationPreferencesCard'}</div>

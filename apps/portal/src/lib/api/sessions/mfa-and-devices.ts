@@ -195,19 +195,31 @@ export interface SecurityAuditEvent {
   created_at: string;
 }
 
+// Tenant-scoped recent security audit events. The backend exposes the list at
+// GET /security/audit-logs (tenant derived from the JWT — no userId param); the
+// legacy GET /security/audit-events route never existed and always 404'd.
 export async function fetchSecurityAuditEvents(
   limit = 100
 ): Promise<SecurityAuditEvent[]> {
-  const { data } = await backendApi.get<SecurityAuditEvent[]>('/security/audit-events', {
+  const { data } = await backendApi.get<SecurityAuditEvent[]>('/security/audit-logs', {
     params: { limit },
   });
   return data;
 }
 
+// Create maps to POST /security/events (LogSecurityEventDto). tenant_id/user_id
+// are derived server-side from the caller's JWT, so only the event payload is
+// sent. The legacy POST /security/audit-events route never existed.
 export async function createSecurityAuditEvent(
   event: Omit<SecurityAuditEvent, 'id' | 'created_at' | 'resolved' | 'resolved_at' | 'resolved_by'>
 ): Promise<SecurityAuditEvent> {
-  const { data } = await backendApi.post<SecurityAuditEvent>('/security/audit-events', event);
+  const { data } = await backendApi.post<SecurityAuditEvent>('/security/events', {
+    event_type: event.event_type,
+    severity: event.severity,
+    description: event.description,
+    ip_address: event.ip_address,
+    ...(event.user_id ? { user_id: event.user_id } : {}),
+  });
   return data;
 }
 

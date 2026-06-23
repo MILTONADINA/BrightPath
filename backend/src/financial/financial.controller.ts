@@ -24,6 +24,7 @@ import {
   IsDateString,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 
 // ============================================================================
@@ -36,16 +37,15 @@ export class RecordPaymentDto {
   // standalone, in which case student_id below is required and tenant-validated.
   @IsOptional() @IsUUID() invoice_id?: string;
   @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
-  @IsNotEmpty() @IsString() payment_method!: string;
+  @IsNotEmpty() @IsString() @MaxLength(50) payment_method!: string;
   // student_id is honored ONLY for an invoice-less payment; when invoice_id is
   // present it is ignored in favour of the invoice's own (anti-IDOR) student.
   @IsOptional() @IsUUID() student_id?: string;
-  // Defaults to now() when omitted; declared so the whitelist pipe doesn't strip
-  // it (previously read by the service but undeclared -> Invalid Date -> 500).
+  // Defaults to now() when omitted; declared so the whitelist pipe keeps it.
   @IsOptional() @IsDateString() payment_date?: string;
-  // External reference used for the @@unique([tenant_id, payment_reference])
-  // idempotency guard. The service reads THIS exact field name.
-  @IsOptional() @IsString() transaction_reference?: string;
+  // External reference for the @@unique([tenant_id, payment_reference])
+  // idempotency guard (service reads THIS field). VarChar(255) -> @MaxLength.
+  @IsOptional() @IsString() @MaxLength(255) transaction_reference?: string;
   @IsOptional() @IsString() notes?: string;
 }
 

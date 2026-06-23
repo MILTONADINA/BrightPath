@@ -877,6 +877,11 @@ describe('SecurityService', () => {
         expect.objectContaining({
           take: 10,
           where: { tenant_id: 'tenant-1' },
+          select: expect.objectContaining({
+            resolved: true,
+            resolved_at: true,
+            resolved_by: true,
+          }),
         }),
       );
     });

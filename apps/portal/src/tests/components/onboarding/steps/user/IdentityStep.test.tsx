@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -30,6 +30,16 @@ vi.mock('@/lib/auth/passkey', () => ({
   isWebAuthnSupported: vi.fn().mockReturnValue(true),
 }));
 
+const updateUserMock = vi.fn().mockResolvedValue({ data: { user: {} }, error: null });
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { auth: { updateUser: (...args: unknown[]) => updateUserMock(...args) } },
+}));
+
+const setupMFAAsyncMock = vi.fn().mockResolvedValue(undefined);
+vi.mock('@/hooks/useMFA', () => ({
+  useMFA: () => ({ setupMFAAsync: setupMFAAsyncMock }),
+}));
+
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
@@ -52,9 +62,9 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ id, type, ...props }: any) => (
-    <input data-testid={`input-${id || 'field'}`} id={id} type={type} {...props} />
-  ),
+  Input: React.forwardRef(({ id, type, ...props }: any, ref: any) => (
+    <input ref={ref} data-testid={`input-${id || 'field'}`} id={id} type={type} {...props} />
+  )),
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -176,5 +186,51 @@ describe('IdentityStep', () => {
   it('shows Set Up Passkey button in passkey tab content', () => {
     wrap(<IdentityStep {...defaultProps} />);
     expect(screen.getByText('Set Up Passkey')).toBeTruthy();
+  });
+
+  it('shows the 12-character requirement (matches the zod schema)', () => {
+    wrap(<IdentityStep {...defaultProps} />);
+    expect(screen.getByText(/at least 12 characters/)).toBeTruthy();
+  });
+
+  it('rotates the password via supabase.auth.updateUser and advances on valid submit', async () => {
+    const onNext = vi.fn();
+    wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
+
+    const pw = screen.getByTestId('input-password') as HTMLInputElement;
+    const confirm = screen.getByTestId('input-confirmPassword') as HTMLInputElement;
+    fireEvent.input(pw, { target: { value: 'StrongPass123' } });
+    fireEvent.input(confirm, { target: { value: 'StrongPass123' } });
+    fireEvent.click(screen.getByText('Set Password & Continue'));
+
+    await waitFor(() => expect(updateUserMock).toHaveBeenCalledWith({ password: 'StrongPass123' }));
+    await waitFor(() => expect(onNext).toHaveBeenCalled());
+    expect(setupMFAAsyncMock).not.toHaveBeenCalled();
+  });
+
+  it('enrolls MFA when the toggle is on before advancing', async () => {
+    const onNext = vi.fn();
+    wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
+
+    fireEvent.input(screen.getByTestId('input-password'), { target: { value: 'StrongPass123' } });
+    fireEvent.input(screen.getByTestId('input-confirmPassword'), { target: { value: 'StrongPass123' } });
+    fireEvent.click(screen.getByTestId('switch-mfa'));
+    fireEvent.click(screen.getByText('Set Password & Continue'));
+
+    await waitFor(() => expect(setupMFAAsyncMock).toHaveBeenCalledWith({ method: 'totp' }));
+    await waitFor(() => expect(onNext).toHaveBeenCalled());
+  });
+
+  it('does not advance when password rotation fails', async () => {
+    updateUserMock.mockResolvedValueOnce({ data: { user: null }, error: new Error('weak password') });
+    const onNext = vi.fn();
+    wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
+
+    fireEvent.input(screen.getByTestId('input-password'), { target: { value: 'StrongPass123' } });
+    fireEvent.input(screen.getByTestId('input-confirmPassword'), { target: { value: 'StrongPass123' } });
+    fireEvent.click(screen.getByText('Set Password & Continue'));
+
+    await waitFor(() => expect(updateUserMock).toHaveBeenCalled());
+    expect(onNext).not.toHaveBeenCalled();
   });
 });

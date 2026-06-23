@@ -3,12 +3,15 @@ import {
   IsUUID,
   IsNumber,
   IsInt,
+  IsIn,
   IsString,
   IsDateString,
   Min,
   Max,
   MaxLength,
 } from 'class-validator';
+
+const PAYMENT_PLAN_FREQUENCIES = ['monthly', 'weekly', 'termly'] as const;
 
 export class CreatePaymentPlanDto {
   @ApiProperty({ description: 'Student ID' })
@@ -41,12 +44,18 @@ export class CreatePaymentPlanDto {
   @Max(60, { message: 'installmentsCount cannot exceed 60' })
   installmentsCount!: number;
 
+  // The service only implements end_date / per-installment due_date arithmetic
+  // for these three cadences (payments-plans.service.ts). An unrecognized value
+  // (e.g. 'daily', 'quarterly') would pass an unconstrained @IsString and
+  // silently produce a degenerate schedule where end_date == start_date and
+  // every installment is stamped due on day one. Constrain to the implemented
+  // set so an unsupported cadence is rejected with 400 at the boundary.
   @ApiProperty({
-    description: 'Payment frequency (e.g. monthly, weekly, termly)',
+    description: 'Payment frequency',
+    enum: PAYMENT_PLAN_FREQUENCIES,
   })
-  @IsString()
-  @MaxLength(50)
-  frequency!: string;
+  @IsIn(PAYMENT_PLAN_FREQUENCIES)
+  frequency!: (typeof PAYMENT_PLAN_FREQUENCIES)[number];
 
   @ApiProperty({ description: 'Start date of the plan' })
   @IsDateString()

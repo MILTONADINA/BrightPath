@@ -9,6 +9,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/useToast";
+import {
+  invokeOnboardingStandalone,
+  type StandaloneSchoolType,
+} from "@/lib/services/edgeFunctionService";
 import Box from "@mui/material/Box";
 
 const COUNTRIES = [
@@ -25,6 +29,15 @@ const INSTITUTION_LEVELS = [
   { value: "combined", label: "Combined (Primary & Secondary)" },
 ];
 
+// Map this form's institution-level values to the edge function's
+// school_type enum. tertiary/combined have no 1:1 member, so map explicitly.
+const LEVEL_TO_SCHOOL_TYPE: Record<string, StandaloneSchoolType> = {
+  primary: "primary",
+  secondary: "secondary",
+  tertiary: "university",
+  combined: "mixed",
+};
+
 export default function StandaloneSchool() {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -35,7 +48,6 @@ export default function StandaloneSchool() {
     countryCode: "KE",
     region: "",
     institutionLevel: "",
-    deputyEmail: "",
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -50,31 +62,50 @@ export default function StandaloneSchool() {
       return;
     }
 
+    const schoolType = LEVEL_TO_SCHOOL_TYPE[formData.institutionLevel];
+    if (!schoolType) {
+      toast({
+        title: "Missing Information",
+        description: "Please select a valid institution level",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     try {
       const { data: session } = await supabase.auth.getSession();
-      if (!session.session) {
+      const user = session.session?.user;
+      if (!user) {
         throw new Error("No active session");
       }
 
-      const { error } = await supabase.functions.invoke("onboarding-standalone", {
-        body: {
-          school_name: formData.schoolName,
-          country_code: formData.countryCode,
-          region: formData.region,
-          institution_level: formData.institutionLevel,
-          deputy_email: formData.deputyEmail || undefined,
-        },
-      });
+      // The edge function requires admin_email + admin_name. Derive both from
+      // the authenticated session/metadata (the form never collects them).
+      const adminEmail = user.email;
+      if (!adminEmail) {
+        throw new Error("Your account has no email address on file");
+      }
+      const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
+      const adminName =
+        (typeof metadata.full_name === "string" && metadata.full_name.trim()) ||
+        (typeof metadata.name === "string" && metadata.name.trim()) ||
+        adminEmail.split("@")[0];
 
-      if (error) throw error;
+      // region is not part of the function contract; pass it via `address`.
+      await invokeOnboardingStandalone({
+        school_name: formData.schoolName,
+        school_type: schoolType,
+        country: formData.countryCode,
+        admin_email: adminEmail,
+        admin_name: adminName,
+        address: formData.region || undefined,
+      });
 
       toast({
         title: "School Created Successfully",
-        description: formData.deputyEmail
-          ? `An invitation has been sent to ${formData.deputyEmail}`
-          : "Your school is now ready",
+        description: "Your school is now ready",
       });
 
       // Navigate to dashboard or setup checklist
@@ -82,9 +113,11 @@ export default function StandaloneSchool() {
     } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error creating school:", error);
+      const message =
+        error instanceof Error ? error.message : "Please try again";
       toast({
         title: "Setup Failed",
-        description: error.message || "Please try again",
+        description: message,
         variant: "destructive",
       });
     } finally {
@@ -171,23 +204,6 @@ export default function StandaloneSchool() {
                     ))}
                   </SelectContent>
                 </Select>
-              </Box>
-
-              <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 3 }}>
-                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Invite Deputy Principal (Optional)</Box>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
-                  Your deputy can help complete the setup and manage the school
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label htmlFor="deputyEmail">Deputy Principal Email</Label>
-                  <Input
-                    id="deputyEmail"
-                    type="email"
-                    placeholder="deputy@school.edu"
-                    value={formData.deputyEmail}
-                    onChange={(e) => setFormData({ ...formData, deputyEmail: e.target.value })}
-                  />
-                </Box>
               </Box>
 
               <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>

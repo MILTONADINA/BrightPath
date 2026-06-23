@@ -44,3 +44,44 @@ describe('CreatePaymentPlanDto.installmentsCount bounds (F-019)', () => {
     expect(await planErrors(12)).toBe(false);
   });
 });
+
+/**
+ * Regression guard: frequency must be one of the three cadences the service
+ * actually implements (monthly|weekly|termly). An unconstrained free string let
+ * a caller persist a billable plan whose entire schedule was due on day one
+ * because none of the service's date-arithmetic branches matched.
+ */
+describe('CreatePaymentPlanDto.frequency @IsIn', () => {
+  const UUID = '11111111-2222-4333-8444-555555555555';
+
+  async function freqErrors(frequency: unknown) {
+    const dto = plainToInstance(CreatePaymentPlanDto, {
+      studentId: UUID,
+      totalAmount: 12000,
+      installmentsCount: 12,
+      frequency,
+      startDate: '2026-03-01',
+      currency: 'KES',
+    });
+    const errors = await validate(dto);
+    return errors.some((e) => e.property === 'frequency');
+  }
+
+  it.each(['monthly', 'weekly', 'termly'])(
+    'accepts the implemented cadence %s',
+    async (freq) => {
+      expect(await freqErrors(freq)).toBe(false);
+    },
+  );
+
+  it.each(['daily', 'quarterly', 'annually', '', 'Monthly'])(
+    'rejects the unsupported cadence %s',
+    async (freq) => {
+      expect(await freqErrors(freq)).toBe(true);
+    },
+  );
+
+  it('rejects a non-string frequency', async () => {
+    expect(await freqErrors(123)).toBe(true);
+  });
+});

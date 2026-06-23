@@ -30,6 +30,7 @@ export interface Asset {
   manufacturer?: string;
   purchase_date?: string;
   purchase_price?: number;
+  supplier?: string;
   warranty_expiry?: string;
   status: 'available' | 'assigned' | 'maintenance' | 'retired';
   condition: 'excellent' | 'good' | 'fair' | 'poor';
@@ -50,6 +51,7 @@ export interface CreateAssetInput {
   manufacturer?: string;
   purchase_date?: string;
   purchase_price?: number;
+  supplier?: string;
   warranty_expiry?: string;
   condition?: Asset['condition'];
   location?: string;

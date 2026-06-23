@@ -52,4 +52,55 @@ describe('financial DTO money bounds (BDB-1/BDB-2)', () => {
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'amount')).toBe(true);
   });
+
+  // String-length bounds: payment_method maps to payments.payment_method
+  // VarChar(50) and transaction_reference maps to payment_reference VarChar(255).
+  // Without @MaxLength an overlong value passes the whitelist pipe and reaches
+  // Prisma, where Postgres raises "value too long" -> unhandled 500 instead of
+  // a clean 400.
+  it('rejects payment_method longer than 50 chars (VarChar(50))', async () => {
+    const dto = plainToInstance(RecordPaymentDto, {
+      ...base,
+      amount: 100,
+      payment_method: 'x'.repeat(51),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'payment_method')).toBe(true);
+  });
+
+  it('accepts payment_method at the 50-char boundary', async () => {
+    const dto = plainToInstance(RecordPaymentDto, {
+      ...base,
+      amount: 100,
+      payment_method: 'x'.repeat(50),
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'payment_method')).toHaveLength(
+      0,
+    );
+  });
+
+  it('rejects transaction_reference longer than 255 chars (VarChar(255))', async () => {
+    const dto = plainToInstance(RecordPaymentDto, {
+      ...base,
+      amount: 100,
+      transaction_reference: 'x'.repeat(256),
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'transaction_reference')).toBe(
+      true,
+    );
+  });
+
+  it('accepts transaction_reference at the 255-char boundary', async () => {
+    const dto = plainToInstance(RecordPaymentDto, {
+      ...base,
+      amount: 100,
+      transaction_reference: 'x'.repeat(255),
+    });
+    const errors = await validate(dto);
+    expect(
+      errors.filter((e) => e.property === 'transaction_reference'),
+    ).toHaveLength(0);
+  });
 });

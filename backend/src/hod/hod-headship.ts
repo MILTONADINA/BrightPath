@@ -1,4 +1,8 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -69,6 +73,44 @@ export async function assertHeadsDepartment(
   if (!dept || dept.head_of_department_id !== staffId) {
     throw new ForbiddenException('You do not head this department');
   }
+}
+
+/**
+ * Caller identity used for object-level (headship) authorization. Defined here
+ * (alongside assertHeadsDepartment) so both HodService and the read helpers can
+ * share one type without growing HodService.
+ */
+export interface HodCaller {
+  userId: string;
+  roles?: string[];
+}
+
+/**
+ * Object-level-auth read helper: assert the caller may read the TARGET
+ * department, then return the (tenant-scoped) department row. ADMIN/PRINCIPAL
+ * keep school-wide scope; a plain HOD is confined to a department they head.
+ * `caller` is omitted by internal callers that already gate at their own entry.
+ */
+export async function findHeadedDepartment(
+  prisma: PrismaService,
+  departmentId: string,
+  tenantId: string,
+  caller?: HodCaller,
+) {
+  if (caller) {
+    await assertHeadsDepartment(
+      prisma,
+      departmentId,
+      tenantId,
+      caller.userId,
+      caller.roles,
+    );
+  }
+  const department = await prisma.departments.findFirst({
+    where: { id: departmentId, tenant_id: tenantId },
+  });
+  if (!department) throw new NotFoundException('Department not found');
+  return department;
 }
 
 /** Names of the department(s) the caller heads (used to scope grade writes). */

@@ -67,6 +67,7 @@ export function useCreateFeeStructure() {
                 billing_frequency: data.billing_frequency as financialApi.FeeStructure['billing_frequency'],
                 grade_level_id: data.grade_level_id ?? undefined,
                 is_mandatory: data.is_mandatory ?? undefined,
+                is_active: data.is_active ?? undefined,
             });
 
             await logAuditEvent({

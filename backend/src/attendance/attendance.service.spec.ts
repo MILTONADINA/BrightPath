@@ -6,6 +6,7 @@ import { AttendanceBulkService } from './attendance-bulk.service';
 import { AttendanceMarkService } from './attendance-mark.service';
 import { AttendanceStatsService } from './attendance-stats.service';
 import { AttendanceTrendsService } from './attendance-trends.service';
+import { AttendanceSessionsService } from './attendance-sessions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { AuditService } from '../audit/audit.service';
@@ -34,6 +35,14 @@ describe('AttendanceService', () => {
       update: jest.fn(),
       count: jest.fn(),
       aggregate: jest.fn(),
+      groupBy: jest.fn().mockResolvedValue([]),
+    },
+    profiles: {
+      findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    class_sections: {
+      findFirst: jest.fn(),
     },
     classes: {
       findFirst: jest.fn(),
@@ -60,6 +69,7 @@ describe('AttendanceService', () => {
         AttendanceMarkService,
         AttendanceStatsService,
         AttendanceTrendsService,
+        AttendanceSessionsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

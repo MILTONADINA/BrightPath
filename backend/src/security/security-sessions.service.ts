@@ -111,12 +111,18 @@ export class SecuritySessionsService {
       take: limit,
       select: {
         id: true,
+        tenant_id: true,
         event_type: true,
         description: true,
         severity: true,
         created_at: true,
         user_id: true,
         ip_address: true,
+        user_agent: true,
+        metadata: true,
+        resolved: true,
+        resolved_at: true,
+        resolved_by: true,
       },
     });
   }

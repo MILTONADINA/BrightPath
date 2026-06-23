@@ -114,12 +114,21 @@ describe('api/rubrics', () => {
     const result = await saveRubricScore({
       submission_id: 'sub1',
       criteria_id: 'cr1',
+      level_id: 'lv1',
       points_awarded: 10,
+      feedback: 'good',
     });
-    expect(mockPost).toHaveBeenCalledWith(
-      '/rubrics/submissions/sub1/scores',
-      expect.objectContaining({ submission_id: 'sub1', criteria_id: 'cr1', points_awarded: 10 })
-    );
+    // submission_id is a route param, not a body field — the backend DTO
+    // whitelists only criteria_id/level_id/points_awarded/feedback and would
+    // 400 on an extra submission_id key.
+    expect(mockPost).toHaveBeenCalledWith('/rubrics/submissions/sub1/scores', {
+      criteria_id: 'cr1',
+      level_id: 'lv1',
+      points_awarded: 10,
+      feedback: 'good',
+    });
+    const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
+    expect(body).not.toHaveProperty('submission_id');
     expect(result.id).toBe('sc1');
   });
 

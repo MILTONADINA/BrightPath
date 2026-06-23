@@ -33,10 +33,25 @@ import type {
   AttendanceRecordWithRelations,
 } from "@/types/database";
 import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
+import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { downloadText } from "@/lib/utils/download";
+
+type AttendanceReportRow = AttendanceSummary & { attendanceRate: number };
+
+/**
+ * RFC-4180 CSV cell: neutralize formula-injection first, then quote/escape any
+ * value containing a comma, double-quote, or newline (doubling embedded quotes).
+ */
+function toCsvCell(value: string | number): string {
+  const safe = neutralizeSpreadsheetValue(String(value));
+  if (typeof safe === "string" && /[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return String(safe);
+}
 
 export function AttendanceReports() {
   const [selectedClass, setSelectedClass] = useState<string>("all");
-  const [reportType, setReportType] = useState<string>("summary");
 
   const { data: classes } = useQuery({
     queryKey: ["class-sections-list"],
@@ -47,7 +62,7 @@ export function AttendanceReports() {
   });
 
   const { data: reportData, isLoading } = useQuery({
-    queryKey: ["attendance-report", selectedClass, reportType],
+    queryKey: ["attendance-report", selectedClass],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (selectedClass !== "all") {
@@ -92,12 +107,44 @@ export function AttendanceReports() {
         }
       );
 
-      return Array.from(studentStats.values()).map((stats) => ({
-        ...stats,
-        attendanceRate: Math.round((stats.present / stats.total) * 100),
-      }));
+      return Array.from(studentStats.values()).map(
+        (stats): AttendanceReportRow => ({
+          ...stats,
+          attendanceRate: Math.round((stats.present / stats.total) * 100),
+        }),
+      );
     },
   });
+
+  const handleExport = () => {
+    if (!reportData || reportData.length === 0) return;
+    const header = [
+      "Admission No.",
+      "Student Name",
+      "Present",
+      "Absent",
+      "Late",
+      "Total Sessions",
+      "Attendance Rate (%)",
+    ];
+    const rows = reportData.map((s) => [
+      s.admission_number,
+      s.name,
+      s.present,
+      s.absent,
+      s.late,
+      s.total,
+      s.attendanceRate,
+    ]);
+    const csv = [header, ...rows]
+      .map((row) => row.map(toCsvCell).join(","))
+      .join("\n");
+    downloadText(
+      csv,
+      `attendance-report-${new Date().toISOString().slice(0, 10)}.csv`,
+      "text/csv",
+    );
+  };
 
   if (isLoading) {
     return <Skeleton sx={{ height: 384, width: '100%' }} />;
@@ -127,18 +174,10 @@ export function AttendanceReports() {
             </SelectContent>
           </Select>
 
-          <Select value={reportType} onValueChange={setReportType}>
-            <SelectTrigger sx={{ width: { sm: 192 }, fontSize: { sm: '0.875rem' }, minHeight: '48px' }}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="summary">Summary</SelectItem>
-              <SelectItem value="detailed">Detailed</SelectItem>
-            </SelectContent>
-          </Select>
-
           <Button
             variant="outline"
+            onClick={handleExport}
+            disabled={!reportData || reportData.length === 0}
             sx={{ width: { sm: 'auto' }, ml: { sm: 'auto' }, fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
           >
             <DownloadIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />

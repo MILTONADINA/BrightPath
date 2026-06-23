@@ -2,6 +2,7 @@
 
 import GpsFixedIcon from "@mui/icons-material/GpsFixed";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PersonIcon from "@mui/icons-material/Person";
 
 import SearchIcon from "@mui/icons-material/Search";
 
@@ -20,7 +21,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import Box from "@mui/material/Box";
 
 const ReadingProgram: React.FC = () => {
-  const { PersonIcon, tenantId } = useAuth();
+  const { getCurrentTenantId } = useAuth();
+  const tenantId = getCurrentTenantId() ?? undefined;
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
 

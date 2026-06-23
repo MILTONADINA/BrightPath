@@ -126,7 +126,25 @@ export async function fetchAlumniById(id: string) {
 export async function addAlumniEmployment(
   input: Omit<AlumniEmployment, 'id' | 'created_at'>
 ): Promise<AlumniEmployment> {
-  const { data } = await backendApi.post<AlumniEmployment>('/alumni/employment', input);
+  // No POST /alumni/employment exists; the registered route is
+  // POST /alumni/:alumniId/employment. alumni comes from the path; tenant_id
+  // from the JWT. Body must match CreateEmploymentDto exactly (whitelist +
+  // forbidNonWhitelisted) so alumni_id/description are dropped.
+  const { alumni_id: alumniId } = input;
+  if (!alumniId) {
+    throw new Error('addAlumniEmployment requires an alumni_id');
+  }
+  const { data } = await backendApi.post<AlumniEmployment>(
+    `/alumni/${alumniId}/employment`,
+    {
+      company_name: input.company_name,
+      job_title: input.job_title,
+      industry: input.industry ?? undefined,
+      start_date: input.start_date,
+      end_date: input.end_date ?? undefined,
+      is_current: input.is_current,
+    }
+  );
   return data;
 }
 

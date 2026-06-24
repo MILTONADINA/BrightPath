@@ -64,7 +64,7 @@ describe('Messages DTO barrel exports', () => {
       expect(errors.find((e) => e.property === 'conversationId')).toBeDefined();
     });
 
-    it('should fail when content is empty', async () => {
+    it('should fail when content is empty and no attachmentUrl is present', async () => {
       const dto = plainToInstance(CreateMessageDto, {
         conversationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
         content: '',
@@ -72,6 +72,18 @@ describe('Messages DTO barrel exports', () => {
       });
       const errors = await validate(dto);
       expect(errors.find((e) => e.property === 'content')).toBeDefined();
+    });
+
+    it('should pass with empty content when an attachmentUrl is present (image-only message)', async () => {
+      const dto = plainToInstance(CreateMessageDto, {
+        conversationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        content: '',
+        contentType: ContentType.IMAGE,
+        attachmentUrl: 'https://storage.example.com/messages/photo.jpg',
+        clientMessageId: 'abc',
+      });
+      const errors = await validate(dto);
+      expect(errors).toHaveLength(0);
     });
 
     it('should fail when content exceeds max length', async () => {

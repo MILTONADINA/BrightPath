@@ -232,17 +232,36 @@ describe('Messages contract integration', () => {
       expect(mockService.sendMessage).not.toHaveBeenCalled();
     });
 
-    it('returns 400 when content is empty string', async () => {
+    it('returns 400 when content is empty string and no attachmentUrl is present', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/messages')
         .send({
           conversationId: CONVERSATION_ID,
           content: '',
           clientMessageId: 'key-002',
+          // no attachmentUrl → empty content is rejected
         })
         .expect(400);
 
       expect(res.body.success).toBe(false);
+      expect(mockService.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it('accepts empty content (201) for an image-only message with an attachmentUrl', async () => {
+      mockService.sendMessage.mockResolvedValueOnce(buildMessageResponse());
+
+      await request(app.getHttpServer())
+        .post('/api/v1/messages')
+        .send({
+          conversationId: CONVERSATION_ID,
+          content: '',
+          contentType: 'image',
+          attachmentUrl: 'https://storage.example.com/messages/photo.jpg',
+          clientMessageId: 'key-002b',
+        })
+        .expect(201);
+
+      expect(mockService.sendMessage).toHaveBeenCalledTimes(1);
     });
 
     it('returns 400 when conversationId is not a valid UUID', async () => {

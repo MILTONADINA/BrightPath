@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,6 +12,9 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+
+const toastError = vi.fn();
+vi.mock('sonner', () => ({ toast: { error: (...a: any[]) => toastError(...a), success: vi.fn() } }));
 
 const hookState: any = { contact: null, isLoading: true, error: null, upsertContact: { mutate: vi.fn(), isPending: false } };
 vi.mock('@/hooks/useOrganizationBillingContact', () => ({
@@ -54,6 +57,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BillingContactPage', () => {
+  beforeEach(() => {
+    toastError.mockClear();
+    hookState.upsertContact = { mutate: vi.fn(), isPending: false };
+  });
+
   it('renders without crashing', () => {
     hookState.contact = null;
     hookState.isLoading = true;
@@ -73,5 +81,50 @@ describe('BillingContactPage', () => {
     expect(container.querySelector('#billing_email')).not.toBeNull();
     expect(container.querySelector('#billing_phone')).not.toBeNull();
     expect(container.querySelector('#billing_contact_name')).not.toBeNull();
+  });
+
+  it('populates the form inputs from the loaded billing contact', async () => {
+    hookState.contact = { id: 'org1', name: 'Jane', email: 'billing@school.com', phone: '+254700000000' };
+    hookState.isLoading = false;
+    const { container } = wrap(<BillingContactPage />);
+    await waitFor(() => {
+      expect((container.querySelector('#billing_contact_name') as HTMLInputElement).value).toBe('Jane');
+    });
+    expect((container.querySelector('#billing_email') as HTMLInputElement).value).toBe('billing@school.com');
+    expect((container.querySelector('#billing_phone') as HTMLInputElement).value).toBe('+254700000000');
+  });
+
+  it('blocks Save and warns when required fields are blank (no PII overwrite)', async () => {
+    const mutate = vi.fn();
+    hookState.contact = { id: 'org1', name: 'Jane', email: 'billing@school.com', phone: '+254700000000' };
+    hookState.isLoading = false;
+    hookState.upsertContact = { mutate, isPending: false };
+    const { container, getByTestId } = wrap(<BillingContactPage />);
+    await waitFor(() => {
+      expect((container.querySelector('#billing_contact_name') as HTMLInputElement).value).toBe('Jane');
+    });
+    // Clear required fields, then attempt to save.
+    fireEvent.change(container.querySelector('#billing_contact_name') as HTMLInputElement, { target: { value: '' } });
+    fireEvent.change(container.querySelector('#billing_email') as HTMLInputElement, { target: { value: '' } });
+    fireEvent.click(getByTestId('button'));
+    expect(mutate).not.toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalled();
+  });
+
+  it('saves when required fields are present', async () => {
+    const mutate = vi.fn();
+    hookState.contact = { id: 'org1', name: 'Jane', email: 'billing@school.com', phone: '+254700000000' };
+    hookState.isLoading = false;
+    hookState.upsertContact = { mutate, isPending: false };
+    const { container, getByTestId } = wrap(<BillingContactPage />);
+    await waitFor(() => {
+      expect((container.querySelector('#billing_contact_name') as HTMLInputElement).value).toBe('Jane');
+    });
+    fireEvent.click(getByTestId('button'));
+    expect(mutate).toHaveBeenCalledWith({
+      billing_email: 'billing@school.com',
+      billing_phone: '+254700000000',
+      billing_contact_name: 'Jane',
+    });
   });
 });

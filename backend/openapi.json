@@ -62408,7 +62408,7 @@
           },
           "content": {
             "type": "string",
-            "description": "Message content (text body)",
+            "description": "Message content (text body). May be an empty string only when an attachmentUrl is present (e.g. image-only messages); otherwise required.",
             "example": "Hello, how is my child performing?",
             "maxLength": 10000
           },

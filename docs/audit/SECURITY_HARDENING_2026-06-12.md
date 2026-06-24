@@ -2254,3 +2254,13 @@ Known CI-debt (not a finding, out of loop scope): portal tsconfig.app.json carri
 - **LOW:** it-support ticket status @IsIn enum; fee-structure amount>0 guard; security dashboard dead buttons; immunization dose bounds; +5.
 
 **Central-verify (Node 24 Docker):** 811 suites / 14,617 tests PASS; ci-gates ALL PASS; backend+portal(solution) tsc 0; lint 0/0; openapi regenerated. Convergence: …20→24→20→24. Known: accessibility sibling-drift followups (useAccessibility DEFAULT_PREFERENCES/classList, AccessibilityMenu) + tsconfig.app.json CI-debt remain.
+
+## CUT-OFF SWEEP (sweep 11 session-limit-skipped surfaces, 2026-06-23) — 4 confirmed, 4 fixed+verified
+
+Re-ran the 20 slices the session limit skipped (all edge, all flutter, portal-71/72). 4 confirmed (3 MED/1 LOW), all fixed:
+- **download-submissions edge fn was DEAD** — queried non-existent columns (created_by on legacy `assignments`, `text_content`, `storage_path`) → 404 on every call; repointed to lms_assignments + submission_text + file_path.
+- **flutter offline chat-image orphan** — reconciler POSTs empty content + attachmentUrl, but CreateMessageDto.content was unconditional @IsNotEmpty → 400 orphaned the upload; relaxed to @ValidateIf(!attachmentUrl) @IsNotEmpty (image-only messages now legal across all callers).
+- **BillingContactPage** — form never repopulated from loaded data; Save wiped existing billing PII (added useEffect sync).
+- **send-payment-reminder edge** — invoice lookup missing deleted_at:null (dunning on voided invoices); added soft-delete filter.
+
+**Central-verify (Node 24 Docker):** 811 suites / 14,618 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0; openapi regenerated. Edge fns grep-verified (no deno CLI locally) + need owner `supabase functions deploy`. Sweep 11 now has full-platform coverage.

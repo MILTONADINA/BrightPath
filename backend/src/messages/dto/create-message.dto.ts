@@ -6,6 +6,7 @@ import {
   MaxLength,
   IsUrl,
   IsNotEmpty,
+  ValidateIf,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -25,11 +26,17 @@ export class CreateMessageDto {
   conversationId!: string;
 
   @ApiProperty({
-    description: 'Message content (text body)',
+    description:
+      'Message content (text body). May be an empty string only when an ' +
+      'attachmentUrl is present (e.g. image-only messages); otherwise required.',
     example: 'Hello, how is my child performing?',
     maxLength: 10000,
   })
   @IsString()
+  // Non-emptiness is required only when there is no attachment. Image/file
+  // messages legitimately carry an empty caption + an attachmentUrl, so the
+  // @IsNotEmpty() check is skipped once attachmentUrl is set.
+  @ValidateIf((o: CreateMessageDto) => !o.attachmentUrl)
   @IsNotEmpty()
   @MaxLength(10000)
   content!: string;

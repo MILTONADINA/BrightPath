@@ -15,7 +15,8 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useOrganizationBillingContact } from "@/hooks/useOrganizationBillingContact";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import Box from "@mui/material/Box";
 
@@ -26,6 +27,19 @@ export default function BillingContactPage() {
     billing_phone: contact?.phone || "",
     billing_contact_name: contact?.name || "",
   });
+
+  // The query is still loading on first render, so the useState seed above is
+  // empty. Resync the form once the loaded contact arrives so an existing
+  // billing contact is shown (and not silently overwritten by a blank Save).
+  useEffect(() => {
+    if (contact) {
+      setFormData({
+        billing_email: contact.email || "",
+        billing_phone: contact.phone || "",
+        billing_contact_name: contact.name || "",
+      });
+    }
+  }, [contact]);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -43,6 +57,11 @@ export default function BillingContactPage() {
     );
   }
   const handleSave = () => {
+    // Block a partial/blank Save from overwriting stored billing PII.
+    if (!formData.billing_contact_name.trim() || !formData.billing_email.trim()) {
+      toast.error("Contact name and billing email are required");
+      return;
+    }
     upsertContact.mutate({ ...formData });
   };
 

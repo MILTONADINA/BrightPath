@@ -103,7 +103,8 @@ serve(async (req: Request) => {
       `
       )
       .eq("id", invoice_id)
-      .single();
+      .is("deleted_at", null)
+      .maybeSingle();
 
     if (invoiceError || !invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {

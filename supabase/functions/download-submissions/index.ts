@@ -56,8 +56,11 @@ serve(async (req: Request) => {
     }
 
     // Get assignment details
+    // assignment_submissions.assignment_id FK-references lms_assignments
+    // (see migration assignment_submissions_assignment_id_fkey), which is the
+    // table that owns `created_by`, `title`, and `tenant_id`.
     const { data: assignment, error: assignmentError } = await supabase
-      .from("assignments")
+      .from("lms_assignments")
       .select("id, title, created_by, tenant_id")
       .eq("id", assignment_id)
       .single();
@@ -98,7 +101,7 @@ serve(async (req: Request) => {
         `
         id,
         status,
-        text_content,
+        submission_text,
         submitted_at,
         student:students(
           admission_number,
@@ -107,7 +110,7 @@ serve(async (req: Request) => {
         files:submission_files(
           id,
           file_name,
-          storage_path
+          file_path
         )
       `
       )
@@ -142,7 +145,7 @@ serve(async (req: Request) => {
     interface SubmissionFile {
       id: string;
       file_name: string;
-      storage_path: string;
+      file_path: string;
     }
 
     for (const submission of submissions) {
@@ -153,8 +156,8 @@ serve(async (req: Request) => {
       const studentFolder = assignmentFolder!.folder(folderName);
 
       // Add text content as a file if exists
-      if (submission.text_content) {
-        studentFolder!.file("submission.txt", submission.text_content);
+      if (submission.submission_text) {
+        studentFolder!.file("submission.txt", submission.submission_text);
       }
 
       // Add metadata file
@@ -169,11 +172,11 @@ serve(async (req: Request) => {
       // Download and add actual files
       const files = (submission.files as SubmissionFile[] | null) || [];
       for (const file of files) {
-        if (file.storage_path) {
+        if (file.file_path) {
           const { data: fileData, error: downloadError } =
             await supabase.storage
               .from("submissions")
-              .download(file.storage_path);
+              .download(file.file_path);
 
           if (!downloadError && fileData) {
             const arrayBuffer = await fileData.arrayBuffer();

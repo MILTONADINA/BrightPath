@@ -109,9 +109,21 @@ export class ImmunizationsService {
 
   /** Per-vaccine coverage: vaccinated distinct students over total students. */
   async coverage(tenantId: string, vaccineNames?: string[]) {
-    const totalStudents = await this.prisma.students.count({
+    // Numerator and denominator must span the SAME live-student population.
+    // immunization_records has no Prisma relation to students (scalar
+    // student_id only), so we load the live student ids and use them to both
+    // size the denominator and filter the vaccinated set. Without this, a
+    // vaccinated student who is later soft-deleted leaves the denominator but
+    // keeps inflating the numerator, yielding a nonsensical rate > 100%.
+    const liveStudents = await this.prisma.students.findMany({
+      // prisma-scan-allow-unbounded: a coverage rate must count the FULL live
+      // student population (tenant-scoped, id-only projection) — a take cap
+      // would silently skew the denominator and the rate.
       where: { tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
     });
+    const liveIds = new Set(liveStudents.map((s) => s.id));
+    const totalStudents = liveIds.size;
     const where: Prisma.immunization_recordsWhereInput = {
       tenant_id: tenantId,
     };
@@ -124,6 +136,7 @@ export class ImmunizationsService {
     });
     const byVaccine = new Map<string, Set<string>>();
     for (const r of rows) {
+      if (!liveIds.has(r.student_id)) continue;
       if (!byVaccine.has(r.vaccine_name))
         byVaccine.set(r.vaccine_name, new Set());
       byVaccine.get(r.vaccine_name)!.add(r.student_id);

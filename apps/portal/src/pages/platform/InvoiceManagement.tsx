@@ -289,7 +289,7 @@ export default function InvoiceManagement() {
           onOpenChange={setEditDialogOpen}
           selectedInvoice={selectedInvoice}
           onInvoiceChange={setSelectedInvoice}
-          onSave={(invoice) => updateMutation.mutate(invoice)}
+          onSave={(invoice) => updateMutation.mutate({ id: invoice.id, status: invoice.status, due_date: invoice.due_date, notes: invoice.notes })}
         />
       </Box>
     </DashboardLayout>

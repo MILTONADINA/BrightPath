@@ -3,16 +3,18 @@ import { renderHook } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/lib/api/financial', () => ({
+const financialMocks = vi.hoisted(() => ({
   fetchSubscriptionInvoices: vi.fn().mockResolvedValue([]),
+  fetchAllSubscriptionInvoices: vi.fn().mockResolvedValue([]),
   fetchSubscriptionPayments: vi.fn().mockResolvedValue([]),
   fetchBillingHistory: vi.fn().mockResolvedValue([]),
-  generateSubscriptionInvoice: vi.fn().mockResolvedValue({ id: 'inv1' }),
-  recordSubscriptionPayment: vi.fn().mockResolvedValue({ id: 'pay1' }),
-  cancelSubscriptionInvoice: vi.fn().mockResolvedValue({ id: 'inv1' }),
-  updateSubscriptionInvoice: vi.fn().mockResolvedValue({ id: 'inv1' }),
+  generateSubscriptionInvoice: vi.fn().mockResolvedValue({ invoiceId: 'inv1' }),
+  recordSubscriptionPayment: vi.fn().mockResolvedValue({ paymentId: 'pay1' }),
+  cancelSubscriptionInvoice: vi.fn().mockResolvedValue(undefined),
+  updateSubscriptionInvoice: vi.fn().mockResolvedValue(undefined),
   fetchOrganizationBillingContact: vi.fn().mockResolvedValue(null),
 }));
+vi.mock('@/lib/api/financial', () => financialMocks);
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -48,6 +50,7 @@ vi.mock('@/lib/database/transactions', () => ({
 }));
 
 import { useSubscriptionBilling, usePlatformInvoices } from '@/hooks/useSubscriptionBilling';
+import { waitFor } from '@testing-library/react';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -89,6 +92,64 @@ describe('useSubscriptionBilling', () => {
   it('isLoading is a boolean', () => {
     const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
     expect(typeof result.current.isLoading).toBe('boolean');
+  });
+
+  it('generateInvoice calls the API client with (tenantId, { amount, description, due_date })', async () => {
+    const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
+    await result.current.generateInvoice.mutateAsync({
+      tenantId: 't1',
+      amount: 500,
+      description: 'June subscription',
+      due_date: '2026-07-15',
+    });
+    expect(financialMocks.generateSubscriptionInvoice).toHaveBeenCalledWith('t1', {
+      amount: 500,
+      description: 'June subscription',
+      due_date: '2026-07-15',
+    });
+  });
+
+  it('recordPayment calls the API client with (invoiceId, { amount, method, transactionId })', async () => {
+    const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
+    await result.current.recordPayment.mutateAsync({
+      invoiceId: 'inv1',
+      amount: 250,
+      method: 'bank_transfer',
+      transactionId: 'TXN-9',
+    });
+    expect(financialMocks.recordSubscriptionPayment).toHaveBeenCalledWith('inv1', {
+      amount: 250,
+      method: 'bank_transfer',
+      transactionId: 'TXN-9',
+    });
+  });
+
+  it('updateInvoice forwards only whitelisted DTO fields (status/due_date/notes)', async () => {
+    const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
+    await result.current.updateInvoice.mutateAsync({
+      id: 'inv1',
+      status: 'paid',
+      due_date: '2026-08-01',
+    });
+    expect(financialMocks.updateSubscriptionInvoice).toHaveBeenCalledWith('inv1', {
+      status: 'paid',
+      due_date: '2026-08-01',
+    });
+  });
+
+  it('recordPayment rejects a non-positive amount before hitting the API', async () => {
+    financialMocks.recordSubscriptionPayment.mockClear();
+    const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
+    await expect(
+      result.current.recordPayment.mutateAsync({
+        invoiceId: 'inv1',
+        amount: 0,
+        method: 'cash',
+      })
+    ).rejects.toThrow();
+    await waitFor(() =>
+      expect(financialMocks.recordSubscriptionPayment).not.toHaveBeenCalled()
+    );
   });
 });
 

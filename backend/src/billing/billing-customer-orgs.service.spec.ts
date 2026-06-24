@@ -10,7 +10,7 @@ describe('BillingCustomerOrgsService', () => {
   let service: BillingCustomerOrgsService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    owner_customer_organizations: { create: jest.Mock };
+    owner_customer_organizations: { create: jest.Mock; findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -18,6 +18,7 @@ describe('BillingCustomerOrgsService', () => {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       owner_customer_organizations: {
         create: jest.fn().mockResolvedValue({ id: 'o-1' }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'o-1' }]),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -53,5 +54,18 @@ describe('BillingCustomerOrgsService', () => {
     await expect(service.create(U, { name: 'X' })).rejects.toThrow(
       ForbiddenException,
     );
+  });
+
+  it('lists the same table create writes to, tenant-scoped from the JWT', async () => {
+    const rows = await service.list(U);
+    expect(rows).toEqual([{ id: 'o-1' }]);
+    const arg = prisma.owner_customer_organizations.findMany.mock.calls[0][0];
+    expect(arg.where).toEqual({ tenant_id: T });
+    expect(arg.take).toBe(100);
+  });
+
+  it('list throws Forbidden without a tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce(null);
+    await expect(service.list(U)).rejects.toThrow(ForbiddenException);
   });
 });

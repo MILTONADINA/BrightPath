@@ -49,7 +49,22 @@ export default function GuardianManagement() {
   const createGuardian = useCreateGuardian();
 
   const handleCreate = () => {
-    createGuardian.mutate(newGuardian, {
+    // class-validator's @IsOptional only skips null/undefined — NOT empty
+    // strings. Sending email: "" runs @IsEmail() and 400s, so strip blank
+    // optional string fields to undefined before posting.
+    const payload: CreateGuardianInput = {
+      ...newGuardian,
+      email: newGuardian.email?.trim() || undefined,
+      phone_secondary: newGuardian.phone_secondary?.trim() || undefined,
+      address: newGuardian.address?.trim() || undefined,
+      city: newGuardian.city?.trim() || undefined,
+      postal_code: newGuardian.postal_code?.trim() || undefined,
+      occupation: newGuardian.occupation?.trim() || undefined,
+      employer: newGuardian.employer?.trim() || undefined,
+      work_phone: newGuardian.work_phone?.trim() || undefined,
+      national_id: newGuardian.national_id?.trim() || undefined,
+    };
+    createGuardian.mutate(payload, {
       onSuccess: () => {
         setShowCreateDialog(false);
         setNewGuardian({

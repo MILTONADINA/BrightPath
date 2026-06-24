@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as financialApi from "@/lib/api/financial";
-import type { SubscriptionInvoice } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
@@ -12,30 +11,29 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 export type {
   SubscriptionInvoice,
   SubscriptionPayment,
-  BillingHistoryEntry,
+  BillingHistoryItem,
 } from "@/lib/api/financial";
 
 export function useSubscriptionBilling() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  // Fetch invoices
+  // Fetch invoices (backend scopes to the caller's tenant from the JWT)
   const { data: invoices, isLoading: invoicesLoading } = useQuery({
     queryKey: ["subscription-invoices", profile?.tenant_id],
     queryFn: async () => {
-      return financialApi.fetchSubscriptionInvoices(profile?.tenant_id, profile?.id);
+      return financialApi.fetchSubscriptionInvoices();
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
 
-  // Fetch payments
+  // Fetch payments for the current tenant
   const { data: payments, isLoading: paymentsLoading } = useQuery({
     queryKey: ["subscription-payments", profile?.tenant_id],
     queryFn: async () => {
-      const invoiceIds = invoices?.map((inv) => inv.id) || [];
-      return financialApi.fetchSubscriptionPayments(invoiceIds);
+      return financialApi.fetchSubscriptionPayments(profile?.tenant_id ?? undefined);
     },
-    enabled: !!invoices && invoices.length > 0,
+    enabled: !!profile?.tenant_id,
   });
 
   // Fetch billing history
@@ -51,24 +49,26 @@ export function useSubscriptionBilling() {
   // Generate invoice mutation
   const generateInvoice = useMutation({
     mutationFn: async ({
-      planInstanceId,
-      billingPeriodStart,
-      billingPeriodEnd,
+      tenantId,
+      amount,
+      description,
+      due_date,
     }: {
-      planInstanceId: string;
-      billingPeriodStart: string;
-      billingPeriodEnd: string;
+      tenantId: string;
+      amount: number;
+      description: string;
+      due_date: string;
     }) => {
       if (!profile?.id) throw new Error("Not authenticated");
 
       // Authorization check
       await requirePermission(profile.id, "create", "invoices");
 
-      const result = await financialApi.generateSubscriptionInvoice(
-        planInstanceId,
-        billingPeriodStart,
-        billingPeriodEnd
-      );
+      const result = await financialApi.generateSubscriptionInvoice(tenantId, {
+        amount,
+        description,
+        due_date,
+      });
 
       // Audit log
       await logAuditEvent({
@@ -76,8 +76,8 @@ export function useSubscriptionBilling() {
         tenantId: profile.tenant_id,
         action: "invoice.generated",
         entityType: "subscription_invoice",
-        entityId: result?.id,
-        details: { planInstanceId, billingPeriodStart, billingPeriodEnd },
+        entityId: result?.invoiceId,
+        details: { tenantId, amount, description, due_date },
       });
 
       return result;
@@ -91,22 +91,20 @@ export function useSubscriptionBilling() {
     },
   });
 
-  // Record payment mutation
+  // Record payment mutation. The backend owns balance validation, invoice
+  // status transitions and idempotency for POST /finance/invoices/:id/payments,
+  // so the hook only forwards the validated DTO fields.
   const recordPayment = useMutation({
     mutationFn: async ({
       invoiceId,
       amount,
-      paymentMethod,
-      paymentReference,
-      transactionRef,
-      phoneNumber,
+      method,
+      transactionId,
     }: {
       invoiceId: string;
       amount: number;
-      paymentMethod: string;
-      paymentReference: string;
-      transactionRef?: string;
-      phoneNumber?: string;
+      method: string;
+      transactionId?: string;
     }) => {
       try {
         // Rate limiting check
@@ -117,88 +115,30 @@ export function useSubscriptionBilling() {
           );
         }
 
-        // Validate payment amount BEFORE inserting payment record
-        const invoice = invoices?.find((inv) => inv.id === invoiceId);
-        if (!invoice) throw new Error('Invoice not found');
-
-        const remainingBalance = invoice.total_amount - (invoice.paid_amount || 0);
-        if (amount <= 0 || amount > remainingBalance) {
-          throw new Error(`Invalid payment amount. Remaining balance: ${remainingBalance}`);
+        if (amount <= 0) {
+          throw new Error("Payment amount must be greater than zero");
         }
 
-        // Record payment
-        const paymentData = await financialApi.recordSubscriptionPayment(
-          invoiceId,
+        // Record payment (backend computes balance + status server-side)
+        const paymentData = await financialApi.recordSubscriptionPayment(invoiceId, {
           amount,
-          paymentMethod,
-          paymentReference,
-          transactionRef,
-          phoneNumber
-        );
-
-        // Generate idempotency key
-        const idempotencyKey = transactionRef
-          ? `subscription_payment_${transactionRef}_${invoiceId}`
-          : `subscription_payment_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-
-        // Check idempotency before processing
-        const { checkIdempotency } = await import("@/lib/database/transactions");
-        const idempotencyCheck = await checkIdempotency(idempotencyKey, profile?.tenant_id || '');
-
-        if (idempotencyCheck.executed) {
-          toast.success("Payment already recorded");
-          return idempotencyCheck.result;
-        }
-
-        // Update invoice status
-        const newPaidAmount = (invoice.paid_amount || 0) + amount;
-        const status = newPaidAmount >= invoice.total_amount ? "paid" : "pending";
-
-        await financialApi.updateSubscriptionInvoice(invoiceId, {
-          paid_amount: newPaidAmount,
-          status,
-          paid_at: status === "paid" ? new Date().toISOString() : null,
-        });
-
-        // Record idempotency key after successful payment
-        const { recordIdempotency } = await import("@/lib/database/transactions");
-        await recordIdempotency(idempotencyKey, profile?.tenant_id || '', paymentData).catch((err) => {
-          prodConsole.error("Failed to record idempotency:", err);
+          method,
+          transactionId,
         });
 
         // Log audit event for payment processing
         const { logPaymentProcessing } = await import("@/lib/audit/auditLogger");
         await logPaymentProcessing(
-          paymentData.id,
+          paymentData.paymentId,
           invoiceId,
           amount,
-          paymentMethod,
-          transactionRef || paymentReference
+          method,
+          transactionId
         );
-
-        // Send payment receipt email if invoice is fully paid
-        if (status === "paid") {
-          try {
-            const orgId = profile?.organization_id ?? profile?.school_id ?? undefined;
-            const billingContact = orgId
-              ? await financialApi.fetchOrganizationBillingContact(orgId)
-              : null;
-            const recipientEmail = billingContact?.email || profile?.email;
-            const _recipientName = billingContact?.name || profile?.full_name;
-
-            if (recipientEmail) {
-              // Note: Email sending would be done through a dedicated email API function
-              // For now, we leave this as a placeholder since the sendEmail edge function is complex
-              prodConsole.log(`Would send receipt to ${recipientEmail} for invoice ${invoice.invoice_number}`);
-            }
-          } catch (emailError) {
-            prodConsole.error('Failed to send receipt email:', emailError);
-          }
-        }
 
         return paymentData;
       } catch (err) {
-        prodConsole.error('Payment recording failed:', err);
+        prodConsole.error("Payment recording failed:", err);
         throw err;
       }
     },
@@ -243,11 +183,27 @@ export function useSubscriptionBilling() {
     },
   });
 
-  // Update invoice mutation
+  // Update invoice mutation. Input is constrained to the fields the backend
+  // UpdateInvoiceDto whitelists (status/due_date/notes) so a forbidNonWhitelisted
+  // 400 cannot be triggered from the call site.
   const updateInvoice = useMutation({
-    mutationFn: async ({ id, ...updates }: { id: string } & Partial<SubscriptionInvoice>) => {
+    mutationFn: async ({
+      id,
+      status,
+      due_date,
+      notes,
+    }: {
+      id: string;
+      status?: string;
+      due_date?: string;
+      notes?: string;
+    }) => {
       if (!profile?.id) throw new Error("Not authenticated");
-      await financialApi.updateSubscriptionInvoice(id, updates);
+      const payload: { status?: string; due_date?: string; notes?: string } = {};
+      if (status !== undefined) payload.status = status;
+      if (due_date !== undefined) payload.due_date = due_date;
+      if (notes !== undefined) payload.notes = notes;
+      await financialApi.updateSubscriptionInvoice(id, payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
@@ -255,10 +211,8 @@ export function useSubscriptionBilling() {
     },
     onError: (error: Error) => {
       toast.error(`Failed to update invoice: ${error.message}`);
-    }
+    },
   });
-
-
 
   return {
     invoices,
@@ -283,7 +237,7 @@ export function usePlatformInvoices() {
     queryKey: ["platform-invoices"],
     queryFn: async () => {
       // Platform admins can view all invoices
-      return financialApi.fetchSubscriptionInvoices(undefined, undefined);
+      return financialApi.fetchAllSubscriptionInvoices();
     },
     enabled: !!profile?.id,
   });

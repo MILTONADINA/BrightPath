@@ -2264,3 +2264,12 @@ Re-ran the 20 slices the session limit skipped (all edge, all flutter, portal-71
 - **send-payment-reminder edge** — invoice lookup missing deleted_at:null (dunning on voided invoices); added soft-delete filter.
 
 **Central-verify (Node 24 Docker):** 811 suites / 14,618 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0; openapi regenerated. Edge fns grep-verified (no deno CLI locally) + need owner `supabase functions deploy`. Sweep 11 now has full-platform coverage.
+
+## EXHAUSTIVE SWEEP 12 (2026-06-23) — 16 confirmed, 16 fixed+verified (convergence 24→16)
+
+16 confirmed (5 HIGH/7 MED/4 LOW), all fixed (0 failed), 0 slices skipped (clean full coverage).
+- **HIGH:** entire student grade-viewing journey dead — fetchStudentByProfileId hit /grades/students/by-profile/:id (→ real /students/by-profile/:id/id) and fetchStudentGradeResults hit /grades/students/:id/results plural (→ singular /grades/student/:id); built GET /grades/student/:id/stats for the StudentStats shape; +owner OrganizationsTab create repoint; useSubscriptionBilling stale-arg drift.
+- **MED:** warden dashboard reads excluded WARDEN/MATRON (→ WARDEN_DASHBOARD_ROLES); GuardianManagement empty-string email → @IsEmail 400 (strip blanks); AutomationWorkflows dead-ui; MTN/Airtel hardcoded Uganda 256 dialing code → MSISDN map.
+- **LOW:** immunization coverage >100% (numerator/denominator now over same deleted_at:null population, allow-unbounded full-pop); +3.
+
+**Central-verify (Node 24 Docker):** 812 suites / 14,635 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated (grades-student-stats, owner customer-orgs, etc). Convergence: …24→20→24→16. First clear downtrend.

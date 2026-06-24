@@ -197,7 +197,9 @@ export async function recordSubscriptionPayment(
 
 export async function updateSubscriptionInvoice(
   invoiceId: string,
-  params: Partial<{ amount: number; due_date: string; status: string }>
+  // Mirrors the backend UpdateInvoiceDto whitelist (status/due_date/notes).
+  // `amount` is intentionally NOT accepted — the DTO rejects it.
+  params: Partial<{ status: string; due_date: string; notes: string }>
 ): Promise<void> {
   await backendApi.patch(`/finance/invoices/${invoiceId}`, params);
 }

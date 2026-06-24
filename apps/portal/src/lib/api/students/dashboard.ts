@@ -242,7 +242,7 @@ export async function fetchStudentAnnouncements(
   classId?: string
 ): Promise<StudentAnnouncement[]> {
   const { data } = await backendApi.get<StudentAnnouncement[]>('/communication/announcements', {
-    params: { target_audience: 'student', classId },
+    params: { target_audience: 'students', classId },
   });
   return data;
 }

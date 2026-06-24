@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GradesStudentReportController } from './grades-student-report.controller';
 import { GradesStudentReportService } from './grades-student-report.service';
+import { GradesStudentStatsService } from './grades-student-stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -11,12 +12,18 @@ describe('GradesStudentReportController', () => {
     gradeCard: jest.fn().mockResolvedValue({ subjects: [], overallAverage: 0 }),
     subjectPerformance: jest.fn().mockResolvedValue([]),
   };
+  const stats = {
+    studentStats: jest.fn().mockResolvedValue({ totalAssessments: 0 }),
+  };
   const req = { user: { sub: 'user-1' } } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [GradesStudentReportController],
-      providers: [{ provide: GradesStudentReportService, useValue: report }],
+      providers: [
+        { provide: GradesStudentReportService, useValue: report },
+        { provide: GradesStudentStatsService, useValue: stats },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -38,5 +45,23 @@ describe('GradesStudentReportController', () => {
   it('subjectPerformance delegates with caller + studentId', async () => {
     await controller.studentSubjectPerformance('stu-1', req);
     expect(report.subjectPerformance).toHaveBeenCalledWith('user-1', 'stu-1');
+  });
+
+  it('studentStats delegates with caller + studentId + termId', async () => {
+    await controller.studentStats('stu-1', { termId: 'term-1' }, req);
+    expect(stats.studentStats).toHaveBeenCalledWith(
+      'user-1',
+      'stu-1',
+      'term-1',
+    );
+  });
+
+  it('studentStats passes undefined termId when omitted', async () => {
+    await controller.studentStats('stu-1', {}, req);
+    expect(stats.studentStats).toHaveBeenCalledWith(
+      'user-1',
+      'stu-1',
+      undefined,
+    );
   });
 });

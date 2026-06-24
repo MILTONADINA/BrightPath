@@ -49,9 +49,8 @@ export function RecordPaymentDialog({
       {
         invoiceId: invoice.id,
         amount: formData.amount,
-        paymentMethod: formData.paymentMethod,
-        paymentReference: formData.paymentReference,
-        transactionRef: formData.transactionRef,
+        method: formData.paymentMethod,
+        transactionId: formData.transactionRef || formData.paymentReference,
       },
       {
         onSuccess: () => {

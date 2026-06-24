@@ -33,7 +33,7 @@ describe('ImmunizationsService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
-    students: { count: jest.Mock; findFirst: jest.Mock };
+    students: { count: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -44,7 +44,11 @@ describe('ImmunizationsService', () => {
         findFirst: jest.fn(),
         update: jest.fn(),
       },
-      students: { count: jest.fn(), findFirst: jest.fn() },
+      students: {
+        count: jest.fn(),
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -240,8 +244,12 @@ describe('ImmunizationsService', () => {
   });
 
   describe('coverage', () => {
+    const live = (...ids: string[]) => ids.map((id) => ({ id }));
+
     it('computes distinct-student coverage and rate per vaccine', async () => {
-      prisma.students.count.mockResolvedValue(10);
+      prisma.students.findMany.mockResolvedValue(
+        live('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'),
+      );
       prisma.immunization_records.findMany.mockResolvedValue([
         { vaccine_name: 'MMR', student_id: 'a' },
         { vaccine_name: 'MMR', student_id: 'a' }, // duplicate dose, same student
@@ -253,21 +261,47 @@ describe('ImmunizationsService', () => {
       expect(res.BCG).toEqual({ total: 10, vaccinated: 1, rate: 10 });
     });
 
+    it('scopes the live-student denominator to the tenant and excludes soft-deleted', async () => {
+      prisma.students.findMany.mockResolvedValue(live('a'));
+      prisma.immunization_records.findMany.mockResolvedValue([]);
+      await service.coverage(TENANT);
+      expect(prisma.students.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: TENANT,
+        deleted_at: null,
+      });
+    });
+
     it('filters by the requested vaccine names', async () => {
-      prisma.students.count.mockResolvedValue(5);
+      prisma.students.findMany.mockResolvedValue(live('a', 'b', 'c', 'd', 'e'));
       prisma.immunization_records.findMany.mockResolvedValue([]);
       await service.coverage(TENANT, ['MMR', 'BCG']);
       const where = prisma.immunization_records.findMany.mock.calls[0][0].where;
       expect(where.vaccine_name).toEqual({ in: ['MMR', 'BCG'] });
     });
 
-    it('reports rate 0 when the tenant has no students', async () => {
-      prisma.students.count.mockResolvedValue(0);
+    it('reports rate 0 when the tenant has no live students', async () => {
+      prisma.students.findMany.mockResolvedValue(live());
       prisma.immunization_records.findMany.mockResolvedValue([
         { vaccine_name: 'MMR', student_id: 'a' },
       ]);
       const res = await service.coverage(TENANT);
-      expect(res.MMR).toEqual({ total: 0, vaccinated: 1, rate: 0 });
+      // soft-deleted student's record is dropped, so the vaccine has no live
+      // vaccinated students and never appears in the result
+      expect(res.MMR).toBeUndefined();
+    });
+
+    it('never reports rate > 100% when a vaccinated student is soft-deleted', async () => {
+      // 2 live students; an immunization record exists for a soft-deleted
+      // third student. Without filtering the numerator this would yield 3/2.
+      prisma.students.findMany.mockResolvedValue(live('a', 'b'));
+      prisma.immunization_records.findMany.mockResolvedValue([
+        { vaccine_name: 'MMR', student_id: 'a' },
+        { vaccine_name: 'MMR', student_id: 'b' },
+        { vaccine_name: 'MMR', student_id: 'gone' }, // soft-deleted student
+      ]);
+      const res = await service.coverage(TENANT);
+      expect(res.MMR).toEqual({ total: 2, vaccinated: 2, rate: 100 });
+      expect(res.MMR.rate).toBeLessThanOrEqual(100);
     });
   });
 });

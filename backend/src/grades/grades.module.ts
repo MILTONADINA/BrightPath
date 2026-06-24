@@ -11,6 +11,7 @@ import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.
 import { GradesReportsService } from './grades-reports.service';
 import { GradesGradingService } from './grades-grading.service';
 import { GradesStudentReportService } from './grades-student-report.service';
+import { GradesStudentStatsService } from './grades-student-stats.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { GradesTeacherResolverService } from './grades-teacher-resolver.service';
 import { GradesTeacherStatsService } from './grades-teacher-stats.service';
@@ -61,6 +62,7 @@ import { RubricsScoringService } from './rubrics-scoring.service';
     GradesCrudService,
     GradesReadsService,
     GradesStudentReportService,
+    GradesStudentStatsService,
     GradesOwnershipService,
     GradesTranscriptService,
     GradesUpsertService,

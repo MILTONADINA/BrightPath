@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Param,
+  Query,
   UseGuards,
   Req,
   ParseUUIDPipe,
@@ -12,7 +13,9 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { StudentStatsQueryDto } from './dto/student-stats-query.dto';
 import { GradesStudentReportService } from './grades-student-report.service';
+import { GradesStudentStatsService } from './grades-student-stats.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -35,7 +38,29 @@ const REPORT_ROLES = [
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesStudentReportController {
-  constructor(private readonly reportService: GradesStudentReportService) {}
+  constructor(
+    private readonly reportService: GradesStudentReportService,
+    private readonly statsService: GradesStudentStatsService,
+  ) {}
+
+  @Get('student/:studentId/stats')
+  @Roles(...REPORT_ROLES)
+  @UseGuards(ParentChildGuard)
+  @ApiOperation({
+    summary: 'Aggregate stats for the student dashboard card',
+  })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
+  studentStats(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: StudentStatsQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.statsService.studentStats(
+      req.user.sub,
+      studentId,
+      query.termId,
+    );
+  }
 
   @Get('student/:studentId/card')
   @Roles(...REPORT_ROLES)

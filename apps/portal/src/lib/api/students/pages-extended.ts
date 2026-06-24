@@ -100,7 +100,7 @@ export interface ParentInfo {
  */
 export async function fetchClassParents(classId: string): Promise<ParentInfo[]> {
   if (!classId) return [];
-  const { data } = await backendApi.get<ParentInfo[]>(`/classes/${classId}/parents`);
+  const { data } = await backendApi.get<ParentInfo[]>(`/teacher/classes/${classId}/parents`);
   return data;
 }
 

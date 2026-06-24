@@ -96,18 +96,18 @@ describe('GenerateInvoiceDialog', () => {
     expect(getByText('Plan Instance')).toBeTruthy();
   });
 
-  it('shows Billing Period Start label', () => {
+  it('shows Amount label', () => {
     const { getByText } = wrap(
       <GenerateInvoiceDialog open={true} onOpenChange={vi.fn()} />
     );
-    expect(getByText('Billing Period Start')).toBeTruthy();
+    expect(getByText('Amount')).toBeTruthy();
   });
 
-  it('shows Billing Period End label', () => {
+  it('shows Due Date label', () => {
     const { getByText } = wrap(
       <GenerateInvoiceDialog open={true} onOpenChange={vi.fn()} />
     );
-    expect(getByText('Billing Period End')).toBeTruthy();
+    expect(getByText('Due Date')).toBeTruthy();
   });
 
   it('shows Generate Invoice submit button', () => {

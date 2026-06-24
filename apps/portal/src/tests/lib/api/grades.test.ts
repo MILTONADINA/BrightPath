@@ -619,12 +619,23 @@ describe('grades API', () => {
   // ============================
 
   describe('fetchStudentStats', () => {
-    it('should GET /grades/students/:id/stats', async () => {
-      mockGet.mockResolvedValue({ data: { current_gpa: 3.5 } });
+    it('should GET /grades/student/:id/stats (no term filter)', async () => {
+      mockGet.mockResolvedValue({ data: { averagePercentage: 82.5 } });
 
       const result = await fetchStudentStats('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/stats');
-      expect(result.current_gpa).toBe(3.5);
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1/stats', {
+        params: undefined,
+      });
+      expect(result.averagePercentage).toBe(82.5);
+    });
+
+    it('should pass termId through when provided', async () => {
+      mockGet.mockResolvedValue({ data: { averagePercentage: 0 } });
+
+      await fetchStudentStats('s1', 'cs1', 't1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1/stats', {
+        params: { termId: 't1' },
+      });
     });
   });
 
@@ -859,19 +870,27 @@ describe('grades API', () => {
   // ============================
 
   describe('fetchStudentByProfileId', () => {
-    it('should GET /grades/students/by-profile/:id', async () => {
+    it('should GET the canonical /students/by-profile/:id/id resolver', async () => {
       mockGet.mockResolvedValue({ data: { id: 's1' } });
 
       const result = await fetchStudentByProfileId('p1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/students/by-profile/p1');
+      expect(mockGet).toHaveBeenCalledWith('/students/by-profile/p1/id');
       expect(result?.id).toBe('s1');
     });
 
-    it('should return null on error', async () => {
-      mockGet.mockRejectedValue(new Error('Not found'));
+    it('should return null on a 404 (no linked student)', async () => {
+      mockGet.mockRejectedValue({ response: { status: 404 } });
 
       const result = await fetchStudentByProfileId('nonexistent');
       expect(result).toBeNull();
+    });
+
+    it('should re-throw non-404 errors instead of masking them', async () => {
+      mockGet.mockRejectedValue({ response: { status: 500 } });
+
+      await expect(fetchStudentByProfileId('p1')).rejects.toMatchObject({
+        response: { status: 500 },
+      });
     });
   });
 
@@ -880,10 +899,11 @@ describe('grades API', () => {
   // ============================
 
   describe('fetchStudentGradeResults', () => {
-    it('should GET /grades/students/:id/results', async () => {
+    it('should GET the canonical singular /grades/student/:id route', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
 
       const result = await fetchStudentGradeResults('s1');
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1');
       expect(result).toHaveLength(1);
     });
   });

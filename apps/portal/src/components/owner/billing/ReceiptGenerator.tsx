@@ -10,32 +10,46 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Payment, BillingInvoice, PaymentWithInvoice } from "@/types/common";
 import { Box } from "@mui/material";
+import { supabase } from "@/integrations/supabase/client";
+
+// Emailing a receipt requires a server-resolved recipient address. This
+// component only receives a payment/invoice — no recipient email is available
+// in props, and there is no email-receipt edge function that resolves the
+// recipient server-side. Until that backend path exists, the Email button is
+// gated (mirroring REMINDER_AVAILABLE in library/OverdueBooksTab.tsx) rather
+// than emitting a fake "sent" toast.
+const EMAIL_RECEIPT_AVAILABLE = false;
 
 export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoice: BillingInvoice }) {
   const [generating, setGenerating] = useState(false);
-  const [sending, setSending] = useState(false);
 
   const handleGeneratePDF = async () => {
     setGenerating(true);
     try {
-      // Call edge function to generate PDF
+      // Real edge-function call: generate-receipt-pdf is tenant-scoped + authZ
+      // gated and returns the receipt HTML. Only toast success on a 2xx; any
+      // error (network or function-returned) falls into the catch below.
+      const { data, error } = await supabase.functions.invoke(
+        "generate-receipt-pdf",
+        { body: { payment_id: payment.id } }
+      );
+
+      if (error) throw error;
+      const receiptHtml = (data as { receipt_html?: string } | null)?.receipt_html;
+      if (!receiptHtml) throw new Error("Receipt content unavailable");
+
+      // Open the receipt in a new window so the user can Save as PDF / print.
+      const printWindow = window.open("", "_blank");
+      if (printWindow) {
+        printWindow.document.write(receiptHtml);
+        printWindow.document.close();
+      }
+
       toast.success("Receipt PDF generated successfully");
     } catch {
       toast.error("Failed to generate receipt");
     } finally {
       setGenerating(false);
-    }
-  };
-
-  const handleEmailReceipt = async () => {
-    setSending(true);
-    try {
-      // Call edge function to email receipt
-      toast.success("Receipt sent via email");
-    } catch {
-      toast.error("Failed to email receipt");
-    } finally {
-      setSending(false);
     }
   };
 
@@ -103,7 +117,12 @@ export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoi
             <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             {generating ? "Generating..." : "Download PDF"}
           </Button>
-          <Button onClick={handleEmailReceipt} disabled={sending} variant="outline">
+          <Button
+            disabled={!EMAIL_RECEIPT_AVAILABLE}
+            variant="outline"
+            title={EMAIL_RECEIPT_AVAILABLE ? undefined : "Email receipt coming soon"}
+            aria-label={EMAIL_RECEIPT_AVAILABLE ? "Email receipt" : "Email receipt (coming soon)"}
+          >
             <MailIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Email
           </Button>

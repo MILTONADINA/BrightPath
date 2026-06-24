@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -19,6 +19,11 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 import { toast as sonnerToast } from 'sonner';
+
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { functions: { invoke: vi.fn() } },
+}));
+import { supabase } from '@/integrations/supabase/client';
 
 vi.mock('lucide-react', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
@@ -84,6 +89,13 @@ const mockInvoice: any = {
 };
 
 describe('ReceiptGenerator', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (window.open as unknown) = vi.fn(() => ({
+      document: { write: vi.fn(), close: vi.fn() },
+    }));
+  });
+
   it('renders without crashing', () => {
     render(wrap(<ReceiptGenerator payment={mockPayment} invoice={mockInvoice} />));
     expect(screen.getByTestId('card')).toBeTruthy();
@@ -144,18 +156,43 @@ describe('ReceiptGenerator', () => {
     expect(screen.getByText(/official receipt/i)).toBeTruthy();
   });
 
-  it('triggers toast on Download PDF click', async () => {
+  it('invokes generate-receipt-pdf edge function on Download PDF click', async () => {
+    vi.mocked(supabase.functions.invoke).mockResolvedValue({
+      data: { receipt_html: '<html>receipt</html>' },
+      error: null,
+    } as any);
     render(wrap(<ReceiptGenerator payment={mockPayment} invoice={mockInvoice} />));
     const downloadBtn = screen.getByText('Download PDF').closest('button')!;
     fireEvent.click(downloadBtn);
-    await waitFor(() => expect(sonnerToast.success).toHaveBeenCalledWith('Receipt PDF generated successfully'));
+    await waitFor(() =>
+      expect(supabase.functions.invoke).toHaveBeenCalledWith('generate-receipt-pdf', {
+        body: { payment_id: 'pay1' },
+      })
+    );
+    await waitFor(() =>
+      expect(sonnerToast.success).toHaveBeenCalledWith('Receipt PDF generated successfully')
+    );
   });
 
-  it('triggers toast on Email click', async () => {
+  it('toasts error and does NOT claim success when generate-receipt-pdf fails', async () => {
+    vi.mocked(supabase.functions.invoke).mockResolvedValue({
+      data: null,
+      error: { message: 'boom' },
+    } as any);
+    render(wrap(<ReceiptGenerator payment={mockPayment} invoice={mockInvoice} />));
+    const downloadBtn = screen.getByText('Download PDF').closest('button')!;
+    fireEvent.click(downloadBtn);
+    await waitFor(() => expect(sonnerToast.error).toHaveBeenCalledWith('Failed to generate receipt'));
+    expect(sonnerToast.success).not.toHaveBeenCalled();
+  });
+
+  it('does not emit a fake success toast for the gated Email button', async () => {
     render(wrap(<ReceiptGenerator payment={mockPayment} invoice={mockInvoice} />));
     const emailBtn = screen.getByText('Email').closest('button')!;
+    expect(emailBtn.disabled).toBe(true);
     fireEvent.click(emailBtn);
-    await waitFor(() => expect(sonnerToast.success).toHaveBeenCalledWith('Receipt sent via email'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sonnerToast.success).not.toHaveBeenCalledWith('Receipt sent via email');
   });
 
   it('shows payment method', () => {

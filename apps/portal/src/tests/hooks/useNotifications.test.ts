@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -50,6 +50,7 @@ vi.mock('@/lib/api/backend-api-client', () => ({
   },
 }));
 
+import * as notificationsApi from '@/lib/api/notifications';
 import {
   useNotifications,
   useUnreadNotificationsCount,
@@ -130,5 +131,24 @@ describe('useSendNotification', () => {
   it('mutate is a function', () => {
     const { result } = renderHook(() => useSendNotification(), { wrapper });
     expect(typeof result.current.mutate).toBe('function');
+  });
+
+  it('does not send a client tenant_id (backend derives it from the JWT)', async () => {
+    const { result } = renderHook(() => useSendNotification(), { wrapper });
+    result.current.mutate({
+      recipientId: 'u2',
+      subject: 'Hi',
+      body: 'Body text',
+    });
+    await waitFor(() => expect(notificationsApi.createNotification).toHaveBeenCalled());
+    expect(notificationsApi.createNotification).toHaveBeenCalledWith({
+      user_id: 'u2',
+      title: 'Hi',
+      message: 'Body text',
+      type: 'info',
+      metadata: undefined,
+    });
+    const payload = vi.mocked(notificationsApi.createNotification).mock.calls[0][0];
+    expect(payload).not.toHaveProperty('tenant_id');
   });
 });

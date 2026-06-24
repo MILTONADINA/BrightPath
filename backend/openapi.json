@@ -17661,6 +17661,46 @@
         ]
       }
     },
+    "/api/v1/grades/student/{studentId}/stats": {
+      "get": {
+        "operationId": "GradesStudentReportController_studentStats",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "termId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by term",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Aggregate stats for the student dashboard card",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grades/student/{studentId}/card": {
       "get": {
         "operationId": "GradesStudentReportController_studentGradeCard",
@@ -44560,6 +44600,26 @@
           }
         ],
         "summary": "Recent usage snapshots for the owner tenant",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/api/v1/owner/customer-organizations": {
+      "get": {
+        "operationId": "BillingOwnerController_listCustomerOrganizations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the owner tenant customer organizations with billing info",
         "tags": [
           "Billing"
         ]

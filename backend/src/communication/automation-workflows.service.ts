@@ -19,6 +19,8 @@ export interface AutomationWorkflowResponse {
   trigger_config: Record<string, unknown>;
   actions: Array<{ type: string; config: Record<string, unknown> }>;
   is_enabled: boolean;
+  execution_count: number;
+  last_executed_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -167,6 +169,11 @@ export class AutomationWorkflowsService {
         ? (actions as Array<{ type: string; config: Record<string, unknown> }>)
         : [],
       is_enabled: (row['is_active'] as boolean) ?? false,
+      execution_count: (row['run_count'] as number) ?? 0,
+      last_executed_at:
+        row['last_run_at'] instanceof Date
+          ? (row['last_run_at'] as Date).toISOString()
+          : ((row['last_run_at'] as string) ?? null),
       created_at: this.toIso(row['created_at']),
       updated_at: this.toIso(row['updated_at']),
     };

@@ -91,10 +91,50 @@ describe('OrganizationsTab', () => {
     mockPost.mockResolvedValue({ data: {} });
   });
 
-  it('renders OrganizationsTab without crashing', async () => {
+  it('renders OrganizationsTab and reads the same table create writes to', async () => {
     const { container } = wrap(<OrganizationsTab />);
-    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/owner/organizations'));
+    // The list MUST read owner_customer_organizations (where create POSTs), not
+    // the unrelated school-grouping `organizations` table.
+    await waitFor(() =>
+      expect(mockGet).toHaveBeenCalledWith('/owner/customer-organizations'),
+    );
     expect(container).toBeTruthy();
+  });
+
+  it('shows a newly created org after the post-create refetch (same table)', async () => {
+    const created = {
+      id: 'org-new',
+      name: 'Fresh Org',
+      billing_contact_email: 'b@fresh.com',
+      billing_contact_phone: '+254700000000',
+      currency: 'KES',
+      is_active: true,
+      created_at: new Date().toISOString(),
+    };
+    // First GET: empty. After create + refetch: list contains the new row.
+    mockGet
+      .mockResolvedValueOnce({ data: [] })
+      .mockResolvedValue({ data: [created] });
+    mockPost.mockResolvedValue({ data: created });
+
+    const { container } = wrap(<OrganizationsTab />);
+    await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(container.querySelector('#org-name')!, {
+      target: { value: 'Fresh Org' },
+    });
+    fireEvent.click(lastCreateBtn(container));
+
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    // refetch re-reads the SAME endpoint the create wrote behind.
+    await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(container.textContent).toContain('Fresh Org'),
+    );
+    // every refetch call hits the customer-organizations endpoint
+    expect(
+      mockGet.mock.calls.every((c) => c[0] === '/owner/customer-organizations'),
+    ).toBe(true);
   });
 
   it('omits blank optional fields from the create body (no empty-string email/phone)', async () => {

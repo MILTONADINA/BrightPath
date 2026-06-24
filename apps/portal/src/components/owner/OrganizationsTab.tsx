@@ -30,6 +30,16 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/useToast";
 import { getConfig } from "@/lib/config";
 
+interface CustomerOrganization {
+  id: string;
+  name: string;
+  billing_contact_email: string | null;
+  billing_contact_phone: string | null;
+  currency: string;
+  is_active: boolean;
+  created_at: string;
+}
+
 export function OrganizationsTab() {
   const { toast } = useToast();
   const config = getConfig();
@@ -39,10 +49,12 @@ export function OrganizationsTab() {
   const [newOrgPhone, setNewOrgPhone] = useState("");
   const [newOrgCurrency, setNewOrgCurrency] = useState("KES");
 
-  const { data: organizations, isLoading, refetch } = useQuery({
-    queryKey: ["owner-organizations"],
+  const { data: organizations, isLoading, refetch } = useQuery<CustomerOrganization[]>({
+    queryKey: ["owner-customer-organizations"],
     queryFn: async () => {
-      const response = await backendApi.get("/owner/organizations");
+      // Read the SAME table the create writes to (owner_customer_organizations),
+      // or freshly created orgs never appear in this list.
+      const response = await backendApi.get("/owner/customer-organizations");
       return response.data;
     },
   });
@@ -180,13 +192,13 @@ export function OrganizationsTab() {
               <TableHead>Organization</TableHead>
               <TableHead>Contact</TableHead>
               <TableHead>Currency</TableHead>
-              <TableHead>Schools</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>Created</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {organizations?.map((org: unknown) => (
+            {organizations?.map((org) => (
               <TableRow key={org.id}>
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -206,7 +218,7 @@ export function OrganizationsTab() {
                 <TableCell>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <SchoolIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                    <span>{org.tenants?.length || org.tenants?.[0]?.count || 0}</span>
+                    <span>{org.is_active ? "Active" : "Inactive"}</span>
                   </Box>
                 </TableCell>
                 <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>

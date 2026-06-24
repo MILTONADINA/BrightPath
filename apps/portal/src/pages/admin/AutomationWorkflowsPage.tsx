@@ -19,7 +19,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Workflow { id: string; name: string; description?: string; trigger_type?: string; is_active?: boolean; execution_count?: number; last_executed_at?: string; created_at: string }
+interface Workflow { id: string; name: string; description?: string; trigger_type?: string; is_enabled?: boolean; execution_count?: number; last_executed_at?: string | null; created_at: string }
 
 export default function AutomationWorkflowsPage() {
   const { workflows, isLoading, toggleWorkflow, deleteWorkflow, error } = useAutomationWorkflows();
@@ -40,7 +40,7 @@ export default function AutomationWorkflowsPage() {
     );
   }
   const typedWorkflows = (workflows || []) as Workflow[];
-  const activeWorkflows = typedWorkflows.filter(w => w.is_active);
+  const activeWorkflows = typedWorkflows.filter(w => w.is_enabled);
   const totalExecutions = typedWorkflows.reduce((s, w) => s + (w.execution_count || 0), 0);
 
   const triggerColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { schedule: "secondary", event: "success", webhook: "secondary", manual: "outline" };
@@ -95,15 +95,15 @@ export default function AutomationWorkflowsPage() {
                     <TableCell sx={{ textAlign: 'center' }}>{w.execution_count || 0}</TableCell>
                     <TableCell>{w.last_executed_at ? format(new Date(w.last_executed_at), "MMM d, h:mm a") : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Badge sx={w.is_active ? { bgcolor: 'success.light', color: 'success.dark' } : { bgcolor: 'grey.100', color: 'text.secondary' }}>{w.is_active ? "Active" : "Inactive"}</Badge>
+                      <Badge sx={w.is_enabled ? { bgcolor: 'success.light', color: 'success.dark' } : { bgcolor: 'grey.100', color: 'text.secondary' }}>{w.is_enabled ? "Active" : "Inactive"}</Badge>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center', display: 'flex', gap: 0.5, justifyContent: 'center' }}>
                         <IconButton
                             size="small"
-                            onClick={() => toggleWorkflow({ id: w.id, is_active: !w.is_active })}
-                            aria-label={w.is_active ? "Pause workflow" : "Start workflow"}
+                            onClick={() => toggleWorkflow({ id: w.id, is_active: !w.is_enabled })}
+                            aria-label={w.is_enabled ? "Pause workflow" : "Start workflow"}
                         >
-                            {w.is_active ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
+                            {w.is_enabled ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
                         </IconButton>
                         <IconButton
                             size="small"

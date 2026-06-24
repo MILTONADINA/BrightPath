@@ -42,6 +42,15 @@ export class BillingOwnerController {
     return this.usage.history(this.sub(req));
   }
 
+  @Get('owner/customer-organizations')
+  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @ApiOperation({
+    summary: 'List the owner tenant customer organizations with billing info',
+  })
+  listCustomerOrganizations(@Req() req: Request) {
+    return this.customerOrgs.list(this.sub(req));
+  }
+
   @Post('organizations')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)

@@ -8,7 +8,7 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('BillingOwnerController', () => {
   let controller: BillingOwnerController;
   const usage = { history: jest.fn() };
-  const customerOrgs = { create: jest.fn() };
+  const customerOrgs = { create: jest.fn(), list: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -34,6 +34,12 @@ describe('BillingOwnerController', () => {
     usage.history.mockReturnValue([{ date: '2026-01' }]);
     expect(controller.usageHistory(req)).toEqual([{ date: '2026-01' }]);
     expect(usage.history).toHaveBeenCalledWith('u1');
+  });
+
+  it('listCustomerOrganizations delegates with the caller sub', () => {
+    customerOrgs.list.mockReturnValue([{ id: 'org1' }]);
+    expect(controller.listCustomerOrganizations(req)).toEqual([{ id: 'org1' }]);
+    expect(customerOrgs.list).toHaveBeenCalledWith('u1');
   });
 
   it('createOrganization delegates with the caller sub and dto', () => {

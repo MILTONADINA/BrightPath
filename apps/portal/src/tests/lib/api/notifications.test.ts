@@ -182,7 +182,6 @@ describe('api/notifications', () => {
 
   it('createNotification posts to /notifications and returns created notification', async () => {
     const payload = {
-      tenant_id: 't1',
       user_id: 'u1',
       title: 'Fee Due',
       message: 'Your fee is due',
@@ -198,8 +197,8 @@ describe('api/notifications', () => {
 
   it('createBulkNotifications posts array to /notifications/bulk', async () => {
     const notifications = [
-      { tenant_id: 't1', user_id: 'u1', title: 'A', message: 'msgA', type: 'info' as const },
-      { tenant_id: 't1', user_id: 'u2', title: 'B', message: 'msgB', type: 'info' as const },
+      { user_id: 'u1', title: 'A', message: 'msgA', type: 'info' as const },
+      { user_id: 'u2', title: 'B', message: 'msgB', type: 'info' as const },
     ];
     mockPost.mockResolvedValue({ data: [{ id: 'n1' }, { id: 'n2' }] });
     const result = await createBulkNotifications(notifications);

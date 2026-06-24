@@ -5,6 +5,7 @@ import { BoardingWardenService } from './boarding-warden.service';
 import { BoardingWardenAllocationsService } from './boarding-warden-allocations.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('BoardingWardenController', () => {
   let controller: BoardingWardenController;
@@ -40,6 +41,27 @@ describe('BoardingWardenController', () => {
     controller = module.get(BoardingWardenController);
     jest.clearAllMocks();
   });
+
+  it.each([
+    ['getStats', BoardingWardenController.prototype.getStats],
+    ['listHouses', BoardingWardenController.prototype.listHouses],
+    ['listAttendance', BoardingWardenController.prototype.listAttendance],
+    ['markAttendance', BoardingWardenController.prototype.markAttendance],
+  ])(
+    '%s lets the warden and matron (the dashboard owners) through the role gate',
+    (_name, handler) => {
+      const roles = Reflect.getMetadata(ROLES_KEY, handler) as string[];
+      expect(roles).toEqual(
+        expect.arrayContaining([
+          UserRole.ADMIN,
+          UserRole.PRINCIPAL,
+          UserRole.WARDEN,
+          UserRole.MATRON,
+          UserRole.TEACHER,
+        ]),
+      );
+    },
+  );
 
   it('getStats uses the JWT tenant', async () => {
     await controller.getStats(req);

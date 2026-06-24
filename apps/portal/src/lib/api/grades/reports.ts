@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchStudentIdByProfile } from '../students/pages';
 
 // ============================================================================
 // TRANSCRIPTS
@@ -92,19 +93,29 @@ export async function fetchProgramRequirements(
 // STUDENT STATS
 // ============================================================================
 
-export interface StudentStats {
-  student_id: string;
-  total_courses: number;
-  completed_courses: number;
-  current_gpa: number;
-  attendance_rate: number;
-  assignments_completed: number;
-  assignments_pending: number;
-  average_grade: number;
+// Mirrors backend GradesStudentStatsService.StudentStatsResult (StudentStatsCard shape).
+export interface StudentStatsResult {
+  averagePercentage: number;
+  passRate: number;
+  totalAssessments: number;
+  trend: 'improving' | 'declining' | 'stable';
+  trendPercentage: number;
+  classComparison?: { position: number; totalStudents: number; classAverage: number };
+  subjectStats: { code: string; name: string; average: number; grade: string; count: number }[];
+  recentAssessments: { id: string; name: string; courseName: string; date: string; grade: string; score: number; totalMarks: number }[];
 }
 
-export async function fetchStudentStats(studentId: string): Promise<StudentStats> {
-  const { data } = await backendApi.get<StudentStats>(`/grades/students/${studentId}/stats`);
+// Aggregate dashboard stats via GET /grades/student/:id/stats (ParentChildGuard,
+// tenant-from-JWT). classSectionId kept for call-site stability; only termId filters.
+export async function fetchStudentStats(
+  studentId: string,
+  _classSectionId?: string,
+  termId?: string
+): Promise<StudentStatsResult> {
+  const { data } = await backendApi.get<StudentStatsResult>(
+    `/grades/student/${studentId}/stats`,
+    { params: termId ? { termId } : undefined }
+  );
   return data;
 }
 
@@ -237,28 +248,28 @@ export async function saveGradeScaleSettings(
 // STUDENT LOOKUP BY PROFILE ID
 // ============================================================================
 
+// Delegates to the canonical role/tenant/parent-child-scoped resolver
+// (GET /students/by-profile/:id/id); the /grades namespace never served this.
+// 404 → null (no linked student); other errors propagate, not swallowed.
 export async function fetchStudentByProfileId(
   profileId: string
 ): Promise<{ id: string } | null> {
   try {
-    const { data } = await backendApi.get<{ id: string }>(
-      `/grades/students/by-profile/${profileId}`
-    );
-    return data;
-  } catch {
-    return null;
+    return await fetchStudentIdByProfile(profileId);
+  } catch (err) {
+    if ((err as { response?: { status?: number } })?.response?.status === 404)
+      return null;
+    throw err;
   }
 }
 
-// ============================================================================
-// STUDENT GRADE RESULTS (with assessment/course details)
-// ============================================================================
-
+// STUDENT GRADE RESULTS — canonical singular route GET /grades/student/:studentId
+// (ParentChildGuard); returns enriched grade rows {subjects, assessments{terms}}.
 export async function fetchStudentGradeResults(
   studentId: string
 ): Promise<Record<string, unknown>[]> {
   const { data } = await backendApi.get<Record<string, unknown>[]>(
-    `/grades/students/${studentId}/results`
+    `/grades/student/${studentId}`
   );
   return data;
 }

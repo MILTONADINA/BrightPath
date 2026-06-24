@@ -131,8 +131,11 @@ export function useSendNotification() {
       // Authorization check
       await requirePermission(profile.id, "create", "notifications");
 
+      // tenant_id is derived server-side from the JWT — never sent from the
+      // client. Including it would trip the global ValidationPipe
+      // (forbidNonWhitelisted) and 400 the request, since CreateNotificationDto
+      // does not whitelist a tenant_id property.
       const result = await notificationsApi.createNotification({
-        tenant_id: profile.tenant_id,
         user_id: data.recipientId,
         title: data.subject,
         message: data.body,

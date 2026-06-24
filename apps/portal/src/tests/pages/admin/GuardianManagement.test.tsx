@@ -1,8 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, act } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const mutate = vi.fn();
+vi.mock('@/hooks/useGuardians', () => ({
+  useGuardians: () => ({ data: [], isLoading: false, error: null }),
+  useCreateGuardian: () => ({ mutate, isPending: false }),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -37,8 +43,12 @@ vi.mock('@/components/ui/card', () => ({
   CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
 }));
 
+let capturedDialogProps: any = null;
 vi.mock('@/pages/admin/CreateGuardianDialog', () => ({
-  CreateGuardianDialog: (props: any) => <div data-testid="CreateGuardianDialog">{props.children || 'CreateGuardianDialog'}</div>
+  CreateGuardianDialog: (props: any) => {
+    capturedDialogProps = props;
+    return <div data-testid="CreateGuardianDialog">{props.children || 'CreateGuardianDialog'}</div>;
+  }
 }));
 
 import GuardianManagement from '@/pages/admin/GuardianManagement';
@@ -52,5 +62,35 @@ describe('GuardianManagement', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<GuardianManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('strips blank optional string fields to undefined before mutating (no email: "" 400)', () => {
+    mutate.mockClear();
+    capturedDialogProps = null;
+    wrap(<GuardianManagement />);
+
+    // Simulate the everyday flow: required fields filled, email left blank.
+    act(() => {
+      capturedDialogProps.onGuardianChange({
+        first_name: 'James',
+        last_name: 'Kamau',
+        phone_primary: '+254712345678',
+        email: '',
+        phone_secondary: '   ',
+        preferred_contact_method: 'sms',
+        sms_opt_in: true,
+        email_opt_in: true,
+      });
+    });
+    act(() => {
+      capturedDialogProps.onSubmit();
+    });
+
+    expect(mutate).toHaveBeenCalledTimes(1);
+    const payload = mutate.mock.calls[0][0];
+    expect(payload.email).toBeUndefined();
+    expect(payload.phone_secondary).toBeUndefined();
+    expect(payload.first_name).toBe('James');
+    expect(payload.phone_primary).toBe('+254712345678');
   });
 });

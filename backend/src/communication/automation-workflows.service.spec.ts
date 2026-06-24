@@ -57,7 +57,11 @@ describe('AutomationWorkflowsService', () => {
 
   it('lists tenant-scoped, non-deleted workflows mapping is_active -> is_enabled', async () => {
     prisma.automation_workflows.findMany.mockResolvedValue([
-      makeRow({ is_active: true }),
+      makeRow({
+        is_active: true,
+        run_count: 7,
+        last_run_at: new Date('2026-02-03T04:05:06Z'),
+      }),
     ]);
     const result = await service.list(USER);
     expect(prisma.automation_workflows.findMany).toHaveBeenCalledWith(
@@ -67,6 +71,8 @@ describe('AutomationWorkflowsService', () => {
     );
     expect(result[0].is_enabled).toBe(true);
     expect(result[0].id).toBe(WF);
+    expect(result[0].execution_count).toBe(7);
+    expect(result[0].last_executed_at).toBe('2026-02-03T04:05:06.000Z');
   });
 
   it('throws Forbidden when the caller has no tenant', async () => {
@@ -159,6 +165,8 @@ describe('AutomationWorkflowsService', () => {
     expect(row.trigger_config).toEqual({});
     expect(row.actions).toEqual([]);
     expect(row.is_enabled).toBe(false);
+    expect(row.execution_count).toBe(0);
+    expect(row.last_executed_at).toBeNull();
     // non-Date created_at falls back to the supplied string;
     // undefined updated_at falls back to the epoch ISO string.
     expect(row.created_at).toBe('not-a-date');

@@ -192,4 +192,16 @@ describe('MTNMobileMoneyPaymentDialog', () => {
     wrap(<MTNMobileMoneyPaymentDialog {...defaultProps} />);
     expect(screen.getByText('UGX 15000')).toBeInTheDocument();
   });
+
+  it('derives the dialing prefix from the invoice currency (Ghana, not Uganda)', () => {
+    wrap(
+      <MTNMobileMoneyPaymentDialog
+        {...defaultProps}
+        invoice={{ ...defaultInvoice, currency: 'GHS' }}
+      />
+    );
+    // Ghana -> 233, so the example placeholder must NOT advertise 256.
+    expect(screen.getByPlaceholderText('0712345678 or 233712345678')).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('0712345678 or 256712345678')).not.toBeInTheDocument();
+  });
 });

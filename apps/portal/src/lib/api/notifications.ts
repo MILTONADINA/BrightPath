@@ -143,10 +143,14 @@ export async function deleteAllRead(): Promise<void> {
   await backendApi.delete('/notifications/read');
 }
 
-/** Fields a caller supplies to create a notification (read aliases are derived). */
+/**
+ * Fields a caller supplies to create a notification (read aliases are derived).
+ * tenant_id is intentionally excluded — the backend derives it from the JWT, and
+ * the global ValidationPipe (forbidNonWhitelisted) rejects any body carrying it.
+ */
 type CreateNotificationInput = Pick<
   Notification,
-  'tenant_id' | 'user_id' | 'title' | 'message' | 'type'
+  'user_id' | 'title' | 'message' | 'type'
 > & { metadata?: Record<string, unknown> };
 
 export async function createNotification(

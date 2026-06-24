@@ -36,6 +36,16 @@ import {
  * boarding_houses / boarding_house_allocations / hostel_attendance tables.
  * tenant_id is taken from the JWT only.
  */
+// Warden/matron run the boarding dashboard, so they share the read +
+// attendance gates alongside admin/principal/teacher.
+const WARDEN_DASHBOARD_ROLES = [
+  UserRole.ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.WARDEN,
+  UserRole.MATRON,
+  UserRole.TEACHER,
+] as const;
+
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
 @Controller('boarding')
@@ -47,7 +57,7 @@ export class BoardingWardenController {
   ) {}
 
   @Get('warden/stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...WARDEN_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Warden dashboard summary stats' })
   @ApiResponse({ status: 200, description: 'Warden stats' })
   getStats(@Req() req: Request) {
@@ -55,7 +65,7 @@ export class BoardingWardenController {
   }
 
   @Get('houses')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...WARDEN_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'List boarding houses with occupancy' })
   @ApiResponse({ status: 200, description: 'Boarding houses' })
   listHouses(@Req() req: Request) {
@@ -63,7 +73,7 @@ export class BoardingWardenController {
   }
 
   @Get('attendance')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...WARDEN_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'List recent hostel attendance' })
   @ApiQuery({ name: 'limit', required: false })
   @ApiResponse({ status: 200, description: 'Hostel attendance records' })
@@ -75,7 +85,7 @@ export class BoardingWardenController {
   }
 
   @Post('attendance')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Roles(...WARDEN_DASHBOARD_ROLES)
   @ApiOperation({ summary: 'Mark hostel attendance' })
   @ApiResponse({ status: 201, description: 'Attendance recorded' })
   markAttendance(@Body() data: MarkHostelAttendanceDto, @Req() req: Request) {

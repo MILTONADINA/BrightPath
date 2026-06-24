@@ -82,6 +82,8 @@ export interface AutomationWorkflow {
   trigger_config: Record<string, unknown>;
   actions: Array<{ type: string; config: Record<string, unknown> }>;
   is_enabled: boolean;
+  execution_count: number;
+  last_executed_at: string | null;
   created_at: string;
   updated_at: string;
 }

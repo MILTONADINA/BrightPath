@@ -13,6 +13,7 @@ import { useInitiateMTNPayment, useMTNPaymentStatus } from "@/hooks/useMTNMobile
 import { Badge } from "@/components/ui/badge";
 import { Invoice } from "@/types/common";
 import { formatCurrency } from "@/lib/utils";
+import { resolveDialingCode, normalizeMsisdn } from "@/lib/payments/msisdn";
 import { Box } from "@mui/material";
 
 interface MTNMobileMoneyPaymentDialogProps {
@@ -32,6 +33,11 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
 
   const initiateMTNMutation = useInitiateMTNPayment();
   const { data: paymentStatus, isLoading: isCheckingStatus, error: statusError } = useMTNPaymentStatus(lastPaymentId);
+
+  // Derive the dialing prefix from the invoice currency (54-country platform —
+  // never hardcode Uganda). Falls back to the historical UGX/256 default.
+  const dialingCode = resolveDialingCode(invoice.currency);
+  const examplePlaceholder = `0712345678 or ${dialingCode}712345678`;
 
   // Clear timeout on unmount
   useEffect(() => {
@@ -70,25 +76,14 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
   const handleSubmit = async () => {
     setErrorMessage(null);
 
-    // Validate phone number
-    let phone = formData.phone_number.replace(/\s/g, "");
-    if (!phone) {
-      setErrorMessage("Phone number is required");
+    // Normalize the phone into an MSISDN using the country prefix derived from the
+    // invoice currency (no hardcoded Uganda code — this is a 54-country platform).
+    const normalized = normalizeMsisdn(formData.phone_number, dialingCode);
+    if (!normalized.ok || !normalized.msisdn) {
+      setErrorMessage(normalized.error ?? "Please enter a valid phone number");
       return;
     }
-
-    // Format phone number for MTN (remove leading 0, add country code if needed)
-    if (phone.startsWith("0")) {
-      phone = "256" + phone.substring(1); // Uganda country code
-    } else if (!phone.startsWith("256")) {
-      phone = "256" + phone;
-    }
-
-    // Validate phone format
-    if (!/^256\d{9}$/.test(phone)) {
-      setErrorMessage("Please enter a valid phone number (e.g., 0712345678 or 256712345678)");
-      return;
-    }
+    const phone = normalized.msisdn;
 
     try {
       const result = await initiateMTNMutation.mutateAsync({
@@ -218,7 +213,7 @@ export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balan
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input
                   id="phone"
-                  placeholder="0712345678 or 256712345678"
+                  placeholder={examplePlaceholder}
                   value={formData.phone_number}
                   onChange={(e) => {
                     setFormData({ ...formData, phone_number: e.target.value });

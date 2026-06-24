@@ -18,11 +18,14 @@ export function GenerateInvoiceDialog({
 }) {
   const { generateInvoice } = useSubscriptionBilling();
   const [selectedPlanInstance, setSelectedPlanInstance] = useState("");
-  const [billingPeriodStart, setBillingPeriodStart] = useState("");
   const [billingPeriodEnd, setBillingPeriodEnd] = useState("");
+  const [amount, setAmount] = useState("");
+  const [description, setDescription] = useState("");
 
   interface PlanInstance {
     id: string;
+    tenant_id?: string | null;
+    monthly_price?: number | null;
     tenants?: { name: string } | null;
     organizations?: { name: string } | null;
     template_snapshot?: { name?: string } | null;
@@ -38,10 +41,16 @@ export function GenerateInvoiceDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Resolve the tenant from the selected plan instance — the backend invoice
+    // endpoint is keyed by tenantId, not by the plan-instance id.
+    const plan = planInstances?.find((p) => p.id === selectedPlanInstance);
+    const tenantId = plan?.tenant_id ?? "";
+    if (!tenantId || !amount || !billingPeriodEnd) return;
     await generateInvoice.mutateAsync({
-      planInstanceId: selectedPlanInstance,
-      billingPeriodStart,
-      billingPeriodEnd,
+      tenantId,
+      amount: parseFloat(amount),
+      description: description || "Subscription invoice",
+      due_date: billingPeriodEnd,
     });
     onOpenChange(false);
   };
@@ -56,7 +65,16 @@ export function GenerateInvoiceDialog({
         <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
             <Label>Plan Instance</Label>
-            <Select value={selectedPlanInstance} onValueChange={setSelectedPlanInstance}>
+            <Select
+              value={selectedPlanInstance}
+              onValueChange={(value) => {
+                setSelectedPlanInstance(value);
+                const plan = planInstances?.find((p) => p.id === value);
+                if (plan?.monthly_price != null && !amount) {
+                  setAmount(String(plan.monthly_price));
+                }
+              }}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Select plan instance" />
               </SelectTrigger>
@@ -71,17 +89,29 @@ export function GenerateInvoiceDialog({
           </div>
 
           <div>
-            <Label>Billing Period Start</Label>
+            <Label>Amount</Label>
             <Input
-              type="date"
-              value={billingPeriodStart}
-              onChange={(e) => setBillingPeriodStart(e.target.value)}
+              type="number"
+              step="0.01"
+              min="0"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
               required
             />
           </div>
 
           <div>
-            <Label>Billing Period End</Label>
+            <Label>Description</Label>
+            <Input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Subscription invoice"
+            />
+          </div>
+
+          <div>
+            <Label>Due Date</Label>
             <Input
               type="date"
               value={billingPeriodEnd}

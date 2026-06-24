@@ -1,5 +1,4 @@
-import CircularProgress from "@mui/material/CircularProgress";
-import SendIcon from "@mui/icons-material/Send";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -9,12 +8,11 @@ import { Box } from "@mui/material";
 interface SmsTemplateProps {
   value: string;
   onChange: (value: string) => void;
-  onTest: (template: string) => void;
-  isTesting: boolean;
+  onPreview: (template: string) => void;
   maxLength?: number;
 }
 
-export function SmsTemplateCard({ value, onChange, onTest, isTesting, maxLength = 160 }: SmsTemplateProps) {
+export function SmsTemplateCard({ value, onChange, onPreview, maxLength = 160 }: SmsTemplateProps) {
   return (
     <Card>
       <CardHeader>
@@ -35,15 +33,10 @@ export function SmsTemplateCard({ value, onChange, onTest, isTesting, maxLength 
           <Button
             variant="outline"
             size="sm"
-            onClick={() => onTest(value)}
-            disabled={isTesting}
+            onClick={() => onPreview(value)}
           >
-            {isTesting ? (
-              <CircularProgress size={16} sx={{ mr: 1 }} />
-            ) : (
-              <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            )}
-            Test SMS
+            <VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Preview
           </Button>
         </Box>
       </CardContent>
@@ -56,11 +49,10 @@ interface EmailTemplateProps {
   body: string;
   onSubjectChange: (value: string) => void;
   onBodyChange: (value: string) => void;
-  onTest: (template: { subject: string; body: string }) => void;
-  isTesting: boolean;
+  onPreview: (template: { subject: string; body: string }) => void;
 }
 
-export function EmailTemplateCard({ subject, body, onSubjectChange, onBodyChange, onTest, isTesting }: EmailTemplateProps) {
+export function EmailTemplateCard({ subject, body, onSubjectChange, onBodyChange, onPreview }: EmailTemplateProps) {
   return (
     <Card>
       <CardHeader>
@@ -87,15 +79,10 @@ export function EmailTemplateCard({ subject, body, onSubjectChange, onBodyChange
           <Button
             variant="outline"
             size="sm"
-            onClick={() => onTest({ subject, body })}
-            disabled={isTesting}
+            onClick={() => onPreview({ subject, body })}
           >
-            {isTesting ? (
-              <CircularProgress size={16} sx={{ mr: 1 }} />
-            ) : (
-              <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            )}
-            Test Email
+            <VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />
+            Preview
           </Button>
         </Box>
       </CardContent>

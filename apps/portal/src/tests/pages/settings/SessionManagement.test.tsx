@@ -4,32 +4,37 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-// SessionManagement.tsx references Monitor, Smartphone, Tablet, Globe at module
-// initialization level (in the deviceIcons constant). Since these are not imported
-// in the source, we mock the entire page module with a lightweight stub that
-// exercises the same UI structure without triggering the ReferenceError.
-vi.mock('@/pages/settings/SessionManagement', () => ({
-  default: () => (
-    <div>
-      <h1>Session Management</h1>
-      <p>Manage your active sessions and security settings</p>
-      <div data-testid="tabs">
-        <div data-testid="tabslist">
-          <div data-testid="tabstrigger">Active Sessions</div>
-          <div data-testid="tabstrigger">Security Settings</div>
-        </div>
-        <div data-testid="tabscontent">
-          <div data-testid="card">
-            <div data-testid="cardheader">
-              <div>Your Devices</div>
-              <button data-testid="button">Logout All Devices</button>
-            </div>
-            <div data-testid="cardcontent">No active sessions found</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  ),
+// Render the REAL SessionManagement page with mocked data hooks so the test
+// actually exercises the session-row markup. This guards the R57 regression
+// where the row read the removed `last_activity_at` field -> new Date(undefined)
+// -> formatDistanceToNow RangeError (Invalid time value).
+const session = {
+  id: 's1',
+  user_id: 'u1',
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+  last_active_at: new Date(Date.now() - 60_000).toISOString(),
+  ip_address: '127.0.0.1',
+  device_type: 'desktop' as const,
+  browser: 'Chrome',
+  os: 'macOS',
+  is_current: true,
+};
+
+vi.mock('@/hooks/useSessionManagement', () => ({
+  useActiveSessions: () => ({ data: [session], isLoading: false }),
+  useSessionSettings: () => ({ data: undefined }),
+  useUpdateSessionSettings: () => ({ mutate: vi.fn(), isPending: false }),
+  useRevokeSession: () => ({ mutate: vi.fn(), isPending: false }),
+  useLogoutAllDevices: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock('./SecuritySettingsTab', () => ({
+  SecuritySettingsTab: () => <div data-testid="security-settings-tab" />,
+}));
+
+vi.mock('@/pages/settings/SecuritySettingsTab', () => ({
+  SecuritySettingsTab: () => <div data-testid="security-settings-tab" />,
 }));
 
 import SessionManagementPage from '@/pages/settings/SessionManagement';
@@ -40,11 +45,6 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SessionManagement (settings page)', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<SessionManagementPage />);
-    expect(container).toBeTruthy();
-  });
-
   it('renders the page heading', () => {
     const { container } = wrap(<SessionManagementPage />);
     expect(container.textContent).toContain('Session Management');
@@ -58,5 +58,14 @@ describe('SessionManagement (settings page)', () => {
   it('renders security settings tab trigger', () => {
     const { container } = wrap(<SessionManagementPage />);
     expect(container.textContent).toContain('Security Settings');
+  });
+
+  it('renders a session row using last_active_at without throwing Invalid time value', () => {
+    const { container } = wrap(<SessionManagementPage />);
+    // device + last-active text must render (would throw a RangeError if the
+    // component read the undefined `last_activity_at`)
+    expect(container.textContent).toContain('Chrome on macOS');
+    expect(container.textContent).toContain('Last active');
+    expect(container.textContent).toMatch(/ago/);
   });
 });

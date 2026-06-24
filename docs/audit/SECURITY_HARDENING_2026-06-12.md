@@ -2244,3 +2244,13 @@ Weekly-limit false alarm cleared; fleet resumed. Sweep 9: 24 confirmed (8 HIGH/6
 Known CI-debt (not a finding, out of loop scope): portal tsconfig.app.json carries ~8975 pre-existing stale-config errors (Sentry/react-router/shadcn-Select types) so app-file type errors escape the enforced solution-mode `tsc` gate. School-settings runtime bug itself fixed.
 
 **Central-verify (Node 24 Docker):** 810 suites / 14,598 tests PASS; ci-gates ALL PASS; backend+portal(solution) tsc 0; lint 0/0; openapi regenerated (finance-gateway-config + messages-unread + DTOs). Convergence: …21→20→24→20.
+
+## EXHAUSTIVE SWEEP 11 (2026-06-23) — 24 confirmed (backend+portal); edge+flutter session-limit-skipped → cut-off sweep next
+
+24 confirmed (7 HIGH/8 MED/9 LOW), all 23 file-groups fixed (0 failed). **Session limit (reset 7:40pm Chicago) skipped ALL edge (0-9) + ALL flutter (0-7) + portal-71/72 slices — those surfaces UNAUDITED this sweep; cut-off re-run queued.**
+- **TRUST-CATCH:** sweep-10's announcements fix never actually landed (agent claimed it; Docker passed because no test covered the path). Sweep 11 re-caught it; this time independently grep-verified findOne(...,true)=2 AND spec covers the draft update/remove path (L125/169/206/271).
+- **HIGH:** announcements draft update/delete 404 (now includeUnpublished=true); useAccessibility save 400 (non-whitelisted user_id/tenant_id/local-only fields); +5 portal dead-ui/field-map.
+- **MED:** platform DB-infra metrics (system/health, performance/metrics) exposed to school ADMIN → PLATFORM_ADMIN; alumni addEmployment NULL tenant_id → delete silent no-op (now stamps tenant_id); admin import-history/cleanup read wrong tenant key (tenantId→tenant_id); imports getTenantIdForUser 404; +others.
+- **LOW:** it-support ticket status @IsIn enum; fee-structure amount>0 guard; security dashboard dead buttons; immunization dose bounds; +5.
+
+**Central-verify (Node 24 Docker):** 811 suites / 14,617 tests PASS; ci-gates ALL PASS; backend+portal(solution) tsc 0; lint 0/0; openapi regenerated. Convergence: …20→24→20→24. Known: accessibility sibling-drift followups (useAccessibility DEFAULT_PREFERENCES/classList, AccessibilityMenu) + tsconfig.app.json CI-debt remain.

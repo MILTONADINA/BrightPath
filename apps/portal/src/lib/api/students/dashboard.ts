@@ -202,7 +202,10 @@ export async function fetchStudentAttendanceSummary(studentId: string) {
 }
 
 /**
- * Fetch learning materials for student's class
+ * Fetch learning materials for student's class.
+ *
+ * Served by CourseMaterialsController.byClass (GET /academic/materials?classId=…),
+ * which filters course_materials by class_id and tenant-scopes via req.user.tenant_id.
  */
 export async function fetchStudentMaterials(classId: string): Promise<LearningMaterial[]> {
   const { data } = await backendApi.get<LearningMaterial[]>('/academic/materials', {

@@ -44,11 +44,18 @@ export class AdminController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PLATFORM_ADMIN)
   async getImportHistory(
-    @CurrentUser() user: { userId: string; tenantId?: string },
+    @CurrentUser() user: { userId?: string; tenant_id?: string },
     @Query('limit') limit?: string,
   ) {
     try {
-      const tenantId = user.tenantId || '';
+      // req.user is populated by SupabaseStrategy.validate, which returns the
+      // tenant under the snake_case `tenant_id` key (NOT camelCase). When the
+      // token carries no tenant, scope to nothing rather than querying '' so a
+      // misconfigured token can't silently read cross-tenant or empty data.
+      const tenantId = user.tenant_id ?? '';
+      if (!tenantId) {
+        return [];
+      }
       // Clamp the client-supplied limit to a safe range (1-100) to prevent
       // unbounded result sets. Falls back to 10 when absent or unparseable.
       const parsed = limit ? parseInt(limit, 10) : 10;
@@ -87,7 +94,7 @@ export class AdminController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
   async cleanupTestData(
-    @CurrentUser() user: { userId: string; tenantId?: string },
+    @CurrentUser() user: { userId?: string; tenant_id?: string },
   ) {
     const env = process.env.NODE_ENV;
     if (env !== 'development' && env !== 'test') {
@@ -97,7 +104,13 @@ export class AdminController {
       );
     }
 
-    const tenantId = user.tenantId || '';
+    // req.user carries the tenant as snake_case `tenant_id` (see
+    // SupabaseStrategy.validate). Refuse an empty tenant so a misconfigured
+    // token can't issue a destructive delete scoped to `tenant_id: ''`.
+    const tenantId = user.tenant_id ?? '';
+    if (!tenantId) {
+      throw new ForbiddenException('No tenant context for test data cleanup');
+    }
     try {
       // Delete test data in reverse dependency order.
       // Intentional HARD delete (not BDB-3 soft delete): this is the

@@ -34,7 +34,7 @@ export default function MatronDashboard() {
   // name/admission-number would 400. See form-field-mapping finding.
   const [incidentSearch, setIncidentSearch] = useState("");
   const [selectedStudentName, setSelectedStudentName] = useState("");
-  const [newIncident, setNewIncident] = useState<Omit<CreateWelfareInput, "requestedBy">>({ studentId: "", type: "", description: "" });
+  const [newIncident, setNewIncident] = useState<CreateWelfareInput>({ studentId: "", type: "", description: "" });
 
   const { data: stats, isLoading, } = useMatronStats();
   const { data: dormitories, isLoading: dormitoriesLoading, } = useMatronDormitories();

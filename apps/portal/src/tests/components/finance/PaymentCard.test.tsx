@@ -62,6 +62,18 @@ describe('PaymentCard', () => {
     expect(screen.getByText(/5,000/)).toBeTruthy();
   });
 
+  it('formats amount in tenant currency (KSh default), not US dollars', () => {
+    wrap(<PaymentCard payment={basePayment} />);
+    expect(screen.getByText(/KSh\s*5,000/)).toBeTruthy();
+    expect(screen.queryByText(/\$5,000/)).toBeNull();
+  });
+
+  it('uses the per-payment currency when provided (e.g. NGN)', () => {
+    const payment = { ...basePayment, currency: 'NGN' };
+    wrap(<PaymentCard payment={payment} />);
+    expect(screen.getByText(/₦\s*5,000/)).toBeTruthy();
+  });
+
   it('displays payment method as badge', () => {
     wrap(<PaymentCard payment={basePayment} />);
     const badge = screen.getByTestId('badge');

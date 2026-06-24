@@ -59,20 +59,29 @@ vi.mock('@/components/ui/alert', () => ({
   AlertDescription: ({ children }: { children: React.ReactNode }) => React.createElement('div', {}, children),
 }));
 
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children, open }: { children: React.ReactNode; open?: boolean }) =>
+    open ? React.createElement('div', { 'data-testid': 'preview-dialog' }, children) : null,
+  DialogContent: ({ children }: { children: React.ReactNode }) => React.createElement('div', {}, children),
+  DialogHeader: ({ children }: { children: React.ReactNode }) => React.createElement('div', {}, children),
+  DialogTitle: ({ children }: { children: React.ReactNode }) => React.createElement('h2', {}, children),
+  DialogDescription: ({ children }: { children: React.ReactNode }) => React.createElement('p', {}, children),
+}));
+
 // ── TemplateTabContent mocks ──────────────────────────────────────────────────
 vi.mock('@/components/onboarding/steps/TemplateTabContent', () => ({
-  SmsTemplateCard: ({ value, onChange, onTest, isTesting }: {
-    value: string; onChange: (v: string) => void; onTest: (v: string) => void; isTesting: boolean;
+  SmsTemplateCard: ({ value, onChange, onPreview }: {
+    value: string; onChange: (v: string) => void; onPreview: (v: string) => void;
   }) =>
     React.createElement('div', { 'data-testid': 'sms-template-card' },
       React.createElement('textarea', { value, onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value), 'data-testid': 'sms-textarea' }),
-      React.createElement('button', { onClick: () => onTest(value), disabled: isTesting, 'data-testid': 'test-sms-btn' }, 'Test SMS'),
+      React.createElement('button', { onClick: () => onPreview(value), 'data-testid': 'preview-sms-btn' }, 'Preview SMS'),
     ),
-  EmailTemplateCard: ({ subject, body, onSubjectChange, onBodyChange, onTest, isTesting }: {
-    subject: string; body: string; onSubjectChange: (v: string) => void; onBodyChange: (v: string) => void; onTest: (v: { subject: string; body: string }) => void; isTesting: boolean;
+  EmailTemplateCard: ({ subject, body, onSubjectChange, onBodyChange, onPreview }: {
+    subject: string; body: string; onSubjectChange: (v: string) => void; onBodyChange: (v: string) => void; onPreview: (v: { subject: string; body: string }) => void;
   }) =>
     React.createElement('div', { 'data-testid': 'email-template-card' },
-      React.createElement('button', { onClick: () => onTest({ subject, body }), disabled: isTesting, 'data-testid': 'test-email-btn' }, 'Test Email'),
+      React.createElement('button', { onClick: () => onPreview({ subject, body }), 'data-testid': 'preview-email-btn' }, 'Preview Email'),
     ),
 }));
 
@@ -183,5 +192,27 @@ describe('TemplatesStep', () => {
     renderComponent();
     // Note rendered via the alert mock
     expect(screen.getByRole('note')).toBeTruthy();
+  });
+
+  it('does not show a preview dialog until Preview is clicked', () => {
+    renderComponent();
+    expect(screen.queryByTestId('preview-dialog')).toBeNull();
+  });
+
+  it('opens an SMS preview dialog (no fake-sent toast) when Preview SMS clicked', () => {
+    renderComponent();
+    fireEvent.click(screen.getAllByTestId('preview-sms-btn')[0]);
+    expect(screen.getByTestId('preview-dialog')).toBeTruthy();
+    expect(screen.getByText('SMS Preview')).toBeTruthy();
+    // Must NOT fake a delivery
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it('opens an Email preview dialog with rendered sample values', () => {
+    renderComponent();
+    fireEvent.click(screen.getAllByTestId('preview-email-btn')[0]);
+    expect(screen.getByTestId('preview-dialog')).toBeTruthy();
+    expect(screen.getByText('Email Preview')).toBeTruthy();
+    expect(mockToast).not.toHaveBeenCalled();
   });
 });

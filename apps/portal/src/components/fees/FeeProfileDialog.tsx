@@ -17,7 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   useCreateFeeProfile,
@@ -65,7 +64,6 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
   const [formData, setFormData] = useState<{
     name: string;
     amount: number;
-    description: string;
     academic_year_id: string;
     category: CreateFeeStructureInput["category"];
     billing_frequency: CreateFeeStructureInput["billing_frequency"];
@@ -73,7 +71,6 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
   }>({
     name: "",
     amount: 0,
-    description: "",
     academic_year_id: "",
     category: "tuition",
     billing_frequency: "per_term",
@@ -85,7 +82,6 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
       setFormData({
         name: feeProfile.name,
         amount: feeProfile.amount,
-        description: "",
         academic_year_id: feeProfile.academic_year_id || "",
         category: feeProfile.category,
         billing_frequency: feeProfile.billing_frequency,
@@ -95,7 +91,6 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
       setFormData({
         name: "",
         amount: 0,
-        description: "",
         academic_year_id: "",
         category: "tuition",
         billing_frequency: "per_term",
@@ -129,7 +124,6 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
       amount: formData.amount,
       billing_frequency: formData.billing_frequency,
       is_mandatory: formData.is_mandatory,
-      description: formData.description || undefined,
     };
 
     if (feeProfile) {
@@ -254,18 +248,6 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                   ))}
                 </SelectContent>
               </Select>
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                placeholder="Optional description of this fee"
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-              />
             </Box>
 
             <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>

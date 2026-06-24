@@ -1,16 +1,20 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
-import SettingsIcon from "@mui/icons-material/Settings";
 import Webhook from "@mui/icons-material/Webhook";
 import Box from "@mui/material/Box";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { WebhookCreateDialog } from "@/components/integrations/WebhookCreateDialog";
 import { useWebhooks } from "@/hooks/useWebhooks";
 import { formatDistanceToNow } from "date-fns";
 
 export function WebhooksTab() {
-  const { webhooks, isLoading } = useWebhooks();
+  const { webhooks, isLoading, createWebhook, deleteWebhook } = useWebhooks();
+  const [createOpen, setCreateOpen] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -23,7 +27,7 @@ export function WebhooksTab() {
                 Configure webhooks to receive real-time notifications
               </CardDescription>
             </Box>
-            <Button>
+            <Button onClick={() => setCreateOpen(true)}>
               <AddIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
               Add Webhook
             </Button>
@@ -63,10 +67,12 @@ export function WebhooksTab() {
                     </Box>
                   </Box>
                   <Box sx={{ display: 'flex', gap: 1 }}>
-                    <Button size="sm" variant="outline">
-                      <SettingsIcon sx={{ height: '1rem', width: '1rem' }} />
-                    </Button>
-                    <Button size="sm" variant="destructive">
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      aria-label={`Delete webhook ${webhook.name}`}
+                      onClick={() => setPendingDeleteId(webhook.id)}
+                    >
                       <DeleteIcon sx={{ height: '1rem', width: '1rem' }} />
                     </Button>
                   </Box>
@@ -82,6 +88,27 @@ export function WebhooksTab() {
           )}
         </CardContent>
       </Card>
+
+      <WebhookCreateDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onSubmit={(values) => createWebhook(values)}
+      />
+
+      <ConfirmationDialog
+        open={pendingDeleteId !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeleteId(null);
+        }}
+        title="Delete webhook?"
+        description="This webhook endpoint will stop receiving event notifications. This action cannot be undone."
+        confirmText="Delete"
+        variant="destructive"
+        onConfirm={() => {
+          if (pendingDeleteId) deleteWebhook(pendingDeleteId);
+          setPendingDeleteId(null);
+        }}
+      />
     </Box>
   );
 }

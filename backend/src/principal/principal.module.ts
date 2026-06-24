@@ -8,5 +8,6 @@ import { PrincipalHodController } from './principal-hod.controller';
 @Module({
   providers: [PrincipalService, PrincipalApprovalsService, PrincipalHodService],
   controllers: [PrincipalController, PrincipalHodController],
+  exports: [PrincipalService],
 })
 export class PrincipalModule {}

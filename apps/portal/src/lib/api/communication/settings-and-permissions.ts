@@ -190,11 +190,35 @@ export async function createBroadcastLog(
     content: string;
     channels: string[];
     recipientCount: number;
+    /**
+     * Optional recipient audience for the backend dispatcher.
+     * 'all' (default) targets every tenant member; 'role' targets the roles in
+     * filterIds; 'individual' targets the explicit user ids in filterIds.
+     */
+    recipientType?: string;
+    filterIds?: string[];
   },
   _tenantId?: string,
   _userId?: string
 ) {
-  const { data } = await backendApi.post('/communication/broadcasts', broadcastData);
+  // The backend POST /communication/broadcasts binds CommCreateBroadcastDto,
+  // which under the global ValidationPipe (whitelist + forbidNonWhitelisted)
+  // accepts ONLY { message, recipient_type, filter_ids? }. The portal form
+  // carries a richer shape (broadcastType/subject/content/channels/...), so we
+  // translate it to the backend contract here, or every send 400s. The subject
+  // is prepended to the message body so it is not lost (the broadcast delivers
+  // as a single in-app notification with no separate subject field).
+  const message = broadcastData.subject
+    ? `${broadcastData.subject}\n\n${broadcastData.content}`
+    : broadcastData.content;
+  const body: { message: string; recipient_type: string; filter_ids?: string[] } = {
+    message,
+    recipient_type: broadcastData.recipientType ?? 'all',
+  };
+  if (broadcastData.filterIds && broadcastData.filterIds.length > 0) {
+    body.filter_ids = broadcastData.filterIds;
+  }
+  const { data } = await backendApi.post('/communication/broadcasts', body);
   return data;
 }
 

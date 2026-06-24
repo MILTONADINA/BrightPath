@@ -39,7 +39,7 @@ import { SmsTemplateCard, EmailTemplateCard } from '@/components/onboarding/step
 describe('SmsTemplateCard', () => {
   let queryClient: QueryClient;
   const mockOnChange = vi.fn();
-  const mockOnTest = vi.fn();
+  const mockOnPreview = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -65,8 +65,7 @@ describe('SmsTemplateCard', () => {
             React.createElement(SmsTemplateCard, {
               value: 'Hello {{student_name}}',
               onChange: mockOnChange,
-              onTest: mockOnTest,
-              isTesting: false,
+              onPreview: mockOnPreview,
               ...props,
             }),
           ),
@@ -95,9 +94,9 @@ describe('SmsTemplateCard', () => {
     expect(screen.getByText('22/160 characters')).toBeTruthy();
   });
 
-  it('renders Test SMS button', () => {
+  it('renders Preview button', () => {
     renderComponent();
-    expect(screen.getByText('Test SMS')).toBeTruthy();
+    expect(screen.getByText('Preview')).toBeTruthy();
   });
 
   it('calls onChange when textarea value changes', () => {
@@ -107,16 +106,10 @@ describe('SmsTemplateCard', () => {
     expect(mockOnChange).toHaveBeenCalledWith('New value');
   });
 
-  it('calls onTest when Test SMS clicked', () => {
+  it('calls onPreview when Preview clicked', () => {
     renderComponent();
-    fireEvent.click(screen.getByText('Test SMS'));
-    expect(mockOnTest).toHaveBeenCalledWith('Hello {{student_name}}');
-  });
-
-  it('disables Test SMS when isTesting=true', () => {
-    renderComponent({ isTesting: true });
-    const btn = screen.getByText('Test SMS').closest('button');
-    expect(btn?.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByText('Preview'));
+    expect(mockOnPreview).toHaveBeenCalledWith('Hello {{student_name}}');
   });
 
   it('uses custom maxLength when provided', () => {
@@ -134,7 +127,7 @@ describe('EmailTemplateCard', () => {
   let queryClient: QueryClient;
   const mockOnSubjectChange = vi.fn();
   const mockOnBodyChange = vi.fn();
-  const mockOnTest = vi.fn();
+  const mockOnPreview = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -162,8 +155,7 @@ describe('EmailTemplateCard', () => {
               body: 'Dear {{guardian_name}}, your fee is due.',
               onSubjectChange: mockOnSubjectChange,
               onBodyChange: mockOnBodyChange,
-              onTest: mockOnTest,
-              isTesting: false,
+              onPreview: mockOnPreview,
               ...props,
             }),
           ),
@@ -212,23 +204,17 @@ describe('EmailTemplateCard', () => {
     expect(mockOnBodyChange).toHaveBeenCalledWith('New body');
   });
 
-  it('renders Test Email button', () => {
+  it('renders Preview button', () => {
     renderComponent();
-    expect(screen.getByText('Test Email')).toBeTruthy();
+    expect(screen.getByText('Preview')).toBeTruthy();
   });
 
-  it('calls onTest with subject and body when Test Email clicked', () => {
+  it('calls onPreview with subject and body when Preview clicked', () => {
     renderComponent();
-    fireEvent.click(screen.getByText('Test Email'));
-    expect(mockOnTest).toHaveBeenCalledWith({
+    fireEvent.click(screen.getByText('Preview'));
+    expect(mockOnPreview).toHaveBeenCalledWith({
       subject: 'Fee Reminder',
       body: 'Dear {{guardian_name}}, your fee is due.',
     });
-  });
-
-  it('disables Test Email when isTesting=true', () => {
-    renderComponent({ isTesting: true });
-    const btn = screen.getByText('Test Email').closest('button');
-    expect(btn?.hasAttribute('disabled')).toBe(true);
   });
 });

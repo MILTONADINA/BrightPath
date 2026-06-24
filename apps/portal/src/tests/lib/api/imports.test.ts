@@ -40,10 +40,10 @@ describe('api/imports', () => {
   });
 
   describe('getTenantIdForUser', () => {
-    it('calls GET /users/:id/tenant', async () => {
+    it('derives tenant from GET /users/me/profile', async () => {
       mockGet.mockResolvedValue({ data: { tenant_id: 't1' } });
       const result = await getTenantIdForUser('user1');
-      expect(mockGet).toHaveBeenCalledWith('/users/user1/tenant');
+      expect(mockGet).toHaveBeenCalledWith('/users/me/profile');
       expect(result).toBe('t1');
     });
 

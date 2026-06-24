@@ -10,7 +10,9 @@ describe('AdminController', () => {
   let controller: AdminController;
   let prisma: any;
 
-  const mockUser = { userId: 'user-1', tenantId: 'tenant-1' };
+  // req.user is populated by SupabaseStrategy.validate, which returns the
+  // tenant under the snake_case `tenant_id` key (matches the real shape).
+  const mockUser = { userId: 'user-1', tenant_id: 'tenant-1' };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -147,7 +149,7 @@ describe('AdminController', () => {
       controller['prisma'].audit_logs = {
         findMany: jest.fn().mockRejectedValue(new Error('DB error')),
       };
-      const user = { userId: 'u1', tenantId: 't1' };
+      const user = { userId: 'u1', tenant_id: 't1' };
       const result = await controller.getImportHistory(user);
       expect(result).toEqual([]);
     });
@@ -177,19 +179,26 @@ describe('AdminController', () => {
     } catch (_) {}
   });
 
-  it('getImportHistory — falsy tenantId', async () => {
-    try {
-      await Promise.resolve(
-        controller.getImportHistory({ userId: '', tenantId: '' } as any),
-      );
-    } catch (_) {}
+  it('getImportHistory — empty tenant_id returns [] without querying', async () => {
+    const result = await controller.getImportHistory({
+      userId: '',
+      tenant_id: '',
+    } as any);
+    expect(result).toEqual([]);
+    expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
+  });
+
+  it('getImportHistory — missing tenant_id returns [] without querying', async () => {
+    const result = await controller.getImportHistory({ userId: 'u1' } as any);
+    expect(result).toEqual([]);
+    expect(prisma.audit_logs.findMany).not.toHaveBeenCalled();
   });
 
   it('getImportHistory — custom limit string', async () => {
     try {
       await Promise.resolve(
         controller.getImportHistory(
-          { userId: 'u1', tenantId: 't1' } as any,
+          { userId: 'u1', tenant_id: 't1' } as any,
           '50',
         ),
       );
@@ -200,7 +209,7 @@ describe('AdminController', () => {
     try {
       await Promise.resolve(
         controller.getImportHistory(
-          { userId: 'u1', tenantId: 't1' } as any,
+          { userId: 'u1', tenant_id: 't1' } as any,
           'abc',
         ),
       );
@@ -213,12 +222,14 @@ describe('AdminController', () => {
     } catch (_) {}
   });
 
-  it('cleanupTestData — falsy tenantId', async () => {
-    try {
-      await Promise.resolve(
-        controller.cleanupTestData({ userId: '', tenantId: '' } as any),
-      );
-    } catch (_) {}
+  it('cleanupTestData — empty tenant_id is refused with a 403', async () => {
+    const originalEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'test';
+    await expect(
+      controller.cleanupTestData({ userId: '', tenant_id: '' } as any),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    process.env.NODE_ENV = originalEnv;
   });
 
   // === Branch coverage: 1 uncovered arms ===
@@ -230,10 +241,11 @@ describe('AdminController', () => {
           'string-error',
         );
       }
-      try {
-        await controller.getImportHistory('t1');
-      } catch (_) {}
-      expect(true).toBe(true);
+      const result = await controller.getImportHistory({
+        userId: 'u1',
+        tenant_id: 't1',
+      } as any);
+      expect(result).toEqual([]);
     });
   });
 });

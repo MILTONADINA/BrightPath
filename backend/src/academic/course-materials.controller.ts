@@ -35,6 +35,39 @@ const UUID_RE =
 export class CourseMaterialsController {
   constructor(private readonly prisma: PrismaService) {}
 
+  @Get()
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.STUDENT,
+    UserRole.PARENT,
+  )
+  @ApiOperation({ summary: 'List course materials for a class section' })
+  @ApiQuery({ name: 'classId', description: 'Class section UUID' })
+  @ApiResponse({ status: 200, description: 'List of course materials' })
+  @ApiResponse({ status: 400, description: 'Invalid class id' })
+  async byClass(
+    @Request() req: AuthenticatedRequest,
+    @Query('classId') classId?: string,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    const id = (classId ?? '').trim();
+    if (id.length === 0) return [];
+    if (!UUID_RE.test(id)) {
+      throw new BadRequestException('classId must be a valid UUID');
+    }
+
+    // tenant_id from JWT scopes the query so a caller can only read materials
+    // belonging to their own tenant, even if a foreign class id is passed.
+    return this.prisma.course_materials.findMany({
+      where: { tenant_id: tenantId, class_id: id },
+      orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
+      take: 500,
+    });
+  }
+
   @Get('by-courses')
   @Roles(
     UserRole.ADMIN,

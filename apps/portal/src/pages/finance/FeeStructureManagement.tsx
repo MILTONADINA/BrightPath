@@ -59,11 +59,7 @@ const categoryColors: Record<string, SxProps<Theme>> = {
 };
 
 const frequencyLabels: Record<string, string> = {
-  one_time: "One Time",
-  per_term: "Per Term",
-  per_semester: "Per Semester",
-  annual: "Annual",
-  monthly: "Monthly",
+  one_time: "One Time", per_term: "Per Term", per_semester: "Per Semester", annual: "Annual", monthly: "Monthly",
 };
 
 const EMPTY_FEE: NewFeeForm = { name: "", amount: 0, category: "tuition", frequency: "per_term", is_active: true };
@@ -78,10 +74,13 @@ export default function FeeStructureManagement() {
   const isCreating = createFeeStructure.isPending;
   const { data: academicYears } = useAcademicYearsDirect();
 
+  const amountValid = newFee.amount >= 0.01 && newFee.amount <= 10_000_000;
+
   const handleCreate = async () => {
     const academicYearId =
       academicYears?.find((y) => y.is_current)?.id ?? academicYears?.[0]?.id;
     if (!academicYearId) return;
+    if (!amountValid) return;
 
     await createFeeStructure.mutateAsync({
       academic_year_id: academicYearId,
@@ -234,9 +233,13 @@ export default function FeeStructureManagement() {
               <Input
                 id="amount"
                 type="number"
+                min={0.01}
+                max={10000000}
+                step="0.01"
                 value={newFee.amount}
                 onChange={(e) => setNewFee({ ...newFee, amount: parseFloat(e.target.value) || 0 })}
               />
+              {!amountValid && <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main' }}>Amount must be between 0.01 and 10,000,000.</Box>}
             </Box>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -285,7 +288,7 @@ export default function FeeStructureManagement() {
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreate} disabled={!newFee.name || isCreating}>
+            <Button onClick={handleCreate} disabled={!newFee.name || !amountValid || isCreating}>
               {isCreating ? "Adding..." : "Add Fee"}
             </Button>
           </DialogFooter>

@@ -110,9 +110,9 @@ describe('useCreateWelfareRecord', () => {
   });
 
   // R25-09/R25-06: the hook MUST call createWelfareRecord(tenant_id, input) with
-  // the tenant id FIRST and inject requestedBy from the authenticated profile —
-  // not pass the tenant id where the input object is expected.
-  it('calls createWelfareRecord tenant-first and injects requestedBy', async () => {
+  // the tenant id FIRST — not pass the tenant id where the input object is
+  // expected. requested_by is server-stamped from the JWT, never client-sent.
+  it('calls createWelfareRecord tenant-first without injecting requestedBy', async () => {
     const { result } = renderHook(() => useCreateWelfareRecord(), { wrapper });
     result.current.mutate({
       studentId: 's1',
@@ -124,7 +124,6 @@ describe('useCreateWelfareRecord', () => {
       studentId: 's1',
       type: 'health',
       description: 'Fever',
-      requestedBy: 'u1',
     });
   });
 });

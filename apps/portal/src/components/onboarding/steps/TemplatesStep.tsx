@@ -9,38 +9,37 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { Box } from "@mui/material";
 
 import { DEFAULT_TEMPLATES } from "./templateDefaults";
 import { SmsTemplateCard, EmailTemplateCard } from "./TemplateTabContent";
+import { renderTemplatePreview } from "./templatePreview";
+
+interface PreviewState {
+  channel: "sms" | "email";
+  subject?: string;
+  body: string;
+}
 
 export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
-  const [testingSms, setTestingSms] = useState(false);
-  const [testingEmail, setTestingEmail] = useState(false);
+  const [preview, setPreview] = useState<PreviewState | null>(null);
   const { toast } = useToast();
 
   const [templates, setTemplates] = useState(DEFAULT_TEMPLATES);
 
-  const testSms = async (_template: string) => {
-    setTestingSms(true);
-    try {
-      await new Promise<void>((resolve) => setTimeout(resolve, 1500));
-      toast({ title: "Test SMS Sent", description: "Check your phone for the test message" });
-    } finally {
-      setTestingSms(false);
-    }
+  const previewSms = (template: string) => {
+    setPreview({ channel: "sms", body: renderTemplatePreview(template) });
   };
 
-  const testEmail = async (_template: { subject: string; body: string }) => {
-    setTestingEmail(true);
-    try {
-      await new Promise<void>((resolve) => setTimeout(resolve, 1500));
-      toast({ title: "Test Email Sent", description: "Check your inbox for the test email" });
-    } finally {
-      setTestingEmail(false);
-    }
+  const previewEmail = (template: { subject: string; body: string }) => {
+    setPreview({
+      channel: "email",
+      subject: renderTemplatePreview(template.subject),
+      body: renderTemplatePreview(template.body),
+    });
   };
 
   const handleSave = async () => {
@@ -134,16 +133,14 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
               <SmsTemplateCard
                 value={templates[key].sms}
                 onChange={(v) => updateSms(key, v)}
-                onTest={testSms}
-                isTesting={testingSms}
+                onPreview={previewSms}
               />
               <EmailTemplateCard
                 subject={templates[key].email.subject}
                 body={templates[key].email.body}
                 onSubjectChange={(v) => updateEmailSubject(key, v)}
                 onBodyChange={(v) => updateEmailBody(key, v)}
-                onTest={testEmail}
-                isTesting={testingEmail}
+                onPreview={previewEmail}
               />
             </TabsContent>
           ))}
@@ -161,6 +158,23 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
           </Button>
         </Box>
       </CardContent>
+
+      <Dialog open={preview !== null} onOpenChange={(open) => { if (!open) setPreview(null); }}>
+        <DialogContent maxWidth="sm" fullWidth>
+          <DialogHeader>
+            <DialogTitle>{preview?.channel === "email" ? "Email Preview" : "SMS Preview"}</DialogTitle>
+            <DialogDescription>
+              Sample preview with example values. No message is sent.
+            </DialogDescription>
+          </DialogHeader>
+          {preview?.channel === "email" && (
+            <Box sx={{ fontWeight: 600, mb: 1 }}>Subject: {preview.subject}</Box>
+          )}
+          <Box sx={{ whiteSpace: "pre-wrap", fontSize: "0.9rem", color: "text.secondary" }}>
+            {preview?.body}
+          </Box>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

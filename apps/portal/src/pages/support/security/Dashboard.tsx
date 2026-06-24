@@ -87,7 +87,7 @@ export default function SecurityDashboard() {
           <Box component="p" sx={{ color: 'text.secondary' }}>Visitor management, gate passes, and incident tracking</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" disabled title="Reports coming soon">
             <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Reports
           </Button>
@@ -267,15 +267,15 @@ export default function SecurityDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Visitor history coming soon" sx={{ height: 80, flexDirection: 'column' }}>
                   <AccessTimeIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Visitor History
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Pass history coming soon" sx={{ height: 80, flexDirection: 'column' }}>
                   <AssignmentIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Pass History
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Incident reports coming soon" sx={{ height: 80, flexDirection: 'column' }}>
                   <WarningIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Incident Reports
                 </Button>

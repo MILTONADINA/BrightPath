@@ -81,6 +81,30 @@ describe('PrincipalService', () => {
     });
   });
 
+  describe('broadcastRecipientCounts', () => {
+    it('maps counts into audience buckets with union total', async () => {
+      mockPrisma.staff.count.mockResolvedValue(12);
+      mockPrisma.students.count.mockResolvedValue(340);
+      mockPrisma.user_roles.count.mockResolvedValue(280);
+
+      expect(await service.broadcastRecipientCounts('t-1')).toEqual({
+        all: 632,
+        all_parents: 280,
+        all_staff: 12,
+        all_students: 340,
+      });
+    });
+
+    it('returns zero buckets when tenant is empty', async () => {
+      expect(await service.broadcastRecipientCounts('')).toEqual({
+        all: 0,
+        all_parents: 0,
+        all_staff: 0,
+        all_students: 0,
+      });
+    });
+  });
+
   describe('systemAlerts', () => {
     it('returns [] when tenant is empty', () => {
       expect(service.systemAlerts('')).toEqual([]);

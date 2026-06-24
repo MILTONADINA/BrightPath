@@ -117,6 +117,16 @@ describe('AnalyticsMetricsController', () => {
     expect(mockStatsService.fetchPerformanceMetrics).toHaveBeenCalled();
   });
 
+  it('restricts platform-wide infra metrics to PLATFORM_ADMIN only', () => {
+    const proto = AnalyticsMetricsController.prototype;
+    expect(Reflect.getMetadata('roles', proto.fetchSystemHealthMetrics)).toEqual(
+      ['platform_admin'],
+    );
+    expect(Reflect.getMetadata('roles', proto.fetchPerformanceMetrics)).toEqual([
+      'platform_admin',
+    ]);
+  });
+
   it('getNetworkAnalytics should call service', async () => {
     mockStatsService.getNetworkAnalytics.mockResolvedValue({});
     await controller.getNetworkAnalytics();

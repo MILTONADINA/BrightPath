@@ -62,12 +62,6 @@ vi.mock('@/components/ui/label', () => ({
   Label: ({ children, htmlFor }: any) => <label htmlFor={htmlFor}>{children}</label>,
 }));
 
-vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ value, onChange, placeholder, id }: any) => (
-    <textarea id={id} value={value} onChange={onChange} placeholder={placeholder} />
-  ),
-}));
-
 vi.mock('@/components/ui/select', () => ({
   Select: ({ children, value, onValueChange }: any) => (
     <div data-testid="select" data-value={value} onClick={() => onValueChange && onValueChange('test')}>{children}</div>
@@ -151,9 +145,9 @@ describe('CreateFeeProfileDialog', () => {
     expect(screen.getByText('Amount (KES) *')).toBeInTheDocument();
   });
 
-  it('shows Description textarea', () => {
+  it('does NOT render a Description field (no such column on fee_structures)', () => {
     wrap(<CreateFeeProfileDialog {...defaultProps} />);
-    expect(screen.getByText('Description')).toBeInTheDocument();
+    expect(screen.queryByText('Description')).not.toBeInTheDocument();
   });
 
   it('shows is_mandatory checkbox', () => {
@@ -232,5 +226,30 @@ describe('CreateFeeProfileDialog', () => {
     // ...and the unknown fields are gone.
     expect(payload).not.toHaveProperty('class_section_id');
     expect(payload).not.toHaveProperty('term_id');
+    // ...and `description` (a phantom column the UpdateFeeStructureDto rejects).
+    expect(payload).not.toHaveProperty('description');
+  });
+
+  it('edit payload omits `description` so PATCH /finance/fee-structures/:id does not 400', async () => {
+    const feeProfile = {
+      id: 'fp1', name: 'Boarding', amount: 8000,
+      academic_year_id: 'ay1', category: 'boarding', billing_frequency: 'per_semester',
+      is_mandatory: true,
+    };
+    const { container } = wrap(
+      <CreateFeeProfileDialog {...defaultProps} feeProfile={feeProfile as any} />
+    );
+
+    const form = container.querySelector('form') as HTMLFormElement;
+    fireEvent.submit(form);
+
+    await Promise.resolve();
+
+    expect(mockUpdateMutateAsync).toHaveBeenCalledTimes(1);
+    const { id, data } = mockUpdateMutateAsync.mock.calls[0][0];
+    expect(id).toBe('fp1');
+    expect(data).not.toHaveProperty('description');
+    expect(data).toHaveProperty('name', 'Boarding');
+    expect(data).toHaveProperty('category', 'boarding');
   });
 });

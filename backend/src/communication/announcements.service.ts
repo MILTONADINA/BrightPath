@@ -98,7 +98,9 @@ export class AnnouncementsService {
     },
     tenantId: string,
   ) {
-    await this.findOne(id, tenantId);
+    // Staff (ADMIN/PRINCIPAL only — enforced at the controller) must be able to
+    // edit drafts and future-scheduled posts, so bypass the published-only gate.
+    await this.findOne(id, tenantId, true);
     // Explicit allowlist — never spread caller data straight into Prisma so a
     // phantom field (e.g. is_active / is_pinned) can never 500 the update.
     const update: Prisma.announcementsUpdateInput = {};
@@ -112,7 +114,9 @@ export class AnnouncementsService {
   }
 
   async remove(id: string, tenantId: string) {
-    await this.findOne(id, tenantId);
+    // Staff-only path (controller @Roles ADMIN/PRINCIPAL) — allow deleting
+    // drafts and future-scheduled posts, not just live ones.
+    await this.findOne(id, tenantId, true);
     return this.prisma.announcements.deleteMany({
       where: { id, tenant_id: tenantId },
     });

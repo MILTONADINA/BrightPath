@@ -35,10 +35,16 @@ export async function getCurrentUserForImport() {
 }
 
 /**
- * Get tenant ID for current user
+ * Get tenant ID for current user.
+ *
+ * Derives tenant_id from the authenticated caller's profile. The token already
+ * scopes the request to the current user, so the `_userId` argument is accepted
+ * for call-site compatibility but intentionally unused — there is no
+ * `/users/:id/tenant` route, and reading the caller's own profile is the
+ * canonical, IDOR-safe way to resolve tenant context.
  */
-export async function getTenantIdForUser(userId: string): Promise<string | null> {
-  const { data } = await backendApi.get<{ tenant_id: string }>(`/users/${userId}/tenant`);
+export async function getTenantIdForUser(_userId: string): Promise<string | null> {
+  const { data } = await backendApi.get<{ tenant_id: string | null }>('/users/me/profile');
   return data?.tenant_id ?? null;
 }
 

@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useOrganizationInstitutions, useAssignInstitutionToOrg, useRemoveInstitutionFromOrg, useUpdateInstitutionStatus, useAvailableTenants, useUserOrganization } from "@/hooks/useSubscriptionManagement";
+import { useOrganizationInstitutions, useAssignInstitutionToOrg, useRemoveInstitutionFromOrg, useAvailableTenants, useUserOrganization } from "@/hooks/useSubscriptionManagement";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -35,7 +35,6 @@ const InstitutionManagement = () => {
   const { data: availableTenants } = useAvailableTenants(organizationId);
   const assignInstitution = useAssignInstitutionToOrg();
   const removeInstitution = useRemoveInstitutionFromOrg();
-  const updateStatus = useUpdateInstitutionStatus();
 
   const handleAssignInstitution = () => {
     if (!selectedTenant || !organizationId) return;
@@ -65,10 +64,6 @@ const InstitutionManagement = () => {
         },
       });
     }
-  };
-
-  const handleStatusChange = (assignmentId: string, status: string) => {
-    updateStatus.mutate({ assignmentId, status });
   };
 
   if (!organizationId) {
@@ -149,22 +144,7 @@ const InstitutionManagement = () => {
                           <> by {institution.assigned_by_user.full_name}</>
                         )}
                       </Box>
-                      <Box sx={{ display: 'flex', gap: 1 }}>
-                        <Select
-                          value={institution.status}
-                          onValueChange={(value) =>
-                            handleStatusChange(institution.id, value)
-                          }
-                        >
-                          <SelectTrigger sx={{ height: 32, fontSize: '0.75rem' }}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="active">Active</SelectItem>
-                            <SelectItem value="suspended">Suspended</SelectItem>
-                            <SelectItem value="inactive">Inactive</SelectItem>
-                          </SelectContent>
-                        </Select>
+                      <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
                         <Button
                           variant="outline"
                           size="sm"

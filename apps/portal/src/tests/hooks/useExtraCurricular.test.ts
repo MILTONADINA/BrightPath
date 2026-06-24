@@ -57,6 +57,8 @@ import {
   useActivitySessions,
   useHouses,
   useUpdateHouse,
+  useAwardHousePoints,
+  useDeductHousePoints,
   useHousePointsLeaderboard,
   useActivitiesStats,
 } from '@/hooks/useExtraCurricular';
@@ -197,6 +199,42 @@ describe('useExtraCurricular', () => {
     >[0]);
     expect(backendApi.patch).toHaveBeenCalledWith('/activities/houses/h1', {
       motto: 'Onward',
+    });
+  });
+
+  it('useAwardHousePoints strips academicYearId (not whitelisted by AwardHousePointsDto)', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'hp1' },
+    });
+    const { result } = renderHook(() => useAwardHousePoints(), { wrapper });
+    await result.current.mutateAsync({
+      houseId: 'h1',
+      studentId: 'st1',
+      points: 10,
+      reason: 'Excellence',
+      academicYearId: 'ay1',
+    });
+    expect(backendApi.post).toHaveBeenCalledWith('/activities/houses/h1/points', {
+      studentId: 'st1',
+      points: 10,
+      reason: 'Excellence',
+    });
+  });
+
+  it('useDeductHousePoints strips academicYearId (shares AwardHousePointsDto)', async () => {
+    (backendApi.post as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { id: 'hp2' },
+    });
+    const { result } = renderHook(() => useDeductHousePoints(), { wrapper });
+    await result.current.mutateAsync({
+      houseId: 'h1',
+      points: 5,
+      reason: 'Late',
+      academicYearId: 'ay1',
+    });
+    expect(backendApi.post).toHaveBeenCalledWith('/activities/houses/h1/deduct', {
+      points: 5,
+      reason: 'Late',
     });
   });
 

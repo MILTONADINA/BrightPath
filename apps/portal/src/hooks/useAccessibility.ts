@@ -12,7 +12,20 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 export type { AccessibilityPreferences } from "@/lib/api/analytics";
 
-const DEFAULT_PREFERENCES: Omit<analyticsApi.AccessibilityPreferences, "user_id" | "tenant_id"> = {
+/**
+ * Full preference set the UI toggles. The four DTO-backed booleans
+ * (high_contrast, reduce_motion, large_text, screen_reader_optimized) are
+ * persisted server-side; focus_indicators and keyboard_navigation are
+ * local-only UI affordances and are NEVER sent to the backend (the
+ * UpdateAccessibilityPreferencesDto rejects unknown keys via
+ * forbidNonWhitelisted, so including them would 400 the whole save).
+ */
+export interface UiAccessibilityPreferences extends analyticsApi.AccessibilityPreferences {
+  focus_indicators: boolean;
+  keyboard_navigation: boolean;
+}
+
+const DEFAULT_PREFERENCES: UiAccessibilityPreferences = {
   large_text: false, high_contrast: false, focus_indicators: true, keyboard_navigation: true, screen_reader_optimized: false, reduce_motion: false,
 };
 
@@ -21,7 +34,7 @@ export function useAccessibility() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [localPrefs, setLocalPrefs] = useState<Partial<analyticsApi.AccessibilityPreferences>>(() => {
+  const [localPrefs, setLocalPrefs] = useState<Partial<UiAccessibilityPreferences>>(() => {
     if (typeof window === "undefined") return {};
     const stored = localStorage.getItem("accessibility-preferences");
     if (stored) { try { return JSON.parse(stored); } catch { return {}; } }
@@ -30,13 +43,13 @@ export function useAccessibility() {
 
   const { data: dbPreferences, isLoading, error } = useQuery({
     queryKey: ["accessibility-preferences", profile?.id],
-    queryFn: async () => { if (!profile?.id) return null; return analyticsApi.fetchAccessibilityPreferences(profile.id); },
+    queryFn: async () => { if (!profile?.id) return null; return analyticsApi.fetchAccessibilityPreferences(); },
     enabled: !!profile?.id,
   });
 
-  const preferences: analyticsApi.AccessibilityPreferences = useMemo(() => ({
-    ...DEFAULT_PREFERENCES, user_id: profile?.id || "", tenant_id: profile?.tenant_id || "", ...dbPreferences, ...localPrefs,
-  }), [profile?.id, profile?.tenant_id, dbPreferences, localPrefs]);
+  const preferences: UiAccessibilityPreferences = useMemo(() => ({
+    ...DEFAULT_PREFERENCES, ...dbPreferences, ...localPrefs,
+  }), [dbPreferences, localPrefs]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -48,14 +61,23 @@ export function useAccessibility() {
   }, [preferences]);
 
   const updateMutation = useMutation({
-    mutationFn: async (updates: Partial<analyticsApi.AccessibilityPreferences>) => {
+    mutationFn: async (updates: Partial<UiAccessibilityPreferences>) => {
       const newPrefs = { ...preferences, ...updates };
       localStorage.setItem("accessibility-preferences", JSON.stringify(newPrefs));
       setLocalPrefs(newPrefs);
 
       if (profile?.id && profile?.tenant_id) {
         await requirePermission(profile.id, "update", "accessibility_preferences");
-        await analyticsApi.upsertAccessibilityPreferences({ ...newPrefs, user_id: profile.id, tenant_id: profile.tenant_id });
+        // Send ONLY the four DTO-whitelisted booleans. user/tenant are derived
+        // server-side from the JWT; focus_indicators/keyboard_navigation are
+        // local-only and would trip forbidNonWhitelisted (→ 400).
+        const serverPayload: Partial<analyticsApi.AccessibilityPreferences> = {
+          high_contrast: newPrefs.high_contrast,
+          reduce_motion: newPrefs.reduce_motion,
+          large_text: newPrefs.large_text,
+          screen_reader_optimized: newPrefs.screen_reader_optimized,
+        };
+        await analyticsApi.upsertAccessibilityPreferences(serverPayload);
         await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "accessibility_preferences.updated", entityType: "accessibility_preferences", details: { updates: Object.keys(updates) } });
       }
     },

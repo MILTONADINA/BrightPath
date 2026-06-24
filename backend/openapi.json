@@ -5563,6 +5563,39 @@
         ]
       }
     },
+    "/api/v1/academic/materials": {
+      "get": {
+        "operationId": "CourseMaterialsController_byClass",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": true,
+            "in": "query",
+            "description": "Class section UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of course materials"
+          },
+          "400": {
+            "description": "Invalid class id"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List course materials for a class section",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
     "/api/v1/academic/materials/by-courses": {
       "get": {
         "operationId": "CourseMaterialsController_byCourses",
@@ -10551,6 +10584,29 @@
         ]
       }
     },
+    "/api/v1/communication/broadcast/recipient-counts": {
+      "get": {
+        "operationId": "CommunicationBroadcastsController_recipientCounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Recipient bucket counts returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Broadcast audience counts (all/parents/staff/students)",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/announcements": {
       "get": {
         "operationId": "CommunicationAnnouncementsController_getAnnouncements",
@@ -11672,6 +11728,393 @@
         "summary": "Relay a transactional email server-side",
         "tags": [
           "Communication"
+        ]
+      }
+    },
+    "/api/v1/principal/recipient-counts": {
+      "get": {
+        "operationId": "PrincipalController_recipientCounts",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint, snake_case (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipient counts returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Broadcast recipient counts (staff/students/parents)",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/approvals/counts": {
+      "get": {
+        "operationId": "PrincipalController_approvalCounts",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint, snake_case (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pending-approval counts returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Aggregated pending-approval counts",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/approvals/assessments/count": {
+      "get": {
+        "operationId": "PrincipalController_assessmentsCount",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Status filter (e.g. pending)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Assessment approval count returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Count assessments awaiting sign-off",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/approvals/expenses/count": {
+      "get": {
+        "operationId": "PrincipalController_expensesCount",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Status filter (e.g. pending)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expense approval count returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Count pending expense claims",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/approvals/leave-requests/count": {
+      "get": {
+        "operationId": "PrincipalController_leaveRequestsCount",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Status filter (e.g. pending)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leave-request approval count returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Count pending staff leave requests",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/system-alerts": {
+      "get": {
+        "operationId": "PrincipalController_systemAlerts",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint, snake_case (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "System alerts returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Principal dashboard system alerts",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/orphaned-hods": {
+      "get": {
+        "operationId": "PrincipalController_orphanedHods",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "required": false,
+            "in": "query",
+            "description": "Tenant id hint, snake_case (ignored for isolation)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "School/organization id hint",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orphaned HODs returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "HOD-role users with no active department",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/assign-hod": {
+      "post": {
+        "operationId": "PrincipalHodController_assignHod",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignHodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign a user as Head of Department",
+        "tags": [
+          "Principal"
         ]
       }
     },
@@ -43681,393 +44124,6 @@
         ]
       }
     },
-    "/api/v1/principal/recipient-counts": {
-      "get": {
-        "operationId": "PrincipalController_recipientCounts",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "tenant_id",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint, snake_case (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": false,
-            "in": "query",
-            "description": "School/organization id hint",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Recipient counts returned"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Broadcast recipient counts (staff/students/parents)",
-        "tags": [
-          "Principal"
-        ]
-      }
-    },
-    "/api/v1/principal/approvals/counts": {
-      "get": {
-        "operationId": "PrincipalController_approvalCounts",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "tenant_id",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint, snake_case (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": false,
-            "in": "query",
-            "description": "School/organization id hint",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Pending-approval counts returned"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Aggregated pending-approval counts",
-        "tags": [
-          "Principal"
-        ]
-      }
-    },
-    "/api/v1/principal/approvals/assessments/count": {
-      "get": {
-        "operationId": "PrincipalController_assessmentsCount",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": false,
-            "in": "query",
-            "description": "School/organization id hint",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "description": "Status filter (e.g. pending)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Assessment approval count returned"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Count assessments awaiting sign-off",
-        "tags": [
-          "Principal"
-        ]
-      }
-    },
-    "/api/v1/principal/approvals/expenses/count": {
-      "get": {
-        "operationId": "PrincipalController_expensesCount",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": false,
-            "in": "query",
-            "description": "School/organization id hint",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "description": "Status filter (e.g. pending)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Expense approval count returned"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Count pending expense claims",
-        "tags": [
-          "Principal"
-        ]
-      }
-    },
-    "/api/v1/principal/approvals/leave-requests/count": {
-      "get": {
-        "operationId": "PrincipalController_leaveRequestsCount",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": false,
-            "in": "query",
-            "description": "School/organization id hint",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "description": "Status filter (e.g. pending)",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Leave-request approval count returned"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Count pending staff leave requests",
-        "tags": [
-          "Principal"
-        ]
-      }
-    },
-    "/api/v1/principal/system-alerts": {
-      "get": {
-        "operationId": "PrincipalController_systemAlerts",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "tenant_id",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint, snake_case (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": false,
-            "in": "query",
-            "description": "School/organization id hint",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "System alerts returned"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Principal dashboard system alerts",
-        "tags": [
-          "Principal"
-        ]
-      }
-    },
-    "/api/v1/principal/orphaned-hods": {
-      "get": {
-        "operationId": "PrincipalController_orphanedHods",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "tenant_id",
-            "required": false,
-            "in": "query",
-            "description": "Tenant id hint, snake_case (ignored for isolation)",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "schoolId",
-            "required": false,
-            "in": "query",
-            "description": "School/organization id hint",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Orphaned HODs returned"
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "HOD-role users with no active department",
-        "tags": [
-          "Principal"
-        ]
-      }
-    },
-    "/api/v1/principal/assign-hod": {
-      "post": {
-        "operationId": "PrincipalHodController_assignHod",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignHodDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Assign a user as Head of Department",
-        "tags": [
-          "Principal"
-        ]
-      }
-    },
     "/api/v1/security-ops/rounds/today": {
       "get": {
         "operationId": "SecurityOpsController_roundsToday",
@@ -51073,6 +51129,27 @@
           "to",
           "subject",
           "htmlContent"
+        ]
+      },
+      "AssignHodDto": {
+        "type": "object",
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "description": "Department to assign the HOD to."
+          },
+          "hod_id": {
+            "type": "string",
+            "description": "User to make Head of Department."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the assignment (audit only)."
+          }
+        },
+        "required": [
+          "department_id",
+          "hod_id"
         ]
       },
       "CreateStudentWithProfileDto": {
@@ -61731,7 +61808,13 @@
         "properties": {
           "status": {
             "type": "string",
-            "description": "New status for the ticket (e.g. open, in_progress, resolved, closed)"
+            "description": "New status for the ticket",
+            "enum": [
+              "open",
+              "in_progress",
+              "resolved",
+              "closed"
+            ]
           }
         },
         "required": [
@@ -62754,27 +62837,6 @@
       "UpdateOptInDto": {
         "type": "object",
         "properties": {}
-      },
-      "AssignHodDto": {
-        "type": "object",
-        "properties": {
-          "department_id": {
-            "type": "string",
-            "description": "Department to assign the HOD to."
-          },
-          "hod_id": {
-            "type": "string",
-            "description": "User to make Head of Department."
-          },
-          "reason": {
-            "type": "string",
-            "description": "Reason for the assignment (audit only)."
-          }
-        },
-        "required": [
-          "department_id",
-          "hod_id"
-        ]
       },
       "CreateSecurityRoundDto": {
         "type": "object",

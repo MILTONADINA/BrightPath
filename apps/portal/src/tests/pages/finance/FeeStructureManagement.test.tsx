@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -60,6 +60,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FeeStructureManagement', () => {
+  beforeEach(() => {
+    mockFeeMutateAsync.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<FeeStructureManagement />);
     expect(container).toBeTruthy();
@@ -71,5 +75,24 @@ describe('FeeStructureManagement', () => {
     expect(typeof mockFeeMutateAsync).toBe('function');
     const { container } = wrap(<FeeStructureManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('blocks create and shows a validation message when amount is below the backend @Min(0.01)', () => {
+    // Regression: EMPTY_FEE defaults amount:0, which the backend rejects with 400
+    // (CreateFeeStructureDto @Min(0.01)). The page must guard client-side so no
+    // request is ever sent with amount < 0.01.
+    wrap(<FeeStructureManagement />);
+
+    // Open the create dialog (opener Button is the first "Add Fee" trigger).
+    fireEvent.click(screen.getAllByText('Add Fee')[0]);
+
+    // With the default amount of 0, the inline validation message is shown.
+    expect(
+      screen.getByText(/Amount must be between 0.01 and 10,000,000/i),
+    ).toBeTruthy();
+
+    // Clicking the footer "Add Fee" with an invalid amount must NOT call the mutation.
+    fireEvent.click(screen.getAllByText('Add Fee').slice(-1)[0]);
+    expect(mockFeeMutateAsync).not.toHaveBeenCalled();
   });
 });

@@ -153,13 +153,12 @@ describe('api/matron', () => {
 
   describe('createWelfareRecord', () => {
     // R25-06/R25-09: takes (tenantId, input) and POSTs the exact
-    // CreateExeatRequestDto fields — requested_by, leave_start, leave_end.
+    // CreateExeatRequestDto fields — student_id, leave_start, leave_end, reason.
     it('calls POST /boarding/exeats with the required DTO fields', async () => {
       const input = {
         studentId: 's1',
         type: 'illness',
         description: 'Fever',
-        requestedBy: 'user-9',
       };
       mockPost.mockResolvedValue({ data: { id: 'wr2' } });
       await createWelfareRecord(TENANT, input);
@@ -168,13 +167,15 @@ describe('api/matron', () => {
       expect(url).toBe('/boarding/exeats');
       expect(body).toMatchObject({
         student_id: 's1',
-        requested_by: 'user-9',
         reason: 'Fever',
         destination: 'illness',
       });
       // Required DTO fields must be present (omitting them caused a 400).
       expect(typeof body.leave_start).toBe('string');
       expect(typeof body.leave_end).toBe('string');
+      // requested_by is server-stamped from the JWT; sending it would be a
+      // non-whitelisted prop the ValidationPipe 400s. It must NOT be in the body.
+      expect(body).not.toHaveProperty('requested_by');
       // The non-whitelisted legacy keys must be gone.
       expect(body).not.toHaveProperty('departure_date');
       expect(body).not.toHaveProperty('expected_return_date');

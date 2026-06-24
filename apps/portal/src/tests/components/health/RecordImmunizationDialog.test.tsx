@@ -192,6 +192,34 @@ describe('RecordImmunizationDialog', () => {
     expect(payload.next_dose_date === '').toBe(false);
   });
 
+  it('clamps dose_number to >=1 so a typed 0 never reaches the @Min(1) backend DTO', async () => {
+    const { RecordImmunizationDialog } = await import('@/components/health/RecordImmunizationDialog');
+    render(
+      <Wrapper>
+        <RecordImmunizationDialog open={true} onOpenChange={vi.fn()} />
+      </Wrapper>
+    );
+    const doseInput = document.querySelector('input[type="number"]') as HTMLInputElement;
+    expect(doseInput).toBeTruthy();
+    // type 0 -> clamped to 1
+    fireEvent.change(doseInput, { target: { value: '0' } });
+    expect(doseInput.value).toBe('1');
+    // type a negative -> clamped to 1
+    fireEvent.change(doseInput, { target: { value: '-5' } });
+    expect(doseInput.value).toBe('1');
+    // type over the @Max(20) ceiling -> clamped to 20
+    fireEvent.change(doseInput, { target: { value: '99' } });
+    expect(doseInput.value).toBe('20');
+
+    fireEvent.change(screen.getByPlaceholderText(/e\.g\., COVID-19/i), { target: { value: 'BCG' } });
+    fireEvent.change(screen.getByTestId('student-select'), { target: { value: 'stu-1' } });
+    fireEvent.click(screen.getByText('Record Immunization'));
+    expect(recordImmunizationMock).toHaveBeenCalledTimes(1);
+    const payload = recordImmunizationMock.mock.calls[0][0];
+    expect(payload.dose_number).toBe(20);
+    expect(payload.dose_number).toBeGreaterThanOrEqual(1);
+  });
+
   it('calls onOpenChange(false) when Cancel clicked', async () => {
     const { RecordImmunizationDialog } = await import('@/components/health/RecordImmunizationDialog');
     const onOpenChange = vi.fn();

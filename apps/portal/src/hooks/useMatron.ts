@@ -70,10 +70,10 @@ export function useCreateWelfareRecord() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: Omit<matronApi.CreateWelfareInput, "requestedBy">) => {
+    mutationFn: async (input: matronApi.CreateWelfareInput) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "welfare_record");
-      const result = await matronApi.createWelfareRecord(profile.tenant_id, { ...input, requestedBy: profile.id });
+      const result = await matronApi.createWelfareRecord(profile.tenant_id, input);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "welfare.created", entityType: "welfare_record", entityId: result?.id });
       return result;
     },

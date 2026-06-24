@@ -13,6 +13,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { CommunicationService } from './communication.service';
+import { PrincipalService } from '../principal/principal.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -25,7 +26,10 @@ import { MarkNotificationsReadDto } from './dto/comm-notifications.dto';
 @Controller('communication')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationBroadcastsController {
-  constructor(private readonly communicationService: CommunicationService) {}
+  constructor(
+    private readonly communicationService: CommunicationService,
+    private readonly principalService: PrincipalService,
+  ) {}
 
   // ============ NOTIFICATIONS ============
 
@@ -102,5 +106,17 @@ export class CommunicationBroadcastsController {
   async getBroadcasts(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user?.tenant_id || '';
     return this.communicationService.getBroadcasts(tenantId);
+  }
+
+  @Get('broadcast/recipient-counts')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary: 'Broadcast audience counts (all/parents/staff/students)',
+  })
+  @ApiResponse({ status: 200, description: 'Recipient bucket counts returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async recipientCounts(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.user?.tenant_id || '';
+    return this.principalService.broadcastRecipientCounts(tenantId);
   }
 }

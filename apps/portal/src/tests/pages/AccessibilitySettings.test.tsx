@@ -32,10 +32,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const mockPreferences = {
-  user_id: 'u1', tenant_id: 't1',
   large_text: false, high_contrast: false,
-  focus_indicators: false, keyboard_navigation: false,
-  screen_reader_mode: false, reduce_motion: false,
+  screen_reader_optimized: false, reduce_motion: false,
 };
 vi.mock('@/hooks/useAccessibility', () => ({
   useAccessibility: () => ({ preferences: mockPreferences, updatePreference: vi.fn(), isUpdating: false })
@@ -77,14 +75,27 @@ describe('AccessibilitySettings', () => {
     expect(container).toBeTruthy();
   });
 
-  it('reflects a stored false for focus_indicators / keyboard_navigation (no `|| true` desync)', () => {
+  it('binds the Screen Reader switch to the canonical screen_reader_optimized field', () => {
     const { container } = wrap(<AccessibilitySettings />);
-    const focus = container.querySelector('[data-id="focus-indicators"]');
-    const keyboard = container.querySelector('[data-id="keyboard-nav"]');
-    expect(focus).toBeTruthy();
-    expect(keyboard).toBeTruthy();
-    // With preferences.focus_indicators === false, the switch must render OFF.
-    expect(focus?.getAttribute('data-checked')).toBe('false');
-    expect(keyboard?.getAttribute('data-checked')).toBe('false');
+    const screenReader = container.querySelector('[data-id="screen-reader"]');
+    expect(screenReader).toBeTruthy();
+    // mockPreferences.screen_reader_optimized === false → switch renders OFF.
+    expect(screenReader?.getAttribute('data-checked')).toBe('false');
+  });
+
+  it('does not render the non-persistable focus / keyboard switches', () => {
+    const { container } = wrap(<AccessibilitySettings />);
+    // These referenced fields absent from the canonical AccessibilityPreferences
+    // contract (backend forbidNonWhitelisted would 400 on them) and were removed.
+    expect(container.querySelector('[data-id="focus-indicators"]')).toBeNull();
+    expect(container.querySelector('[data-id="keyboard-nav"]')).toBeNull();
+  });
+
+  it('turns the Screen Reader switch ON when screen_reader_optimized is true', () => {
+    mockPreferences.screen_reader_optimized = true;
+    const { container } = wrap(<AccessibilitySettings />);
+    const screenReader = container.querySelector('[data-id="screen-reader"]');
+    expect(screenReader?.getAttribute('data-checked')).toBe('true');
+    mockPreferences.screen_reader_optimized = false;
   });
 });

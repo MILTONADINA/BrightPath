@@ -71,7 +71,10 @@ export class AnalyticsMetricsController {
   @ApiOperation({ summary: 'Fetch system health metrics' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.ADMIN)
+  // Platform-wide infra metrics (information_schema table count across all
+  // tenants' data model) — restricted to platform operators, not school admins
+  // (cross-tenant info-leak; matches sibling getNetworkAnalytics gating).
+  @Roles(UserRole.PLATFORM_ADMIN)
   async fetchSystemHealthMetrics() {
     return this.statsService.fetchSystemHealthMetrics();
   }
@@ -80,7 +83,10 @@ export class AnalyticsMetricsController {
   @ApiOperation({ summary: 'Fetch performance metrics' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.ADMIN)
+  // Platform-wide infra metric (pg_database_size of the shared multi-tenant
+  // DB) — restricted to platform operators, not school admins (cross-tenant
+  // info-leak; matches sibling getNetworkAnalytics gating).
+  @Roles(UserRole.PLATFORM_ADMIN)
   async fetchPerformanceMetrics() {
     return this.statsService.fetchPerformanceMetrics();
   }

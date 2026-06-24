@@ -203,6 +203,21 @@ describe('AnnouncementsService', () => {
       expect(result.title).toBe('Updated');
     });
 
+    it('resolves drafts/future-scheduled posts (findOne without the published gate)', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue({
+        id: 'ann-1',
+      });
+      mockPrismaService.announcements.update.mockResolvedValue({ id: 'ann-1' });
+      await service.update('ann-1', { is_published: true }, 'tenant-1');
+      const where = (
+        mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
+      ).where;
+      // Staff edit path must NOT apply the is_published/publish_at gate, so a
+      // just-created draft can be published instead of 404ing.
+      expect(where.is_published).toBeUndefined();
+      expect(where.publish_at).toBeUndefined();
+    });
+
     it('maps is_published (publish/unpublish) onto the real column', async () => {
       mockPrismaService.announcements.findFirst.mockResolvedValue({
         id: 'ann-1',
@@ -251,6 +266,21 @@ describe('AnnouncementsService', () => {
         .mockResolvedValue({ count: 1 });
       const result = await service.remove('ann-1', 'tenant-1');
       expect(result).toEqual({ count: 1 });
+    });
+
+    it('resolves drafts/future-scheduled posts (findOne without the published gate)', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue({
+        id: 'ann-1',
+      });
+      (mockPrismaService.announcements as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+      await service.remove('ann-1', 'tenant-1');
+      const where = (
+        mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
+      ).where;
+      expect(where.is_published).toBeUndefined();
+      expect(where.publish_at).toBeUndefined();
     });
 
     it('should throw when announcement not found', async () => {

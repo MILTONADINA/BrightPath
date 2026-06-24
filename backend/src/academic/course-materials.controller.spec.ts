@@ -50,4 +50,27 @@ describe('CourseMaterialsController', () => {
       BadRequestException,
     );
   });
+
+  describe('byClass', () => {
+    it('returns [] when no classId supplied', async () => {
+      expect(await controller.byClass(req, '')).toEqual([]);
+      expect(mockPrisma.course_materials.findMany).not.toHaveBeenCalled();
+    });
+
+    it('queries materials by class_id scoped to the caller tenant', async () => {
+      mockPrisma.course_materials.findMany.mockResolvedValue([{ id: 'm-1' }]);
+      await controller.byClass(req, id1);
+      expect(mockPrisma.course_materials.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 't-1', class_id: id1 },
+        }),
+      );
+    });
+
+    it('rejects a non-uuid classId', async () => {
+      await expect(controller.byClass(req, 'not-a-uuid')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+  });
 });

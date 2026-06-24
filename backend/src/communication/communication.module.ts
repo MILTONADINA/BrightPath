@@ -32,9 +32,10 @@ import { CommunicationsInboxService } from './communications-inbox.service';
 import { NotificationModule } from '../notifications/notification.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EmailModule } from './email/email.module';
+import { PrincipalModule } from '../principal/principal.module';
 
 @Module({
-  imports: [NotificationModule, PrismaModule, EmailModule],
+  imports: [NotificationModule, PrismaModule, EmailModule, PrincipalModule],
   providers: [
     AnnouncementsService,
     MessagesService,

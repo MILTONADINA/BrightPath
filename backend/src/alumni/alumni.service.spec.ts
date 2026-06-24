@@ -308,6 +308,11 @@ describe('AlumniService', () => {
       const result = await service.addEmployment('tenant-1', empData as any);
 
       expect(result.id).toBe('emp-1');
+      // tenant_id must be stamped server-side so deleteEmployment's
+      // tenant-scoped deleteMany can later match the row.
+      expect(mockPrismaService.alumni_employment.create).toHaveBeenCalledWith({
+        data: { ...empData, tenant_id: 'tenant-1' },
+      });
     });
 
     it('should throw NotFoundException when alumni not in tenant', async () => {

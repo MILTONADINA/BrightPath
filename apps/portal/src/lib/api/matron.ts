@@ -198,18 +198,18 @@ export interface CreateWelfareInput {
   studentId: string;
   type: string;
   description: string;
-  /**
-   * Authenticated user logging the issue. Required because the welfare record is
-   * persisted as an exeat request and CreateExeatRequestDto requires
-   * `requested_by` (@IsUUID). The hook injects `profile.id`.
-   *
+  /*
    * Note: there is intentionally no `priority` here. Welfare records are stored
    * as `exeat_requests`, which has no priority column (and the read path never
    * returns one), so a collected priority would be silently discarded. The
    * Report Issue dialog drops the field rather than leave it dead. See the
    * form-field-mapping finding on the matron Dashboard.
+   *
+   * Note: there is intentionally no `requestedBy` here. The welfare record is
+   * persisted as an exeat request, and the backend stamps `requested_by` from
+   * the JWT (boarding-exeat-mess.controller) — it is never client-supplied.
+   * With the global ValidationPipe's forbidNonWhitelisted, sending it would 400.
    */
-  requestedBy: string;
 }
 
 /**
@@ -219,11 +219,12 @@ export interface CreateWelfareInput {
  * derived from the JWT on the backend). Without it the hook's leading
  * `profile.tenant_id` arg bound to `input`, dropping the real payload. See R25-09.
  *
- * The body must satisfy CreateExeatRequestDto, which requires
- * `student_id`/`requested_by` (UUID), `leave_start`/`leave_end` (ISO date) and a
- * non-empty `reason`. The previous body sent non-whitelisted `departure_date`/
- * `expected_return_date` and omitted the required fields, guaranteeing a 400.
- * See R25-06.
+ * The body must satisfy CreateExeatRequestDto, which requires `student_id`
+ * (UUID), `leave_start`/`leave_end` (ISO date) and a non-empty `reason`.
+ * `requested_by` is server-stamped from the JWT (never client-supplied) — the
+ * global ValidationPipe forbidNonWhitelisted 400s any extra key. The previous
+ * body sent non-whitelisted `departure_date`/`expected_return_date` and omitted
+ * the required fields, guaranteeing a 400. See R25-06.
  */
 export async function createWelfareRecord(
   _tenantId: string,
@@ -232,7 +233,6 @@ export async function createWelfareRecord(
   const now = new Date().toISOString();
   const { data } = await backendApi.post<WelfareRecord>('/boarding/exeats', {
     student_id: input.studentId,
-    requested_by: input.requestedBy,
     leave_start: now,
     leave_end: now,
     reason: input.description,

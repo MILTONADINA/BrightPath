@@ -5,9 +5,7 @@
 
 import { useState } from "react";
 import BoltIcon from "@mui/icons-material/Bolt";
-import CenterFocusStrongIcon from "@mui/icons-material/CenterFocusStrong";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
-import KeyboardIcon from "@mui/icons-material/Keyboard";
 import TextFieldsIcon from "@mui/icons-material/TextFields";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VolumeUpIcon from "@mui/icons-material/VolumeUp";
@@ -195,42 +193,6 @@ export default function AccessibilitySettings() {
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
-                <CenterFocusStrongIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0 }} />
-                <Box sx={{ minWidth: 0 }}>
-                  <Label htmlFor="focus-indicators" sx={{ fontSize: '0.875rem' }}>Focus Indicators</Label>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    Show visible outlines around focused elements
-                  </Box>
-                </Box>
-              </Box>
-              <Switch
-                id="focus-indicators"
-                checked={preferences?.focus_indicators ?? true}
-                onCheckedChange={() => toggleSetting('focus_indicators')}
-                disabled={isUpdating}
-              />
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
-                <KeyboardIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0 }} />
-                <Box sx={{ minWidth: 0 }}>
-                  <Label htmlFor="keyboard-nav" sx={{ fontSize: '0.875rem' }}>Enhanced Keyboard Navigation</Label>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    Enable keyboard shortcuts and navigation aids
-                  </Box>
-                </Box>
-              </Box>
-              <Switch
-                id="keyboard-nav"
-                checked={preferences?.keyboard_navigation ?? true}
-                onCheckedChange={() => toggleSetting('keyboard_navigation')}
-                disabled={isUpdating}
-              />
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
                 <VolumeUpIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0 }} />
                 <Box sx={{ minWidth: 0 }}>
                   <Label htmlFor="screen-reader" sx={{ fontSize: '0.875rem' }}>Screen Reader Optimizations</Label>
@@ -241,8 +203,8 @@ export default function AccessibilitySettings() {
               </Box>
               <Switch
                 id="screen-reader"
-                checked={preferences?.screen_reader_mode || false}
-                onCheckedChange={() => toggleSetting('screen_reader_mode')}
+                checked={preferences?.screen_reader_optimized || false}
+                onCheckedChange={() => toggleSetting('screen_reader_optimized')}
                 disabled={isUpdating}
               />
             </Box>

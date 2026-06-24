@@ -122,8 +122,16 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
                             <Label>Dose Number</Label>
                             <Input
                                 type="number"
+                                min={1}
+                                max={20}
                                 value={formData.dose_number}
-                                onChange={(e) => setFormData({ ...formData, dose_number: parseInt(e.target.value) })}
+                                onChange={(e) => {
+                                    const n = parseInt(e.target.value, 10);
+                                    setFormData({
+                                        ...formData,
+                                        dose_number: Number.isNaN(n) ? 1 : Math.min(20, Math.max(1, n)),
+                                    });
+                                }}
                             />
                         </Box>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

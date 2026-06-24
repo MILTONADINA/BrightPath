@@ -81,4 +81,20 @@ describe('SecurityDashboard', () => {
     expect(btn).toBeTruthy();
     expect(btn).toBeDisabled();
   });
+
+  // dead-ui: the Reports header button and the three Logs history buttons have no
+  // backing route yet, so they must be disabled with a "coming soon" title rather
+  // than rendering as enabled no-op affordances.
+  it.each([
+    ['Reports', 'Reports coming soon'],
+    ['Visitor History', 'Visitor history coming soon'],
+    ['Pass History', 'Pass history coming soon'],
+    ['Incident Reports', 'Incident reports coming soon'],
+  ])('disables the "%s" no-op button with a coming-soon title', (label, title) => {
+    const { getByText } = wrap(<SecurityDashboard />);
+    const btn = getByText(label).closest('button');
+    expect(btn).toBeTruthy();
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('title', title);
+  });
 });

@@ -4,6 +4,7 @@ import { CommunicationMessagesReadController } from './communication-messages-re
 import { CommunicationAnnouncementsController } from './communication-announcements.controller';
 import { CommunicationBroadcastsController } from './communication-broadcasts.controller';
 import { CommunicationService } from './communication.service';
+import { PrincipalService } from '../principal/principal.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../types/express';
@@ -31,6 +32,10 @@ describe('CommunicationController', () => {
     getBroadcasts: jest.fn(),
   };
 
+  const mockPrincipalService = {
+    broadcastRecipientCounts: jest.fn(),
+  };
+
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string; userId: string }> = {},
     userRoles: string[] = ['admin'],
@@ -55,6 +60,7 @@ describe('CommunicationController', () => {
       ],
       providers: [
         { provide: CommunicationService, useValue: mockCommunicationService },
+        { provide: PrincipalService, useValue: mockPrincipalService },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -348,6 +354,36 @@ describe('CommunicationController', () => {
         'tenant-1',
       );
       expect(result).toEqual([]);
+    });
+  });
+
+  describe('recipientCounts', () => {
+    it('delegates to principal service with tenant_id and returns buckets', async () => {
+      const buckets = {
+        all: 62,
+        all_parents: 30,
+        all_staff: 12,
+        all_students: 20,
+      };
+      mockPrincipalService.broadcastRecipientCounts.mockResolvedValue(buckets);
+      const result = await broadcastsController.recipientCounts(mockReq());
+      expect(
+        mockPrincipalService.broadcastRecipientCounts,
+      ).toHaveBeenCalledWith('tenant-1');
+      expect(result).toEqual(buckets);
+    });
+
+    it('passes empty tenant when user absent', async () => {
+      mockPrincipalService.broadcastRecipientCounts.mockResolvedValue({
+        all: 0,
+        all_parents: 0,
+        all_staff: 0,
+        all_students: 0,
+      });
+      await broadcastsController.recipientCounts({} as never);
+      expect(
+        mockPrincipalService.broadcastRecipientCounts,
+      ).toHaveBeenCalledWith('');
     });
   });
 

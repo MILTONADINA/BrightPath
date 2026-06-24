@@ -104,16 +104,16 @@ describe('api/activities', () => {
 
   // ---- Participation ----
 
-  it('enrollStudent calls POST /activities/:id/participants', async () => {
+  it('enrollStudent calls POST /activities/:id/enroll', async () => {
     mockPost.mockResolvedValue({ data: { id: 'p1' } });
     await enrollStudent('a1', 's1', 'captain');
-    expect(mockPost).toHaveBeenCalledWith('/activities/a1/participants', { studentId: 's1', role: 'captain' });
+    expect(mockPost).toHaveBeenCalledWith('/activities/a1/enroll', { studentId: 's1', role: 'captain' });
   });
 
   it('enrollStudent uses default role member', async () => {
     mockPost.mockResolvedValue({ data: { id: 'p1' } });
     await enrollStudent('a1', 's1');
-    expect(mockPost).toHaveBeenCalledWith('/activities/a1/participants', { studentId: 's1', role: 'member' });
+    expect(mockPost).toHaveBeenCalledWith('/activities/a1/enroll', { studentId: 's1', role: 'member' });
   });
 
   it('unenrollStudent calls DELETE /activities/participation/:id', async () => {
@@ -121,10 +121,10 @@ describe('api/activities', () => {
     expect(mockDelete).toHaveBeenCalledWith('/activities/participation/p1');
   });
 
-  it('fetchActivityParticipants calls GET /activities/participation', async () => {
+  it('fetchActivityParticipants calls GET /activities/participation/list', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
     const result = await fetchActivityParticipants('a1');
-    expect(mockGet).toHaveBeenCalledWith('/activities/participation', expect.any(Object));
+    expect(mockGet).toHaveBeenCalledWith('/activities/participation/list', expect.any(Object));
     expect(result).toHaveLength(1);
   });
 

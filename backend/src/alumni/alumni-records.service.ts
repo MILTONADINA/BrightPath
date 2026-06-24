@@ -134,7 +134,15 @@ export class AlumniRecordsService {
       where: { id: data.alumni_id, tenant_id: tenantId },
     });
     if (!alumni) throw new NotFoundException('Alumni not found');
-    return this.prisma.alumni_employment.create({ data });
+    // Stamp tenant_id server-side (CreateEmploymentDto carries none, schema is
+    // nullable). Without this the row's tenant_id stays NULL, so
+    // deleteEmployment's tenant-scoped deleteMany({ id, tenant_id }) can never
+    // match — the delete silently no-ops despite a 200 — and any future
+    // tenant-scoped read/aggregate on alumni_employment misses the row.
+    // Mirrors createAlumni/convertToAlumni.
+    return this.prisma.alumni_employment.create({
+      data: { ...data, tenant_id: tenantId },
+    });
   }
 
   async updateEmployment(

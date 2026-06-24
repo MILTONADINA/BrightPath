@@ -72,7 +72,7 @@ export async function deleteActivity(id: string): Promise<void> {
 // ============================================================================
 
 export async function enrollStudent(activityId: string, studentId: string, role = 'member'): Promise<ActivityParticipant> {
-  const { data } = await backendApi.post<ActivityParticipant>(`/activities/${activityId}/participants`, { studentId, role });
+  const { data } = await backendApi.post<ActivityParticipant>(`/activities/${activityId}/enroll`, { studentId, role });
   return data;
 }
 
@@ -81,7 +81,7 @@ export async function unenrollStudent(participationId: string): Promise<void> {
 }
 
 export async function fetchActivityParticipants(activityId?: string, studentId?: string, status?: string): Promise<ActivityParticipant[]> {
-  const { data } = await backendApi.get<ActivityParticipant[]>('/activities/participation', { params: { activityId, studentId, status } });
+  const { data } = await backendApi.get<ActivityParticipant[]>('/activities/participation/list', { params: { activityId, studentId, status } });
   return data;
 }
 

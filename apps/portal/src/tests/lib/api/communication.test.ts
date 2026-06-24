@@ -374,7 +374,7 @@ describe('Communication API', () => {
   });
 
   describe('createBroadcastLog', () => {
-    it('should post broadcast data', async () => {
+    it('translates the form shape to the backend CommCreateBroadcastDto contract', async () => {
       const broadcastData = {
         broadcastType: 'single_tenant',
         subject: 'Test',
@@ -384,8 +384,29 @@ describe('Communication API', () => {
       };
       mockPost.mockResolvedValue({ data: { id: 'b1' } });
       const res = await createBroadcastLog(broadcastData);
-      expect(mockPost).toHaveBeenCalledWith('/communication/broadcasts', broadcastData);
+      expect(mockPost).toHaveBeenCalledWith('/communication/broadcasts', {
+        message: 'Test\n\nBody',
+        recipient_type: 'all',
+      });
       expect(res).toEqual({ id: 'b1' });
+    });
+
+    it('passes recipientType and filterIds through when provided', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'b2' } });
+      await createBroadcastLog({
+        broadcastType: 'single_tenant',
+        subject: '',
+        content: 'Body only',
+        channels: [],
+        recipientCount: 5,
+        recipientType: 'role',
+        filterIds: ['teacher'],
+      });
+      expect(mockPost).toHaveBeenCalledWith('/communication/broadcasts', {
+        message: 'Body only',
+        recipient_type: 'role',
+        filter_ids: ['teacher'],
+      });
     });
   });
 

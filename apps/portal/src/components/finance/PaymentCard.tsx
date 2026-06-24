@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
+import { formatCurrency } from "@/lib/utils";
 
 interface PaymentCardProps {
   payment: {
     id: string;
     amount: number;
+    currency?: string;
     method: string;
     payment_date?: string;
     created_at?: string;
@@ -42,7 +44,7 @@ export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.25rem' }, color: 'primary.main' }}>
-              ${payment.amount.toLocaleString()}
+              {formatCurrency(payment.amount, payment.currency ?? "KES")}
             </Box>
             {invoiceNumber && (
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>

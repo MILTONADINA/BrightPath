@@ -8,6 +8,18 @@ export interface RecipientCounts {
   parents: number;
 }
 
+/**
+ * Broadcast recipient counts in the audience-bucket shape the portal compose
+ * dialog consumes ({@link RecipientCounts} mapped to all/all_parents/all_staff/
+ * all_students). `all` is the union of staff + students + parents.
+ */
+export interface BroadcastRecipientBuckets {
+  all: number;
+  all_parents: number;
+  all_staff: number;
+  all_students: number;
+}
+
 /** A single principal dashboard system alert. */
 export interface SystemAlert {
   type: string;
@@ -62,6 +74,23 @@ export class PrincipalService {
       }),
     ]);
     return { staff, students, parents };
+  }
+
+  /**
+   * Same counts as {@link recipientCounts}, mapped into the audience-bucket
+   * shape consumed by the portal broadcast compose dialog. `all` is the union
+   * of every recipient type so the "Everyone" group sizes correctly.
+   */
+  async broadcastRecipientCounts(
+    tenantId: string,
+  ): Promise<BroadcastRecipientBuckets> {
+    const { staff, students, parents } = await this.recipientCounts(tenantId);
+    return {
+      all: staff + students + parents,
+      all_parents: parents,
+      all_staff: staff,
+      all_students: students,
+    };
   }
 
   /**

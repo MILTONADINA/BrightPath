@@ -148,14 +148,17 @@ export function useAwardHousePoints() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ houseId, ...data }: { houseId: string; studentId?: string; points: number; reason: string; academicYearId: string }) => {
+    mutationFn: async ({ houseId, academicYearId: _academicYearId, ...body }: { houseId: string; studentId?: string; points: number; reason: string; academicYearId?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "house_points");
-      const response = await backendApi.post(`/activities/houses/${houseId}/points`, data);
+      // AwardHousePointsDto whitelists only studentId/points/reason/category; the
+      // global ValidationPipe runs forbidNonWhitelisted, so academicYearId must be
+      // stripped or the request 400s. The backend ignores it anyway.
+      const response = await backendApi.post(`/activities/houses/${houseId}/points`, body);
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "house.points_awarded", entityType: "house_points",
-        details: { houseId, points: data.points, reason: data.reason },
+        details: { houseId, points: body.points, reason: body.reason },
       });
       return response.data?.data ?? response.data;
     },
@@ -174,14 +177,17 @@ export function useDeductHousePoints() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ houseId, ...data }: { houseId: string; studentId?: string; points: number; reason: string; academicYearId: string }) => {
+    mutationFn: async ({ houseId, academicYearId: _academicYearId, ...body }: { houseId: string; studentId?: string; points: number; reason: string; academicYearId?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "house_points");
-      const response = await backendApi.post(`/activities/houses/${houseId}/deduct`, data);
+      // AwardHousePointsDto (shared by /deduct) whitelists only
+      // studentId/points/reason/category; strip academicYearId or
+      // forbidNonWhitelisted 400s. The backend ignores it anyway.
+      const response = await backendApi.post(`/activities/houses/${houseId}/deduct`, body);
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,
         action: "house.points_deducted", entityType: "house_points",
-        details: { houseId, points: data.points, reason: data.reason },
+        details: { houseId, points: body.points, reason: body.reason },
       });
       return response.data?.data ?? response.data;
     },

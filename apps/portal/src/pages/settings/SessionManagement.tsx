@@ -163,7 +163,7 @@ export default function SessionManagementPage() {
                               {session.ip_address && `${session.ip_address} • `}
                               Last active{" "}
                               {formatDistanceToNow(
-                                new Date(session.last_activity_at),
+                                new Date(session.last_active_at),
                                 { addSuffix: true }
                               )}
                             </Box>

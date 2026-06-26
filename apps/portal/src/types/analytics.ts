@@ -14,6 +14,24 @@ export interface AdvancedAnalyticsData {
   studentRankings: StudentRanking[];
 }
 
+export interface AttendanceTrendPoint {
+  /** Short weekday label, e.g. "Mon". */
+  day: string;
+  /** Attendance rate for that day, 0-100 (one decimal). */
+  value: number;
+}
+
+export interface AttendanceSummary {
+  totalStudents: number;
+  overallAttendanceRate: number;
+  attendanceRateDelta: number;
+  absentToday: number;
+  lateArrivals: number;
+  lateArrivalsDelta: number;
+  chronicAbsence: number;
+  weeklyTrend: AttendanceTrendPoint[];
+}
+
 export interface StudentRanking {
   id: string;
   name: string;

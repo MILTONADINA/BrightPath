@@ -122,12 +122,20 @@ describe('SecurityMfaService (methods by id)', () => {
   });
 
   describe('getMFAStatus', () => {
-    it('reports enabled with the active method', async () => {
+    it('reports enabled-but-unverified when verified_at is unset', async () => {
       (mockPrisma.user_mfa as any).findFirst = jest
         .fn()
         .mockResolvedValue({ method: 'totp', is_enabled: true });
       const out = await service.getMFAStatus('user-1');
-      expect(out).toEqual({ enabled: true, method: 'totp' });
+      expect(out).toEqual({ enabled: true, method: 'totp', verified: false });
+    });
+
+    it('reports verified once verified_at is stamped', async () => {
+      (mockPrisma.user_mfa as any).findFirst = jest
+        .fn()
+        .mockResolvedValue({ method: 'totp', is_enabled: true, verified_at: new Date() });
+      const out = await service.getMFAStatus('user-1');
+      expect(out).toEqual({ enabled: true, method: 'totp', verified: true });
     });
 
     it('reports disabled with undefined method when no row exists', async () => {
@@ -135,7 +143,19 @@ describe('SecurityMfaService (methods by id)', () => {
         .fn()
         .mockResolvedValue(null);
       const out = await service.getMFAStatus('user-1');
-      expect(out).toEqual({ enabled: false, method: undefined });
+      expect(out).toEqual({ enabled: false, method: undefined, verified: false });
+    });
+  });
+
+  describe('markVerified', () => {
+    it('stamps verified_at on the active enrollment', async () => {
+      (mockPrisma.user_mfa as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+      await service.markVerified('user-1');
+      const arg = (mockPrisma.user_mfa as any).updateMany.mock.calls[0][0];
+      expect(arg.where).toEqual({ user_id: 'user-1', is_enabled: true });
+      expect(arg.data.verified_at).toBeInstanceOf(Date);
     });
   });
 

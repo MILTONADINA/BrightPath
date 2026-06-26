@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { StatsService } from './stats.service';
+import { AttendanceSummaryService } from './attendance-summary.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -32,7 +33,13 @@ describe('AnalyticsMetricsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AnalyticsMetricsController, AnalyticsEngagementController],
-      providers: [{ provide: StatsService, useValue: mockStatsService }],
+      providers: [
+        { provide: StatsService, useValue: mockStatsService },
+        {
+          provide: AttendanceSummaryService,
+          useValue: { getAttendanceSummary: jest.fn() },
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -119,12 +126,12 @@ describe('AnalyticsMetricsController', () => {
 
   it('restricts platform-wide infra metrics to PLATFORM_ADMIN only', () => {
     const proto = AnalyticsMetricsController.prototype;
-    expect(Reflect.getMetadata('roles', proto.fetchSystemHealthMetrics)).toEqual(
+    expect(
+      Reflect.getMetadata('roles', proto.fetchSystemHealthMetrics),
+    ).toEqual(['platform_admin']);
+    expect(Reflect.getMetadata('roles', proto.fetchPerformanceMetrics)).toEqual(
       ['platform_admin'],
     );
-    expect(Reflect.getMetadata('roles', proto.fetchPerformanceMetrics)).toEqual([
-      'platform_admin',
-    ]);
   });
 
   it('getNetworkAnalytics should call service', async () => {

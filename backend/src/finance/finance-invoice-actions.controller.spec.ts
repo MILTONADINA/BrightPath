@@ -40,9 +40,11 @@ describe('FinanceInvoiceActionsController', () => {
   });
 
   it('void delegates with the caller sub, id and dto', async () => {
-    await controller.void(req, 'inv-1', { status: 'cancelled' });
+    await controller.void(req, 'inv-1', {
+      metadata: { voided_reason: 'duplicate' },
+    });
     expect(svc.voidInvoice).toHaveBeenCalledWith('u-1', 'inv-1', {
-      status: 'cancelled',
+      metadata: { voided_reason: 'duplicate' },
     });
   });
 

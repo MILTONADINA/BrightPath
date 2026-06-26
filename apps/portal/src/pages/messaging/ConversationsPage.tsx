@@ -70,8 +70,11 @@ export default function ConversationsPage() {
 
     createConversation.mutate(
       {
-        teacher_id: isParent ? newConversation.recipient_id : profile?.id ?? "",
-        parent_id: isParent ? profile?.id ?? "" : newConversation.recipient_id,
+        // The selected recipient is always the other participant. createPTConversation
+        // maps teacher_id -> participant_ids[0] and the backend auto-adds the creator,
+        // so this works for both parent (recipient = teacher) and non-parent
+        // (recipient = parent) callers. Sending self here would create a self-only thread.
+        teacher_id: newConversation.recipient_id,
         student_id: newConversation.student_id,
         subject_line: newConversation.subject_line,
         initial_message: newConversation.initial_message,

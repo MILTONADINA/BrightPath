@@ -33,6 +33,7 @@ describe('SecurityMfaBackupCodesService', () => {
   const mfa = {
     getMFAStatus: jest.fn(),
     getMFASecret: jest.fn(),
+    markVerified: jest.fn().mockResolvedValue(undefined),
   } as unknown as SecurityMfaService;
 
   beforeEach(() => {
@@ -178,6 +179,8 @@ describe('SecurityMfaBackupCodesService', () => {
 
       const r = await service.verifyMfa('u1', '123456');
       expect(r).toEqual({ valid: true, method: 'totp' });
+      // A valid TOTP code stamps the enrollment verified (status flips to active).
+      expect(mfa.markVerified).toHaveBeenCalledWith('u1');
       // Backup-code path not consulted on TOTP success.
       expect(queryRaw).not.toHaveBeenCalled();
     });

@@ -6,6 +6,7 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { StatsService } from './stats.service';
+import { AttendanceSummaryService } from './attendance-summary.service';
 import { TrackOnboardingEventDto } from './analytics.controller';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -21,7 +22,26 @@ import { CurrentUser } from '../auth/current-user.decorator';
 @Controller('analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnalyticsEngagementController {
-  constructor(private readonly statsService: StatsService) {}
+  constructor(
+    private readonly statsService: StatsService,
+    private readonly attendanceSummaryService: AttendanceSummaryService,
+  ) {}
+
+  @Get('attendance/summary')
+  @ApiOperation({
+    summary: 'Tenant attendance summary cards + weekly trend',
+  })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.HOD,
+  )
+  async getAttendanceSummary(@CurrentUser() user: { userId: string }) {
+    return this.attendanceSummaryService.getAttendanceSummary(user.userId);
+  }
 
   @Get('attendance/by-class')
   @ApiOperation({ summary: 'Get attendance by class' })

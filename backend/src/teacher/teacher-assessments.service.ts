@@ -48,13 +48,9 @@ export class TeacherAssessmentsService {
     },
     caller?: AssessmentCaller,
   ) {
-    // R12-04: the body's class_id/subject_id/term_id FKs must belong to the
-    // caller's tenant before they are written. tenant_id is stamped from
-    // req.tenantId (JWT-derived, server-authoritative) by the controller, but
-    // the FKs are client-supplied; the Prisma DB role bypasses RLS, so an
-    // unchecked FK could attach this row to a foreign tenant's class section /
-    // subject / term and leak that tenant's PII through the later
-    // include:{classes,subjects} read joins. Throws AUTH_TENANT_MISMATCH (403).
+    // R12-04: the client-supplied class_id/subject_id/term_id FKs must belong to
+    // the caller's tenant before write (Prisma bypasses RLS) — else the row
+    // attaches to a foreign tenant and leaks PII via include joins (403).
     await assertTeacherAssessmentRefsInTenant(this.prisma, data.tenant_id, {
       subject_id: data.subject_id,
       class_section_id: data.class_id,
@@ -145,8 +141,6 @@ export class TeacherAssessmentsService {
     });
   }
 
-  // ── Delegated to TeacherGradesService ──
-
   getClassGrades(
     classId: string,
     subjectId: string,
@@ -163,8 +157,16 @@ export class TeacherAssessmentsService {
     );
   }
 
-  getAssessmentRoster(assessmentId: string, tenantId: string) {
-    return this.gradesService.getAssessmentRoster(assessmentId, tenantId);
+  getAssessmentRoster(
+    assessmentId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    return this.gradesService.getAssessmentRoster(
+      assessmentId,
+      tenantId,
+      caller,
+    );
   }
 
   saveGrades(

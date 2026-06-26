@@ -7,12 +7,18 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { TrendChart } from "./TrendChart";
 import { AttendanceStatsCard } from "./AttendanceStatsCard";
 import { AttendanceAlertsCard } from "./AttendanceAlertsCard";
-import { useAdvancedAnalytics } from "@/hooks/useAdvancedAnalytics";
+import { useAttendanceSummary } from "@/hooks/useAttendanceSummary";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
+function signedDelta(value: number, unit: string, suffix: string): string {
+  const rounded = Math.round(value * 10) / 10;
+  const sign = rounded > 0 ? "+" : "";
+  return `${sign}${rounded}${unit} ${suffix}`;
+}
+
 export function AttendanceAnalytics() {
-  const { isLoading, error } = useAdvancedAnalytics();
+  const { data, isLoading, error } = useAttendanceSummary();
 
   if (isLoading) return <LoadingSpinner />;
   if (error) {
@@ -22,6 +28,12 @@ export function AttendanceAnalytics() {
       </Alert>
     );
   }
+
+  const summary = data;
+  const trendData = (summary?.weeklyTrend ?? []).map((p) => ({
+    month: p.day,
+    value: p.value,
+  }));
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -33,9 +45,9 @@ export function AttendanceAnalytics() {
             <HowToRegIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>92.3%</Box>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{summary?.overallAttendanceRate ?? 0}%</Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              +1.2% from last week
+              {signedDelta(summary?.attendanceRateDelta ?? 0, '%', 'from last week')}
             </Box>
           </CardContent>
         </Card>
@@ -45,9 +57,9 @@ export function AttendanceAnalytics() {
             <PersonOffIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>23</Box>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{summary?.absentToday ?? 0}</Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              Out of 850 students
+              Out of {summary?.totalStudents ?? 0} students
             </Box>
           </CardContent>
         </Card>
@@ -57,9 +69,9 @@ export function AttendanceAnalytics() {
             <AccessTimeIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>15</Box>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{summary?.lateArrivals ?? 0}</Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              -5 from yesterday
+              {signedDelta(summary?.lateArrivalsDelta ?? 0, '', 'from yesterday')}
             </Box>
           </CardContent>
         </Card>
@@ -69,7 +81,7 @@ export function AttendanceAnalytics() {
             <WarningIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>8</Box>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{summary?.chronicAbsence ?? 0}</Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               Students below 80%
             </Box>
@@ -81,13 +93,7 @@ export function AttendanceAnalytics() {
       <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
         <TrendChart
           title="Weekly Attendance Trend"
-          data={[
-            { month: "Mon", value: 93 },
-            { month: "Tue", value: 91 },
-            { month: "Wed", value: 94 },
-            { month: "Thu", value: 92 },
-            { month: "Fri", value: 89 },
-          ]}
+          data={trendData}
         />
         <AttendanceStatsCard />
       </Box>

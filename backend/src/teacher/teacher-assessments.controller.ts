@@ -113,6 +113,7 @@ export class TeacherAssessmentsController {
     return this.teacherService.getAssessmentRoster(
       assessmentId,
       req.tenantId ?? '',
+      { userId: req.user.sub, roles: req.userRoles },
     );
   }
 

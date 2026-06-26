@@ -6,7 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherCaller } from './teacher-caller';
 // prettier-ignore
-import { assertGradeStudentsInTenant, CLASS_GRADES_INCLUDE, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
+import { assertGradeStudentsInTenant, assertRosterAccess, CLASS_GRADES_INCLUDE, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
 
 // TeacherGradesService — grade/assessment entry, split from TeacherAssessmentsService.
 @Injectable()
@@ -47,12 +47,20 @@ export class TeacherGradesService {
     });
   }
 
-  async getAssessmentRoster(assessmentId: string, tenantId: string) {
+  async getAssessmentRoster(
+    assessmentId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
     const assessment = await this.prisma.assessments.findFirst({
       where: { id: assessmentId, tenant_id: tenantId },
-      select: { class_section_id: true },
+      select: { class_section_id: true, subject_id: true },
     });
     if (!assessment?.class_section_id) return { students: [] };
+
+    // Object-level auth (R88 parity with getClassGrades/saveGrades): gate a
+    // plain teacher to a (class, subject) they teach — cross-class roster IDOR.
+    await assertRosterAccess(this.ownership, assessment, tenantId, caller);
 
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {

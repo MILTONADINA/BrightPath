@@ -23,6 +23,7 @@ import { AdvancedAnalyticsService } from './advanced-analytics.service';
 import { AnalyticsChartsController } from './analytics-charts.controller';
 import { AnalyticsChartsService } from './analytics-charts.service';
 import { AttendanceBreakdownService } from './attendance-breakdown.service';
+import { AttendanceSummaryService } from './attendance-summary.service';
 import { CoursePerformanceService } from './course-performance.service';
 import { AdvancedPerformanceService } from './advanced-performance.service';
 import { AdvancedClassComparisonService } from './advanced-class-comparison.service';
@@ -58,6 +59,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AdvancedAnalyticsService,
     AnalyticsChartsService,
     AttendanceBreakdownService,
+    AttendanceSummaryService,
     CoursePerformanceService,
     AdvancedPerformanceService,
     AdvancedClassComparisonService,

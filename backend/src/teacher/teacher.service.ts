@@ -46,7 +46,6 @@ export class TeacherService {
     return this.classes.getCurrentTerm(tenantId);
   }
 
-  // Delegated to TeacherStudentsService
   getTeacherCourses(userId: string, tenantId: string) {
     return this.students.getTeacherCourses(userId, tenantId);
   }
@@ -60,7 +59,6 @@ export class TeacherService {
     return this.students.getTeacherStudents(userId, tenantId);
   }
 
-  // Assessments & Grades
   getLMSStats(userId: string, tenantId: string) {
     return this.lms.getLMSStats(userId, tenantId);
   }
@@ -133,8 +131,12 @@ export class TeacherService {
   getAssessmentDetail(assessmentId: string, tenantId: string) {
     return this.assessments.getAssessmentDetail(assessmentId, tenantId);
   }
-  getAssessmentRoster(assessmentId: string, tenantId: string) {
-    return this.assessments.getAssessmentRoster(assessmentId, tenantId);
+  getAssessmentRoster(
+    assessmentId: string,
+    tenantId: string,
+    caller?: TeacherCaller,
+  ) {
+    return this.assessments.getAssessmentRoster(assessmentId, tenantId, caller);
   }
   saveGrades(
     assessmentId: string,
@@ -175,7 +177,6 @@ export class TeacherService {
     return this.assessments.getAssignmentStats(userId, tenantId);
   }
 
-  // Analytics & Parents
   getAnalyticsClasses(userId: string, tenantId: string) {
     return this.parents.getAnalyticsClasses(userId, tenantId);
   }

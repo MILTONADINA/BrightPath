@@ -33,10 +33,13 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
       });
     }
 
-    // Calculate average growth rate
+    // Calculate average growth rate.
+    // Guard against a zero (or absent) baseline month — common for new/low-volume
+    // tenants — which would otherwise yield Infinity/NaN and render "KES Infinity".
     const recentMonths = months.slice(-3).map(m => m.actual);
-    const growthRate = recentMonths.length > 1 
-      ? (recentMonths[recentMonths.length - 1] - recentMonths[0]) / recentMonths[0] 
+    const base = recentMonths[0];
+    const growthRate = recentMonths.length > 1 && base > 0
+      ? Math.min(Math.max((recentMonths[recentMonths.length - 1] - base) / base, -0.5), 0.5)
       : 0.05; // Default 5% growth
 
     // Forecast next 6 months

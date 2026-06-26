@@ -1,15 +1,17 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const setupMFAMethodMock = vi.fn().mockResolvedValue({ id: 'u1', method: 'totp', secret: 'SRV' });
+const verifyTOTPCodeMock = vi.fn().mockResolvedValue({ valid: true });
+const disableMFAMock = vi.fn().mockResolvedValue(undefined);
+
 vi.mock('@/lib/api/sessions', () => ({
   fetchMFAMethods: vi.fn().mockResolvedValue([]),
-  setupMFAMethod: vi.fn().mockResolvedValue({ id: 'mfa1', method: 'totp' }),
-  getMFAMethodWithSecret: vi.fn().mockResolvedValue({ id: 'mfa1', method: 'totp', secret: 'SECRET' }),
-  verifyTOTPCode: vi.fn().mockResolvedValue({ valid: true }),
-  verifyMFAMethod: vi.fn().mockResolvedValue(undefined),
-  removeMFAMethod: vi.fn().mockResolvedValue(undefined),
+  setupMFAMethod: (...args: unknown[]) => setupMFAMethodMock(...args),
+  verifyTOTPCode: (...args: unknown[]) => verifyTOTPCodeMock(...args),
+  disableMFA: (...args: unknown[]) => disableMFAMock(...args),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -77,5 +79,34 @@ describe('useMFA', () => {
     expect(typeof result.current.isSettingUp).toBe('boolean');
     expect(typeof result.current.isVerifying).toBe('boolean');
     expect(typeof result.current.isRemoving).toBe('boolean');
+  });
+
+  describe('behaviour', () => {
+    beforeEach(() => {
+      setupMFAMethodMock.mockClear();
+      verifyTOTPCodeMock.mockClear();
+      disableMFAMock.mockClear();
+    });
+
+    it('setupMFA enrolls server-side and never passes a client-minted secret', async () => {
+      const { result } = renderHook(() => useMFA(), { wrapper });
+      await result.current.setupMFAAsync({ method: 'totp' });
+      await waitFor(() => expect(setupMFAMethodMock).toHaveBeenCalled());
+      // Only (userId, method) — no third `secret` argument.
+      expect(setupMFAMethodMock).toHaveBeenCalledWith('u1', 'totp');
+    });
+
+    it('verifyMFA validates the code server-side (code only, no secret)', async () => {
+      const { result } = renderHook(() => useMFA(), { wrapper });
+      result.current.verifyMFA({ id: 'u1', code: '123456' });
+      await waitFor(() => expect(verifyTOTPCodeMock).toHaveBeenCalled());
+      expect(verifyTOTPCodeMock).toHaveBeenCalledWith('123456');
+    });
+
+    it('removeMFA disables the per-user enrollment', async () => {
+      const { result } = renderHook(() => useMFA(), { wrapper });
+      result.current.removeMFA('u1');
+      await waitFor(() => expect(disableMFAMock).toHaveBeenCalledWith('u1'));
+    });
   });
 });

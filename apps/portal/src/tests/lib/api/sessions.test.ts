@@ -40,7 +40,6 @@ import {
   resolveErrorLog,
   fetchMFAMethods,
   setupMFAMethod,
-  getMFAMethodWithSecret,
   verifyMFAMethod,
   removeMFAMethod,
   verifyTOTPCode,
@@ -266,29 +265,28 @@ describe('Sessions API', () => {
   // ============================================================================
 
   describe('fetchMFAMethods', () => {
-    it('should get MFA methods', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'mfa1' }] });
+    it('derives methods from the real /status route (no .../methods 404)', async () => {
+      mockGet.mockResolvedValue({ data: { enabled: true, method: 'totp', verified: true } });
       const res = await fetchMFAMethods('u1');
-      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/methods');
-      expect(res).toEqual([{ id: 'mfa1' }]);
+      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/status');
+      expect(res).toEqual([
+        expect.objectContaining({ id: 'u1', method: 'totp', is_verified: true }),
+      ]);
+    });
+
+    it('returns an empty list when MFA is disabled', async () => {
+      mockGet.mockResolvedValue({ data: { enabled: false } });
+      const res = await fetchMFAMethods('u1');
+      expect(res).toEqual([]);
     });
   });
 
   describe('setupMFAMethod', () => {
-    it('should setup MFA method', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'mfa1', method: 'totp' } });
-      const res = await setupMFAMethod('u1', 'totp', 'secret');
-      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/methods', { method: 'totp', secret: 'secret' });
-      expect(res.method).toBe('totp');
-    });
-  });
-
-  describe('getMFAMethodWithSecret', () => {
-    it('should get method with secret', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'mfa1', secret: 'abc' } });
-      const res = await getMFAMethodWithSecret('mfa1', 'u1');
-      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/methods/mfa1');
-      expect(res?.secret).toBe('abc');
+    it('enrolls via the server-side /enable route without shipping a client secret', async () => {
+      mockPost.mockResolvedValue({ data: { secret: 'SRV', qrCode: 'data:img' } });
+      const res = await setupMFAMethod('u1', 'totp');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/enable', { method: 'totp' });
+      expect(res).toMatchObject({ method: 'totp', secret: 'SRV', qrCode: 'data:img', is_verified: false });
     });
   });
 

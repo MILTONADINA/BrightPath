@@ -15574,6 +15574,29 @@
         ]
       }
     },
+    "/api/v1/analytics/attendance/summary": {
+      "get": {
+        "operationId": "AnalyticsEngagementController_getAttendanceSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Tenant attendance summary cards + weekly trend",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
     "/api/v1/analytics/attendance/by-class": {
       "get": {
         "operationId": "AnalyticsEngagementController_getAttendanceByClass",
@@ -49648,20 +49671,6 @@
       "VoidInvoiceDto": {
         "type": "object",
         "properties": {
-          "status": {
-            "type": "string",
-            "description": "Target status",
-            "enum": [
-              "draft",
-              "pending",
-              "partial",
-              "paid",
-              "overdue",
-              "cancelled",
-              "refunded"
-            ],
-            "default": "cancelled"
-          },
           "metadata": {
             "type": "object",
             "description": "Void context (reason / timestamp), persisted into notes",
@@ -57791,7 +57800,9 @@
           },
           "progress_percentage": {
             "type": "number",
-            "description": "Progress percentage"
+            "description": "Progress percentage",
+            "minimum": 0,
+            "maximum": 100
           },
           "is_complete": {
             "type": "boolean",

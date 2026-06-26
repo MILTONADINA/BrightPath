@@ -50,6 +50,23 @@ describe('ReportCardsService', () => {
       ).rejects.toThrow('Student not found');
     });
 
+    it('should filter out soft-deleted students (deleted_at: null in where)', async () => {
+      // A soft-deleted student UUID resolves to null because the query scopes
+      // to deleted_at: null — so the caller gets NotFound, not a PDF for a
+      // withdrawn/deleted student.
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.generateReportCard('soft-deleted-1', 'term-1', 'tenant-1'),
+      ).rejects.toThrow('Student not found');
+
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ deleted_at: null }),
+        }),
+      );
+    });
+
     it('should generate a PDF buffer for a valid student', async () => {
       const student = {
         id: 'student-1',
@@ -111,7 +128,7 @@ describe('ReportCardsService', () => {
 
       // Verify Prisma calls
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 'student-1', tenant_id: 'tenant-1' },
+        where: { id: 'student-1', tenant_id: 'tenant-1', deleted_at: null },
         include: {
           student_enrollments: {
             where: { deleted_at: null },

@@ -186,10 +186,16 @@ describe('VoidInvoiceDialog', () => {
 
     await vi.waitFor(() => expect(backendApi.post).toHaveBeenCalled());
 
+    // Void sends metadata only — status is hard-coded server-side, so the
+    // whitelisted DTO would 400 on a client-supplied `status` field.
     expect(backendApi.put).toHaveBeenCalledWith(
       '/finance/invoices/inv-1/void',
-      expect.objectContaining({ status: 'cancelled' }),
+      expect.objectContaining({
+        metadata: expect.objectContaining({ voided_reason: expect.any(String) }),
+      }),
     );
+    const putBody = (backendApi.put as any).mock.calls[0][1];
+    expect(putBody).not.toHaveProperty('status');
     const [path, body] = (backendApi.post as any).mock.calls[0];
     expect(path).toBe('/audit-logs');
     // Whitelisted DTO rejects unknown keys — must NOT send tenant_id/user_id.

@@ -150,3 +150,70 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 });
+
+// SECURITY (object-level authz, R88 parity with getClassGrades/saveGrades): the
+// roster read exposes student names + admission numbers + per-student marks, so a
+// plain teacher must only see the roster of a (class, subject) they teach — not
+// any in-tenant assessment (cross-class / cross-subject IDOR).
+describe('TeacherGradesService.getAssessmentRoster — object-level auth', () => {
+  const assessment = { class_section_id: 'cls1', subject_id: 'subj1' };
+
+  function makeRosterService() {
+    const prisma = {
+      assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
+      student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+      grades: { findMany: jest.fn().mockResolvedValue([]) },
+    } as any;
+    const ownership = {
+      assertCanImport: jest.fn().mockResolvedValue(undefined),
+    } as any;
+    return {
+      service: new TeacherGradesService(prisma, ownership),
+      prisma,
+      ownership,
+    };
+  }
+
+  it('403s a teacher not assigned to the (class, subject) and reads no roster', async () => {
+    const { service, prisma, ownership } = makeRosterService();
+    ownership.assertCanImport.mockRejectedValue(
+      new ForbiddenException(
+        'You can only import grades for a class/subject you are assigned to',
+      ),
+    );
+
+    await expect(
+      service.getAssessmentRoster('a1', 't1', {
+        userId: 'other-teacher',
+        roles: ['teacher'],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(ownership.assertCanImport).toHaveBeenCalledWith(
+      'cls1',
+      'subj1',
+      't1',
+      'other-teacher',
+      ['teacher'],
+    );
+    // The 403 fires before any roster/grade read — no PII leaves the service.
+    expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
+    expect(prisma.grades.findMany).not.toHaveBeenCalled();
+  });
+
+  it('lets an assigned/privileged caller read the roster', async () => {
+    const { service, prisma, ownership } = makeRosterService();
+    const result = await service.getAssessmentRoster('a1', 't1', {
+      userId: 'owner',
+      roles: ['admin'],
+    });
+    expect(result.students).toEqual([]);
+    expect(ownership.assertCanImport).toHaveBeenCalledWith(
+      'cls1',
+      'subj1',
+      't1',
+      'owner',
+      ['admin'],
+    );
+    expect(prisma.student_enrollments.findMany).toHaveBeenCalledTimes(1);
+  });
+});

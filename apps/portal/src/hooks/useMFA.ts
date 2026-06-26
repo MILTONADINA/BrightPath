@@ -12,13 +12,6 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 // Re-export types from API
 export type { MFAMethod } from "@/lib/api/sessions";
 
-function generateTOTPSecret(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  let secret = '';
-  for (let i = 0; i < 32; i++) { secret += chars[Math.floor(Math.random() * chars.length)]; }
-  return secret;
-}
-
 export function useMFA() {
   const { user, profile } = useAuth();
   const { toast } = useToast();
@@ -39,8 +32,8 @@ export function useMFA() {
 
       await requirePermission(user.id, "create", "mfa_methods");
 
-      const secret = method === 'totp' ? generateTOTPSecret() : undefined;
-      const result = await sessionsApi.setupMFAMethod(user.id, method, secret);
+      // Secret + QR are generated server-side by the enable route; never client-side.
+      const result = await sessionsApi.setupMFAMethod(user.id, method);
 
       await logAuditEvent({
         userId: user.id, tenantId: profile.tenant_id,
@@ -65,15 +58,9 @@ export function useMFA() {
 
       await requirePermission(user.id, "update", "mfa_methods", id);
 
-      const mfaMethod = await sessionsApi.getMFAMethodWithSecret(id, user.id);
-      if (!mfaMethod) throw new Error("MFA method not found");
-
-      if (mfaMethod.method === "totp" && mfaMethod.secret) {
-        const res = await sessionsApi.verifyTOTPCode(code, mfaMethod.secret);
-        if (!res.valid) throw new Error(res.message || "Invalid verification code");
-      }
-
-      await sessionsApi.verifyMFAMethod(id);
+      // The TOTP code is validated server-side; the secret stays on the backend.
+      const res = await sessionsApi.verifyTOTPCode(code);
+      if (!res.valid) throw new Error(res.message || "Invalid verification code");
 
       await logAuditEvent({
         userId: user.id, tenantId: profile.tenant_id,
@@ -96,7 +83,8 @@ export function useMFA() {
 
       await requirePermission(user.id, "delete", "mfa_methods", id);
 
-      await sessionsApi.removeMFAMethod(id);
+      // Per-user model: disabling clears the (single) enrollment server-side.
+      await sessionsApi.disableMFA(user.id);
 
       await logAuditEvent({
         userId: user.id, tenantId: profile.tenant_id,

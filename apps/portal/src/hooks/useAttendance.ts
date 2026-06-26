@@ -69,7 +69,12 @@ export function useAttendance(filters?: { classId?: string; date?: string }) {
 
             await requirePermission(profile.id, "create", "attendance_records");
 
-            const response = await backendApi.post<AttendanceRecord>('/attendance/records', data);
+            // The backend CreateAttendanceRecordDto only whitelists record-level fields
+            // (class_id, date, term_id, subject_id, notes). The global ValidationPipe runs
+            // with forbidNonWhitelisted, so forwarding `entries` would 400 the whole save.
+            // Entries are persisted separately via bulkUpsertAttendance → /attendance/entries/bulk.
+            const { entries: _entries, ...recordBody } = data;
+            const response = await backendApi.post<AttendanceRecord>('/attendance/records', recordBody);
 
             await logAuditEvent({
                 userId: profile.id,

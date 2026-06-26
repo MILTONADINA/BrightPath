@@ -126,4 +126,23 @@ describe('RevenueForecastCard', () => {
     const lines = screen.getAllByTestId('line');
     expect(lines.length).toBe(2);
   });
+
+  it('does not render Infinity/NaN when the trailing baseline month has zero revenue', () => {
+    // Only the current month has revenue; the baseline month (2 months ago) is 0.
+    // The buggy growthRate = (current - 0) / 0 = Infinity would render "KES Infinity".
+    const zeroBaselineInvoices: any[] = [
+      { id: 'z1', created_at: new Date().toISOString(), paid_amount: 50000, status: 'paid' },
+    ];
+    render(wrap(<RevenueForecastCard invoices={zeroBaselineInvoices} />));
+    expect(screen.queryByText(/Infinity/)).toBeNull();
+    expect(screen.queryByText(/NaN/)).toBeNull();
+
+    // Forecast metrics must be finite KES amounts.
+    const kesNodes = screen.getAllByText(/^KES /);
+    expect(kesNodes.length).toBeGreaterThanOrEqual(3);
+    for (const node of kesNodes) {
+      const numeric = Number((node.textContent || '').replace(/[^0-9.-]/g, ''));
+      expect(Number.isFinite(numeric)).toBe(true);
+    }
+  });
 });

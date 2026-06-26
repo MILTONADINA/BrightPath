@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,18 +9,28 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+const mutateSpy = vi.fn();
+
+vi.mock('@/hooks/useConversations', () => ({
+  useConversations: () => ({ data: [], isLoading: false }),
+  useUnreadMessageCount: () => ({ data: 0 }),
+  useAvailableTeachers: () => ({
+    data: [{ id: 'recipient-1', first_name: 'Jane', last_name: 'Doe', email: 'jane@x.io' }],
+  }),
+  useCreateConversation: () => ({ mutate: mutateSpy, isPending: false }),
+}));
+
+// Non-parent caller (admin) — the role that previously dropped the recipient.
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', role: 'admin', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button type="button" {...props}>{children}</button>
 }));
 
 vi.mock('@/components/ui/badge', () => ({
@@ -28,15 +38,38 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
+  Label: ({ children, ...props }: any) => <label {...props}>{children}</label>
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
+  Textarea: (props: any) => <textarea {...props} />
+}));
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children }: any) => <div>{children}</div>,
+  DialogContent: ({ children }: any) => <div>{children}</div>,
+  DialogDescription: ({ children }: any) => <div>{children}</div>,
+  DialogFooter: ({ children }: any) => <div>{children}</div>,
+  DialogHeader: ({ children }: any) => <div>{children}</div>,
+  DialogTitle: ({ children }: any) => <div>{children}</div>,
+  DialogTrigger: ({ children }: any) => <div>{children}</div>,
+}));
+
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ onValueChange, children }: any) => (
+    <div data-testid="select">
+      <button type="button" data-testid="pick-recipient" onClick={() => onValueChange('recipient-1')}>pick</button>
+      {children}
+    </div>
+  ),
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children }: any) => <div>{children}</div>,
+  SelectTrigger: ({ children }: any) => <div>{children}</div>,
+  SelectValue: () => <span />,
 }));
 
 vi.mock('@/pages/messaging/ConversationList', () => ({
@@ -49,14 +82,35 @@ vi.mock('@/pages/messaging/MessageThread', () => ({
 
 import ConversationsPage from '@/pages/messaging/ConversationsPage';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('ConversationsPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ConversationsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('sends the selected recipient as teacher_id for a non-parent caller (not self)', () => {
+    mutateSpy.mockClear();
+    const { getByTestId, getByPlaceholderText, getByText } = wrap(<ConversationsPage />);
+
+    fireEvent.click(getByTestId('pick-recipient'));
+    fireEvent.change(getByPlaceholderText('What is this about?'), { target: { value: 'Homework' } });
+    fireEvent.change(getByPlaceholderText('Type your message...'), { target: { value: 'Hello there' } });
+    fireEvent.click(getByText('Send'));
+
+    expect(mutateSpy).toHaveBeenCalledTimes(1);
+    const payload = mutateSpy.mock.calls[0][0];
+    // The chosen recipient must be the conversation participant — not the admin themself.
+    expect(payload.teacher_id).toBe('recipient-1');
+    expect(payload.teacher_id).not.toBe('u1');
+    expect(payload).not.toHaveProperty('parent_id');
+    expect(payload.subject_line).toBe('Homework');
+    expect(payload.initial_message).toBe('Hello there');
   });
 });

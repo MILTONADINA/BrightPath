@@ -475,6 +475,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getAssessmentRoster).toHaveBeenCalledWith(
         'assess-1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
       );
       expect(result).toEqual([]);
     });
@@ -934,6 +935,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getAssessmentRoster).toHaveBeenCalledWith(
         'a1',
         '',
+        { userId: 'u1', roles: undefined },
       );
     });
 
@@ -1354,6 +1356,7 @@ describe('TeacherController', () => {
       expect(mockTeacherService.getAssessmentRoster).toHaveBeenCalledWith(
         'a1',
         'tenant-1',
+        { userId: 'user-1', roles: ['teacher'] },
       );
     });
 

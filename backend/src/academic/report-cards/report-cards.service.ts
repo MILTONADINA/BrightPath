@@ -28,7 +28,7 @@ export class ReportCardsService {
     tenantId: string,
   ): Promise<Buffer> {
     const student = (await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId },
+      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
       include: {
         student_enrollments: {
           where: { deleted_at: null },

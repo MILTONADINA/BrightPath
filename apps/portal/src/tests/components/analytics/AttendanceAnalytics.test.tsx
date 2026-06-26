@@ -13,8 +13,23 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useAdvancedAnalytics', () => ({
-  useAdvancedAnalytics: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const summary = {
+  totalStudents: 412,
+  overallAttendanceRate: 88.4,
+  attendanceRateDelta: -2.1,
+  absentToday: 31,
+  lateArrivals: 9,
+  lateArrivalsDelta: 4,
+  chronicAbsence: 17,
+  weeklyTrend: [
+    { day: 'Mon', value: 90.5 },
+    { day: 'Tue', value: 87.2 },
+  ],
+};
+
+const useAttendanceSummary = vi.fn(() => ({ data: summary, isLoading: false, error: null }));
+vi.mock('@/hooks/useAttendanceSummary', () => ({
+  useAttendanceSummary: () => useAttendanceSummary(),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -34,7 +49,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 vi.mock('@/components/analytics/TrendChart', () => ({
-  TrendChart: (props: any) => <div data-testid="TrendChart">{props.children || 'TrendChart'}</div>
+  TrendChart: (props: any) => <div data-testid="TrendChart">{JSON.stringify(props.data)}</div>
 }));
 
 vi.mock('@/components/analytics/AttendanceStatsCard', () => ({
@@ -53,8 +68,33 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AttendanceAnalytics', () => {
-  it('renders AttendanceAnalytics without crashing', () => {
-    const { container } = wrap(<AttendanceAnalytics />);
-    expect(container).toBeTruthy();
+  it('renders real fetched attendance metrics, not fabricated constants', () => {
+    const { getByText, queryByText, getByTestId } = wrap(<AttendanceAnalytics />);
+
+    // Real values from the hook are rendered
+    expect(getByText('88.4%')).toBeTruthy();
+    expect(getByText('-2.1% from last week')).toBeTruthy();
+    expect(getByText('31')).toBeTruthy();
+    expect(getByText('Out of 412 students')).toBeTruthy();
+    expect(getByText('9')).toBeTruthy();
+    expect(getByText('+4 from yesterday')).toBeTruthy();
+    expect(getByText('17')).toBeTruthy();
+
+    // Old fabricated constants are gone
+    expect(queryByText('92.3%')).toBeNull();
+    expect(queryByText('Out of 850 students')).toBeNull();
+    expect(queryByText('+1.2% from last week')).toBeNull();
+
+    // Weekly trend is bound to fetched data (mapped day -> month)
+    const trend = getByTestId('TrendChart').textContent || '';
+    expect(trend).toContain('"month":"Mon"');
+    expect(trend).toContain('"value":90.5');
+    expect(trend).not.toContain('94'); // old hardcoded Wed value
+  });
+
+  it('shows the loading spinner while fetching', () => {
+    useAttendanceSummary.mockReturnValueOnce({ data: undefined, isLoading: true, error: null } as any);
+    const { getByTestId } = wrap(<AttendanceAnalytics />);
+    expect(getByTestId('loadingspinner')).toBeTruthy();
   });
 });

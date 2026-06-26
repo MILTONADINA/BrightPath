@@ -53,8 +53,10 @@ export class FinanceInvoiceActionsService {
       dto.metadata && typeof dto.metadata.voided_reason === 'string'
         ? dto.metadata.voided_reason
         : undefined;
+    // Void's ONLY coherent outcome is 'cancelled' — never client-supplied, so a
+    // void can't forge a money-bearing status (paid/partial) on an unpaid invoice.
     const data: { status: string; updated_at: Date; notes?: string } = {
-      status: dto.status ?? 'cancelled',
+      status: 'cancelled',
       updated_at: new Date(),
     };
     if (reason) data.notes = `Voided: ${reason}`;

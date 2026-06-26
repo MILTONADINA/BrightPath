@@ -47,9 +47,9 @@ export function VoidInvoiceDialog({
 
     setIsSubmitting(true);
     try {
-      // Update invoice status via API (void endpoint folds the reason into notes)
+      // Void endpoint hard-codes status:'cancelled' server-side (the verb's only
+      // valid outcome) and folds the reason into notes — we send metadata only.
       await backendApi.put(`/finance/invoices/${invoiceId}/void`, {
-        status: "cancelled",
         metadata: {
           voided_reason: reason,
           voided_at: new Date().toISOString(),

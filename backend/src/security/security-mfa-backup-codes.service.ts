@@ -53,6 +53,9 @@ export class SecurityMfaBackupCodesService {
 
     const otplib = await import('otplib');
     if (await otplib.verify({ token: code, secret })) {
+      // Proving a valid TOTP code completes enrollment: stamp verified_at so the
+      // portal's status flips from "pending verification" to active.
+      await this.mfa.markVerified(userId);
       return { valid: true, method: 'totp' };
     }
 

@@ -9,6 +9,7 @@ import {
   RecordMilestoneProgressDto,
   RecordFeedingLogDto,
   RecordNapLogDto,
+  UpdateKCPEProgressDto,
 } from './institution.dto';
 
 /**
@@ -210,6 +211,37 @@ describe('institution assessment DTO score bounds', () => {
 
     it('accepts a valid score', async () => {
       expect(await hasError(72.5)).toBe(false);
+    });
+  });
+
+  // Overflow guard: progress_percentage maps to kcpe_student_progress.score
+  // Decimal(5,2) (max 999.99) via primary-progress-map.helper.ts. An unbounded
+  // percent (e.g. 100000) overflowed the column → HTTP 500; a negative percent
+  // was also accepted. 100 is the correct semantic ceiling for a percentage.
+  describe('UpdateKCPEProgressDto.progress_percentage', () => {
+    async function hasError(value: unknown) {
+      const dto = plainToInstance(UpdateKCPEProgressDto, {
+        progress_percentage: value,
+      });
+      return (await validate(dto)).some(
+        (e) => e.property === 'progress_percentage',
+      );
+    }
+
+    it('rejects a negative percentage', async () => {
+      expect(await hasError(-1)).toBe(true);
+    });
+
+    it('rejects a percentage above 100 (Decimal(5,2) overflow guard)', async () => {
+      expect(await hasError(100000)).toBe(true);
+    });
+
+    it('rejects 3-decimal precision', async () => {
+      expect(await hasError(50.125)).toBe(true);
+    });
+
+    it('accepts a valid percentage', async () => {
+      expect(await hasError(87.5)).toBe(false);
     });
   });
 

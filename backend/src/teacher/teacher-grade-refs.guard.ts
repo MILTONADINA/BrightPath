@@ -3,6 +3,8 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { GradesOwnershipService } from '../grades/grades-ownership.service';
+import { TeacherCaller } from './teacher-caller';
 
 /**
  * Read shape for getClassGrades: clamps the students relation to
@@ -22,6 +24,28 @@ export const CLASS_GRADES_INCLUDE = {
 export const ROSTER_STUDENT_INCLUDE = {
   students: { select: STUDENT_IDENTITY_SELECT },
 } satisfies Prisma.student_enrollmentsInclude;
+
+/**
+ * Object-level auth for the assessment roster read (R88 parity with
+ * getClassGrades/saveGrades): a plain teacher may only see the roster (student
+ * names, admission numbers, marks) of a (class, subject) they are assigned to —
+ * not any in-tenant assessment (cross-class / cross-subject IDOR). Privileged
+ * roles bypass inside assertCanImport. Extracted from the at-limit grades service.
+ */
+export async function assertRosterAccess(
+  ownership: GradesOwnershipService,
+  assessment: { class_section_id: string | null; subject_id: string | null },
+  tenantId: string,
+  caller?: TeacherCaller,
+): Promise<void> {
+  await ownership.assertCanImport(
+    assessment.class_section_id ?? '',
+    assessment.subject_id ?? '',
+    tenantId,
+    caller?.userId,
+    caller?.roles,
+  );
+}
 
 /**
  * Cross-tenant FK guard for teacher grade saves. The grade rows carry

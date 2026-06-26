@@ -2290,3 +2290,14 @@ Re-ran the 20 slices the session limit skipped (all edge, all flutter, portal-71
 
 **Central-verify (Node 24 Docker):** 816 suites / 14,679 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated (analytics-charts + billing customer-org PATCH). Convergence: …16→25→20.
 **NOTE:** committed LOCAL-only — push parked on gh-auth (session host moved; gh=Morgan-Chebutuk lacks access to MILTONADINA/BrightPath; owner must gh auth switch).
+
+## EXHAUSTIVE SWEEP 15 (2026-06-26) — 13 confirmed, 13 fixed+verified (convergence 20→13)
+
+13 confirmed (4 HIGH/5 MED/4 LOW), all fixed (0 failed).
+- **HIGH:** portal 2FA enrollment fully non-functional — useMFA hit non-existent /security/mfa/:userId/methods routes + built TOTP secret with Math.random() (non-CSPRNG); repointed to the real enable/verify routes (server-side secret); +3 portal/edge dead-ui.
+- **MED:** void-invoice could forge status='paid' on a zero-payment invoice → removed client status field, hardcoded 'cancelled' (+ portal payload); teacher getAssessmentRoster cross-class IDOR (student names+marks) → threaded caller + assertCanImport; +others.
+- **LOW:** report-card generation read soft-deleted student (deleted_at:null); KCPE progress_percentage unbounded → Decimal(5,2) overflow 500 (@Min 0 @Max 100).
+
+**CENTRAL-VERIFY CATCH:** the AttendanceAnalytics fix agent built AttendanceSummaryService + wired it into AnalyticsEngagementController but did NOT update the shared analytics-metrics.controller.spec (18 tests → DI failure). The agent's own portal test passed; my Docker central-verify caught it. Added the AttendanceSummaryService mock provider.
+
+**Central-verify (Node 24 Docker):** 818 suites / 14,696 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …25→20→13.

@@ -98,14 +98,13 @@ describe('FinanceInvoiceActionsService', () => {
   it('voidInvoice 409s when the invoice has recorded payments', async () => {
     prisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
     prisma.invoices.findFirst.mockResolvedValueOnce({ id: 'inv-1' });
-    await expect(
-      service.voidInvoice(U, 'inv-1', { status: 'cancelled' }),
-    ).rejects.toThrow(ConflictException);
+    await expect(service.voidInvoice(U, 'inv-1', {})).rejects.toThrow(
+      ConflictException,
+    );
   });
 
   it('voidInvoice folds the reason into notes', async () => {
     await service.voidInvoice(U, 'inv-1', {
-      status: 'cancelled',
       metadata: { voided_reason: 'duplicate', voided_at: 'now' },
     });
     expect(prisma.invoices.updateMany.mock.calls[0][0].data).toMatchObject({
@@ -114,9 +113,8 @@ describe('FinanceInvoiceActionsService', () => {
     });
   });
 
-  it('voidInvoice defaults status to cancelled and writes no notes without a reason', async () => {
-    // dto.status undefined => `?? 'cancelled'`; no metadata => reason undefined
-    // => the `if (reason)` notes branch is skipped.
+  it('voidInvoice always writes status:cancelled and no notes without a reason', async () => {
+    // No metadata => reason undefined => the `if (reason)` notes branch skipped.
     const res = await service.voidInvoice(U, 'inv-1', {});
     const data = prisma.invoices.updateMany.mock.calls[0][0].data;
     expect(data.status).toBe('cancelled');
@@ -124,23 +122,37 @@ describe('FinanceInvoiceActionsService', () => {
     expect(res).toEqual({ success: true, id: 'inv-1', status: 'cancelled' });
   });
 
+  it('voidInvoice can never forge a money-bearing status from client metadata', async () => {
+    // Even if a tampered client smuggles a status hint through metadata, the
+    // void verb hard-codes status:'cancelled' — never 'paid'/'partial'/'refunded'
+    // — so an unpaid invoice can never be flipped to a falsely-paid state.
+    await service.voidInvoice(U, 'inv-1', {
+      metadata: { status: 'paid', voided_reason: 'x' } as Record<
+        string,
+        unknown
+      >,
+    });
+    const data = prisma.invoices.updateMany.mock.calls[0][0].data;
+    expect(data.status).toBe('cancelled');
+    expect(data.status).not.toBe('paid');
+  });
+
   it('voidInvoice ignores a non-string voided_reason (no notes written)', async () => {
     // metadata present but voided_reason is not a string => reason undefined.
     await service.voidInvoice(U, 'inv-1', {
-      status: 'written_off',
       metadata: { voided_reason: 42 as unknown as string },
     });
     const data = prisma.invoices.updateMany.mock.calls[0][0].data;
-    expect(data.status).toBe('written_off');
+    expect(data.status).toBe('cancelled');
     expect(data.notes).toBeUndefined();
   });
 
   it('voidInvoice 404s when no matching invoice is updated', async () => {
     prisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
-    await expect(
-      service.voidInvoice(U, 'inv-x', { status: 'cancelled' }),
-    ).rejects.toThrow(NotFoundException);
+    await expect(service.voidInvoice(U, 'inv-x', {})).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('sendReminder logs to fee_reminder_logs for the invoice', async () => {

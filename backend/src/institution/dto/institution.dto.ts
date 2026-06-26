@@ -347,8 +347,14 @@ export class UpdateKCPEProgressDto {
   @IsOptional()
   module_id?: string;
 
-  @ApiPropertyOptional({ description: 'Progress percentage' })
-  @IsNumber()
+  @ApiPropertyOptional({ description: 'Progress percentage', minimum: 0, maximum: 100 })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  // progress_percentage maps to kcpe_student_progress.score Decimal(5,2) via
+  // primary-progress-map.helper.ts — the column holds at most 999.99, and 100 is
+  // the correct semantic ceiling for a percentage. An unbounded value overflowed
+  // the column and 5xx'd on the write; a negative value was likewise accepted.
+  @Max(100)
   @IsOptional()
   progress_percentage?: number;
 

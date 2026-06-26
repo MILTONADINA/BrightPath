@@ -91,10 +91,12 @@ export async function logSecurityEvent(
 
 export async function getMFAStatus(
   userId: string
-): Promise<{ enabled: boolean; method?: string }> {
-  const { data } = await backendApi.get<{ enabled: boolean; method?: string }>(
-    `/security/mfa/${userId}/status`
-  );
+): Promise<{ enabled: boolean; method?: string; verified?: boolean }> {
+  const { data } = await backendApi.get<{
+    enabled: boolean;
+    method?: string;
+    verified?: boolean;
+  }>(`/security/mfa/${userId}/status`);
   return data;
 }
 
@@ -233,37 +235,35 @@ export interface MFAMethod {
   user_id: string;
   method: 'totp' | 'sms' | 'email';
   secret?: string;
+  qrCode?: string;
   is_verified: boolean;
   created_at: string;
   verified_at?: string;
   last_used_at?: string;
 }
 
+// MFA is modelled per user (one enrollment); there is no GET .../methods route
+// (it always 404'd — R20). Derive the zero-or-one method from /status.
 export async function fetchMFAMethods(userId: string): Promise<MFAMethod[]> {
-  const { data } = await backendApi.get<MFAMethod[]>(`/security/mfa/${userId}/methods`);
-  return data;
+  const status = await getMFAStatus(userId);
+  if (!status.enabled) return [];
+  return [{
+    id: userId,
+    user_id: userId,
+    method: (status.method as MFAMethod['method']) ?? 'totp',
+    is_verified: status.verified ?? false,
+    created_at: new Date().toISOString(),
+  }];
 }
 
+// Enroll a method. The TOTP secret + QR are minted SERVER-SIDE by .../enable
+// (otplib); the browser never generates the secret. POST .../methods never existed.
 export async function setupMFAMethod(
   userId: string,
-  method: 'totp' | 'sms' | 'email',
-  secret?: string
+  method: 'totp' | 'sms' | 'email'
 ): Promise<MFAMethod> {
-  const { data } = await backendApi.post<MFAMethod>(`/security/mfa/${userId}/methods`, {
-    method,
-    secret,
-  });
-  return data;
-}
-
-export async function getMFAMethodWithSecret(
-  mfaId: string,
-  userId: string
-): Promise<MFAMethod | null> {
-  const { data } = await backendApi.get<MFAMethod | null>(
-    `/security/mfa/${userId}/methods/${mfaId}`
-  );
-  return data;
+  const { secret, qrCode } = await enableMFA(userId, method);
+  return { id: userId, user_id: userId, method, secret, qrCode, is_verified: false, created_at: new Date().toISOString() };
 }
 
 export async function verifyMFAMethod(mfaId: string): Promise<void> {

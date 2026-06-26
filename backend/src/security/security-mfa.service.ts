@@ -68,7 +68,24 @@ export class SecurityMfaService {
     const userMfa = await this.prisma.user_mfa.findFirst({
       where: { user_id: userId, is_enabled: true },
     });
-    return { enabled: !!userMfa, method: userMfa?.method };
+    // `verified` distinguishes an enrollment that is merely created from one the
+    // user has proven control of by entering a valid TOTP code (verified_at).
+    return {
+      enabled: !!userMfa,
+      method: userMfa?.method,
+      verified: !!userMfa?.verified_at,
+    };
+  }
+
+  /**
+   * Mark the user's enabled MFA enrollment as verified once a TOTP code has been
+   * proven valid. Idempotent — re-verifying simply refreshes verified_at.
+   */
+  async markVerified(userId: string) {
+    await this.prisma.user_mfa.updateMany({
+      where: { user_id: userId, is_enabled: true },
+      data: { verified_at: new Date(), updated_at: new Date() },
+    });
   }
 
   async getMFASecret(userId: string): Promise<string | null> {

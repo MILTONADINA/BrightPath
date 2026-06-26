@@ -147,6 +147,33 @@ describe('useAttendance hook', () => {
       expect(toast.success).toHaveBeenCalledWith('Attendance session created successfully');
     });
 
+    // Regression: CreateAttendanceRecordDto whitelists only record-level fields
+    // and the global ValidationPipe runs with forbidNonWhitelisted, so an `entries`
+    // array on the payload would 400 the entire save. The hook must strip it before POST.
+    it('strips `entries` from the record POST so forbidNonWhitelisted does not 400', async () => {
+      mockPost.mockResolvedValue({
+        data: { id: 'rec-new', class_id: 'c1', date: '2025-01-15' },
+      } as any);
+
+      const { result } = renderHook(() => useAttendance(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.createAttendanceSession({
+          class_id: 'c1',
+          date: '2025-01-15',
+          entries: [{ student_id: 'stu-1', status: 'present' }],
+        });
+      });
+
+      expect(mockPost).toHaveBeenCalledWith('/attendance/records', {
+        class_id: 'c1',
+        date: '2025-01-15',
+      });
+      const postedBody = mockPost.mock.calls[0][1] as Record<string, unknown>;
+      expect(postedBody).not.toHaveProperty('entries');
+    });
+
     it('should show error toast on failure', async () => {
       mockPost.mockRejectedValue(new Error('Server error'));
 

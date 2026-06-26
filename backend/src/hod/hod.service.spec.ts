@@ -574,6 +574,78 @@ describe('HodService', () => {
       ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
     });
+
+    it('forbids a plain HOD reading pending grades of a foreign department', async () => {
+      const HOD = { userId: 'hod-user', roles: ['hod'] };
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        head_of_department_id: 'someone-else',
+      });
+
+      await expect(
+        service.findPendingGrades('dept-foreign', 'tenant-1', HOD),
+      ).rejects.toThrow('You do not head this department');
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+    });
+
+    it('scopes a heading HODs pending grades to their headed departments', async () => {
+      const HOD = { userId: 'hod-user', roles: ['hod'] };
+      // resolveCallerStaffId (headship assert) + resolveCallerStaffId (names)
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        head_of_department_id: 'staff-9',
+      });
+      mockPrismaService.departments.findMany.mockResolvedValue([
+        { name: 'Mathematics' },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await service.findPendingGrades('dept-1', 'tenant-1', HOD);
+
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            deleted_at: null,
+            tenant_id: 'tenant-1',
+            verified_at: null,
+            subjects: { is: { category: { in: ['Mathematics'] } } },
+          },
+        }),
+      );
+    });
+
+    it('forbids a HOD who heads no department from reading pending grades', async () => {
+      const HOD = { userId: 'hod-user', roles: ['hod'] };
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-9' });
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        head_of_department_id: 'staff-9',
+      });
+      mockPrismaService.departments.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.findPendingGrades('dept-1', 'tenant-1', HOD),
+      ).rejects.toThrow('You can only read grades for a department you head');
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+    });
+
+    it('lets a privileged caller read school-wide pending grades', async () => {
+      const ADMIN = { userId: 'admin-user', roles: ['admin'] };
+      mockPrismaService.departments.findFirst.mockResolvedValue({
+        id: 'dept-1',
+        name: 'Mathematics',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await service.findPendingGrades('dept-1', 'tenant-1', ADMIN);
+
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { deleted_at: null, tenant_id: 'tenant-1', verified_at: null },
+        }),
+      );
+      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
+    });
   });
 
   describe('findDelegations', () => {

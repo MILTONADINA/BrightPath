@@ -57,6 +57,14 @@ vi.mock('@/components/ui/label', () => ({
   Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
 }));
 
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
+  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
+  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
+  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
+  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
+}));
+
 import LibraryManagement from '@/pages/library/LibraryManagement';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -68,5 +76,24 @@ describe('LibraryManagement', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<LibraryManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders Category as a constrained Select (not a free-text Input)', () => {
+    const { getByTestId, getAllByTestId } = wrap(<LibraryManagement />);
+    // The Category field is now a Select with the backend-mirrored vocabulary.
+    expect(getByTestId('select')).toBeTruthy();
+    expect(getAllByTestId('selectitem').length).toBe(6);
+  });
+
+  it('disables Add Book until required title + category are filled (backend @IsNotEmpty)', () => {
+    const { getAllByTestId } = wrap(<LibraryManagement />);
+    // Initial state: title='' and category='' → submit must be disabled so the
+    // empty-category 400 from the global ValidationPipe can never be triggered.
+    // The submit button is the one carrying a `disabled` attribute (the trigger
+    // button has none). It must be disabled in the empty initial state.
+    const submitBtn = getAllByTestId('button').find((b) => b.hasAttribute('disabled'));
+    expect(submitBtn).toBeTruthy();
+    expect(submitBtn?.textContent).toContain('Add Book');
+    expect(submitBtn?.hasAttribute('disabled')).toBe(true);
   });
 });

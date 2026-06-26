@@ -61,12 +61,17 @@ export class AlumniRecordsService {
   }
 
   async findAlumniById(id: string, tenantId: string) {
+    // R55-01: do NOT eager-include alumni_contributions here. This read is gated
+    // @Roles(ADMIN,PRINCIPAL,TEACHER) but contributions are financial donor PII
+    // (amount, receipt_number, transaction_reference) whose dedicated endpoints
+    // are ADMIN/PRINCIPAL-only — including them would leak donation history to
+    // TEACHER. ADMIN/PRINCIPAL still read donations via the finance-gated
+    // GET /alumni/donations?alumniId=; the portal never reads them from here.
     const alumni = await this.prisma.alumni.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
         alumni_employment: { orderBy: { start_date: 'desc' } },
-        alumni_contributions: { orderBy: { contribution_date: 'desc' } },
         alumni_event_registrations: { include: { alumni_events: true } },
       },
     });

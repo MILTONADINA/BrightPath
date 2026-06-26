@@ -41,6 +41,13 @@ const ACTIVITY_TYPE_LABELS: Record<string, string> = {
     other: 'Other',
 };
 
+const ACTIVITY_STATUS_LABELS: Record<Activity['status'], string> = {
+    active: 'Active',
+    inactive: 'Inactive',
+    completed: 'Completed',
+    cancelled: 'Cancelled',
+};
+
 interface ActivitiesTableProps {
     activities: Activity[] | undefined;
     isLoading: boolean;
@@ -114,12 +121,12 @@ export function ActivitiesTable({
                                         onClick={() => onViewParticipants(activity)}
                                     >
                                         <PeopleIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                                        {activity.participants?.[0]?.count || 0}
+                                        {activity._count?.activity_participation ?? 0}
                                     </Button>
                                 </TableCell>
                                 <TableCell>
-                                    <Badge variant={activity.is_active ? 'default' : 'secondary'}>
-                                        {activity.is_active ? 'Active' : 'Inactive'}
+                                    <Badge variant={activity.status === 'active' ? 'default' : 'secondary'}>
+                                        {ACTIVITY_STATUS_LABELS[activity.status] || activity.status}
                                     </Badge>
                                 </TableCell>
                                 <TableCell sx={{ textAlign: 'right' }}>

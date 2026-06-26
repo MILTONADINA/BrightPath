@@ -80,6 +80,50 @@ export async function childStudentIds(
  * returned — the SAME value as not-found, so this is not an existence oracle
  * (mirrors FinancialFeesService.findOneInvoice).
  */
+/** Shared M-Pesa status read shape (reconciled + unchanged paths agree). */
+export function shapeMpesaStatus(
+  p: {
+    id: string;
+    payment_reference: string | null;
+    amount: unknown;
+    currency: string | null;
+    receipt_number: string | null;
+  },
+  status: string | null,
+  updatedAt: Date | null,
+  extra?: { daraja_result: string },
+) {
+  return {
+    id: p.id,
+    status,
+    checkoutRequestId: p.payment_reference,
+    amount: p.amount,
+    currency: p.currency,
+    receipt_number: p.receipt_number,
+    updated_at: updatedAt,
+    ...extra,
+  };
+}
+
+/**
+ * R55-02: true iff the payment's student is one of the parent/student caller's
+ * OWN children. Used by the M-Pesa status read (matched by the guessable
+ * receipt_number arm) to block a parent reading — or triggering a Daraja
+ * reconciliation on — another family's payment. Mirrors getReceiptScoped's
+ * not-found clamp; returns false (caller maps to NOT_FOUND, no oracle) when the
+ * payment has no student or it is not the caller's child.
+ */
+export async function paymentBelongsToParentChildren(
+  prisma: PrismaService,
+  tenantId: string,
+  parentScopeUserId: string,
+  studentId: string | null | undefined,
+): Promise<boolean> {
+  if (!studentId) return false;
+  const childIds = await childStudentIds(prisma, tenantId, parentScopeUserId);
+  return childIds.includes(studentId);
+}
+
 export async function getReceiptScoped(
   prisma: PrismaService,
   tenantId: string,

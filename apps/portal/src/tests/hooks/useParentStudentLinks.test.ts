@@ -11,7 +11,6 @@ const mockFetchParentStudentLinks = vi.fn();
 const mockCheckParentStudentLinkExists = vi.fn();
 const mockUnsetPrimaryLinksForStudent = vi.fn();
 const mockCreateParentStudentLink = vi.fn();
-const mockGetParentStudentLinkStudentId = vi.fn();
 const mockUpdateParentStudentLink = vi.fn();
 const mockDeleteParentStudentLink = vi.fn();
 
@@ -23,8 +22,6 @@ vi.mock('@/lib/api/guardians', () => ({
   unsetPrimaryLinksForStudent: (...args: unknown[]) =>
     mockUnsetPrimaryLinksForStudent(...args),
   createParentStudentLink: (...args: unknown[]) => mockCreateParentStudentLink(...args),
-  getParentStudentLinkStudentId: (...args: unknown[]) =>
-    mockGetParentStudentLinkStudentId(...args),
   updateParentStudentLink: (...args: unknown[]) => mockUpdateParentStudentLink(...args),
   deleteParentStudentLink: (...args: unknown[]) => mockDeleteParentStudentLink(...args),
 }));
@@ -217,6 +214,28 @@ describe('useParentStudentLinks hooks', () => {
         'tenant-1'
       );
       expect(toast.success).toHaveBeenCalledWith('Relationship updated');
+    });
+
+    it('delegates primary-unset to the backend on is_primary update (no client-side unset)', async () => {
+      mockUpdateParentStudentLink.mockResolvedValue({ id: 'link-1', is_primary: true });
+
+      const { result } = renderHook(() => useUpdateParentStudentLink(), { wrapper });
+
+      await act(async () => {
+        await result.current.mutateAsync({
+          id: 'link-1',
+          data: { is_primary: true },
+        });
+      });
+
+      // The backend (updateStudentGuardianLink) handles single-primary atomically,
+      // so the hook must not perform a separate client-side unset.
+      expect(mockUnsetPrimaryLinksForStudent).not.toHaveBeenCalled();
+      expect(mockUpdateParentStudentLink).toHaveBeenCalledWith(
+        'link-1',
+        { is_primary: true },
+        'tenant-1'
+      );
     });
   });
 

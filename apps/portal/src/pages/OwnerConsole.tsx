@@ -7,8 +7,9 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrganizationsTab } from "@/components/owner/OrganizationsTab";
+import { OwnerQuickStats } from "@/components/owner/OwnerQuickStats";
 import { PlanTemplatesTab } from "@/components/owner/PlanTemplatesTab";
 import { BillingTab } from "@/components/owner/BillingTab";
 import { SubscriptionBillingTab } from "@/components/owner/SubscriptionBillingTab";
@@ -46,52 +47,8 @@ export default function OwnerConsole() {
           </CardHeader>
         </Card>
 
-        {/* Quick Stats */}
-        <Box sx={{ display: 'grid', gap: { xs: 3, md: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 } }}>
-              <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Organizations</CardTitle>
-              <BusinessIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: { xs: '2.25rem', md: '1.5rem' }, fontWeight: 700 }}>24</Box>
-              <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>+3 this month</Box>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 } }}>
-              <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Active Plans</CardTitle>
-              <DescriptionIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: { xs: '2.25rem', md: '1.5rem' }, fontWeight: 700 }}>18</Box>
-              <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>5 templates available</Box>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 } }}>
-              <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Monthly Revenue</CardTitle>
-              <AttachMoneyIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: { xs: '2.25rem', md: '1.5rem' }, fontWeight: 700 }}>KES 1.2M</Box>
-              <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>+12% from last month</Box>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 } }}>
-              <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Pending Requests</CardTitle>
-              <TimelineIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: { xs: '2.25rem', md: '1.5rem' }, fontWeight: 700 }}>7</Box>
-              <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>Require attention</Box>
-            </CardContent>
-          </Card>
-        </Box>
+        {/* Quick Stats — wired to real backend data (no hardcoded values) */}
+        <OwnerQuickStats />
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>

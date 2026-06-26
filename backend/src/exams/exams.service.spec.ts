@@ -84,6 +84,10 @@ describe('ExamsService', () => {
     student_enrollments: {
       findMany: jest.fn(),
     },
+    // Exam-report stats are now aggregated in SQL via $queryRaw (no
+    // fetch-and-slice). Default to an empty aggregate (→ null stats); tests
+    // that assert non-null stats override this with a single aggregate row.
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
 
   beforeEach(async () => {
@@ -123,6 +127,9 @@ describe('ExamsService', () => {
       id: 'ok',
     });
     mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'ok' });
+    // Exam-report stats default to an empty SQL aggregate (→ null stats); the
+    // stat tests below override $queryRaw per-case.
+    mockPrismaService.$queryRaw.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -1260,36 +1267,44 @@ describe('ExamsService', () => {
     });
   });
 
+  // Helper: a single SQL-aggregate row as returned by the new $queryRaw path.
+  const statsRow = (over: Partial<Record<string, unknown>> = {}) => [
+    {
+      total_students: 1,
+      average_score: 50,
+      highest_score: 50,
+      lowest_score: 50,
+      passed: 1,
+      ...over,
+    },
+  ];
+
   describe('getExamReportStats', () => {
-    it('should return null when no assessments exist', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([]);
+    it('should return null when the aggregate finds no grades', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({ total_students: 0 }),
+      );
+
+      const result = await service.getExamReportStats('tenant-1', 'term-1');
+
+      expect(result).toBeNull();
+      // Stats no longer fetch-and-slice rows — aggregation happens in SQL.
+      expect(mockPrismaService.assessments.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+    });
+
+    it('should return null when the aggregate yields no rows', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       const result = await service.getExamReportStats('tenant-1', 'term-1');
 
       expect(result).toBeNull();
     });
 
-    it('should return null when no grades exist', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', max_marks: 100 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-
-      const result = await service.getExamReportStats('tenant-1', 'term-1');
-
-      expect(result).toBeNull();
-    });
-
-    it('should calculate pass rate correctly', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', max_marks: 100 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 70, assessment_id: 'a-1' },
-        { marks_obtained: 40, assessment_id: 'a-1' },
-        { marks_obtained: 55, assessment_id: 'a-1' },
-        { marks_obtained: 80, assessment_id: 'a-1' },
-      ]);
+    it('should calculate pass rate correctly from the full SQL aggregate', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({ total_students: 4, average_score: 61.25, passed: 3 }),
+      );
 
       const result = await service.getExamReportStats('tenant-1', 'term-1');
 
@@ -1300,13 +1315,8 @@ describe('ExamsService', () => {
       expect(result!.passRate).toBe(75);
     });
 
-    it('should filter by classId and subjectId when provided', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', max_marks: 100 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 60, assessment_id: 'a-1' },
-      ]);
+    it('should pass classId and subjectId into the SQL aggregate', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue(statsRow());
 
       await service.getExamReportStats(
         'tenant-1',
@@ -1315,25 +1325,25 @@ describe('ExamsService', () => {
         'subj-1',
       );
 
-      expect(mockPrismaService.assessments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            class_section_id: 'class-1',
-            course_id: 'subj-1',
-          }),
-        }),
-      );
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][1] as {
+        values: unknown[];
+      };
+      expect(sql.values).toContain('tenant-1');
+      expect(sql.values).toContain('term-1');
+      expect(sql.values).toContain('class-1');
+      expect(sql.values).toContain('subj-1');
     });
 
-    it('should calculate average, highest, and lowest scores', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', max_marks: 50 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 25, assessment_id: 'a-1' }, // 50%
-        { marks_obtained: 40, assessment_id: 'a-1' }, // 80%
-        { marks_obtained: 10, assessment_id: 'a-1' }, // 20%
-      ]);
+    it('should surface average, highest, and lowest scores from the aggregate', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({
+          total_students: 3,
+          average_score: 50,
+          highest_score: 80,
+          lowest_score: 20,
+          passed: 1,
+        }),
+      );
 
       const result = await service.getExamReportStats('tenant-1', 'term-1');
 
@@ -1343,28 +1353,34 @@ describe('ExamsService', () => {
       expect(result!.averageScore).toBe(50);
     });
 
-    it('should handle zero max_marks gracefully', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', max_marks: 0 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 10, assessment_id: 'a-1' },
-      ]);
+    it('should coerce bigint aggregate columns and round to 1dp', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({
+          total_students: BigInt(1),
+          average_score: '10.04',
+          highest_score: '10.04',
+          lowest_score: '10.04',
+          passed: BigInt(0),
+        }),
+      );
 
       const result = await service.getExamReportStats('tenant-1', 'term-1');
 
       expect(result).not.toBeNull();
-      // With max_marks 0, falls back to 100; score = (10/100)*100 = 10
       expect(result!.totalStudents).toBe(1);
+      expect(result!.averageScore).toBe(10);
     });
 
-    it('should handle null marks_obtained', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', max_marks: 100 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: null, assessment_id: 'a-1' },
-      ]);
+    it('should default null aggregate scores to 0', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({
+          total_students: 1,
+          average_score: null,
+          highest_score: null,
+          lowest_score: null,
+          passed: 0,
+        }),
+      );
 
       const result = await service.getExamReportStats('tenant-1', 'term-1');
 
@@ -1412,6 +1428,10 @@ describe('ExamsService', () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Final Exam', type: 'exam', max_marks: 100 },
       ]);
+      // Stats come from the full-set SQL aggregate, not the printed row slice.
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({ total_students: 1, average_score: 80, passed: 1 }),
+      );
       mockPrismaService.grades.findMany.mockResolvedValue([
         {
           marks_obtained: 80,
@@ -1433,6 +1453,10 @@ describe('ExamsService', () => {
       expect(result.filename).toContain('exam-report-Term 1');
       expect(result.statistics).not.toBeNull();
       expect(result.statistics!.totalStudents).toBe(1);
+      // The printed grade rows are bounded (cap 1000), not the legacy 100.
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 1000 }),
+      );
     });
 
     it('should handle missing term gracefully in PDF report', async () => {
@@ -1440,6 +1464,9 @@ describe('ExamsService', () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Test', type: 'exam', max_marks: 100 },
       ]);
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({ total_students: 0 }),
+      );
       mockPrismaService.grades.findMany.mockResolvedValue([]);
 
       const result = await service.generatePdfReport('tenant-1', 'term-1');
@@ -1635,9 +1662,8 @@ describe('ExamsService', () => {
   // Branch coverage: getExamReportStats — null grades, null assessments
   // =========================================================================
   describe('getExamReportStats — filters', () => {
-    it('should add classId and subjectId to where clause', async () => {
-      const prisma = (service as any).prisma;
-      prisma.assessments.findMany.mockResolvedValue([]);
+    it('returns null when the filtered aggregate is empty', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       const result = await service.getExamReportStats(
         'tn1',
@@ -1649,33 +1675,20 @@ describe('ExamsService', () => {
       expect(result).toBeNull();
     });
 
-    it('should return null when no grades exist', async () => {
-      const prisma = (service as any).prisma;
-      prisma.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 100 },
-      ]);
-      prisma.grades = {
-        ...prisma.grades,
-        findMany: jest.fn().mockResolvedValue([]),
-      };
+    it('should return null when the aggregate has no grades', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({ total_students: 0 }),
+      );
 
       const result = await service.getExamReportStats('tn1', 't1');
 
       expect(result).toBeNull();
     });
 
-    it('should calculate stats with null marks_obtained and null max_marks', async () => {
-      const prisma = (service as any).prisma;
-      prisma.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: null },
-      ]);
-      prisma.grades = {
-        ...prisma.grades,
-        findMany: jest.fn().mockResolvedValue([
-          { marks_obtained: null, assessment_id: 'a1' },
-          { marks_obtained: 80, assessment_id: 'a1' },
-        ]),
-      };
+    it('surfaces the full-set total from the aggregate', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({ total_students: 2, average_score: 40, passed: 1 }),
+      );
 
       const result = await service.getExamReportStats('tn1', 't1');
 
@@ -1947,33 +1960,33 @@ describe('ExamsService', () => {
     });
   });
 
-  // Branch coverage: L523 arm=1 — grade.assessment_id not in assessmentMaxMarks map
-  describe('getExamReportStats branch: assessment not in map', () => {
-    it('should fallback to 100 when assessment_id not in assessments map', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 50 },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { assessment_id: 'a-missing', marks_obtained: 80 },
-      ]);
+  // The per-assessment max_marks normalisation now lives in SQL (CASE WHEN
+  // a.max_marks > 0 ...). These two cases assert the service surfaces a
+  // populated aggregate row regardless of how the SQL normalised it.
+  describe('getExamReportStats branch: populated aggregate', () => {
+    it('returns stats when the aggregate has grades', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({ total_students: 1, average_score: 80, passed: 1 }),
+      );
       const result = await service.getExamReportStats('t1', 'term1');
       expect(result).not.toBeNull();
     });
   });
 
-  // Branch coverage: L524 arm=1 — total > 0 ternary (total is always >= 100 due to || 100 fallback)
-  // The 'total <= 0' branch is unreachable in practice since || 100 always provides a positive fallback.
-  // We still exercise the ternary by ensuring the code path runs.
-  describe('getExamReportStats branch: exercises total > 0 ternary', () => {
-    it('should compute percentage via total > 0 path', async () => {
-      mockPrismaService.assessments.findMany.mockResolvedValue([
-        { id: 'a1', max_marks: 0 }, // Number(0) || 100 = 100
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { assessment_id: 'a1', marks_obtained: 80 },
-      ]);
+  describe('getExamReportStats branch: non-positive max_marks normalised to 0', () => {
+    it('returns a 0-score aggregate (SQL CASE false arm)', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue(
+        statsRow({
+          total_students: 1,
+          average_score: 0,
+          highest_score: 0,
+          lowest_score: 0,
+          passed: 0,
+        }),
+      );
       const result = await service.getExamReportStats('t1', 'term1');
       expect(result).not.toBeNull();
+      expect(result!.averageScore).toBe(0);
     });
   });
 

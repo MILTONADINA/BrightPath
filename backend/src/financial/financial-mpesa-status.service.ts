@@ -3,13 +3,13 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
 import { classifyMpesaResultCode } from './mpesa-result-code';
+import {
+  paymentBelongsToParentChildren,
+  shapeMpesaStatus,
+} from './financial-child-scope.helper';
 
-// M-Pesa STK status read/reconcile path extracted from FinancialMpesaService
-// (Q-10): queries Daraja for a pending push's result and reconciles the
-// linked invoice — the read side, distinct from the initiation path in the
-// parent. The Daraja auth helpers are pure functions of ConfigService env
-// vars, so they are duplicated here rather than back-referenced (identical
-// behaviour, same env vars).
+// M-Pesa STK status read/reconcile path (Q-10): queries Daraja for a pending
+// push's result and reconciles the linked invoice. Daraja auth fns duplicated.
 @Injectable()
 export class FinancialMpesaStatusService {
   private readonly logger = new Logger(FinancialMpesaStatusService.name);
@@ -76,7 +76,11 @@ export class FinancialMpesaStatusService {
     return { timestamp, password };
   }
 
-  async checkMpesaStatus(tenantId: string, checkoutRequestId: string) {
+  async checkMpesaStatus(
+    tenantId: string,
+    checkoutRequestId: string,
+    parentScopeUserId?: string,
+  ) {
     const payment = await this.prisma.payments.findFirst({
       where: {
         tenant_id: tenantId,
@@ -95,10 +99,25 @@ export class FinancialMpesaStatusService {
         updated_at: true,
         metadata: true,
         invoice_id: true,
+        student_id: true,
       },
     });
 
     if (!payment) return { status: 'NOT_FOUND', checkoutRequestId };
+
+    // R55-02: clamp parent/student to OWN children BEFORE Daraja (guessable
+    // receipt_number OR-arm → cross-family IDOR). NOT_FOUND = no oracle.
+    if (
+      parentScopeUserId &&
+      !(await paymentBelongsToParentChildren(
+        this.prisma,
+        tenantId,
+        parentScopeUserId,
+        payment.student_id,
+      ))
+    ) {
+      return { status: 'NOT_FOUND', checkoutRequestId };
+    }
 
     if (this.mpesaCredentialsPresent && payment.status === 'pending') {
       try {
@@ -129,9 +148,7 @@ export class FinancialMpesaStatusService {
           const newStatus = classifyMpesaResultCode(queryData.ResultCode);
 
           if (newStatus !== payment.status) {
-            // Atomic compare-and-swap: only the call that flips 'pending' ->
-            // newStatus credits the invoice, so concurrent polls (GET path)
-            // cannot double-credit.
+            // Atomic CAS: only the flip credits the invoice (no double-credit).
             await this.prisma.$transaction(async (tx) => {
               const flip = await tx.payments.updateMany({
                 where: { id: payment.id, status: 'pending' },
@@ -149,9 +166,7 @@ export class FinancialMpesaStatusService {
                 });
                 if (invoice) {
                   const amt = Math.round(Number(payment.amount) * 100) / 100;
-                  // Atomic increment FIRST, then derive status from the fresh
-                  // POST-increment total (never the stale pre-increment read)
-                  // so concurrent same-invoice credits can't desync it (R27-01).
+                  // Increment FIRST, then derive status from fresh total (R27-01).
                   await tx.invoices.updateMany({
                     where: { id: invoice.id, tenant_id: tenantId },
                     data: {
@@ -168,16 +183,9 @@ export class FinancialMpesaStatusService {
               }
             });
 
-            return {
-              id: payment.id,
-              status: newStatus,
-              checkoutRequestId: payment.payment_reference,
-              amount: payment.amount,
-              currency: payment.currency,
-              receipt_number: payment.receipt_number,
-              updated_at: new Date(),
+            return shapeMpesaStatus(payment, newStatus, new Date(), {
               daraja_result: queryData.ResultDesc,
-            };
+            });
           }
         }
       } catch (err) {
@@ -187,14 +195,6 @@ export class FinancialMpesaStatusService {
       }
     }
 
-    return {
-      id: payment.id,
-      status: payment.status,
-      checkoutRequestId: payment.payment_reference,
-      amount: payment.amount,
-      currency: payment.currency,
-      receipt_number: payment.receipt_number,
-      updated_at: payment.updated_at,
-    };
+    return shapeMpesaStatus(payment, payment.status, payment.updated_at);
   }
 }

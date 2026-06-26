@@ -12,6 +12,7 @@ describe('ExamsReportsService (direct)', () => {
     class_sections: { findMany: jest.Mock };
     assessments: { findMany: jest.Mock };
     grades: { findMany: jest.Mock };
+    $queryRaw: jest.Mock;
   };
   let pdf: { createExamPdf: jest.Mock };
 
@@ -23,6 +24,7 @@ describe('ExamsReportsService (direct)', () => {
       class_sections: { findMany: jest.fn() },
       assessments: { findMany: jest.fn() },
       grades: { findMany: jest.fn() },
+      $queryRaw: jest.fn(),
     };
     pdf = { createExamPdf: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
@@ -78,29 +80,38 @@ describe('ExamsReportsService (direct)', () => {
   });
 
   describe('getExamReportStats', () => {
-    it('returns null when there are no assessments', async () => {
-      prisma.assessments.findMany.mockResolvedValue([]);
+    it('returns null when the aggregate finds no grades (total_students = 0)', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          total_students: 0,
+          average_score: null,
+          highest_score: null,
+          lowest_score: null,
+          passed: 0,
+        },
+      ]);
       const res = await service.getExamReportStats('tenant-1', 'term-1');
       expect(res).toBeNull();
-      // No grade lookup should happen on the early return.
+      // Stats no longer fetch-and-slice rows — aggregation happens in SQL.
+      expect(prisma.assessments.findMany).not.toHaveBeenCalled();
       expect(prisma.grades.findMany).not.toHaveBeenCalled();
     });
 
-    it('returns null when there are no grades', async () => {
-      prisma.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', max_marks: 100 },
-      ]);
-      prisma.grades.findMany.mockResolvedValue([]);
+    it('returns null when the aggregate yields no rows at all', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
       const res = await service.getExamReportStats('tenant-1', 'term-1');
       expect(res).toBeNull();
     });
 
-    it('applies class and subject filters when both are provided', async () => {
-      prisma.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', max_marks: 100 },
-      ]);
-      prisma.grades.findMany.mockResolvedValue([
-        { marks_obtained: 60, assessment_id: 'a-1' },
+    it('passes class and subject filters into the SQL aggregate (interpolated, not truncated)', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          total_students: 2,
+          average_score: 55,
+          highest_score: 60,
+          lowest_score: 50,
+          passed: 2,
+        },
       ]);
       await service.getExamReportStats(
         'tenant-1',
@@ -108,50 +119,54 @@ describe('ExamsReportsService (direct)', () => {
         'class-1',
         'sub-1',
       );
-      expect(prisma.assessments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            class_section_id: 'class-1',
-            course_id: 'sub-1',
-          }),
-        }),
-      );
+      // The tagged-template call binds the filter UUIDs as Prisma.Sql values;
+      // assert they reached the query (tenant/term + both filters).
+      const sql = prisma.$queryRaw.mock.calls[0][1] as { values: unknown[] };
+      expect(sql.values).toContain('tenant-1');
+      expect(sql.values).toContain('term-1');
+      expect(sql.values).toContain('class-1');
+      expect(sql.values).toContain('sub-1');
     });
 
-    it('computes pass-rate/avg/high/low for a normal positive total', async () => {
-      prisma.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', max_marks: 100 },
-      ]);
-      prisma.grades.findMany.mockResolvedValue([
-        { marks_obtained: 70, assessment_id: 'a-1' },
-        { marks_obtained: 40, assessment_id: 'a-1' },
+    it('computes pass-rate/avg/high/low from the full SQL aggregate (no 100-row cap)', async () => {
+      // A realistic term that would have been silently truncated under the old
+      // take:100 path. The aggregate returns the true full-set numbers.
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          total_students: 160,
+          average_score: 64.27,
+          highest_score: 98,
+          lowest_score: 12,
+          passed: 120,
+        },
       ]);
       const res = await service.getExamReportStats('tenant-1', 'term-1');
       expect(res).not.toBeNull();
-      expect(res!.totalStudents).toBe(2);
-      expect(res!.passed).toBe(1);
-      expect(res!.failed).toBe(1);
+      expect(res!.totalStudents).toBe(160);
+      expect(res!.averageScore).toBe(64.3);
+      expect(res!.highestScore).toBe(98);
+      expect(res!.lowestScore).toBe(12);
+      expect(res!.passed).toBe(120);
+      expect(res!.failed).toBe(40);
+      expect(res!.passRate).toBe(75);
     });
 
-    // R6 BRANCH: a NEGATIVE max_marks is truthy, so it survives the `|| 100`
-    // fallback and yields total < 0 — exercising the `total > 0 ? ... : 0`
-    // FALSE branch (score normalises to 0).
-    it('normalises a score to 0 when the assessment total is non-positive', async () => {
-      prisma.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', max_marks: -10 },
-      ]);
-      prisma.grades.findMany.mockResolvedValue([
-        { marks_obtained: 50, assessment_id: 'a-1' },
-        { marks_obtained: 25, assessment_id: 'a-1' },
+    it('coerces bigint/string aggregate columns and defaults nulls to 0', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          total_students: BigInt(3),
+          average_score: '33.333',
+          highest_score: '40',
+          lowest_score: null,
+          passed: BigInt(1),
+        },
       ]);
       const res = await service.getExamReportStats('tenant-1', 'term-1');
       expect(res).not.toBeNull();
-      // Both scores collapse to 0 because total <= 0.
-      expect(res!.averageScore).toBe(0);
-      expect(res!.highestScore).toBe(0);
+      expect(res!.totalStudents).toBe(3);
+      expect(res!.averageScore).toBe(33.3);
       expect(res!.lowestScore).toBe(0);
-      expect(res!.passRate).toBe(0);
-      expect(res!.passed).toBe(0);
+      expect(res!.passed).toBe(1);
       expect(res!.failed).toBe(2);
     });
   });
@@ -166,6 +181,8 @@ describe('ExamsReportsService (direct)', () => {
         message: 'No assessments found for the given filters',
       });
       expect(pdf.createExamPdf).not.toHaveBeenCalled();
+      // No assessments -> short-circuit before any stats aggregation.
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('applies class and course filters and scopes the term lookup by tenant', async () => {
@@ -191,13 +208,22 @@ describe('ExamsReportsService (direct)', () => {
       );
     });
 
-    it('builds stats and a base64 PDF for a positive-total report', async () => {
+    it('builds stats from the SQL aggregate and a base64 PDF, bounding the printed rows', async () => {
       prisma.terms.findFirst.mockResolvedValue({
         id: 'term-1',
         name: 'Term 1',
       });
       prisma.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Final', type: 'exam', max_marks: 100 },
+      ]);
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          total_students: 150,
+          average_score: 70,
+          highest_score: 95,
+          lowest_score: 30,
+          passed: 130,
+        },
       ]);
       prisma.grades.findMany.mockResolvedValue([
         {
@@ -218,7 +244,17 @@ describe('ExamsReportsService (direct)', () => {
       expect(res.pdf).toBe(Buffer.from('PDFBYTES').toString('base64'));
       expect(res.filename).toContain('exam-report-Term 1');
       expect(res.statistics).not.toBeNull();
-      expect(res.statistics!.totalStudents).toBe(1);
+      // Full-set total (150), NOT the single printed grade row.
+      expect(res.statistics!.totalStudents).toBe(150);
+      // The PDF body rows are bounded (cap 1000), not the legacy 100.
+      expect(prisma.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 1000 }),
+      );
+      // The stats forwarded to the PDF builder carry the trimmed (5-field)
+      // shape with the full-set totals.
+      const pdfArg = pdf.createExamPdf.mock.calls[0][0];
+      expect(pdfArg.stats.totalStudents).toBe(150);
+      expect(pdfArg.stats.passRate).toBe(res.statistics!.passRate);
     });
 
     it('produces null stats and an "unknown" filename when term is missing and there are no grades', async () => {
@@ -226,47 +262,22 @@ describe('ExamsReportsService (direct)', () => {
       prisma.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Final', type: 'exam', max_marks: 100 },
       ]);
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          total_students: 0,
+          average_score: null,
+          highest_score: null,
+          lowest_score: null,
+          passed: 0,
+        },
+      ]);
       prisma.grades.findMany.mockResolvedValue([]);
       pdf.createExamPdf.mockResolvedValue(Buffer.from('x'));
       const res = await service.generatePdfReport('tenant-1', 'term-1');
       expect(res.statistics).toBeNull();
       expect(res.filename).toContain('unknown');
-    });
-
-    // R6 BRANCH: NEGATIVE max_marks keeps total <= 0, hitting the
-    // `total > 0 ? ... : 0` FALSE branch inside generatePdfReport's score map.
-    it('normalises grade scores to 0 when the assessment total is non-positive', async () => {
-      prisma.terms.findFirst.mockResolvedValue({
-        id: 'term-1',
-        name: 'Term 1',
-      });
-      prisma.assessments.findMany.mockResolvedValue([
-        { id: 'a-1', name: 'Final', type: 'exam', max_marks: -5 },
-      ]);
-      prisma.grades.findMany.mockResolvedValue([
-        {
-          marks_obtained: 40,
-          assessment_id: 'a-1',
-          students: {
-            id: 'st-1',
-            admission_number: 'ADM1',
-            profiles: { full_name: 'Bob' },
-          },
-          subjects: { id: 's-1', name: 'Math' },
-          assessments: { id: 'a-1', name: 'Final', max_marks: -5 },
-        },
-      ]);
-      pdf.createExamPdf.mockResolvedValue(Buffer.from('y'));
-      const res = await service.generatePdfReport('tenant-1', 'term-1');
-      expect(res.statistics).not.toBeNull();
-      // The single grade collapses to 0 -> avg/high/low all 0, passRate 0.
-      expect(res.statistics!.averageScore).toBe(0);
-      expect(res.statistics!.highestScore).toBe(0);
-      expect(res.statistics!.lowestScore).toBe(0);
-      expect(res.statistics!.passRate).toBe(0);
-      // The negative max_marks is forwarded to the PDF builder unchanged.
-      const pdfArg = pdf.createExamPdf.mock.calls[0][0];
-      expect(pdfArg.stats).not.toBeNull();
+      // Null stats are forwarded as null to the PDF builder.
+      expect(pdf.createExamPdf.mock.calls[0][0].stats).toBeNull();
     });
   });
 });

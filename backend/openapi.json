@@ -49858,7 +49858,8 @@
         "properties": {
           "receiptNumber": {
             "type": "string",
-            "description": "Receipt number to reconcile against"
+            "description": "Receipt number to reconcile against",
+            "maxLength": 255
           }
         },
         "required": [

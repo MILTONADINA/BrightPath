@@ -105,9 +105,7 @@ export class FinancialController {
   @ApiOperation({ summary: 'Get payment receipt' })
   @Roles('admin', 'bursar', 'principal', 'parent')
   getReceipt(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
-    // R55-01: :id is a PAYMENT id (not a studentId) so ParentChildGuard would
-    // misfire — scope at the service. resolveParentScope restricts a
-    // parent/student to their OWN children's receipts (cross-family IDOR fix).
+    // R55-01: :id is a PAYMENT id — resolveParentScope clamps to OWN children.
     return this.financialService.getReceipt(
       req.user.tenant_id ?? '',
       id,
@@ -142,9 +140,11 @@ export class FinancialController {
     @Request() req: AuthenticatedRequest,
     @Param('checkoutRequestId') checkoutRequestId: string,
   ) {
+    // R55-02: clamp parent/student to OWN children (same as receipt sibling).
     return this.financialService.checkMpesaStatus(
       req.user.tenant_id ?? '',
       checkoutRequestId,
+      resolveParentScope(req),
     );
   }
 }

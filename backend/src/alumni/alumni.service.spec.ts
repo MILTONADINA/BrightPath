@@ -166,7 +166,6 @@ describe('AlumniService', () => {
         tenant_id: 'tenant-1',
         students: {},
         alumni_employment: [],
-        alumni_contributions: [],
         alumni_event_registrations: [],
       };
       mockPrismaService.alumni.findFirst.mockResolvedValue(mockAlumni);
@@ -174,6 +173,18 @@ describe('AlumniService', () => {
       const result = await service.findAlumniById('alumni-1', 'tenant-1');
 
       expect(result).toEqual(mockAlumni);
+    });
+
+    it('does NOT eager-include alumni_contributions (donor financial PII) — R55-01', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1' });
+
+      await service.findAlumniById('alumni-1', 'tenant-1');
+
+      const callArg = mockPrismaService.alumni.findFirst.mock.calls[0][0];
+      expect(callArg.include).not.toHaveProperty('alumni_contributions');
+      expect(callArg.include).toHaveProperty('students');
+      expect(callArg.include).toHaveProperty('alumni_employment');
+      expect(callArg.include).toHaveProperty('alumni_event_registrations');
     });
 
     it('should throw NotFoundException when alumni not found', async () => {

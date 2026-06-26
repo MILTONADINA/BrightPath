@@ -166,8 +166,12 @@ export class HodService {
 
   // ── Delegated to HodGradesService ──
 
-  findPendingGrades(departmentId: string, tenantId: string) {
-    return this.gradesService.findPendingGrades(departmentId, tenantId);
+  findPendingGrades(
+    departmentId: string,
+    tenantId: string,
+    caller?: HodCaller,
+  ) {
+    return this.gradesService.findPendingGrades(departmentId, tenantId, caller);
   }
 
   verifyGrades(

@@ -2273,3 +2273,10 @@ Re-ran the 20 slices the session limit skipped (all edge, all flutter, portal-71
 - **LOW:** immunization coverage >100% (numerator/denominator now over same deleted_at:null population, allow-unbounded full-pop); +3.
 
 **Central-verify (Node 24 Docker):** 812 suites / 14,635 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated (grades-student-stats, owner customer-orgs, etc). Convergence: …24→20→24→16. First clear downtrend.
+
+## EXHAUSTIVE SWEEP 13 (2026-06-23) — 25 confirmed; 9 fixed this batch (13 session-limited → re-find on sweep 14)
+
+25 confirmed (6 HIGH/8 MED/11 LOW). The fix wave hit the SESSION limit (reset 12:50am) after 9 files; those 9 are fixed+verified, the 13 session-limited files were left untouched (no partial edits) and will be re-detected by sweep 14. (Scratch /tmp + task outputs were cleared mid-cycle by a host /tmp cleanup; the 9 in-tree fixes were recovered from the working tree + git, verified compiling.)
+- **Fixed (9):** HOD pending-grades read ignored departmentId → leaked ALL tenant unverified grades + student PII to any HOD (now assertHeadsDepartment + headed-dept category scoping, mirrors verify-path); financial mpesa-status IDOR — parent/student checkoutRequestId clamped to OWN children (R55-02); alumni GET /:id donation-history PII leaked to TEACHER (include dropped, finance-gated path retained); exam-report stats computed over truncated 100-row slice → server-side SQL aggregate over full set; reconcile receiptNumber @MaxLength(255); OwnerConsole hardcoded mock quick-stats → real OwnerQuickStats; parent-links dead GET route; ActivitiesTable dead fields; LibraryManagement empty category guard.
+
+**Central-verify (Node 24 Docker):** 813 suites / 14,651 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …24→16→25 (variance: each sweep rotates file slices).

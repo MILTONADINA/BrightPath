@@ -142,15 +142,9 @@ export function useUpdateParentStudentLink() {
       const { requirePermission } = await import("@/lib/authorization/checkPermissions");
       await requirePermission(profile.id, "update", "parent_student_links", id);
 
-      // If setting as primary, unset other primary links
-      if (data.is_primary) {
-        const studentId = await guardiansApi.getParentStudentLinkStudentId(id, profile.tenant_id);
-
-        if (studentId) {
-          await guardiansApi.unsetPrimaryLinksForStudent(studentId, profile.tenant_id);
-        }
-      }
-
+      // When is_primary is set, the backend (updateStudentGuardianLink) atomically
+      // unsets other primary contacts for the same student in one transaction, so no
+      // separate client-side unset call is needed here.
       return guardiansApi.updateParentStudentLink(id, data, profile.tenant_id);
     },
     onSuccess: () => {

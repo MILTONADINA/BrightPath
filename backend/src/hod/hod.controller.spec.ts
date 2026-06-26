@@ -242,6 +242,7 @@ describe('HodController', () => {
       expect(mockHodService.findPendingGrades).toHaveBeenCalledWith(
         'd-1',
         'tenant-1',
+        { userId: 'staff-1', roles: ['hod'] },
       );
     });
   });
@@ -453,7 +454,10 @@ describe('HodController', () => {
     it('should fall back to empty string', async () => {
       mockHodService.findPendingGrades.mockResolvedValue([]);
       await delegationsController.findPendingGrades('d1', noTenantReq());
-      expect(mockHodService.findPendingGrades).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findPendingGrades).toHaveBeenCalledWith('d1', '', {
+        userId: '',
+        roles: undefined,
+      });
     });
   });
 
@@ -607,7 +611,10 @@ describe('HodController', () => {
     it('findPendingGrades with undefined req.user', () => {
       mockHodService.findPendingGrades.mockResolvedValue([]);
       delegationsController.findPendingGrades('d1', reqNoUser());
-      expect(mockHodService.findPendingGrades).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findPendingGrades).toHaveBeenCalledWith('d1', '', {
+        userId: '',
+        roles: undefined,
+      });
     });
 
     it('verifyGrades with undefined req.user', () => {

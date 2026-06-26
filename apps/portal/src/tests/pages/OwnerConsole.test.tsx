@@ -36,6 +36,10 @@ vi.mock('@/components/owner/OrganizationsTab', () => ({
   OrganizationsTab: ({ children, ...props }: any) => <div data-testid="organizationstab" {...props}>{children}</div>
 }));
 
+vi.mock('@/components/owner/OwnerQuickStats', () => ({
+  OwnerQuickStats: ({ children, ...props }: any) => <div data-testid="ownerquickstats" {...props}>{children}</div>
+}));
+
 vi.mock('@/components/owner/PlanTemplatesTab', () => ({
   PlanTemplatesTab: ({ children, ...props }: any) => <div data-testid="plantemplatestab" {...props}>{children}</div>
 }));

@@ -13,6 +13,8 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
   const mockPrisma = {
     payments: { findFirst: jest.fn(), updateMany: jest.fn() },
     invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
+    students: { findMany: jest.fn() },
+    student_guardians: { findMany: jest.fn() },
     $transaction: jest.fn(),
   };
 
@@ -39,6 +41,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     updated_at: new Date('2026-01-01'),
     metadata: {},
     invoice_id: 'inv-1',
+    student_id: 'stu-1',
   };
 
   beforeEach(async () => {
@@ -184,5 +187,103 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     expect((statusCall![0].data as { status: string }).status).not.toBe(
       'partial',
     );
+  });
+
+  // R55-02 regression: the parent-reachable status read matches a payment by
+  // receipt_number (the guessable OR arm). A parent supplying ANOTHER family's
+  // receipt must get the SAME not-found value (no existence oracle) and must
+  // NOT trigger a Daraja reconciliation on that other family's payment.
+  describe('R55-02 cross-family scope', () => {
+    it("returns NOT_FOUND when the matched payment is not the parent's child (no Daraja call)", async () => {
+      // The OR-match resolves a real payment for student stu-OTHER...
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        ...pendingPayment,
+        student_id: 'stu-OTHER',
+      });
+      // ...but the parent's OWN children are only [stu-1].
+      mockPrisma.students.findMany.mockResolvedValue([]);
+      mockPrisma.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'stu-1' },
+      ]);
+      const fetchMock = mockDaraja('0');
+
+      const result = await service.checkMpesaStatus('t1', 'cr-1', 'parent-sub');
+
+      expect(result).toEqual({
+        status: 'NOT_FOUND',
+        checkoutRequestId: 'cr-1',
+      });
+      // Scoped out BEFORE any reconciliation — neither Daraja nor a status flip.
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it("returns the real status when the payment IS the parent's child", async () => {
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        ...pendingPayment,
+        status: 'completed',
+        student_id: 'stu-1',
+      });
+      mockPrisma.students.findMany.mockResolvedValue([]);
+      mockPrisma.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'stu-1' },
+      ]);
+
+      const result = await service.checkMpesaStatus('t1', 'cr-1', 'parent-sub');
+
+      expect(result.status).toBe('completed');
+      expect(result.id).toBe('pay-1');
+    });
+
+    it('matches a STUDENT caller via their own students row (self arm)', async () => {
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        ...pendingPayment,
+        status: 'completed',
+        student_id: 'stu-1',
+      });
+      mockPrisma.students.findMany.mockResolvedValue([{ id: 'stu-1' }]);
+      mockPrisma.student_guardians.findMany.mockResolvedValue([]);
+
+      const result = await service.checkMpesaStatus(
+        't1',
+        'cr-1',
+        'student-sub',
+      );
+
+      expect(result.status).toBe('completed');
+    });
+
+    it('staff caller (no parentScopeUserId) skips the family check entirely', async () => {
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        ...pendingPayment,
+        status: 'completed',
+        student_id: 'stu-OTHER',
+      });
+
+      const result = await service.checkMpesaStatus('t1', 'cr-1');
+
+      expect(result.status).toBe('completed');
+      // Staff path never resolves children.
+      expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.student_guardians.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns NOT_FOUND when the matched payment has a null student_id', async () => {
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        ...pendingPayment,
+        student_id: null,
+      });
+      mockPrisma.students.findMany.mockResolvedValue([]);
+      mockPrisma.student_guardians.findMany.mockResolvedValue([
+        { student_id: 'stu-1' },
+      ]);
+
+      const result = await service.checkMpesaStatus('t1', 'cr-1', 'parent-sub');
+
+      expect(result).toEqual({
+        status: 'NOT_FOUND',
+        checkoutRequestId: 'cr-1',
+      });
+    });
   });
 });

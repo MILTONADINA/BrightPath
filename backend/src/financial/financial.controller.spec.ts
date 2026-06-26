@@ -134,9 +134,44 @@ describe('FinancialController', () => {
         .fn()
         .mockResolvedValue({ status: 'completed' });
       await controller.checkMpesaStatus(req, 'cr1');
+      // No userRoles on this req → resolveParentScope returns the sub (non-staff
+      // default), so the family-scope arg is forwarded to the service.
       expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
         't1',
         'cr1',
+        'u1',
+      );
+    });
+
+    it('forwards undefined family-scope for a STAFF (bursar) caller', async () => {
+      mockFinancialService.checkMpesaStatus = jest
+        .fn()
+        .mockResolvedValue({ status: 'completed' });
+      const staffReq = {
+        user: { sub: 'u1', tenant_id: 't1' },
+        userRoles: ['bursar'],
+      } as any;
+      await controller.checkMpesaStatus(staffReq, 'cr1');
+      expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
+        't1',
+        'cr1',
+        undefined,
+      );
+    });
+
+    it('forwards the sub as family-scope for a PARENT caller', async () => {
+      mockFinancialService.checkMpesaStatus = jest
+        .fn()
+        .mockResolvedValue({ status: 'completed' });
+      const parentReq = {
+        user: { sub: 'parent-1', tenant_id: 't1' },
+        userRoles: ['parent'],
+      } as any;
+      await controller.checkMpesaStatus(parentReq, 'cr1');
+      expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
+        't1',
+        'cr1',
+        'parent-1',
       );
     });
   });
@@ -337,6 +372,7 @@ describe('FinancialController', () => {
       expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
         't1',
         'checkout-1',
+        'u1',
       );
     });
 
@@ -350,6 +386,7 @@ describe('FinancialController', () => {
       expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
         '',
         'checkout-1',
+        'u1',
       );
     });
 
@@ -362,6 +399,7 @@ describe('FinancialController', () => {
       expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
         '',
         'checkout-1',
+        'u1',
       );
     });
   });

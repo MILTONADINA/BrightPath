@@ -87,7 +87,10 @@ export class HodDelegationsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   findPendingGrades(@Param('id') id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.hodService.findPendingGrades(id, tenantId);
+    return this.hodService.findPendingGrades(id, tenantId, {
+      userId: req.user?.sub ?? '',
+      roles: req.userRoles,
+    });
   }
 
   @Post('grades/verify')

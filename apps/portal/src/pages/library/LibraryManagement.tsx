@@ -9,9 +9,21 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { fetchLibraryBooksList, addLibraryBook, type LibraryBookListItem } from "@/lib/api/library";
 import Box from "@mui/material/Box";
+
+// Mirrors the backend CreateBookDto category vocabulary so an empty/typo
+// category can never be submitted (the DTO requires @IsNotEmpty @MaxLength(50)).
+const BOOK_CATEGORIES = [
+  { value: "textbook", label: "Textbook" },
+  { value: "fiction", label: "Fiction" },
+  { value: "non_fiction", label: "Non-fiction" },
+  { value: "reference", label: "Reference" },
+  { value: "periodical", label: "Periodical" },
+  { value: "multimedia", label: "Multimedia" },
+] as const;
 
 export default function LibraryManagement() {
   const { toast } = useToast();
@@ -67,7 +79,7 @@ export default function LibraryManagement() {
             </DialogHeader>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
-                <Label>Title</Label>
+                <Label>Title *</Label>
                 <Input
                   value={newBook.title}
                   onChange={(e) => setNewBook({ ...newBook, title: e.target.value })}
@@ -88,11 +100,22 @@ export default function LibraryManagement() {
                 />
               </div>
               <div>
-                <Label>Category</Label>
-                <Input
+                <Label>Category *</Label>
+                <Select
                   value={newBook.category}
-                  onChange={(e) => setNewBook({ ...newBook, category: e.target.value })}
-                />
+                  onValueChange={(value) => setNewBook({ ...newBook, category: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BOOK_CATEGORIES.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label>Total Copies</Label>
@@ -103,7 +126,11 @@ export default function LibraryManagement() {
                   onChange={(e) => setNewBook({ ...newBook, total_copies: parseInt(e.target.value) })}
                 />
               </div>
-              <Button onClick={() => addBookMutation.mutate(newBook)} disabled={addBookMutation.isPending} sx={{ width: '100%' }}>
+              <Button
+                onClick={() => addBookMutation.mutate(newBook)}
+                disabled={addBookMutation.isPending || !newBook.title.trim() || !newBook.category.trim()}
+                sx={{ width: '100%' }}
+              >
                 {addBookMutation.isPending ? "Adding..." : "Add Book"}
               </Button>
             </Box>

@@ -47,8 +47,8 @@ const mockActivity = {
   activity_type: 'sports',
   coordinator: { first_name: 'Jane', last_name: 'Doe' },
   meeting_schedule: 'Mon & Wed 3-5pm',
-  participants: [{ count: 12 }],
-  is_active: true,
+  status: 'active',
+  _count: { activity_participation: 12, activity_sessions: 4 },
 };
 
 describe('ActivitiesTable', () => {
@@ -96,6 +96,37 @@ describe('ActivitiesTable', () => {
     );
     expect(screen.getByText('Basketball Club')).toBeTruthy();
     expect(screen.getByText('Sports')).toBeTruthy();
+  });
+
+  it('shows real participant count from _count and status label', () => {
+    wrap(
+      <ActivitiesTable
+        activities={[mockActivity] as any}
+        isLoading={false}
+        selectedActivityId=""
+        onCreateClick={vi.fn()}
+        onEditActivity={vi.fn()}
+        onDeleteActivity={vi.fn()}
+        onViewParticipants={vi.fn()}
+      />
+    );
+    expect(screen.getByText('12')).toBeTruthy();
+    expect(screen.getByText('Active')).toBeTruthy();
+  });
+
+  it('renders non-active status labels (e.g. completed)', () => {
+    wrap(
+      <ActivitiesTable
+        activities={[{ ...mockActivity, status: 'completed' }] as any}
+        isLoading={false}
+        selectedActivityId=""
+        onCreateClick={vi.fn()}
+        onEditActivity={vi.fn()}
+        onDeleteActivity={vi.fn()}
+        onViewParticipants={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Completed')).toBeTruthy();
   });
 
   it('calls onCreateClick when Create First Activity is clicked', () => {

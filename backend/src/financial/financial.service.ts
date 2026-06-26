@@ -111,7 +111,15 @@ export class FinancialService {
     );
   }
 
-  checkMpesaStatus(tenantId: string, checkoutRequestId: string) {
-    return this.mpesaStatusSvc.checkMpesaStatus(tenantId, checkoutRequestId);
+  checkMpesaStatus(
+    tenantId: string,
+    checkoutRequestId: string,
+    parentScopeUserId?: string,
+  ) {
+    return this.mpesaStatusSvc.checkMpesaStatus(
+      tenantId,
+      checkoutRequestId,
+      parentScopeUserId,
+    );
   }
 }

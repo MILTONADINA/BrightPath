@@ -60,8 +60,4 @@ export async function updateParentStudentLink(id: string, data: Partial<ParentSt
     return { id: result.id, parent_id: result.guardian_id, student_id: result.student_id, tenant_id: result.tenant_id, relationship: result.relationship as ParentStudentLink['relationship'], is_primary: result.is_primary_contact, can_view_grades: true, can_view_attendance: true, can_view_fees: true, can_make_payments: true, created_at: result.created_at, updated_at: result.updated_at };
 }
 
-export async function getParentStudentLinkStudentId(id: string, _tenantId?: string): Promise<string | undefined> {
-  try { const { data } = await backendApi.get<{ student_id: string }>(`/guardians/link/${id}`); return data?.student_id; } catch { return undefined; }
-}
-
 export async function deleteParentStudentLink(id: string, _tenantId?: string): Promise<void> { await backendApi.delete(`/guardians/link/${id}`); }

@@ -7387,6 +7387,54 @@
         ]
       }
     },
+    "/api/v1/finance/students/{studentId}/payments": {
+      "get": {
+        "operationId": "FinancePaymentHistoryController_getStudentPaymentHistory",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": false,
+            "in": "query",
+            "description": "Restrict to a single invoice id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Max rows (1-100)",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Payment-history timeline for a student",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/students/list-basic": {
       "get": {
         "operationId": "FinanceStudentsController_listBasic",
@@ -8965,7 +9013,8 @@
                 "flutterwave",
                 "airtel",
                 "mtn",
-                "bank_transfer"
+                "bank_transfer",
+                "cash"
               ],
               "type": "string"
             }
@@ -9001,7 +9050,8 @@
                 "flutterwave",
                 "airtel",
                 "mtn",
-                "bank_transfer"
+                "bank_transfer",
+                "cash"
               ],
               "type": "string"
             }
@@ -12523,7 +12573,7 @@
         ]
       }
     },
-    "/api/v1/students/counseling-sessions": {
+    "/api/v1/students/counseling/sessions": {
       "get": {
         "operationId": "StudentsProfileController_getCounselingSessions",
         "parameters": [
@@ -13519,6 +13569,29 @@
           }
         ],
         "summary": "Resolve the tenant's institution level",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/teachers": {
+      "get": {
+        "operationId": "StaffByUserController_listTeachers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List of teaching staff returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List teaching staff for the tenant as { id, full_name }",
         "tags": [
           "Staff"
         ]
@@ -37609,6 +37682,36 @@
         ]
       }
     },
+    "/api/v1/settings/data-privacy/deletion-request": {
+      "post": {
+        "operationId": "SettingsDataPrivacyController_requestDeletion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestDataDeletionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a data deletion request for the caller's tenant",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
     "/api/v1/hod/department": {
       "get": {
         "operationId": "HodController_findMyDepartment",
@@ -50193,6 +50296,9 @@
               "whatsapp"
             ]
           },
+          "category": {
+            "type": "string"
+          },
           "subject": {
             "type": "string"
           },
@@ -50228,6 +50334,9 @@
               "email",
               "whatsapp"
             ]
+          },
+          "category": {
+            "type": "string"
           },
           "subject": {
             "type": "string"
@@ -60950,6 +61059,22 @@
           "settings": {
             "type": "object",
             "description": "Free-form tenant settings (merged)."
+          }
+        }
+      },
+      "RequestDataDeletionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Optional reason for the data deletion request."
+          },
+          "categories": {
+            "description": "Optional data categories to delete (defaults to all).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

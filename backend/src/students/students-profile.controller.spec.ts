@@ -113,6 +113,29 @@ describe('StudentsProfileController', () => {
     });
   });
 
+  // ========== COUNSELING SESSIONS ROUTE PATH (collision fix) ==========
+  // A single-segment literal ('counseling-sessions') is shadowed by
+  // StudentsController's GET :id (ParseUUIDPipe, registered first) and 400s.
+  // Assert the handlers use the collision-free two-segment 'counseling/sessions'
+  // path so the real handler is reachable.
+  describe('counseling session route paths are collision-free', () => {
+    const pathFor = (method: string): string =>
+      Reflect.getMetadata(
+        'path',
+        StudentsProfileController.prototype[
+          method as keyof typeof StudentsProfileController.prototype
+        ],
+      ) as string;
+
+    it('getCounselingSessions is mapped to counseling/sessions', () => {
+      expect(pathFor('getCounselingSessions')).toBe('counseling/sessions');
+    });
+
+    it('createCounselingSession is mapped to counseling/sessions', () => {
+      expect(pathFor('createCounselingSession')).toBe('counseling/sessions');
+    });
+  });
+
   // ========== COUNSELING SESSIONS ==========
   describe('getCounselingSessions', () => {
     it('should call service with tenant_id, studentId, and counselorId', () => {

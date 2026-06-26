@@ -142,7 +142,9 @@ export async function getFeeStats(_tenantId: string): Promise<FeeStats> {
  * Cancel invoice
  */
 export async function cancelInvoice(invoiceId: string, _tenantId: string) {
-    await backendApi.patch(`/finance/invoices/${invoiceId}`, { status: 'canceled' });
+    // Send the canonical two-L spelling so it satisfies @IsIn(INVOICE_STATUSES)
+    // at the ValidationPipe edge without relying on the synonym map.
+    await backendApi.patch(`/finance/invoices/${invoiceId}`, { status: 'cancelled' });
 }
 
 /**

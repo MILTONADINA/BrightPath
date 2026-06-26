@@ -18,7 +18,7 @@ export function useKCPEPrep(
 
   const studentsQuery = useQuery({
     queryKey: ["primary-students", tenantId],
-    queryFn: () => fetchActiveStudents(tenantId!),
+    queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId,
   });
 

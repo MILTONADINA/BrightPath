@@ -13,6 +13,7 @@ describe('AuthSessionController', () => {
 
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    tenant_settings: { upsert: jest.fn() },
     $executeRaw: jest.fn(),
   };
   const security = {
@@ -99,14 +100,35 @@ describe('AuthSessionController', () => {
   });
 
   describe('updateSessionSettings', () => {
-    it('upserts settings after confirming the caller owns the tenant', async () => {
+    it('upserts settings against the REAL tenant_settings columns after confirming tenant ownership', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      prisma.$executeRaw.mockResolvedValue(1);
+      prisma.tenant_settings.upsert.mockResolvedValue({ id: 'ts-1' });
 
       const result = await controller.updateSessionSettings(req, {
         sessionTimeoutMinutes: 30,
       } as never);
 
+      // Regression for the always-500 bug: the write must hit the model upsert
+      // (setting_category + settings jsonb, unique (tenant_id, setting_category)),
+      // NOT the legacy raw INSERT into non-existent key/value columns.
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      expect(prisma.tenant_settings.upsert).toHaveBeenCalledWith({
+        where: {
+          tenant_id_setting_category: {
+            tenant_id: 't-1',
+            setting_category: 'session_settings',
+          },
+        },
+        create: {
+          tenant_id: 't-1',
+          setting_category: 'session_settings',
+          settings: { sessionTimeoutMinutes: 30 },
+        },
+        update: {
+          settings: { sessionTimeoutMinutes: 30 },
+          updated_at: expect.any(Date),
+        },
+      });
       expect(result).toEqual({
         success: true,
         settings: { sessionTimeoutMinutes: 30 },

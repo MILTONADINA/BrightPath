@@ -58,8 +58,8 @@ describe('EquipmentTab', () => {
     expect(container).toBeTruthy();
   });
 
-  it('shows empty state when equipment is empty', () => {
-    const { getByText } = wrap(
+  it('shows empty state when equipment is empty without an inert add-equipment CTA', () => {
+    const { getByText, queryByText } = wrap(
       <EquipmentTab
         equipment={[]}
         equipmentLoading={false}
@@ -69,6 +69,8 @@ describe('EquipmentTab', () => {
       />
     );
     expect(getByText('No equipment found')).toBeTruthy();
+    // Dead-UI fix: no click-less "Add your first equipment" button should be rendered
+    expect(queryByText('Add your first equipment')).toBeNull();
   });
 
   it('shows loading state when equipmentLoading is true', () => {

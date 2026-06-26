@@ -36,7 +36,19 @@ export function useCompetencyUnits(filters?: { programId?: string; level?: strin
       const { data } = await backendApi.get(`/tvet/competency-units?${params}`);
       // backendApi unwraps the {success,data} envelope; tolerate both the
       // unwrapped array and a legacy wrapped {data} shape.
-      return (Array.isArray(data) ? data : (data?.data ?? [])) as CompetencyUnit[];
+      const rows = (Array.isArray(data) ? data : (data?.data ?? [])) as Array<
+        Record<string, unknown>
+      >;
+      // The backend returns raw competency_units rows whose columns are
+      // `unit_code`/`unit_title` and an integer `level`. The component contract
+      // (CompetencyUnit) uses `code`/`title` and a string `level`. Normalize
+      // once here so the table cells, search filter and edit-prefill all match.
+      return rows.map((row) => ({
+        ...row,
+        code: row.unit_code ?? row.code,
+        title: row.unit_title ?? row.title,
+        level: row.level != null ? String(row.level) : undefined,
+      })) as CompetencyUnit[];
     },
   });
 }

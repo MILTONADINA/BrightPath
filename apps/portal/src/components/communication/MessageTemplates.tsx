@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -10,6 +11,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
+import {
+  fetchMessageTemplates,
+  createMessageTemplate,
+  updateMessageTemplate,
+  deleteMessageTemplate,
+  type MessageTemplate as ApiMessageTemplate,
+} from "@/lib/api/financial";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -20,46 +28,57 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-interface MessageTemplate {
-  id: string;
-  name: string;
-  subject: string;
-  body: string;
-  category: string;
-  variables: string[];
-}
+const extractVariables = (text: string): string[] => {
+  const regex = /{([^}]+)}/g;
+  const matches = text.match(regex);
+  return matches ? matches.map((m) => m.slice(1, -1)) : [];
+};
 
 export function MessageTemplates() {
   const { toast } = useToast();
-  const [templates, setTemplates] = useState<MessageTemplate[]>([
-    {
-      id: "1",
-      name: "Fee Reminder",
-      subject: "Fee Payment Reminder",
-      body: "Dear {parent_name}, This is a reminder that the fee payment for {student_name} is due on {due_date}. Amount: {amount}",
-      category: "Finance",
-      variables: ["parent_name", "student_name", "due_date", "amount"],
+  const queryClient = useQueryClient();
+
+  const { data: templates = [] } = useQuery({
+    queryKey: ["message-templates"],
+    queryFn: () => fetchMessageTemplates(),
+  });
+
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ["message-templates"] });
+
+  const createMutation = useMutation({
+    mutationFn: createMessageTemplate,
+    onSuccess: () => {
+      invalidate();
+      toast({ title: "Template created", description: "Your message template has been saved" });
     },
-    {
-      id: "2",
-      name: "Absence Notification",
-      subject: "Student Absence Notice",
-      body: "Dear {parent_name}, {student_name} was marked absent on {date}. Please contact us if this is incorrect.",
-      category: "Attendance",
-      variables: ["parent_name", "student_name", "date"],
+    onError: (error: Error) =>
+      toast({ title: "Failed to save template", description: error.message, variant: "destructive" }),
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: Partial<ApiMessageTemplate> }) =>
+      updateMessageTemplate(id, updates),
+    onSuccess: () => {
+      invalidate();
+      toast({ title: "Template updated", description: "Your message template has been updated" });
     },
-    {
-      id: "3",
-      name: "Grade Release",
-      subject: "Grades Available",
-      body: "Dear {parent_name}, The grades for {term_name} are now available for {student_name}. Please log in to view the report card.",
-      category: "Academic",
-      variables: ["parent_name", "student_name", "term_name"],
+    onError: (error: Error) =>
+      toast({ title: "Failed to update template", description: error.message, variant: "destructive" }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteMessageTemplate,
+    onSuccess: () => {
+      invalidate();
+      toast({ title: "Template deleted", description: "The message template has been removed" });
     },
-  ]);
+    onError: (error: Error) =>
+      toast({ title: "Failed to delete template", description: error.message, variant: "destructive" }),
+  });
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [editingTemplate, setEditingTemplate] = useState<MessageTemplate | null>(null);
+  const [editingTemplate, setEditingTemplate] = useState<ApiMessageTemplate | null>(null);
   const [newTemplate, setNewTemplate] = useState({
     name: "",
     subject: "",
@@ -69,29 +88,22 @@ export function MessageTemplates() {
 
   const handleCreateTemplate = () => {
     if (!newTemplate.name || !newTemplate.subject || !newTemplate.body) return;
+    const variables = extractVariables(newTemplate.body);
 
     if (editingTemplate) {
-      // Update existing template
-      setTemplates(templates.map(t => 
-        t.id === editingTemplate.id 
-          ? { ...editingTemplate, ...newTemplate, variables: extractVariables(newTemplate.body) }
-          : t
-      ));
-      toast({
-        title: "Template updated",
-        description: "Your message template has been updated",
+      updateMutation.mutate({
+        id: editingTemplate.id,
+        updates: { ...newTemplate, variables },
       });
     } else {
-      // Create new template
-      const template: MessageTemplate = {
-        id: Date.now().toString(),
-        ...newTemplate,
-        variables: extractVariables(newTemplate.body),
-      };
-      setTemplates([...templates, template]);
-      toast({
-        title: "Template created",
-        description: "Your message template has been saved",
+      createMutation.mutate({
+        name: newTemplate.name,
+        type: "email",
+        category: newTemplate.category,
+        subject: newTemplate.subject,
+        body: newTemplate.body,
+        variables,
+        is_default: false,
       });
     }
 
@@ -100,29 +112,19 @@ export function MessageTemplates() {
     setIsCreateOpen(false);
   };
 
-  const handleEditTemplate = (template: MessageTemplate) => {
+  const handleEditTemplate = (template: ApiMessageTemplate) => {
     setEditingTemplate(template);
     setNewTemplate({
       name: template.name,
-      subject: template.subject,
+      subject: template.subject ?? "",
       body: template.body,
-      category: template.category,
+      category: template.category ?? "",
     });
     setIsCreateOpen(true);
   };
 
-  const extractVariables = (text: string): string[] => {
-    const regex = /{([^}]+)}/g;
-    const matches = text.match(regex);
-    return matches ? matches.map((m) => m.slice(1, -1)) : [];
-  };
-
   const handleDeleteTemplate = (id: string) => {
-    setTemplates(templates.filter((t) => t.id !== id));
-    toast({
-      title: "Template deleted",
-      description: "The message template has been removed",
-    });
+    deleteMutation.mutate(id);
   };
 
   return (

@@ -463,16 +463,10 @@ describe('Institution API', () => {
 
   // ===== Activity Assessments =====
   describe('Activity Assessment APIs', () => {
-    it('fetchActiveStudents without classId', async () => {
+    it('fetchActiveStudents hits the pre-primary active-students route with no params', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchActiveStudents();
-      expect(mockGet).toHaveBeenCalledWith('/institution/students/active', { params: undefined });
-    });
-
-    it('fetchActiveStudents with classId', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await fetchActiveStudents('class-1');
-      expect(mockGet).toHaveBeenCalledWith('/institution/students/active', { params: { classId: 'class-1' } });
+      expect(mockGet).toHaveBeenCalledWith('/institution/pre-primary/active-students');
     });
 
     it('fetchActivityAssessments with params', async () => {

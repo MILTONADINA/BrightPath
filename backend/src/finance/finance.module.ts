@@ -16,6 +16,7 @@ import { FinanceFeeStructuresController } from './finance-fee-structures.control
 import { FinanceInvoicesController } from './finance-invoices.controller';
 import { FinancePaymentsController } from './finance-payments.controller';
 import { FinanceStudentFinanceController } from './finance-student-finance.controller';
+import { FinancePaymentHistoryController } from './finance-payment-history.controller';
 import { FinanceStudentsController } from './finance-students.controller';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinancePaymentsExtraService } from './finance-payments-extra.service';
@@ -98,6 +99,7 @@ import { FinanceIdempotencyService } from './finance-idempotency.service';
     FinanceInvoicesController,
     FinancePaymentsController,
     FinanceStudentFinanceController,
+    FinancePaymentHistoryController,
     FinanceStudentsController,
     FinanceAnalyticsController,
     FinanceHouseholdsController,

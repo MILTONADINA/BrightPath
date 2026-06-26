@@ -26,13 +26,16 @@ serve(async (req) => {
         }
 
         // --- Platform admin authorization ---
-        const { data: profile } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .single();
+        // Role lives in the canonical user_roles table, NOT on profiles
+        // (profiles has no `role` column). Count fails closed to null/0 on
+        // error or no matching role, so non-admins and errors get 403.
+        const { count: isPlatformAdmin } = await supabase
+            .from('user_roles')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', user.id)
+            .eq('role', 'platform_admin');
 
-        if (!profile || profile.role !== 'platform_admin') {
+        if (!isPlatformAdmin) {
             return new Response(JSON.stringify({ error: 'Forbidden' }), {
                 status: 403,
                 headers: { "Content-Type": "application/json" },

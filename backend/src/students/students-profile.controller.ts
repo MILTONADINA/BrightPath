@@ -61,7 +61,11 @@ export class StudentsProfileController {
     return this.studentsService.getAchievements(id, req.user?.tenant_id ?? '');
   }
 
-  @Get('counseling-sessions')
+  // Two-segment path: a single-segment literal (e.g. 'counseling-sessions')
+  // collides with StudentsController's GET :id (ParseUUIDPipe) which is
+  // registered first, so the literal was rejected with HTTP 400. Nesting under
+  // 'counseling/sessions' makes it collision-free.
+  @Get('counseling/sessions')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List counseling sessions with optional filters' })
   getCounselingSessions(
@@ -98,7 +102,7 @@ export class StudentsProfileController {
     return this.studentsService.getCoursesCount(id, req.user?.tenant_id ?? '');
   }
 
-  @Post('counseling-sessions')
+  @Post('counseling/sessions')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a counseling session for a student' })
   @ApiResponse({ status: 201, description: 'Counseling session created' })

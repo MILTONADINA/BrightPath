@@ -100,7 +100,11 @@ export function useUpdateDormitory() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, ...dormitory }: Partial<Dormitory> & { id: string }) => {
+    // The caller (AddDormitoryDialog) passes an explicit { id, data } envelope.
+    // Map `data` through toDormitoryDtoPayload so gender→gender_restriction runs
+    // and the PATCH body stays flat/whitelisted (no nested `data` key that the
+    // forbidNonWhitelisted ValidationPipe would 400 on).
+    mutationFn: async ({ id, data: dormitory }: { id: string; data: Partial<Dormitory> & { gender?: string } }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "dormitories", id);

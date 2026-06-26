@@ -218,11 +218,26 @@ export async function fetchPaymentHistoryForTimeline(params: {
   invoiceId?: string;
   limit?: number;
 }): Promise<PaymentHistoryItem[]> {
-  const { data } = await backendApi.get<PaymentHistoryItem[]>(
-    '/finance/payments/history',
-    { params }
-  );
-  return data;
+  // The timeline is a PARENT/STUDENT surface, so it reads the student-scoped
+  // route guarded by ParentChildGuard (NOT the admin-only /finance/payments
+  // list, which 403s a parent). The old /finance/payments/history path had no
+  // backend controller and always 404'd → empty timeline for real payers.
+  if (params.studentId) {
+    const query: Record<string, string | number> = {};
+    if (params.invoiceId) query.invoiceId = params.invoiceId;
+    if (params.limit) query.limit = params.limit;
+    const { data } = await backendApi.get<PaymentHistoryItem[]>(
+      `/finance/students/${params.studentId}/payments`,
+      { params: query }
+    );
+    return data;
+  }
+  // Invoice-only lookups fall back to the parent-accessible by-invoices route.
+  if (params.invoiceId) {
+    const rows = await fetchPaymentsByInvoiceIds([params.invoiceId]);
+    return Array.isArray(rows) ? (rows as PaymentHistoryItem[]) : [];
+  }
+  return [];
 }
 
 export async function fetchPaymentPlans(studentId?: string): Promise<PaymentPlan[]> {

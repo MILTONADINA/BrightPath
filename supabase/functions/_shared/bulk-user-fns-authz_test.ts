@@ -152,6 +152,71 @@ Deno.test("bulk-create-users: no longer references a non-existent teachers table
   );
 });
 
+// ---- Invitation-email contract regression: bulk-create-users ----------------
+// The send_invitation_email path created an UNCONFIRMED account (email_confirm:
+// false) and then invoked send-invitation-email with the WRONG body shape
+// { full_name, temporary_password } — send-invitation-email requires
+// invitation_url and rejects its absence with 400, ignoring full_name/
+// temporary_password. So the invoke always failed, the failure was swallowed,
+// and the invitee got NO email while the temp password was lost: a silently
+// stranded, login-impossible account counted as success. These tests lock the
+// corrected contract (token persisted + invitation_url sent + failure surfaced)
+// into the real source.
+
+Deno.test("bulk-create-users: invitation email sends the contract-required invitation_url", async () => {
+  const src = await read("bulk-create-users");
+  const inviteCall = src.slice(src.indexOf('"send-invitation-email"'));
+  assert(
+    /invitation_url\s*:/.test(inviteCall),
+    "send-invitation-email invoke must supply invitation_url (the contract-required field)",
+  );
+  // The dead pre-fix fields must be gone — send-invitation-email ignores them
+  // and their presence signalled the broken contract.
+  assert(
+    !/temporary_password\s*:/.test(inviteCall) &&
+      !/full_name\s*:/.test(inviteCall),
+    "send-invitation-email invoke must NOT pass full_name/temporary_password (ignored by the contract)",
+  );
+});
+
+Deno.test("bulk-create-users: persists a pending invitation token before sending", async () => {
+  const src = await read("bulk-create-users");
+  assert(
+    /\.from\(\s*["']invitations["']\s*\)/.test(src),
+    "must persist an invitations row (token) like the canonical callers",
+  );
+  // The invitation_url must embed a freshly minted token via accept-invitation,
+  // not the lost temp password.
+  assert(
+    /accept-invitation\?token=\$\{token\}/.test(src),
+    "invitation_url must point at /accept-invitation?token=<token>",
+  );
+  assert(
+    /crypto\.randomUUID\(\)/.test(src),
+    "must mint the invitation token with crypto.randomUUID()",
+  );
+});
+
+Deno.test("bulk-create-users: surfaces invitation-email delivery failures (not swallowed)", async () => {
+  const src = await read("bulk-create-users");
+  // The failure must be recorded for the admin, not just console.error'd.
+  assert(
+    /email_warnings/.test(src),
+    "delivery failures must be surfaced in results.email_warnings",
+  );
+  assert(
+    /User created but invitation email failed to send/.test(src),
+    "a failed invite must push an explicit per-email warning",
+  );
+  // The invoke result must be inspected (error / data.success), not fire-and-
+  // forget inside a bare try/catch that ignores the outcome.
+  const inviteSlice = src.slice(src.indexOf('"send-invitation-email"'));
+  assert(
+    /\.success\b/.test(inviteSlice) || /if\s*\(\s*error\s*\)/.test(inviteSlice),
+    "the send-invitation-email invoke result (error/data.success) must be inspected",
+  );
+});
+
 // ---- R7-11 / R7-12: the escalation vectors the gate must block --------------
 
 Deno.test("R7-11/12: a student CANNOT mass-create users / assign any role", () => {

@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const { mockExportToCSV, mockExportToJSON } = vi.hoisted(() => ({
+  mockExportToCSV: vi.fn(),
+  mockExportToJSON: vi.fn(),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,7 +19,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
 vi.mock('@/hooks/useExport', () => ({
-  useExport: () => ({ exportToCSV: vi.fn(), exportToJSON: vi.fn() }),
+  useExport: () => ({ exportToCSV: mockExportToCSV, exportToJSON: mockExportToJSON }),
 }));
 
 vi.mock('@/components/ui/FeatureGate', () => ({
@@ -54,7 +59,19 @@ vi.mock('@/components/ui/checkbox', () => ({
 
 vi.mock('@/components/ui/select', () => ({
   Select: ({ children, value, onValueChange }: any) => (
-    <div data-testid="select" data-value={value}>{children}</div>
+    <div data-testid="select" data-value={value}>
+      <select
+        data-testid="format-select"
+        value={value}
+        onChange={(e) => onValueChange(e.target.value)}
+      >
+        <option value="excel">excel</option>
+        <option value="csv">csv</option>
+        <option value="json">json</option>
+        <option value="pdf">pdf</option>
+      </select>
+      {children}
+    </div>
   ),
   SelectTrigger: ({ children }: any) => <div data-testid="select-trigger">{children}</div>,
   SelectValue: ({ placeholder }: any) => <span>{placeholder || ''}</span>,
@@ -63,6 +80,7 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 import { AnalyticsExportDialog } from '@/components/analytics/AnalyticsExportDialog';
+import { toast } from 'sonner';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -77,7 +95,21 @@ const emptyData = {
   students: [],
 };
 
+const populatedData = {
+  overview: [{ metric: 'students', value: 120 }],
+  academic: [],
+  attendance: [],
+  financial: [],
+  students: [],
+};
+
 describe('AnalyticsExportDialog', () => {
+  beforeEach(() => {
+    mockExportToCSV.mockClear();
+    mockExportToJSON.mockClear();
+    (toast.success as ReturnType<typeof vi.fn>).mockClear();
+  });
+
   it('renders FeatureGate wrapper even when closed', () => {
     const { getByTestId } = wrap(
       <AnalyticsExportDialog open={false} onOpenChange={vi.fn()} analyticsData={emptyData} />
@@ -148,5 +180,54 @@ describe('AnalyticsExportDialog', () => {
     expect(checkbox.checked).toBe(true);
     fireEvent.click(checkbox);
     expect(checkbox.checked).toBe(false);
+  });
+
+  it('JSON format actually exports a JSON file (not a dead no-op)', async () => {
+    const onOpenChange = vi.fn();
+    const { getByTestId, getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={onOpenChange} analyticsData={populatedData} />
+    );
+    fireEvent.change(getByTestId('format-select'), { target: { value: 'json' } });
+    fireEvent.click(getByText('Export Report'));
+    await waitFor(() => {
+      expect(mockExportToJSON).toHaveBeenCalledTimes(1);
+    });
+    // JSON branch must not also run the CSV path
+    expect(mockExportToCSV).not.toHaveBeenCalled();
+    const [rows] = mockExportToJSON.mock.calls[0];
+    expect(rows).toEqual([{ section: 'overview', metric: 'students', value: 120 }]);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('PDF format opens the print dialog (not a dead no-op)', async () => {
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const onOpenChange = vi.fn();
+    const { getByTestId, getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={onOpenChange} analyticsData={populatedData} />
+    );
+    fireEvent.change(getByTestId('format-select'), { target: { value: 'pdf' } });
+    fireEvent.click(getByText('Export Report'));
+    await waitFor(() => {
+      expect(printSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(mockExportToCSV).not.toHaveBeenCalled();
+    expect(mockExportToJSON).not.toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    printSpy.mockRestore();
+  });
+
+  it('CSV format exports CSV only, without JSON or print side-effects', async () => {
+    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const { getByTestId, getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={populatedData} />
+    );
+    fireEvent.change(getByTestId('format-select'), { target: { value: 'csv' } });
+    fireEvent.click(getByText('Export Report'));
+    await waitFor(() => {
+      expect(mockExportToCSV).toHaveBeenCalledTimes(1);
+    });
+    expect(mockExportToJSON).not.toHaveBeenCalled();
+    expect(printSpy).not.toHaveBeenCalled();
+    printSpy.mockRestore();
   });
 });

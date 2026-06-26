@@ -60,11 +60,10 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
 
   const addItem = () => setItems([...items, { description: "", amount: 0, id: crypto.randomUUID() }]);
   const removeItem = (index: number) => setItems(items.filter((_, i) => i !== index));
-  const updateItem = (index: number, field: string, value: string | number | undefined) => {
-    const newItems = [...items];
-    newItems[index] = { ...newItems[index], [field]: value };
-    setItems(newItems);
-  };
+  // Functional updater so chained calls in one handler compose (applyFeeProfile
+  // writes description+amount+fee_profile_id back-to-back). R-fees stale-closure.
+  const updateItem = (index: number, field: string, value: string | number | undefined) =>
+    setItems((prev) => prev.map((it, i) => (i === index ? { ...it, [field]: value } : it)));
   const applyFeeProfile = (index: number, profileId: string) => {
     const profile = feeProfiles?.find((p: FeeProfile) => p.id === profileId);
     if (profile) { updateItem(index, "description", profile.name); updateItem(index, "amount", Number(profile.amount)); updateItem(index, "fee_profile_id", profileId); }

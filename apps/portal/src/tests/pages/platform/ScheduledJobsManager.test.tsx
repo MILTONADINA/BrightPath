@@ -15,6 +15,19 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
+const saveMutate = vi.fn();
+vi.mock('@/hooks/usePlatformSettings', () => ({
+  usePlatformSettingsValue: () => ({
+    data: [
+      { id: 'j1', name: 'Daily Backup', description: 'd', cron: '0 2 * * *', is_enabled: true, category: 'sync', last_status: 'success' },
+    ],
+    isLoading: false,
+    refetch: vi.fn(),
+    error: null,
+  }),
+  useSavePlatformSettingsArrayItem: () => ({ mutate: saveMutate }),
+}));
+
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
 }));
@@ -63,5 +76,14 @@ describe('ScheduledJobsManager', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ScheduledJobsManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not render a "Running" stat card (no client-side fabricated job runs)', () => {
+    // The "Running" counter tracked a fake in-flight run started by the removed
+    // Run Now button. With no synthetic execution, the counter is gone too.
+    const { queryByText, getByText } = wrap(<ScheduledJobsManager />);
+    expect(getByText('Total Jobs')).toBeTruthy();
+    expect(getByText('Enabled')).toBeTruthy();
+    expect(queryByText('Running')).toBeNull();
   });
 });

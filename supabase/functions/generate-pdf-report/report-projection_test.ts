@@ -15,7 +15,7 @@ import {
   assert,
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { isReportPrivileged, toSafeReportData } from "./report-projection.ts";
+import { anyRolePrivileged, isReportPrivileged, toSafeReportData } from "./report-projection.ts";
 
 const BANNED_PII = [
   "national_id",
@@ -38,6 +38,23 @@ Deno.test("role gate: end users / weak support / unknown roles are DENIED", () =
   for (const role of ["student", "parent", "nurse", "librarian", "teacher", "security", "not_a_role", "", null, undefined]) {
     assertEquals(isReportPrivileged(role), false, `${role} must be denied`);
   }
+});
+
+// Regression for the dead-report bug: roles come from the user_roles table
+// (an array of {role}), NOT a non-existent profiles.role column. The gate must
+// pass when ANY held role is privileged and fail-closed when none / null.
+Deno.test("anyRolePrivileged: passes when any user_roles row is privileged", () => {
+  assert(anyRolePrivileged([{ role: "teacher" }, { role: "admin" }]));
+  assert(anyRolePrivileged([{ role: "finance" }]));
+});
+
+Deno.test("anyRolePrivileged: fail-closed for non-privileged / empty / null roles", () => {
+  assertEquals(anyRolePrivileged([{ role: "student" }, { role: "parent" }]), false);
+  assertEquals(anyRolePrivileged([{ role: "nurse" }]), false);
+  assertEquals(anyRolePrivileged([]), false);
+  assertEquals(anyRolePrivileged(null), false);
+  assertEquals(anyRolePrivileged(undefined), false);
+  assertEquals(anyRolePrivileged([{ role: null }, { role: "not_a_role" }]), false);
 });
 
 Deno.test("student_list: only admission_number + name leave the function (no PII)", () => {

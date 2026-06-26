@@ -245,12 +245,10 @@ export async function getPrePrimaryStats(): Promise<{
   return data;
 }
 
-export async function fetchActiveStudents(
-  classId?: string
-): Promise<ActiveStudent[]> {
-  const { data } = await backendApi.get<ActiveStudent[]>('/institution/students/active', {
-    params: classId ? { classId } : undefined,
-  });
+export async function fetchActiveStudents(): Promise<ActiveStudent[]> {
+  const { data } = await backendApi.get<ActiveStudent[]>(
+    '/institution/pre-primary/active-students'
+  );
   return data;
 }
 

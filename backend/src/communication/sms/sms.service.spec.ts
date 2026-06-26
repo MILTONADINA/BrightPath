@@ -284,6 +284,46 @@ describe('SmsService', () => {
       expect(result.failed).toBe(0);
     });
 
+    it('reaches EVERY opted-in guardian across pages (no silent 100 cap)', async () => {
+      // First page is full (500) so a second cursor page must be fetched —
+      // proves the broadcast is not truncated at a single bounded page.
+      const fullPage = Array.from({ length: 500 }, (_, i) => ({
+        id: `g-${String(i).padStart(4, '0')}`,
+        phone_primary: `+25470000${String(i).padStart(4, '0')}`,
+        first_name: 'P',
+        last_name: `${i}`,
+      }));
+      const tailPage = Array.from({ length: 30 }, (_, i) => ({
+        id: `g-1${String(i).padStart(4, '0')}`,
+        phone_primary: `+25471000${String(i).padStart(4, '0')}`,
+        first_name: 'Q',
+        last_name: `${i}`,
+      }));
+      const findMany = jest
+        .fn()
+        .mockResolvedValueOnce(fullPage)
+        .mockResolvedValueOnce(tailPage);
+      mockPrismaService.guardians = { findMany };
+
+      const result = await service.sendBulkSms(
+        'all_parents',
+        'Emergency notice',
+        'tenant-1',
+      );
+
+      // 530 eligible guardians all reached — not capped at one page.
+      expect(result.sent).toBe(530);
+      expect(findMany).toHaveBeenCalledTimes(2);
+      // Second call must cursor past the last id of page one.
+      expect(findMany.mock.calls[1][0]).toEqual(
+        expect.objectContaining({
+          cursor: { id: fullPage[fullPage.length - 1].id },
+          skip: 1,
+          orderBy: { id: 'asc' },
+        }),
+      );
+    });
+
     it('should fetch class parent phones for class type', async () => {
       mockPrismaService.student_enrollments = {
         findMany: jest.fn().mockResolvedValue([{ student_id: 'student-1' }]),

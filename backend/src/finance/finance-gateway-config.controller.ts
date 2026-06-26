@@ -34,6 +34,7 @@ const GATEWAY_PROVIDERS = [
   'airtel',
   'mtn',
   'bank_transfer',
+  'cash',
 ] as const;
 
 /**

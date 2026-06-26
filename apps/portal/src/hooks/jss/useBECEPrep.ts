@@ -14,7 +14,7 @@ export function useBECEPrep(tenantId?: string, subject?: string) {
 
   const studentsQuery = useQuery({
     queryKey: ["jss-students", tenantId],
-    queryFn: () => fetchActiveStudents(tenantId!),
+    queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId,
   });
 

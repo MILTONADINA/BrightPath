@@ -36,7 +36,28 @@ export class FeeStructuresService {
         category: dto.category,
       },
     });
-    if (existing) return existing;
+    if (existing) {
+      // Already live + active -> true idempotent no-op, return as-is.
+      if (existing.is_active && existing.deleted_at == null) return existing;
+      // Ghost row from a prior remove() (is_active:false / soft-deleted): the
+      // dedup key matched a row that findAll() hides. Returning it unchanged
+      // would silently no-op the re-create — the fee never reappears. Instead,
+      // reactivate and refresh it so the billing config recovers.
+      return this.prisma.fee_structures.update({
+        where: { id: existing.id, tenant_id: user.tenant_id },
+        data: {
+          name: dto.name,
+          category: dto.category,
+          amount: dto.amount,
+          billing_frequency: dto.billing_frequency,
+          academic_year_id: dto.academic_year_id,
+          grade_level_id: dto.grade_level_id ?? null,
+          is_mandatory: dto.is_mandatory ?? true,
+          is_active: dto.is_active ?? true,
+          deleted_at: null,
+        },
+      });
+    }
 
     // R55-sib: explicit allowlist of the real fee_structures columns (no raw
     // DTO spread). A phantom DTO field now fails tsc here rather than 500ing in

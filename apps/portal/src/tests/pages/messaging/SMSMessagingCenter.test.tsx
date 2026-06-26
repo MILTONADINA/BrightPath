@@ -35,6 +35,13 @@ vi.mock('@/hooks/useSMS', () => ({
   useSendBulkSms: () => realShape(),
 }));
 
+vi.mock('@/hooks/useClasses', () => ({
+  useClasses: () => ({ classes: [{ id: 'class-uuid-1', name: 'Grade 1A' }] }),
+}));
+vi.mock('@/hooks/useGradeLevels', () => ({
+  useGradeLevels: () => ({ gradeLevels: [{ id: 'grade-uuid-1', name: 'Grade 1' }] }),
+}));
+
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
@@ -70,12 +77,16 @@ vi.mock('@/components/ui/textarea', () => ({
   Textarea: ({ children, ...props }: any) => <textarea data-testid="textarea" {...props}>{children}</textarea>
 }));
 
+// Interactive Select mock: a native <select> so fireEvent.change drives the
+// page's recipient-group / class / grade-level state machine.
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
+  Select: ({ children, value, onValueChange }: any) => (
+    <select data-testid="select" value={value} onChange={(e) => onValueChange?.(e.target.value)}>{children}</select>
+  ),
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
+  SelectTrigger: () => null,
+  SelectValue: () => null,
 }));
 
 import SMSMessagingCenter from '@/pages/messaging/SMSMessagingCenter';
@@ -132,5 +143,72 @@ describe('SMSMessagingCenter', () => {
       message: 'Closure notice',
     });
     expect(mockSendSMS).not.toHaveBeenCalled();
+  });
+
+  it('class broadcast without a chosen class keeps Send disabled (no zero-recipient dispatch)', () => {
+    const { getAllByTestId } = wrap(<SMSMessagingCenter />);
+    const selects = getAllByTestId('select');
+
+    // selects[0] = recipient group; switch to "By Class" but pick no class.
+    fireEvent.change(selects[0], { target: { value: 'class' } });
+
+    // The bulk message textarea is the last one; type into it.
+    const bulkTextarea = getAllByTestId('textarea').slice(-1)[0];
+    fireEvent.change(bulkTextarea, { target: { value: 'Trip reminder' } });
+
+    // The bulk Send button (last button) is disabled -> click is a no-op.
+    const buttons = getAllByTestId('button');
+    fireEvent.click(buttons[buttons.length - 1]);
+
+    expect(mockSendBulk).not.toHaveBeenCalled();
+    expect(mockSendSMS).not.toHaveBeenCalled();
+  });
+
+  it('class broadcast with a chosen class passes filterIds to sendBulk', () => {
+    const { getAllByTestId } = wrap(<SMSMessagingCenter />);
+    let selects = getAllByTestId('select');
+
+    // Choose "By Class" -> a second class Select appears.
+    fireEvent.change(selects[0], { target: { value: 'class' } });
+    selects = getAllByTestId('select');
+    fireEvent.change(selects[1], { target: { value: 'class-uuid-1' } });
+
+    const bulkTextarea = getAllByTestId('textarea').slice(-1)[0];
+    fireEvent.change(bulkTextarea, { target: { value: 'Trip reminder' } });
+
+    const buttons = getAllByTestId('button');
+    fireEvent.click(buttons[buttons.length - 1]);
+
+    expect(mockSendBulk).toHaveBeenCalledTimes(1);
+    expect(mockSendBulk).toHaveBeenCalledWith({
+      recipientType: 'class',
+      message: 'Trip reminder',
+      filterIds: ['class-uuid-1'],
+    });
+  });
+
+  it('custom list dispatches the explicit phone list via single-send (sendSMS)', () => {
+    const { getAllByTestId } = wrap(<SMSMessagingCenter />);
+    const selects = getAllByTestId('select');
+
+    fireEvent.change(selects[0], { target: { value: 'custom' } });
+
+    // Custom adds a phone-list textarea before the message textarea.
+    const textareas = getAllByTestId('textarea');
+    const customTextarea = textareas[textareas.length - 2];
+    const bulkTextarea = textareas[textareas.length - 1];
+    fireEvent.change(customTextarea, { target: { value: '+254700111222, +254700333444' } });
+    fireEvent.change(bulkTextarea, { target: { value: 'Custom blast' } });
+
+    const buttons = getAllByTestId('button');
+    fireEvent.click(buttons[buttons.length - 1]);
+
+    expect(mockSendSMS).toHaveBeenCalledTimes(1);
+    expect(mockSendSMS).toHaveBeenCalledWith({
+      tenant_id: 't1',
+      to: ['+254700111222', '+254700333444'],
+      message: 'Custom blast',
+    });
+    expect(mockSendBulk).not.toHaveBeenCalled();
   });
 });

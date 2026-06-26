@@ -111,4 +111,50 @@ describe('useSchoolSettings — handleUpdateCalendar', () => {
       tenant_id: 'ten1',
     });
   });
+
+  it('reuses the newly-created year id for terms on first setup (no empty academic_year_id)', async () => {
+    // Brand-new school: academicYears is empty, so selectedYear is undefined.
+    // The term must be posted with the id returned by createAcademicYear,
+    // NOT an empty string (which CreateTermDto @IsUUID() would 400 on).
+    createAcademicYear.mockResolvedValueOnce({ id: 'ay-fresh' });
+    const { result } = renderHook(() => useSchoolSettings());
+
+    act(() => {
+      result.current.setAcademicYearName('2026-2027');
+      result.current.setTerms([
+        { termNumber: 1, name: 'Term 1', startDate: '2026-01-15', endDate: '2026-04-10' },
+      ]);
+    });
+
+    await act(async () => {
+      await result.current.handleUpdateCalendar();
+    });
+
+    expect(createTerm).toHaveBeenCalledTimes(1);
+    const payload = createTerm.mock.calls[0][0];
+    expect(payload.academic_year_id).toBe('ay-fresh');
+    expect(payload.academic_year_id).not.toBe('');
+    expect(toastSuccess).toHaveBeenCalledWith('Academic calendar updated');
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('guards: no year and no name posts no terms and warns the user', async () => {
+    // No existing year, no name typed -> cannot resolve a UUID. Must not POST
+    // a term with an empty academic_year_id.
+    const { result } = renderHook(() => useSchoolSettings());
+
+    act(() => {
+      result.current.setTerms([
+        { termNumber: 1, name: 'Term 1', startDate: '2026-01-15', endDate: '2026-04-10' },
+      ]);
+    });
+
+    await act(async () => {
+      await result.current.handleUpdateCalendar();
+    });
+
+    expect(createAcademicYear).not.toHaveBeenCalled();
+    expect(createTerm).not.toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalledWith('Create an academic year first');
+  });
 });

@@ -244,7 +244,7 @@ export async function fetchStudentAchievements(studentId?: string) {
  * Fetch counseling sessions for a student or counselor
  */
 export async function fetchCounselingSessions(studentId?: string, counselorId?: string) {
-  const { data } = await backendApi.get('/students/counseling-sessions', {
+  const { data } = await backendApi.get('/students/counseling/sessions', {
     params: { studentId, counselorId },
   });
   return data;
@@ -254,7 +254,7 @@ export async function fetchCounselingSessions(studentId?: string, counselorId?: 
  * Create a counseling session
  */
 export async function createCounselingSession(session: CounselingSessionInput) {
-  const { data } = await backendApi.post('/students/counseling-sessions', session);
+  const { data } = await backendApi.post('/students/counseling/sessions', session);
   return data;
 }
 

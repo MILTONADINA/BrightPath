@@ -47,6 +47,17 @@ const PRIVILEGED_LOOKUP_ROLES: readonly AppRole[] = [
 export class StaffByUserController {
   constructor(private readonly staffByUser: StaffByUserService) {}
 
+  @Get('teachers')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.HOD)
+  @ApiOperation({
+    summary: 'List teaching staff for the tenant as { id, full_name }',
+  })
+  @ApiResponse({ status: 200, description: 'List of teaching staff returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  listTeachers(@Req() req: Request & { user?: { tenant_id?: string } }) {
+    return this.staffByUser.listTeachers(req.user?.tenant_id ?? '');
+  }
+
   @Get('by-user/:userId')
   @Roles(
     UserRole.ADMIN,

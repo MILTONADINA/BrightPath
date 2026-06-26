@@ -246,3 +246,22 @@ export async function exportTenantBackup() {
   const { data } = await backendApi.post('/backup/export');
   return data;
 }
+
+/**
+ * Records a GDPR right-to-erasure request for the caller's tenant via the real
+ * POST /settings/data-privacy/deletion-request route. tenant_id and the
+ * requester are derived server-side from the JWT. The request is recorded
+ * (audit-logged, status "pending") and processed out-of-band — it does NOT
+ * perform an immediate destructive delete, so callers must surface a "request
+ * recorded" message rather than a "permanently removed" confirmation.
+ */
+export async function requestDataDeletion(params?: {
+  reason?: string;
+  categories?: string[];
+}): Promise<{ id: string; status: string; requested_at: string }> {
+  const { data } = await backendApi.post(
+    '/settings/data-privacy/deletion-request',
+    params ?? {}
+  );
+  return data as { id: string; status: string; requested_at: string };
+}

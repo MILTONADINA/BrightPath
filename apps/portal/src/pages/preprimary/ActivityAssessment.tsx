@@ -53,7 +53,7 @@ const ActivityAssessment: React.FC = () => {
 
   const { data: children } = useQuery({
     queryKey: ['preprimary-children', tenantId],
-    queryFn: () => fetchActiveStudents(tenantId!),
+    queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId
   });
 

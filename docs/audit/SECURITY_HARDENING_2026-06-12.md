@@ -2301,3 +2301,14 @@ Re-ran the 20 slices the session limit skipped (all edge, all flutter, portal-71
 **CENTRAL-VERIFY CATCH:** the AttendanceAnalytics fix agent built AttendanceSummaryService + wired it into AnalyticsEngagementController but did NOT update the shared analytics-metrics.controller.spec (18 tests → DI failure). The agent's own portal test passed; my Docker central-verify caught it. Added the AttendanceSummaryService mock provider.
 
 **Central-verify (Node 24 Docker):** 818 suites / 14,696 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …25→20→13.
+
+## EXHAUSTIVE SWEEP 16 (2026-06-26) — 28 confirmed, 28 fixed+verified (first attempt was a FALSE zero: session-limit killed all 148 slices)
+
+The first sweep-16 run returned totalConfirmed:0 but ALL 148 slices were session-limit-killed (NOT a real zero — does not count toward masterpiece stop). Re-ran after reset → 28 confirmed (4 HIGH/17 MED/7 LOW), all fixed (0 failed).
+- **HIGH:** PATCH /finance/invoices/:id 400'd on portal's 'canceled' spelling → @Transform normalizeInvoiceStatus at DTO edge; PATCH /auth/session-settings 500'd every call (raw SQL wrote non-existent key/value cols) → real tenant_settings model upsert (setting_category/settings); +2.
+- **MED:** bulk SMS 'all_parents' silently capped at 100 → cursor pagination over full opted-in set; fee-structure re-create returned soft-removed ghost → reactivate; GET /students/counseling-sessions shadowed by :id → renamed counseling/sessions; +14.
+- **LOW:** 7 (validation bounds, dead-ui).
+
+**CENTRAL-VERIFY CATCH:** session-settings agent extracted auth-session-settings.util but (a) left a Prisma JsonValue tsc error and (b) the tests live in auth.controller.spec (mock lacked tenant_settings.upsert → 2 tests 500'd). My tsc + Docker caught both; fixed util cast + spec mock.
+
+**Central-verify (Node 24 Docker):** 822 suites / 14,725 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …13→[false-0]→28.

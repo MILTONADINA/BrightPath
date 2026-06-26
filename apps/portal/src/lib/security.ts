@@ -142,3 +142,39 @@ export function generateSecureToken(length: number = 32): string {
   crypto.getRandomValues(array);
   return Array.from(array, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+
+/**
+ * Generate a cryptographically-secure temporary password.
+ *
+ * Uses crypto.getRandomValues() (CSPRNG) rather than Math.random() so the
+ * emitted credential is not predictable. Guarantees the policy mix
+ * (lowercase, uppercase, digit, special) regardless of the random draw.
+ */
+export function generateTempPassword(length: number = 18): string {
+  const lowers = "abcdefghijkmnpqrstuvwxyz";
+  const uppers = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const digits = "23456789";
+  const specials = "!@#$%^&*";
+  const all = lowers + uppers + digits + specials;
+
+  const pick = (set: string, count: number): string => {
+    const bytes = new Uint8Array(count);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => set[b % set.length]).join("");
+  };
+
+  // Guarantee at least one of each policy class, then fill the remainder.
+  const required = pick(lowers, 1) + pick(uppers, 1) + pick(digits, 1) + pick(specials, 1);
+  const remaining = pick(all, Math.max(0, length - required.length));
+  const chars = (required + remaining).split("");
+
+  // Fisher-Yates shuffle with CSPRNG so the required classes are not positional.
+  const shuffleBytes = new Uint8Array(chars.length);
+  crypto.getRandomValues(shuffleBytes);
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = shuffleBytes[i] % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+
+  return chars.join("");
+}

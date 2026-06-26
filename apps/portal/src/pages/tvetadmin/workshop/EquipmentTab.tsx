@@ -128,7 +128,6 @@ export function EquipmentTab({ equipment, equipmentLoading, searchTerm, onSearch
           <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
             <InventoryIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
             <p>No equipment found</p>
-            <Button variant="link">Add your first equipment</Button>
           </Box>
         )}
       </CardContent>

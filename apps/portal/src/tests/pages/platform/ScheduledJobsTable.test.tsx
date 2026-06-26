@@ -41,9 +41,34 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const sampleJobs = [
+  {
+    id: 'j1',
+    name: 'Daily Backup',
+    description: 'Automated database backup',
+    cron: '0 2 * * *',
+    is_enabled: true,
+    category: 'sync' as const,
+    last_status: 'success' as const,
+  },
+];
+
 describe('ScheduledJobsTable', () => {
   it('renders ScheduledJobsTable without crashing', () => {
-    const { container } = wrap(<ScheduledJobsTable jobs={undefined as any} runningJob={undefined as any} onRunNow={undefined as any} onToggle={undefined as any} getCategoryColor={undefined as any} />);
+    const { container } = wrap(<ScheduledJobsTable jobs={undefined as any} onToggle={undefined as any} getCategoryColor={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not expose a "Run Now" action that fabricates job execution', () => {
+    // The Run Now button previously faked a 3s sleep then persisted a synthetic
+    // "success" status. It is removed until a real backend trigger exists, so a
+    // platform admin can never get a success record for work that did not run.
+    const { queryByLabelText, getByText } = wrap(
+      <ScheduledJobsTable jobs={sampleJobs as any} onToggle={vi.fn()} getCategoryColor={() => 'default'} />
+    );
+    expect(getByText('Daily Backup')).toBeTruthy();
+    expect(queryByLabelText(/Run Daily Backup now/i)).toBeNull();
+    // The enable/disable toggle (real persisted state) is still present.
+    expect(queryByLabelText(/Disable Daily Backup/i)).not.toBeNull();
   });
 });

@@ -165,9 +165,23 @@ describe('useBoarding — mutation hooks', () => {
 
   it('useUpdateDormitory renames gender → gender_restriction on patch', async () => {
     const { result } = renderHook(() => useUpdateDormitory(), { wrapper });
-    await result.current.mutateAsync({ id: 'd1', gender: 'female' } as never);
+    await result.current.mutateAsync({ id: 'd1', data: { gender: 'female' } } as never);
     expect(backendApi.patch).toHaveBeenCalledWith('/boarding/dormitories/d1', {
       gender_restriction: 'female',
+    });
+  });
+
+  it('useUpdateDormitory flattens the { id, data } envelope (no nested data key)', async () => {
+    const { result } = renderHook(() => useUpdateDormitory(), { wrapper });
+    await result.current.mutateAsync({
+      id: 'd2',
+      data: { name: 'Falcon Hall', capacity: 80, gender: 'male', is_active: true },
+    } as never);
+    expect(backendApi.patch).toHaveBeenCalledWith('/boarding/dormitories/d2', {
+      name: 'Falcon Hall',
+      capacity: 80,
+      gender_restriction: 'male',
+      is_active: true,
     });
   });
 

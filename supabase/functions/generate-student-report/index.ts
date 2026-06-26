@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
+import { buildStudentName, selectCallerRole } from "./report-helpers.ts";
 
 interface ReportRequest {
   studentId: string;
@@ -42,12 +43,16 @@ serve(async (req: Request) => {
     // (RLS bypassed), so an in-code role/ownership gate is the only authZ
     // backstop preventing any tenant member from enumerating studentId and
     // reading another student's profile/grades/attendance.
-    const { data: callerProfile } = await supabase
-      .from("profiles")
+    //
+    // Roles live in the canonical `user_roles` table (the `profiles` table has
+    // NO `role` column), scoped to the caller's tenant. Take the most
+    // privileged role so isReportPrivileged() reflects their highest authority.
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
       .select("role")
-      .eq("id", callerUserId)
-      .maybeSingle();
-    const callerRole = callerProfile?.role ?? null;
+      .eq("user_id", callerUserId)
+      .eq("tenant_id", tenantId);
+    const callerRole = selectCallerRole(callerRoles);
 
     const body: ReportRequest = await req.json().catch(() => ({} as ReportRequest));
     const { studentId, termId } = body;
@@ -66,7 +71,7 @@ serve(async (req: Request) => {
       .select(
         `
         *,
-        profile:profiles(first_name, last_name, email),
+        profile:profiles(full_name, email),
         class_sections:enrollments(
           class_section:class_sections(name, grade_level)
         )
@@ -209,9 +214,7 @@ serve(async (req: Request) => {
     const report = {
       student: {
         id: student.id,
-        name: `${student.profile?.first_name || ""} ${
-          student.profile?.last_name || ""
-        }`.trim(),
+        name: buildStudentName(student),
         admission_number: student.admission_number,
         current_class:
           student.class_sections?.[0]?.class_section?.name || "Not Enrolled",

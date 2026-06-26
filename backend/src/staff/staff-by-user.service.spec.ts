@@ -12,7 +12,7 @@ describe('StaffByUserService', () => {
         StaffByUserService,
         {
           provide: PrismaService,
-          useValue: { staff: { findFirst: jest.fn() } },
+          useValue: { staff: { findFirst: jest.fn(), findMany: jest.fn() } },
         },
       ],
     }).compile();
@@ -85,5 +85,49 @@ describe('StaffByUserService', () => {
   it('returns null when no staff record is found', async () => {
     prisma.staff.findFirst.mockResolvedValue(null);
     expect(await service.findByUserId('u-1', 't-1')).toBeNull();
+  });
+
+  describe('listTeachers', () => {
+    it('returns [] when tenant is empty without a DB lookup', async () => {
+      expect(await service.listTeachers('')).toEqual([]);
+      expect(prisma.staff.findMany).not.toHaveBeenCalled();
+    });
+
+    it('scopes to tenant, teaching staff only, capped + soft-delete aware', async () => {
+      prisma.staff.findMany.mockResolvedValue([]);
+      await service.listTeachers('t-1');
+      const arg = prisma.staff.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        tenant_id: 't-1',
+        deleted_at: null,
+        staffSubjectAssignments: { some: {} },
+      });
+      expect(arg.take).toBe(100);
+    });
+
+    it('maps id to the AUTH USER id (user_id), not the staff record id', async () => {
+      prisma.staff.findMany.mockResolvedValue([
+        {
+          user_id: 'user-9',
+          profile_id: 'prof-9',
+          profiles: { full_name: 'Ada Teacher' },
+        },
+      ]);
+      const result = await service.listTeachers('t-1');
+      expect(result).toEqual([{ id: 'user-9', full_name: 'Ada Teacher' }]);
+    });
+
+    it('falls back to profile_id when user_id is null and drops idless rows', async () => {
+      prisma.staff.findMany.mockResolvedValue([
+        { user_id: null, profile_id: 'prof-1', profiles: { full_name: 'B' } },
+        { user_id: null, profile_id: null, profiles: { full_name: 'Ghost' } },
+        { user_id: 'u-2', profile_id: null, profiles: null },
+      ]);
+      const result = await service.listTeachers('t-1');
+      expect(result).toEqual([
+        { id: 'prof-1', full_name: 'B' },
+        { id: 'u-2', full_name: 'Unnamed' },
+      ]);
+    });
   });
 });

@@ -25,6 +25,12 @@ export class CreateMessageTemplateDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(100)
+  category?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   @MaxLength(300)
   subject?: string;
 
@@ -57,6 +63,12 @@ export class UpdateMessageTemplateDto {
   @IsOptional()
   @IsIn(CHANNELS)
   type?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  category?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

@@ -13,6 +13,7 @@ type Row = {
   id: string;
   tenant_id: string;
   name: string;
+  category: string | null;
   subject: string | null;
   body: string;
   channel: string[];
@@ -43,6 +44,7 @@ export class FinanceMessageTemplatesService {
       tenant_id: m.tenant_id,
       name: m.name,
       type: m.channel?.[0] ?? 'email',
+      category: m.category ?? undefined,
       subject: m.subject ?? undefined,
       body: m.body,
       variables: m.variables ?? [],
@@ -69,7 +71,7 @@ export class FinanceMessageTemplatesService {
       data: {
         tenant_id: t,
         name: dto.name,
-        category: dto.type,
+        category: dto.category ?? dto.type,
         channel: [dto.type],
         subject: dto.subject ?? null,
         body: dto.body,
@@ -85,10 +87,8 @@ export class FinanceMessageTemplatesService {
     if (!t) throw new ForbiddenException('No tenant context');
     const data: Record<string, unknown> = { updated_at: new Date() };
     if (dto.name !== undefined) data.name = dto.name;
-    if (dto.type !== undefined) {
-      data.channel = [dto.type];
-      data.category = dto.type;
-    }
+    if (dto.type !== undefined) data.channel = [dto.type];
+    if (dto.category !== undefined) data.category = dto.category;
     if (dto.subject !== undefined) data.subject = dto.subject;
     if (dto.body !== undefined) data.body = dto.body;
     if (dto.variables !== undefined) data.variables = dto.variables;

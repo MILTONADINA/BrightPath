@@ -45,7 +45,7 @@ const BECEPrep: React.FC = () => {
   // Fetch students using service layer
   const { data: students } = useQuery({
     queryKey: ['jss-students', tenantId],
-    queryFn: () => fetchActiveStudents(tenantId!),
+    queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId
   });
 

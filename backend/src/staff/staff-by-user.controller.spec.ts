@@ -9,7 +9,7 @@ import { APP_ROLES } from '../auth/app-roles';
 describe('StaffByUserController', () => {
   let controller: StaffByUserController;
 
-  const staffByUser = { findByUserId: jest.fn() };
+  const staffByUser = { findByUserId: jest.fn(), listTeachers: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -80,5 +80,23 @@ describe('StaffByUserController', () => {
       ForbiddenException,
     );
     expect(staffByUser.findByUserId).not.toHaveBeenCalled();
+  });
+
+  it('listTeachers delegates with the caller tenant from the JWT', async () => {
+    staffByUser.listTeachers.mockResolvedValue([
+      { id: 'u-9', full_name: 'Ada' },
+    ]);
+    const req = { user: { sub: 'caller', tenant_id: 't-1' } } as any;
+    expect(await controller.listTeachers(req)).toEqual([
+      { id: 'u-9', full_name: 'Ada' },
+    ]);
+    expect(staffByUser.listTeachers).toHaveBeenCalledWith('t-1');
+  });
+
+  it('listTeachers defaults tenant to empty string when missing', async () => {
+    staffByUser.listTeachers.mockResolvedValue([]);
+    const req = { user: { sub: 'caller' } } as any;
+    expect(await controller.listTeachers(req)).toEqual([]);
+    expect(staffByUser.listTeachers).toHaveBeenCalledWith('');
   });
 });

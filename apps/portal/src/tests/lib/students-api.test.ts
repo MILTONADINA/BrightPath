@@ -269,7 +269,7 @@ describe('Students API', () => {
     it('should fetch counseling sessions with studentId', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'cs1' }] } as never);
       const result = await fetchCounselingSessions('s1', 'c1');
-      expect(mockGet).toHaveBeenCalledWith('/students/counseling-sessions', {
+      expect(mockGet).toHaveBeenCalledWith('/students/counseling/sessions', {
         params: { studentId: 's1', counselorId: 'c1' },
       });
       expect(result).toEqual([{ id: 'cs1' }]);
@@ -286,7 +286,7 @@ describe('Students API', () => {
       };
       mockPost.mockResolvedValue({ data: { id: 'cs1', ...input } } as never);
       const result = await createCounselingSession(input);
-      expect(mockPost).toHaveBeenCalledWith('/students/counseling-sessions', input);
+      expect(mockPost).toHaveBeenCalledWith('/students/counseling/sessions', input);
       expect(result).toEqual({ id: 'cs1', ...input });
     });
   });

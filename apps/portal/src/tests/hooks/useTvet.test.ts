@@ -129,6 +129,30 @@ describe('useCompetencyUnits', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(SAMPLE_LIST);
   });
+
+  // Regression guard: the backend returns RAW competency_units rows whose
+  // columns are unit_code / unit_title and an integer `level`. The component
+  // contract reads unit.code / unit.title / string level, so the hook must
+  // normalize. Fails if the mapping is dropped (table cells + search go blank).
+  it('normalizes unit_code/unit_title and stringifies level', async () => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({
+      data: [
+        {
+          id: 'cu7',
+          unit_code: 'ENG-101',
+          unit_title: 'Engine Diagnostics',
+          level: 4,
+          theory_hours: 10,
+        },
+      ],
+    });
+    const { result } = renderHook(() => useCompetencyUnits(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const unit = result.current.data?.[0];
+    expect(unit?.code).toBe('ENG-101');
+    expect(unit?.title).toBe('Engine Diagnostics');
+    expect(unit?.level).toBe('4');
+  });
 });
 
 describe('useCompetencyUnit', () => {

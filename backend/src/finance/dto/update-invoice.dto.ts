@@ -1,4 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsString,
   IsOptional,
@@ -6,7 +7,7 @@ import {
   MaxLength,
   IsIn,
 } from 'class-validator';
-import { INVOICE_STATUSES } from '../invoice-status';
+import { INVOICE_STATUSES, normalizeInvoiceStatus } from '../invoice-status';
 
 export class UpdateInvoiceDto {
   @ApiPropertyOptional({
@@ -15,6 +16,9 @@ export class UpdateInvoiceDto {
     enum: INVOICE_STATUSES,
   })
   @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? normalizeInvoiceStatus(value) : value,
+  )
   @IsIn(INVOICE_STATUSES)
   status?: string;
 

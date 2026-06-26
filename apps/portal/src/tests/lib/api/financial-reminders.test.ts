@@ -197,11 +197,28 @@ describe('Financial API — Payment Plans', () => {
     expect(result[0].student.first_name).toBe('John');
   });
 
-  it('fetchPaymentHistoryForTimeline calls GET with params', async () => {
+  it('fetchPaymentHistoryForTimeline hits the parent-scoped student route', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'ph1', amount: 100 }] });
     const result = await fetchPaymentHistoryForTimeline({ studentId: 's1', limit: 5 });
-    expect(mockGet).toHaveBeenCalledWith('/finance/payments/history', { params: { studentId: 's1', limit: 5 } });
+    // Must NOT call the non-existent admin-only /finance/payments/history.
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/payments', {
+      params: { limit: 5 },
+    });
     expect(result[0].amount).toBe(100);
+  });
+
+  it('fetchPaymentHistoryForTimeline forwards an invoice filter on the student route', async () => {
+    mockGet.mockResolvedValue({ data: [] });
+    await fetchPaymentHistoryForTimeline({ studentId: 's1', invoiceId: 'inv-9', limit: 20 });
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/payments', {
+      params: { invoiceId: 'inv-9', limit: 20 },
+    });
+  });
+
+  it('fetchPaymentHistoryForTimeline returns [] when no studentId/invoiceId given', async () => {
+    const result = await fetchPaymentHistoryForTimeline({});
+    expect(result).toEqual([]);
+    expect(mockGet).not.toHaveBeenCalled();
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,10 +19,24 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
+// setupMFA invokes its onSuccess with the server-minted enrollment payload
+// (id + real otplib secret + data-URI qrCode), mirroring useMFA's mutation.
+const setupSpy = vi.fn((_args: { method: string }, opts?: { onSuccess?: (d: unknown) => void }) => {
+  opts?.onSuccess?.({
+    id: 'mfa-1',
+    user_id: 'u1',
+    method: 'totp',
+    secret: 'JBSWY3DPEHPK3PXP',
+    qrCode: 'data:image/png;base64,QRDATA',
+    is_verified: false,
+    created_at: '2026-01-01T00:00:00Z',
+  });
+});
+
 vi.mock('@/hooks/useMFA', () => ({
   useMFA: () => ({
     methods: [],
-    setupMFA: vi.fn(),
+    setupMFA: setupSpy,
     verifyMFA: vi.fn(),
     removeMFA: vi.fn(),
     isSettingUp: false,
@@ -153,5 +167,20 @@ describe('MFASetup', () => {
   it('renders card container', () => {
     wrap(<MFASetup />);
     expect(screen.getByTestId('card')).toBeTruthy();
+  });
+
+  it('no longer renders the hardcoded "QR Code" placeholder text', () => {
+    wrap(<MFASetup />);
+    expect(screen.queryByText('QR Code')).toBeNull();
+  });
+
+  it('renders the server-minted QR image and manual secret after setup', () => {
+    wrap(<MFASetup />);
+    // Click the Authenticator App setup button -> handleSetup('totp') -> onSuccess
+    fireEvent.click(screen.getByText('Authenticator App'));
+    const img = screen.getByAltText('MFA QR code') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('data:image/png;base64,QRDATA');
+    // Manual-entry fallback secret is shown for authenticator apps
+    expect(screen.getByText('JBSWY3DPEHPK3PXP')).toBeTruthy();
   });
 });

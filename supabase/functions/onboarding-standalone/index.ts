@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { buildOnboardingProfileUpdate } from "./profile-payload.ts";
 
 interface OnboardingRequest {
   school_name: string;
@@ -134,17 +135,7 @@ serve(async (req: Request) => {
     // Update user profile as admin
     const { error: profileError } = await supabase
       .from("profiles")
-      .update({
-        tenant_id: tenant.id,
-        role: "admin",
-        first_name: admin_name.split(" ")[0],
-        last_name: admin_name.split(" ").slice(1).join(" ") || "",
-        email: admin_email,
-        is_active: true,
-        // Stamp the dedicated flag so the re-onboard guard above is honored even
-        // if a future flow clears tenant_id (mirrors onboarding-group).
-        onboarding_complete: true,
-      })
+      .update(buildOnboardingProfileUpdate(tenant.id, admin_name, admin_email))
       .eq("id", user.id);
 
     if (profileError) {

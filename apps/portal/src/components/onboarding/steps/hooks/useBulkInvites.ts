@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { prodConsole } from "@/lib/production-logger";
 import { getImportedStaffWithoutAuth } from "@/lib/api/onboarding-reference";
+import { generateTempPassword } from "@/lib/security";
 
 export interface ImportedUser {
   id: string;
@@ -80,10 +81,8 @@ export function useBulkInvites(correlationId: string) {
 
       try {
         const _invitationToken = crypto.randomUUID();
-        const tempPassword =
-          Math.random().toString(36).slice(-8) +
-          Math.random().toString(36).slice(-8).toUpperCase() +
-          "!@#";
+        // CSPRNG-backed temp password (see lib/security#generateTempPassword).
+        const tempPassword = generateTempPassword();
 
         const { data: result } = await backendApi.post('/onboarding/invitations', {
           email: user.email,

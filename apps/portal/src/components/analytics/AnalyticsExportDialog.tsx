@@ -133,13 +133,21 @@ export function AnalyticsExportDialog({
         const firstSection = Object.values(dataToExport)[0];
         if (firstSection) {
           exportToCSV(firstSection, filename);
+        } else {
+          toast.error("No data to export");
         }
-        // Export combined selected sections as JSON
+      } else if (format === "json") {
+        // Export combined selected sections as a single JSON file
         const combinedData = Object.entries(dataToExport).flatMap(
           ([section, rows]) => rows.map((r) => ({ section, ...r }))
         );
-        exportToJSON(combinedData, filename);
-        // Trigger print dialog for PDF
+        if (combinedData.length > 0) {
+          exportToJSON(combinedData, filename);
+        } else {
+          toast.error("No data to export");
+        }
+      } else if (format === "pdf") {
+        // Render the current report view through the browser print dialog
         window.print();
         toast.success("Opening print dialog...");
       }

@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import type { InviteFormData } from "../InviteUserWizard";
 import { createInvitationProfile } from "@/lib/api/onboarding-reference";
+import { generateTempPassword } from "@/lib/security";
 
 const inviteSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -156,10 +157,8 @@ export function useInviteManagement(correlationId: string) {
           // A pre-create keyed on this client-generated profileId would be both
           // redundant and semantically wrong (profileId is not the invitee's
           // auth sub), and POSTing it 400s under the global ValidationPipe.
-          const tempPassword =
-            Math.random().toString(36).slice(-8) +
-            Math.random().toString(36).slice(-8).toUpperCase() +
-            "!@#";
+          // CSPRNG-backed temp password (see lib/security#generateTempPassword).
+          const tempPassword = generateTempPassword();
 
           const result = await backendApi.post('/onboarding/invitations', {
             email: invite.email,

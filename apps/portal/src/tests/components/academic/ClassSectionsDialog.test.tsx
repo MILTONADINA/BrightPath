@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -43,7 +44,16 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children }: any) => <div>{children}</div>,
+  // Expose onValueChange via a per-select button keyed by the current value so
+  // tests can drive selection changes (e.g. picking the "None" sentinel).
+  Select: ({ children, value, onValueChange }: any) => (
+    <div data-select-value={value}>
+      <button data-testid={`emit-none-${value}`} type="button" onClick={() => onValueChange?.('none')}>
+        emit-none
+      </button>
+      {children}
+    </div>
+  ),
   SelectContent: ({ children }: any) => <div>{children}</div>,
   SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
   SelectTrigger: ({ children }: any) => <div>{children}</div>,
@@ -242,6 +252,83 @@ describe('ClassSectionsDialog', () => {
       />
     );
     expect(screen.getByText('2024/2025')).toBeInTheDocument();
+  });
+
+  it('normalizes the "None" class-teacher sentinel back to empty string (not the literal "none")', async () => {
+    const user = userEvent.setup();
+    const setFormData = vi.fn();
+    const formData = { ...defaultFormData, class_teacher_id: 'teach-1' };
+    wrap(
+      <ClassSectionsDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        editingClass={null}
+        formData={formData}
+        setFormData={setFormData}
+        gradeLevels={[]}
+        staff={[{ id: 'teach-1', users: { profiles: { full_name: 'Jane Doe' } } }] as any}
+        academicYears={[]}
+        isCreating={false}
+        isUpdating={false}
+        onSubmit={vi.fn()}
+      />
+    );
+    // The class-teacher Select's current value is the real id 'teach-1'.
+    await user.click(screen.getByTestId('emit-none-teach-1'));
+    expect(setFormData).toHaveBeenCalledWith(
+      expect.objectContaining({ class_teacher_id: '' }),
+    );
+    expect(setFormData).not.toHaveBeenCalledWith(
+      expect.objectContaining({ class_teacher_id: 'none' }),
+    );
+  });
+
+  it('normalizes the "None" academic-year sentinel back to empty string so the create guard catches it', async () => {
+    const user = userEvent.setup();
+    const setFormData = vi.fn();
+    const formData = { ...defaultFormData, academic_year_id: 'year-1' };
+    wrap(
+      <ClassSectionsDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        editingClass={null}
+        formData={formData}
+        setFormData={setFormData}
+        gradeLevels={[]}
+        staff={[]}
+        academicYears={[{ id: 'year-1', name: '2024/2025' }]}
+        isCreating={false}
+        isUpdating={false}
+        onSubmit={vi.fn()}
+      />
+    );
+    await user.click(screen.getByTestId('emit-none-year-1'));
+    expect(setFormData).toHaveBeenCalledWith(
+      expect.objectContaining({ academic_year_id: '' }),
+    );
+    expect(setFormData).not.toHaveBeenCalledWith(
+      expect.objectContaining({ academic_year_id: 'none' }),
+    );
+  });
+
+  it('binds the "none" sentinel as the Select value when the field is cleared', () => {
+    const { container } = wrap(
+      <ClassSectionsDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        editingClass={null}
+        formData={defaultFormData}
+        setFormData={vi.fn()}
+        gradeLevels={[]}
+        staff={[]}
+        academicYears={[]}
+        isCreating={false}
+        isUpdating={false}
+        onSubmit={vi.fn()}
+      />
+    );
+    // class_teacher_id and academic_year_id are empty -> selects must show "none".
+    expect(container.querySelectorAll('[data-select-value="none"]').length).toBe(2);
   });
 
   it('renders Cancel button', () => {

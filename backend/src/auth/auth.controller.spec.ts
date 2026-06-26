@@ -29,6 +29,11 @@ describe('AuthController', () => {
     profiles: {
       findUnique: jest.fn(),
     },
+    // session settings now persist via the real tenant_settings model upsert
+    // (was raw SQL against non-existent key/value columns — always 500'd)
+    tenant_settings: {
+      upsert: jest.fn(),
+    },
   });
 
   const mockReq = (
@@ -786,7 +791,9 @@ describe('AuthController', () => {
       (mockPrisma as any).profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrisma.$executeRaw.mockRejectedValue(new Error('DB error'));
+      (mockPrisma as any).tenant_settings.upsert.mockRejectedValue(
+        new Error('DB error'),
+      );
 
       await expect(
         controller.updateSessionSettings(

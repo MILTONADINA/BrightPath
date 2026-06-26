@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { useMFA } from "@/hooks/useMFA";
+import { useMFA, type MFAMethod } from "@/hooks/useMFA";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Box } from "@mui/material";
 
@@ -24,6 +24,7 @@ export function MFASetup() {
   const { methods, setupMFA, verifyMFA, removeMFA, isSettingUp, isVerifying } = useMFA();
   const [verificationCode, setVerificationCode] = useState("");
   const [pendingMethodId, setPendingMethodId] = useState<string | null>(null);
+  const [setupData, setSetupData] = useState<{ secret?: string; qrCode?: string } | null>(null);
 
   const methodConfig = {
     totp: {
@@ -46,7 +47,9 @@ export function MFASetup() {
   const handleSetup = (method: 'totp' | 'sms' | 'email') => {
     setupMFA({ method }, {
       onSuccess: (data: unknown) => {
-        setPendingMethodId(data.id);
+        const enrolled = data as MFAMethod;
+        setPendingMethodId(enrolled.id);
+        setSetupData({ secret: enrolled.secret, qrCode: enrolled.qrCode });
       },
     });
   };
@@ -57,6 +60,7 @@ export function MFASetup() {
         onSuccess: () => {
           setVerificationCode("");
           setPendingMethodId(null);
+          setSetupData(null);
         },
       });
     }
@@ -159,11 +163,32 @@ export function MFASetup() {
                           <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'grey.100' }}>
                             <Box component="p" sx={{ fontSize: '0.875rem', mb: 1 }}>Scan this QR code with your authenticator app:</Box>
                             <Box sx={{ p: 2, borderRadius: 1, display: 'inline-block', border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-                              {/* QR code would go here */}
-                              <Box sx={{ width: 192, height: 192, bgcolor: 'grey.100', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                QR Code
-                              </Box>
+                              {setupData?.qrCode ? (
+                                <Box
+                                  component="img"
+                                  src={setupData.qrCode}
+                                  alt="MFA QR code"
+                                  sx={{ width: 192, height: 192, display: 'block' }}
+                                />
+                              ) : (
+                                <Box sx={{ width: 192, height: 192, bgcolor: 'grey.100', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                  <CircularProgress size={24} />
+                                </Box>
+                              )}
                             </Box>
+                            {setupData?.secret && (
+                              <Box sx={{ mt: 1.5 }}>
+                                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5 }}>
+                                  Or enter this key manually:
+                                </Box>
+                                <Box
+                                  component="code"
+                                  sx={{ fontFamily: 'monospace', fontSize: '0.8125rem', wordBreak: 'break-all', userSelect: 'all' }}
+                                >
+                                  {setupData.secret}
+                                </Box>
+                              </Box>
+                            )}
                           </Box>
                         )}
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

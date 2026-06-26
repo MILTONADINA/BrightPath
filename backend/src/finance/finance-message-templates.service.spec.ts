@@ -65,7 +65,7 @@ describe('FinanceMessageTemplatesService', () => {
     });
   });
 
-  it('create writes type into channel[] + category', async () => {
+  it('create writes type into channel[] + falls back to type for category', async () => {
     await service.create(U, { name: 'T', type: 'email', body: 'B' });
     expect(prisma.message_templates.create.mock.calls[0][0].data).toMatchObject(
       {
@@ -77,18 +77,37 @@ describe('FinanceMessageTemplatesService', () => {
     );
   });
 
-  it('update remaps type→channel/category + 404s', async () => {
+  it('create persists an explicit category distinct from the channel', async () => {
+    await service.create(U, {
+      name: 'T',
+      type: 'email',
+      category: 'Academic',
+      body: 'B',
+    });
+    expect(prisma.message_templates.create.mock.calls[0][0].data).toMatchObject(
+      {
+        category: 'Academic',
+        channel: ['email'],
+      },
+    );
+  });
+
+  it('update remaps type→channel, keeps category independent + 404s', async () => {
     await service.update(U, 'm-1', { type: 'whatsapp', name: 'N' });
     const data = prisma.message_templates.updateMany.mock.calls[0][0].data;
-    expect(data).toMatchObject({
-      channel: ['whatsapp'],
-      category: 'whatsapp',
-      name: 'N',
-    });
+    expect(data).toMatchObject({ channel: ['whatsapp'], name: 'N' });
+    // type no longer clobbers the category column
+    expect(data.category).toBeUndefined();
     prisma.message_templates.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(service.update(U, 'm-x', { name: 'x' })).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('update persists an explicit category when provided', async () => {
+    await service.update(U, 'm-1', { category: 'Finance' });
+    const data = prisma.message_templates.updateMany.mock.calls[0][0].data;
+    expect(data.category).toBe('Finance');
   });
 
   it('remove 404s when nothing deleted', async () => {

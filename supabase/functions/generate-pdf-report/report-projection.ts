@@ -25,6 +25,18 @@ export function isReportPrivileged(role: string | null | undefined): boolean {
   return getRoleLevel(role) <= MAX_INVITER_LEVEL;
 }
 
+/**
+ * Fail-closed gate over the caller's user_roles rows. The canonical role source
+ * is the user_roles table (the profiles table has NO `role` column), and a
+ * caller may hold several roles — they pass if ANY one is report-privileged.
+ * Null/empty (no recognised role in this tenant) is denied.
+ */
+export function anyRolePrivileged(
+  roles: ReadonlyArray<{ role: string | null | undefined }> | null | undefined,
+): boolean {
+  return !!roles?.some((r) => isReportPrivileged(r.role));
+}
+
 // Whitelisted row shapes — ONLY these columns ever leave the function (in the
 // JSON `data` payload and the rendered HTML). The raw DB rows (which carry PII
 // such as national_id, date_of_birth, guardian_* on students) are never echoed.

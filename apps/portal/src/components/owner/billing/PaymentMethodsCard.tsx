@@ -8,9 +8,27 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import {
+  fetchPaymentGateway,
+  upsertPaymentGateway,
+} from "@/lib/api/settings/payment-gateways";
+import {
+  ConfigureGatewayDialog,
+  type ConfigureGatewayMethod,
+} from "./ConfigureGatewayDialog";
+
+// Each card method maps to a backend payment-gateway provider key. Card payments
+// run through the Stripe gateway (shared with the Integrations page), so the
+// configured/enabled state stays consistent across surfaces.
+const PROVIDER_BY_METHOD: Record<string, string> = {
+  mpesa: "mpesa",
+  bank_transfer: "bank_transfer",
+  card: "stripe",
+  cash: "cash",
+};
 
 const PAYMENT_METHODS = [
   {
@@ -46,42 +64,62 @@ const PAYMENT_METHODS = [
 ];
 
 export function PaymentMethodsCard() {
-  const [enabledMethods, setEnabledMethods] = useState<Record<string, boolean>>({
-    mpesa: true,
-    bank_transfer: true,
-    card: false,
-    cash: true,
-  });
+  const [enabledMethods, setEnabledMethods] = useState<Record<string, boolean>>({});
+  const [configured, setConfigured] = useState<Record<string, boolean>>({});
+  const [configureMethod, setConfigureMethod] =
+    useState<ConfigureGatewayMethod | null>(null);
 
-  const [configured, _setConfigured] = useState<Record<string, boolean>>({
-    mpesa: false,
-    card: false,
-  });
+  // Rehydrate enablement + configured state from the backend gateway settings
+  // (one row per provider, tenant-scoped) so reloads reflect what was saved.
+  const reload = useCallback(async () => {
+    const rows = await Promise.all(
+      PAYMENT_METHODS.map(async (m) => ({
+        id: m.id,
+        settings: await fetchPaymentGateway(PROVIDER_BY_METHOD[m.id]),
+      }))
+    );
+    const enabled: Record<string, boolean> = {};
+    const isConf: Record<string, boolean> = {};
+    for (const { id, settings } of rows) {
+      enabled[id] = settings?.is_enabled ?? false;
+      isConf[id] = settings?.is_configured ?? false;
+    }
+    setEnabledMethods(enabled);
+    setConfigured(isConf);
+  }, []);
 
-  const toggleMethod = (methodId: string) => {
-    if (PAYMENT_METHODS.find(m => m.id === methodId)?.requiresSetup && !configured[methodId]) {
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const toggleMethod = async (methodId: string) => {
+    const method = PAYMENT_METHODS.find((m) => m.id === methodId);
+    if (method?.requiresSetup && !configured[methodId]) {
       toast.error("Please configure this payment method first");
       return;
     }
 
-    setEnabledMethods({
-      ...enabledMethods,
-      [methodId]: !enabledMethods[methodId],
-    });
-
-    toast.success(
-      enabledMethods[methodId]
-        ? `${PAYMENT_METHODS.find(m => m.id === methodId)?.name} disabled`
-        : `${PAYMENT_METHODS.find(m => m.id === methodId)?.name} enabled`
-    );
+    const next = !enabledMethods[methodId];
+    setEnabledMethods((prev) => ({ ...prev, [methodId]: next }));
+    try {
+      // No config blob — preserve-on-empty keeps any stored credentials intact.
+      await upsertPaymentGateway(PROVIDER_BY_METHOD[methodId], {
+        is_enabled: next,
+      });
+      toast.success(`${method?.name} ${next ? "enabled" : "disabled"}`);
+    } catch {
+      setEnabledMethods((prev) => ({ ...prev, [methodId]: !next }));
+      toast.error(`Failed to update ${method?.name}`);
+    }
   };
 
-  const handleConfigure = (_methodId: string) => {
-    // In production, open configuration dialog
-    toast.success("Configuration dialog would open here");
+  const handleConfigure = (methodId: string) => {
+    const method = PAYMENT_METHODS.find((m) => m.id === methodId);
+    if (method) setConfigureMethod(method);
   };
 
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle>Payment Methods</CardTitle>
@@ -163,5 +201,16 @@ export function PaymentMethodsCard() {
         </Box>
       </CardContent>
     </Card>
+
+    <ConfigureGatewayDialog
+      method={configureMethod}
+      provider={configureMethod ? PROVIDER_BY_METHOD[configureMethod.id] : ""}
+      isEnabled={
+        configureMethod ? !!enabledMethods[configureMethod.id] : false
+      }
+      onClose={() => setConfigureMethod(null)}
+      onSaved={() => void reload()}
+    />
+    </>
   );
 }

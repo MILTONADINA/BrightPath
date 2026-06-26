@@ -83,7 +83,14 @@ export function useSMS() {
       return result;
     },
     onSuccess: (result) => {
-      toast.success(`SMS broadcast sent (${result.sent} delivered, ${result.failed} failed)`);
+      // A broadcast that reached nobody (e.g. a class/grade with no opted-in
+      // guardians) is NOT a success — surface it as a warning so an admin never
+      // assumes a notice went out when it silently reached zero recipients.
+      if (result.sent === 0) {
+        toast.warning(`SMS broadcast reached no recipients (${result.failed} failed)`);
+      } else {
+        toast.success(`SMS broadcast sent (${result.sent} delivered, ${result.failed} failed)`);
+      }
     },
     onError: (error: Error) => {
       toast.error(`Failed to send SMS broadcast: ${error.message}`);

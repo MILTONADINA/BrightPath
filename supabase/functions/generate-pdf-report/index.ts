@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
-  isReportPrivileged,
+  anyRolePrivileged,
   type SafeAttendanceRow,
   type SafeFeeRow,
   type SafeFinancialSummary,
@@ -55,32 +55,44 @@ serve(async (req: Request) => {
       });
     }
 
-    // Resolve the caller's tenant AND role. This function runs under the
-    // service-role key (RLS bypassed — passing the JWT in global.headers does
-    // NOT subject service-role queries to RLS), so this in-code check is the
-    // only authZ backstop. Without a role gate any tenant member
-    // (student/parent/nurse) could POST {"type":"student_list"} and dump every
-    // student's PII — a same-tenant info-disclosure hole. Mirror the
-    // bulk-create-users role-gate convention.
-    const { data: profile } = await supabase
+    // Resolve the caller's tenant from the profile. The profiles table has NO
+    // `role` column — the canonical role source is the user_roles table (see
+    // bulk-create-users / sync-bank-account). Selecting a non-existent column
+    // would error the whole PostgREST query (42703) and yield a null profile,
+    // making every report fail with a misleading "No tenant context" 400, so we
+    // only request real columns here and surface the error explicitly.
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("tenant_id, school_id, role")
+      .select("tenant_id, school_id")
       .eq("id", user.id)
       .single();
 
-    if (!profile?.tenant_id) {
+    if (profileError || !profile?.tenant_id) {
       return new Response(JSON.stringify({ error: "No tenant context" }), {
         status: 400,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
 
+    // Resolve the caller's role(s) from the canonical user_roles table, scoped
+    // to their tenant. This function runs under the service-role key (RLS
+    // bypassed — passing the JWT in global.headers does NOT subject service-role
+    // queries to RLS), so this in-code check is the only authZ backstop. Without
+    // a role gate any tenant member (student/parent/nurse) could POST
+    // {"type":"student_list"} and dump every student's PII — a same-tenant
+    // info-disclosure hole. Mirror the bulk-create-users role-gate convention.
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("tenant_id", profile.tenant_id);
+
     // Fail-closed report-privilege gate: only management-tier-or-above accounts
     // (admin/school_admin/principal/finance/bursar/exam_officer — all at the
     // MAX_INVITER_LEVEL=35 tier or stronger) may generate institution-wide
     // reports. End users (parent/student) and weaker support staff (nurse,
     // librarian, etc.) are denied outright. Unknown roles -> denied.
-    if (!isReportPrivileged(profile.role)) {
+    if (!anyRolePrivileged(callerRoles)) {
       return new Response(
         JSON.stringify({ error: "Insufficient privilege to generate reports" }),
         {

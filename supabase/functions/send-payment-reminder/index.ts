@@ -45,9 +45,14 @@ serve(async (req: Request) => {
       );
     }
 
+    // Resolve the caller's tenant from `profiles`. The profiles table has NO
+    // `role` column — the canonical role source is `user_roles` (mirrors the
+    // sibling bulk-import-execute function). Selecting profiles.role errors in
+    // PostgREST (42703) and would 403 EVERY legitimate caller, leaving this
+    // function permanently dead, so we select tenant_id only.
     const { data: userProfile } = await supabase
       .from('profiles')
-      .select('tenant_id, role')
+      .select('tenant_id')
       .eq('id', user.id)
       .single();
 
@@ -67,9 +72,19 @@ serve(async (req: Request) => {
     // NestJS RolesGuard here, so without this check ANY authenticated tenant
     // member (student/parent/teacher) could trigger real outbound SMS/email/
     // WhatsApp fee reminders for any enumerable invoice_id in their tenant and
-    // fabricate fee_reminder_logs delivery records. Fail closed.
+    // fabricate fee_reminder_logs delivery records. Resolve roles from the
+    // canonical user_roles table scoped to the caller's tenant. Fail closed.
+    const { data: callerRoles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+      .eq('tenant_id', userTenantId);
+
     const FIN_ROLES = ["admin", "finance", "bursar"];
-    if (!FIN_ROLES.includes(String(userProfile?.role ?? "").toLowerCase())) {
+    const hasFinanceRole = (callerRoles ?? []).some((r) =>
+      FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
+    );
+    if (!hasFinanceRole) {
       return new Response(
         JSON.stringify({ error: "Forbidden" }),
         {

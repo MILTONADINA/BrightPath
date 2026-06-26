@@ -87,9 +87,16 @@ serve(async (req) => {
         updateQuery = updateQuery.eq("tenant_id", auth.tenantId);
       }
 
-      await updateQuery.catch((err) => {
-        console.error("Failed to update invitation record:", err);
-      });
+      // R: the Supabase query builder is a PromiseLike with no `.catch` (it
+      // resolves to { error }, it does not reject), so chaining `.catch(...)` on
+      // it threw `TypeError: ... is not a function` on the happy path — bubbling
+      // to the outer catch and returning 500 even though the SMS was already
+      // sent. Await the builder and inspect the returned `{ error }` instead,
+      // matching the already-applied bulk-import-execute fix.
+      const { error: updateError } = await updateQuery;
+      if (updateError) {
+        console.error("Failed to update invitation record:", updateError);
+      }
     }
 
     return new Response(

@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { hasBankConnectPrivilege } from "./authz.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
 
@@ -23,20 +24,24 @@ serve(async (req: Request) => {
     const tenantId = caller.tenantId;
 
     // FAIL CLOSED: connecting/creating a tenant bank account is a finance
-    // operation. Fetch the caller's role via the service client and 403 unless it
-    // is in the finance/admin allowlist (matching the finance controllers).
+    // operation. Resolve the caller's role(s) from the canonical `user_roles`
+    // table (scoped to user + tenant) and 403 unless at least one is in the
+    // finance/admin allowlist (matching the finance controllers' RolesGuard).
+    // NOTE: the `profiles` table has NO `role` column — selecting it errors
+    // 42703 with data=null, which previously denied EVERY caller and left the
+    // "Connect Bank Account" feature permanently dead. Gate via the pure helper
+    // so the runtime and its regression test share one fail-closed source.
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { data: callerProfile } = await supabase
-      .from("profiles")
+    const { data: callerRoles, error: rolesError } = await supabase
+      .from("user_roles")
       .select("role")
-      .eq("id", caller.userId)
-      .maybeSingle();
+      .eq("user_id", caller.userId)
+      .eq("tenant_id", tenantId);
 
-    const FINANCE_ADMIN_ROLES = ["admin", "school_admin", "principal", "owner", "finance", "bursar"];
-    if (!callerProfile || !FINANCE_ADMIN_ROLES.includes(callerProfile.role)) {
+    if (!hasBankConnectPrivilege(callerRoles, !!rolesError)) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

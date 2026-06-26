@@ -45,4 +45,41 @@ export class StaffByUserService {
     });
     return staff ?? null;
   }
+
+  /**
+   * Lists teaching staff for the caller's tenant as `{ id, full_name }`.
+   *
+   * `id` is the AUTH USER id (staff.user_id, falling back to profile_id) — NOT
+   * the staff record id — because timetable entries reference the teacher by
+   * user id (`timetable_entries.teacher_id = users.id`). The timetable teacher
+   * dropdown selects this id and feeds it straight to
+   * GET /timetables/teacher/:teacherId/schedule, so returning the staff id here
+   * would silently load an empty schedule. Teaching staff = staff with at least
+   * one subject assignment, mirroring the `getStats` "teaching" count.
+   */
+  async listTeachers(
+    tenantId: string,
+  ): Promise<Array<{ id: string; full_name: string }>> {
+    if (!tenantId) return [];
+    const rows = await this.prisma.staff.findMany({
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        staffSubjectAssignments: { some: {} },
+      },
+      take: 100,
+      select: {
+        user_id: true,
+        profile_id: true,
+        profiles: { select: { full_name: true } },
+      },
+      orderBy: { profiles: { full_name: 'asc' } },
+    });
+    return rows
+      .map((r) => ({
+        id: r.user_id ?? r.profile_id ?? '',
+        full_name: r.profiles?.full_name ?? 'Unnamed',
+      }))
+      .filter((t) => t.id !== '');
+  }
 }

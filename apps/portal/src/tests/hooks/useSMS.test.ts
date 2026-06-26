@@ -10,7 +10,7 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 
 vi.mock('sonner', () => ({
-  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
 vi.mock('@/lib/authorization/checkPermissions', () => ({
@@ -25,13 +25,15 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { warn: vi.fn(), error: vi.fn(), log: vi.fn() },
 }));
 
-const { mockSendEdgeFunctionSMS, mockIncrementUsage } = vi.hoisted(() => ({
+const { mockSendEdgeFunctionSMS, mockSendBulkGroupSMS, mockIncrementUsage } = vi.hoisted(() => ({
   mockSendEdgeFunctionSMS: vi.fn().mockResolvedValue({ success: true, messageId: 'msg-1' }),
+  mockSendBulkGroupSMS: vi.fn().mockResolvedValue({ sent: 3, failed: 0 }),
   mockIncrementUsage: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@/lib/api/sms', () => ({
   sendEdgeFunctionSMS: mockSendEdgeFunctionSMS,
+  sendBulkGroupSMS: mockSendBulkGroupSMS,
 }));
 
 vi.mock('@/lib/entitlements/quotaService', () => ({
@@ -58,6 +60,7 @@ describe('useSMS', () => {
     } as never);
     // Restore implementations after clearAllMocks
     mockSendEdgeFunctionSMS.mockResolvedValue({ success: true, messageId: 'msg-1' });
+    mockSendBulkGroupSMS.mockResolvedValue({ sent: 3, failed: 0 });
     mockIncrementUsage.mockResolvedValue(undefined);
     vi.mocked(requirePermission).mockResolvedValue(true as never);
     vi.mocked(logAuditEvent).mockResolvedValue(undefined as never);
@@ -258,6 +261,50 @@ describe('useSMS', () => {
       });
 
       await act(async () => {});
+      expect(mockIncrementUsage).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('sendBulk', () => {
+    it('shows a success toast when recipients were reached', async () => {
+      mockSendBulkGroupSMS.mockResolvedValue({ sent: 3, failed: 0 });
+      const { result } = renderHook(() => useSMS(), { wrapper: makeWrapper() });
+
+      await act(async () => {
+        result.current.sendBulk({ recipientType: 'all_parents', message: 'Hi' });
+      });
+      await act(async () => {});
+
+      expect(toast.success).toHaveBeenCalledWith(
+        expect.stringContaining('3 delivered')
+      );
+      expect(toast.warning).not.toHaveBeenCalled();
+    });
+
+    it('warns (not success) when the broadcast reached zero recipients', async () => {
+      mockSendBulkGroupSMS.mockResolvedValue({ sent: 0, failed: 0 });
+      const { result } = renderHook(() => useSMS(), { wrapper: makeWrapper() });
+
+      await act(async () => {
+        result.current.sendBulk({ recipientType: 'class', message: 'Hi', filterIds: ['c1'] });
+      });
+      await act(async () => {});
+
+      expect(toast.warning).toHaveBeenCalledWith(
+        expect.stringContaining('no recipients')
+      );
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it('does not increment usage when zero recipients were reached', async () => {
+      mockSendBulkGroupSMS.mockResolvedValue({ sent: 0, failed: 2 });
+      const { result } = renderHook(() => useSMS(), { wrapper: makeWrapper() });
+
+      await act(async () => {
+        result.current.sendBulk({ recipientType: 'class', message: 'Hi', filterIds: ['c1'] });
+      });
+      await act(async () => {});
+
       expect(mockIncrementUsage).not.toHaveBeenCalled();
     });
   });

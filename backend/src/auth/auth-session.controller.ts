@@ -19,6 +19,7 @@ import { SkipRoles } from './skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
 import { UpdateSessionSettingsDto } from './dto/auth.dto';
+import { upsertSessionSettings } from './auth-session-settings.util';
 import type { Request as ExpressRequest } from 'express';
 
 interface AuthenticatedRequest extends Request {
@@ -129,12 +130,7 @@ export class AuthSessionController {
       throw new InternalServerErrorException('Failed to validate tenant');
     }
     try {
-      await this.prisma.$executeRaw`
-        INSERT INTO tenant_settings (tenant_id, key, value, updated_at)
-        VALUES (${tenantId}, 'session_settings', ${JSON.stringify(data)}::jsonb, NOW())
-        ON CONFLICT (tenant_id, key)
-        DO UPDATE SET value = ${JSON.stringify(data)}::jsonb, updated_at = NOW()
-      `;
+      await upsertSessionSettings(this.prisma, tenantId, data);
       return { success: true, settings: data };
     } catch (error) {
       // SG-29/BDB-12/F-035: a failed settings write is a genuine 500.

@@ -93,7 +93,7 @@ export function ClassSectionsDialog({
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class_teacher_id">Class Teacher</Label>
-              <Select value={formData.class_teacher_id} onValueChange={(value) => setFormData({ ...formData, class_teacher_id: value })}>
+              <Select value={formData.class_teacher_id || "none"} onValueChange={(value) => setFormData({ ...formData, class_teacher_id: value === "none" ? "" : value })}>
                 <SelectTrigger><SelectValue placeholder="Select class teacher" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">None</SelectItem>
@@ -107,7 +107,7 @@ export function ClassSectionsDialog({
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="academic_year_id">Academic Year (Optional)</Label>
-              <Select value={formData.academic_year_id} onValueChange={(value) => setFormData({ ...formData, academic_year_id: value })}>
+              <Select value={formData.academic_year_id || "none"} onValueChange={(value) => setFormData({ ...formData, academic_year_id: value === "none" ? "" : value })}>
                 <SelectTrigger><SelectValue placeholder="Select academic year (optional)" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">None</SelectItem>

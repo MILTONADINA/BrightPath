@@ -19,7 +19,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSendSms, useSendBulkSms } from "@/hooks/useSMS";
 import { useAuth } from "@/contexts/AuthContext";
+import { useClasses } from "@/hooks/useClasses";
+import { useGradeLevels } from "@/hooks/useGradeLevels";
 
+type RecipientGroup = 'all_parents' | 'class' | 'grade_level' | 'custom';
 
 import Box from "@mui/material/Box";
 export default function SMSMessagingCenter() {
@@ -28,10 +31,17 @@ export default function SMSMessagingCenter() {
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [bulkMessage, setBulkMessage] = useState("");
-  const [recipientType, setRecipientType] = useState<string>("all_parents");
+  const [recipientType, setRecipientType] = useState<RecipientGroup>("all_parents");
+  // Concrete class / grade-level the broadcast resolves recipients from (only
+  // meaningful when recipientType is 'class' / 'grade_level').
+  const [groupId, setGroupId] = useState("");
+  // Comma / newline separated phone list for an ad-hoc 'custom' broadcast.
+  const [customRecipients, setCustomRecipients] = useState("");
 
   const { sendSMS, isLoading } = useSendSms();
   const { sendBulk, isBulkLoading } = useSendBulkSms();
+  const { classes } = useClasses();
+  const { gradeLevels } = useGradeLevels();
 
   const handleSendSingle = () => {
     if (phone && message && profile?.tenant_id) {
@@ -39,10 +49,36 @@ export default function SMSMessagingCenter() {
     }
   };
 
+  // A class / grade-level broadcast needs a concrete id (the backend resolves
+  // recipients per id); 'custom' needs at least one phone number; 'all_parents'
+  // is always ready. Without this the form would dispatch to zero recipients.
+  const customPhones = customRecipients
+    .split(/[\n,]+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const needsGroupId = recipientType === "class" || recipientType === "grade_level";
+  const bulkReady =
+    !!bulkMessage &&
+    (recipientType === "all_parents" ||
+      (needsGroupId && !!groupId) ||
+      (recipientType === "custom" && customPhones.length > 0));
+
   const handleSendBulk = () => {
-    if (bulkMessage && recipientType) {
-      sendBulk({ recipientType: recipientType as 'all_parents' | 'class' | 'grade_level' | 'custom', message: bulkMessage });
+    if (!bulkReady) return;
+    // 'custom' is not a server-resolved group (the bulk endpoint has no lookup
+    // for it), so dispatch the explicit phone list through the single-send path
+    // which accepts an array of recipients.
+    if (recipientType === "custom") {
+      if (profile?.tenant_id) {
+        sendSMS({ tenant_id: profile.tenant_id, to: customPhones, message: bulkMessage });
+      }
+      return;
     }
+    sendBulk({
+      recipientType,
+      message: bulkMessage,
+      ...(needsGroupId ? { filterIds: [groupId] } : {}),
+    });
   };
 
   return (
@@ -108,7 +144,7 @@ export default function SMSMessagingCenter() {
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Recipient Group</Label>
-                <Select value={recipientType} onValueChange={setRecipientType}>
+                <Select value={recipientType} onValueChange={(v) => { setRecipientType(v as RecipientGroup); setGroupId(""); }}>
                   <SelectTrigger><SelectValue placeholder="Select group..." /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all_parents">All Parents</SelectItem>
@@ -118,11 +154,43 @@ export default function SMSMessagingCenter() {
                   </SelectContent>
                 </Select>
               </Box>
+              {recipientType === "class" && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Label>Class</Label>
+                  <Select value={groupId} onValueChange={setGroupId}>
+                    <SelectTrigger><SelectValue placeholder="Select a class..." /></SelectTrigger>
+                    <SelectContent>
+                      {classes.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Box>
+              )}
+              {recipientType === "grade_level" && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Label>Grade Level</Label>
+                  <Select value={groupId} onValueChange={setGroupId}>
+                    <SelectTrigger><SelectValue placeholder="Select a grade level..." /></SelectTrigger>
+                    <SelectContent>
+                      {gradeLevels.map((g) => (
+                        <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Box>
+              )}
+              {recipientType === "custom" && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Label>Recipient Phone Numbers</Label>
+                  <Textarea value={customRecipients} onChange={(e) => setCustomRecipients(e.target.value)} placeholder="+254700111222, +254700333444..." rows={2} />
+                </Box>
+              )}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Message</Label>
                 <Textarea value={bulkMessage} onChange={(e) => setBulkMessage(e.target.value)} placeholder="Enter your message..." rows={4} />
               </Box>
-              <Button onClick={handleSendBulk} disabled={!bulkMessage || isBulkLoading}>
+              <Button onClick={handleSendBulk} disabled={!bulkReady || isBulkLoading}>
                 {isBulkLoading ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Send Bulk SMS
               </Button>

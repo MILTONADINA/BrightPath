@@ -1,4 +1,3 @@
-import CircularProgress from "@mui/material/CircularProgress";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PauseIcon from "@mui/icons-material/Pause";
 import { IconButton, Tooltip } from "@mui/material";
@@ -26,13 +25,11 @@ interface ScheduledJob {
 
 interface ScheduledJobsTableProps {
   jobs?: ScheduledJob[];
-  runningJob: string | null;
-  onRunNow: (job: ScheduledJob) => void;
   onToggle: (jobId: string) => void;
   getCategoryColor: (category: string) => "default" | "secondary" | "destructive" | "outline" | "success" | "warning";
 }
 
-export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCategoryColor }: ScheduledJobsTableProps) {
+export function ScheduledJobsTable({ jobs, onToggle, getCategoryColor }: ScheduledJobsTableProps) {
   return (
     <Card>
       <CardHeader>
@@ -76,35 +73,17 @@ export function ScheduledJobsTable({ jobs, runningJob, onRunNow, onToggle, getCa
                     : "Never"}
                 </TableCell>
                 <TableCell>
-                  {runningJob === job.id ? (
-                    <Badge variant="secondary" sx={{ gap: 0.5 }}>
-                      <CircularProgress sx={{ height: 12, width: 12 }} /> Running
-                    </Badge>
-                  ) : (
-                    <Badge
-                      variant={
-                        job.last_status === "success" ? "default" :
-                        job.last_status === "failed" ? "destructive" : "secondary"
-                      }
-                    >
-                      {job.last_status || "pending"}
-                    </Badge>
-                  )}
+                  <Badge
+                    variant={
+                      job.last_status === "success" ? "default" :
+                      job.last_status === "failed" ? "destructive" : "secondary"
+                    }
+                  >
+                    {job.last_status || "pending"}
+                  </Badge>
                 </TableCell>
                 <TableCell sx={{ textAlign: 'right' }}>
                   <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                    <Tooltip title="Run Job Now">
-                      <span>
-                        <IconButton
-                          size="small"
-                          onClick={() => onRunNow(job)}
-                          disabled={runningJob !== null || !job.is_enabled}
-                          aria-label={`Run ${job.name} now`}
-                        >
-                          <PlayArrowIcon fontSize="small" />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
                     <Tooltip title={job.is_enabled ? "Disable Job" : "Enable Job"}>
                       <IconButton
                         size="small"

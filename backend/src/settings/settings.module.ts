@@ -3,10 +3,12 @@ import { SettingsController } from './settings.controller';
 import { SettingsAdminController } from './settings-admin.controller';
 import { SettingsIntegrationsController } from './settings-integrations.controller';
 import { SettingsSystemController } from './settings-system.controller';
+import { SettingsDataPrivacyController } from './settings-data-privacy.controller';
 import { SettingsService } from './settings.service';
 import { SettingsAiService } from './settings-ai.service';
 import { SettingsCommsService } from './settings-comms.service';
 import { SettingsSystemService } from './settings-system.service';
+import { SettingsDataPrivacyService } from './settings-data-privacy.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { CommonModule } from '../common/common.module';
 
@@ -17,12 +19,14 @@ import { CommonModule } from '../common/common.module';
     SettingsAdminController,
     SettingsIntegrationsController,
     SettingsSystemController,
+    SettingsDataPrivacyController,
   ],
   providers: [
     SettingsService,
     SettingsAiService,
     SettingsCommsService,
     SettingsSystemService,
+    SettingsDataPrivacyService,
   ],
   exports: [SettingsService],
 })

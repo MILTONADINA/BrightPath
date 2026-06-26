@@ -175,6 +175,7 @@ export interface MessageTemplate {
   tenant_id: string;
   name: string;
   type: 'sms' | 'email' | 'whatsapp';
+  category?: string;
   subject?: string;
   body: string;
   variables: string[];

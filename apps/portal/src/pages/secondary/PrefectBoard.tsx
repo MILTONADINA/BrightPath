@@ -36,7 +36,7 @@ const PrefectBoard: React.FC = () => {
 
   const { data: students } = useQuery({
     queryKey: ['secondary-students', tenantId],
-    queryFn: () => fetchActiveStudents(tenantId!),
+    queryFn: () => fetchActiveStudents(),
     enabled: !!tenantId
   });
 

@@ -16,6 +16,17 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { exportTenantBackup, requestDataDeletion } from "@/lib/api/data-ops";
+import { upsertSystemSetting } from "@/lib/api/settings";
+import { getMyProfile } from "@/lib/api/profile";
+import { prodConsole } from "@/lib/production-logger";
+
+function errMsg(error: unknown): string {
+  return (
+    (error as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+    (error instanceof Error ? error.message : "Unknown error")
+  );
+}
 
 export function DataPrivacy() {
   const { toast } = useToast();
@@ -23,10 +34,55 @@ export function DataPrivacy() {
     dataRetention: true, anonymizeData: false, shareAnalytics: true,
     thirdPartySharing: false, cookieConsent: true, activityTracking: true,
   });
+  const [isExporting, setIsExporting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleExportData = () => { toast({ title: "Export Started", description: "Your data export will be ready shortly" }); };
-  const handleDeleteData = () => { toast({ title: "Data Deleted", description: "Selected data has been permanently removed", variant: "destructive" }); };
-  const handleSave = () => { toast({ title: "Privacy settings updated", description: "Your data privacy preferences have been saved" }); };
+  // Each handler awaits a REAL backend call and only shows a success toast on a
+  // resolved 2xx. The destructive flow records a GDPR deletion request (it does
+  // not perform an immediate hard-delete), so the message says "request
+  // submitted" — never a fabricated "permanently removed".
+  const handleExportData = async () => {
+    setIsExporting(true);
+    try {
+      await exportTenantBackup();
+      toast({ title: "Export Started", description: "Your data export has been generated" });
+    } catch (error) {
+      prodConsole.error("Data export failed:", error);
+      toast({ title: "Export failed", description: errMsg(error), variant: "destructive" });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleDeleteData = async () => {
+    setIsDeleting(true);
+    try {
+      await requestDataDeletion();
+      toast({ title: "Deletion request submitted", description: "Your data deletion request has been recorded and will be processed." });
+    } catch (error) {
+      prodConsole.error("Data deletion request failed:", error);
+      toast({ title: "Request failed", description: errMsg(error), variant: "destructive" });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      // tenant_id is derived server-side from the JWT; the param is kept only for
+      // the call-site signature and is never sent in the body.
+      const profile = await getMyProfile();
+      await upsertSystemSetting(profile.tenant_id ?? "", "data_privacy_preferences", settings);
+      toast({ title: "Privacy settings updated", description: "Your data privacy preferences have been saved" });
+    } catch (error) {
+      prodConsole.error("Failed to save privacy settings:", error);
+      toast({ title: "Save failed", description: errMsg(error), variant: "destructive" });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -70,21 +126,21 @@ export function DataPrivacy() {
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', gap: 1.5 }}>
-            <Button variant="outline" onClick={handleExportData} sx={{ flex: 1 }}>
-              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />Export All Data
+            <Button variant="outline" onClick={handleExportData} disabled={isExporting} sx={{ flex: 1 }}>
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />{isExporting ? "Exporting..." : "Export All Data"}
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="destructive" sx={{ flex: 1 }}><DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />Delete Data</Button>
+                <Button variant="destructive" disabled={isDeleting} sx={{ flex: 1 }}><DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />Delete Data</Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><WarningIcon sx={{ height: 20, width: 20, color: 'error.main' }} />Are you absolutely sure?</AlertDialogTitle>
-                  <AlertDialogDescription>This action cannot be undone. This will permanently delete selected data from our servers.</AlertDialogDescription>
+                  <AlertDialogDescription>This submits a data deletion request. Once reviewed and processed, the selected data is permanently removed from our servers and cannot be recovered.</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDeleteData}>Yes, delete data</AlertDialogAction>
+                  <AlertDialogAction onClick={handleDeleteData} disabled={isDeleting}>{isDeleting ? "Submitting..." : "Yes, request deletion"}</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -96,7 +152,7 @@ export function DataPrivacy() {
         </CardContent>
       </Card>
 
-      <Button onClick={handleSave} sx={{ width: '100%' }} size="lg">Save Privacy Settings</Button>
+      <Button onClick={handleSave} disabled={isSaving} sx={{ width: '100%' }} size="lg">{isSaving ? "Saving..." : "Save Privacy Settings"}</Button>
     </Box>
   );
 }

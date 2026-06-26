@@ -167,6 +167,8 @@ describe('FeeStructuresService', () => {
       });
       mockPrismaService.fee_structures.findFirst.mockResolvedValue({
         id: 'existing-fs',
+        is_active: true,
+        deleted_at: null,
       });
 
       const result = await service.create('user-1', {
@@ -176,7 +178,11 @@ describe('FeeStructuresService', () => {
         grade_level_id: GRADE_LEVEL_ID,
       } as any);
 
-      expect(result).toEqual({ id: 'existing-fs' });
+      expect(result).toEqual({
+        id: 'existing-fs',
+        is_active: true,
+        deleted_at: null,
+      });
       expect(mockPrismaService.fee_structures.findFirst).toHaveBeenCalledWith({
         where: {
           tenant_id: TENANT_A,
@@ -186,6 +192,85 @@ describe('FeeStructuresService', () => {
           category: 'tuition',
         },
       });
+      expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.fee_structures.update).not.toHaveBeenCalled();
+    });
+
+    it('reactivates a soft-removed ghost row instead of returning it inactive (R85 re-create)', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: ACADEMIC_YEAR_ID,
+      });
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
+        id: GRADE_LEVEL_ID,
+      });
+      // Dedup key matches a row that remove() deactivated (findAll hides it).
+      mockPrismaService.fee_structures.findFirst.mockResolvedValue({
+        id: 'ghost-fs',
+        is_active: false,
+        deleted_at: null,
+      });
+      mockPrismaService.fee_structures.update.mockResolvedValue({
+        id: 'ghost-fs',
+        is_active: true,
+        deleted_at: null,
+      });
+
+      const result = await service.create('user-1', {
+        name: 'Term 1',
+        category: 'tuition',
+        amount: 5000,
+        billing_frequency: 'termly',
+        academic_year_id: ACADEMIC_YEAR_ID,
+        grade_level_id: GRADE_LEVEL_ID,
+      } as any);
+
+      // Re-create must yield an ACTIVE, live row so it reappears in findAll().
+      expect(result.is_active).toBe(true);
+      expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.fee_structures.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'ghost-fs', tenant_id: TENANT_A },
+          data: expect.objectContaining({
+            is_active: true,
+            deleted_at: null,
+            amount: 5000,
+          }),
+        }),
+      );
+    });
+
+    it('reactivates a soft-DELETED ghost row (deleted_at set) on re-create', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT_A }),
+      };
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: ACADEMIC_YEAR_ID,
+      });
+      mockPrismaService.fee_structures.findFirst.mockResolvedValue({
+        id: 'deleted-fs',
+        is_active: true,
+        deleted_at: new Date(),
+      });
+      mockPrismaService.fee_structures.update.mockResolvedValue({
+        id: 'deleted-fs',
+        is_active: true,
+        deleted_at: null,
+      });
+
+      await service.create('user-1', {
+        name: 'Reg',
+        category: 'admin',
+        academic_year_id: ACADEMIC_YEAR_ID,
+      } as any);
+
+      expect(mockPrismaService.fee_structures.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ deleted_at: null }),
+        }),
+      );
       expect(mockPrismaService.fee_structures.create).not.toHaveBeenCalled();
     });
 

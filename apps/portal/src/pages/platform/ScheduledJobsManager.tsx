@@ -3,7 +3,6 @@
  * Platform Admin - View and manage background jobs
  */
 
-import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
 import ScheduleIcon from "@mui/icons-material/Schedule";
@@ -12,7 +11,6 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import {
   usePlatformSettingsValue,
@@ -111,9 +109,6 @@ const DEFAULT_JOBS: ScheduledJob[] = [
 
 export default function ScheduledJobsManager() {
 
-  const { toast, } = useToast();
-  const [runningJob, setRunningJob] = useState<string | null>(null);
-
   // Use hooks instead of inline Supabase calls
   const { data: jobs, isLoading, refetch, error } = usePlatformSettingsValue<ScheduledJob[]>("scheduled_jobs");
   const saveMutation = useSavePlatformSettingsArrayItem<ScheduledJob>();
@@ -128,24 +123,6 @@ export default function ScheduledJobsManager() {
         existingItems: jobsList,
         item: { ...job, is_enabled: !job.is_enabled },
       });
-    }
-  };
-
-  const handleRunNow = async (job: ScheduledJob) => {
-    setRunningJob(job.id);
-    try {
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      const updatedJob = { ...job, last_run_at: new Date().toISOString(), last_status: "success" as const, last_duration_ms: 2500 };
-      saveMutation.mutate({
-        key: "scheduled_jobs",
-        existingItems: jobsList,
-        item: updatedJob,
-      });
-      toast({ title: `${job.name} completed successfully` });
-    } catch {
-      toast({ title: "Job failed", variant: "destructive" });
-    } finally {
-      setRunningJob(null);
     }
   };
 
@@ -200,7 +177,7 @@ export default function ScheduledJobsManager() {
         </Box>
 
         {/* Stats */}
-        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Jobs</CardTitle>
@@ -228,22 +205,11 @@ export default function ScheduledJobsManager() {
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{failedCount}</Box>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Running</CardTitle>
-              <CircularProgress sx={{ height: 16, width: 16 }} />
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{runningJob ? 1 : 0}</Box>
-            </CardContent>
-          </Card>
         </Box>
 
         {/* Jobs Table */}
         <ScheduledJobsTable
           jobs={jobs}
-          runningJob={runningJob}
-          onRunNow={handleRunNow}
           onToggle={handleToggle}
           getCategoryColor={getCategoryColor}
         />

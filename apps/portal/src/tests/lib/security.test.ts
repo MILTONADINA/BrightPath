@@ -31,6 +31,7 @@ import {
   validatePasswordStrength,
   escapeSQLWildcards,
   generateSecureToken,
+  generateTempPassword,
 } from '@/lib/security';
 
 describe('Security Utilities', () => {
@@ -265,6 +266,34 @@ describe('Security Utilities', () => {
     it('generates hex string', () => {
       const token = generateSecureToken(8);
       expect(token).toMatch(/^[0-9a-f]+$/);
+    });
+  });
+
+  // ============ generateTempPassword ============
+
+  describe('generateTempPassword', () => {
+    it('uses the CSPRNG (crypto.getRandomValues), not Math.random', () => {
+      const mathRandomSpy = vi.spyOn(Math, 'random');
+      mockGetRandomValues.mockClear();
+
+      generateTempPassword();
+
+      expect(mockGetRandomValues).toHaveBeenCalled();
+      expect(mathRandomSpy).not.toHaveBeenCalled();
+      mathRandomSpy.mockRestore();
+    });
+
+    it('honors the requested length', () => {
+      expect(generateTempPassword(18)).toHaveLength(18);
+      expect(generateTempPassword(24)).toHaveLength(24);
+    });
+
+    it('satisfies the password policy (lower, upper, digit, special)', () => {
+      const pw = generateTempPassword();
+      expect(pw).toMatch(/[a-z]/);
+      expect(pw).toMatch(/[A-Z]/);
+      expect(pw).toMatch(/[0-9]/);
+      expect(pw).toMatch(/[!@#$%^&*]/);
     });
   });
 });

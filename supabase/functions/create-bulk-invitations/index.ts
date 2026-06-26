@@ -18,7 +18,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { canInviteRole } from "../_shared/invitation-roles.ts";
+import { canAnyRoleInvite } from "../_shared/invitation-authz.ts";
 
 interface InvitationRequest {
   email: string;
@@ -62,18 +62,40 @@ serve(async (req: Request) => {
       });
     }
 
-    const { data: profile } = await supabase
+    // Resolve the tenant from the inviter's profile. Select ONLY tenant_id — the
+    // `profiles` table has NO `role` column (the canonical role source is
+    // `user_roles`); selecting it errors 42703 and made `profile` null, so the
+    // function used to return 400 'No tenant context' for EVERY request. Inspect
+    // the PostgREST error so a genuine query failure is a 500, not a misleading
+    // 'No tenant context'.
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("tenant_id, role")
+      .select("tenant_id")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
+    if (profileError) {
+      return new Response(JSON.stringify({ error: "Failed to resolve tenant" }), {
+        status: 500,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
     if (!profile?.tenant_id) {
       return new Response(JSON.stringify({ error: "No tenant context" }), {
         status: 400,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
+
+    // Resolve the inviter's role(s) from the canonical `user_roles` table scoped
+    // to (user, tenant) — mirrors get-attendance-report. A caller may hold
+    // several roles; canAnyRoleInvite allows the invite if ANY held role passes
+    // the hierarchy gate. Fails closed when this query errored.
+    const { data: callerRoles, error: rolesError } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("tenant_id", profile.tenant_id);
 
     const {
       invitations,
@@ -110,7 +132,7 @@ serve(async (req: Request) => {
         // Gate the invitable role against the inviter's role hierarchy (R6-10).
         // Fails closed: an inviter cannot grant a role with authority higher
         // than their own, and only management-tier-or-above accounts may invite.
-        const inviteGate = canInviteRole(profile.role, inv.role);
+        const inviteGate = canAnyRoleInvite(callerRoles, inv.role, !!rolesError);
         if (!inviteGate.ok) {
           results.failed++;
           continue;

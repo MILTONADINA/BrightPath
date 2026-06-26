@@ -56,10 +56,24 @@ serve(async (req: Request) => {
     const { count: tenantCount } = await supabase
       .from("tenants")
       .select("*", { count: "exact", head: true });
-    const { count: userCount } = await supabase
+    // profiles has no `is_active` column — it uses `status VARCHAR(50) DEFAULT
+    // 'active'` plus a soft-delete `archived_at`. Filtering on the wrong column
+    // (42703) made supabase-js return { count: null } → active_users always 0.
+    const { count: userCount, error: userErr2 } = await supabase
       .from("profiles")
       .select("*", { count: "exact", head: true })
-      .eq("is_active", true);
+      .eq("status", "active")
+      .is("archived_at", null);
+    if (userErr2) {
+      console.error("Network usage active_users query error:", userErr2);
+      return new Response(
+        JSON.stringify({ error: "Failed to count active users" }),
+        {
+          status: 500,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        },
+      );
+    }
     const { count: studentCount } = await supabase
       .from("students")
       .select("*", { count: "exact", head: true })

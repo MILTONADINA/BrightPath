@@ -11,16 +11,40 @@ export class SmsRecipientsService {
   constructor(private prisma: PrismaService) {}
 
   async getAllParentPhones(tenantId: string): Promise<SmsRecipient[]> {
-    const guardians = await this.prisma.guardians.findMany({
-      where: { tenant_id: tenantId, sms_opt_in: true },
-      select: { phone_primary: true, first_name: true, last_name: true },
-      take: 100,
-    });
+    // An "all parents" broadcast (emergency / fee notice) must reach EVERY
+    // opted-in guardian, not an arbitrary page. Cursor-paginate over a stable
+    // order (id) so the full eligible set is covered while each query stays
+    // bounded for the DB.
+    const PAGE = 500;
+    const recipients: SmsRecipient[] = [];
+    let cursor: string | undefined;
 
-    return guardians.map((g) => ({
-      phone: g.phone_primary,
-      name: `${g.first_name} ${g.last_name}`,
-    }));
+    for (;;) {
+      const batch = await this.prisma.guardians.findMany({
+        where: { tenant_id: tenantId, sms_opt_in: true },
+        select: {
+          id: true,
+          phone_primary: true,
+          first_name: true,
+          last_name: true,
+        },
+        orderBy: { id: 'asc' },
+        take: PAGE,
+        ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      });
+
+      for (const g of batch) {
+        recipients.push({
+          phone: g.phone_primary,
+          name: `${g.first_name} ${g.last_name}`,
+        });
+      }
+
+      if (batch.length < PAGE) break;
+      cursor = batch[batch.length - 1].id;
+    }
+
+    return recipients;
   }
 
   async getClassParentPhones(

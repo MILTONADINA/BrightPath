@@ -237,4 +237,17 @@ describe('CreateInvoiceDialog', () => {
     expect(within(listbox).getByText(/Tuition Fee/)).toBeInTheDocument();
     expect(within(listbox).getByText(/Lab Fee/)).toBeInTheDocument();
   });
+
+  it('selecting a fee profile autofills BOTH description and amount (stale-closure fix)', () => {
+    // applyFeeProfile calls updateItem three times back-to-back (description,
+    // amount, fee_profile_id). With the old plain-array setItems each call cloned
+    // the same stale `items` snapshot and the last write (fee_profile_id) clobbered
+    // the description/amount writes, leaving the fields blank. The functional
+    // updater makes the chain compose, so both fields are now populated.
+    renderDialog();
+    fireEvent.mouseDown(screen.getByText('Select fee profile or enter manually'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(/Tuition Fee/));
+    expect(screen.getByPlaceholderText('Description (e.g., Tuition Fee)')).toHaveValue('Tuition Fee');
+    expect(screen.getByPlaceholderText('Amount (KES)')).toHaveValue(50000);
+  });
 });

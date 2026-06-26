@@ -88,8 +88,17 @@ describe('CommunicationsRecipientsService', () => {
     expect(res[0]).toMatchObject({
       recipient_id: 'p-1',
       full_name: 'Mary Doe',
-      email: 'm@x.com',
     });
+  });
+
+  it('parents candidates do NOT leak guardian email/phone PII to comm senders', async () => {
+    const res = await service.candidates(TENANT, 'parents');
+    expect(res[0]).not.toHaveProperty('email');
+    expect(res[0]).not.toHaveProperty('phone');
+    // PII columns must never even be requested from the database.
+    const select = prisma.guardians.findMany.mock.calls[0][0].select;
+    expect(select).not.toHaveProperty('email');
+    expect(select).not.toHaveProperty('phone_primary');
   });
 
   it('staff candidates join profiles for the name', async () => {

@@ -29,7 +29,7 @@ export function useInitiateMpesaPayment() {
       // Authorization check
       await requirePermission(profile.id, "create", "payments");
 
-      const result = await financialApi.initiateMpesaPayment(invoiceId, phoneNumber, amount);
+      const result = await financialApi.initiateMpesaPayment({ invoiceId, phoneNumber, amount });
 
       // Audit log
       await logAuditEvent({
@@ -37,7 +37,7 @@ export function useInitiateMpesaPayment() {
         tenantId: profile.tenant_id,
         action: "mpesa_payment.initiated",
         entityType: "payment",
-        entityId: result?.payment_id,
+        entityId: result?.paymentId,
         details: { invoiceId, amount, phoneNumber: phoneNumber.slice(-4) }, // Only last 4 digits for privacy
       });
 
@@ -47,10 +47,10 @@ export function useInitiateMpesaPayment() {
       queryClient.invalidateQueries({ queryKey: ["payments"] });
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       
-      if (data?.success) {
-        toast.success(data.message || "M-Pesa prompt sent! Please check your phone.");
-      } else if (data?.error) {
-        toast.error(data.error);
+      if (data?.status === "initiated" || data?.status === "pending") {
+        toast.success("M-Pesa prompt sent! Please check your phone.");
+      } else {
+        toast.error("M-Pesa request failed.");
       }
     },
     onError: (error: unknown) => {

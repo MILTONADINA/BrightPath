@@ -32,8 +32,37 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CoursePerformanceCard', () => {
-  it('renders CoursePerformanceCard without crashing', () => {
-    const { container } = wrap(<CoursePerformanceCard />);
-    expect(container).toBeTruthy();
+  it('renders real per-subject averages passed via props', () => {
+    const { getByText } = wrap(
+      <CoursePerformanceCard
+        courses={[
+          { name: 'Biology', average: 64, trend: 'up' },
+          { name: 'Chemistry', average: 41, trend: 'down' },
+        ]}
+      />,
+    );
+    expect(getByText('Biology')).toBeTruthy();
+    expect(getByText('64%')).toBeTruthy();
+    expect(getByText('Chemistry')).toBeTruthy();
+    expect(getByText('41%')).toBeTruthy();
+  });
+
+  it('does NOT render the old hardcoded placeholder subjects', () => {
+    const { queryByText } = wrap(<CoursePerformanceCard courses={[]} />);
+    // The fabricated demo numbers (Math 85, English 78, …) must be gone.
+    expect(queryByText('85%')).toBeNull();
+    expect(queryByText('Mathematics')).toBeNull();
+  });
+
+  it('shows an empty state when there is no course performance data', () => {
+    const { getByText } = wrap(<CoursePerformanceCard courses={[]} />);
+    expect(getByText('No course performance data')).toBeTruthy();
+  });
+
+  it('shows a loading state while fetching', () => {
+    const { getByText } = wrap(
+      <CoursePerformanceCard courses={[]} isLoading />,
+    );
+    expect(getByText(/Loading course performance/i)).toBeTruthy();
   });
 });

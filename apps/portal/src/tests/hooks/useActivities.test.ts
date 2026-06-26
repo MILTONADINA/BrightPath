@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -125,6 +125,37 @@ describe('useActivityParticipation', () => {
   it('returns query result', () => {
     const { result } = renderHook(() => useActivityParticipation('a1'), { wrapper });
     expect(result.current).toHaveProperty('data');
+  });
+
+  it('reads the canonical /activities/participation/list route with activityId param', async () => {
+    const { backendApi } = await import('@/lib/backend-api');
+    const getMock = vi.mocked(backendApi.get);
+    getMock.mockClear();
+
+    const { result } = renderHook(() => useActivityParticipation('a1'), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(getMock).toHaveBeenCalledWith('/activities/participation/list', {
+      params: { activityId: 'a1' },
+    });
+    // Must NOT hit the non-existent /activities/:id/participants route (404).
+    expect(getMock).not.toHaveBeenCalledWith(
+      expect.stringContaining('/participants'),
+    );
+  });
+
+  it('unwraps the inner {data} pagination envelope', async () => {
+    const { backendApi } = await import('@/lib/backend-api');
+    const getMock = vi.mocked(backendApi.get);
+    getMock.mockClear();
+    getMock.mockResolvedValueOnce({
+      data: { data: [{ id: 'p1', student_id: 's1' }] },
+    });
+
+    const { result } = renderHook(() => useActivityParticipation('a1'), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toEqual([{ id: 'p1', student_id: 's1' }]);
   });
 });
 

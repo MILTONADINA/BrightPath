@@ -66,6 +66,65 @@ describe('AnalyticsChartsService', () => {
     });
   });
 
+  describe('getGradeDistributionChart', () => {
+    it('returns [] when the caller has no tenant (tenant-scope guard)', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('');
+
+      const result = await service.getGradeDistributionChart('user-1');
+
+      expect(result).toEqual([]);
+      expect(mockPrisma.grades.findMany).not.toHaveBeenCalled();
+    });
+
+    it('buckets by letter_grade in canonical order, scoped to the JWT tenant', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.grades.findMany.mockResolvedValue([
+        { letter_grade: 'A', percentage: 85 },
+        { letter_grade: 'a', percentage: 81 },
+        { letter_grade: 'C', percentage: 65 },
+        { letter_grade: 'B', percentage: 72 },
+      ]);
+
+      const result = await service.getGradeDistributionChart('user-1', {
+        classId: 'c1',
+        subjectId: 's1',
+      });
+
+      expect(mockPrisma.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            subject_id: 's1',
+            class_section_id: 'c1',
+          }),
+        }),
+      );
+      expect(result).toEqual([
+        { grade: 'A', count: 2 },
+        { grade: 'B', count: 1 },
+        { grade: 'C', count: 1 },
+      ]);
+    });
+
+    it('derives a letter from percentage when letter_grade is missing', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.grades.findMany.mockResolvedValue([
+        { letter_grade: null, percentage: 95 }, // A
+        { letter_grade: null, percentage: 30 }, // F
+        { letter_grade: '', percentage: 55 }, // D
+      ]);
+
+      const result = await service.getGradeDistributionChart('user-1');
+
+      expect(result).toEqual([
+        { grade: 'A', count: 1 },
+        { grade: 'D', count: 1 },
+        { grade: 'F', count: 1 },
+      ]);
+    });
+  });
+
   describe('getEnrollmentChart', () => {
     it('returns [] when the caller has no tenant (tenant-scope guard)', async () => {
       mockDashboard.getTenantId.mockResolvedValue('');

@@ -4,6 +4,8 @@ import { AnalyticsOnboardingController } from './analytics-onboarding.controller
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { AnalyticsActivityController } from './analytics-activity.controller';
+import { AnalyticsGradeLevelsController } from './analytics-grade-levels.controller';
+import { StatsGradeLevelsService } from './stats-grade-levels.service';
 import { ReportTemplatesController } from './report-templates.controller';
 import { ReportTemplatesService } from './report-templates.service';
 import { RiskAlertsController } from './risk-alerts.controller';
@@ -20,6 +22,8 @@ import { AdvancedAnalyticsController } from './advanced-analytics.controller';
 import { AdvancedAnalyticsService } from './advanced-analytics.service';
 import { AnalyticsChartsController } from './analytics-charts.controller';
 import { AnalyticsChartsService } from './analytics-charts.service';
+import { AttendanceBreakdownService } from './attendance-breakdown.service';
+import { CoursePerformanceService } from './course-performance.service';
 import { AdvancedPerformanceService } from './advanced-performance.service';
 import { AdvancedClassComparisonService } from './advanced-class-comparison.service';
 import { AdvancedEngagementService } from './advanced-engagement.service';
@@ -39,6 +43,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     RiskAlertsController,
     AdvancedAnalyticsController,
     AnalyticsChartsController,
+    AnalyticsGradeLevelsController,
   ],
   providers: [
     ActivityFeedService,
@@ -49,8 +54,11 @@ import { PrismaModule } from '../prisma/prisma.module';
     StatsTenantAnalyticsService,
     StatsTrendsService,
     StatsClassService,
+    StatsGradeLevelsService,
     AdvancedAnalyticsService,
     AnalyticsChartsService,
+    AttendanceBreakdownService,
+    CoursePerformanceService,
     AdvancedPerformanceService,
     AdvancedClassComparisonService,
     AdvancedEngagementService,

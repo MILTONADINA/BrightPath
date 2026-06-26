@@ -4,6 +4,9 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -15,7 +18,10 @@ import { BillingCustomerOrgsService } from './billing-customer-orgs.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateCustomerOrganizationDto } from './dto/customer-organization.dto';
+import {
+  CreateCustomerOrganizationDto,
+  UpdateCustomerOrganizationDto,
+} from './dto/customer-organization.dto';
 
 /**
  * Owner-scoped billing reads/writes: historical usage time-series and
@@ -60,5 +66,16 @@ export class BillingOwnerController {
     @Body() dto: CreateCustomerOrganizationDto,
   ) {
     return this.customerOrgs.create(this.sub(req), dto);
+  }
+
+  @Patch('organizations/:id')
+  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Update a customer organization' })
+  updateOrganization(
+    @Req() req: Request,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateCustomerOrganizationDto,
+  ) {
+    return this.customerOrgs.update(this.sub(req), id, dto);
   }
 }

@@ -1,6 +1,13 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateCustomerOrganizationDto } from './dto/customer-organization.dto';
+import {
+  CreateCustomerOrganizationDto,
+  UpdateCustomerOrganizationDto,
+} from './dto/customer-organization.dto';
 
 /**
  * Owner-managed customer organizations with billing fields (distinct from the
@@ -44,6 +51,39 @@ export class BillingCustomerOrgsService {
         billing_contact_phone: dto.billing_contact_phone ?? null,
         currency: dto.currency ?? 'KES',
         is_active: dto.is_active ?? true,
+      },
+    });
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    dto: UpdateCustomerOrganizationDto,
+  ) {
+    const tenantId = await this.tenantOf(userId);
+    // Assert the org belongs to the caller's tenant before mutating — never
+    // trust the route id alone (cross-tenant IDOR guard).
+    const existing = await this.prisma.owner_customer_organizations.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundException('Organization not found');
+    }
+
+    return this.prisma.owner_customer_organizations.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name } : {}),
+        ...(dto.billing_contact_email !== undefined
+          ? { billing_contact_email: dto.billing_contact_email ?? null }
+          : {}),
+        ...(dto.billing_contact_phone !== undefined
+          ? { billing_contact_phone: dto.billing_contact_phone ?? null }
+          : {}),
+        ...(dto.currency !== undefined ? { currency: dto.currency } : {}),
+        ...(dto.is_active !== undefined ? { is_active: dto.is_active } : {}),
+        updated_at: new Date(),
       },
     });
   }

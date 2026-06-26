@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AnalyticsChartsController } from './analytics-charts.controller';
 import { AnalyticsChartsService } from './analytics-charts.service';
+import { AttendanceBreakdownService } from './attendance-breakdown.service';
+import { CoursePerformanceService } from './course-performance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -9,14 +11,27 @@ describe('AnalyticsChartsController', () => {
 
   const mockService = {
     getStudentPerformanceChart: jest.fn(),
+    getGradeDistributionChart: jest.fn(),
     getEnrollmentChart: jest.fn(),
   };
+  const mockBreakdownService = { getAttendanceBreakdown: jest.fn() };
+  const mockCoursePerformanceService = { getCoursePerformance: jest.fn() };
   const mockUser = { userId: 'user-1' };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AnalyticsChartsController],
-      providers: [{ provide: AnalyticsChartsService, useValue: mockService }],
+      providers: [
+        { provide: AnalyticsChartsService, useValue: mockService },
+        {
+          provide: AttendanceBreakdownService,
+          useValue: mockBreakdownService,
+        },
+        {
+          provide: CoursePerformanceService,
+          useValue: mockCoursePerformanceService,
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -60,6 +75,63 @@ describe('AnalyticsChartsController', () => {
         'user-1',
         { classId: undefined, subjectId: undefined },
       );
+    });
+  });
+
+  describe('getGradeDistributionChart', () => {
+    it('passes the caller userId and filters to the service (tenant from JWT)', async () => {
+      const rows = [{ grade: 'A', count: 5 }];
+      mockService.getGradeDistributionChart.mockResolvedValue(rows);
+
+      const result = await controller.getGradeDistributionChart(mockUser, {
+        classId: 'class-1',
+        subjectId: 'subject-1',
+      });
+
+      expect(mockService.getGradeDistributionChart).toHaveBeenCalledWith(
+        'user-1',
+        { classId: 'class-1', subjectId: 'subject-1' },
+      );
+      expect(result).toBe(rows);
+    });
+  });
+
+  describe('getAttendanceBreakdown', () => {
+    it('passes the caller userId to the service (tenant derived from JWT)', async () => {
+      const breakdown = {
+        total: 10,
+        slices: [
+          { status: 'present', label: 'Present', count: 9, percentage: 90 },
+        ],
+      };
+      mockBreakdownService.getAttendanceBreakdown.mockResolvedValue(breakdown);
+
+      const result = await controller.getAttendanceBreakdown(mockUser);
+
+      expect(
+        mockBreakdownService.getAttendanceBreakdown,
+      ).toHaveBeenCalledWith('user-1');
+      expect(result).toBe(breakdown);
+    });
+  });
+
+  describe('getCoursePerformance', () => {
+    it('passes the caller userId and filters to the service (tenant from JWT)', async () => {
+      const rows = [{ name: 'Math', average: 72.5, trend: 'up' }];
+      mockCoursePerformanceService.getCoursePerformance.mockResolvedValue(rows);
+
+      const result = await controller.getCoursePerformance(mockUser, {
+        classId: 'class-1',
+        subjectId: 'subject-1',
+      });
+
+      expect(
+        mockCoursePerformanceService.getCoursePerformance,
+      ).toHaveBeenCalledWith('user-1', {
+        classId: 'class-1',
+        subjectId: 'subject-1',
+      });
+      expect(result).toBe(rows);
     });
   });
 

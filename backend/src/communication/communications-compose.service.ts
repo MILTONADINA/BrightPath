@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateDraftDto } from './dto/communications.dto';
@@ -67,7 +71,15 @@ export class CommunicationsComposeService {
   }
 
   async send(tenantId: string, id: string) {
-    await this.ensureExists(tenantId, id);
+    const found = await this.ensureExists(tenantId, id);
+    // Only drafts can be sent: an already-'sent' (or any non-draft) row must
+    // not be re-sent, which would re-run the recipient fan-out. ensureExists
+    // already 404s soft-deleted rows, so this also blocks resurrection.
+    if (found.status !== 'draft') {
+      throw new ConflictException(
+        `Communication ${id} cannot be sent from status '${found.status}'`,
+      );
+    }
     const now = new Date();
     // F-040: the communication status flip and the recipient fan-out must be
     // atomic — otherwise a failure between them leaves a 'sent' communication
@@ -102,9 +114,13 @@ export class CommunicationsComposeService {
 
   private async ensureExists(tenantId: string, id: string) {
     const found = await this.prisma.communications.findFirst({
-      where: { id, tenant_id: tenantId },
-      select: { id: true },
+      // Soft-deleted rows (status 'deleted') are excluded so they 404 on both
+      // the send and re-delete paths — a deleted communication cannot be
+      // resurrected back into the visible list.
+      where: { id, tenant_id: tenantId, NOT: { status: 'deleted' } },
+      select: { id: true, status: true },
     });
     if (!found) throw new NotFoundException(`Communication ${id} not found`);
+    return found;
   }
 }

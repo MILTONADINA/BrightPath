@@ -38,4 +38,13 @@ describe('BookDetailDialog', () => {
     const { container } = wrap(<ResourceViewerDialog openfalse onOpenChange={undefined as any} resource={undefined as any} />);
     expect(container).toBeTruthy();
   });
+
+  it('renders a playable HTML video element for a video resource', () => {
+    const resource = { title: 'Lesson 1', resource_type: 'video', resource_url: 'https://cdn.example/lesson1.mp4' } as any;
+    const { baseElement } = wrap(<ResourceViewerDialog open onOpenChange={vi.fn()} resource={resource} />);
+    const video = baseElement.querySelector('video');
+    expect(video).not.toBeNull();
+    expect(video).toHaveAttribute('src', 'https://cdn.example/lesson1.mp4');
+    expect(video).toHaveAttribute('controls');
+  });
 });

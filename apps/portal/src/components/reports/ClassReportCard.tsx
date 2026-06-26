@@ -27,6 +27,7 @@ import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
+import { buildClassPerformanceExportRows } from "./classReportExport";
 
 interface ClassSection {
   id: string;
@@ -124,38 +125,9 @@ export function ClassReportCard() {
       return;
     }
 
-    type EnrichedGrade = {
-      score: number;
-      student_id: string;
-      assessment_id: string;
-      assessments?: { title: string };
-    };
-    type EnrollmentRowType = {
-      student_id: string;
-      students: { profile_id: string } | null;
-    };
-
-    const exportData = (performanceData.grades as EnrichedGrade[]).map(
-      (grade) => {
-        const enrollment = (
-          performanceData.students as EnrollmentRowType[]
-        ).find((s) => s.student_id === grade.student_id);
-        const profileId = enrollment?.students?.profile_id;
-        const studentName =
-          (performanceData.profileMap as Map<string, string>)?.get(
-            profileId || ""
-          ) || "N/A";
-
-        return {
-          Student: studentName,
-          Assessment:
-            (grade.assessments as { name?: string } | undefined)?.name || "N/A",
-          Score: grade.score,
-        };
-      }
-    );
-
     try {
+      const exportData = buildClassPerformanceExportRows(performanceData);
+
       await exportToExcel(
         exportData,
         `class_performance_${Date.now()}`,

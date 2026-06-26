@@ -2280,3 +2280,13 @@ Re-ran the 20 slices the session limit skipped (all edge, all flutter, portal-71
 - **Fixed (9):** HOD pending-grades read ignored departmentId → leaked ALL tenant unverified grades + student PII to any HOD (now assertHeadsDepartment + headed-dept category scoping, mirrors verify-path); financial mpesa-status IDOR — parent/student checkoutRequestId clamped to OWN children (R55-02); alumni GET /:id donation-history PII leaked to TEACHER (include dropped, finance-gated path retained); exam-report stats computed over truncated 100-row slice → server-side SQL aggregate over full set; reconcile receiptNumber @MaxLength(255); OwnerConsole hardcoded mock quick-stats → real OwnerQuickStats; parent-links dead GET route; ActivitiesTable dead fields; LibraryManagement empty category guard.
 
 **Central-verify (Node 24 Docker):** 813 suites / 14,651 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …24→16→25 (variance: each sweep rotates file slices).
+
+## EXHAUSTIVE SWEEP 14 (2026-06-26) — 20 confirmed, 20 fixed+verified (3 re-run after transient 529)
+
+20 confirmed (5 HIGH/9 MED/6 LOW), all fixed (17 first pass + 3 re-run after transient 529 Overload; 0 slices skipped).
+- **PII:** communications parents() audience selector leaked every guardian's email+phone to all COMM_SENDER roles (TEACHER/HOD/EXAM_OFFICER/FINANCE → tenant-wide contact harvesting); dropped email/phone from select+return (mirrors teacher-parents own-class PII discipline).
+- **Fabricated-data dead-UI:** GradeDistributionChart hardcoded fake A–F bars → built tenant-scoped GET /analytics/charts/grade-distribution; PrimaryDashboard (headteacher) hardcoded grade-levels/announcements/events/"+12 this term" → real hooks + empty states; department-chair StaffAllocationTab wired (orphaned mutation); OrganizationsTab edit no-op → full PATCH /organizations/:id flow (IDOR-safe ownership assert).
+- **Other:** communications send() could resurrect soft-deleted (status guard + NOT deleted); ClassReportCard export crash (profileMap object-not-Map); +edge report fns, +9 portal.
+
+**Central-verify (Node 24 Docker):** 816 suites / 14,679 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated (analytics-charts + billing customer-org PATCH). Convergence: …16→25→20.
+**NOTE:** committed LOCAL-only — push parked on gh-auth (session host moved; gh=Morgan-Chebutuk lacks access to MILTONADINA/BrightPath; owner must gh auth switch).

@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { CourseOverviewTab } from "./CourseOverviewTab";
+import { StaffAllocationTab } from "./StaffAllocationTab";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
-import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { assignInstructorToSection, createCourseSection } from "@/lib/api/university";
 import { useAuth } from "@/contexts/AuthContext";
@@ -45,7 +44,7 @@ export default function DepartmentChairDashboard() {
     academicYears?.find((y) => y.is_current)?.id ?? academicYears?.[0]?.id;
 
   // Mutation for assigning instructor to section
-  const _assignInstructorMutation = useMutation({
+  const assignInstructorMutation = useMutation({
     mutationFn: async ({ sectionId, instructorId }: { sectionId: string; instructorId: string }) => {
       await assignInstructorToSection(sectionId, instructorId);
     },
@@ -207,49 +206,14 @@ export default function DepartmentChairDashboard() {
         </TabsContent>
 
         <TabsContent value="staff">
-          <Card>
-            <CardHeader>
-              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <PeopleIcon sx={{ height: 20, width: 20 }} />
-                Staff Allocation
-              </CardTitle>
-              <CardDescription>Assign lecturers to course sections</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {staffMembers && staffMembers.length > 0 ? (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                    {staffMembers.map((staff) => (
-                      <Box key={staff.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                          <Box sx={{ height: '40px', width: '40px', borderRadius: '9999px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <PeopleIcon sx={{ height: 20, width: 20 }} />
-                          </Box>
-                          <div>
-                            <Box component="p" sx={{ fontWeight: 500 }}>{staff.users?.email?.split("@")[0] || "Staff Member"}</Box>
-                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{staff.users?.email}</Box>
-                          </div>
-                        </Box>
-                        <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-                          <Box component="span" sx={{ fontSize: '0.875rem' }}>Available for assignment</Box>
-                        </Box>
-                      </Box>
-                    ))}
-                  </Box>
-                </Box>
-              ) : (
-                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                  <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
-                  <p>No staff members in department</p>
-                  <Button variant="link" sx={{ mt: 1 }}>
-                    <PersonAddIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                    Add Staff Member
-                  </Button>
-                </Box>
-              )}
-            </CardContent>
-          </Card>
+          <StaffAllocationTab
+            staffMembers={staffMembers}
+            courses={courses}
+            isAssigning={assignInstructorMutation.isPending}
+            onAssign={(sectionId, instructorId) =>
+              assignInstructorMutation.mutate({ sectionId, instructorId })
+            }
+          />
         </TabsContent>
 
         <TabsContent value="reports">

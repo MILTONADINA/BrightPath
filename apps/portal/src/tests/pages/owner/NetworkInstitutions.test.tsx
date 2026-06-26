@@ -68,4 +68,14 @@ describe('NetworkInstitutions', () => {
     const { container } = wrap(<NetworkInstitutions />);
     expect(container).toBeTruthy();
   });
+
+  it('does not render the unwired Country Code field (dead UI removed)', () => {
+    const { queryByText, queryByPlaceholderText } = wrap(<NetworkInstitutions />);
+    // The Country Code input was never forwarded to createSchool, so the
+    // misleading control must be gone — only Institution Name + Type remain.
+    expect(queryByText('Country Code')).toBeNull();
+    expect(queryByPlaceholderText('KE')).toBeNull();
+    expect(queryByText('Institution Name')).not.toBeNull();
+    expect(queryByText('Type')).not.toBeNull();
+  });
 });

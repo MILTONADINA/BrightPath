@@ -12,6 +12,7 @@ import {
   useAdvancedAnalytics,
   useStudentsAtRisk,
   useClassPerformanceComparison,
+  useCoursePerformance,
 } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -24,6 +25,8 @@ export function AcademicAnalytics() {
   const { data: classPerformance } = useClassPerformanceComparison(
     profile?.school_id || ""
   );
+  const { data: coursePerformance, isLoading: coursePerfLoading } =
+    useCoursePerformance();
 
   if (isLoading) return <LoadingSpinner text="Analyzing academic data..." />;
   if (error) {
@@ -127,7 +130,10 @@ export function AcademicAnalytics() {
       {/* Detailed Analytics */}
       <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
         <StudentRankingCard rankings={analyticsData?.studentRankings || []} />
-        <CoursePerformanceCard />
+        <CoursePerformanceCard
+          courses={coursePerformance ?? []}
+          isLoading={coursePerfLoading}
+        />
       </Box>
     </Box>
   );

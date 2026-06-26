@@ -11,12 +11,15 @@ import SchoolIcon from "@mui/icons-material/School";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useAuth } from '@/contexts/AuthContext';
 import { useSchoolStats } from '@/hooks/useSchoolStats';
+import { useGradeLevelOverview } from '@/hooks/useGradeLevelOverview';
+import { useAnnouncements } from '@/hooks/useAnnouncements';
+import { useCalendarEvents } from '@/hooks/useCalendarEvents';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Link } from 'react-router-dom';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 
 import Box from "@mui/material/Box";
 const PrimaryDashboard: React.FC = () => {
@@ -24,6 +27,20 @@ const PrimaryDashboard: React.FC = () => {
 
   // Use existing hook instead of inline queries
   const { data: schoolStats } = useSchoolStats();
+  const { data: gradeLevels = [], isLoading: gradeLevelsLoading } = useGradeLevelOverview();
+  const { announcements, isLoading: announcementsLoading } = useAnnouncements();
+
+  // Upcoming events: pull this tenant's calendar from today onward, sort by
+  // start date and keep the nearest few — no more fabricated term-schedule rows.
+  const todayIso = new Date().toISOString();
+  const { data: calendarEvents = [], isLoading: eventsLoading } = useCalendarEvents(todayIso);
+  const upcomingEvents = [...calendarEvents]
+    .filter((e) => new Date(e.start_date).getTime() >= Date.now() - 24 * 60 * 60 * 1000)
+    .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
+    .slice(0, 5);
+  const recentAnnouncements = [...announcements]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 5);
 
   // Quick stats cards
   const statsCards = [
@@ -32,8 +49,7 @@ const PrimaryDashboard: React.FC = () => {
       value: schoolStats?.totalStudents || 0,
       icon: PeopleIcon,
       color: '#3b82f6',
-      bgColor: '#eff6ff',
-      change: '+12 this term'
+      bgColor: '#eff6ff'
     },
     {
       title: 'Teaching Staff',
@@ -66,23 +82,6 @@ const PrimaryDashboard: React.FC = () => {
     { label: 'Prefect System', href: '/primary/prefects', icon: EmojiEventsIcon },
     { label: 'KCPE Prep', href: '/primary/kcpe', icon: SchoolIcon },
     { label: 'CAT Management', href: '/primary/cats', icon: BarChartIcon }
-  ];
-
-  // Grade level overview
-  const gradeLevels = [
-    { grade: 'Grade 1', students: 45, classes: 2, avgAttendance: 96 },
-    { grade: 'Grade 2', students: 42, classes: 2, avgAttendance: 94 },
-    { grade: 'Grade 3', students: 48, classes: 2, avgAttendance: 95 },
-    { grade: 'Grade 4', students: 44, classes: 2, avgAttendance: 93 },
-    { grade: 'Grade 5', students: 40, classes: 2, avgAttendance: 92 },
-    { grade: 'Grade 6', students: 38, classes: 2, avgAttendance: 94 }
-  ];
-
-  // Recent announcements (simulated)
-  const announcements = [
-    { title: 'CAT 2 Schedule Released', date: '2 hours ago', type: 'academic' },
-    { title: 'Sports Day Preparation', date: 'Yesterday', type: 'event' },
-    { title: 'KCPE Mock Exam Next Week', date: '2 days ago', type: 'exam' }
   ];
 
   return (
@@ -149,9 +148,9 @@ const PrimaryDashboard: React.FC = () => {
             <CardContent>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {gradeLevels.map((level) => (
-                  <Box key={level.grade} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
+                  <Box key={level.gradeLevelId} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                      <Box sx={{ width: '80px', fontWeight: 500 }}>{level.grade}</Box>
+                      <Box sx={{ width: '80px', fontWeight: 500 }}>{level.name}</Box>
                       <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {level.students} students • {level.classes} classes
                       </Box>
@@ -164,6 +163,11 @@ const PrimaryDashboard: React.FC = () => {
                     </Box>
                   </Box>
                 ))}
+                {!gradeLevelsLoading && gradeLevels.length === 0 && (
+                  <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary', fontSize: '0.875rem' }}>
+                    No grade levels configured yet.
+                  </Box>
+                )}
               </Box>
             </CardContent>
           </Card>
@@ -206,15 +210,22 @@ const PrimaryDashboard: React.FC = () => {
             </CardHeader>
             <CardContent>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                {announcements.map((item) => (
-                  <Box key={item.title} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
+                {recentAnnouncements.map((item) => (
+                  <Box key={item.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
                     <Box sx={{ flex: 1 }}>
                       <Box component="p" sx={{ fontWeight: 500 }}>{item.title}</Box>
-                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.date}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                        {item.created_at ? formatDistanceToNow(new Date(item.created_at), { addSuffix: true }) : ''}
+                      </Box>
                     </Box>
-                    <Badge variant="outline">{item.type}</Badge>
+                    {item.type && <Badge variant="outline">{item.type}</Badge>}
                   </Box>
                 ))}
+                {!announcementsLoading && recentAnnouncements.length === 0 && (
+                  <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary', fontSize: '0.875rem' }}>
+                    No announcements yet.
+                  </Box>
+                )}
               </Box>
               <Button variant="link" sx={{ mt: 2, width: '100%' }} asChild>
                 <Link to="/admin/announcements">View All Announcements</Link>
@@ -232,25 +243,27 @@ const PrimaryDashboard: React.FC = () => {
             </CardHeader>
             <CardContent>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                {[
-                  { event: 'KCPE Mock Exams', date: 'Mon, Jan 6', type: 'exam' },
-                  { event: 'Parent-Teacher Meeting', date: 'Thu, Jan 9', type: 'meeting' },
-                  { event: 'Sports Day', date: 'Sat, Jan 11', type: 'event' },
-                  { event: 'Term 1 Midterm Break', date: 'Jan 13-17', type: 'holiday' }
-                ].map((event) => (
-                  <Box key={event.event} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
+                {upcomingEvents.map((event) => (
+                  <Box key={event.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
                     <div>
-                      <Box component="p" sx={{ fontWeight: 500 }}>{event.event}</Box>
-                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{event.date}</Box>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{event.title}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                        {format(new Date(event.start_date), 'EEE, MMM d')}
+                      </Box>
                     </div>
                     <Badge variant={
-                      event.type === 'exam' ? 'destructive' :
-                      event.type === 'holiday' ? 'secondary' : 'outline'
+                      event.event_type === 'exam' ? 'destructive' :
+                      event.event_type === 'holiday' ? 'secondary' : 'outline'
                     }>
-                      {event.type}
+                      {event.event_type}
                     </Badge>
                   </Box>
                 ))}
+                {!eventsLoading && upcomingEvents.length === 0 && (
+                  <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary', fontSize: '0.875rem' }}>
+                    No upcoming events.
+                  </Box>
+                )}
               </Box>
               <Button variant="link" sx={{ mt: 2, width: '100%' }} asChild>
                 <Link to="/calendar">View Full Calendar</Link>

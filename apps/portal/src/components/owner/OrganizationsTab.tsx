@@ -7,17 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { Box } from "@mui/material";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -28,7 +18,10 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/useToast";
-import { getConfig } from "@/lib/config";
+import {
+  OrganizationFormDialog,
+  type OrganizationFormValues,
+} from "./OrganizationFormDialog";
 
 interface CustomerOrganization {
   id: string;
@@ -40,14 +33,34 @@ interface CustomerOrganization {
   created_at: string;
 }
 
+const EMPTY_VALUES: OrganizationFormValues = {
+  name: "",
+  billing_contact_email: "",
+  billing_contact_phone: "",
+  currency: "KES",
+};
+
+// Build the request body: class-validator's @IsOptional() only skips
+// undefined/null, so blank optional fields are omitted (sending "" to
+// @IsEmail()/@MaxLength(3) would 400). Currency is clamped to 3 chars.
+function buildBody(values: OrganizationFormValues): Record<string, unknown> {
+  const body: Record<string, unknown> = { name: values.name.trim() };
+  if (values.billing_contact_email.trim()) {
+    body.billing_contact_email = values.billing_contact_email.trim();
+  }
+  if (values.billing_contact_phone.trim()) {
+    body.billing_contact_phone = values.billing_contact_phone.trim();
+  }
+  if (values.currency.trim()) {
+    body.currency = values.currency.trim().toUpperCase().slice(0, 3);
+  }
+  return body;
+}
+
 export function OrganizationsTab() {
   const { toast } = useToast();
-  const config = getConfig();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [newOrgName, setNewOrgName] = useState("");
-  const [newOrgEmail, setNewOrgEmail] = useState("");
-  const [newOrgPhone, setNewOrgPhone] = useState("");
-  const [newOrgCurrency, setNewOrgCurrency] = useState("KES");
+  const [editingOrg, setEditingOrg] = useState<CustomerOrganization | null>(null);
 
   const { data: organizations, isLoading, refetch } = useQuery<CustomerOrganization[]>({
     queryKey: ["owner-customer-organizations"],
@@ -59,45 +72,50 @@ export function OrganizationsTab() {
     },
   });
 
-  const handleCreateOrg = async () => {
-    const name = newOrgName.trim();
-    if (!name) {
-      toast({
-        title: "Organization name required",
-        description: "Please enter an organization name",
-        variant: "destructive",
-      });
-      return;
-    }
+  const requireName = (values: OrganizationFormValues): boolean => {
+    if (values.name.trim()) return true;
+    toast({
+      title: "Organization name required",
+      description: "Please enter an organization name",
+      variant: "destructive",
+    });
+    return false;
+  };
 
+  const handleCreateOrg = async (values: OrganizationFormValues) => {
+    if (!requireName(values)) return;
     try {
-      // Build body conditionally: class-validator's @IsOptional() only skips
-      // undefined/null, so sending "" to the @IsEmail() / @MaxLength(3) fields
-      // would 400. Omit blank optional fields and clamp currency to 3 chars.
-      const body: Record<string, unknown> = { name };
-      if (newOrgEmail.trim()) body.billing_contact_email = newOrgEmail.trim();
-      if (newOrgPhone.trim()) body.billing_contact_phone = newOrgPhone.trim();
-      if (newOrgCurrency.trim()) {
-        body.currency = newOrgCurrency.trim().toUpperCase().slice(0, 3);
-      }
-
-      await backendApi.post("/organizations", body);
-
+      await backendApi.post("/organizations", buildBody(values));
       toast({
         title: "Organization created",
         description: "New organization has been added successfully",
       });
-
       setIsCreateOpen(false);
-      setNewOrgName("");
-      setNewOrgEmail("");
-      setNewOrgPhone("");
-      setNewOrgCurrency("KES");
       refetch();
     } catch (error) {
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to create organization",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleUpdateOrg = async (values: OrganizationFormValues) => {
+    if (!editingOrg || !requireName(values)) return;
+    try {
+      // PATCH the same backing table the list reads (owner_customer_organizations).
+      await backendApi.patch(`/organizations/${editingOrg.id}`, buildBody(values));
+      toast({
+        title: "Organization updated",
+        description: "Organization details have been saved",
+      });
+      setEditingOrg(null);
+      refetch();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to update organization",
         variant: "destructive",
       });
     }
@@ -115,73 +133,22 @@ export function OrganizationsTab() {
             <CardTitle>Organizations</CardTitle>
             <CardDescription>Manage customer organizations and their schools</CardDescription>
           </Box>
-          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-            <DialogTrigger asChild>
+          <OrganizationFormDialog
+            open={isCreateOpen}
+            onOpenChange={setIsCreateOpen}
+            title="Create New Organization"
+            description="Add a new customer organization to the platform"
+            submitLabel="Create Organization"
+            idPrefix="org"
+            initialValues={EMPTY_VALUES}
+            trigger={
               <Button>
                 <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Create Organization
               </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create New Organization</DialogTitle>
-                <DialogDescription>
-                  Add a new customer organization to the platform
-                </DialogDescription>
-              </DialogHeader>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label htmlFor="org-name">Organization Name</Label>
-                  <Input
-                    id="org-name"
-                    placeholder="Green Valley School Group"
-                    value={newOrgName}
-                    onChange={(e) => setNewOrgName(e.target.value)}
-                  />
-                </Box>
-
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label htmlFor="org-email">Billing Contact Email</Label>
-                  <Input
-                    id="org-email"
-                    type="email"
-                    placeholder="billing@organization.com"
-                    value={newOrgEmail}
-                    onChange={(e) => setNewOrgEmail(e.target.value)}
-                  />
-                </Box>
-
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label htmlFor="org-phone">Billing Contact Phone</Label>
-                  <Input
-                    id="org-phone"
-                    type="tel"
-                    placeholder={config.locale.phonePlaceholder}
-                    value={newOrgPhone}
-                    onChange={(e) => setNewOrgPhone(e.target.value)}
-                  />
-                </Box>
-
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label htmlFor="org-currency">Currency</Label>
-                  <Input
-                    id="org-currency"
-                    placeholder="KES"
-                    maxLength={3}
-                    value={newOrgCurrency}
-                    onChange={(e) =>
-                      setNewOrgCurrency(e.target.value.toUpperCase().slice(0, 3))
-                    }
-                  />
-                </Box>
-
-                <Button onClick={handleCreateOrg} sx={{ width: '100%' }}>
-                  Create Organization
-                </Button>
-              </Box>
-            </DialogContent>
-          </Dialog>
+            }
+            onSubmit={handleCreateOrg}
+          />
         </Box>
       </CardHeader>
 
@@ -225,7 +192,12 @@ export function OrganizationsTab() {
                   {new Date(org.created_at).toLocaleDateString()}
                 </TableCell>
                 <TableCell>
-                  <Button variant="ghost" size="sm" aria-label={`Edit organization ${org.name}`}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Edit organization ${org.name}`}
+                    onClick={() => setEditingOrg(org)}
+                  >
                     <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
                 </TableCell>
@@ -234,6 +206,27 @@ export function OrganizationsTab() {
           </TableBody>
         </Table>
       </CardContent>
+
+      {editingOrg && (
+        <OrganizationFormDialog
+          key={editingOrg.id}
+          open
+          onOpenChange={(open) => {
+            if (!open) setEditingOrg(null);
+          }}
+          title="Edit Organization"
+          description="Update this customer organization's details"
+          submitLabel="Save Changes"
+          idPrefix="edit-org"
+          initialValues={{
+            name: editingOrg.name,
+            billing_contact_email: editingOrg.billing_contact_email ?? "",
+            billing_contact_phone: editingOrg.billing_contact_phone ?? "",
+            currency: editingOrg.currency,
+          }}
+          onSubmit={handleUpdateOrg}
+        />
+      )}
     </Card>
   );
 }

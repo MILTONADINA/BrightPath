@@ -129,6 +129,42 @@ describe('AppController', () => {
       );
     });
 
+    it('should include subject and type in the email when provided', async () => {
+      process.env.RESEND_API_KEY = 'test-key';
+      const dto = {
+        name: 'Demo Lead',
+        email: 'lead@school.com',
+        subject: 'Demo Request',
+        type: 'demo',
+        message: 'I would like a demo',
+      } as any;
+      const result = await appController.submitContactForm(dto);
+      expect(result).toEqual({ success: true });
+      expect(mockSend).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: 'BrightPath Demo Request: Demo Request',
+          text: expect.stringContaining('Type: demo'),
+        }),
+      );
+      expect(mockSend.mock.calls[0][0].text).toContain('Subject: Demo Request');
+    });
+
+    it('should label careers leads in the email subject', async () => {
+      process.env.RESEND_API_KEY = 'test-key';
+      await appController.submitContactForm({
+        name: 'Job Seeker',
+        email: 'jobs@x.com',
+        subject: 'Career Inquiry',
+        type: 'careers',
+        message: 'Looking to join',
+      } as any);
+      expect(mockSend).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subject: 'BrightPath Career Inquiry: Career Inquiry',
+        }),
+      );
+    });
+
     it('should default from address when neither env is set', async () => {
       process.env.RESEND_API_KEY = 'test-key';
       delete process.env.MAIL_FROM;

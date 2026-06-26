@@ -4,7 +4,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { prodConsole } from "@/lib/production-logger";
 import {
   fetchAdvancedAnalytics,
+  fetchCoursePerformanceData,
   type AdvancedAnalyticsData as AdvancedDashboardData,
+  type CoursePerformanceItem,
 } from "@/lib/api/analytics";
 import type {
   AdvancedAnalyticsData,
@@ -224,6 +226,28 @@ export function useAdvancedAnalytics() {
       } catch (error) {
         prodConsole.error('Failed to fetch advanced analytics:', error);
         return null;
+      }
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+/**
+ * Per-subject average + period-over-period trend for the Course Performance
+ * card. Backed by /analytics/charts/course-performance (tenant from JWT).
+ */
+export function useCoursePerformance() {
+  const { profile } = useAuth();
+
+  return useQuery<CoursePerformanceItem[]>({
+    queryKey: ["course-performance", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+      try {
+        return await fetchCoursePerformanceData();
+      } catch (error) {
+        prodConsole.error("Failed to fetch course performance:", error);
+        return [];
       }
     },
     enabled: !!profile?.tenant_id,

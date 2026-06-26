@@ -107,7 +107,11 @@ export function GDPRRequestsTable({ requests, onProcess, onConfirmDelete }: GDPR
                       </Button>
                     )}
                     {request.status === "completed" && request.download_url && (
-                      <Button variant="outline" size="sm">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => window.open(request.download_url, "_blank", "noopener,noreferrer")}
+                      >
                         <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Download
                       </Button>

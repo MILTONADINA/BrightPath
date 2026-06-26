@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -40,6 +40,16 @@ vi.mock('@/pages/university/department-chair/CourseOverviewTab', () => ({
   CourseOverviewTab: (props: any) => <div data-testid="courseoverviewtab" />
 }));
 
+// Capture the onAssign callback wired into the Staff Allocation tab so we can
+// prove the (formerly dead) assignInstructorToSection mutation is invoked.
+vi.mock('@/pages/university/department-chair/StaffAllocationTab', () => ({
+  StaffAllocationTab: ({ onAssign }: any) => (
+    <button data-testid="staffallocationtab" onClick={() => onAssign('sec-1', 'lect-1')}>
+      assign
+    </button>
+  )
+}));
+
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
   CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
@@ -76,6 +86,7 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 import DepartmentChairDashboard from '@/pages/university/department-chair/Dashboard';
+import { assignInstructorToSection } from '@/lib/api/university';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -107,5 +118,13 @@ describe('DepartmentChairDashboard', () => {
   it('renders CourseOverviewTab', () => {
     const { getByTestId } = wrap(<DepartmentChairDashboard />);
     expect(getByTestId('courseoverviewtab')).toBeTruthy();
+  });
+
+  it('wires StaffAllocationTab onAssign to the instructor-assignment mutation', async () => {
+    const { getByTestId } = wrap(<DepartmentChairDashboard />);
+    fireEvent.click(getByTestId('staffallocationtab'));
+    await waitFor(() =>
+      expect(assignInstructorToSection).toHaveBeenCalledWith('sec-1', 'lect-1'),
+    );
   });
 });

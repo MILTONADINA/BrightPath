@@ -15,8 +15,13 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+const mockPatch = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
-  backendApi: { get: (...a: unknown[]) => mockGet(...a), post: (...a: unknown[]) => mockPost(...a) }
+  backendApi: {
+    get: (...a: unknown[]) => mockGet(...a),
+    post: (...a: unknown[]) => mockPost(...a),
+    patch: (...a: unknown[]) => mockPatch(...a),
+  }
 }));
 
 const mockToast = vi.fn();
@@ -84,11 +89,17 @@ const lastCreateBtn = (container: HTMLElement) => {
 
 describe('OrganizationsTab', () => {
   beforeEach(() => {
+    // Reset cached rows to [] each test — the shared client otherwise bleeds
+    // cached org rows across tests (changing which buttons render) while still
+    // keeping isLoading false so the create form mounts immediately.
+    qc.setQueryData(['owner-customer-organizations'], []);
     mockGet.mockReset();
     mockPost.mockReset();
+    mockPatch.mockReset();
     mockToast.mockReset();
     mockGet.mockResolvedValue({ data: [] });
     mockPost.mockResolvedValue({ data: {} });
+    mockPatch.mockResolvedValue({ data: {} });
   });
 
   it('renders OrganizationsTab and reads the same table create writes to', async () => {
@@ -169,6 +180,47 @@ describe('OrganizationsTab', () => {
       billing_contact_phone: '+254700000000',
       currency: 'USD',
     });
+  });
+
+  it('opens an edit dialog pre-filled and PATCHes /organizations/:id on save', async () => {
+    const existing = {
+      id: 'org-42',
+      name: 'Old Name',
+      billing_contact_email: 'old@org.com',
+      billing_contact_phone: '+254700111222',
+      currency: 'KES',
+      is_active: true,
+      created_at: new Date().toISOString(),
+    };
+    mockGet.mockResolvedValue({ data: [existing] });
+
+    const { container, getByLabelText } = wrap(<OrganizationsTab />);
+    await waitFor(() => expect(container.textContent).toContain('Old Name'));
+
+    // The Edit button is wired (not a dead no-op): clicking it opens the dialog.
+    fireEvent.click(getByLabelText('Edit organization Old Name'));
+
+    const nameInput = container.querySelector('#edit-org-name') as HTMLInputElement;
+    expect(nameInput).toBeTruthy();
+    // Pre-filled from the row being edited.
+    expect(nameInput.value).toBe('Old Name');
+
+    fireEvent.change(nameInput, { target: { value: 'New Name' } });
+    const saveBtn = Array.from(
+      container.querySelectorAll('[data-testid="button"]'),
+    ).find((b) => b.textContent === 'Save Changes') as HTMLButtonElement;
+    fireEvent.click(saveBtn);
+
+    await waitFor(() => expect(mockPatch).toHaveBeenCalledTimes(1));
+    expect(mockPatch).toHaveBeenCalledWith('/organizations/org-42', {
+      name: 'New Name',
+      billing_contact_email: 'old@org.com',
+      billing_contact_phone: '+254700111222',
+      currency: 'KES',
+    });
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Organization updated' }),
+    );
   });
 
   it('blocks submit and does not POST when name is blank', async () => {

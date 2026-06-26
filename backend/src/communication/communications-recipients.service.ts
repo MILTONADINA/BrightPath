@@ -43,6 +43,11 @@ export class CommunicationsRecipientsService {
   }
 
   private async parents(tenantId: string) {
+    // PII minimization: the audience selector + attach() only need an id to
+    // address a recipient. Do NOT serialize guardian email/phone here — the
+    // candidates list is reachable by every COMM_SENDER_ROLE (teacher, HOD,
+    // exam officer, finance), and returning contact details would let any of
+    // them harvest the whole tenant's guardian directory (no per-class scope).
     const rows = await this.prisma.guardians.findMany({
       where: { tenant_id: tenantId },
       select: {
@@ -50,8 +55,6 @@ export class CommunicationsRecipientsService {
         user_id: true,
         first_name: true,
         last_name: true,
-        email: true,
-        phone_primary: true,
       },
       orderBy: [{ last_name: 'asc' }, { first_name: 'asc' }],
       take: 1000,
@@ -62,8 +65,6 @@ export class CommunicationsRecipientsService {
       first_name: r.first_name,
       last_name: r.last_name,
       full_name: `${r.first_name} ${r.last_name}`,
-      email: r.email,
-      phone: r.phone_primary,
     }));
   }
 

@@ -1,8 +1,19 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const submitContactForm = vi.fn();
+vi.mock('@/lib/api/contact', () => ({
+  submitContactForm: (...args: unknown[]) => submitContactForm(...args),
+}));
+
+const toastSuccess = vi.fn();
+const toastError = vi.fn();
+vi.mock('sonner', () => ({
+  toast: { success: (...a: unknown[]) => toastSuccess(...a), error: (...a: unknown[]) => toastError(...a) },
+}));
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
@@ -45,8 +56,41 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('Contact', () => {
+  beforeEach(() => {
+    submitContactForm.mockReset();
+    toastSuccess.mockReset();
+    toastError.mockReset();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<Contact />);
     expect(container).toBeTruthy();
+  });
+
+  it('POSTs the form to the backend and shows success on submit', async () => {
+    submitContactForm.mockResolvedValue({ success: true });
+    const { container } = wrap(<Contact />);
+    const form = container.querySelector('form')!;
+    expect(form).toBeTruthy();
+
+    fireEvent.submit(form);
+
+    await waitFor(() => expect(submitContactForm).toHaveBeenCalledTimes(1));
+    expect(submitContactForm).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'general' }),
+    );
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('shows an error toast and does not clear on failed submit', async () => {
+    submitContactForm.mockRejectedValue(new Error('network'));
+    const { container } = wrap(<Contact />);
+    const form = container.querySelector('form')!;
+
+    fireEvent.submit(form);
+
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 });

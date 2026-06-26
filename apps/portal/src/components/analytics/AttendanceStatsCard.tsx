@@ -1,14 +1,32 @@
 import React from "react";
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  fetchAttendanceBreakdown,
+  type AttendanceBreakdownSlice,
+} from "@/lib/api/analytics";
+
+// Bar colour per attendance status, keyed off the backend status value so the
+// labels themselves come from the live aggregate.
+const STATUS_COLORS: Record<string, string> = {
+  present: "bg-green-500",
+  absent: "bg-red-500",
+  late: "bg-yellow-500",
+};
 
 export const AttendanceStatsCard = React.memo(function AttendanceStatsCard() {
-  const stats = [
-    { label: "Present", value: 92.3, color: "bg-green-500" },
-    { label: "Absent", value: 5.2, color: "bg-red-500" },
-    { label: "Late", value: 2.5, color: "bg-yellow-500" },
-  ];
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["analytics", "attendance-breakdown"],
+    queryFn: fetchAttendanceBreakdown,
+    staleTime: 60_000,
+  });
+
+  const slices: AttendanceBreakdownSlice[] = data?.slices ?? [];
+  const hasData = (data?.total ?? 0) > 0;
 
   return (
     <Card>
@@ -16,15 +34,29 @@ export const AttendanceStatsCard = React.memo(function AttendanceStatsCard() {
         <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Attendance Breakdown</CardTitle>
       </CardHeader>
       <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
-        {stats.map((stat) => (
-          <Box key={stat.label} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
-              <Box component="span" sx={{ fontWeight: 500 }}>{stat.label}</Box>
-              <Box component="span" sx={{ fontWeight: 700, fontSize: { xs: '1.125rem', sm: '1rem' } }}>{stat.value}%</Box>
-            </Box>
-            <Progress value={stat.value} sx={{ height: { md: 8 } }} />
+        {isLoading ? (
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+            <CircularProgress size={24} aria-label="Loading attendance breakdown" />
           </Box>
-        ))}
+        ) : isError ? (
+          <Alert variant="destructive">
+            <AlertDescription>Unable to load attendance breakdown.</AlertDescription>
+          </Alert>
+        ) : !hasData ? (
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', py: 2 }}>
+            No attendance has been recorded yet.
+          </Box>
+        ) : (
+          slices.map((stat) => (
+            <Box key={stat.status} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
+                <Box component="span" sx={{ fontWeight: 500 }}>{stat.label}</Box>
+                <Box component="span" sx={{ fontWeight: 700, fontSize: { xs: '1.125rem', sm: '1rem' } }}>{stat.percentage}%</Box>
+              </Box>
+              <Progress value={stat.percentage} className={STATUS_COLORS[stat.status]} sx={{ height: { md: 8 } }} />
+            </Box>
+          ))
+        )}
       </CardContent>
     </Card>
   );

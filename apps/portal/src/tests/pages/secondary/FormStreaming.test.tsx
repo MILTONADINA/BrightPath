@@ -59,6 +59,15 @@ vi.mock('@/pages/secondary/FormStreamingCombinationsTab', () => ({
   FormStreamingCombinationsTab: (props: any) => <div data-testid="FormStreamingCombinationsTab">{props.children || 'FormStreamingCombinationsTab'}</div>
 }));
 
+const fetchFormStreamsWithTenant = vi.fn().mockResolvedValue([]);
+const fetchFormRankingHistory = vi.fn().mockResolvedValue([]);
+const fetchSubjectCombinations = vi.fn().mockResolvedValue([]);
+vi.mock('@/lib/api/institution', () => ({
+  fetchFormStreamsWithTenant: (...args: any[]) => fetchFormStreamsWithTenant(...args),
+  fetchFormRankingHistory: (...args: any[]) => fetchFormRankingHistory(...args),
+  fetchSubjectCombinations: (...args: any[]) => fetchSubjectCombinations(...args),
+}));
+
 import FormStreaming from '@/pages/secondary/FormStreaming';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -70,5 +79,19 @@ describe('FormStreaming', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<FormStreaming />);
     expect(container).toBeTruthy();
+  });
+
+  it('queries form streams with tenant-aware arg order: (tenantId, academicYearId, numeric formLevel)', async () => {
+    wrap(<FormStreaming />);
+    await vi.waitFor(() => expect(fetchFormStreamsWithTenant).toHaveBeenCalled());
+    const [tenantId, academicYearId, formLevel] = fetchFormStreamsWithTenant.mock.calls[0];
+    // tenant id from auth profile must lead (not collapse into academicYearId)
+    expect(tenantId).toBe('t1');
+    // academicYearId must be the year string, not the tenant id
+    expect(academicYearId).not.toBe('t1');
+    expect(typeof academicYearId).toBe('string');
+    // form level must be a real integer (default Form 1), never a UUID string
+    expect(formLevel).toBe(1);
+    expect(Number.isInteger(formLevel)).toBe(true);
   });
 });

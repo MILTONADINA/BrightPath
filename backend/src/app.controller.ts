@@ -15,6 +15,10 @@ class ContactDto {
   @IsEmail() email!: string;
   @IsString() @IsOptional() schoolName?: string;
   @IsString() @IsOptional() country?: string;
+  // Portal contact/demo/careers form sends a free-text subject line.
+  @IsString() @IsOptional() @MaxLength(200) subject?: string;
+  // Lead-capture origin: 'general' | 'demo' | 'careers' (free text, validated length only).
+  @IsString() @IsOptional() @MaxLength(50) type?: string;
   @IsString() @IsNotEmpty() @MaxLength(1000) message!: string;
 }
 
@@ -44,7 +48,7 @@ export class AppController {
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   async submitContactForm(@Body() dto: ContactDto) {
     this.logger.log(
-      `Contact form: ${dto.name} <${dto.email}> — ${dto.schoolName || 'N/A'} (${dto.country || 'N/A'})`,
+      `Contact form [${dto.type || 'general'}]: ${dto.name} <${dto.email}> — ${dto.schoolName || 'N/A'} (${dto.country || 'N/A'})${dto.subject ? ` — ${dto.subject}` : ''}`,
     );
 
     // Fire-and-forget email to admin — failure does not affect response
@@ -59,8 +63,8 @@ export class AppController {
             process.env.EMAIL_FROM ||
             'BrightPath <onboarding@resend.dev>',
           to: 'miltonadina@gmail.com',
-          subject: `BrightPath Contact: ${dto.schoolName || dto.name}`,
-          text: `Name: ${dto.name}\nEmail: ${dto.email}\nSchool: ${dto.schoolName || 'N/A'}\nCountry: ${dto.country || 'N/A'}\n\nMessage:\n${dto.message}`,
+          subject: `BrightPath ${dto.type === 'demo' ? 'Demo Request' : dto.type === 'careers' ? 'Career Inquiry' : 'Contact'}: ${dto.subject || dto.schoolName || dto.name}`,
+          text: `Name: ${dto.name}\nEmail: ${dto.email}\nSchool: ${dto.schoolName || 'N/A'}\nCountry: ${dto.country || 'N/A'}\nType: ${dto.type || 'general'}\nSubject: ${dto.subject || 'N/A'}\n\nMessage:\n${dto.message}`,
         });
       }
     } catch (e) {

@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const categoryOptions = [
+const DEFAULT_CATEGORY_OPTIONS = [
   { value: "sports", label: "Sports" },
   { value: "arts", label: "Arts & Music" },
   { value: "academic", label: "Academic" },
@@ -26,30 +26,44 @@ const categoryOptions = [
   { value: "technology", label: "Technology" },
 ];
 
+interface ActivityFormData {
+  name: string;
+  description: string;
+  category: string;
+  schedule: string;
+  location: string;
+  max_participants: number;
+}
+
+const EMPTY_FORM: ActivityFormData = {
+  name: "",
+  description: "",
+  category: "",
+  schedule: "",
+  location: "",
+  max_participants: 30,
+};
+
 interface CreateActivityDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  newActivity: {
-    name: string;
-    description: string;
-    category: string;
-    schedule: string;
-    location: string;
-    max_participants: number;
-  };
-  setNewActivity: (activity: CreateActivityDialogProps["newActivity"]) => void;
+  formData: ActivityFormData;
+  onFormDataChange: (activity: ActivityFormData) => void;
   onSubmit: () => void;
   isPending: boolean;
+  categoryOptions?: { value: string; label: string }[];
 }
 
 export function CreateActivityDialog({
   open,
   onOpenChange,
-  newActivity,
-  setNewActivity,
+  formData,
+  onFormDataChange,
   onSubmit,
   isPending,
+  categoryOptions = DEFAULT_CATEGORY_OPTIONS,
 }: CreateActivityDialogProps) {
+  const data = formData ?? EMPTY_FORM;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -61,9 +75,9 @@ export function CreateActivityDialog({
             <Label htmlFor="name">Activity Name</Label>
             <Input
               id="name"
-              value={newActivity.name}
+              value={data.name}
               onChange={(e) =>
-                setNewActivity({ ...newActivity, name: e.target.value })
+                onFormDataChange({ ...data, name: e.target.value })
               }
               placeholder="e.g., Basketball Club"
             />
@@ -71,9 +85,9 @@ export function CreateActivityDialog({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="category">Category</Label>
             <Select
-              value={newActivity.category}
+              value={data.category}
               onValueChange={(value) =>
-                setNewActivity({ ...newActivity, category: value })
+                onFormDataChange({ ...data, category: value })
               }
             >
               <SelectTrigger>
@@ -92,9 +106,9 @@ export function CreateActivityDialog({
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
-              value={newActivity.description}
+              value={data.description}
               onChange={(e) =>
-                setNewActivity({ ...newActivity, description: e.target.value })
+                onFormDataChange({ ...data, description: e.target.value })
               }
               placeholder="Describe the activity..."
             />
@@ -104,9 +118,9 @@ export function CreateActivityDialog({
               <Label htmlFor="schedule">Schedule</Label>
               <Input
                 id="schedule"
-                value={newActivity.schedule}
+                value={data.schedule}
                 onChange={(e) =>
-                  setNewActivity({ ...newActivity, schedule: e.target.value })
+                  onFormDataChange({ ...data, schedule: e.target.value })
                 }
                 placeholder="e.g., Mon & Wed 3-5pm"
               />
@@ -115,9 +129,9 @@ export function CreateActivityDialog({
               <Label htmlFor="location">Location</Label>
               <Input
                 id="location"
-                value={newActivity.location}
+                value={data.location}
                 onChange={(e) =>
-                  setNewActivity({ ...newActivity, location: e.target.value })
+                  onFormDataChange({ ...data, location: e.target.value })
                 }
                 placeholder="e.g., Sports Hall"
               />
@@ -128,10 +142,10 @@ export function CreateActivityDialog({
             <Input
               id="max"
               type="number"
-              value={newActivity.max_participants}
+              value={data.max_participants}
               onChange={(e) =>
-                setNewActivity({
-                  ...newActivity,
+                onFormDataChange({
+                  ...data,
                   max_participants: parseInt(e.target.value) || 30,
                 })
               }
@@ -142,7 +156,7 @@ export function CreateActivityDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={onSubmit} disabled={!newActivity.name || isPending}>
+          <Button onClick={onSubmit} disabled={!data.name || isPending}>
             {isPending ? "Creating..." : "Create Activity"}
           </Button>
         </DialogFooter>

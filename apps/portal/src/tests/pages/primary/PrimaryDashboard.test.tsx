@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -17,6 +17,22 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/hooks/useSchoolStats', () => ({
   useSchoolStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+const gradeLevelOverviewMock = vi.fn();
+const announcementsMock = vi.fn();
+const calendarEventsMock = vi.fn();
+
+vi.mock('@/hooks/useGradeLevelOverview', () => ({
+  useGradeLevelOverview: () => gradeLevelOverviewMock()
+}));
+
+vi.mock('@/hooks/useAnnouncements', () => ({
+  useAnnouncements: () => announcementsMock()
+}));
+
+vi.mock('@/hooks/useCalendarEvents', () => ({
+  useCalendarEvents: () => calendarEventsMock()
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -42,6 +58,16 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  gradeLevelOverviewMock.mockReset();
+  announcementsMock.mockReset();
+  calendarEventsMock.mockReset();
+  // Default: empty real data, not loading.
+  gradeLevelOverviewMock.mockReturnValue({ data: [], isLoading: false });
+  announcementsMock.mockReturnValue({ announcements: [], isLoading: false });
+  calendarEventsMock.mockReturnValue({ data: [], isLoading: false });
+});
+
 describe('PrimaryDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<PrimaryDashboard />);
@@ -54,5 +80,50 @@ describe('PrimaryDashboard', () => {
     expect(link).toBeTruthy();
     expect(link?.getAttribute('href')).toBe('/attendance/tracker');
     expect(link?.getAttribute('href')).not.toBe('/attendance/mark');
+  });
+
+  it('renders real grade-level overview rows from the backend (no hardcoded "Grade 1" 45/96% figures)', () => {
+    gradeLevelOverviewMock.mockReturnValue({
+      data: [
+        { gradeLevelId: 'g1', name: 'Standard 3', level: 3, students: 31, classes: 1, avgAttendance: 88 },
+      ],
+      isLoading: false,
+    });
+    const { getByText, queryByText } = wrap(<PrimaryDashboard />);
+    expect(getByText('Standard 3')).toBeTruthy();
+    expect(getByText(/31 students/)).toBeTruthy();
+    expect(getByText('88%')).toBeTruthy();
+    // The old fabricated rows must be gone.
+    expect(queryByText(/45 students/)).toBeNull();
+  });
+
+  it('shows an empty state for grades/announcements/events instead of fabricated data when the backend returns nothing', () => {
+    const { getByText, queryByText } = wrap(<PrimaryDashboard />);
+    expect(getByText('No grade levels configured yet.')).toBeTruthy();
+    expect(getByText('No announcements yet.')).toBeTruthy();
+    expect(getByText('No upcoming events.')).toBeTruthy();
+    // None of the old hardcoded announcements/events survive.
+    expect(queryByText('CAT 2 Schedule Released')).toBeNull();
+    expect(queryByText('Parent-Teacher Meeting')).toBeNull();
+    // The fabricated "+12 this term" change badge is removed.
+    expect(queryByText('+12 this term')).toBeNull();
+  });
+
+  it('renders real announcements and upcoming events from their hooks', () => {
+    announcementsMock.mockReturnValue({
+      announcements: [
+        { id: 'a1', title: 'Reopening Notice', type: 'info', created_at: new Date().toISOString() },
+      ],
+      isLoading: false,
+    });
+    calendarEventsMock.mockReturnValue({
+      data: [
+        { id: 'e1', title: 'Staff Briefing', event_type: 'meeting', start_date: new Date(Date.now() + 86400000).toISOString() },
+      ],
+      isLoading: false,
+    });
+    const { getByText } = wrap(<PrimaryDashboard />);
+    expect(getByText('Reopening Notice')).toBeTruthy();
+    expect(getByText('Staff Briefing')).toBeTruthy();
   });
 });

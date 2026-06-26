@@ -8,7 +8,11 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('BillingOwnerController', () => {
   let controller: BillingOwnerController;
   const usage = { history: jest.fn() };
-  const customerOrgs = { create: jest.fn(), list: jest.fn() };
+  const customerOrgs = {
+    create: jest.fn(),
+    list: jest.fn(),
+    update: jest.fn(),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -47,6 +51,16 @@ describe('BillingOwnerController', () => {
     const dto: any = { name: 'Acme' };
     expect(controller.createOrganization(req, dto)).toEqual({ id: 'org1' });
     expect(customerOrgs.create).toHaveBeenCalledWith('u1', dto);
+  });
+
+  it('updateOrganization delegates with the caller sub, route id and dto', () => {
+    customerOrgs.update.mockReturnValue({ id: 'org1', name: 'Renamed' });
+    const dto: any = { name: 'Renamed' };
+    expect(controller.updateOrganization(req, 'org1', dto)).toEqual({
+      id: 'org1',
+      name: 'Renamed',
+    });
+    expect(customerOrgs.update).toHaveBeenCalledWith('u1', 'org1', dto);
   });
 
   it('falls back to an empty subject when the JWT user is absent', () => {

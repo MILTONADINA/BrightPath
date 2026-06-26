@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { CommunicationsComposeService } from './communications-compose.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -38,7 +38,9 @@ describe('CommunicationsComposeService', () => {
     prisma = {
       communications: {
         findMany: jest.fn().mockResolvedValue([row()]),
-        findFirst: jest.fn().mockResolvedValue({ id: 'c-1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'c-1', status: 'draft' }),
         create: jest.fn().mockResolvedValue(row()),
         update: jest.fn().mockResolvedValue(row({ status: 'sent' })),
       },
@@ -130,11 +132,32 @@ describe('CommunicationsComposeService', () => {
     );
   });
 
+  it('send excludes soft-deleted rows (404s) so they cannot be resurrected', async () => {
+    await service.send(TENANT, 'c-1').catch(() => undefined);
+    expect(prisma.communications.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'c-1',
+      tenant_id: TENANT,
+      NOT: { status: 'deleted' },
+    });
+  });
+
+  it('send rejects a non-draft communication with Conflict (no re-fan-out)', async () => {
+    prisma.communications.findFirst.mockResolvedValueOnce({
+      id: 'c-1',
+      status: 'sent',
+    });
+    await expect(service.send(TENANT, 'c-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.communication_recipients.updateMany).not.toHaveBeenCalled();
+  });
+
   it('softDelete stamps status deleted tenant-scoped', async () => {
     const res = await service.softDelete(TENANT, 'c-1');
     expect(prisma.communications.findFirst).toHaveBeenCalledWith({
-      where: { id: 'c-1', tenant_id: TENANT },
-      select: { id: true },
+      where: { id: 'c-1', tenant_id: TENANT, NOT: { status: 'deleted' } },
+      select: { id: true, status: true },
     });
     expect(prisma.communications.update.mock.calls[0][0].data.status).toBe(
       'deleted',

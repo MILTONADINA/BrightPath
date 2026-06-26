@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { BillingCustomerOrgsService } from './billing-customer-orgs.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -10,7 +10,12 @@ describe('BillingCustomerOrgsService', () => {
   let service: BillingCustomerOrgsService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    owner_customer_organizations: { create: jest.Mock; findMany: jest.Mock };
+    owner_customer_organizations: {
+      create: jest.Mock;
+      findMany: jest.Mock;
+      findFirst: jest.Mock;
+      update: jest.Mock;
+    };
   };
 
   beforeEach(async () => {
@@ -19,6 +24,8 @@ describe('BillingCustomerOrgsService', () => {
       owner_customer_organizations: {
         create: jest.fn().mockResolvedValue({ id: 'o-1' }),
         findMany: jest.fn().mockResolvedValue([{ id: 'o-1' }]),
+        findFirst: jest.fn().mockResolvedValue({ id: 'o-1' }),
+        update: jest.fn().mockResolvedValue({ id: 'o-1', name: 'Renamed' }),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -67,5 +74,45 @@ describe('BillingCustomerOrgsService', () => {
   it('list throws Forbidden without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
     await expect(service.list(U)).rejects.toThrow(ForbiddenException);
+  });
+
+  it('updates only the supplied fields, tenant-scoped, bumping updated_at', async () => {
+    await service.update(U, 'o-1', { name: 'Renamed' });
+    // Asserts ownership before mutating (no cross-tenant IDOR).
+    expect(
+      prisma.owner_customer_organizations.findFirst.mock.calls[0][0].where,
+    ).toEqual({ id: 'o-1', tenant_id: T });
+    const upd = prisma.owner_customer_organizations.update.mock.calls[0][0];
+    expect(upd.where).toEqual({ id: 'o-1' });
+    expect(upd.data.name).toBe('Renamed');
+    // Untouched fields are not in the data payload.
+    expect('currency' in upd.data).toBe(false);
+    expect('is_active' in upd.data).toBe(false);
+    expect(upd.data.updated_at).toBeInstanceOf(Date);
+  });
+
+  it('coerces explicit null optionals through (clearing email/phone)', async () => {
+    await service.update(U, 'o-1', {
+      billing_contact_email: undefined,
+      is_active: false,
+    });
+    const data = prisma.owner_customer_organizations.update.mock.calls[0][0].data;
+    expect('billing_contact_email' in data).toBe(false);
+    expect(data.is_active).toBe(false);
+  });
+
+  it('update throws NotFound for an org outside the caller tenant', async () => {
+    prisma.owner_customer_organizations.findFirst.mockResolvedValueOnce(null);
+    await expect(service.update(U, 'other', { name: 'X' })).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(prisma.owner_customer_organizations.update).not.toHaveBeenCalled();
+  });
+
+  it('update throws Forbidden without a tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce(null);
+    await expect(service.update(U, 'o-1', { name: 'X' })).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 });

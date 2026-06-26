@@ -12,6 +12,23 @@ export interface EnrollmentChartPoint {
   enrollments: number;
 }
 
+export interface GradeDistributionPoint {
+  grade: string;
+  count: number;
+}
+
+const GRADE_ORDER = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+/** Canonical letter for a percentage when no letter_grade was stored. */
+function letterFromPercentage(pct: number): string {
+  if (pct >= 80) return 'A';
+  if (pct >= 70) return 'B';
+  if (pct >= 60) return 'C';
+  if (pct >= 50) return 'D';
+  if (pct >= 40) return 'E';
+  return 'F';
+}
+
 /**
  * Chart-data aggregators for the portal Analytics dashboard charts
  * (apps/portal/src/components/analytics/StudentPerformanceChart.tsx and
@@ -78,6 +95,50 @@ export class AnalyticsChartsService {
         average: s.count > 0 ? Math.round((s.sum / s.count) * 100) / 100 : 0,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /**
+   * Letter-grade distribution for the tenant, shaped for the bar chart
+   * ({ grade, count }). Buckets grades by their stored letter_grade, falling
+   * back to a percentage-derived letter when none was recorded. Optionally
+   * narrowed by class or subject.
+   */
+  async getGradeDistributionChart(
+    userId: string,
+    filters?: { classId?: string; subjectId?: string },
+  ): Promise<GradeDistributionPoint[]> {
+    const tenantId = await this.dashboard.getTenantId(userId);
+    if (!tenantId) return [];
+
+    const grades = await this.prisma.grades.findMany({
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...(filters?.subjectId ? { subject_id: filters.subjectId } : {}),
+        ...(filters?.classId ? { class_section_id: filters.classId } : {}),
+      },
+      select: { letter_grade: true, percentage: true },
+      take: 5000,
+    });
+
+    const buckets = new Map<string, number>();
+    grades.forEach((g) => {
+      const letter = (
+        g.letter_grade?.trim() || letterFromPercentage(Number(g.percentage ?? 0))
+      ).toUpperCase();
+      buckets.set(letter, (buckets.get(letter) ?? 0) + 1);
+    });
+
+    return Array.from(buckets.entries())
+      .map(([grade, count]) => ({ grade, count }))
+      .sort((a, b) => {
+        const ia = GRADE_ORDER.indexOf(a.grade);
+        const ib = GRADE_ORDER.indexOf(b.grade);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.grade.localeCompare(b.grade);
+      });
   }
 
   /**

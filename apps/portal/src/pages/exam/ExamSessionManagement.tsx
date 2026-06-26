@@ -20,6 +20,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAcademicYears } from "@/hooks/useAcademicData";
 import { useExamSessions, usePublishExamSession, examKeys } from "@/hooks/queries/useAdvancedFeatures";
 import { backendApi } from "@/lib/api/backendApi";
 import { useToast } from "@/hooks/useToast";
@@ -34,16 +36,23 @@ export default function ExamSessionManagement() {
   const publishSession = usePublishExamSession();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { data: academicYears } = useAcademicYears();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", start_date: "", end_date: "" });
+  const [form, setForm] = useState({ name: "", academic_year_id: "", start_date: "", end_date: "" });
 
-  // Posts ONLY the fields CreateExamSessionDto whitelists — tenant_id, created_by
-  // and status are stamped server-side. (forbidNonWhitelisted rejects extras.)
+  // CreateExamSessionDto requires name, academic_year_id (NOT-NULL FK), start_date
+  // and end_date (NOT-NULL columns). organization_id, created_by and status are
+  // stamped server-side from the JWT tenant. Send exactly the required fields —
+  // forbidNonWhitelisted rejects extras, and dropping any required key 400s.
+  const isFormValid = !!(form.name.trim() && form.academic_year_id && form.start_date && form.end_date);
   const createSession = useMutation({
     mutationFn: async () => {
-      const payload: Record<string, string> = { name: form.name.trim() };
-      if (form.start_date) payload.start_date = form.start_date;
-      if (form.end_date) payload.end_date = form.end_date;
+      const payload = {
+        name: form.name.trim(),
+        academic_year_id: form.academic_year_id,
+        start_date: form.start_date,
+        end_date: form.end_date,
+      };
       const { data } = await backendApi.post("/exams/sessions", payload);
       return data;
     },
@@ -51,7 +60,7 @@ export default function ExamSessionManagement() {
       queryClient.invalidateQueries({ queryKey: examKeys.all });
       toast({ title: "Exam session created" });
       setIsCreateOpen(false);
-      setForm({ name: "", start_date: "", end_date: "" });
+      setForm({ name: "", academic_year_id: "", start_date: "", end_date: "" });
     },
     onError: (e: Error) => {
       toast({ title: "Failed to create session", description: e.message, variant: "destructive" });
@@ -95,6 +104,19 @@ export default function ExamSessionManagement() {
                 <Input id="session-name" placeholder="e.g. Mid-Term Exams March 2026" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </Box>
               <Box sx={{ display: 'grid', gap: 1 }}>
+                <Label htmlFor="session-academic-year">Academic Year</Label>
+                <Select value={form.academic_year_id} onValueChange={(value) => setForm({ ...form, academic_year_id: value })}>
+                  <SelectTrigger id="session-academic-year">
+                    <SelectValue placeholder="Select academic year" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(academicYears || []).map((ay) => (
+                      <SelectItem key={ay.id} value={ay.id}>{ay.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Box>
+              <Box sx={{ display: 'grid', gap: 1 }}>
                 <Label htmlFor="session-start">Start Date</Label>
                 <Input id="session-start" type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
               </Box>
@@ -105,7 +127,7 @@ export default function ExamSessionManagement() {
             </Box>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsCreateOpen(false)}>Cancel</Button>
-              <Button onClick={() => createSession.mutate()} disabled={createSession.isPending || !form.name.trim()}>Create</Button>
+              <Button onClick={() => createSession.mutate()} disabled={createSession.isPending || !isFormValid}>Create</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

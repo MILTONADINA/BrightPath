@@ -1,4 +1,8 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  PartialType,
+} from '@nestjs/swagger';
 import {
   IsBoolean,
   IsEmail,
@@ -40,3 +44,11 @@ export class CreateCustomerOrganizationDto {
   @IsBoolean()
   is_active?: boolean;
 }
+
+/**
+ * Owner updates a customer organization. All fields optional; tenant_id stays
+ * derived from the JWT and the id comes from the route, never the body.
+ */
+export class UpdateCustomerOrganizationDto extends PartialType(
+  CreateCustomerOrganizationDto,
+) {}

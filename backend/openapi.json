@@ -16178,6 +16178,113 @@
         ]
       }
     },
+    "/api/v1/analytics/charts/grade-distribution": {
+      "get": {
+        "operationId": "AnalyticsChartsController_getGradeDistributionChart",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by class section id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subjectId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by subject id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Letter-grade distribution for the bar chart",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/charts/attendance-breakdown": {
+      "get": {
+        "operationId": "AnalyticsChartsController_getAttendanceBreakdown",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Present/absent/late attendance breakdown for the stats card",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/charts/course-performance": {
+      "get": {
+        "operationId": "AnalyticsChartsController_getCoursePerformance",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by class section id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subjectId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by subject id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Per-subject average plus period-over-period trend for the card",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
     "/api/v1/analytics/charts/enrollment": {
       "get": {
         "operationId": "AnalyticsChartsController_getEnrollmentChart",
@@ -16205,6 +16312,29 @@
           }
         ],
         "summary": "Monthly enrollment counts for the area chart",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/grade-levels/overview": {
+      "get": {
+        "operationId": "AnalyticsGradeLevelsController_getGradeLevelOverview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Per-grade-level enrollment, class count and 30-day attendance for the headteacher dashboard",
         "tags": [
           "Analytics"
         ]
@@ -44655,6 +44785,45 @@
         ]
       }
     },
+    "/api/v1/organizations/{id}": {
+      "patch": {
+        "operationId": "BillingOwnerController_updateOrganization",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a customer organization",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
     "/api/v1/organization/billing/payment-methods/{id}": {
       "delete": {
         "operationId": "BillingPaymentMethodsController_remove",
@@ -62987,6 +63156,32 @@
         "required": [
           "name"
         ]
+      },
+      "UpdateCustomerOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Customer organization name"
+          },
+          "billing_contact_email": {
+            "type": "string",
+            "description": "Billing contact email"
+          },
+          "billing_contact_phone": {
+            "type": "string",
+            "description": "Billing contact phone"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO currency code",
+            "default": "KES"
+          },
+          "is_active": {
+            "type": "boolean",
+            "default": true
+          }
+        }
       },
       "VerifyBankTransferDto": {
         "type": "object",

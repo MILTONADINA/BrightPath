@@ -48,4 +48,30 @@ describe('GDPRRequestsTable', () => {
     const { container } = wrap(<GDPRRequestsTable requests={undefined as any} onProcess={undefined as any} onConfirmDelete={undefined as any} />);
     expect(container).toBeTruthy();
   });
+
+  it('wires the completed-request Download button to open the export URL safely', () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const completed = [{
+      id: 'r1',
+      type: 'export' as const,
+      tenant_id: 't1',
+      tenant_name: 'Springfield High',
+      requester_email: 'admin@springfield.edu',
+      status: 'completed' as const,
+      created_at: new Date().toISOString(),
+      download_url: '/exports/springfield-export.zip',
+    }];
+    const { getByText } = wrap(
+      <GDPRRequestsTable requests={completed} onProcess={vi.fn()} onConfirmDelete={vi.fn()} />
+    );
+    getByText('Download').closest('[data-testid="button"]')!.dispatchEvent(
+      new MouseEvent('click', { bubbles: true })
+    );
+    expect(openSpy).toHaveBeenCalledWith(
+      '/exports/springfield-export.zip',
+      '_blank',
+      'noopener,noreferrer'
+    );
+    openSpy.mockRestore();
+  });
 });

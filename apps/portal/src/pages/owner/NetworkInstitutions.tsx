@@ -19,7 +19,6 @@ export default function NetworkInstitutions() {
   const [formData, setFormData] = useState({
     name: "",
     type: "",
-    countryCode: "",
   });
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -56,7 +55,7 @@ export default function NetworkInstitutions() {
       queryClient.invalidateQueries({ queryKey: ["owner-organization"] });
       toast({ title: "Institution created successfully" });
       setOpen(false);
-      setFormData({ name: "", type: "", countryCode: "" });
+      setFormData({ name: "", type: "" });
     },
     onError: (error: Error) => {
       toast({
@@ -117,15 +116,6 @@ export default function NetworkInstitutions() {
                     <SelectItem value="university">University</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div>
-                <Label htmlFor="country">Country Code</Label>
-                <Input
-                  id="country"
-                  placeholder="KE"
-                  value={formData.countryCode}
-                  onChange={(e) => setFormData({ ...formData, countryCode: e.target.value })}
-                />
               </div>
               <Button
                 onClick={() => createInstitution.mutate(formData)}

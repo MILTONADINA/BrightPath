@@ -74,8 +74,17 @@ export const useActivityParticipation = (activityId?: string) => {
             if (!profile?.tenant_id || !activityId) return [];
 
             try {
-                const response = await backendApi.get<Participant[]>(`/activities/${activityId}/participants`);
-                return response.data || [];
+                // Participation reads live at GET /activities/participation/list
+                // (ParticipationQueryDto: optional activityId query param). There
+                // is no /activities/:id/participants route. findParticipation
+                // returns a flat array; backendApi unwraps the {success,data}
+                // envelope, but tolerate the inner {data} shape too like
+                // useActivities does.
+                const response = await backendApi.get<
+                  Participant[] | { data: Participant[] }
+                >('/activities/participation/list', { params: { activityId } });
+                const body = response.data as Participant[] | { data?: Participant[] };
+                return Array.isArray(body) ? body : (body?.data ?? []);
             } catch (error) {
                 prodConsole.error('Failed to fetch activity participation:', error);
                 throw error;

@@ -64,6 +64,9 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 
 import * as financialApi from '@/lib/api/financial';
 import { toast } from 'sonner';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+
+const mockedAudit = logAuditEvent as ReturnType<typeof vi.fn>;
 
 import {
   useInitiateMpesaPayment,
@@ -89,8 +92,8 @@ describe('useMpesa hooks (actual hook tests)', () => {
   });
 
   describe('useInitiateMpesaPayment', () => {
-    it('initiates M-Pesa payment and shows success toast', async () => {
-      const paymentResult = { success: true, payment_id: 'pay1', message: 'M-Pesa prompt sent!' };
+    it('calls the API with a single MpesaPaymentInput object (not positional args)', async () => {
+      const paymentResult = { paymentId: 'pay1', checkoutRequestId: 'ws_co_1', status: 'initiated' };
       mockedInitiate.mockResolvedValueOnce(paymentResult);
 
       const { result } = renderHook(() => useInitiateMpesaPayment(), { wrapper: createWrapper() });
@@ -103,12 +106,21 @@ describe('useMpesa hooks (actual hook tests)', () => {
         });
       });
 
-      expect(mockedInitiate).toHaveBeenCalledWith('inv1', '+254712345678', 5000);
-      expect(toast.success).toHaveBeenCalledWith('M-Pesa prompt sent!');
+      // Root-cause: API takes a single object param, not 3 positional args.
+      expect(mockedInitiate).toHaveBeenCalledWith({
+        invoiceId: 'inv1',
+        phoneNumber: '+254712345678',
+        amount: 5000,
+      });
+      expect(mockedInitiate).toHaveBeenCalledTimes(1);
+      // Audit entityId must read result.paymentId (camelCase), not the non-existent payment_id.
+      expect(mockedAudit).toHaveBeenCalledWith(
+        expect.objectContaining({ entityType: 'payment', entityId: 'pay1' }),
+      );
     });
 
-    it('uses default message when success but no message', async () => {
-      const paymentResult = { success: true, payment_id: 'pay1' };
+    it('shows success toast when status is initiated', async () => {
+      const paymentResult = { paymentId: 'pay1', checkoutRequestId: 'ws_co_1', status: 'initiated' };
       mockedInitiate.mockResolvedValueOnce(paymentResult);
 
       const { result } = renderHook(() => useInitiateMpesaPayment(), { wrapper: createWrapper() });
@@ -124,8 +136,8 @@ describe('useMpesa hooks (actual hook tests)', () => {
       expect(toast.success).toHaveBeenCalledWith('M-Pesa prompt sent! Please check your phone.');
     });
 
-    it('shows error toast when payment returns error field', async () => {
-      const paymentResult = { success: false, error: 'Insufficient funds' };
+    it('shows success toast when status is pending', async () => {
+      const paymentResult = { paymentId: 'pay1', checkoutRequestId: 'ws_co_1', status: 'pending' };
       mockedInitiate.mockResolvedValueOnce(paymentResult);
 
       const { result } = renderHook(() => useInitiateMpesaPayment(), { wrapper: createWrapper() });
@@ -138,7 +150,24 @@ describe('useMpesa hooks (actual hook tests)', () => {
         });
       });
 
-      expect(toast.error).toHaveBeenCalledWith('Insufficient funds');
+      expect(toast.success).toHaveBeenCalledWith('M-Pesa prompt sent! Please check your phone.');
+    });
+
+    it('shows error toast when status is failed', async () => {
+      const paymentResult = { paymentId: 'pay1', checkoutRequestId: 'ws_co_1', status: 'failed' };
+      mockedInitiate.mockResolvedValueOnce(paymentResult);
+
+      const { result } = renderHook(() => useInitiateMpesaPayment(), { wrapper: createWrapper() });
+
+      await act(async () => {
+        await result.current.mutateAsync({
+          invoiceId: 'inv1',
+          phoneNumber: '+254712345678',
+          amount: 5000,
+        });
+      });
+
+      expect(toast.error).toHaveBeenCalledWith('M-Pesa request failed.');
     });
 
     it('shows error toast on API failure', async () => {

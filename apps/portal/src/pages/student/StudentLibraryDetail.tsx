@@ -198,7 +198,8 @@ export function ResourceViewerDialog({
                 )
               ) : resource.resource_type === "video" ? (
                 resource.resource_url ? (
-                  <VideocamIcon
+                  <Box
+                    component="video"
                     src={resource.resource_url}
                     controls
                     aria-label={resource.title || "Video resource"}

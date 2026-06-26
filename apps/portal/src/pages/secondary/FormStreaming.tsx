@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ErrorState } from '@/components/shared/ErrorState';
 import {
-  fetchFormStreams,
+  fetchFormStreamsWithTenant,
   fetchFormRankingHistory,
   fetchSubjectCombinations,
   type FormStream,
@@ -35,7 +35,7 @@ const FormStreaming: React.FC = () => {
   // Fetch form streams using service layer
   const { data: streams, isLoading: streamsLoading, error: streamsError, refetch: refetchStreams } = useQuery({
     queryKey: ['form-streams', tenantId, academicYearId, selectedForm],
-    queryFn: () => fetchFormStreams(tenantId!, academicYearId, Number(selectedForm)),
+    queryFn: () => fetchFormStreamsWithTenant(tenantId!, academicYearId, Number(selectedForm)),
     enabled: !!tenantId
   });
 

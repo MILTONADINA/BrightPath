@@ -52,8 +52,8 @@ describe('CreateActivityDialog', () => {
       <CreateActivityDialog
         open={true}
         onOpenChange={vi.fn()}
-        newActivity={defaultActivity}
-        setNewActivity={vi.fn()}
+        formData={defaultActivity}
+        onFormDataChange={vi.fn()}
         onSubmit={vi.fn()}
         isPending={false}
       />
@@ -67,8 +67,8 @@ describe('CreateActivityDialog', () => {
       <CreateActivityDialog
         open={false}
         onOpenChange={vi.fn()}
-        newActivity={defaultActivity}
-        setNewActivity={vi.fn()}
+        formData={defaultActivity}
+        onFormDataChange={vi.fn()}
         onSubmit={vi.fn()}
         isPending={false}
       />
@@ -81,8 +81,8 @@ describe('CreateActivityDialog', () => {
       <CreateActivityDialog
         open={true}
         onOpenChange={vi.fn()}
-        newActivity={defaultActivity}
-        setNewActivity={vi.fn()}
+        formData={defaultActivity}
+        onFormDataChange={vi.fn()}
         onSubmit={vi.fn()}
         isPending={false}
       />
@@ -100,8 +100,8 @@ describe('CreateActivityDialog', () => {
       <CreateActivityDialog
         open={true}
         onOpenChange={vi.fn()}
-        newActivity={{ ...defaultActivity, name: '' }}
-        setNewActivity={vi.fn()}
+        formData={{ ...defaultActivity, name: '' }}
+        onFormDataChange={vi.fn()}
         onSubmit={vi.fn()}
         isPending={false}
       />
@@ -115,8 +115,8 @@ describe('CreateActivityDialog', () => {
       <CreateActivityDialog
         open={true}
         onOpenChange={vi.fn()}
-        newActivity={{ ...defaultActivity, name: 'Basketball Club' }}
-        setNewActivity={vi.fn()}
+        formData={{ ...defaultActivity, name: 'Basketball Club' }}
+        onFormDataChange={vi.fn()}
         onSubmit={vi.fn()}
         isPending={false}
       />
@@ -130,8 +130,8 @@ describe('CreateActivityDialog', () => {
       <CreateActivityDialog
         open={true}
         onOpenChange={vi.fn()}
-        newActivity={{ ...defaultActivity, name: 'Basketball Club' }}
-        setNewActivity={vi.fn()}
+        formData={{ ...defaultActivity, name: 'Basketball Club' }}
+        onFormDataChange={vi.fn()}
         onSubmit={vi.fn()}
         isPending={true}
       />
@@ -145,8 +145,8 @@ describe('CreateActivityDialog', () => {
       <CreateActivityDialog
         open={true}
         onOpenChange={vi.fn()}
-        newActivity={{ ...defaultActivity, name: 'Basketball Club' }}
-        setNewActivity={vi.fn()}
+        formData={{ ...defaultActivity, name: 'Basketball Club' }}
+        onFormDataChange={vi.fn()}
         onSubmit={onSubmit}
         isPending={false}
       />
@@ -161,13 +161,44 @@ describe('CreateActivityDialog', () => {
       <CreateActivityDialog
         open={true}
         onOpenChange={onOpenChange}
-        newActivity={defaultActivity}
-        setNewActivity={vi.fn()}
+        formData={defaultActivity}
+        onFormDataChange={vi.fn()}
         onSubmit={vi.fn()}
         isPending={false}
       />
     );
     fireEvent.click(screen.getByText('Cancel'));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('does not crash when formData is undefined (render-time guard)', () => {
+    expect(() =>
+      wrap(
+        <CreateActivityDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          formData={undefined as any}
+          onFormDataChange={vi.fn()}
+          onSubmit={vi.fn()}
+          isPending={false}
+        />
+      )
+    ).not.toThrow();
+    expect(screen.getByTestId('dialog')).toBeTruthy();
+  });
+
+  it('honors caller-supplied categoryOptions', () => {
+    wrap(
+      <CreateActivityDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        formData={defaultActivity}
+        onFormDataChange={vi.fn()}
+        onSubmit={vi.fn()}
+        isPending={false}
+        categoryOptions={[{ value: 'sports', label: 'Sports' }, { value: 'arts', label: 'Arts & Music' }]}
+      />
+    );
+    expect(screen.getByText('Arts & Music')).toBeTruthy();
   });
 });

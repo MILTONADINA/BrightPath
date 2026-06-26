@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
 import { toast } from "sonner";
+import { submitContactForm } from "@/lib/api/contact";
 
 export default function Contact() {
   const [searchParams] = useSearchParams();
@@ -29,12 +30,22 @@ export default function Contact() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Simulate form submission
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      await submitContactForm({
+        name: formData.name,
+        email: formData.email,
+        subject: formData.subject,
+        message: formData.message,
+        type,
+      });
       toast.success("Thank you for your message! We'll get back to you soon.");
       setFormData({ name: "", email: "", subject: "", message: "" });
-    }, 1000);
+    } catch {
+      // Keep the form populated so the user can retry.
+      toast.error("Sorry, we couldn't send your message. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const pageTitle = type === "demo"

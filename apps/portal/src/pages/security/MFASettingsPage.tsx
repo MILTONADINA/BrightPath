@@ -3,12 +3,15 @@
  * Configure multi-factor authentication settings
  */
 
+import { useState } from "react";
+
 import SecurityIcon from "@mui/icons-material/Security";
 
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import EmailIcon from "@mui/icons-material/Email";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import CircularProgress from "@mui/material/CircularProgress";
+import TextField from "@mui/material/TextField";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -32,11 +35,18 @@ export default function MFASettingsPage() {
 
   const { settings, isLoading, setupMFA, enableMFA, disableMFA } = useMFASettings();
   const { isVerifying, pendingAction, requireVerification, handleVerified, handleCancel } = useStepUpVerification();
+  const [code, setCode] = useState("");
 
-  const handleDisableMFA = (settingsId: string) => {
+  const handleDisableMFA = () => {
     requireVerification("Disable MFA", () => {
-      disableMFA(settingsId);
+      disableMFA();
     });
+  };
+
+  const handleEnableMFA = () => {
+    if (code.length !== 6) return;
+    enableMFA(code);
+    setCode("");
   };
 
   if (isLoading) {
@@ -60,8 +70,8 @@ export default function MFASettingsPage() {
             <SecurityIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <Badge className={settings?.is_enabled ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>
-              {settings?.is_enabled ? "Enabled" : "Disabled"}
+            <Badge className={settings?.enabled ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>
+              {settings?.enabled ? "Enabled" : "Disabled"}
             </Badge>
           </CardContent>
         </Card>
@@ -77,7 +87,7 @@ export default function MFASettingsPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Security</CardTitle>
             <SecurityIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'green.600' }}>{settings?.is_enabled ? "Protected" : "Unprotected"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'green.600' }}>{settings?.enabled ? "Protected" : "Unprotected"}</Box></CardContent>
         </Card>
       </Box>
 
@@ -133,13 +143,27 @@ export default function MFASettingsPage() {
           <CardHeader><CardTitle>Current Configuration</CardTitle></CardHeader>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Method</Box><Box component="span" sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{settings.method}</Box></Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Status</Box><Badge className={settings.is_enabled ? "bg-green-100 text-green-800" : "bg-gray-100"}>{settings.is_enabled ? "Enabled" : "Disabled"}</Badge></Box>
-            {settings.phone_number && <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Phone</Box><span>{settings.phone_number}</span></Box>}
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}><Box component="span" sx={{ color: 'text.secondary' }}>Verified</Box><span>{settings.verified_at ? "Yes" : "No"}</span></Box>
-            <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
-              {!settings.is_enabled && <Button onClick={() => enableMFA(settings.id)} sx={{ flex: 1 }}>Enable MFA</Button>}
-              {settings.is_enabled && <Button variant="destructive" onClick={() => handleDisableMFA(settings.id)} sx={{ flex: 1 }}>Disable MFA</Button>}
-            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Status</Box><Badge className={settings.enabled ? "bg-green-100 text-green-800" : "bg-gray-100"}>{settings.enabled ? "Enabled" : "Disabled"}</Badge></Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}><Box component="span" sx={{ color: 'text.secondary' }}>Verified</Box><span>{settings.verified ? "Yes" : "No"}</span></Box>
+            {settings.enabled && !settings.verified && (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
+                <TextField
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  label="Authenticator code"
+                  placeholder="6-digit code"
+                  size="small"
+                  inputProps={{ inputMode: 'numeric', maxLength: 6, 'aria-label': 'authenticator-code' }}
+                  fullWidth
+                />
+                <Button onClick={handleEnableMFA} disabled={code.length !== 6}>Enable MFA</Button>
+              </Box>
+            )}
+            {settings.enabled && (
+              <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
+                <Button variant="destructive" onClick={handleDisableMFA} sx={{ flex: 1 }}>Disable MFA</Button>
+              </Box>
+            )}
           </CardContent>
         </Card>
       )}

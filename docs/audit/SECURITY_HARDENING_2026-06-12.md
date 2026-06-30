@@ -2332,3 +2332,14 @@ Re-swept the 58 weekly-limit-killed slices (portal-35..74, all edge, all flutter
 - **MED:** ai-generate-homework questionCount unbounded → resource-exhaustion DoS (bounded 1..50); subjects Admin 'Core Subject' toggle dropped (is_core never mapped to category → all subjects category=null, Core/Elective tabs empty) → is_core↔category mapping.
 
 **Verify:** portal tsc 0; subjects test 16/16; ci-gates ALL PASS; lint 0/0. Edge fns: agents ran `deno check`+Deno tests (deno absent in orchestrator shell) + grep-verified user_roles/real-cols landed, no profiles.role/score leftover. Sweep 17 now has full-platform coverage (10 total: 5+5). Edge fns need owner `supabase functions deploy`.
+
+## EXHAUSTIVE SWEEP 18 (2026-06-30) — 16 confirmed, 16 fixed+verified (throttle-stall recovered)
+
+First run stalled 7.7h under severe server throttle (TaskStop'd + relaunched fresh → completed ~75min). 16 confirmed (8 HIGH/4 MED/4 LOW), all fixed (0 failed).
+- **HIGH:** PUT /calendar/events/:id 500 on date edit (DTO string vs Date.getTime → coerce in controller); "Enable MFA" button always 400 (posted {code} to /enable wanting {method} → repointed to /verify); PaymentPlansTab "Record Payment" dead + list endpoint 404 → built PaymentInstallmentsService (GET payment-plans/detailed + PATCH installment mark-paid, IDOR-safe); +5 portal/edge dead-ui.
+- **MED:** financial FINANCIAL_STAFF_ROLES included teacher/hod → a teacher-parent (own child enrolled) bypassed family scoping, read EVERY family's invoices/receipts → removed teacher/hod; EventManagement empty-date create 400 (guard + required); +2.
+- **LOW:** 4 (dead buttons, validation).
+
+**CENTRAL-VERIFY CATCH:** new DetailedPlan/DetailedInstallment types weren't exported (TS4053 ×4) — tsc caught it; added export. PaymentPlansTab agent flagged usePaymentPlans index-based PATCH is dead drift (followup).
+
+**Central-verify (Node 24 Docker):** 823 suites / 14,751 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …28→16. **OPS: a throttle-stalled fleet run (7h+) should be TaskStop'd + relaunched — the fresh run is ~4x faster (avoids accumulated retry-thrash).**

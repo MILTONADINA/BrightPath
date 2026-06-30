@@ -219,6 +219,31 @@ describe('CalendarController', () => {
         expect.any(Object),
       );
     });
+
+    it('should coerce string start/end dates into Date objects for the service', async () => {
+      mockCalendarService.updateEvent.mockResolvedValue({ id: 'ev-1' });
+      await controller.updateEvent(
+        'ev-1',
+        { startDate: '2026-03-25T09:00:00Z', endDate: '2026-03-25T10:00:00Z' } as any,
+        mockUser,
+      );
+      const patch = mockCalendarService.updateEvent.mock.calls[0][2];
+      expect(patch.startDate).toBeInstanceOf(Date);
+      expect(patch.endDate).toBeInstanceOf(Date);
+      expect(patch.startDate.toISOString()).toBe('2026-03-25T09:00:00.000Z');
+    });
+
+    it('should leave an omitted date undefined (no NaN Date)', async () => {
+      mockCalendarService.updateEvent.mockResolvedValue({ id: 'ev-1' });
+      await controller.updateEvent(
+        'ev-1',
+        { title: 'Renamed' } as any,
+        mockUser,
+      );
+      const patch = mockCalendarService.updateEvent.mock.calls[0][2];
+      expect(patch.startDate).toBeUndefined();
+      expect(patch.endDate).toBeUndefined();
+    });
   });
 
   describe('deleteEvent', () => {

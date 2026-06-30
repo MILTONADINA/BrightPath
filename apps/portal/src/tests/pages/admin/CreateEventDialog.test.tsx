@@ -103,6 +103,36 @@ describe('CreateEventDialog', () => {
     expect(btn).toHaveProperty('disabled', true);
   });
 
+  it('Create Event button is disabled when start_date is empty', () => {
+    wrap(
+      <CreateEventDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        newEvent={{ ...defaultEvent, title: 'Annual Sports Day', start_date: '' }}
+        setNewEvent={vi.fn()}
+        onSubmit={vi.fn()}
+        isPending={false}
+      />
+    );
+    const btn = screen.getByText('Create Event').closest('button');
+    expect(btn).toHaveProperty('disabled', true);
+  });
+
+  it('Create Event button is disabled when end_date is empty', () => {
+    wrap(
+      <CreateEventDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        newEvent={{ ...defaultEvent, title: 'Annual Sports Day', end_date: '' }}
+        setNewEvent={vi.fn()}
+        onSubmit={vi.fn()}
+        isPending={false}
+      />
+    );
+    const btn = screen.getByText('Create Event').closest('button');
+    expect(btn).toHaveProperty('disabled', true);
+  });
+
   it('Create Event button is enabled when title is set', () => {
     wrap(
       <CreateEventDialog

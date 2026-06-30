@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,50 +13,96 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
+const fetchPaymentPlansWithDetails = vi.fn();
+const recordInstallmentPayment = vi.fn();
 vi.mock('@/lib/api/financial', () => ({
-  fetchPaymentPlansWithDetails: vi.fn()
+  fetchPaymentPlansWithDetails: (...a: unknown[]) => fetchPaymentPlansWithDetails(...a),
+  recordInstallmentPayment: (...a: unknown[]) => recordInstallmentPayment(...a),
 }));
 
-vi.mock('@/lib/api/financial', () => ({
-  fetchPaymentPlansWithDetails: vi.fn()
-}));
+const toast = vi.fn();
+vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast }) }));
 
-vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
-}));
+vi.mock('@/lib/utils', () => ({ formatCurrency: (n: number) => `$${n}` }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+  Card: ({ children }: any) => <div>{children}</div>,
+  CardContent: ({ children }: any) => <div>{children}</div>,
+  CardDescription: ({ children }: any) => <div>{children}</div>,
+  CardHeader: ({ children }: any) => <div>{children}</div>,
+  CardTitle: ({ children }: any) => <div>{children}</div>,
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
 }));
 
 vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+  Badge: ({ children }: any) => <span>{children}</span>,
+}));
+
+vi.mock('@/components/ui/table', () => ({
+  Table: ({ children }: any) => <table>{children}</table>,
+  TableBody: ({ children }: any) => <tbody>{children}</tbody>,
+  TableCell: ({ children }: any) => <td>{children}</td>,
+  TableHead: ({ children }: any) => <th>{children}</th>,
+  TableHeader: ({ children }: any) => <thead>{children}</thead>,
+  TableRow: ({ children }: any) => <tr>{children}</tr>,
 }));
 
 vi.mock('@/components/fees/PaymentPlanDialog', () => ({
-  CreatePaymentPlanDialog: (props: any) => <div data-testid="CreatePaymentPlanDialog">{props.children || 'CreatePaymentPlanDialog'}</div>
+  CreatePaymentPlanDialog: () => <div data-testid="CreatePaymentPlanDialog" />,
 }));
 
 import { PaymentPlansTab } from '@/components/fees/PaymentPlansTab';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const planWithPendingInstallment = [{
+  id: 'plan-1',
+  total_amount: 1000,
+  status: 'active',
+  student: { first_name: 'Ada', last_name: 'Obi', admission_number: 'A-100' },
+  installments: [
+    { id: 'inst-1', amount: 500, due_date: '2026-01-01', status: 'pending', paid_date: null },
+  ],
+}];
+
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('PaymentPlansTab', () => {
+  beforeEach(() => {
+    fetchPaymentPlansWithDetails.mockReset();
+    recordInstallmentPayment.mockReset();
+    toast.mockReset();
+  });
+
   it('renders PaymentPlansTab without crashing', () => {
+    fetchPaymentPlansWithDetails.mockResolvedValue([]);
     const { container } = wrap(<PaymentPlansTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('records a payment for the clicked pending installment', async () => {
+    fetchPaymentPlansWithDetails.mockResolvedValue(planWithPendingInstallment);
+    recordInstallmentPayment.mockResolvedValue({
+      id: 'inst-1', amount: 500, due_date: '2026-01-01', status: 'paid', paid_date: '2026-06-30',
+    });
+    wrap(<PaymentPlansTab />);
+
+    const btn = await screen.findByRole('button', { name: /record payment/i });
+    fireEvent.click(btn);
+
+    await waitFor(() =>
+      expect(recordInstallmentPayment).toHaveBeenCalledWith('plan-1', 'inst-1')
+    );
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Payment recorded' })
+      )
+    );
   });
 });

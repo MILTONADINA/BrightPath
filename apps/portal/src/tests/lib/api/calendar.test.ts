@@ -132,6 +132,39 @@ describe('api/calendar', () => {
     expect(result.title).toBe('Sports Day');
   });
 
+  it('createCalendarEvent omits keys the DTO whitelist forbids (no 400)', async () => {
+    mockPost.mockResolvedValue({ data: sampleEvent });
+    await createCalendarEvent(
+      {
+        title: 'Sports Day',
+        event_type: 'sports',
+        start_date: '2026-02-01',
+        end_date: '2026-02-01',
+        all_day: false,
+        start_time: '09:00',
+        end_time: '10:00',
+        target_audience: 'staff',
+        color: '#ff0000',
+      },
+      'user1',
+      't1'
+    );
+    const body = mockPost.mock.calls[0][1];
+    // forbidNonWhitelisted would 400 if any of these reach the backend
+    expect(body).not.toHaveProperty('startTime');
+    expect(body).not.toHaveProperty('endTime');
+    expect(body).not.toHaveProperty('targetAudience');
+    expect(body).not.toHaveProperty('color');
+    // whitelisted fields must still be sent
+    expect(body).toMatchObject({
+      title: 'Sports Day',
+      type: 'sports',
+      startDate: '2026-02-01',
+      endDate: '2026-02-01',
+      allDay: false,
+    });
+  });
+
   it('updateCalendarEvent calls PUT /calendar/events/:id', async () => {
     mockPut.mockResolvedValue({ data: { ...sampleEvent, title: 'Updated Sports Day' } });
     const result = await updateCalendarEvent('ev1', { title: 'Updated Sports Day' });
@@ -140,6 +173,23 @@ describe('api/calendar', () => {
       expect.objectContaining({ title: 'Updated Sports Day' })
     );
     expect(result.title).toBe('Updated Sports Day');
+  });
+
+  it('updateCalendarEvent omits DTO-forbidden keys even when supplied', async () => {
+    mockPut.mockResolvedValue({ data: sampleEvent });
+    await updateCalendarEvent('ev1', {
+      title: 'Edited',
+      start_time: '08:00',
+      end_time: '09:00',
+      target_audience: 'parents',
+      color: '#00ff00',
+    });
+    const body = mockPut.mock.calls[0][1];
+    expect(body).not.toHaveProperty('startTime');
+    expect(body).not.toHaveProperty('endTime');
+    expect(body).not.toHaveProperty('targetAudience');
+    expect(body).not.toHaveProperty('color');
+    expect(body).toMatchObject({ title: 'Edited' });
   });
 
   it('deleteCalendarEvent calls DELETE /calendar/events/:id', async () => {

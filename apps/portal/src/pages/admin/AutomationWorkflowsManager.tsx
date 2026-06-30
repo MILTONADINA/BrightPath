@@ -20,7 +20,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Workflow { id: string; name: string; description?: string; trigger_type: string; is_active: boolean; execution_count: number; last_executed_at?: string; created_at: string; }
+interface Workflow { id: string; name: string; description?: string; trigger_type: string; is_enabled: boolean; execution_count: number; last_executed_at?: string; created_at: string; }
 
 export default function AutomationWorkflowsManager() {
 
@@ -41,7 +41,7 @@ export default function AutomationWorkflowsManager() {
     );
   }
   const typedWorkflows = (workflows || []) as Workflow[];
-  const active = typedWorkflows.filter(w => w.is_active);
+  const active = typedWorkflows.filter(w => w.is_enabled);
   const totalExecutions = typedWorkflows.reduce((s, w) => s + (w.execution_count || 0), 0);
 
   const triggerColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { schedule: "secondary", event: "secondary", manual: "outline", webhook: "warning" };
@@ -98,7 +98,7 @@ export default function AutomationWorkflowsManager() {
                     <TableCell sx={{ textAlign: 'center' }}>{w.execution_count || 0}</TableCell>
                     <TableCell>{w.last_executed_at ? format(new Date(w.last_executed_at), "MMM d, yyyy") : "Never"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Switch checked={w.is_active} onCheckedChange={(checked) => toggleWorkflow({ id: w.id, is_active: checked })} aria-label={`Toggle workflow ${w.name}`} />
+                      <Switch checked={w.is_enabled} onCheckedChange={(checked) => toggleWorkflow({ id: w.id, is_active: checked })} aria-label={`Toggle workflow ${w.name}`} />
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Button size="sm" variant="destructive" onClick={() => deleteWorkflow(w.id)} aria-label={`Delete workflow ${w.name}`}>Delete</Button>

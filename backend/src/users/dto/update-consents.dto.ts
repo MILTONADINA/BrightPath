@@ -1,5 +1,6 @@
 import {
   IsBoolean,
+  IsDateString,
   IsObject,
   IsOptional,
   ValidateNested,
@@ -49,6 +50,40 @@ export class ConsentPreferencesDto {
   @IsOptional()
   @IsBoolean()
   email?: boolean;
+
+  // --- Onboarding GDPR acceptance audit fields ---------------------------
+  // The onboarding consent step records the moment each required policy was
+  // accepted plus an explicit communications opt-in. These are legally
+  // relevant and must survive the global whitelist (forbidNonWhitelisted),
+  // so they are decorated here rather than dropped.
+
+  @ApiPropertyOptional({
+    description: 'ISO-8601 timestamp the Terms & Conditions were accepted',
+  })
+  @IsOptional()
+  @IsDateString()
+  terms_accepted_at?: string;
+
+  @ApiPropertyOptional({
+    description: 'ISO-8601 timestamp the Privacy Policy was accepted',
+  })
+  @IsOptional()
+  @IsDateString()
+  privacy_accepted_at?: string;
+
+  @ApiPropertyOptional({
+    description: 'ISO-8601 timestamp data-processing consent was given',
+  })
+  @IsOptional()
+  @IsDateString()
+  data_processing_accepted_at?: string;
+
+  @ApiPropertyOptional({
+    description: 'Explicit opt-in for product/marketing communications',
+  })
+  @IsOptional()
+  @IsBoolean()
+  communications_opt_in?: boolean;
 }
 
 export class UpdateConsentsDto {

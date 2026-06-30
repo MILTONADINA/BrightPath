@@ -427,6 +427,15 @@ describe('InstitutionController', () => {
       controller.getSubjectPathways(mockReq());
       expect(mockJssService.getSubjectPathways).toHaveBeenCalledWith('user-1');
     });
+
+    it('allows PRINCIPAL (the page is routed for principals)', () => {
+      const roles = Reflect.getMetadata(
+        'roles',
+        InstitutionJssController.prototype.getSubjectPathways,
+      ) as string[];
+      expect(roles).toContain('principal');
+      expect(roles).toContain('admin');
+    });
   });
 
   describe('getJSSScores', () => {

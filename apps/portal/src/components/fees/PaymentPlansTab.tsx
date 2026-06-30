@@ -16,11 +16,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CreatePaymentPlanDialog } from "./PaymentPlanDialog";
-import { useQuery } from "@tanstack/react-query";
-import { fetchPaymentPlansWithDetails } from "@/lib/api/financial";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchPaymentPlansWithDetails, recordInstallmentPayment } from "@/lib/api/financial";
 import type { PaymentPlanWithDetails } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatCurrency } from "@/lib/utils";
+import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
 
 interface PaymentInstallment {
@@ -46,6 +47,24 @@ interface PaymentPlan {
 export function PaymentPlansTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const { profile } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const recordPayment = useMutation({
+    mutationFn: ({ planId, installmentId }: { planId: string; installmentId: string }) =>
+      recordInstallmentPayment(planId, installmentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["payment-plans", profile?.tenant_id] });
+      toast({ title: "Payment recorded", description: "The installment was marked as paid." });
+    },
+    onError: () => {
+      toast({
+        title: "Could not record payment",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const { data: paymentPlans = [], isLoading } = useQuery({
     queryKey: ["payment-plans", profile?.tenant_id],
@@ -216,8 +235,21 @@ export function PaymentPlansTab() {
                             </TableCell>
                             <TableCell>
                               {installment.status === "pending" && (
-                                <Button size="sm" variant="outline">
-                                  Record Payment
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={recordPayment.isPending}
+                                  onClick={() =>
+                                    recordPayment.mutate({
+                                      planId: plan.id,
+                                      installmentId: installment.id,
+                                    })
+                                  }
+                                >
+                                  {recordPayment.isPending &&
+                                  recordPayment.variables?.installmentId === installment.id
+                                    ? "Recording…"
+                                    : "Record Payment"}
                                 </Button>
                               )}
                             </TableCell>

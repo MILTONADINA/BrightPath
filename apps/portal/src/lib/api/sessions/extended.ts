@@ -257,16 +257,18 @@ export async function revokeAllUserSessions(userId: string): Promise<void> {
 // MFA SETTINGS
 // ============================================================================
 
+// Mirrors GET /security/mfa/:userId/status (SecurityMfaService.getMFAStatus).
 export interface MFASettings {
-  mfa_enabled: boolean;
-  mfa_method?: 'totp' | 'sms' | 'email';
-  backup_codes_remaining: number;
-  last_verified?: string;
+  enabled: boolean;
+  method?: 'totp' | 'sms' | 'email';
+  verified: boolean;
 }
 
 export async function fetchMFASettings(userId: string): Promise<MFASettings | null> {
   try {
-    const { data } = await backendApi.get<MFASettings>(`/security/mfa/${userId}/settings`);
+    // Real read route is `:userId/status`; there is no `/settings` route, so the
+    // old path 404'd and the config card (Enable/Disable) never rendered.
+    const { data } = await backendApi.get<MFASettings>(`/security/mfa/${userId}/status`);
     return data;
   } catch {
     return null;
@@ -276,22 +278,20 @@ export async function fetchMFASettings(userId: string): Promise<MFASettings | nu
 export async function setupMFASettings(
   userId: string,
   method: 'totp' | 'sms' | 'email'
-): Promise<{ secret?: string; qrCode?: string }> {
-  // R62-06: the backend enrollment route is `:userId/enable` (returns the
-  // secret + QR + backup codes); there is no `/setup` route, so the old path
-  // 404'd and the routed MFA Settings page could never enroll an authenticator.
-  const { data } = await backendApi.post<{ secret?: string; qrCode?: string }>(
-    `/security/mfa/${userId}/enable`,
-    { method }
-  );
+): Promise<{ secret?: string; qrCode?: string; backupCodes?: string[] }> {
+  // `:userId/enable` returns the secret + QR + backup codes (EnableMfaDto.method).
+  const { data } = await backendApi.post<{
+    secret?: string;
+    qrCode?: string;
+    backupCodes?: string[];
+  }>(`/security/mfa/${userId}/enable`, { method });
   return data;
 }
 
-export async function enableMFASettings(
-  userId: string,
-  verificationCode: string
-): Promise<void> {
-  await backendApi.post(`/security/mfa/${userId}/enable`, { code: verificationCode });
+export async function enableMFASettings(userId: string, code: string): Promise<void> {
+  // Completing enrollment is the VERIFY step. `{ code }` on /enable 400s
+  // (EnableMfaDto wants `method`); the real route is :userId/verify (VerifyMfaDto).
+  await backendApi.post(`/security/mfa/${userId}/verify`, { code });
 }
 
 export async function disableMFASettings(userId: string): Promise<void> {

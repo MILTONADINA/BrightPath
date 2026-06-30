@@ -41,6 +41,7 @@ import {
   useUpcomingEvents,
 } from "@/hooks/queries/useEvents";
 import { format } from "date-fns";
+import { toast } from "sonner";
 import { CreateEventDialog } from "./CreateEventDialog";
 
 import Box from "@mui/material/Box";
@@ -74,6 +75,14 @@ export default function EventManagement() {
   const deleteEvent = useDeleteEvent();
 
   const handleCreate = () => {
+    if (!newEvent.title || !newEvent.start_date || !newEvent.end_date) {
+      toast.error("Title, start date and end date are required");
+      return;
+    }
+    if (newEvent.end_date < newEvent.start_date) {
+      toast.error("End date must be on or after the start date");
+      return;
+    }
     createEvent.mutate(newEvent as unknown as Parameters<typeof createEvent.mutate>[0], {
       onSuccess: () => {
         setShowCreateDialog(false);

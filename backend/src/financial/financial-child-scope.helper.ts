@@ -4,6 +4,13 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 // Roles that see ALL students' financial records (no per-family scoping). Any
 // caller WITHOUT one of these (i.e. parent/student only) is scoped to their own
 // children. Shared by the financial invoice + payment-receipt controllers.
+//
+// IDOR clamp: 'teacher'/'hod' are deliberately NOT financial staff. No financial
+// read endpoint grants them, but a staff member whose OWN child is enrolled holds
+// BOTH 'teacher'/'hod' AND 'parent'/'student'. If those roles were here, that
+// caller would pass the parent gate yet be treated as staff and read EVERY
+// family's invoices/receipts. Excluding them forces the parent/student path so
+// childStudentIds clamps them to their own children.
 const FINANCIAL_STAFF_ROLES = [
   'admin',
   'bursar',
@@ -11,8 +18,6 @@ const FINANCIAL_STAFF_ROLES = [
   'principal',
   'school_admin',
   'owner',
-  'teacher',
-  'hod',
 ];
 
 /**

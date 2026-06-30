@@ -217,8 +217,13 @@ serve(async (req: Request) => {
       error: result?.error ?? null,
     }) === "delivered";
 
-    // Log the reminder
-    await supabase
+    // Log the reminder (best-effort — the audit write must never fail the send).
+    // R58: the Supabase query builder has no `.catch` (it returns { error }, it
+    // does not reject), so a `.catch(() => {})` is a synchronous TypeError that
+    // would short-circuit the success path into a 500 (and the insert would
+    // never fire). Await it and check { error } instead — mirrors the fix in
+    // bulk-import-execute/index.ts.
+    const { error: logErr } = await supabase
       .from("fee_reminder_logs")
       .insert({
         tenant_id: invoice.tenant_id,
@@ -228,8 +233,10 @@ serve(async (req: Request) => {
         status: delivered ? "sent" : "failed",
         message: message.substring(0, 500),
         created_at: new Date().toISOString(),
-      })
-      .catch(() => {});
+      });
+    if (logErr) {
+      console.warn("fee_reminder_logs insert failed:", logErr.message);
+    }
 
     return new Response(
       JSON.stringify({

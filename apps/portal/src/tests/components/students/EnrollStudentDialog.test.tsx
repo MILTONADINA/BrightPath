@@ -23,10 +23,12 @@ vi.mock('@/hooks/useEnrollments', () => ({
   useCreateEnrollment: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+const academicYearsState: { data: any[] } = {
+  data: [{ id: 'yr1', name: '2024/2025', is_current: true, start_date: '2024-01-01' }],
+};
+
 vi.mock('@/hooks/useAcademicData', () => ({
-  useAcademicYears: () => ({
-    data: [{ id: 'yr1', name: '2024/2025', is_current: true, start_date: '2024-01-01' }],
-  }),
+  useAcademicYears: () => ({ data: academicYearsState.data }),
   useClassSections: () => ({
     data: [
       { id: 'sec1', name: 'Form 1A', programs: { name: 'Primary' } },
@@ -84,8 +86,16 @@ const defaultProps = {
 };
 
 describe('EnrollStudentDialog', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    academicYearsState.data = [
+      { id: 'yr1', name: '2024/2025', is_current: true, start_date: '2024-01-01' },
+    ];
+  });
   afterEach(cleanup);
+
+  const getSubmitButton = () =>
+    screen.getAllByText('Enroll Student').map((n) => n.closest('button')).find((b) => b?.type === 'submit') as HTMLButtonElement;
 
   it('renders dialog when open=true', () => {
     wrap(<EnrollStudentDialog {...defaultProps} />);
@@ -146,5 +156,30 @@ describe('EnrollStudentDialog', () => {
   it('renders enrollment date input', () => {
     wrap(<EnrollStudentDialog {...defaultProps} />);
     expect(screen.getByTestId('input-enrollment_date')).toBeTruthy();
+  });
+
+  it('shows the default-current-year hint when a year is flagged is_current', () => {
+    wrap(<EnrollStudentDialog {...defaultProps} />);
+    expect(screen.getByText('Defaults to current academic year')).toBeTruthy();
+    // No required asterisk on the academic year label when a current year exists.
+    expect(screen.queryByText(/Academic Year\s*\*/)).toBeNull();
+  });
+
+  it('marks Academic Year required and disables submit when no year is is_current', () => {
+    academicYearsState.data = [
+      { id: 'yr2', name: '2025/2026', is_current: false, start_date: '2025-01-01' },
+    ];
+    wrap(<EnrollStudentDialog {...defaultProps} />);
+    // Required asterisk surfaces because there is no resolvable default year.
+    expect(screen.getByText(/Academic Year\s*\*/)).toBeTruthy();
+    expect(screen.getByText('No current academic year set — please select one')).toBeTruthy();
+    // Submit stays blocked so we never POST academic_year_id:"" (backend 400).
+    expect(getSubmitButton().disabled).toBe(true);
+  });
+
+  it('keeps submit disabled until a class section is chosen even with a current year', () => {
+    wrap(<EnrollStudentDialog {...defaultProps} />);
+    // academic_year_id resolves from the current year, but class_section_id is empty.
+    expect(getSubmitButton().disabled).toBe(true);
   });
 });

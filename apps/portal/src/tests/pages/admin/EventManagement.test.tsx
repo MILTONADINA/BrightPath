@@ -1,8 +1,22 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const toastError = vi.fn();
+vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: vi.fn() } }));
+
+const mutate = vi.fn();
+vi.mock('@/hooks/queries/useEvents', () => ({
+  useEvents: () => ({ data: [], isLoading: false, error: null }),
+  useUpcomingEvents: () => ({ data: [] }),
+  useCreateEvent: () => ({ mutate, isPending: false }),
+  useDeleteEvent: () => ({ mutate: vi.fn() }),
+}));
+
+// Capture the onSubmit/newEvent the page hands the dialog so we can drive handleCreate.
+let capturedProps: { onSubmit: () => void; newEvent: Record<string, unknown> } | null = null;
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -50,7 +64,10 @@ vi.mock('@/components/ui/textarea', () => ({
 }));
 
 vi.mock('@/pages/admin/CreateEventDialog', () => ({
-  CreateEventDialog: (props: any) => <div data-testid="CreateEventDialog">{props.children || 'CreateEventDialog'}</div>
+  CreateEventDialog: (props: any) => {
+    capturedProps = { onSubmit: props.onSubmit, newEvent: props.newEvent };
+    return <div data-testid="CreateEventDialog">{props.children || 'CreateEventDialog'}</div>;
+  }
 }));
 
 import EventManagement from '@/pages/admin/EventManagement';
@@ -61,8 +78,23 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EventManagement', () => {
+  beforeEach(() => {
+    toastError.mockClear();
+    mutate.mockClear();
+    capturedProps = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<EventManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('blocks create and toasts when dates are missing (no 400 mutate)', () => {
+    wrap(<EventManagement />);
+    // Default newEvent has empty start_date/end_date and empty title.
+    expect(capturedProps).not.toBeNull();
+    capturedProps!.onSubmit();
+    expect(mutate).not.toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalledWith('Title, start date and end date are required');
   });
 });

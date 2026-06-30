@@ -50,6 +50,12 @@ export function EnrollStudentDialog({
   // Get current academic year
   const currentYear = academicYears?.find((year) => year.is_current);
 
+  // The backend CreateEnrollmentDto requires a non-empty UUID academic_year_id
+  // (@IsNotEmpty @IsUUID). The dropdown defaults to the current year, but when
+  // no year is flagged is_current the user must pick one explicitly — otherwise
+  // we would POST academic_year_id:"" and get an opaque 400.
+  const resolvedAcademicYearId = formData.academic_year_id || currentYear?.id || "";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -65,7 +71,7 @@ export function EnrollStudentDialog({
       student_id: studentId,
       class_section_id: formData.class_section_id,
       grade_level_id: selectedSection?.grade_level_id ?? "",
-      academic_year_id: formData.academic_year_id || currentYear?.id || "",
+      academic_year_id: resolvedAcademicYearId,
       enrollment_date: formData.enrollment_date,
       status: "active",
     });
@@ -127,12 +133,15 @@ export function EnrollStudentDialog({
                 </Box>
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label htmlFor="academic_year_id">Academic Year</Label>
+                  <Label htmlFor="academic_year_id">
+                    Academic Year {currentYear ? "" : "*"}
+                  </Label>
                   <Select
-                    value={formData.academic_year_id || currentYear?.id || ""}
+                    value={resolvedAcademicYearId}
                     onValueChange={(value) =>
                       setFormData({ ...formData, academic_year_id: value })
                     }
+                    required
                   >
                     <SelectTrigger>
                       <SelectValue placeholder={currentYear?.name || "Select academic year"} />
@@ -146,7 +155,9 @@ export function EnrollStudentDialog({
                     </SelectContent>
                   </Select>
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                    Defaults to current academic year
+                    {currentYear
+                      ? "Defaults to current academic year"
+                      : "No current academic year set — please select one"}
                   </Box>
                 </Box>
 
@@ -180,7 +191,9 @@ export function EnrollStudentDialog({
                 !academicYears ||
                 academicYears.length === 0 ||
                 !classSections ||
-                classSections.length === 0
+                classSections.length === 0 ||
+                !formData.class_section_id ||
+                !resolvedAcademicYearId
               }
               sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' }, width: { sm: 'auto' }, touchAction: 'manipulation' }}
             >

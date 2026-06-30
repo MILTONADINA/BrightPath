@@ -1,6 +1,8 @@
 import {
   Controller,
   Get,
+  Patch,
+  Body,
   Param,
   Query,
   Req,
@@ -18,6 +20,7 @@ import { Request } from 'express';
 import { FinanceDashboardService } from './finance-dashboard.service';
 import { InvoicesService } from './invoices.service';
 import { PaymentsService } from './payments.service';
+import { MarkInstallmentPaidDto } from './dto/mark-installment-paid.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -64,6 +67,27 @@ export class FinanceDashboardController {
   @ApiQuery({ name: 'studentId', required: false })
   paymentPlans(@Req() req: Request, @Query('studentId') studentId?: string) {
     return this.payments.findPaymentPlans(this.sub(req), studentId);
+  }
+
+  @Get('payment-plans/detailed')
+  @Roles(...READ_ROLES)
+  @ApiOperation({ summary: 'Payment plans with student + installment schedule' })
+  paymentPlansDetailed(@Req() req: Request) {
+    return this.payments.findDetailedPaymentPlans(this.sub(req));
+  }
+
+  @Patch('payment-plans/:planId/installments/:installmentId')
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  @ApiOperation({ summary: 'Record an installment payment (mark paid)' })
+  @ApiParam({ name: 'planId', format: 'uuid' })
+  @ApiParam({ name: 'installmentId', format: 'uuid' })
+  recordInstallmentPayment(
+    @Req() req: Request,
+    @Param('planId', ParseUUIDPipe) planId: string,
+    @Param('installmentId', ParseUUIDPipe) installmentId: string,
+    @Body() _dto: MarkInstallmentPaidDto,
+  ) {
+    return this.payments.markInstallmentPaid(this.sub(req), planId, installmentId);
   }
 
   @Get('students/:studentId/fees/detailed')

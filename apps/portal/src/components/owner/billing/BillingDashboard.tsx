@@ -10,6 +10,7 @@ import { BillingNotifications } from "./BillingNotifications";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { BillingNotification } from "@/types/common";
 import { Box } from "@mui/material";
+import { useNavigate } from "react-router-dom";
 
 const formatKes = (value: number) =>
   new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value);
@@ -17,6 +18,7 @@ const formatKes = (value: number) =>
 export function BillingDashboard() {
   const { stats, isLoading } = useBillingDashboard();
   const { invoices } = useSubscriptionBilling();
+  const navigate = useNavigate();
 
   if (isLoading) {
     return <Box sx={{ p: { xs: 4, sm: 3 }, textAlign: 'center', fontSize: { xs: '1.25rem', sm: '1rem' } }}>Loading dashboard...</Box>;
@@ -128,7 +130,17 @@ export function BillingDashboard() {
         <QuickActionsCard />
       </Box>
 
-      <BillingNotifications notifications={notifications} />
+      <BillingNotifications
+        notifications={notifications}
+        onEmailAll={() => navigate("/finance/reminders")}
+        onView={(notification) => {
+          if (notification.type === "payment" && notification.id.startsWith("payment-")) {
+            navigate(`/invoice/${notification.id.slice("payment-".length)}`);
+          } else {
+            navigate("/finance/invoices");
+          }
+        }}
+      />
     </Box>
   );
 }

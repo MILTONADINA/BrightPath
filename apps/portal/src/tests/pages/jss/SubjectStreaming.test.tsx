@@ -15,8 +15,9 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockUseSubjectPathways = vi.fn(() => ({ data: undefined, isLoading: false, error: null }));
 vi.mock('@/hooks/jss/useSubjectPathways', () => ({
-  useSubjectPathways: () => ({ data: undefined, isLoading: false, error: null }),
+  useSubjectPathways: () => mockUseSubjectPathways(),
 }));
 
 // Render the REAL page (previously stubbed to hide a `Map` undefined-icon crash)
@@ -43,20 +44,24 @@ describe('SubjectStreaming', () => {
     expect(screen.getByText('CBC Pathways Overview')).toBeTruthy();
   });
 
-  it('renders all four pathway names', () => {
+  it('renders all four CBC reference pathway names', () => {
     wrap(<SubjectStreaming />);
-    // 'STEM' and 'Social Sciences' also appear in the selections table → getAllByText
     expect(screen.getAllByText('STEM').length).toBeGreaterThan(0);
     expect(screen.getByText('Arts & Sports Science')).toBeTruthy();
-    expect(screen.getAllByText('Social Sciences').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Applied Sciences').length).toBeGreaterThan(0);
+    expect(screen.getByText('Social Sciences')).toBeTruthy();
+    expect(screen.getByText('Applied Sciences')).toBeTruthy();
   });
 
-  it('renders stat labels', () => {
+  it('renders honest stat labels (no fabricated enrollment counts)', () => {
     wrap(<SubjectStreaming />);
-    expect(screen.getByText('Available Pathways')).toBeTruthy();
-    expect(screen.getByText('STEM Students')).toBeTruthy();
-    expect(screen.getByText('Pending Selection')).toBeTruthy();
+    expect(screen.getByText('Configured Pathways')).toBeTruthy();
+    expect(screen.getByText('Curriculum Pathways')).toBeTruthy();
+    // The previously fabricated per-tenant metrics must be gone.
+    expect(screen.queryByText('STEM Students')).toBeNull();
+    expect(screen.queryByText('Pending Selection')).toBeNull();
+    expect(screen.queryByText('85')).toBeNull();
+    expect(screen.queryByText('62')).toBeNull();
+    expect(screen.queryByText('23')).toBeNull();
   });
 
   it('renders Pathway Selection Process section', () => {
@@ -64,9 +69,27 @@ describe('SubjectStreaming', () => {
     expect(screen.getByText('Pathway Selection Process')).toBeTruthy();
   });
 
-  it('renders Recent Pathway Selections section', () => {
+  it('shows an empty state instead of fabricated student records when no pathways are configured', () => {
+    mockUseSubjectPathways.mockReturnValueOnce({ data: [], isLoading: false, error: null });
     wrap(<SubjectStreaming />);
-    expect(screen.getByText('Recent Pathway Selections')).toBeTruthy();
+    expect(screen.getByText("Your School's Pathways")).toBeTruthy();
+    expect(screen.getByText('No pathways configured yet')).toBeTruthy();
+    // None of the invented student names may appear.
+    expect(screen.queryByText('John Mwangi')).toBeNull();
+    expect(screen.queryByText('Grace Wanjiku')).toBeNull();
+    expect(screen.queryByText('Faith Njeri')).toBeNull();
+  });
+
+  it('renders real configured pathways from the backend when present', () => {
+    mockUseSubjectPathways.mockReturnValueOnce({
+      data: [
+        { id: 'p1', tenant_id: 't1', name: 'My STEM Track', code: 'STEM', description: 'desc', is_active: true, created_at: '2026-01-01' },
+      ] as never,
+      isLoading: false,
+      error: null,
+    });
+    wrap(<SubjectStreaming />);
+    expect(screen.getByText('My STEM Track')).toBeTruthy();
   });
 
   it('renders Career Exploration link button', () => {

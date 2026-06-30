@@ -4,19 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
-
-// Finance/management allowlist — matches the finance controllers. Privileged
-// staff may pull any tenant-scoped receipt; everyone else is restricted to
-// receipts for their own / a linked child's payment via the ownership branch.
-const FINANCE_ALLOWLIST = [
-  "admin",
-  "school_admin",
-  "principal",
-  "owner",
-  "finance",
-  "bursar",
-];
+import { isReceiptPrivileged } from "./receipt-authz.ts";
 
 interface ReceiptRequest {
   payment_id: string;
@@ -47,21 +35,19 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Resolve the caller's role for the authZ gate below. resolveCallerTenant
+    // Resolve the caller's role(s) for the authZ gate below. resolveCallerTenant
     // only verifies the tenant — this function runs under the service-role key
     // (RLS bypassed), so an in-code role/ownership gate is the only authZ
     // backstop preventing any tenant member from enumerating payment_id and
-    // reading another student's payment + identity.
-    const { data: callerProfile } = await supabase
-      .from("profiles")
+    // reading another student's payment + identity. The canonical role source is
+    // the user_roles table (profiles has NO `role` column); a caller may hold
+    // several roles, scoped to their tenant. Mirrors generate-pdf-report.
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
       .select("role")
-      .eq("id", callerUserId)
-      .maybeSingle();
-    const callerRole = callerProfile?.role ?? null;
-    const callerPrivileged =
-      isReportPrivileged(callerRole) ||
-      (typeof callerRole === "string" &&
-        FINANCE_ALLOWLIST.includes(callerRole));
+      .eq("user_id", callerUserId)
+      .eq("tenant_id", tenantId);
+    const callerPrivileged = isReceiptPrivileged(callerRoles);
 
     const body: ReceiptRequest = await req.json().catch(() => ({} as ReceiptRequest));
     const { payment_id } = body;

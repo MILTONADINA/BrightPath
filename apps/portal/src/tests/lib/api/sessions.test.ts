@@ -748,11 +748,12 @@ describe('Sessions API', () => {
   // ============================================================================
 
   describe('fetchMFASettings', () => {
-    it('should get MFA settings', async () => {
-      mockGet.mockResolvedValue({ data: { mfa_enabled: true } });
+    it('should read MFA status from the real :userId/status route', async () => {
+      mockGet.mockResolvedValue({ data: { enabled: true, method: 'totp', verified: false } });
       const res = await fetchMFASettings('u1');
-      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/settings');
-      expect(res?.mfa_enabled).toBe(true);
+      expect(mockGet).toHaveBeenCalledWith('/security/mfa/u1/status');
+      expect(res?.enabled).toBe(true);
+      expect(res?.verified).toBe(false);
     });
 
     it('should return null on error', async () => {
@@ -772,10 +773,10 @@ describe('Sessions API', () => {
   });
 
   describe('enableMFASettings', () => {
-    it('should enable MFA with code', async () => {
+    it('should verify the TOTP code via the :userId/verify route (not /enable)', async () => {
       mockPost.mockResolvedValue({ data: undefined });
       await enableMFASettings('u1', '123456');
-      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/enable', { code: '123456' });
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/verify', { code: '123456' });
     });
   });
 

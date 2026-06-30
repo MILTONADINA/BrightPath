@@ -8601,6 +8601,75 @@
         ]
       }
     },
+    "/api/v1/finance/payment-plans/detailed": {
+      "get": {
+        "operationId": "FinanceDashboardController_paymentPlansDetailed",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Payment plans with student + installment schedule",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/payment-plans/{planId}/installments/{installmentId}": {
+      "patch": {
+        "operationId": "FinanceDashboardController_recordInstallmentPayment",
+        "parameters": [
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "installmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkInstallmentPaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record an installment payment (mark paid)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/students/{studentId}/fees/detailed": {
       "get": {
         "operationId": "FinanceDashboardController_studentFeesDetailed",
@@ -48392,6 +48461,22 @@
           "email": {
             "type": "boolean",
             "description": "Consent for receiving email communications"
+          },
+          "terms_accepted_at": {
+            "type": "string",
+            "description": "ISO-8601 timestamp the Terms & Conditions were accepted"
+          },
+          "privacy_accepted_at": {
+            "type": "string",
+            "description": "ISO-8601 timestamp the Privacy Policy was accepted"
+          },
+          "data_processing_accepted_at": {
+            "type": "string",
+            "description": "ISO-8601 timestamp data-processing consent was given"
+          },
+          "communications_opt_in": {
+            "type": "boolean",
+            "description": "Explicit opt-in for product/marketing communications"
           }
         }
       },
@@ -50422,6 +50507,21 @@
             "type": "boolean"
           }
         }
+      },
+      "MarkInstallmentPaidDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid"
+            ],
+            "description": "Target installment status"
+          }
+        },
+        "required": [
+          "status"
+        ]
       },
       "CreateFeeProfileDto": {
         "type": "object",

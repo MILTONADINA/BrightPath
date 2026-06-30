@@ -29,6 +29,8 @@ describe('FinanceDashboardController', () => {
     } as unknown as jest.Mocked<InvoicesService>;
     payments = {
       findPaymentPlans: jest.fn().mockResolvedValue([]),
+      findDetailedPaymentPlans: jest.fn().mockResolvedValue([]),
+      markInstallmentPaid: jest.fn().mockResolvedValue({ id: 'inst-1', status: 'paid' }),
     } as unknown as jest.Mocked<PaymentsService>;
 
     const module: TestingModule = await Test.createTestingModule({
@@ -64,6 +66,16 @@ describe('FinanceDashboardController', () => {
     expect(dashboard.getUserOrganization).toHaveBeenCalledWith(
       'u-1',
       'target-1',
+    );
+    await controller.paymentPlansDetailed(req);
+    expect(payments.findDetailedPaymentPlans).toHaveBeenCalledWith('u-1');
+    await controller.recordInstallmentPayment(req, 'plan-1', 'inst-1', {
+      status: 'paid',
+    });
+    expect(payments.markInstallmentPaid).toHaveBeenCalledWith(
+      'u-1',
+      'plan-1',
+      'inst-1',
     );
   });
 

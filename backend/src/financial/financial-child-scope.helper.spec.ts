@@ -200,6 +200,19 @@ describe('financial-child-scope.helper', () => {
       expect(resolveParentScope(req(['admin', 'parent']))).toBeUndefined();
     });
 
+    // IDOR clamp: 'teacher'/'hod' are NOT financial staff. A staff member whose
+    // own child is enrolled holds the role AND 'parent'/'student'; they must be
+    // scoped to their own children, not granted tenant-wide financial reads.
+    it('scopes a teacher-parent caller to own children (teacher is not staff)', () => {
+      expect(resolveParentScope(req(['teacher', 'parent'], 'tp'))).toBe('tp');
+      expect(resolveParentScope(req(['teacher'], 'tp'))).toBe('tp');
+    });
+
+    it('scopes a hod-parent/student caller to own children (hod is not staff)', () => {
+      expect(resolveParentScope(req(['hod', 'student'], 'hp'))).toBe('hp');
+      expect(resolveParentScope(req(['hod'], 'hp'))).toBe('hp');
+    });
+
     it('returns the caller sub for a parent-only caller', () => {
       expect(resolveParentScope(req(['parent'], 'parent-7'))).toBe('parent-7');
     });

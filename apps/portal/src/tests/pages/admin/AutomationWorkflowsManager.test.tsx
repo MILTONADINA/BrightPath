@@ -13,8 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockToggle = vi.fn();
+let mockWorkflows: any[] = [];
 vi.mock('@/hooks/useAutomationWorkflows', () => ({
-  useAutomationWorkflows: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAutomationWorkflows: () => ({ workflows: mockWorkflows, isLoading: false, error: null, toggleWorkflow: mockToggle, deleteWorkflow: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -51,7 +53,9 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ children, ...props }: any) => <div data-testid="switch" {...props}>{children}</div>
+  Switch: ({ checked, onCheckedChange, ...props }: any) => (
+    <button data-testid="switch" data-checked={String(!!checked)} onClick={() => onCheckedChange?.(!checked)} {...props} />
+  )
 }));
 
 import AutomationWorkflowsManager from '@/pages/admin/AutomationWorkflowsManager';
@@ -63,7 +67,31 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('AutomationWorkflowsManager', () => {
   it('renders without crashing', () => {
+    mockWorkflows = [];
     const { container } = wrap(<AutomationWorkflowsManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('reflects the backend is_enabled field in the Status switch (not the non-existent is_active)', () => {
+    // Backend response carries `is_enabled`; an enabled workflow must render as checked/active.
+    mockWorkflows = [
+      { id: 'w1', name: 'Enabled Flow', trigger_type: 'event', is_enabled: true, execution_count: 3, created_at: '2026-01-01T00:00:00Z' },
+      { id: 'w2', name: 'Disabled Flow', trigger_type: 'manual', is_enabled: false, execution_count: 0, created_at: '2026-01-01T00:00:00Z' },
+    ];
+    const { getAllByTestId } = wrap(<AutomationWorkflowsManager />);
+    const switches = getAllByTestId('switch');
+    expect(switches).toHaveLength(2);
+    expect(switches[0].getAttribute('data-checked')).toBe('true');
+    expect(switches[1].getAttribute('data-checked')).toBe('false');
+  });
+
+  it('toggle still sends the is_active payload key the hook expects', () => {
+    mockWorkflows = [
+      { id: 'w1', name: 'Enabled Flow', trigger_type: 'event', is_enabled: true, execution_count: 0, created_at: '2026-01-01T00:00:00Z' },
+    ];
+    mockToggle.mockClear();
+    const { getAllByTestId } = wrap(<AutomationWorkflowsManager />);
+    getAllByTestId('switch')[0].click();
+    expect(mockToggle).toHaveBeenCalledWith({ id: 'w1', is_active: false });
   });
 });

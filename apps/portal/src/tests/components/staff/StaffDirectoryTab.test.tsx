@@ -38,6 +38,18 @@ const mockStaffData = [
     profiles: { full_name: 'Bob Guard', email: 'bob@school.com', phone: null },
     _count: { timetable_entries: 0 },
   },
+  {
+    // Edge case: backend returned a row with a null full_name and no
+    // employee_number (column is staff_number, never renamed client-side).
+    // Searching used to call .toLowerCase() on these and white-screen the tab.
+    id: 'staff4',
+    employee_number: undefined,
+    designation: null,
+    employee_type: null,
+    departments: [],
+    profiles: { full_name: null, email: null, phone: null },
+    _count: { timetable_entries: 0 },
+  },
 ];
 
 vi.mock('@/hooks/queries/useStaff', () => ({
@@ -178,6 +190,18 @@ describe('StaffDirectoryTab', () => {
     fireEvent.change(searchInput, { target: { value: 'EMP002' } });
     expect(screen.getByText('Jane Smith')).toBeTruthy();
     expect(screen.queryByText('John Doe')).toBeNull();
+  });
+
+  it('does not crash when searching while a staff member has null full_name / undefined employee_number', () => {
+    // Regression: the search filter optional-chained `profiles` but then called
+    // .toLowerCase() on full_name (null) and employee_number (undefined),
+    // throwing during re-render and white-screening the whole tab.
+    renderTab();
+    const searchInput = screen.getByPlaceholderText(/search by name/i);
+    expect(() => fireEvent.change(searchInput, { target: { value: 'john' } })).not.toThrow();
+    // The matching member is still found and the null-field member is excluded.
+    expect(screen.getByText('John Doe')).toBeTruthy();
+    expect(screen.queryByText('ID: undefined')).toBeNull();
   });
 
   it('opens create staff dialog', () => {

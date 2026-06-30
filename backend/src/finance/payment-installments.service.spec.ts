@@ -1,0 +1,140 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { PaymentInstallmentsService } from './payment-installments.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('PaymentInstallmentsService', () => {
+  let service: PaymentInstallmentsService;
+  const userId = 'user-1';
+  const tenantId = 'tenant-1';
+
+  const mockPrisma = {
+    profiles: { findUnique: jest.fn() },
+    payment_plans: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+    },
+    payment_installments: {
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        PaymentInstallmentsService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+    service = module.get(PaymentInstallmentsService);
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+  });
+
+  describe('findDetailedPlans', () => {
+    it('scopes to the caller tenant and maps student + installments', async () => {
+      mockPrisma.payment_plans.findMany.mockResolvedValue([
+        {
+          id: 'plan-1',
+          total_amount: 1000,
+          status: 'active',
+          students: { first_name: 'Ada', last_name: 'Obi', admission_number: 'A-1' },
+          payment_installments: [
+            {
+              id: 'inst-1',
+              amount: 500,
+              due_date: new Date('2026-01-01'),
+              status: 'pending',
+              paid_date: null,
+            },
+          ],
+        },
+      ]);
+
+      const result = await service.findDetailedPlans(userId);
+
+      expect(mockPrisma.payment_plans.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: tenantId, deleted_at: null },
+          take: 200,
+        }),
+      );
+      expect(result[0]).toMatchObject({
+        id: 'plan-1',
+        student: { first_name: 'Ada', admission_number: 'A-1' },
+      });
+      expect(result[0].installments[0]).toMatchObject({ id: 'inst-1', status: 'pending' });
+    });
+
+    it('returns [] when the caller has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      expect(await service.findDetailedPlans(userId)).toEqual([]);
+      expect(mockPrisma.payment_plans.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('markInstallmentPaid', () => {
+    it('marks the installment paid and completes the plan when none remain open', async () => {
+      mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
+      mockPrisma.payment_installments.findFirst.mockResolvedValue({ id: 'inst-1', amount: 500 });
+      mockPrisma.payment_installments.update.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+        due_date: new Date('2026-01-01'),
+        status: 'paid',
+        paid_date: new Date('2026-06-30'),
+      });
+      mockPrisma.payment_installments.count.mockResolvedValue(0);
+
+      const result = await service.markInstallmentPaid(userId, 'plan-1', 'inst-1');
+
+      expect(mockPrisma.payment_installments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'inst-1' },
+          data: expect.objectContaining({ status: 'paid' }),
+        }),
+      );
+      expect(mockPrisma.payment_plans.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ status: 'completed' }) }),
+      );
+      expect(result).toMatchObject({ id: 'inst-1', status: 'paid' });
+    });
+
+    it('leaves the plan active while installments remain open', async () => {
+      mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
+      mockPrisma.payment_installments.findFirst.mockResolvedValue({ id: 'inst-1', amount: 500 });
+      mockPrisma.payment_installments.update.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+        due_date: new Date('2026-01-01'),
+        status: 'paid',
+        paid_date: new Date('2026-06-30'),
+      });
+      mockPrisma.payment_installments.count.mockResolvedValue(2);
+
+      await service.markInstallmentPaid(userId, 'plan-1', 'inst-1');
+
+      expect(mockPrisma.payment_plans.update).not.toHaveBeenCalled();
+    });
+
+    it('404s when the plan is not in the caller tenant', async () => {
+      mockPrisma.payment_plans.findFirst.mockResolvedValue(null);
+      await expect(
+        service.markInstallmentPaid(userId, 'plan-x', 'inst-1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.payment_installments.update).not.toHaveBeenCalled();
+    });
+
+    it('404s when the installment does not belong to the plan', async () => {
+      mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
+      mockPrisma.payment_installments.findFirst.mockResolvedValue(null);
+      await expect(
+        service.markInstallmentPaid(userId, 'plan-1', 'inst-x'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrisma.payment_installments.update).not.toHaveBeenCalled();
+    });
+  });
+});

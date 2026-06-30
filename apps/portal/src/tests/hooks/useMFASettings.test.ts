@@ -1,13 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/sessions', () => ({
-  fetchMFASettings: vi.fn().mockResolvedValue({ enabled: false, method: null }),
-  setupMFASettings: vi.fn().mockResolvedValue({ id: 'mfas1', method: 'totp' }),
-  enableMFASettings: vi.fn().mockResolvedValue({ id: 'mfas1', enabled: true }),
-  disableMFASettings: vi.fn().mockResolvedValue({ id: 'mfas1', enabled: false }),
+  fetchMFASettings: vi.fn().mockResolvedValue({ enabled: false, method: undefined, verified: false }),
+  setupMFASettings: vi.fn().mockResolvedValue({ secret: 'S', qrCode: 'Q', backupCodes: [] }),
+  enableMFASettings: vi.fn().mockResolvedValue(undefined),
+  disableMFASettings: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -68,5 +68,32 @@ describe('useMFASettings', () => {
   it('disableMFA is a function', () => {
     const { result } = renderHook(() => useMFASettings(), { wrapper });
     expect(typeof result.current.disableMFA).toBe('function');
+  });
+
+  it('reads status with the authenticated profile id (a real UUID path segment)', async () => {
+    const api = await import('@/lib/api/sessions');
+    renderHook(() => useMFASettings(), { wrapper });
+    await waitFor(() => expect(api.fetchMFASettings).toHaveBeenCalledWith('u1'));
+  });
+
+  it('setupMFA passes profile.id + method (not an options object) to the API', async () => {
+    const api = await import('@/lib/api/sessions');
+    const { result } = renderHook(() => useMFASettings(), { wrapper });
+    await act(async () => { result.current.setupMFA({ method: 'totp' }); });
+    await waitFor(() => expect(api.setupMFASettings).toHaveBeenCalledWith('u1', 'totp'));
+  });
+
+  it('enableMFA verifies with profile.id + the user-entered code', async () => {
+    const api = await import('@/lib/api/sessions');
+    const { result } = renderHook(() => useMFASettings(), { wrapper });
+    await act(async () => { result.current.enableMFA('123456'); });
+    await waitFor(() => expect(api.enableMFASettings).toHaveBeenCalledWith('u1', '123456'));
+  });
+
+  it('disableMFA targets profile.id', async () => {
+    const api = await import('@/lib/api/sessions');
+    const { result } = renderHook(() => useMFASettings(), { wrapper });
+    await act(async () => { result.current.disableMFA(); });
+    await waitFor(() => expect(api.disableMFASettings).toHaveBeenCalledWith('u1'));
   });
 });

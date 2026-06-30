@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -83,13 +83,30 @@ describe('BillingNotifications', () => {
     expect(getByText('Low')).toBeTruthy();
   });
 
-  it('renders a View button per provided notification', () => {
-    const { getAllByText } = wrap(<BillingNotifications notifications={sample} />);
-    expect(getAllByText('View').length).toBe(2);
+  it('hides the View control when no onView handler is provided (no inert buttons)', () => {
+    const { queryByText } = wrap(<BillingNotifications notifications={sample} />);
+    expect(queryByText('View')).toBeNull();
   });
 
-  it('renders Email All button', () => {
-    const { getByText } = wrap(<BillingNotifications />);
-    expect(getByText('Email All')).toBeTruthy();
+  it('renders a wired View button per notification and invokes onView with the row', () => {
+    const onView = vi.fn();
+    const { getAllByText } = wrap(<BillingNotifications notifications={sample} onView={onView} />);
+    const buttons = getAllByText('View');
+    expect(buttons.length).toBe(2);
+    fireEvent.click(buttons[1]);
+    expect(onView).toHaveBeenCalledTimes(1);
+    expect(onView).toHaveBeenCalledWith(sample[1]);
+  });
+
+  it('hides the Email All control when no onEmailAll handler is provided', () => {
+    const { queryByText } = wrap(<BillingNotifications />);
+    expect(queryByText('Email All')).toBeNull();
+  });
+
+  it('renders a wired Email All button and invokes onEmailAll on click', () => {
+    const onEmailAll = vi.fn();
+    const { getByText } = wrap(<BillingNotifications onEmailAll={onEmailAll} />);
+    fireEvent.click(getByText('Email All'));
+    expect(onEmailAll).toHaveBeenCalledTimes(1);
   });
 });

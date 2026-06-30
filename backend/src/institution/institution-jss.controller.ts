@@ -64,7 +64,7 @@ export class InstitutionJssController {
   }
 
   @Get('jss/subject-pathways')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get JSS subject pathways' })
   @ApiResponse({
     status: 200,

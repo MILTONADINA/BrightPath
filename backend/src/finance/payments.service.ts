@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
+import { PaymentInstallmentsService } from './payment-installments.service';
 import { PaymentsWriteService } from './payments-write.service';
 
 @Injectable()
@@ -9,6 +10,7 @@ export class PaymentsService {
   constructor(
     private query: PaymentsQueryService,
     private plans: PaymentsPlansService,
+    private installments: PaymentInstallmentsService,
     private write: PaymentsWriteService,
   ) {}
 
@@ -46,6 +48,12 @@ export class PaymentsService {
   }
   findPaymentPlans(userId: string, studentId?: string) {
     return this.plans.findPlans(userId, studentId);
+  }
+  findDetailedPaymentPlans(userId: string) {
+    return this.installments.findDetailedPlans(userId);
+  }
+  markInstallmentPaid(userId: string, planId: string, installmentId: string) {
+    return this.installments.markInstallmentPaid(userId, planId, installmentId);
   }
   findByInvoiceIds(
     userId: string,

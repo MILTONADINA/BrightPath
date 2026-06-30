@@ -60,8 +60,8 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
 
   const staff = allStaff?.filter((member) => {
     const matchesSearch = searchQuery === "" ||
-      member.profiles?.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      member.employee_number.toLowerCase().includes(searchQuery.toLowerCase());
+      (member.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
+      (member.employee_number?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
 
     // Get department names
     const deptNames = member.departments?.map(d => d.department_name.toLowerCase()) || [];

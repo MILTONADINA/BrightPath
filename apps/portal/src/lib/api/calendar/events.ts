@@ -53,12 +53,18 @@ export async function fetchHolidays(academicYearStartDate: string, academicYearE
 // Mutation Functions
 // ============================================
 
+// NOTE: the backend CreateCalendarEventDto / UpdateCalendarEventDto whitelist
+// ONLY { title, description, startDate, endDate, type, allDay, location,
+// metadata }, and the global ValidationPipe runs with forbidNonWhitelisted.
+// Sending start_time/end_time/target_audience/color here makes EVERY create
+// (and any edit touching those fields) 400. Those columns are not yet plumbed
+// through the controller/service, so the payload must match the contract.
 export async function createCalendarEvent(eventData: CreateEventInput, _createdBy: string, _tenantId: string): Promise<CalendarEvent> {
-    const { data } = await backendApi.post('/calendar/events', { title: eventData.title, description: eventData.description, type: eventData.event_type, startDate: eventData.start_date, endDate: eventData.end_date, startTime: eventData.start_time, endTime: eventData.end_time, allDay: eventData.all_day ?? false, location: eventData.location, targetAudience: eventData.target_audience ?? 'all', color: eventData.color }); return data;
+    const { data } = await backendApi.post('/calendar/events', { title: eventData.title, description: eventData.description, type: eventData.event_type, startDate: eventData.start_date, endDate: eventData.end_date, allDay: eventData.all_day ?? false, location: eventData.location }); return data;
 }
 
 export async function updateCalendarEvent(id: string, eventData: Partial<CreateEventInput>): Promise<CalendarEvent> {
-    const { data } = await backendApi.put(`/calendar/events/${id}`, { title: eventData.title, description: eventData.description, type: eventData.event_type, startDate: eventData.start_date, endDate: eventData.end_date, startTime: eventData.start_time, endTime: eventData.end_time, allDay: eventData.all_day, location: eventData.location, targetAudience: eventData.target_audience, color: eventData.color }); return data;
+    const { data } = await backendApi.put(`/calendar/events/${id}`, { title: eventData.title, description: eventData.description, type: eventData.event_type, startDate: eventData.start_date, endDate: eventData.end_date, allDay: eventData.all_day, location: eventData.location }); return data;
 }
 
 export async function deleteCalendarEvent(id: string): Promise<void> { await backendApi.delete(`/calendar/events/${id}`); }

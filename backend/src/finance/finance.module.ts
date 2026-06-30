@@ -6,6 +6,7 @@ import { InvoicesAnalyticsService } from './invoices-analytics.service';
 import { PaymentsService } from './payments.service';
 import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
+import { PaymentInstallmentsService } from './payment-installments.service';
 import { PaymentsWriteService } from './payments-write.service';
 import { FinanceStudentsService } from './finance-students.service';
 import { FinanceController } from '../finance.controller';
@@ -129,6 +130,7 @@ import { FinanceIdempotencyService } from './finance-idempotency.service';
     PaymentsService,
     PaymentsQueryService,
     PaymentsPlansService,
+    PaymentInstallmentsService,
     PaymentsWriteService,
     FinanceStudentsService,
     FinancePaymentsExtraService,

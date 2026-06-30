@@ -1,6 +1,5 @@
 ﻿import React from 'react';
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ExploreIcon from "@mui/icons-material/Explore";
 import GpsFixedIcon from "@mui/icons-material/GpsFixed";
 import PaletteIcon from "@mui/icons-material/Palette";
@@ -23,10 +22,12 @@ const SubjectStreaming: React.FC = () => {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
 
-  // Fetch pathways
-  useSubjectPathways(tenantId);
+  // Real tenant-configured pathways from the backend.
+  const { data: pathways, isLoading } = useSubjectPathways(tenantId);
+  const configuredCount = pathways?.length ?? 0;
 
-  // Sample pathways data (CBC aligned)
+  // Static CBC curriculum reference (NOT per-tenant data) — used for the
+  // "CBC Pathways Overview" reference cards and the curriculum-pathway count.
   const cbcPathways = [
     {
       name: 'STEM',
@@ -87,38 +88,30 @@ const SubjectStreaming: React.FC = () => {
         </Button>
       </Box>
 
-      {/* Stats */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+      {/* Stats — real values only (no fabricated per-tenant enrollment counts) */}
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Available Pathways</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Configured Pathways</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
+              {isLoading ? '—' : configuredCount}
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+              Pathways set up for your school
+            </Box>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Curriculum Pathways</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{cbcPathways.length}</Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>STEM Students</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>85</Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Arts Students</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>62</Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Selection</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>23</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+              CBC reference pathways
+            </Box>
           </CardContent>
         </Card>
       </Box>
@@ -200,38 +193,42 @@ const SubjectStreaming: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Student Selections Table */}
+      {/* Configured Pathways — real tenant data (empty until set up) */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Pathway Selections</CardTitle>
+          <CardTitle>Your School's Pathways</CardTitle>
+          <CardDescription>
+            Pathways configured for this school. Students select from these during streaming.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {[
-              { student: 'John Mwangi', class: 'Grade 7A', pathway: 'STEM', status: 'approved', date: 'Jan 3, 2026' },
-              { student: 'Grace Wanjiku', class: 'Grade 7B', pathway: 'Arts & Sports', status: 'pending', date: 'Jan 2, 2026' },
-              { student: 'Peter Ochieng', class: 'Grade 7A', pathway: 'Social Sciences', status: 'approved', date: 'Jan 2, 2026' },
-              { student: 'Faith Njeri', class: 'Grade 7C', pathway: 'Applied Sciences', status: 'pending', date: 'Jan 1, 2026' },
-              { student: 'David Kamau', class: 'Grade 7B', pathway: 'STEM', status: 'approved', date: 'Dec 30, 2025' }
-            ].map((selection) => (
-              <Box key={`${selection.student}-${selection.date}`} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
-                <div>
-                  <Box component="p" sx={{ fontWeight: 500 }}>{selection.student}</Box>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{selection.class}</Box>
-                </div>
-                <Box sx={{ textAlign: 'center' }}>
-                  <Badge variant="secondary">{selection.pathway}</Badge>
-                </Box>
-                <Box sx={{ textAlign: 'right' }}>
-                  <Badge variant={selection.status === 'approved' ? 'default' : 'outline'}>
-                    {selection.status === 'approved' && <CheckCircleIcon sx={{ mr: 0.5, height: 12, width: 12 }} />}
-                    {selection.status}
-                  </Badge>
-                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{selection.date}</Box>
-                </Box>
+          {isLoading ? (
+            <Box component="p" sx={{ color: 'text.secondary' }}>Loading pathways…</Box>
+          ) : configuredCount === 0 ? (
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <ExploreIcon sx={{ height: 40, width: 40, opacity: 0.5, mb: 1 }} />
+              <Box component="p" sx={{ fontWeight: 500 }}>No pathways configured yet</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                Pathways set up for your school will appear here.
               </Box>
-            ))}
-          </Box>
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              {pathways!.map((pathway) => (
+                <Box key={pathway.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                  <div>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{pathway.name}</Box>
+                    {pathway.description && (
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{pathway.description}</Box>
+                    )}
+                  </div>
+                  <Box sx={{ textAlign: 'right' }}>
+                    <Badge variant={pathway.is_active ? 'default' : 'outline'}>{pathway.code}</Badge>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          )}
         </CardContent>
       </Card>
     </Box>

@@ -87,11 +87,15 @@ export class CalendarController {
     @CurrentUser() user: { sub: string },
   ) {
     const tenantId = await this.getTenantId(user.sub);
-    return this.calendarService.updateEvent(
-      id,
-      tenantId,
-      dto as Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>,
-    );
+    // Mirror createEvent: the DTO declares startDate/endDate as @IsDateString
+    // (strings), so coerce them to real Date objects before delegating. The
+    // service's assertDateOrder calls .getTime() on these — passing raw strings
+    // surfaces an uncaught 500 when a TEACHER/HOD/ADMIN reschedules an event.
+    return this.calendarService.updateEvent(id, tenantId, {
+      ...(dto as Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>),
+      startDate: dto.startDate ? new Date(dto.startDate) : undefined,
+      endDate: dto.endDate ? new Date(dto.endDate) : undefined,
+    });
   }
 
   @Delete('events/:id')

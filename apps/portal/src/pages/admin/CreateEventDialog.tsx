@@ -69,6 +69,7 @@ export function CreateEventDialog({
               <Input
                 id="start_date"
                 type="date"
+                required
                 value={newEvent.start_date}
                 onChange={(e) => setNewEvent({ ...newEvent, start_date: e.target.value })}
               />
@@ -78,6 +79,7 @@ export function CreateEventDialog({
               <Input
                 id="end_date"
                 type="date"
+                required
                 value={newEvent.end_date}
                 onChange={(e) => setNewEvent({ ...newEvent, end_date: e.target.value })}
               />
@@ -97,7 +99,10 @@ export function CreateEventDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={onSubmit} disabled={!newEvent.title || isPending}>
+          <Button
+            onClick={onSubmit}
+            disabled={!newEvent.title || !newEvent.start_date || !newEvent.end_date || isPending}
+          >
             {isPending ? "Creating..." : "Create Event"}
           </Button>
         </DialogFooter>

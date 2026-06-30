@@ -12,9 +12,13 @@ import { Box } from "@mui/material";
 
 interface BillingNotificationsProps {
   notifications?: BillingNotification[];
+  /** Triggered by the header "Email All" control; omit to hide the control. */
+  onEmailAll?: () => void;
+  /** Triggered by a per-row "View" control; omit to hide the control. */
+  onView?: (notification: BillingNotification) => void;
 }
 
-export function BillingNotifications({ notifications = [] }: BillingNotificationsProps) {
+export function BillingNotifications({ notifications = [], onEmailAll, onView }: BillingNotificationsProps) {
   const getIcon = (type: string) => {
     switch (type) {
       case "overdue":
@@ -51,10 +55,12 @@ export function BillingNotifications({ notifications = [] }: BillingNotification
               Important alerts and updates
             </CardDescription>
           </Box>
-          <Button variant="outline" size="sm">
-            <MailIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Email All
-          </Button>
+          {onEmailAll && (
+            <Button variant="outline" size="sm" onClick={onEmailAll}>
+              <MailIcon sx={{ mr: 1, height: 16, width: 16 }} />
+              Email All
+            </Button>
+          )}
         </Box>
       </CardHeader>
       <CardContent>
@@ -84,9 +90,11 @@ export function BillingNotifications({ notifications = [] }: BillingNotification
                   {format(notification.timestamp, "MMM d, h:mm a")}
                 </Box>
               </Box>
-              <Button variant="ghost" size="sm">
-                View
-              </Button>
+              {onView && (
+                <Button variant="ghost" size="sm" onClick={() => onView(notification)}>
+                  View
+                </Button>
+              )}
             </Box>
           ))}
         </Box>

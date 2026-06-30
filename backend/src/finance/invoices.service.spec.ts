@@ -15,6 +15,7 @@ describe('InvoicesService', () => {
   const profileNoTenant = { id: userId, tenant_id: null };
 
   const mockPrismaService = {
+    $queryRaw: jest.fn(),
     profiles: { findUnique: jest.fn() },
     invoices: {
       findMany: jest.fn(),
@@ -713,25 +714,12 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockPrismaService.invoices.findMany.mockResolvedValue([
-        {
-          id: 'inv-1',
-          amount_paid: 5000,
-          students: { student_enrollments: [{ grade_level_id: 'gl-1' }] },
-        },
-        {
-          id: 'inv-2',
-          amount_paid: 3000,
-          students: { student_enrollments: [{ grade_level_id: 'gl-1' }] },
-        },
-        {
-          id: 'inv-3',
-          amount_paid: 2000,
-          students: { student_enrollments: [] },
-        },
-      ]);
-      mockPrismaService.grade_levels.findMany.mockResolvedValue([
-        { id: 'gl-1', name: 'Grade 1' },
+      // getCollectionByGrade now aggregates server-side via a raw LATERAL query
+      // (unbounded — a take:100 findMany silently undercounted collection); the
+      // SQL returns one {grade, amount} row per grade bucket.
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { grade: 'Grade 1', amount: 8000 },
+        { grade: 'Unknown', amount: 2000 },
       ]);
 
       const result = await service.getCollectionByGrade(userId);

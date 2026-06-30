@@ -19,6 +19,7 @@ import { ResearchProjectsService } from './research-projects.service';
 import { CourseMaterialsController } from './course-materials.controller';
 import { CourseMaterialsWriteController } from './course-materials-write.controller';
 import { CourseMaterialsService } from './course-materials.service';
+import { LmsMaterialsQueryService } from '../lms/lms-materials-query.service';
 import { AcademicYearsCompatController } from './academic-years-compat.controller';
 
 @Module({
@@ -45,6 +46,7 @@ import { AcademicYearsCompatController } from './academic-years-compat.controlle
     ProgramsService,
     ResearchProjectsService,
     CourseMaterialsService,
+    LmsMaterialsQueryService,
     SubjectsEnrollmentsService,
   ],
   exports: [

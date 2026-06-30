@@ -565,6 +565,7 @@ describe('EnrollmentsService', () => {
           tenant_id: 'tenant-1',
         },
       ];
+      mockPrismaService.student_enrollments.findMany.mockResolvedValueOnce([]);
       mockPrismaService.student_enrollments.createMany.mockResolvedValue({
         count: 2,
       });
@@ -589,6 +590,7 @@ describe('EnrollmentsService', () => {
     // skipDuplicates and duplicates slipped through (term_id is NULL on this
     // path, so the unique index never collides).
     it('R17-03: uses skipDuplicates so a re-submit is idempotent', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValueOnce([]);
       mockPrismaService.student_enrollments.createMany.mockResolvedValue({
         count: 1,
       });
@@ -606,6 +608,78 @@ describe('EnrollmentsService', () => {
       expect(
         mockPrismaService.student_enrollments.createMany,
       ).toHaveBeenCalledWith(expect.objectContaining({ skipDuplicates: true }));
+    });
+
+    // R17-03 (idempotency): a re-submit where the student is ALREADY actively
+    // enrolled for that academic year must NOT insert a second 'enrolled' row.
+    // term_id is NULL on this path so the @@unique never collides and
+    // skipDuplicates can't help — the verify-then-write read is what dedups.
+    it('R17-03: skips students already enrolled for the same year (no duplicate insert)', async () => {
+      // dedup pre-check reports student-1 already enrolled for year-1
+      mockPrismaService.student_enrollments.findMany.mockResolvedValueOnce([
+        { student_id: 'student-1', academic_year_id: 'year-1' },
+      ]);
+
+      const result = await service.bulkEnroll([
+        {
+          student_id: 'student-1',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        },
+      ]);
+
+      expect(result).toEqual({ count: 0, skipped: 1 });
+      expect(
+        mockPrismaService.student_enrollments.createMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    // Mixed batch: one already enrolled, one new — only the new student is
+    // inserted, the dedup read is tenant- and status-scoped.
+    it('R17-03: inserts only the not-yet-enrolled students in a mixed batch', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValueOnce([
+        { student_id: 'student-1', academic_year_id: 'year-1' },
+      ]);
+      mockPrismaService.student_enrollments.createMany.mockResolvedValue({
+        count: 1,
+      });
+
+      const result = await service.bulkEnroll([
+        {
+          student_id: 'student-1',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        },
+        {
+          student_id: 'student-2',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        },
+      ]);
+
+      expect(result).toEqual({ count: 1, skipped: 1 });
+      const createArg =
+        mockPrismaService.student_enrollments.createMany.mock.calls[0][0];
+      expect(createArg.data).toHaveLength(1);
+      expect(createArg.data[0].student_id).toBe('student-2');
+      // dedup read must be tenant-scoped, not soft-deleted, only 'enrolled'
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+            status: 'enrolled',
+          }),
+        }),
+      );
     });
 
     // R7-25: the referenced class_section_id/grade_level_id must belong to the
@@ -1227,10 +1301,15 @@ describe('EnrollmentsService', () => {
       const mockTx = {
         student_enrollments: {
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
-          findMany: jest.fn().mockResolvedValue([
-            { id: 'enroll-1', student_id: 'student-1' },
-            { id: 'enroll-2', student_id: 'student-2' },
-          ]),
+          // 1st findMany = idempotency dedup pre-check (none already enrolled);
+          // 2nd findMany = post-insert verification.
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([])
+            .mockResolvedValue([
+              { id: 'enroll-1', student_id: 'student-1' },
+              { id: 'enroll-2', student_id: 'student-2' },
+            ]),
         },
       };
 
@@ -1252,10 +1331,13 @@ describe('EnrollmentsService', () => {
       const mockTx = {
         student_enrollments: {
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
-          findMany: jest.fn().mockResolvedValue([
-            { id: 'enroll-1', student_id: 'student-1' },
-            // student-2 not created (e.g., duplicate)
-          ]),
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([]) // dedup pre-check: none already enrolled
+            .mockResolvedValue([
+              { id: 'enroll-1', student_id: 'student-1' },
+              // student-2 not created (e.g., duplicate)
+            ]),
         },
       };
 
@@ -1279,6 +1361,7 @@ describe('EnrollmentsService', () => {
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
           findMany: jest
             .fn()
+            .mockResolvedValueOnce([]) // dedup pre-check
             .mockResolvedValue([{ id: 'enroll-1', student_id: 'student-1' }]),
         },
       };
@@ -1298,6 +1381,54 @@ describe('EnrollmentsService', () => {
       );
     });
 
+    // R17-03 (idempotency): a re-run where every student is already enrolled
+    // for that year must NOT insert any new rows (term_id is NULL so the
+    // @@unique can't collide; the dedup read is what prevents the duplicate).
+    it('R17-03: does not re-insert students already enrolled this year', async () => {
+      const createMany = jest.fn();
+      const mockTx = {
+        student_enrollments: {
+          createMany,
+          // 1st findMany = dedup pre-check: both students already enrolled.
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([
+              { student_id: 'student-1' },
+              { student_id: 'student-2' },
+            ])
+            // 2nd findMany = verification: existing rows are returned as enrolled.
+            .mockResolvedValue([
+              { id: 'enroll-1', student_id: 'student-1' },
+              { id: 'enroll-2', student_id: 'student-2' },
+            ]),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const result = await service.bulkEnrollStudents(
+        ['student-1', 'student-2'],
+        'class-1',
+        'grade-1',
+        'year-1',
+        'tenant-1',
+      );
+
+      expect(createMany).not.toHaveBeenCalled();
+      // dedup read is tenant- + year- + status-scoped, not soft-deleted
+      expect(mockTx.student_enrollments.findMany).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            academic_year_id: 'year-1',
+            status: 'enrolled',
+            deleted_at: null,
+          }),
+        }),
+      );
+      expect(result.enrolled).toHaveLength(2);
+    });
+
     it('should not misreport students past the 100th as failed', async () => {
       const studentIds = Array.from(
         { length: 150 },
@@ -1307,7 +1438,10 @@ describe('EnrollmentsService', () => {
         id: `enroll-${i + 1}`,
         student_id: id,
       }));
-      const findMany = jest.fn().mockResolvedValue(createdRows);
+      const findMany = jest
+        .fn()
+        .mockResolvedValueOnce([]) // dedup pre-check: none already enrolled
+        .mockResolvedValue(createdRows);
       const mockTx = {
         student_enrollments: {
           createMany: jest.fn().mockResolvedValue({ count: 150 }),
@@ -1327,7 +1461,7 @@ describe('EnrollmentsService', () => {
 
       // Verification re-query must not cap at 100, otherwise students
       // 101-150 would be wrongly reported as failed.
-      expect(findMany).toHaveBeenCalledWith(
+      expect(findMany).toHaveBeenLastCalledWith(
         expect.objectContaining({ take: studentIds.length }),
       );
       expect(result.enrolled).toHaveLength(150);

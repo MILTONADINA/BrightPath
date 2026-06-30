@@ -32,21 +32,45 @@ export class EnrollmentsBulkService {
       gradeLevelIds: enrollments.map((e) => e.grade_level_id),
       academicYearIds: enrollments.map((e) => e.academic_year_id),
     });
-    // R17-03: idempotent re-run. The unique key is
-    // (student_id, academic_year_id, term_id), but this path never sets
-    // term_id (BulkEnrollmentItemDto omits it), so term_id is NULL and Postgres
-    // treats NULLs as distinct in the unique index — a naive createMany would
-    // therefore INSERT a duplicate active enrollment on every re-submit (admin
-    // retry / roster re-import) instead of colliding. skipDuplicates matches the
-    // hardened sibling bulkEnrollStudents below and prevents duplicate rows for
-    // any rows that DO collide on the unique key.
-    return this.prisma.student_enrollments.createMany({
-      data: enrollments.map((e) => ({
-        ...e,
-        status: 'enrolled',
-        enrollment_date: new Date(),
-      })),
-      skipDuplicates: true,
+    // R17-03 (idempotency): the unique key is
+    // (student_id, academic_year_id, term_id), but this path never sets term_id
+    // (BulkEnrollmentItemDto omits it), so term_id is NULL and Postgres treats
+    // NULLs as distinct in the unique index — skipDuplicates therefore has
+    // nothing to collide on and a naive re-submit (admin retry / roster
+    // re-import) INSERTs a second active 'enrolled' row per student+year.
+    // Verify-then-write inside one $transaction (mirrors batchWithdraw): read
+    // the already-enrolled (student_id, academic_year_id) pairs for this tenant,
+    // drop them from the insert set, and report them as skipped.
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.student_enrollments.findMany({
+        where: {
+          deleted_at: null,
+          tenant_id: tenantId,
+          status: 'enrolled',
+          student_id: { in: enrollments.map((e) => e.student_id) },
+          academic_year_id: { in: enrollments.map((e) => e.academic_year_id) },
+        },
+        select: { student_id: true, academic_year_id: true },
+        distinct: ['student_id', 'academic_year_id'],
+        take: enrollments.length,
+      });
+      const enrolledKeys = new Set(
+        existing.map((e) => `${e.student_id}:${e.academic_year_id}`),
+      );
+      const toInsert = enrollments.filter(
+        (e) => !enrolledKeys.has(`${e.student_id}:${e.academic_year_id}`),
+      );
+      const skipped = enrollments.length - toInsert.length;
+      if (toInsert.length === 0) return { count: 0, skipped };
+      const result = await tx.student_enrollments.createMany({
+        data: toInsert.map((e) => ({
+          ...e,
+          status: 'enrolled',
+          enrollment_date: new Date(),
+        })),
+        skipDuplicates: true,
+      });
+      return { count: result.count, skipped };
     });
   }
 
@@ -66,7 +90,29 @@ export class EnrollmentsBulkService {
       academicYearIds: [academicYearId],
     });
     return this.prisma.$transaction(async (tx) => {
-      const enrollmentData = studentIds.map((studentId) => ({
+      // R17-03 (idempotency): term_id is NULL on this path too, so the unique
+      // index never collides and a re-run would INSERT a duplicate active
+      // enrollment per student+year. Read the students already enrolled this
+      // academic year (tenant-scoped, not soft-deleted) and only insert the
+      // rest, closing the check-then-insert race inside the transaction.
+      const alreadyEnrolled = new Set(
+        (
+          await tx.student_enrollments.findMany({
+            where: {
+              deleted_at: null,
+              tenant_id: tenantId,
+              academic_year_id: academicYearId,
+              status: 'enrolled',
+              student_id: { in: studentIds },
+            },
+            select: { student_id: true },
+            distinct: ['student_id'],
+            take: studentIds.length,
+          })
+        ).map((e) => e.student_id),
+      );
+      const toEnroll = studentIds.filter((id) => !alreadyEnrolled.has(id));
+      const enrollmentData = toEnroll.map((studentId) => ({
         student_id: studentId,
         class_section_id: classSectionId,
         grade_level_id: gradeLevelId,
@@ -75,10 +121,12 @@ export class EnrollmentsBulkService {
         enrollment_date: new Date(),
         status: 'enrolled',
       }));
-      await tx.student_enrollments.createMany({
-        data: enrollmentData,
-        skipDuplicates: true,
-      });
+      if (enrollmentData.length > 0) {
+        await tx.student_enrollments.createMany({
+          data: enrollmentData,
+          skipDuplicates: true,
+        });
+      }
       const created = await tx.student_enrollments.findMany({
         where: {
           deleted_at: null,

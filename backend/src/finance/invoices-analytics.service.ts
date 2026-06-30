@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
@@ -152,49 +153,36 @@ export class InvoicesAnalyticsService {
     });
     if (!user?.tenant_id) return [];
 
-    const invoices = await this.prisma.invoices.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        deleted_at: null,
-        status: { in: ['paid', 'partial'] },
-      },
-      take: 100,
-      include: {
-        students: {
-          select: {
-            student_enrollments: {
-              where: { status: { in: ENROLLED_STATUSES }, deleted_at: null },
-              take: 1,
-              orderBy: { enrollment_date: 'desc' },
-              select: { grade_level_id: true },
-            },
-          },
-        },
-      },
-    });
+    // R62-pattern: sum amount_paid over EVERY paid/partial invoice (unbounded),
+    // grouped by the student's latest enrolled grade. A bounded `take: 100`
+    // findMany silently undercounted collection for any school with >100
+    // paid/partial invoices. The grade lives on a relation (invoices ->
+    // students -> student_enrollments), so this is a raw LATERAL aggregate
+    // rather than a prisma groupBy on a scalar column.
+    const rows = await this.prisma.$queryRaw<
+      Array<{ grade: string; amount: unknown }>
+    >(Prisma.sql`
+      SELECT COALESCE(gl.name, 'Unknown') AS grade,
+             COALESCE(SUM(i.amount_paid), 0) AS amount
+      FROM invoices i
+      LEFT JOIN LATERAL (
+        SELECT se.grade_level_id
+        FROM student_enrollments se
+        WHERE se.student_id = i.student_id
+          AND se.tenant_id = i.tenant_id
+          AND se.deleted_at IS NULL
+          AND se.status = ANY(${ENROLLED_STATUSES})
+        ORDER BY se.enrollment_date DESC
+        LIMIT 1
+      ) e ON true
+      LEFT JOIN grade_levels gl
+        ON gl.id = e.grade_level_id AND gl.tenant_id = i.tenant_id
+      WHERE i.tenant_id = ${user.tenant_id}::uuid
+        AND i.deleted_at IS NULL
+        AND i.status IN ('paid', 'partial')
+      GROUP BY COALESCE(gl.name, 'Unknown')
+    `);
 
-    const grades = await this.prisma.grade_levels.findMany({
-      where: { tenant_id: user.tenant_id },
-      select: { id: true, name: true },
-      take: 200,
-    });
-    const gradeMap = new Map(grades.map((g) => [g.id, g.name]));
-
-    const byGrade: Record<string, number> = {};
-    for (const inv of invoices) {
-      const enroll = inv.students?.student_enrollments?.[0];
-      const gradeId = enroll?.grade_level_id;
-      const gradeName = gradeId
-        ? gradeMap.get(gradeId) || 'Unknown'
-        : 'Unknown';
-
-      byGrade[gradeName] =
-        (byGrade[gradeName] || 0) + Number(inv.amount_paid || 0);
-    }
-
-    return Object.entries(byGrade).map(([grade, amount]) => ({
-      grade,
-      amount,
-    }));
+    return rows.map((r) => ({ grade: r.grade, amount: Number(r.amount ?? 0) }));
   }
 }

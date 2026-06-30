@@ -13,6 +13,7 @@ describe('AttendanceSessionsService', () => {
     },
     attendance_records: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
     },
     attendance_entries: {
@@ -36,6 +37,7 @@ describe('AttendanceSessionsService', () => {
     service = module.get(AttendanceSessionsService);
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
     prisma.profiles.findMany.mockResolvedValue([]);
+    prisma.attendance_records.findFirst.mockResolvedValue(null);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -154,6 +156,48 @@ describe('AttendanceSessionsService', () => {
         class_sections: { id: 'sec-1', name: 'Stream A' },
         profiles: { full_name: 'Marker' },
         attendance_records: [],
+      });
+    });
+
+    it('is idempotent: returns the existing session on a re-submit instead of a duplicate create', async () => {
+      prisma.class_sections.findFirst.mockResolvedValue({
+        id: 'sec-1',
+        name: 'Stream A',
+        class_id: 'class-1',
+      });
+      prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+      prisma.attendance_records.findFirst.mockResolvedValue({
+        id: 'rec-existing',
+        date: new Date('2026-03-20T00:00:00Z'),
+        created_at: new Date('2026-03-20T07:00:00Z'),
+        marked_by: 'teacher-1',
+        attendance_entries: [{ status: 'present' }, { status: 'absent' }],
+      });
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'teacher-1', full_name: 'Ada Lovelace' },
+      ]);
+
+      const result = await service.createSession(
+        'user-1',
+        'sec-1',
+        '2026-03-20',
+      );
+
+      expect(prisma.attendance_records.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            class_id: 'class-1',
+            date: new Date('2026-03-20T00:00:00Z'),
+          },
+        }),
+      );
+      expect(prisma.attendance_records.create).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        id: 'rec-existing',
+        class_sections: { id: 'sec-1', name: 'Stream A' },
+        profiles: { full_name: 'Ada Lovelace' },
+        attendance_records: [{ status: 'present' }, { status: 'absent' }],
       });
     });
 

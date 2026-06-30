@@ -459,6 +459,66 @@ describe('TimetableService', () => {
       ).rejects.toThrow('Academic year not found');
       expect(mockPrismaService.timetables.update).not.toHaveBeenCalled();
     });
+
+    // R-update-invariant: a generic PATCH that sets is_active=true must NOT do a
+    // bare update (which would leave two active timetables and make findActive()
+    // nondeterministic) — it must run the atomic deactivate-all + activate-one
+    // transition via TimetableActivationService.setActive().
+    it('routes PATCH is_active=true through the single-active transition', async () => {
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        tenant_id: 'tenant-1',
+        timetable_entries: [],
+      });
+      mockPrismaService.timetables.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.timetables.update.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
+
+      const result = await service.update('tt-1', 'tenant-1', {
+        is_active: true,
+      } as any);
+
+      // deactivate-all of the tenant's currently-active rows ran first...
+      expect(mockPrismaService.timetables.updateMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', is_active: true },
+        data: { is_active: false },
+      });
+      // ...inside one $transaction, then this row was activated.
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.timetables.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'tt-1' },
+          data: expect.objectContaining({ is_active: true }),
+        }),
+      );
+      expect(result.is_active).toBe(true);
+    });
+
+    // is_active=false stays a plain field write — no deactivate-all sweep needed.
+    it('treats PATCH is_active=false as a plain field write', async () => {
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        tenant_id: 'tenant-1',
+        timetable_entries: [],
+      });
+      mockPrismaService.timetables.update.mockResolvedValue({
+        id: 'tt-1',
+        is_active: false,
+      });
+
+      await service.update('tt-1', 'tenant-1', { is_active: false } as any);
+
+      expect(mockPrismaService.timetables.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.timetables.update).toHaveBeenCalledWith({
+        where: { id: 'tt-1' },
+        data: expect.objectContaining({
+          is_active: false,
+          updated_at: expect.any(Date),
+        }),
+      });
+    });
   });
 
   // ====================================================================

@@ -85,10 +85,10 @@ export class TimetableService {
   ) {
     await this.findById(id, tenantId);
     await assertTimetableFksInTenant(this.prisma, tenantId, data); // R9-01-sib
-    return this.prisma.timetables.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
+    // is_active is a single-active state transition, NOT a free-form field write:
+    // delegate so PATCH is_active=true runs the atomic deactivate-all + activate-
+    // one transition instead of corrupting findActive() with a 2-active state.
+    return this.activation.applyUpdate(id, tenantId, data);
   }
 
   async delete(id: string, tenantId: string) {

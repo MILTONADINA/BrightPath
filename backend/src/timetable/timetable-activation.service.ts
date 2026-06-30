@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Single-active-timetable state transition extracted from TimetableService for
@@ -27,5 +28,30 @@ export class TimetableActivationService {
         data: { is_active: true, updated_at: new Date() },
       });
     });
+  }
+
+  // Activation-aware PATCH writer (R-update-invariant). A generic update must
+  // NOT write is_active=true directly: a bare update skips the deactivate-all
+  // step and leaves the tenant with two active timetables, making the
+  // findActive() findFirst({ is_active: true }, no orderBy) read nondeterministic
+  // and silently corrupting every teacher/class schedule lookup. So we apply the
+  // non-activation fields here and route a true activation through the atomic
+  // setActive() transition. is_active=false stays a plain field write. The caller
+  // (TimetableService.update) has already proven tenant ownership + FK scoping.
+  async applyUpdate(
+    id: string,
+    tenantId: string,
+    data: Prisma.timetablesUncheckedUpdateInput,
+  ) {
+    const { is_active, ...rest } = data;
+    const updated = await this.prisma.timetables.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(is_active === false ? { is_active: false } : {}),
+        updated_at: new Date(),
+      },
+    });
+    return is_active === true ? this.setActive(id, tenantId) : updated;
   }
 }

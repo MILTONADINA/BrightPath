@@ -95,6 +95,71 @@ export class LmsMaterialsQueryService {
   }
 
   /**
+   * Raw course_materials rows for a single class, gated for non-staff.
+   * Staff see every row; a student only receives published material
+   * (visibility 'students_only'|'public', never 'private') and only when the
+   * requested class is one they are actually enrolled in (else []).
+   */
+  async listRawForClass(params: {
+    tenantId: string;
+    userId: string | undefined;
+    userRoles: AppRole[];
+    classId: string;
+  }) {
+    const { tenantId, userId, userRoles, classId } = params;
+    const isStaff = userRoles.some((r) => STAFF_ROLES.has(r));
+    const where: Prisma.course_materialsWhereInput = {
+      tenant_id: tenantId,
+      class_id: classId,
+    };
+    if (!isStaff) {
+      const allowed = await this.getEnrolledClassIds(userId, tenantId);
+      if (!allowed.includes(classId)) {
+        return [];
+      }
+      where.visibility = { in: [...STUDENT_VISIBLE] };
+    }
+    return this.prisma.course_materials.findMany({
+      where,
+      orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
+      take: 500,
+    });
+  }
+
+  /**
+   * Raw course_materials rows for a set of courses, gated for non-staff.
+   * A student only receives published material tied to a class they are
+   * enrolled in (so a course_id alone can never leak non-enrolled classes
+   * or private drafts).
+   */
+  async listRawForCourses(params: {
+    tenantId: string;
+    userId: string | undefined;
+    userRoles: AppRole[];
+    courseIds: string[];
+  }) {
+    const { tenantId, userId, userRoles, courseIds } = params;
+    const isStaff = userRoles.some((r) => STAFF_ROLES.has(r));
+    const where: Prisma.course_materialsWhereInput = {
+      tenant_id: tenantId,
+      course_id: { in: courseIds },
+    };
+    if (!isStaff) {
+      const allowed = await this.getEnrolledClassIds(userId, tenantId);
+      if (allowed.length === 0) {
+        return [];
+      }
+      where.visibility = { in: [...STUDENT_VISIBLE] };
+      where.class_id = { in: allowed };
+    }
+    return this.prisma.course_materials.findMany({
+      where,
+      orderBy: [{ course_id: 'asc' }, { display_order: 'asc' }],
+      take: 500,
+    });
+  }
+
+  /**
    * Resolve the set of `classes.id` a user is enrolled in, scoped to tenant.
    * Chain: students.profile_id -> student_enrollments -> class_sections.class_id.
    */

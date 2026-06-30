@@ -18,6 +18,7 @@ describe('InvoicesAnalyticsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
       grade_levels: { findMany: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -175,51 +176,36 @@ describe('InvoicesAnalyticsService', () => {
     it('returns [] without a tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValueOnce(null);
       expect(await service.getCollectionByGrade(U)).toEqual([]);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
-    it('buckets paid amounts by grade name, defaulting to Unknown', async () => {
-      prisma.invoices.findMany.mockResolvedValueOnce([
-        {
-          amount_paid: 200,
-          students: {
-            student_enrollments: [{ grade_level_id: 'g1' }],
-          },
-        },
-        {
-          amount_paid: 50,
-          students: {
-            student_enrollments: [{ grade_level_id: 'g-missing' }],
-          },
-        },
-        {
-          amount_paid: null,
-          students: { student_enrollments: [] },
-        },
-        {
-          amount_paid: 10,
-          students: null,
-        },
-      ]);
-      prisma.grade_levels.findMany.mockResolvedValueOnce([
-        { id: 'g1', name: 'Grade 1' },
+    it('coerces the unbounded grouped aggregate rows to numeric amounts', async () => {
+      // Postgres numeric/bigint come back as string/BigInt — must coerce.
+      prisma.$queryRaw.mockResolvedValueOnce([
+        { grade: 'Grade 1', amount: '200' },
+        { grade: 'Unknown', amount: 60n },
       ]);
       const res = await service.getCollectionByGrade(U);
       const byGrade = Object.fromEntries(res.map((r) => [r.grade, r.amount]));
       expect(byGrade['Grade 1']).toBe(200);
-      // g-missing (not in map), null enroll, and null students all bucket to Unknown
       expect(byGrade['Unknown']).toBe(60);
     });
 
-    it('excludes soft-deleted invoices (deleted_at: null) like every sibling read', async () => {
-      prisma.invoices.findMany.mockResolvedValueOnce([]);
-      prisma.grade_levels.findMany.mockResolvedValueOnce([]);
+    it('aggregates server-side over ALL invoices, not a bounded 100-row slice', async () => {
       await service.getCollectionByGrade(U);
-      const where = prisma.invoices.findMany.mock.calls[0][0].where;
-      expect(where).toMatchObject({
-        tenant_id: T,
-        deleted_at: null,
-        status: { in: ['paid', 'partial'] },
-      });
+      // Root-cause fix: no bounded findMany slice — a single grouped SQL sum.
+      expect(prisma.invoices.findMany).not.toHaveBeenCalled();
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    });
+
+    it('scopes the aggregate by tenant, deleted_at and paid/partial status', async () => {
+      await service.getCollectionByGrade(U);
+      const sql = prisma.$queryRaw.mock.calls[0][0];
+      const text = sql.strings.join(' ');
+      expect(text).toContain('i.deleted_at IS NULL');
+      expect(text).toContain("i.status IN ('paid', 'partial')");
+      // tenant_id and the enrolled-status filter are bound parameters.
+      expect(sql.values).toContain(T);
     });
   });
 });

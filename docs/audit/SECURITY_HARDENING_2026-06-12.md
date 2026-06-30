@@ -2312,3 +2312,14 @@ The first sweep-16 run returned totalConfirmed:0 but ALL 148 slices were session
 **CENTRAL-VERIFY CATCH:** session-settings agent extracted auth-session-settings.util but (a) left a Prisma JsonValue tsc error and (b) the tests live in auth.controller.spec (mock lacked tenant_settings.upsert → 2 tests 500'd). My tsc + Docker caught both; fixed util cast + spec mock.
 
 **Central-verify (Node 24 Docker):** 822 suites / 14,725 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …13→[false-0]→28.
+
+## EXHAUSTIVE SWEEP 17 (2026-06-29) — 5 confirmed (backend+portal-0..34); portal-35..74+edge+flutter weekly-limit-killed → cut-off next
+
+Weekly limit (reset Jun 29 10am) killed all portal-35..74 + edge + flutter slices mid-sweep; the slices that ran found 5 (1 HIGH/3 MED/1 LOW), all fixed. Cut-off re-sweep queued for the killed surfaces.
+- **HIGH:** course-materials byClass/byCourses granted STUDENT/PARENT with NO enrollment check + NO visibility filter → a student could enumerate any classId/courseId and pull 'private' teacher drafts + non-enrolled classes' file_url/external_url; delegated to LmsMaterialsQueryService (visibility in students_only/public + enrolled-class scope), dropped PARENT.
+- **MED:** PATCH /timetables/:id is_active=true bypassed single-active invariant (2-active → nondeterministic findActive) → routed through setActive() atomic $transaction; bulk enroll double-submit duplicated active rows (NULL term_id defeats @@unique) → verify-then-write dedup in $transaction; invoices getCollectionByGrade take:100 undercounted → raw LATERAL aggregate over full set.
+- **LOW:** attendance createSession no dedup → P2002 500 → idempotent return-existing.
+
+**CENTRAL-VERIFY CATCH:** invoices.service.spec still mocked the old findMany after the raw-aggregate switch (1 test) — Docker caught it; added $queryRaw mock.
+
+**Central-verify (Node 24 Docker):** 822 suites / 14,738 tests PASS; ci-gates ALL PASS; tsc 0; lint 0/0; openapi unchanged. Convergence partial (5 of an incomplete sweep).

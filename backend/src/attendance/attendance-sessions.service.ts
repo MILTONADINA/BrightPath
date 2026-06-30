@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertClassInTenant } from './attendance-record-fk-guard';
+import { mapAttendanceSessionView } from './attendance-session-mapper';
 
 /**
  * Attendance "sessions" are the portal's read/write view over attendance_records
@@ -69,26 +70,23 @@ export class AttendanceSessionsService {
       Array.from(new Set(records.map((r) => r.marked_by))),
     );
 
-    return records.map((r) => ({
-      id: r.id,
-      date: r.date.toISOString(),
-      session_type: null,
-      created_at: r.created_at.toISOString(),
-      class_sections: r.classes
-        ? { id: r.classes.id, name: r.classes.name }
-        : null,
-      courses: null,
-      profiles: { full_name: markerNames.get(r.marked_by) ?? null },
-      attendance_records: r.attendance_entries.map((e) => ({
-        status: e.status,
-      })),
-    }));
+    return records.map((r) =>
+      mapAttendanceSessionView(
+        r,
+        r.classes ? { id: r.classes.id, name: r.classes.name } : null,
+        markerNames.get(r.marked_by) ?? null,
+      ),
+    );
   }
 
   /**
    * Create a session = an attendance_records row. The portal posts a
    * class_section_id (a class_sections id); resolve it to the underlying
    * classes.id that attendance_records.class_id references, tenant-scoped.
+   *
+   * Idempotent: attendance_records carries @@unique([tenant_id, class_id, date])
+   * so a replay / double-submit for the same class+day returns the existing
+   * session instead of raising a raw Prisma P2002 → 500.
    */
   async createSession(
     userId: string,
@@ -108,10 +106,26 @@ export class AttendanceSessionsService {
     const classId = section.class_id ?? section.id;
     await assertClassInTenant(this.prisma, tenantId, classId);
 
+    const sessionDate = new Date(`${date.slice(0, 10)}T00:00:00Z`);
+    const sectionView = { id: section.id, name: section.name };
+
+    const existing = await this.prisma.attendance_records.findFirst({
+      where: { tenant_id: tenantId, class_id: classId, date: sessionDate },
+      include: { attendance_entries: { select: { status: true } } },
+    });
+    if (existing) {
+      const names = await this.loadMarkerNames([existing.marked_by]);
+      return mapAttendanceSessionView(
+        existing,
+        sectionView,
+        names.get(existing.marked_by) ?? null,
+      );
+    }
+
     const record = await this.prisma.attendance_records.create({
       data: {
         class_id: classId,
-        date: new Date(`${date.slice(0, 10)}T00:00:00Z`),
+        date: sessionDate,
         tenant_id: tenantId,
         marked_by: userId,
         marked_at: new Date(),
@@ -119,16 +133,11 @@ export class AttendanceSessionsService {
     });
 
     const markerNames = await this.loadMarkerNames([userId]);
-    return {
-      id: record.id,
-      date: record.date.toISOString(),
-      session_type: null,
-      created_at: record.created_at.toISOString(),
-      class_sections: { id: section.id, name: section.name },
-      courses: null,
-      profiles: { full_name: markerNames.get(userId) ?? null },
-      attendance_records: [],
-    };
+    return mapAttendanceSessionView(
+      { ...record, attendance_entries: [] },
+      sectionView,
+      markerNames.get(userId) ?? null,
+    );
   }
 
   /**

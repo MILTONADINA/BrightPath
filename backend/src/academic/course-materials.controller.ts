@@ -17,7 +17,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { PrismaService } from '../prisma/prisma.service';
+import { LmsMaterialsQueryService } from '../lms/lms-materials-query.service';
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,7 +33,7 @@ const UUID_RE =
 @Controller('academic/materials')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CourseMaterialsController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly materialsQuery: LmsMaterialsQueryService) {}
 
   @Get()
   @Roles(
@@ -42,7 +42,6 @@ export class CourseMaterialsController {
     UserRole.TEACHER,
     UserRole.HOD,
     UserRole.STUDENT,
-    UserRole.PARENT,
   )
   @ApiOperation({ summary: 'List course materials for a class section' })
   @ApiQuery({ name: 'classId', description: 'Class section UUID' })
@@ -52,19 +51,20 @@ export class CourseMaterialsController {
     @Request() req: AuthenticatedRequest,
     @Query('classId') classId?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
     const id = (classId ?? '').trim();
     if (id.length === 0) return [];
     if (!UUID_RE.test(id)) {
       throw new BadRequestException('classId must be a valid UUID');
     }
 
-    // tenant_id from JWT scopes the query so a caller can only read materials
-    // belonging to their own tenant, even if a foreign class id is passed.
-    return this.prisma.course_materials.findMany({
-      where: { tenant_id: tenantId, class_id: id },
-      orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
-      take: 500,
+    // The query service applies the enrollment + visibility gate: staff see
+    // every row, a student only gets published material for a class they are
+    // enrolled in (never private drafts / non-enrolled classes).
+    return this.materialsQuery.listRawForClass({
+      tenantId: req.user?.tenant_id ?? '',
+      userId: req.user?.sub,
+      userRoles: req.userRoles ?? [],
+      classId: id,
     });
   }
 
@@ -75,7 +75,6 @@ export class CourseMaterialsController {
     UserRole.TEACHER,
     UserRole.HOD,
     UserRole.STUDENT,
-    UserRole.PARENT,
   )
   @ApiOperation({ summary: 'List course materials for a set of courses' })
   @ApiQuery({
@@ -88,7 +87,6 @@ export class CourseMaterialsController {
     @Request() req: AuthenticatedRequest,
     @Query('courseIds') courseIds?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
     const ids = (courseIds ?? '')
       .split(',')
       .map((id) => id.trim())
@@ -99,12 +97,13 @@ export class CourseMaterialsController {
       throw new BadRequestException('courseIds must be valid UUIDs');
     }
 
-    // tenant_id from JWT scopes the query so a caller can only read materials
-    // belonging to their own tenant, even if foreign course ids are passed.
-    return this.prisma.course_materials.findMany({
-      where: { tenant_id: tenantId, course_id: { in: ids } },
-      orderBy: [{ course_id: 'asc' }, { display_order: 'asc' }],
-      take: 500,
+    // Same enrollment + visibility gate as byClass, constrained to the
+    // requested course ids; a non-enrolled student receives [].
+    return this.materialsQuery.listRawForCourses({
+      tenantId: req.user?.tenant_id ?? '',
+      userId: req.user?.sub,
+      userRoles: req.userRoles ?? [],
+      courseIds: ids,
     });
   }
 }

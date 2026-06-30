@@ -184,6 +184,98 @@ describe('LmsMaterialsQueryService', () => {
     });
   });
 
+  describe('listRawForClass (gated raw rows)', () => {
+    it('staff get the class with no visibility restriction', async () => {
+      prisma.course_materials.findMany.mockResolvedValue([sampleRow]);
+      await service.listRawForClass({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['teacher'],
+        classId: 'class-a',
+      });
+      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({ tenant_id: 't1', class_id: 'class-a' });
+      expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('a student enrolled in the class only sees published rows', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { class_sections: { class_id: 'class-a' } },
+      ]);
+      prisma.course_materials.findMany.mockResolvedValue([sampleRow]);
+      await service.listRawForClass({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['student'],
+        classId: 'class-a',
+      });
+      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
+      expect(where.class_id).toBe('class-a');
+      expect(where.visibility).toEqual({ in: ['students_only', 'public'] });
+      expect(where.visibility.in).not.toContain('private');
+    });
+
+    it('returns [] for a class the student is NOT enrolled in (no leak)', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { class_sections: { class_id: 'class-a' } },
+      ]);
+      const result = await service.listRawForClass({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['student'],
+        classId: 'class-x',
+      });
+      expect(result).toEqual([]);
+      expect(prisma.course_materials.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listRawForCourses (gated raw rows)', () => {
+    it('staff query by course ids with no visibility/class restriction', async () => {
+      prisma.course_materials.findMany.mockResolvedValue([sampleRow]);
+      await service.listRawForCourses({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['admin'],
+        courseIds: ['c1', 'c2'],
+      });
+      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({ tenant_id: 't1', course_id: { in: ['c1', 'c2'] } });
+    });
+
+    it('a student is constrained to enrolled classes AND published rows', async () => {
+      prisma.students.findFirst.mockResolvedValue({ id: 's1' });
+      prisma.student_enrollments.findMany.mockResolvedValue([
+        { class_sections: { class_id: 'class-a' } },
+      ]);
+      prisma.course_materials.findMany.mockResolvedValue([]);
+      await service.listRawForCourses({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['student'],
+        courseIds: ['c1'],
+      });
+      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
+      expect(where.course_id).toEqual({ in: ['c1'] });
+      expect(where.class_id).toEqual({ in: ['class-a'] });
+      expect(where.visibility).toEqual({ in: ['students_only', 'public'] });
+    });
+
+    it('returns [] when a non-staff caller has no enrollments', async () => {
+      prisma.students.findFirst.mockResolvedValue(null);
+      const result = await service.listRawForCourses({
+        tenantId: 't1',
+        userId: 'u1',
+        userRoles: ['student'],
+        courseIds: ['c1'],
+      });
+      expect(result).toEqual([]);
+      expect(prisma.course_materials.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   it('maps non-null material fields through unchanged', async () => {
     prisma.course_materials.findMany.mockResolvedValue([
       {

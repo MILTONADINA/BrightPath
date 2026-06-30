@@ -238,6 +238,20 @@ export class UpdateAssetDto {
   @IsString()
   @MaxLength(50)
   condition?: string;
+
+  // Mirror CreateAssetDto: the edit form re-submits the asset's category /
+  // organization FK. Without these the global forbidNonWhitelisted pipe 400s
+  // any edit of a categorized asset. assets.service.update re-validates both
+  // FKs are in the caller's tenant before the row references them.
+  @ApiPropertyOptional({ description: 'Asset category ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  asset_category_id?: string;
+
+  @ApiPropertyOptional({ description: 'Organization ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
 }
 
 // ============ ASSET ASSIGNMENTS ============

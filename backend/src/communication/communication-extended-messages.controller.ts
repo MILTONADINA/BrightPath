@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Req,
@@ -13,9 +14,11 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiParam,
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { CommunicationExtendedMessagesService } from './communication-extended-messages.service';
+import { CommunicationStudentThreadService } from './communication-student-thread.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -30,7 +33,36 @@ import {
 @Controller('communication/messages')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationExtendedMessagesController {
-  constructor(private readonly service: CommunicationExtendedMessagesService) {}
+  constructor(
+    private readonly service: CommunicationExtendedMessagesService,
+    private readonly studentThread: CommunicationStudentThreadService,
+  ) {}
+
+  @Get('student/:studentId')
+  @Roles(
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.HOD,
+  )
+  @ApiOperation({
+    summary: "Parent↔school communication thread about a child",
+  })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Communication messages' })
+  studentMessages(@Param('studentId') studentId: string, @Req() req: Request) {
+    const tenantId = commTenantOrThrow(req);
+    const userId = req.user?.sub ?? '';
+    const roles = (req as Request & { userRoles?: string[] }).userRoles ?? [];
+    return this.studentThread.studentThread(
+      tenantId,
+      userId,
+      studentId,
+      roles,
+    );
+  }
 
   @Post('broadcast')
   @Roles(...COMM_SENDER_ROLES)

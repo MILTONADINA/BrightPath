@@ -9,6 +9,7 @@ import { GradesUpsertService } from './grades-upsert.service';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
 import { assertGradeMarksWithinAssessmentMax } from './grades-marks-guard.helper';
+import { buildGradeUpdateData } from './grades-update-data.helper';
 import {
   type GradeRange,
   calculateLetterGrade,
@@ -115,28 +116,15 @@ export class GradesCrudService {
         `Grade ${id} is verified and cannot be modified`,
         { gradeId: id },
       );
-    // Mirror the create-path guard: bound marks_obtained by the assessment max.
-    const effectiveMarks = updateDto.marks_obtained ?? grade.marks_obtained;
-    const assessmentMax = await assertGradeMarksWithinAssessmentMax(
+    // Bounds marks by assessment max, persists the SERVER divisor (R106), and
+    // recomputes letter_grade when marks/max change so it never goes stale.
+    const data = await buildGradeUpdateData(
       this.prisma,
-      grade.assessment_id,
       tenantId,
-      Number(effectiveMarks),
+      grade,
+      updateDto,
     );
-    // R106: persist the SERVER-authoritative divisor (percentage is DB-generated
-    // marks/max*100), never raw client max_marks — mirrors create/upsert/sync.
-    return this.prisma.grades.update({
-      where: { id },
-      data: {
-        marks_obtained: updateDto.marks_obtained,
-        max_marks:
-          assessmentMax ?? updateDto.max_marks ?? Number(grade.max_marks),
-        letter_grade: updateDto.letter_grade,
-        points: updateDto.points,
-        remarks: updateDto.remarks,
-        updated_at: new Date(),
-      },
-    });
+    return this.prisma.grades.update({ where: { id }, data });
   }
 
   async publish(id: string, tenantId: string, userId: string) {

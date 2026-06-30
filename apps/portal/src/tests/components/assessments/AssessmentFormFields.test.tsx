@@ -31,7 +31,7 @@ vi.mock('@/components/ui/select', () => ({
   SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
 }));
 
-import { AssessmentFormExtraFields } from '@/components/assessments/AssessmentFormFields';
+import { AssessmentFormFields } from '@/components/assessments/AssessmentFormFields';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -49,6 +49,11 @@ const mockForm = {
   reset: vi.fn(),
 } as any;
 
+const mockClasses = [
+  { id: 's1', name: 'Grade 7A' },
+  { id: 's2', name: 'Grade 7B' },
+];
+
 const mockCourses = [
   { id: 'c1', name: 'Mathematics', code: 'MATH101' },
   { id: 'c2', name: 'English', code: 'ENG101' },
@@ -59,61 +64,92 @@ const mockTerms = [
   { id: 't2', name: 'Term 2' },
 ];
 
-describe('AssessmentFormExtraFields', () => {
+const renderFields = (
+  overrides: Partial<Record<'classes' | 'courses' | 'terms', unknown>> = {},
+) =>
+  wrap(
+    <AssessmentFormFields
+      form={mockForm}
+      classes={(overrides.classes ?? mockClasses) as never}
+      courses={(overrides.courses ?? mockCourses) as never}
+      terms={(overrides.terms ?? mockTerms) as never}
+    />,
+  );
+
+describe('AssessmentFormFields', () => {
   it('renders without crashing', () => {
-    const { container } = wrap(
-      <AssessmentFormExtraFields form={mockForm} courses={mockCourses} terms={mockTerms} />
-    );
+    const { container } = renderFields();
     expect(container).toBeTruthy();
   });
 
+  // Root-cause regression guard: the primary fields (name, type, class, course)
+  // were previously dropped from the extracted component, leaving the create
+  // form un-submittable (required zod fields with no inputs).
+  it('renders all primary field labels so the form is submittable', () => {
+    const { getByText } = renderFields();
+    expect(getByText('Assessment Name')).toBeTruthy();
+    expect(getByText('Type')).toBeTruthy();
+    expect(getByText('Class')).toBeTruthy();
+    expect(getByText('Course')).toBeTruthy();
+  });
+
+  it('renders class options sourced from the classes prop', () => {
+    const { getByText } = renderFields();
+    expect(getByText('Grade 7A')).toBeTruthy();
+    expect(getByText('Grade 7B')).toBeTruthy();
+  });
+
+  it('renders course options sourced from the courses prop', () => {
+    const { getByText } = renderFields();
+    expect(getByText('Mathematics')).toBeTruthy();
+    expect(getByText('English')).toBeTruthy();
+  });
+
+  it('renders backend-accepted assessment type options', () => {
+    const { getByText } = renderFields();
+    // Must match the backend AssessmentType enum (ASSESSMENT_TYPES).
+    expect(getByText('Exam')).toBeTruthy();
+    expect(getByText('Quiz')).toBeTruthy();
+    expect(getByText('Assignment')).toBeTruthy();
+  });
+
   it('renders the Term label', () => {
-    const { getByText } = wrap(
-      <AssessmentFormExtraFields form={mockForm} courses={mockCourses} terms={mockTerms} />
-    );
+    const { getByText } = renderFields();
     expect(getByText('Term')).toBeTruthy();
   });
 
   it('renders the Date label', () => {
-    const { getByText } = wrap(
-      <AssessmentFormExtraFields form={mockForm} courses={mockCourses} terms={mockTerms} />
-    );
+    const { getByText } = renderFields();
     expect(getByText('Date')).toBeTruthy();
   });
 
   it('renders Total Marks label', () => {
-    const { getByText } = wrap(
-      <AssessmentFormExtraFields form={mockForm} courses={mockCourses} terms={mockTerms} />
-    );
+    const { getByText } = renderFields();
     expect(getByText('Total Marks')).toBeTruthy();
   });
 
   it('renders Passing Marks label', () => {
-    const { getByText } = wrap(
-      <AssessmentFormExtraFields form={mockForm} courses={mockCourses} terms={mockTerms} />
-    );
+    const { getByText } = renderFields();
     expect(getByText('Passing Marks')).toBeTruthy();
   });
 
   it('renders term options in select', () => {
-    const { getByText } = wrap(
-      <AssessmentFormExtraFields form={mockForm} courses={mockCourses} terms={mockTerms} />
-    );
+    const { getByText } = renderFields();
     expect(getByText('Term 1')).toBeTruthy();
     expect(getByText('Term 2')).toBeTruthy();
   });
 
-  it('renders with undefined terms gracefully', () => {
-    const { container } = wrap(
-      <AssessmentFormExtraFields form={mockForm} courses={undefined} terms={undefined} />
-    );
+  it('renders with undefined option lists gracefully', () => {
+    const { container } = renderFields({
+      classes: undefined,
+      courses: undefined,
+      terms: undefined,
+    });
     expect(container).toBeTruthy();
   });
 
   it('renders date input field', () => {
-    const { getAllByTestId } = wrap(
-      <AssessmentFormExtraFields form={mockForm} courses={mockCourses} terms={mockTerms} />
-    );
+    const { getAllByTestId } = renderFields();
     const inputs = getAllByTestId('input');
     expect(inputs.length).toBeGreaterThan(0);
   });

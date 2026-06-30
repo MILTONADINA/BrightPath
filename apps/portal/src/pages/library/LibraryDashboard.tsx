@@ -22,7 +22,7 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 interface Book { id: string; title: string; author: string; isbn?: string; category?: string; total_copies: number; available_copies: number; }
-interface Borrowing { id: string; borrowed_at: string; due_date: string; returned_at?: string; library_books?: { title: string } }
+interface Borrowing { id: string; borrowed_date: string; due_date: string; returned_date?: string | null; library_books?: { title: string } }
 
 export default function LibraryDashboard() {
   const navigate = useNavigate();
@@ -51,8 +51,8 @@ export default function LibraryDashboard() {
   const typedBorrowings = (borrowings || []) as Borrowing[];
   const typedStats = stats || { totalBooks: 0, totalBorrowed: 0, overdueBorrowings: 0, pendingFinesAmount: 0 };
 
-  const activeBorrowings = typedBorrowings.filter(b => !b.returned_at);
-  const overdue = typedBorrowings.filter(b => !b.returned_at && new Date(b.due_date) < new Date());
+  const activeBorrowings = typedBorrowings.filter(b => !b.returned_date);
+  const overdue = typedBorrowings.filter(b => !b.returned_date && new Date(b.due_date) < new Date());
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -137,7 +137,7 @@ export default function LibraryDashboard() {
                       return (
                         <TableRow key={b.id}>
                           <TableCell sx={{ fontWeight: 500 }}>{b.library_books?.title || "-"}</TableCell>
-                          <TableCell>{format(new Date(b.borrowed_at), "MMM d, yyyy")}</TableCell>
+                          <TableCell>{b.borrowed_date ? format(new Date(b.borrowed_date), "MMM d, yyyy") : "-"}</TableCell>
                           <TableCell>{format(new Date(b.due_date), "MMM d, yyyy")}</TableCell>
                           <TableCell sx={{ textAlign: 'center' }}><Badge sx={isOverdue ? { bgcolor: 'error.light', color: 'error.dark' } : { bgcolor: 'success.light', color: 'success.dark' }}>{isOverdue ? "Overdue" : "Active"}</Badge></TableCell>
                         </TableRow>

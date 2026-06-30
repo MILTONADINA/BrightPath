@@ -207,12 +207,18 @@ export function FeeStructureDialog({
               <Label>Amount</Label>
               <Input
                 type="number"
-                min="0"
+                min="0.01"
                 step="0.01"
                 value={formData.amount}
                 onChange={e => setFormData({ ...formData, amount: Number(e.target.value) })}
+                aria-invalid={!(formData.amount >= 0.01)}
                 required
               />
+              {!(formData.amount >= 0.01) && (
+                <Box component="p" sx={{ m: 0, fontSize: '0.75rem', color: 'error.main' }}>
+                  Amount must be at least 0.01
+                </Box>
+              )}
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Category</Label>

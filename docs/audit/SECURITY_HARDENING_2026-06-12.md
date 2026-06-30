@@ -2362,3 +2362,12 @@ Session limit (reset 8:40am) killed backend-27..54 + ALL portal + ALL edge + ALL
 - **LOW:** grade points int4 overflow (@Min 0 @Max 2147483647); exams-seating duplicate student_ids → P2002 500 (dedup [...new Set]); alumni UpdateEmploymentDto company_name/job_title/industry + UpdateEventDto.location missing @MaxLength(255).
 
 **Central-verify (Node 24 Docker):** 825 suites / 14,783 tests PASS; ci-gates ALL PASS; tsc 0; lint 0/0; openapi unchanged (validator-only). Cut-off re-sweep queued for backend-27..54 + portal + edge + flutter.
+
+## CUT-OFF SWEEP (sweep-20 session-limit-killed surfaces, 2026-06-30) — 10 confirmed, 10 fixed+verified
+
+Re-swept backend-27..54 + all portal/edge/flutter (the limit-killed slices). 10 confirmed (4 HIGH/4 MED/2 LOW), all fixed (0 failed).
+- **HIGH:** UpdateAssetDto omitted asset_category_id → PATCH /assets/:id 400'd for every categorized asset (common case); added optional asset_category_id/organization_id + hardened update() with assertAssetFksInTenant (whitelisting the FK without a guard would have opened a cross-tenant category IDOR); +3 portal/edge HIGH.
+- **MED:** grade PATCH left letter_grade stale when marks change (mirrored create-path server recompute via new grades-update-data.helper); CSV-import name >100 chars overshot VarChar(100) → 500 (in-code DTO bypasses ValidationPipe → service-side assertNameFits 400); +2.
+- **LOW:** payment-event amount unbounded → Decimal(15,2) overflow (@Max MONEY_MAX); fee-structure amount=0 vs @Min(0.01).
+
+**Central-verify (Node 24 Docker):** 827 suites / 14,804 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Sweep 20 now full coverage (15 total: 5+10).

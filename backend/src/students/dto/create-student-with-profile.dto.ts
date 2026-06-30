@@ -43,7 +43,10 @@ export class CreateStudentWithProfileDto {
   p_gender!: string;
   @ApiProperty() @IsString() @MaxLength(100) p_admission_number!: string;
   @ApiProperty() @IsDateString() p_admission_date!: string;
-  @ApiProperty() @IsString() p_guardian_name!: string;
+  // Split into guardian first/last (each @db.VarChar(100)) downstream; the
+  // service additionally guards each split token's length (a single >100-char
+  // token can still overflow even when the whole string is < 200).
+  @ApiProperty() @IsString() @MaxLength(200) p_guardian_name!: string;
   @ApiProperty() @IsString() p_guardian_phone!: string;
   @ApiProperty()
   @ValidateIf(

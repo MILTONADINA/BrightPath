@@ -2,12 +2,14 @@ import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommunicationExtendedMessagesController } from './communication-extended-messages.controller';
 import { CommunicationExtendedMessagesService } from './communication-extended-messages.service';
+import { CommunicationStudentThreadService } from './communication-student-thread.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('CommunicationExtendedMessagesController', () => {
   let controller: CommunicationExtendedMessagesController;
   let service: Record<string, jest.Mock>;
+  let studentThread: Record<string, jest.Mock>;
 
   beforeEach(async () => {
     service = {
@@ -15,10 +17,15 @@ describe('CommunicationExtendedMessagesController', () => {
       parentToSchool: jest.fn(),
       archiveMessage: jest.fn(),
     };
+    studentThread = { studentThread: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CommunicationExtendedMessagesController],
       providers: [
         { provide: CommunicationExtendedMessagesService, useValue: service },
+        {
+          provide: CommunicationStudentThreadService,
+          useValue: studentThread,
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -95,5 +102,28 @@ describe('CommunicationExtendedMessagesController', () => {
     const req = { user: { tenant_id: 't-5' } } as never;
     controller.archive('m-5', req);
     expect(service.archiveMessage).toHaveBeenCalledWith('t-5', '', 'm-5');
+  });
+
+  it('studentMessages forwards tenant, user, studentId and roles', () => {
+    studentThread.studentThread.mockReturnValue([{ id: 'm-1' }]);
+    const req = {
+      user: { tenant_id: 't-6', sub: 'p-6' },
+      userRoles: ['parent'],
+    } as never;
+    expect(controller.studentMessages('s-6', req)).toEqual([{ id: 'm-1' }]);
+    expect(studentThread.studentThread).toHaveBeenCalledWith(
+      't-6',
+      'p-6',
+      's-6',
+      ['parent'],
+    );
+  });
+
+  it('studentMessages throws Forbidden when no tenant context', () => {
+    const req = { user: { sub: 'p-x' } } as never;
+    expect(() => controller.studentMessages('s-x', req)).toThrow(
+      ForbiddenException,
+    );
+    expect(studentThread.studentThread).not.toHaveBeenCalled();
   });
 });

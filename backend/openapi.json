@@ -11466,6 +11466,36 @@
         ]
       }
     },
+    "/api/v1/communication/messages/student/{studentId}": {
+      "get": {
+        "operationId": "CommunicationExtendedMessagesController_studentMessages",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Communication messages"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Parent↔school communication thread about a child",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/messages/broadcast": {
       "post": {
         "operationId": "CommunicationExtendedMessagesController_broadcast",
@@ -57875,6 +57905,16 @@
             "type": "string",
             "description": "Condition",
             "maxLength": 50
+          },
+          "asset_category_id": {
+            "type": "string",
+            "description": "Asset category ID",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "Organization ID",
+            "format": "uuid"
           }
         }
       },
@@ -63672,7 +63712,8 @@
           },
           "amount": {
             "type": "number",
-            "description": "Amount (>= 0)"
+            "description": "Amount (>= 0)",
+            "maximum": 10000000
           },
           "currency": {
             "type": "string",

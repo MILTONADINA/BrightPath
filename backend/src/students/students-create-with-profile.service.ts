@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { CreateStudentWithProfileDto } from './dto/create-student-with-profile.dto';
@@ -9,6 +9,19 @@ function splitName(full: string): { first: string; last: string } {
   if (parts.length <= 1)
     return { first: parts[0] ?? full, last: parts[0] ?? '' };
   return { first: parts[0], last: parts[parts.length - 1] };
+}
+
+/**
+ * The in-code CreateStudentDto built below is handed straight to
+ * StudentsService.create and is NEVER re-run through the global ValidationPipe,
+ * so CreateStudentDto's own @MaxLength(100) on the name columns does not fire.
+ * students.first_name/last_name (and the guardian name columns) are
+ * @db.VarChar(100); a single >100-char CSV token would otherwise overflow and
+ * surface as a raw Postgres 22001 → 500 instead of a clean 400. Guard here.
+ */
+function assertNameFits(value: string, label: string): void {
+  if (value.length > 100)
+    throw new BadRequestException(`${label} exceeds 100 characters`);
 }
 
 /**
@@ -31,6 +44,10 @@ export class StudentsCreateWithProfileService {
   async create(dto: CreateStudentWithProfileDto, userId: string) {
     const name = splitName(dto.p_full_name);
     const g = splitName(dto.p_guardian_name);
+    assertNameFits(name.first, 'First name');
+    assertNameFits(name.last, 'Last name');
+    assertNameFits(g.first, 'Guardian first name');
+    assertNameFits(g.last || g.first, 'Guardian last name');
     const studentDto: CreateStudentDto = {
       first_name: name.first,
       last_name: name.last,

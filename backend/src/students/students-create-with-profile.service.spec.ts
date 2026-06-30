@@ -70,6 +70,32 @@ describe('StudentsCreateWithProfileService', () => {
     await expect(svc.create(dto, 'u-1')).rejects.toThrow('db down');
   });
 
+  // A single >100-char CSV token would overflow the VarChar(100) name columns
+  // and surface as a raw Postgres 22001 → 500, because the in-code
+  // CreateStudentDto is never re-run through the global ValidationPipe. The
+  // service must reject it up front with a clean 400 and never reach create().
+  it('rejects a student name token over 100 chars with a 400 (no create call)', async () => {
+    const longDto = { ...dto, p_full_name: 'A'.repeat(101) };
+    await expect(svc.create(longDto, 'u-1')).rejects.toThrow(
+      'First name exceeds 100 characters',
+    );
+    expect(students.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a guardian name token over 100 chars with a 400 (no create call)', async () => {
+    const longDto = { ...dto, p_guardian_name: 'B'.repeat(101) };
+    await expect(svc.create(longDto, 'u-1')).rejects.toThrow(
+      'Guardian first name exceeds 100 characters',
+    );
+    expect(students.create).not.toHaveBeenCalled();
+  });
+
+  it('allows a name token of exactly 100 chars', async () => {
+    const okDto = { ...dto, p_full_name: 'C'.repeat(100) };
+    await expect(svc.create(okDto, 'u-1')).resolves.toBeDefined();
+    expect(students.create).toHaveBeenCalledTimes(1);
+  });
+
   it('handles single-token names and nullish optional fields', async () => {
     students.create.mockResolvedValueOnce({ id: 's-2' });
     const singleNameDto: any = {

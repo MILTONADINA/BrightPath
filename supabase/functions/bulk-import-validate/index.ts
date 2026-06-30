@@ -3,15 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-
-interface ValidationRequest {
-  data: Record<string, unknown>[];
-  type: "students" | "staff" | "parents" | "grades" | "fees";
-  options?: {
-    skip_duplicates?: boolean;
-    validate_only?: boolean;
-  };
-}
+import { normalizeImportEnvelope } from "../_shared/import-contract.ts";
 
 interface ValidationError {
   row: number;
@@ -53,13 +45,30 @@ serve(async (req: Request) => {
       });
     }
 
-    const body: ValidationRequest = await req.json();
-    const { data, type, options = {} } = body;
+    // Accept the portal envelope { entityType, rows, isDryRun } (legacy
+    // { type, data, options } still works) — the old code read body.data/body.type
+    // which the portal never sends, so validation 400'd on every request.
+    const body = (await req.json()) as Record<string, unknown>;
+    const { data, type, options } = normalizeImportEnvelope(body);
 
-    if (!data || !Array.isArray(data) || !type) {
+    if (!data || !Array.isArray(data) || data.length === 0 || !type) {
       return new Response(
         JSON.stringify({
-          error: "Missing required fields: data (array), type",
+          error: "Missing required fields: rows (array), entityType",
+        }),
+        {
+          status: 400,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // grades/fees imports are not supported (see bulk-import-execute) — reject
+    // them here too so validation does not green-light a path execute rejects.
+    if (type === "grades" || type === "fees") {
+      return new Response(
+        JSON.stringify({
+          error: `Import type "${type}" is not supported via bulk import`,
         }),
         {
           status: 400,
@@ -186,19 +195,22 @@ serve(async (req: Request) => {
 });
 
 function getRequiredFields(type: string): string[] {
+  // Mirror the portal field mapping (importTypes.ts REQUIRED_FIELDS), which
+  // emits a single `full_name` rather than first_name/last_name.
   const fields: Record<string, string[]> = {
-    students: ["first_name", "last_name"],
-    staff: ["first_name", "last_name", "email", "role"],
-    parents: ["first_name", "last_name", "email"],
-    grades: ["student_id", "subject_id", "score"],
-    fees: ["student_id", "amount", "fee_type"],
+    students: ["full_name", "admission_number"],
+    staff: ["full_name", "role"],
+    parents: ["full_name", "email"],
   };
   return fields[type] || [];
 }
 
 function getValidFields(type: string): string[] {
+  // Mirror the portal optional fields (importTypes.ts OPTIONAL_FIELDS) plus the
+  // template columns, so legitimately-mapped columns are not flagged "unknown".
   const fields: Record<string, string[]> = {
     students: [
+      "full_name",
       "first_name",
       "last_name",
       "admission_number",
@@ -208,21 +220,29 @@ function getValidFields(type: string): string[] {
       "email",
       "phone",
       "address",
+      "guardian_name",
+      "guardian_phone",
+      "guardian_email",
+      "guardian_relationship",
       "parent_email",
       "parent_phone",
     ],
     staff: [
+      "full_name",
       "first_name",
       "last_name",
       "email",
       "phone",
       "role",
       "department",
+      "department_name",
       "employee_id",
+      "hire_date",
       "date_of_birth",
       "gender",
     ],
     parents: [
+      "full_name",
       "first_name",
       "last_name",
       "email",
@@ -230,15 +250,6 @@ function getValidFields(type: string): string[] {
       "address",
       "student_admission_number",
     ],
-    grades: [
-      "student_id",
-      "subject_id",
-      "exam_id",
-      "score",
-      "grade",
-      "remarks",
-    ],
-    fees: ["student_id", "amount", "fee_type", "due_date", "description"],
   };
   return fields[type] || [];
 }

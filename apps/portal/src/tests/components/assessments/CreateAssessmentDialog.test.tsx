@@ -43,7 +43,6 @@ vi.mock('@/components/ui/form', () => ({
 
 vi.mock('@/components/assessments/AssessmentFormFields', () => ({
   AssessmentFormFields: () => <div data-testid="assessment-form-fields" />,
-  AssessmentFormExtraFields: () => <div data-testid="assessment-form-extra-fields" />,
 }));
 
 import CreateAssessmentDialog from '@/components/assessments/CreateAssessmentDialog';

@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { UseFormReturn } from "react-hook-form";
+import { ASSESSMENT_TYPES } from "@/lib/constants/grades";
 
 interface AssessmentFormData {
   name: string;
@@ -29,23 +30,134 @@ interface AssessmentFormData {
 
 interface AssessmentFormFieldsProps {
   form: UseFormReturn<AssessmentFormData>;
+  classes: Array<{ id: string; name: string }> | undefined;
   courses: Array<{ id: string; name: string; code: string }> | undefined;
   terms: Array<{ id: string; name: string }> | undefined;
 }
 
-export function AssessmentFormExtraFields({ form, courses: _courses, terms }: AssessmentFormFieldsProps) {
+const twoCol = {
+  display: "grid",
+  gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
+  gap: { xs: 2, sm: 1.5 },
+} as const;
+
+const labelSx = { fontSize: { sm: "0.875rem" } } as const;
+const triggerSx = { fontSize: { sm: "0.875rem" }, minHeight: "48px" } as const;
+const inputSx = { fontSize: { sm: "0.875rem" }, minHeight: "48px" } as const;
+
+export function AssessmentFormFields({
+  form,
+  classes,
+  courses,
+  terms,
+}: AssessmentFormFieldsProps) {
   return (
     <>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 1.5 } }}>
+      <FormField
+        control={form.control}
+        name="name"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel sx={labelSx}>Assessment Name</FormLabel>
+            <FormControl>
+              <Input
+                placeholder="e.g. Mid-Term Mathematics"
+                {...field}
+                sx={inputSx}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
+      <Box sx={twoCol}>
+        <FormField
+          control={form.control}
+          name="assessment_type"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel sx={labelSx}>Type</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger sx={triggerSx}>
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {ASSESSMENT_TYPES.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="class_section_id"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel sx={labelSx}>Class</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger sx={triggerSx}>
+                    <SelectValue placeholder="Select class" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {classes?.map((cls) => (
+                    <SelectItem key={cls.id} value={cls.id}>
+                      {cls.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </Box>
+
+      <Box sx={twoCol}>
+        <FormField
+          control={form.control}
+          name="course_id"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel sx={labelSx}>Course</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger sx={triggerSx}>
+                    <SelectValue placeholder="Select course" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {courses?.map((course) => (
+                    <SelectItem key={course.id} value={course.id}>
+                      {course.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         <FormField
           control={form.control}
           name="term_id"
           render={({ field }) => (
             <FormItem>
-              <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>Term</FormLabel>
+              <FormLabel sx={labelSx}>Term</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <SelectTrigger sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}>
+                  <SelectTrigger sx={triggerSx}>
                     <SelectValue placeholder="Select term" />
                   </SelectTrigger>
                 </FormControl>
@@ -61,19 +173,31 @@ export function AssessmentFormExtraFields({ form, courses: _courses, terms }: As
             </FormItem>
           )}
         />
+      </Box>
 
+      <Box sx={twoCol}>
         <FormField
           control={form.control}
           name="date"
           render={({ field }) => (
             <FormItem>
-              <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>Date</FormLabel>
+              <FormLabel sx={labelSx}>Date</FormLabel>
               <FormControl>
-                <Input
-                  type="date"
-                  {...field}
-                  sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
-                />
+                <Input type="date" {...field} sx={inputSx} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="max_marks"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel sx={labelSx}>Total Marks</FormLabel>
+              <FormControl>
+                <Input type="number" placeholder="100" {...field} sx={inputSx} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -81,43 +205,15 @@ export function AssessmentFormExtraFields({ form, courses: _courses, terms }: As
         />
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 1.5 } }}>
-        <FormField
-          control={form.control}
-          name="max_marks"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>
-                Total Marks
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="number"
-                  placeholder="100"
-                  {...field}
-                  sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
+      <Box sx={twoCol}>
         <FormField
           control={form.control}
           name="passing_marks"
           render={({ field }) => (
             <FormItem>
-              <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>
-                Passing Marks
-              </FormLabel>
+              <FormLabel sx={labelSx}>Passing Marks</FormLabel>
               <FormControl>
-                <Input
-                  type="number"
-                  placeholder="40"
-                  {...field}
-                  sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
-                />
+                <Input type="number" placeholder="40" {...field} sx={inputSx} />
               </FormControl>
               <FormMessage />
             </FormItem>

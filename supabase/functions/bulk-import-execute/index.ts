@@ -8,19 +8,10 @@ import {
 import { corsHeaders } from "../_shared/cors.ts";
 import { canInviteRole, getRoleLevel } from "../_shared/invitation-roles.ts";
 import {
-  validateFeeAmount,
-  validateGradeScore,
-} from "../_shared/import-bounds.ts";
-
-interface ImportRequest {
-  data: Record<string, unknown>[];
-  type: "students" | "staff" | "parents" | "grades" | "fees";
-  options?: {
-    skip_duplicates?: boolean;
-    update_existing?: boolean;
-    dry_run?: boolean;
-  };
-}
+  normalizeImportEnvelope,
+  resolveDisplayName,
+  resolvePersonName,
+} from "../_shared/import-contract.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -123,12 +114,40 @@ serve(async (req: Request) => {
       );
     }
 
-    const body: ImportRequest = await req.json();
-    const { data, type, options = {} } = body;
+    // Accept the portal envelope { entityType, rows, idempotencyKey, isDryRun }
+    // (with the legacy { type, data, options } shape as a fallback). Reading the
+    // wrong keys is what made every import 400 "Missing required fields".
+    const body = (await req.json()) as Record<string, unknown>;
+    const { type, data, options, idempotencyKey } = normalizeImportEnvelope(
+      body,
+    );
 
-    if (!data || !Array.isArray(data) || !type) {
+    if (!data || !Array.isArray(data) || data.length === 0 || !type) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    // The grades/fees import paths previously wrote to columns/tables that do
+    // not exist (grades has no exam_id/score/grade column and requires
+    // assessment_id/class_section_id/term_id/marks_obtained/max_marks/entered_by;
+    // `fee_items` is not a real table) — every such row silently failed. The
+    // import contract carries no assessment/term/section context or fee-structure
+    // mapping, so these types cannot be supported here. Reject them outright
+    // rather than tallying every row as a failure. (The portal wizard only ever
+    // imports students/staff; parents remain supported.)
+    if (type === "grades" || type === "fees") {
+      return new Response(
+        JSON.stringify({
+          error: `Import type "${type}" is not supported via bulk import`,
+        }),
         {
           status: 400,
           headers: {
@@ -168,20 +187,6 @@ serve(async (req: Request) => {
       );
     }
 
-    // Cross-tenant IDOR guard: grade/fee rows carry client-supplied FK ids
-    // (student_id, subject_id, exam_id). This function runs under the
-    // service-role key (RLS bypassed), so nothing else proves those ids belong
-    // to the caller's tenant — a management-tier caller could otherwise stamp
-    // their own tenant_id onto a grade/fee that references a FOREIGN student.
-    // Mirror backend/src/grades/grades-tenant-guard.ts: resolve every distinct
-    // FK against the caller's tenant in ONE batched lookup per table, build
-    // in-tenant Sets, then reject any row that references a foreign id (the
-    // per-row catch records the failure). Done once up front, not per row.
-    // Skipped on dry_run, which only counts rows and writes nothing.
-    const tenantRefs: TenantRefs = options.dry_run
-      ? { studentIds: new Set(), subjectIds: new Set(), examIds: new Set() }
-      : await resolveTenantRefs(supabase, tenantId, type, data);
-
     // Process based on type
     for (let i = 0; i < data.length; i++) {
       const row = data[i];
@@ -211,14 +216,6 @@ serve(async (req: Request) => {
             await importParent(supabase, row, tenantId, callerRole);
             results.created++;
             break;
-          case "grades":
-            await importGrade(supabase, row, tenantId, tenantRefs);
-            results.created++;
-            break;
-          case "fees":
-            await importFee(supabase, row, tenantId, tenantRefs);
-            results.created++;
-            break;
         }
       } catch (error) {
         results.failed++;
@@ -240,6 +237,7 @@ serve(async (req: Request) => {
         tenant_id: tenantId,
         user_id: user.id,
         type,
+        idempotency_key: idempotencyKey,
         total_rows: data.length,
         created: results.created,
         updated: results.updated,
@@ -279,17 +277,6 @@ serve(async (req: Request) => {
 });
 
 /**
- * In-tenant FK allow-lists for the grade/fee import paths. Each Set holds only
- * the ids that were confirmed to belong to the caller's tenant; a referenced id
- * absent from the relevant Set is foreign and must be rejected before insert.
- */
-interface TenantRefs {
-  studentIds: Set<string>;
-  subjectIds: Set<string>;
-  examIds: Set<string>;
-}
-
-/**
  * Resolve the (single) organization for a tenant. students/staff both carry a
  * NOT-NULL organization_id (baseline), so every imported student/staff row must
  * be stamped with a real org. Returns null when the tenant has no organization,
@@ -310,99 +297,6 @@ async function resolveOrganizationId(
   return (data?.id as string) ?? null;
 }
 
-/** Distinct, defined string ids pulled from `field` across all rows. */
-function distinctIds(
-  rows: Record<string, unknown>[],
-  field: string,
-): string[] {
-  const ids = new Set<string>();
-  for (const row of rows) {
-    const value = row[field];
-    if (typeof value === "string" && value.length > 0) ids.add(value);
-  }
-  return [...ids];
-}
-
-/**
- * One tenant-scoped lookup per table: returns the subset of `ids` that exist in
- * `table` within `tenantId` (deleted_at null for user-facing rows). Built into
- * a Set so the per-row check is O(1) and no foreign id can slip through.
- */
-async function inTenantIds(
-  supabase: SupabaseClient,
-  table: string,
-  tenantId: string,
-  ids: string[],
-  filterDeleted: boolean,
-): Promise<Set<string>> {
-  if (ids.length === 0) return new Set<string>();
-  let query = supabase
-    .from(table)
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .in("id", ids);
-  if (filterDeleted) query = query.is("deleted_at", null);
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
-  return new Set((data ?? []).map((r: { id: string }) => r.id));
-}
-
-/**
- * Batched, tenant-scoped resolution of every client-supplied FK referenced by a
- * grade/fee import. Returns empty Sets for non-grade/fee imports (no FK ids on
- * those rows). Mirrors the backend grades-tenant-guard batched-Set strategy.
- */
-async function resolveTenantRefs(
-  supabase: SupabaseClient,
-  tenantId: string,
-  type: ImportRequest["type"],
-  data: Record<string, unknown>[],
-): Promise<TenantRefs> {
-  if (type === "grades") {
-    return {
-      studentIds: await inTenantIds(
-        supabase,
-        "students",
-        tenantId,
-        distinctIds(data, "student_id"),
-        true,
-      ),
-      subjectIds: await inTenantIds(
-        supabase,
-        "subjects",
-        tenantId,
-        distinctIds(data, "subject_id"),
-        false,
-      ),
-      examIds: await inTenantIds(
-        supabase,
-        "exams",
-        tenantId,
-        distinctIds(data, "exam_id"),
-        false,
-      ),
-    };
-  }
-  if (type === "fees") {
-    return {
-      studentIds: await inTenantIds(
-        supabase,
-        "students",
-        tenantId,
-        distinctIds(data, "student_id"),
-        true,
-      ),
-      subjectIds: new Set<string>(),
-      examIds: new Set<string>(),
-    };
-  }
-  return {
-    studentIds: new Set<string>(),
-    subjectIds: new Set<string>(),
-    examIds: new Set<string>(),
-  };
-}
-
 /** Coerce a row value to a non-empty trimmed string, or null. */
 function str(value: unknown): string | null {
   if (typeof value === "string" && value.trim().length > 0) return value.trim();
@@ -417,15 +311,16 @@ async function importStudent(
 ) {
   // students carries NOT-NULL first_name/last_name/date_of_birth/gender/
   // admission_number/enrollment_date/organization_id and uses `current_status`
-  // (there is NO `status` column — writing it errors every row). Fail closed on
-  // a missing required value so the per-row catch records the failure rather
+  // (there is NO `status` column — writing it errors every row). The portal
+  // field mapping emits a single `full_name`, so split it into first/last here
+  // (resolvePersonName also honours explicit first_name/last_name). Fail closed
+  // on a missing required value so the per-row catch records the failure rather
   // than hitting a DB constraint violation with an opaque message.
-  const firstName = str(row.first_name);
-  const lastName = str(row.last_name);
+  const { firstName, lastName } = resolvePersonName(row);
   const dateOfBirth = str(row.date_of_birth);
   const gender = str(row.gender);
-  if (!firstName || !lastName) {
-    throw new Error("first_name and last_name are required");
+  if (!firstName) {
+    throw new Error("full_name (or first_name) is required");
   }
   if (!dateOfBirth) throw new Error("date_of_birth is required");
   if (!gender) throw new Error("gender is required");
@@ -464,10 +359,10 @@ async function importStaff(
 
   const email = str(row.email);
   if (!email) throw new Error("email is required");
-  const firstName = str(row.first_name);
-  const lastName = str(row.last_name);
-  const fullName = [firstName, lastName].filter(Boolean).join(" ").trim();
-  if (!fullName) throw new Error("first_name or last_name is required");
+  // The portal field mapping emits a single `full_name`; resolveDisplayName also
+  // falls back to first_name/last_name when those are supplied explicitly.
+  const fullName = resolveDisplayName(row);
+  if (!fullName) throw new Error("full_name (or first_name) is required");
 
   // staff carries NOT-NULL date_of_birth/gender/phone/hire_date plus
   // staff_number/employee_type/designation/organization_id/user_id — validate
@@ -561,11 +456,8 @@ async function importParent(
 
   const email = str(row.email);
   if (!email) throw new Error("email is required");
-  const fullName = [str(row.first_name), str(row.last_name)]
-    .filter(Boolean)
-    .join(" ")
-    .trim();
-  if (!fullName) throw new Error("first_name or last_name is required");
+  const fullName = resolveDisplayName(row);
+  if (!fullName) throw new Error("full_name (or first_name) is required");
 
   const { data: authUser, error: authError } = await supabase.auth.admin
     .createUser({
@@ -602,86 +494,6 @@ async function importParent(
     await supabase.from("profiles").delete().eq("id", authUser.user.id);
     await supabase.auth.admin.deleteUser(authUser.user.id);
     throw new Error(roleError.message);
-  }
-}
-
-async function importGrade(
-  supabase: SupabaseClient,
-  row: Record<string, unknown>,
-  tenantId: string,
-  refs: TenantRefs,
-) {
-  // Cross-tenant IDOR guard: every client-supplied FK must belong to the
-  // caller's tenant (pre-resolved in resolveTenantRefs). Reject foreign ids so
-  // the grade row cannot be stamped with the caller's tenant_id while pointing
-  // at another tenant's student/subject/exam. Mirrors grades-tenant-guard.ts.
-  assertInTenant(refs.studentIds, row.student_id, "student");
-  assertInTenant(refs.subjectIds, row.subject_id, "subject");
-  if (row.exam_id) assertInTenant(refs.examIds, row.exam_id, "exam");
-
-  // Domain-bound the score before insert. This service-role path bypasses RLS
-  // and is the only backstop, so it must enforce the SAME [0, 1000] band the
-  // online GradeEntryDto (@Min(0)/@Max(1000)) rejects — otherwise a negative or
-  // absurd score (e.g. 99999) would silently persist. Throws per-row on failure.
-  const score = validateGradeScore(row.score);
-
-  // R58: check { error } so a failed insert is not counted as a created row.
-  const { error: gradeError } = await supabase.from("grades").insert({
-    tenant_id: tenantId,
-    student_id: row.student_id,
-    subject_id: row.subject_id,
-    exam_id: row.exam_id || null,
-    score,
-    grade: row.grade || null,
-    remarks: row.remarks || null,
-  });
-  if (gradeError) throw new Error(gradeError.message);
-}
-
-async function importFee(
-  supabase: SupabaseClient,
-  row: Record<string, unknown>,
-  tenantId: string,
-  refs: TenantRefs,
-) {
-  // Cross-tenant IDOR guard: the client-supplied student_id must belong to the
-  // caller's tenant (pre-resolved in resolveTenantRefs) before a fee can be
-  // raised against it. Mirrors grades-tenant-guard.ts.
-  assertInTenant(refs.studentIds, row.student_id, "student");
-
-  // Domain-bound the amount before insert. This service-role path bypasses RLS
-  // and is the only backstop, so it enforces the SAME strictly-positive,
-  // <= MONEY_MAX, <= 2-decimal money rules the online @Min(0.01)/@Max(10_000_000)
-  // path rejects — otherwise a negative or absurd fee would silently persist.
-  // Throws per-row on failure.
-  const amount = validateFeeAmount(row.amount);
-
-  // R58: check { error } so a failed insert is not counted as a created row.
-  const { error: feeError } = await supabase.from("fee_items").insert({
-    tenant_id: tenantId,
-    student_id: row.student_id,
-    amount,
-    fee_type: row.fee_type,
-    due_date: row.due_date || null,
-    description: row.description || null,
-    status: "pending",
-  });
-  if (feeError) throw new Error(feeError.message);
-}
-
-/**
- * Reject a client-supplied FK id that is not in the caller's tenant allow-list.
- * Throws so the per-row catch tallies a failure (never a silent skip). Also
- * rejects a missing/non-string id outright — a grade/fee with no student is
- * invalid and must not be inserted.
- */
-function assertInTenant(
-  allowed: Set<string>,
-  id: unknown,
-  label: string,
-): void {
-  if (typeof id !== "string" || !allowed.has(id)) {
-    throw new Error(`${label} not in tenant`);
   }
 }
 

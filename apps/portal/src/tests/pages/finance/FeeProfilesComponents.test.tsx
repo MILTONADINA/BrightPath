@@ -191,4 +191,36 @@ describe('FeeStructureDialog', () => {
     );
     expect(getByTestId('dialog')).toBeTruthy();
   });
+
+  it('shows the min-0.01 inline error when amount is the default 0 (mirrors backend @Min(0.01))', () => {
+    const { getByText } = wrap(
+      <FeeStructureDialog
+        isOpen={true}
+        setIsOpen={vi.fn()}
+        editingId={null}
+        formData={defaultFormData}
+        setFormData={vi.fn()}
+        onSubmit={vi.fn()}
+        isBusy={false}
+        academicYears={[{ id: 'ay1', name: '2025', is_current: true }]}
+      />
+    );
+    expect(getByText('Amount must be at least 0.01')).toBeTruthy();
+  });
+
+  it('hides the inline error once amount is at least 0.01', () => {
+    const { queryByText } = wrap(
+      <FeeStructureDialog
+        isOpen={true}
+        setIsOpen={vi.fn()}
+        editingId={null}
+        formData={{ ...defaultFormData, amount: 15000 }}
+        setFormData={vi.fn()}
+        onSubmit={vi.fn()}
+        isBusy={false}
+        academicYears={[{ id: 'ay1', name: '2025', is_current: true }]}
+      />
+    );
+    expect(queryByText('Amount must be at least 0.01')).toBeNull();
+  });
 });

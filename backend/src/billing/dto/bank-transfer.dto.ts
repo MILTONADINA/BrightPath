@@ -4,9 +4,15 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
+
+// Shared monetary cap mirroring finance-writes.dto.ts (MONEY_MAX). amount is
+// stored as Decimal(15,2); without an upper bound an oversized value passes
+// validation then overflows the column → unhandled 500 instead of a clean 400.
+const MONEY_MAX = 10_000_000;
 
 /** Optional status filter for the bank-transfer review list. */
 export class ListBankTransfersQueryDto {
@@ -42,9 +48,10 @@ export class CreatePaymentEventDto {
   @MaxLength(50)
   payment_method!: string;
 
-  @ApiProperty({ description: 'Amount (>= 0)' })
+  @ApiProperty({ description: 'Amount (>= 0)', maximum: MONEY_MAX })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
   amount!: number;
 
   @ApiProperty({ description: 'ISO currency code' })

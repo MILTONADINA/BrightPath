@@ -88,8 +88,11 @@ export default function FeeProfiles() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.name || formData.amount < 0 || !formData.academic_year_id) {
-      toast({ title: "Validation Error", description: "Please check all required fields.", variant: "destructive" });
+    // Backend CreateFeeStructureDto enforces @Min(0.01); mirror that floor here
+    // (also catches NaN from an empty/invalid amount field) so the user gets
+    // inline guidance instead of a confusing 400 toast.
+    if (!formData.name || !(formData.amount >= 0.01) || !formData.academic_year_id) {
+      toast({ title: "Validation Error", description: "Please check all required fields. Amount must be at least 0.01.", variant: "destructive" });
       return;
     }
 

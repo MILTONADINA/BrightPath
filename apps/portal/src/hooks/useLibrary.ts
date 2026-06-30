@@ -27,9 +27,9 @@ interface LibraryBorrowing {
   book_id: string;
   borrower_id: string;
   borrower_type: 'student' | 'staff';
-  borrowed_at: string;
+  borrowed_date: string;
   due_date: string;
-  returned_at?: string;
+  returned_date?: string | null;
   fine_amount?: number;
   library_books?: LibraryBook;
 }

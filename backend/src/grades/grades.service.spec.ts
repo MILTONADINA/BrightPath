@@ -823,6 +823,83 @@ describe('GradesService', () => {
         }),
       );
     });
+
+    it('recomputes letter_grade when marks change and none is sent (no stale grade)', async () => {
+      // Existing A-grade (90/100). Lowering marks to 40 without resending
+      // letter_grade must server-recompute it to F, not leave a stale 'A'.
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        tenant_id: 'tenant-1',
+        assessment_id: 'a1',
+        marks_obtained: 90,
+        max_marks: 100,
+        letter_grade: 'A',
+        verified_at: null,
+      });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
+      mockPrismaService.grades.update.mockResolvedValue({ id: 'g1' });
+
+      await service.update('g1', 'tenant-1', { marks_obtained: 40 });
+
+      expect(mockPrismaService.grades.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ letter_grade: 'F' }),
+        }),
+      );
+    });
+
+    it('respects an explicit letter_grade over server recomputation', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        tenant_id: 'tenant-1',
+        assessment_id: 'a1',
+        marks_obtained: 90,
+        max_marks: 100,
+        verified_at: null,
+      });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.grading_systems.findFirst.mockResolvedValue(null);
+      mockPrismaService.grades.update.mockResolvedValue({ id: 'g1' });
+
+      await service.update('g1', 'tenant-1', {
+        marks_obtained: 40,
+        letter_grade: 'B',
+      });
+
+      expect(mockPrismaService.grades.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ letter_grade: 'B' }),
+        }),
+      );
+    });
+
+    it('leaves letter_grade untouched when neither marks nor max change', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({
+        id: 'g1',
+        tenant_id: 'tenant-1',
+        assessment_id: 'a1',
+        marks_obtained: 90,
+        max_marks: 100,
+        letter_grade: 'A',
+        verified_at: null,
+      });
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      mockPrismaService.grades.update.mockResolvedValue({ id: 'g1' });
+
+      await service.update('g1', 'tenant-1', { remarks: 'great work' });
+
+      const call = mockPrismaService.grades.update.mock.calls.at(-1)?.[0];
+      expect(call.data.letter_grade).toBeUndefined();
+      // grading-scale lookup must not even run when there is nothing to recompute
+      expect(mockPrismaService.grading_systems.findFirst).not.toHaveBeenCalled();
+    });
   });
 
   describe('publish', () => {

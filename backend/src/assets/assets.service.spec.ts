@@ -522,6 +522,57 @@ describe('AssetsService', () => {
         service.update('nonexistent', { location: 'X' } as any, userId),
       ).rejects.toThrow(NotFoundException);
     });
+
+    it('should accept asset_category_id when the category is in-tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+      });
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+      });
+      mockPrismaService.assets.update.mockResolvedValue({
+        id: 'asset-1',
+        asset_category_id: 'cat-1',
+      });
+
+      const result = await service.update(
+        'asset-1',
+        { asset_category_id: 'cat-1' } as any,
+        userId,
+      );
+
+      expect(result.asset_category_id).toBe('cat-1');
+      // FK must be validated against the caller's tenant before the write.
+      expect(mockPrismaService.asset_categories.findFirst).toHaveBeenCalledWith({
+        where: { id: 'cat-1', tenant_id: tenantId },
+        select: { id: true },
+      });
+    });
+
+    it('should reject a cross-tenant asset_category_id without writing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-1',
+        tenant_id: tenantId,
+      });
+      // Category exists but belongs to another tenant → findFirst returns null.
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update(
+          'asset-1',
+          { asset_category_id: 'foreign-cat' } as any,
+          userId,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.assets.update).not.toHaveBeenCalled();
+    });
   });
 
   describe('remove', () => {

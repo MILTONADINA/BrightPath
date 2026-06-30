@@ -103,7 +103,16 @@ export class AssetsService {
   }
 
   async update(id: string, data: Prisma.assetsUpdateInput, userId: string) {
+    const tenantId = await this.categories.getUserTenant(userId);
     await this.findOne(id, userId);
+    // R21-01: the update DTO now accepts asset_category_id / organization_id —
+    // validate any supplied FK is in the caller's tenant before the asset row
+    // references it, else a tenant-A admin could repoint at a foreign category.
+    const fk = data as Record<string, unknown>;
+    await assertAssetFksInTenant(this.prisma, tenantId, {
+      asset_category_id: fk.asset_category_id as string | undefined,
+      organization_id: fk.organization_id as string | undefined,
+    });
     return this.prisma.assets.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

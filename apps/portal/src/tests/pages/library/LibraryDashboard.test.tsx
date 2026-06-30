@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
+import { format } from 'date-fns';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,10 +14,13 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mutable holder so individual tests can supply backend-shaped borrowing rows.
+const libraryState: { borrowings: any[] } = { borrowings: [] };
+
 vi.mock('@/hooks/useLibrary', () => ({
   useLibraryBooks: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useLibraryBorrowings: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useLibraryStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useLibraryBorrowings: () => ({ data: libraryState.borrowings, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useLibraryStats: () => ({ data: null, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -64,7 +68,37 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('LibraryDashboard', () => {
   it('renders without crashing', () => {
+    libraryState.borrowings = [];
     const { container } = wrap(<LibraryDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  // Regression: backend GET /library/borrowings returns borrowed_date/returned_date
+  // (NOT borrowed_at/returned_at). Reading the wrong field made new Date(undefined)
+  // an Invalid Date and date-fns format() threw, crashing the Borrowings tab.
+  it('renders the borrowed_date column without crashing on a real backend row', () => {
+    libraryState.borrowings = [
+      { id: 'b1', borrowed_date: '2026-01-05', due_date: '2026-01-19', returned_date: null, library_books: { title: 'Things Fall Apart' } },
+    ];
+    const { getByText } = wrap(<LibraryDashboard />);
+    // borrowed_date must be formatted (proves we read borrowed_date, not borrowed_at,
+    // which would be undefined → Invalid Date → date-fns throws). Compute the
+    // expected string the same way the component does to stay timezone-stable.
+    const expected = format(new Date('2026-01-05'), 'MMM d, yyyy');
+    expect(getByText(expected)).toBeTruthy();
+    expect(getByText('Things Fall Apart')).toBeTruthy();
+  });
+
+  it('excludes returned books (returned_date set) from the active borrowings list', () => {
+    libraryState.borrowings = [
+      { id: 'b1', borrowed_date: '2026-01-05', due_date: '2026-01-19', returned_date: null, library_books: { title: 'Active Book' } },
+      { id: 'b2', borrowed_date: '2026-01-01', due_date: '2026-01-10', returned_date: '2026-01-08', library_books: { title: 'Returned Book' } },
+    ];
+    const { container, queryByText } = wrap(<LibraryDashboard />);
+    expect(within(container).getByText('Active Book')).toBeTruthy();
+    // Returned book must not appear in the active borrowings table.
+    expect(queryByText('Returned Book')).toBeNull();
+    // Active count description reflects only the one un-returned borrowing.
+    expect(within(container).getByText('1 active')).toBeTruthy();
   });
 });

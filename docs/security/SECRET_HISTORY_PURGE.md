@@ -29,7 +29,7 @@ keys; Stripe `pk_` publishable keys.
 4. **gitleaks CI gate** added (`.gitleaks.toml` + `.github/workflows/gitleaks.yml`)
    — blocks new secrets in PR/push diffs.
 5. **History scrub proven** on a throwaway clone: the 4 real credentials → 0
-   occurrences after rewrite; full backup bundle at `D:/bp-prescrub-backup.bundle`.
+   occurrences after rewrite; full backup bundle at `/Users/milto/Projects/bp-prescrub-backup.bundle`.
 
 ## Why not already force-pushed
 
@@ -45,7 +45,7 @@ Run from a **fresh mirror clone**, not your working repo. Requires
 `git-filter-repo` (already installed).
 
 ```bash
-# 0. Backup already exists: D:/bp-prescrub-backup.bundle  (restore: git clone <bundle>)
+# 0. Backup already exists: /Users/milto/Projects/bp-prescrub-backup.bundle  (restore: git clone <bundle>)
 
 # 1. Regenerate the scrub list (real secrets only) — or reuse .audit/.replacements.txt
 gitleaks detect --source . --report-format json --report-path /tmp/gl.json --log-level error

@@ -1,0 +1,48 @@
+{
+  "round": 39,
+  "raw": 4,
+  "confirmed_count": 4,
+  "detection_run": "CLEAN — all 10 lenses executed; agentCount 22 = 10 detect + 12 verify; logs 'Detect: 4 raw candidates across 10 lenses' / 'Verify: 4/4 survived'",
+  "confirmed": [
+    {
+      "id": "R39-01",
+      "title": "Self-service leave cancel filters by req.user.sub as staff_id (the staff PK), so the owner's own cancel always 404s",
+      "area": "authZ / @SkipRoles self-ownership (broken control, non-exploitable)",
+      "severity": "LOW",
+      "file": "backend/src/staff/leave/leave.controller.ts:113 ; backend/src/staff/leave/leave-requests.service.ts:156-176",
+      "evidence": "POST /staff/leave/requests/:id/cancel is @SkipRoles. The controller sets `const staffId = req.user!.sub` and passes it to cancel(), which filters findFirst/updateMany by `staff_id: staffId`. But staff_leave_requests.staff_id is a FK to staff.id (the staff PK), while req.user.sub is the auth user id (== staff.user_id/profile_id) — a DIFFERENT column. createRequest stores dto.staff_id (the staff PK, validated via LeaveSelfStaffHelper.assertSelf which maps sub->staff). So staff_id: sub never matches and the legitimate owner always gets NotFoundException. (approve/reject/deny filter only {id,tenant_id} + are role-gated, unaffected.)",
+      "why_real": "Over-restrictive broken control (not exploitable, no IDOR/leak) — the self-service cancel is permanently dead for the real owner.",
+      "fix": "Resolve the caller's staff.id from the sub before using it as the ownership filter (mirror assertSelf). Add a `resolveSelfStaffId(callerUserId, tenantId)` to LeaveSelfStaffHelper: staff.findFirst({where:{OR:[{user_id:callerUserId},{profile_id:callerUserId}], tenant_id, deleted_at:null}, select:{id:true}}) -> return staff.id or throw NotFoundException. In the cancel path (controller or service), resolve staff.id from req.user.sub and pass THAT as the ownership filter. Test: a request created with staff_id=<staffPK> is cancellable by the caller whose sub maps to that staff row, and a non-owner caller cannot."
+    },
+    {
+      "id": "R39-02",
+      "title": "CreateAssignmentDto unbounded free-text + unvalidated due_date/FK types — storage-bloat DoS + 500-leak (TEACHER-exposed)",
+      "area": "input-validation / DoS / status-code correctness",
+      "severity": "LOW",
+      "file": "backend/src/assignments/dto/create-assignment.dto.ts",
+      "evidence": "title/description/instructions/assignment_type/status are bare @IsString (no @MaxLength); description is NOT-NULL unbounded TEXT (schema:3078), instructions unbounded TEXT. due_date is @IsString (NOT @IsDateString) -> a non-ISO value flows into a Prisma DateTime? -> PrismaClientValidationError 500 instead of 400. course_id/class_section_id/subject_id/term_id are bare @IsString (NOT @IsUUID) -> a non-UUID -> P2023 500 (FKs are already tenant-validated by assertAssignmentRefsInTenant R10, but the type check gives a clean 400). UpdateAssignmentDto = PartialType inherits the gaps. @Roles(ADMIN,TEACHER); express limit 10mb; the round-34 sweep skipped the assignments module.",
+      "why_real": "Authenticated TEACHER can POST/PATCH a ~10mb description repeatedly (storage-bloat DoS) + a bad due_date/FK yields a 500 not a 400.",
+      "fix": "Add @MaxLength to title(200)/description(10000)/instructions(10000)/assignment_type(100)/status(50), @IsDateString to due_date, @IsUUID to course_id/class_section_id/subject_id/term_id (mirror assessment/teacher-assessment DTOs). Regression: over-length description rejected; non-ISO due_date rejected; non-UUID FK rejected."
+    },
+    {
+      "id": "R39-03",
+      "title": "Library CreateBook/UpdateBook + WaiveFineDto leave notes/cover_image_url/reason unbounded into TEXT columns",
+      "area": "input-validation / DoS",
+      "severity": "LOW",
+      "file": "backend/src/library/dto/library.dto.ts",
+      "evidence": "CreateBookDto/UpdateBookDto cover_image_url + notes are @IsOptional()@IsString() with NO @MaxLength while every sibling field carries one; WaiveFineDto.reason is @IsString()@IsNotEmpty() with no @MaxLength. The columns (library_books.cover_image_url/notes, library_fines.waived_reason) are bare String? (no @db.VarChar). library-circulation.service.ts writes waived_reason verbatim. The round-34 sweep did not cover library.",
+      "why_real": "An authenticated librarian/admin can persist multi-MB strings to these TEXT columns (storage-bloat). Lower exposure than R39-02 (no TEACHER reach).",
+      "fix": "Add @MaxLength to cover_image_url (2048, ideally @IsUrl), notes (2000) on Create/UpdateBook, and reason (1000) on WaiveFineDto. Regression: over-length value rejected."
+    },
+    {
+      "id": "R39-04",
+      "title": "ScheduleCreator 'Add Entry' dead-write — posts class_id/period_number the DTO rejects (400) + blank class column (reads entry.classes not class_sections); the single POST /timetables/entries DTO is also missing the NOT-NULL period_number",
+      "area": "portal/scheduling wiring + backend DTO completeness",
+      "severity": "HIGH",
+      "file": "apps/portal/src/pages/scheduling/ScheduleCreator.tsx:71-81,208 ; apps/portal/src/lib/api/scheduling/entries.ts:266 ; backend/src/timetable/dto/timetable.dto.ts (CreateTimetableEntryDto)",
+      "evidence": "ScheduleCreator (live at /scheduling, /scheduling/create) calls createScheduleEntry({timetable_id, class_id, ..., period_number, ...}); entries.ts:266 POSTs it RAW to /timetables/entries. CreateTimetableEntryDto whitelists class_section_id (NOT class_id) and has NO period_number; with whitelist+forbidNonWhitelisted, class_id + period_number -> 400 every create. SEPARATELY timetable_entries.period_number is NOT-NULL Int (no default) and class_section_id is NOT-NULL @db.Uuid, but the DTO omits period_number and marks class_section_id @IsOptional -> the single POST /timetables/entries cannot satisfy the NOT-NULL columns even via the 'working' path. READ: ScheduleCreator:208 renders entry.classes?.name but the backend include returns class_sections (createEntry/findEntries include:{class_sections:true}) -> class column always blank. This is the lib/api/scheduling/entries.ts path; the parallel lib/api/timetable/entries.ts (TimetableGenerator) is a separate code path.",
+      "why_real": "Live routed page; every Add-Entry 400s (dead control) and existing rows show a blank class.",
+      "fix": "Backend (timetable.dto.ts CreateTimetableEntryDto): add `period_number` (@IsInt @Min(1), REQUIRED — it is a NOT-NULL column the DTO omits) and make `class_section_id` REQUIRED (@IsUUID, drop @IsOptional — it is a NOT-NULL column). FIRST verify no other consumer breaks (UpdateTimetableEntryDto = PartialType keeps them optional; the bulk path uses a separate array-element DTO — confirm). Portal: createScheduleEntry (entries.ts) maps class_id -> class_section_id (send class_section_id; keep period_number); ScheduleCreator read fix entry.classes?.name -> entry.class_sections?.name (:208) and align the ScheduleCreatorEntry type (classes -> class_sections). Add a portal test (Add-Entry POST body has class_section_id + period_number, no class_id) and a backend DTO/controller spec (period_number required; class_section_id required)."
+    }
+  ]
+}

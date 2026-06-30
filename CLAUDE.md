@@ -240,7 +240,7 @@ Specifically:
 - Do **not** summarize or restate prior progress after a resume unless
   explicitly asked. Silence + execution beats a status recap.
 - If a handoff memory file is referenced (e.g. `handoff_*.md` in
-  `/Users/milto/.claude/projects/D--BrightPath/memory\`), re-read it and
+  `/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath/memory/`), re-read it and
   continue executing its "Immediate next step" section without asking for
   re-confirmation.
 - The Vercel plugin's "training data is OUTDATED" banner applies to the

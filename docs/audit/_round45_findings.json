@@ -1,0 +1,28 @@
+{
+  "round": 45,
+  "raw": 2,
+  "confirmed_count": 2,
+  "detection_run": "CLEAN — all 10 lenses executed; agentCount 16 = 10 detect + 6 verify; logs 'Detect: 2 raw candidates across 10 lenses' / 'Verify: 2/2 survived'",
+  "confirmed": [
+    {
+      "id": "R45-01",
+      "title": "POST /notifications single-create delivers cross-tenant email/SMS with attacker content + existence oracle (unvalidated client recipient user_id)",
+      "area": "authZ / multi-tenant IDOR (notifications)",
+      "severity": "HIGH",
+      "file": "backend/src/notifications/notification.service.ts (createSingle) ; backend/src/notifications/notification-delivery.service.ts:172-191 ; backend/src/notifications/notification-templates.controller.ts:61-76",
+      "evidence": "NotificationTemplatesController.createNotification (@Roles ADMIN/PRINCIPAL/HOD/TEACHER/...) takes tenantId from the JWT but passes the client dto.user_id verbatim to createSingle({ tenantId, userId: dto.user_id, ... }). CreateNotificationDto.user_id is a bare @IsUUID with no tenant check. createSingle -> NotificationDeliveryService.sendNotification writes recipient_id: userId with the caller tenant_id, then sendEmailNotification/sendSMSNotification do prisma.profiles.findUnique({ where: { id: n.userId } }) (NO tenant filter) and dispatch an email/SMS carrying attacker-controlled title/message. The BULK path (notification-triggers.service.ts:27-39) already validates recipients via profiles.findMany({ where: { id: { in: userIds }, tenant_id } }) and drops non-members — the single path has no such check.",
+      "why_real": "A TEACHER in tenant A can POST { user_id: <cross-tenant UUID>, type: 'email', message: <attacker text> } and the backend sends attacker-controlled email/SMS to a user in a DIFFERENT tenant; the unscoped findUnique succeeding vs throwing 'No email on file' is a PII/existence oracle for arbitrary UUIDs. Prisma bypasses RLS.",
+      "fix": "Mirror the bulk path: in createSingle (it has tenantId + userId), validate the recipient via prisma.profiles.findFirst({ where: { id: userId, tenant_id: tenantId }, select: { id: true } }) and throw NotFoundException (uniform 404, no existence oracle) on miss BEFORE creating + delivering. ALSO defense-in-depth: scope the delivery lookups in sendEmailNotification/sendSMSNotification to the notification's tenant (findFirst({ id: n.userId, tenant_id: n.tenantId })). Tests: a foreign-tenant user_id is rejected (404, no email/SMS queued); an in-tenant recipient proceeds."
+    },
+    {
+      "id": "R45-02",
+      "title": "POST /students enrollment side-effect writes client class_section_id/academic_year_id raw (no in-tenant FK validation; also queries the WRONG table classes vs class_sections -> sentinel grade_level)",
+      "area": "tenant-isolation / client-FK-on-create + include-leak",
+      "severity": "MED",
+      "file": "backend/src/students/students-create-helpers.service.ts:132-159 (attachEnrollment)",
+      "evidence": "attachEnrollment writes the raw client class_section_id + academic_year_id into student_enrollments. It tries to tenant-scope via `tx.classes.findFirst({ where: { id: class_section_id, tenant_id } })` — but class_section_id FKs class_sections, NOT classes, so this ALWAYS returns null for a real section id and grade_level_id silently becomes the nil sentinel '00000000-...'. academic_year_id (a NOT-NULL FK) is NEVER validated. enrollment reads (enrollments-lists.service.ts findByStudent/findByStudentDetailed) include class_sections/grade_levels/academic_years off the FK filtered only by the enrollment tenant_id -> a planted tenant-B FK leaks that tenant's section/grade/year names+dates into tenant A. The guard assertEnrollmentTargetsInTenant (enrollments/enrollment-tenant-guard.ts) validates exactly classSectionId+academicYearId against the correct tables and is used by EnrollmentsMutationsService (R9-02) but NOT here.",
+      "why_real": "POST /students is live (ADMIN/TEACHER) and unconditionally runs attachEnrollment with the unvalidated client FKs — an un-swept sibling of the R9-02 enrollment FK fix, plus a wrong-table bug that makes grade_level always a sentinel.",
+      "fix": "Before the create, call assertEnrollmentTargetsInTenant(this.prisma, tenant_id, { classSectionId: class_section_id, academicYearId: academic_year_id }) (the service has this.prisma; the guard reads class_sections/academic_years in-tenant). Then derive grade_level_id from the VALIDATED class_sections row (tx.class_sections.findFirst({ where: { id: class_section_id, tenant_id }, select: { grade_level_id: true } })) — NOT the classes table. Tests: a foreign-tenant class_section_id or academic_year_id is rejected (NotFound, no enrollment written); an in-tenant pair writes the enrollment with the real grade_level_id (not the sentinel)."
+    }
+  ]
+}

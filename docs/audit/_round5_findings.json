@@ -1,0 +1,232 @@
+[
+  {
+    "id": "R5-01",
+    "severity": "CRITICAL",
+    "area": "flutter-offline / sync-queue role gating (cross-surface: backend role policy breaks Flutter offline drain)",
+    "title": "Offline nurse clinic visits and security patrol rounds are permanently un-syncable: the /sync/record replay endpoint excludes the nurse and security roles, so every offline write 403s on replay and is lost",
+    "file": "backend/src/auth/app-roles.ts:142 (SYNC_WRITE_ROLES) + backend/src/sync/sync-record.controller.ts:48 (@Roles(...SYNC_WRITE_ROLES)) vs apps/flutter/lib/core/offline/sync_service.dart:137 + apps/flutter/lib/features/clinic/screens/clinic_visit_save_service.dart:103 / apps/flutter/lib/features/security/screens/round_save_service.dart:96",
+    "line": "app-roles.ts:142-178; sync-record.controller.ts:44-48; sync_service.dart:133-145",
+    "evidence": "sync-record.controller.ts gates ALL offline replays:  `@Controller('sync') @UseGuards(SupabaseGuard, RolesGuard) @Roles(...SYNC_WRITE_ROLES)`.  SYNC_WRITE_ROLES (app-roles.ts:142-178) lists platform_admin, owner, teacher, admin, lecturer, instructor… but NEITHER `nurse` NOR `security` (grep over lines 142-178: 'NONE FOUND'). The Flutter drain for a clinic/security op runs `_executeOperation` → `await _api.post<void>('/sync/record/${op.table}', data: op.data)` (sync_service.dart:137) for table `clinic_visits` / `security_rounds`. RolesGuard does a plain set-membership check — `const hasRole = requiredRoles.some((role) => normalizedUserRoles.includes(role))` (roles.guard.ts:179) — NOT a hierarchy check, so a `nurse`/`security` user is rejected with 403. In processQueue (sync_service.dart:112-124) a 403 is neither 409 nor a connectivity error, so it hits `await _queue.markFailed(op.id, e.toString())` → retries to maxRetries(5) → SyncStatus.failed → never replayed again. The ONLINE paths, by contrast, DO allow these roles: clinic-visits.controller.ts `const CLINIC_ROLES = [UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL]` and security-ops.controller.ts `@Post('rounds') @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)` (summary literally says 'Log a patrol round (offline-capable)').",
+    "why_real": "The two primary FIELD offline workflows are silently broken end-to-end. A nurse logs a clinic visit with no signal (clinic_visit_save_service.dart enqueues a `clinic_visits` op) or a guard logs a patrol round in a dead-zone (round_save_service.dart comment: 'Guards walk areas with no signal, so rounds MUST work offline'); on reconnect the drain POSTs to /sync/record/clinic_visits|security_rounds and gets 403 → markFailed → 5 retries → permanent SyncStatus.failed. The op is now unrecoverable from the device: the SyncStatusBanner shows '1 change couldn't sync. Tap to retry', and Retry calls requeueFailed()+processQueue() which just re-POSTs the same 403-rejected request forever. The medical record / security round is permanently lost. Blast radius is wider than pure-offline: ClinicVisitSaveService.save and RoundSaveService.saveRound both fall back to _queueOffline on ANY online failure (catch block), so a single transient 500/timeout while ONLINE also enqueues a poison op that then 403s forever. The sync_payloads_contract_test only asserts payload SHAPE, not the role gate, so it passes while the workflow is dead. Fix: add APP_ROLES.NURSE and APP_ROLES.SECURITY to SYNC_WRITE_ROLES (or split per-table role sets so clinic_visits accepts nurse and security_rounds accepts security), matching the online controllers."
+  },
+  {
+    "id": "R5-02",
+    "severity": "CRITICAL",
+    "area": "Endpoint authorization & multi-tenant IDOR",
+    "title": "Cross-tenant write IDOR: updateUniversityApplication mutates any tenant's record by bare id (no tenant scope, callable by STUDENT)",
+    "file": "backend/src/institution/services/secondary-university.service.ts",
+    "line": "63-77",
+    "evidence": "async updateUniversityApplication(userId, id, data) { const profile = await this.prisma.profiles.findUnique({ where: { id: userId } }); if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found'); return this.prisma.university_applications.update({ where: { id }, data: { status: data.status, notes: data.notes } }); }  // controller: @Patch('secondary/university-applications/:id') @Roles(ADMIN, TEACHER, STUDENT) -> this.secondaryService.updateUniversityApplication(req.user.sub, id, data)",
+    "why_real": "The caller's tenant is resolved (lines 68-71) but NEVER applied to the Prisma where clause, which is the bare {id}. Unlike the established safe pattern (academic-years.service.ts does `await this.findOne(id, tenantId)` -> findFirst({id,tenant_id}) BEFORE the bare-id update; jss-clubs.service.ts findFirst({id,tenant_id}) before update), there is NO ownership/tenant check here at all. The route is reachable by the STUDENT role; only SupabaseGuard+RolesGuard apply (no ParentChildGuard, no record-level tenant guard; global guards are only Throttler+Subscription). Any authenticated user in tenant A who knows/guesses a university_applications UUID can overwrite the status/notes of a record in tenant B. Cross-tenant write integrity violation (OWASP A01 Broken Access Control / ASVS V4 object-level auth)."
+  },
+  {
+    "id": "R5-03",
+    "severity": "HIGH",
+    "area": "Portal wiring / API drift",
+    "title": "Catering Dashboard (/catering/dashboard) calls /boarding/catering/* endpoints absent from the boarding controllers — stats, meal plans and inventory all 404",
+    "file": "apps/portal/src/lib/api/catering.ts",
+    "line": "63,75,93,102 (consumed via hooks/useCatering.ts by pages/support/catering/Dashboard.tsx, routed at support.routes.tsx:106 rbacRoute(\"/catering/dashboard\"))",
+    "evidence": "backendApi.get<CateringStats>('/boarding/catering/stats'); backendApi.get<MealPlan[]>('/boarding/catering/meal-plans'); backendApi.post<MealPlan>('/boarding/catering/meal-plans', input); backendApi.get<KitchenInventory[]>('/boarding/catering/inventory'). The six boarding controllers (@Controller('boarding')) only expose: dormitories, rooms, allocations, exeats, mess-bills, hostels, stats — verified via `grep -oE \"@(Get|Post|Patch|Delete)\\('[^']*'\\)\" backend/src/boarding/*.controller.ts`. No 'catering/*' route exists anywhere: `grep -rn catering backend/src --include='*.controller.ts'` returns nothing.",
+    "why_real": "CateringDashboard is a mounted RBAC route. useCatering queries are enabled:!!profile?.tenant_id and fire on mount; the stats query throws on 404 (no catch) and meal-plan creation (MenuPlanDialog -> POST /boarding/catering/meal-plans) always fails. The catering officer's entire dashboard (meal plans, kitchen inventory, stats) is dead."
+  },
+  {
+    "id": "R5-04",
+    "severity": "HIGH",
+    "area": "Portal wiring / API drift",
+    "title": "Storekeeper Dashboard (/stores/dashboard) data layer calls /assets/stores/* endpoints that the backend does not expose — entire page is non-functional",
+    "file": "apps/portal/src/lib/api/stores.ts",
+    "line": "71,84,113,171 (consumed via hooks/useStores.ts by pages/support/stores/Dashboard.tsx, routed at support.routes.tsx:108 rbacRoute(\"/stores/dashboard\"))",
+    "evidence": "fetchStoresStats -> backendApi.get<StoresStats>('/assets/stores/stats');  fetchStoreItems -> backendApi.get('/assets/stores/items');  fetchStoreTransactions -> backendApi.get('/assets/stores/transactions');  fetchStoreRequisitions -> backendApi.get('/assets/stores/requisitions'). Backend exhaustive grep: `grep -rn \"stores/stats|stores/items|stores/transactions|stores/requisitions|'stores'\" backend/src` returns NOTHING; openapi.json has no /assets/stores path. The only assets routes are /assets, /assets/categories, /assets/inventory, /assets/:id/assign, /assets/stats/overview.",
+    "why_real": "StoresDashboard is a mounted RBAC route (storekeeper role + admin). useStoresStats fires on mount (enabled:!!profile?.tenant_id) and fetchStoresStats does NOT catch errors, so the 404 throws -> error/empty state. Inventory, transactions and requisitions return empty; the StockAdjustment POST (/assets/stores/transactions) always fails. The storekeeper's only workspace shows no data and cannot record stock movements. The PR#156 crawl recorded /stores/dashboard as 'ok' but that is a load-only snapshot; the current backend source has no such route family."
+  },
+  {
+    "id": "R5-05",
+    "severity": "HIGH",
+    "area": "Portal wiring / API drift",
+    "title": "Warden Dashboard (/warden/dashboard) calls /boarding/warden/stats, /boarding/houses and /boarding/attendance — none exist in the boarding controllers",
+    "file": "apps/portal/src/lib/api/warden.ts",
+    "line": "72,84,146,161 (consumed via hooks/useWarden.ts by pages/support/warden/Dashboard.tsx, routed at support.routes.tsx:97 rbacRoute(\"/warden/dashboard\"))",
+    "evidence": "backendApi.get<WardenStats>('/boarding/warden/stats'); backendApi.get<BoardingHouse[]>('/boarding/houses'); and POST/GET to '/boarding/attendance'. Boarding controllers expose only allocations/dormitories/rooms/exeats/mess-bills/hostels/stats. `grep -rn \"@Get('houses')|'houses'\" backend/src/boarding/*.controller.ts` -> empty; `grep -rn attendance backend/src/boarding/*.controller.ts` -> empty (no /boarding/attendance, no /boarding/houses, no /boarding/warden/stats; the closest is bare /boarding/stats).",
+    "why_real": "WardenDashboard is a mounted RBAC route; useWarden stats/houses queries are enabled:!!profile?.tenant_id and fire on mount -> 404. The 'mark boarding attendance' POST (/boarding/attendance) is a dead-end: the warden cannot record boarder roll-call. Stats and house lists never load."
+  },
+  {
+    "id": "R5-06",
+    "severity": "HIGH",
+    "area": "tenant-isolation / query-scoping",
+    "title": "Cross-tenant hard DELETE of any course enrollment by id (no tenant scope)",
+    "file": "backend/src/academic/subjects-enrollments.controller.ts",
+    "line": "99-116",
+    "evidence": "@Delete('enrollments/:enrollmentId')\n@Roles(UserRole.ADMIN, UserRole.TEACHER)\nasync withdrawStudent(@Param('enrollmentId', ParseUUIDPipe) enrollmentId: string,) {\n  return this.prisma.student_course_enrollments.delete({\n    where: { id: enrollmentId },\n  });\n}",
+    "why_real": "The handler deletes a student_course_enrollments row purely by client-supplied enrollmentId with NO tenant_id filter and no prior tenant-scoped lookup. The backend connects with the Supabase service role, which bypasses the RLS that exists on this table, so the only isolation barrier is the (absent) query filter. Any ADMIN or TEACHER in tenant B can DELETE /api/v1/academic/subjects/enrollments/{uuid} to permanently remove a course enrollment belonging to tenant A. The sibling controller's soft-withdraw (subjects-withdraw.controller.ts:67) does a tenant-scoped findFirst guard first with the explicit comment 'a caller must not be able to withdraw another tenant's enrollment by passing a foreign id' — this hard-delete path omits that exact guard. student_course_enrollments has tenant_id + @@index + RLS (schema.prisma:4349-4367), confirming it is a tenant-scoped model. Controller is live (registered in academic.module.ts:32)."
+  },
+  {
+    "id": "R5-07",
+    "severity": "HIGH",
+    "area": "tenant-isolation / query-scoping",
+    "title": "Cross-tenant read of any student's course enrollments by studentId",
+    "file": "backend/src/academic/subjects-enrollments.controller.ts",
+    "line": "60-68",
+    "evidence": "@Get('enrollments/student/:studentId')\n@Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.STUDENT, UserRole.PARENT,)\nasync getStudentEnrollments(@Param('studentId', ParseUUIDPipe) studentId: string,) {\n  return this.prisma.student_course_enrollments.findMany({\n    where: { student_id: studentId },\n    include: { courses: true },\n    take: 500,\n  });\n}",
+    "why_real": "findMany filters only on the client-supplied student_id with no tenant_id scope and no check that the student belongs to the caller's tenant. Roles include STUDENT and PARENT (every tenant has these). Any authenticated user can call GET /api/v1/academic/subjects/enrollments/student/{anyStudentUuid} and read that student's full course enrollment list (with course details) across tenant boundaries — service-role connection bypasses the table's RLS. The sibling subjects findOne is tested to be tenant-scoped (subjects.controller.spec.ts:104-108) but the enrollment endpoints have no such scoping or test, confirming the gap."
+  },
+  {
+    "id": "R5-08",
+    "severity": "HIGH",
+    "area": "data-integrity / boarding",
+    "title": "Boarding bed-allocation capacity guard and all occupancy reads are dead: they count status:'active' but allocations are created status:'occupied'",
+    "file": "backend/src/boarding/boarding-allocations.service.ts",
+    "line": "33-68 (capacity check at 40-47, create at 57-67)",
+    "evidence": "allocateBed counts only active allocations: `_count: { select: { bed_allocations: { where: { status: 'active' } } } }` ... `if (room._count.bed_allocations >= (room.capacity ?? 0)) throw new BadRequestException('Room is at full capacity');` but then writes `status: 'occupied'` in the create: `data: { ... status: 'occupied', tenant_id: data.tenantId }`. No code path ever writes status:'active' (endBedAllocation writes 'vacated'; schema default is @default(\"occupied\")). The same `status: 'active'` filter is repeated in boarding-rooms.service.ts:27, boarding-rooms.service.ts:94, and boarding-exeat.service.ts:143 (`bed_allocations.count({ where: { tenant_id, status: 'active' } })`).",
+    "why_real": "Because no allocation row is ever 'active', room._count.bed_allocations is always 0, so the `>= capacity` guard NEVER fires — a room can be allocated past its capacity (overbooking real boarding beds; only the @@unique(room,bed_number,year) constraint stops re-using the SAME bed label, not total over-capacity via distinct bed_numbers). Simultaneously every occupancy/availability display (dormitory list, room list, dormitory detail, and the exeat dashboard's occupiedBeds/occupancyRate/availableBeds) reports 0 occupied beds and 100% availability regardless of actual allocations, so wardens cannot see real bed utilization."
+  },
+  {
+    "id": "R5-09",
+    "severity": "HIGH",
+    "area": "payments",
+    "title": "MTN/Airtel student-fee MoMo initiation trusts the client-supplied amount with no invoice anchor (and creates no pending payments row)",
+    "file": "backend/src/finance/finance-momo.service.ts",
+    "line": "21-71 (service); finance-gateway-payments.controller.ts:76-88; dto/gateway-payment.dto.ts:41-58",
+    "evidence": "// FinanceMomoService.initiate() — no invoice lookup, no resolveChargeContext/isValidChargeAmount, no payments row:\nasync initiate(userId, gateway, dto: { phone; amount; reference }) {\n  const cfg = await this.gateways.get(userId, gateway);\n  ...\n  const res = await axios.post(cfg.collection_url, {\n    amount: dto.amount,          // <-- client-supplied amount sent straight to provider\n    phone: dto.phone,\n    externalId: dto.reference,\n    ...\n  });\n}\n// Controller wires the DTO directly through:\nmtn(@Req() req, @Body() dto: MobileMoneyInitiateDto) { return this.momo.initiate(this.sub(req), 'mtn', dto); }\nairtel(@Req() req, @Body() dto) { return this.momo.initiate(this.sub(req), 'airtel', dto); }\n// DTO has NO invoiceId field and only @Min(1) (no upper bound):\nexport class MobileMoneyInitiateDto { @IsString() phone!: string; @IsNumber() @Min(1) amount!: number; @IsString() reference!: string; }",
+    "why_real": "The sibling student-fee initiators were hardened in Round 4: initiateMpesa() (finance-gateway-payments.service.ts:116-117) and createStripeIntent() (finance-gateway-stripe.service.ts:40-41,69-77) both call resolveChargeContext()+isValidChargeAmount() to anchor the charged amount/currency to the tenant-scoped invoice balance AND persist a pending `payments` row so the webhook can later validate+credit. The MTN/Airtel student-fee path (POST /finance/payments/mtn|airtel/initiate, wired from the portal's MTNMoMoProvider/AirtelMoneyProvider/MtnMomoGateway which post a client-controlled `amount`) was left out of that hardening: FinanceMomoService.initiate() never loads the invoice, never validates the amount against the outstanding balance, and creates no `payments` row. The DTO does not even bind invoiceId, so any invoice context is dropped by whitelist validation. Consequences: (1) a caller (roles include PARENT) controls the amount actually charged to the payer for a fee — there is no server-side ceiling tying it to what is owed; (2) because no pending `payments` row exists keyed by the provider reference, the mtn-webhook/airtel-webhook amount-mismatch guard and credit_invoice_amount_paid crediting never engage for this flow (the webhook finds no pending `payments` row, falls through to subscription_payments, and returns \"Payment not found\"), so even a correctly-paid MoMo fee never credits the invoice. This is the exact client-trusted-amount + unwired-credit defect class fixed for M-Pesa/Stripe/subscription in Round 4, still open on the MoMo student-fee path."
+  },
+  {
+    "id": "R5-10",
+    "severity": "HIGH",
+    "area": "Input validation (mass-assignment, missing validated DTO)",
+    "title": "PATCH /guardians/link/:linkId binds body as Partial<LinkGuardianToStudentDto> (a TS type, not a class) so the global ValidationPipe never runs, and the raw object is spread into a Prisma update — mass-assignment / link-repointing",
+    "file": "backend/src/guardians/guardians-links.controller.ts:117",
+    "line": "117 (controller) / backend/src/guardians/guardians-links.service.ts:124-147 (sink)",
+    "evidence": "controller: `updateLink(@Param('linkId', ParseUUIDPipe) linkId: string, @Body() updateData: Partial<LinkGuardianToStudentDto>, @Req() req: Request)` — bound type is `Partial<LinkGuardianToStudentDto>`. service sink: `return this.prisma.student_guardians.update({ where: { id: linkId }, data: { ...updateData, updated_at: new Date() } });` (guardians-links.service.ts:144-147). schema columns spread-reachable: `model student_guardians { tenant_id ... student_id ... guardian_id ... is_primary_contact ... can_pickup ... }` (schema.prisma:4413-4428).",
+    "why_real": "NestJS's global ValidationPipe (whitelist+forbidNonWhitelisted, app-setup.ts:129-145) only validates/whitelists when the bound parameter has a class metatype with class-validator metadata. `Partial<T>` is a TypeScript mapped type that erases to `Object` at runtime, so the pipe finds no metadata and skips validation AND whitelisting entirely for this route (unlike the sibling POST /guardians/link route, which binds the concrete `LinkGuardianToStudentDto` class and IS validated). The unvalidated body is then spread directly into `prisma.student_guardians.update(...data: {...updateData})`. An authenticated ADMIN/PRINCIPAL can therefore PATCH a guardian-student link and set fields that were never meant to be mutable on update — e.g. `student_id` or `guardian_id` to silently repoint an existing link to a different child/guardian (data-integrity break: e.g. moving pickup/custody authority, emergency-contact, can_pickup onto an unrelated student record), or set arbitrary boolean fields (`can_pickup`, `is_primary_contact`) without the intended constraints. No `@Max`/length/shape bounds apply and unknown keys are not stripped. Fix: bind a concrete validated class (e.g. a `UpdateGuardianLinkDto extends PartialType(OmitType(LinkGuardianToStudentDto, ['tenant_id','student_id','guardian_id'] as const))`) so ValidationPipe whitelists the body and immutable identity fields cannot be reassigned."
+  },
+  {
+    "id": "R5-11",
+    "severity": "HIGH",
+    "area": "Endpoint authorization & multi-tenant IDOR",
+    "title": "Cross-tenant write IDOR: removePrefect deactivates any tenant's prefect_board row by bare id (no tenant scope)",
+    "file": "backend/src/institution/services/secondary-prefect.service.ts",
+    "line": "140-150",
+    "evidence": "async removePrefect(userId, id) { const profile = await this.prisma.profiles.findUnique({ where: { id: userId } }); if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found'); return this.prisma.prefect_board.update({ where: { id }, data: { is_active: false, end_date: new Date() } }); }  // controller: @Delete('secondary/prefect-board/:id') @Roles(ADMIN, TEACHER, PRINCIPAL) -> this.secondaryService.removePrefect(req.user.sub, id)",
+    "why_real": "Same defect class as the university-application IDOR: tenant is resolved but the update where clause is the bare {id} with no preceding findFirst({id,tenant_id}) ownership check. A TEACHER/ADMIN/PRINCIPAL in tenant A can deactivate (is_active=false, end_date set) a prefect_board appointment belonging to tenant B by guessing its UUID. The sibling service in the same module (jss-clubs.service.ts deleteClub) does the tenant-scoped findFirst first, proving this is an omission, not a design choice. Cross-tenant write (OWASP A01 / ASVS BOLA)."
+  },
+  {
+    "id": "R5-12",
+    "severity": "HIGH",
+    "area": "data-integrity / soft-delete / staff HR",
+    "title": "Staff 'remove' hard-deletes a soft-delete model and cascade-wipes dependent HR/payroll records; staff list/detail reads ignore deleted_at",
+    "file": "backend/src/staff/staff-core-crud.service.ts",
+    "line": "115-121 (remove); reads at 50-105",
+    "evidence": "remove() does a HARD delete: `return this.prisma.staff.deleteMany({ where: { id, tenant_id: tenantId } });` even though the `staff` model carries a `deleted_at DateTime?` soft-delete column (confirmed in schema). Reads in the same file (findAll where: `{ tenant_id: tenantId }`, findOne where: `{ id, tenant_id: tenantId }`, getStats counts) do NOT filter `deleted_at: null` (only staff-by-user.service.ts does).",
+    "why_real": "staff has onDelete: Cascade FKs (staff_subject_assignments, leave records, and other staff_id-keyed rows at schema lines 2688/3054/4186/4215/4239). A hard deleteMany on a staff member therefore irreversibly cascade-deletes that staff's subject assignments, leave balances, and related HR/payroll history instead of tombstoning the row — destroying audit/employment data the deleted_at column exists specifically to preserve. The remove path is reachable from staff.controller.ts:138 (DELETE staff). The inconsistent read filtering is moot only because the delete is hard; restoring the intended soft-delete would immediately surface deleted staff in every list/stat until the reads are also fixed."
+  },
+  {
+    "id": "R5-13",
+    "severity": "MED",
+    "area": "Portal wiring / dead-end action",
+    "title": "Communication Templates 'Create template' action posts to POST /communication/templates which does not exist — the page's primary action always fails",
+    "file": "apps/portal/src/hooks/useCommunicationTemplates.ts",
+    "line": "56 (createTemplateMutation; wired from pages/admin/CommunicationTemplates.tsx:70 handleCreate -> 'Create new template' button at L175/L249, routed /admin/communication-templates)",
+    "evidence": "createTemplateMutation: `const response = await backendApi.post<CommunicationTemplate>('/communication/templates', templateData);`. Backend has a read-only @Controller('communication/templates') with only @Get() (communication-templates-read.controller.ts) and a @Post('templates/defaults') seeding endpoint (communication-config.controller.ts). Exhaustive scan of all communication controllers shows NO `POST /communication/templates` root handler.",
+    "why_real": "CommunicationTemplates.tsx is a mounted RBAC page whose primary CTA ('Create new template' -> dialog -> createTemplate) maps to a non-existent endpoint, so every submission hits onError and toasts 'Failed to create template'. Users can never create a communication template through the UI — the core feature of the page is a dead end. (The accompanying GET is wrapped in try/catch returning [] and now actually resolves, so the list silently stays usable, but creation is impossible.)"
+  },
+  {
+    "id": "R5-14",
+    "severity": "MED",
+    "area": "Portal wiring / API drift",
+    "title": "Career Counseling page (/secondary/careers) fetches a list + stats endpoint that the backend never implemented; only a per-student GET and a POST exist",
+    "file": "apps/portal/src/pages/secondary/CareerCounseling.tsx",
+    "line": "34 and 53 (routed at principal.routes.tsx:90 rbacRoute(\"/secondary/careers\", CareerCounseling))",
+    "evidence": "useCareerSessions: backendApi.get<CareerAssessment[]>('/institution/secondary/career-assessments');  useCareerCounselingStats: backendApi.get('/institution/secondary/career-assessments/stats'). Backend institution-secondary-uni.controller.ts (@Controller('institution')) only has @Get('secondary/students/:studentId/career-assessments') (per-student) and @Post('secondary/career-assessments'). `grep -rn career-assessments backend/src --include='*.controller.ts'` confirms NO bare GET list and NO /stats route.",
+    "why_real": "CareerCounseling is mounted and both queries fire on mount (enabled:!!profile?.tenant_id). sessionsError surfaces an ErrorState (the session list never loads) and the stats cards stay empty because GET /institution/secondary/career-assessments and /career-assessments/stats both 404. A reachable counselor page is broken."
+  },
+  {
+    "id": "R5-15",
+    "severity": "MED",
+    "area": "tenant-isolation / query-scoping",
+    "title": "checkPermission reads user_roles cross-tenant (filtered only by user_id)",
+    "file": "backend/src/auth/roles-permissions.controller.ts",
+    "line": "35-49",
+    "evidence": "@Post('permissions/check')\n@Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)\nasync checkPermission(@Body() data: CheckRolePermissionDto) {\n  const roles = await this.prisma.user_roles.findMany({\n    where: { user_id: data.userId },\n    select: { role: true },\n    take: 100,\n  });\n  const roleNames = roles.map((r) => r.role);\n  if (roleNames.includes('platform_admin')) { return { allowed: true }; }",
+    "why_real": "The permission check enumerates user_roles by an arbitrary body-supplied userId with NO tenant_id filter, even though user_roles carries tenant_id (schema.prisma:5605) and a user can hold roles in multiple tenants. A caller in tenant B passing a userId belonging to tenant A gets a permission decision computed from that user's roles in ALL tenants — including a hard 'allowed: true' short-circuit if the target user has platform_admin in any tenant. This both leaks cross-tenant role membership (as a boolean permission oracle) and can return an incorrect authorization decision for any user with multi-tenant role rows. Unlike the rest of the codebase (e.g. roles-contexts.controller.ts:100-105 uses where:{id,tenant_id}), this query is not bounded by the caller's tenant."
+  },
+  {
+    "id": "R5-16",
+    "severity": "MED",
+    "area": "multi-tenant IDOR / authZ info disclosure",
+    "title": "POST /auth/roles/permissions/check leaks cross-tenant roles via unscoped data.userId",
+    "file": "backend/src/auth/roles-permissions.controller.ts",
+    "line": "38-89",
+    "evidence": "async checkPermission(@Body() data: CheckRolePermissionDto) {\n    const roles = await this.prisma.user_roles.findMany({\n      where: { user_id: data.userId },   // NO tenant_id scope\n      select: { role: true },\n      take: 100,\n    });\n    ...\n    if (roleNames.includes('platform_admin')) { return { allowed: true }; }",
+    "why_real": "The sibling identity-lookup routes in this exact file (getIdentityByUsername / getIdentity, R4-16) were tenant-scoped with `tenant_id: tenantId`, but checkPermission was missed. The Prisma client runs with the service role and BYPASSES RLS, so there is no DB backstop. The route is gated to ADMIN/PRINCIPAL/OWNER, but those roles are per-tenant: a tenant-A admin can supply any tenant-B user's UUID in `data.userId` and learn, via the allowed/denied response (e.g. allowed:true for every action ⇒ target is platform_admin, or per-entity matches ⇒ target holds teacher/finance/parent roles), the cross-tenant user's privilege profile. Confirmed reachable: RolesPermissionsController is registered in auth.module.ts at controllers[27]; route path is POST /api/v1/auth/roles/permissions/check. This is a cross-tenant authorization-information disclosure (the contrasting AuthController.checkPermission at /auth/permissions/check DOES tenant-scope + admin-gate the target, proving the safe pattern was known)."
+  },
+  {
+    "id": "R5-17",
+    "severity": "MED",
+    "area": "authZ & RBAC / session lifecycle (BFLA)",
+    "title": "Admin-only GET /events/stats has no auth/role guard — @Roles is inert metadata",
+    "file": "backend/src/events/events.gateway.ts",
+    "line": "176-185",
+    "evidence": "@Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)\n  @SkipSubscription()\n  @Get('stats')\n  @ApiBearerAuth()\n  @ApiOperation({ summary: 'Get SSE connection statistics (admin only)' })\n  getStats() {\n    return { connectedClients: this.eventsService.getClientCount() };\n  }   // controller is only `@Controller('events')` — NO @UseGuards(SupabaseGuard, RolesGuard) at class or method level",
+    "why_real": "RolesGuard and SupabaseGuard are NOT global — app.module.ts only registers ThrottlerGuard and SubscriptionGuard as APP_GUARD (lines 257,260). The events.module.ts registers no guard provider, and the only other route on this controller (stream) is @Public(). Because RolesGuard never executes on this controller, the @Roles(ADMIN, PLATFORM_ADMIN) decorator is pure metadata that nothing reads, and SupabaseGuard never authenticates. @SkipSubscription() also disables the one global guard that could 402. Net result: GET /api/v1/events/stats is reachable with no authentication and no role check — an endpoint documented and decorated as admin-only is fully open. Impact is bounded to leaking the live connectedClients count, but it is a genuine broken-access-control / fail-open: any anonymous caller can hit an 'admin only' route."
+  },
+  {
+    "id": "R5-18",
+    "severity": "MED",
+    "area": "Endpoint authorization & multi-tenant IDOR",
+    "title": "In-tenant horizontal IDOR: a STUDENT/PARENT can read any student's career assessments and university applications (no self/guardian linkage check)",
+    "file": "backend/src/institution/services/secondary-university.service.ts",
+    "line": "79-90 (getCareerAssessments); 14-36 (getUniversityApplications)",
+    "evidence": "async getCareerAssessments(userId, studentId) { const profile = await this.prisma.profiles.findUnique({ where: { id: userId } }); if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found'); return this.prisma.career_assessments.findMany({ where: { tenant_id: profile.tenant_id, student_id: studentId }, ... }); }  // controller: @Get('secondary/students/:studentId/career-assessments') @Roles(ADMIN, TEACHER, STUDENT, PARENT)",
+    "why_real": "The endpoint admits STUDENT and PARENT roles and takes a :studentId path param, but the service scopes only by the caller's tenant_id plus the attacker-supplied student_id. There is no ParentChildGuard on the controller and no validateParentChildAccess(...) in the service (contrast students-by-profile.controller.ts which routes STUDENT/PARENT reads through validateParentChildAccess for self/guardian linkage). Any student or parent can enumerate another family's children's career-assessment PII and university applications within the same school by iterating student UUIDs. Horizontal authorization bypass on sensitive student data (OWASP A01 / ASVS V4 object-level authorization)."
+  },
+  {
+    "id": "R5-19",
+    "severity": "MED",
+    "area": "data-integrity / race condition / library",
+    "title": "Library returnBook double-return race: borrowing is read outside the transaction and available_copies is incremented without a returned_date guard",
+    "file": "backend/src/library/library-borrowings.service.ts",
+    "line": "66-104",
+    "evidence": "The borrowing is fetched OUTSIDE the transaction: `const borrowing = await this.prisma.library_borrowings.findFirst(... )` with the only guard being `if (borrowing.returned_date) throw ...`. Inside the tx the mark-returned update is keyed by id with NO returned_date condition: `await tx.library_borrowings.update({ where: { id: borrowingId }, data: { returned_date: returnedAt, ... } })` followed by `await tx.library_books.update({ where: { id: borrowing.book_id }, data: { available_copies: { increment: 1 } } })`.",
+    "why_real": "Two concurrent returns of the same borrowing both pass the pre-transaction `returned_date == null` check, then both transactions run the unconditional increment, raising available_copies by 2 for a single physical book return. Unlike borrowBook (which uses an atomic `updateMany where available_copies > 0` guard), the return path has no compare-and-set, so available_copies can exceed total_copies and inventory drifts permanently above the true stock."
+  },
+  {
+    "id": "R5-20",
+    "severity": "MED",
+    "area": "Error handling & resilience — swallowed failure / lost retry on third-party (Resend) outage",
+    "title": "EmailProcessor swallows delivery failures and defeats the durable job-queue retry (failed emails marked 'completed')",
+    "file": "backend/src/queues/processors/email.processor.ts",
+    "line": "72-106 (sendEmail/sendTemplateEmail); job-drain.service.ts 98-107, 161-166",
+    "evidence": "email.processor.ts: `const result = await this.emailService.sendEmail({...}); ... return { success: result.success, messageId: result.messageId };` — returns instead of throwing on `result.success === false`. EmailSenderService.sendEmail() CATCHES internally and returns `{ success: false, error }` for permanent errors, exhausted 3-attempt transient retries (Resend down), and EMAIL_NOT_CONFIGURED. In job-drain.service.ts runJob: `await this.dispatch(job); await this.markCompleted(job.id); return 'done';` — a non-throwing dispatch always marks the row `completed`.",
+    "why_real": "When Resend is unreachable for longer than the in-request 3-attempt window (~1s), the email job returns {success:false} but does NOT throw, so JobDrainService marks the durable job_queue row 'completed' and never reschedules it — even though max_attempts remain. Fee receipts, OTPs and invitations are silently dropped with no durable retry. The sibling sms.processor.ts (L65-71) correctly `throw new Error(...)` on failure to engage the backoff/retry path; only the email path is asymmetric, confirming this is an oversight, not design."
+  },
+  {
+    "id": "R5-21",
+    "severity": "MED",
+    "area": "Error handling & resilience — swallowed failure fabricating delivery/compliance records",
+    "title": "process-fee-reminders fabricates 'sent' fee_reminder_logs and reminders_sent counts regardless of actual delivery",
+    "file": "supabase/functions/process-fee-reminders/index.ts",
+    "line": "104-137 (loop + unconditional log); 199-236 (sendReminder); cross-ref send-sms/index.ts 122-134",
+    "evidence": "For each invoice the code does `await sendReminder(...); results.reminders_sent++;` then UNCONDITIONALLY `await supabase.from('fee_reminder_logs').insert({ ... status: 'sent', ... })`. sendReminder calls `await supabase.functions.invoke('send-sms'|'send-email', {...})` and never inspects the returned `{error}`. send-sms/index.ts returns HTTP 200 with `{ success: recipient.status === 'Success' }` on delivery FAILURE (L122-134), so the inner try/catch at L112-124 never fires. When a recipient has no phone/email, sendReminder (L219/L227 `if (phone)` / `if (email)`) returns silently, yet the caller still runs `reminders_sent++` and logs status 'sent'.",
+    "why_real": "Overdue-fee reminders that never reached the parent (provider failure, or recipient missing a phone/email) are recorded as 'sent' and counted in reminders_sent. This destroys dunning visibility (admins believe parents were reminded), produces false communication/compliance records, and means a provider outage is invisible to operators. The same fabricated-success class exists more weakly in process-notifications/index.ts L104-116 where `.catch(() => {})` swallows the email-invoke failure but still increments results.processed."
+  },
+  {
+    "id": "R5-22",
+    "severity": "LOW",
+    "area": "Endpoint authorization & multi-tenant IDOR",
+    "title": "Cross-tenant write integrity: recordMilestoneProgress upserts milestone progress for an unvalidated body student_id",
+    "file": "backend/src/institution/services/pre-primary-milestones.service.ts",
+    "line": "50-71",
+    "evidence": "const existing = await this.prisma.child_milestone_progress.findUnique({ where: { student_id_milestone_id: { student_id: data.student_id, milestone_id: data.milestone_id } } }); if (existing) { return this.prisma.child_milestone_progress.update({ where: { id: existing.id }, data: { ... assessed_by: staffId } }); }",
+    "why_real": "The findUnique on the composite (student_id, milestone_id) key is not tenant-scoped, and data.student_id comes straight from the request body with no verification that the student belongs to the caller's tenant (the grades-tenant-guard.ts established rule: a body student_id must be confirmed to belong to the caller's tenant before writing). A staff caller who supplies a foreign tenant's (student_id, milestone_id) pair updates that foreign row's status/notes/assessed_by. Narrower than the prefect/university cases (requires a valid foreign pair) but still a cross-tenant write that violates the canonical student-ownership-validation rule (OWASP A01)."
+  },
+  {
+    "id": "R5-23",
+    "severity": "LOW",
+    "area": "authN/MFA lifecycle / authZ (over-broad)",
+    "title": "MFA verify route /security/mfa/:userId/verify is tenant-scoped but not self-scoped, lets low-tier users brute-force another user's MFA",
+    "file": "backend/src/security/security-mfa.controller.ts",
+    "line": "93-112",
+    "evidence": "@Post('mfa/:userId/verify')\n  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)\n  async verifyMfa(@Param('userId', ParseUUIDPipe) userId: string, @Body() dto: VerifyMfaDto) {\n    return this.backupCodes.verifyMfa(userId, dto.code);\n  }   // guarded by SameTenantUserGuard which checks tenant match only, NOT userId === caller.sub",
+    "why_real": "SameTenantUserGuard (same-tenant-user.guard.ts:26-43) only verifies the :userId profile lives in req.user.tenant_id; it never checks the target equals the caller (`if (!target) throw NotFound; return true`). Yet this verify route uniquely grants the low-tier roles TEACHER/PARENT/STUDENT (the other per-:userId MFA routes are admin-only). So any STUDENT/PARENT/TEACHER who knows a tenant-mate's UUID can submit MFA codes against that user's account (e.g. mfa/<admin-uuid>/verify) and read backupCodesRemaining — a cross-user TOTP/backup-code brute-force and remaining-codes oracle. It does not directly mint a session (the real session stays the Supabase JWT) and the global ThrottlerGuard caps guess rate, hence LOW, but a per-user MFA-verify endpoint should be self-only (userId === caller.sub) rather than any same-tenant user."
+  }
+]

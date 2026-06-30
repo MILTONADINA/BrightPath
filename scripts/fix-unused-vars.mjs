@@ -1,6 +1,6 @@
 import fs from 'fs';
 
-const data = JSON.parse(fs.readFileSync('/Users/milto/AppData/Local/Temp/eslint-output2.json', 'utf8'));
+const data = JSON.parse(fs.readFileSync('/tmp/eslint-output2.json', 'utf8'));
 let fixCount = 0;
 let fileCount = 0;
 

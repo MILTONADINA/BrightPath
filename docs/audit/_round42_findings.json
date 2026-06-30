@@ -1,0 +1,38 @@
+{
+  "round": 42,
+  "raw": 3,
+  "confirmed_count": 3,
+  "detection_run": "CLEAN — all 10 lenses executed; agentCount 19 = 10 detect + 9 verify; logs 'Detect: 3 raw candidates across 10 lenses' / 'Verify: 3/3 survived'",
+  "confirmed": [
+    {
+      "id": "R42-01",
+      "title": "/financial/fee-structures controller passes req.user.sub (user id) where the service expects tenant_id -> create 500s on the tenants FK; reads/updates scoped to a non-existent tenant",
+      "area": "payments/finance — tenant scoping",
+      "severity": "MED",
+      "file": "backend/src/financial/financial-fee-structures.controller.ts:71,81,93,106",
+      "evidence": "All four CRUD handlers pass req.user.sub (the auth user UUID) to FinancialService.createFeeStructure/findAllFeeStructures/updateFeeStructure/deleteFeeStructure, which delegate to FinancialFeesService that writes the first arg verbatim as tenant_id (financial-fees.service.ts:17). fee_structures.tenant_id FKs tenants(id), so a user UUID -> Prisma P2003 -> 500 on create; GET filters tenant_id=user.sub (always empty); PATCH/DELETE updateMany match 0 rows (silent no-op). The sibling financial.controller.ts correctly uses req.user.tenant_id everywhere; only this controller passes user.sub. (Distinct from the r41 /finance/fee-structures path.)",
+      "why_real": "Live admin/bursar endpoint that 500s on create + no-ops/empties on read/update/delete; FinancialFeesService does NOT resolve tenant from the user, so the controller must pass tenant_id.",
+      "fix": "Change the four controller call sites to pass `req.user.tenant_id ?? ''` instead of `req.user.sub` (fail-closed). Add/extend a controller spec asserting the service is called with the tenant_id, not sub."
+    },
+    {
+      "id": "R42-02",
+      "title": "Client-supplied organization_id FK written raw (cross-tenant FK pollution) in transport (vehicle/driver/route), library (book), and academic/programs create paths",
+      "area": "tenant-isolation / client-FK-on-write (organization_id)",
+      "severity": "MED",
+      "file": "backend/src/transport/transport-fleet.service.ts:11,81 ; backend/src/transport/transport-routes.service.ts:15 ; backend/src/library/library-books.service.ts:11 ; backend/src/academic/programs.service.ts:27-45",
+      "evidence": "CreateVehicleDto/CreateDriverDto/CreateRouteDto + CreateBookDto declare organization_id as a REQUIRED @IsUUID() client field; the controllers stamp tenant_id but spread the rest raw, and the services do prisma.*.create({ data }) verbatim. organization_id FKs the cross-tenant organizations table. No assertOrganizationInTenant exists on these paths. programs.service.ts validates organizations.findFirst({tenant_id}) ONLY when the client OMITS organization_id (the `if (!organization_id)` branch); a supplied client value is written raw with no tenant check. The same FK class is guarded in class-fk-guard.ts (r18) + asset-fk-guard.ts (r21).",
+      "why_real": "A tenant-A ADMIN/PRINCIPAL/LIBRARIAN can POST a tenant-B organization UUID -> cross-tenant referential pollution of an org-indexed FK (Prisma bypasses RLS). MED (reads are tenant_id-scoped so no proven read-back leak; the write pollution is unconditional).",
+      "fix": "Create a shared assertOrganizationInTenant(prisma, tenantId, organizationId) (organizations.findFirst({id, tenant_id}) -> NotFoundException on miss; allow null/undefined). Call it before the create in transport-fleet.createVehicle/createDriver, transport-routes.createRoute, and library-books.createBook (each has data.tenant_id + data.organization_id). For programs.service.ts, when a client organization_id IS provided, validate it in-tenant too (move/extend the guard outside the `if (!organization_id)`). Tests: a foreign-tenant organization_id is rejected (404, no write) on each path; an in-tenant one proceeds."
+    },
+    {
+      "id": "R42-03",
+      "title": "/admin/system-notifications renders a permanent hard ErrorState because GET /notifications/system is unbuilt and fetchSystemNotifications has no try/catch (a consequence of the r41 error-surfacing fix)",
+      "area": "portal wiring / dead-endpoint hard-error (should honest-degrade)",
+      "severity": "MED",
+      "file": "apps/portal/src/lib/api/notifications.ts:151-154 (fetchSystemNotifications)",
+      "evidence": "fetchSystemNotifications calls GET /notifications/system with NO try/catch; no backend notifications controller registers a 'system' route (verified across all 6). The api-client only auto-handles 401/5xx/network, so the 404 propagates as a React Query error; round-41 made useSystemNotifications surface that error, and SystemNotificationsDashboard renders a hard <ErrorState> on it -> /admin/system-notifications always shows 'Failed to load'. The sibling fetchNotificationPreferences (same file) already try/catch-degrades to a default. (The other 4 r41-touched hooks hit BUILT routes — locales/translations/accessibility/sessions controllers exist — so their error-surfacing is correct; only system-notifications is unbuilt.)",
+      "why_real": "An admin navigating to a live routed page always hits a hard error screen for an unbuilt endpoint (the round-25 'hard error instead of honest empty-state' class). /notifications/system is in no owner-external list.",
+      "fix": "Wrap fetchSystemNotifications in try/catch returning [] (mirror fetchNotificationPreferences) so the dashboard renders its existing 'No notifications' empty state. Optionally make markSystemNotificationAsRead degrade too (it targets the same dead route). Add a test: fetchSystemNotifications returns [] on a backend error. Do NOT change the other 4 hooks (their endpoints are built; surfacing real errors is correct)."
+    }
+  ]
+}

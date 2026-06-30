@@ -1,0 +1,58 @@
+{
+  "round": 46,
+  "raw": 5,
+  "confirmed_count": 5,
+  "detection_run": "CLEAN — all 10 lenses executed; agentCount 25 = 10 detect + 15 verify; logs 'Detect: 5 raw candidates across 10 lenses' / 'Verify: 5/5 survived'",
+  "confirmed": [
+    {
+      "id": "R46-01",
+      "title": "Horizontal IDOR: a STUDENT can cancel any other student's library reservation (DELETE /library/reservations/:id not scoped to the caller); createReservation impersonation",
+      "area": "authZ / object-level authorization (library circulation)",
+      "severity": "MED",
+      "file": "backend/src/library/library-circulation.service.ts:57-66 (cancelReservation) + :19 (createReservation) ; library-circulation.controller.ts:97-115",
+      "evidence": "DELETE /library/reservations/:id is @Roles(...,STUDENT) and the controller passes only (id, req.user.tenant_id) — the caller sub is never forwarded. cancelReservation scopes only by {id, tenant_id} with NO check that reservation.student_id is the caller's own students.id. A STUDENT in tenant A can cancel any classmate's reservation by UUID (Prisma bypasses RLS). Same class as r36 assignment-files removeSubmissionFile. The sibling createReservation (@Roles STUDENT) takes studentId from the client CreateReservationDto body (only assertBorrowerInTenant in-tenant, not caller-identity), so a STUDENT can reserve in another student's name.",
+      "why_real": "Cross-student tampering/DoS IDOR on a STUDENT-callable destructive route; the controller does not even forward req.user.sub so ownership can't be enforced today.",
+      "fix": "Mirror removeSubmissionFile (assignment-files.service.ts): the controller forwards req.user.sub to cancelReservation; the service resolves the caller's students row (students.findFirst({profile_id:userId, tenant_id, deleted_at:null})) and, when the caller IS a student, requires reservation.student_id === caller.students.id (else NotFound, no enumeration oracle); staff/librarian (no student record) keep tenant-scope. For createReservation: when the caller is a student, pin the borrower studentId to the caller's own students.id (ignore a client studentId that is not the caller). Tests: a STUDENT cancelling another student's reservation -> 404, no update; their own -> succeeds; staff keep tenant-scope."
+    },
+    {
+      "id": "R46-02",
+      "title": "University registrar dashboard leaks the platform-wide active-enrollment count (student_enrollments.count missing tenant_id)",
+      "area": "tenant-isolation",
+      "severity": "MED",
+      "file": "backend/src/university/university-registrar-dashboard.service.ts:17-19",
+      "evidence": "getRegistrarStats: the students.count and transcript_requests.count are tenant-scoped, but the middle `student_enrollments.count({ where: { deleted_at: null, status: 'active' } })` OMITS tenant_id -> counts active enrollments across ALL tenants. Exposed via GET /university/registrar/stats (@Roles ADMIN/VICE_CHANCELLOR/REGISTRAR). student_enrollments has a NOT-NULL tenant_id + @@index([tenant_id, status]); every other student_enrollments count in the codebase includes tenant_id, making this the lone outlier.",
+      "why_real": "A registrar/VC/admin sees the global active-enrollment count of every tenant (cross-tenant metric leak). Prisma bypasses RLS.",
+      "fix": "Add `tenant_id: tenantId` to the student_enrollments.count where-clause. Add/extend a service spec asserting the count is tenant-scoped."
+    },
+    {
+      "id": "R46-03",
+      "title": "send-invitation-email edge function is an authenticated open email relay (phishing-as-a-service + unescaped HTML) — the lone un-hardened send-* sibling",
+      "area": "secrets/authZ — edge function open relay",
+      "severity": "HIGH",
+      "file": "supabase/functions/send-invitation-email/index.ts",
+      "evidence": "Gates only on `if (!authHeader) 401` (header-presence), then reads {email, invitation_url, inviter_name, role, school_name} from the body and sends arbitrary HTML email via Resend/SendGrid DIRECTLY (not delegated to the gated send-email). Any token-holder (down to a low-priv tenant member or the publicly-shipped anon key) can send arbitrary HTML email to an arbitrary recipient with attacker-controlled reflected fields (unescaped). Rounds 9/16/22 hardened the send-* family; round 22 covered only send-resume-email + send-verification-email — send-invitation-email was missed.",
+      "why_real": "Open email relay = phishing-as-a-service using the platform's Resend/SendGrid account + reputation, with unescaped HTML injection of the reflected fields.",
+      "fix": "Harden like the send-* family (mirror send-resume-email/send-verification-email + _shared/send-auth.ts): (1) verify the caller is a genuine authenticated user via authorizeSendCaller(req) from _shared/send-auth.ts (rejects the anon key, getUser-verifies) -> return its error on failure (fail-closed without service-role config); (2) HTML-escape every reflected body field (inviter_name, role, school_name, and the invitation_url inside an href — validate it is an http(s) URL) before embedding in the HTML; (3) add a per-recipient rate limit (mirror the send-resume-email cooldown). Keep the existing email-build/send happy path. Add a deno test: missing/anon token -> 401; an unescaped field is escaped in the output. (Owner deploys.)"
+    },
+    {
+      "id": "R46-04",
+      "title": "Alumni 'Record Donation' dialog is wired to a non-existent backend route (POST /alumni/donations) — every donation create 404s and is silently never persisted",
+      "area": "portal wiring / dead-write drift (alumni donations)",
+      "severity": "MED",
+      "file": "apps/portal/src/lib/api/alumni.ts:154 (createDonation)",
+      "evidence": "createDonation POSTs /alumni/donations, which no NestJS controller registers — the only create route is POST /alumni/:alumniId/contributions (alumni-contributions.controller.ts:96). The /alumni/donations dashboard 'Record Donation' button is enabled; the POST 404s, the success toast/close never run, no contributions row is written. (Also check the donation READ routes fetchDonations GET /alumni/donations:167 + stats:190 — repoint/honest-degrade if also unregistered.)",
+      "why_real": "Reproducible dead-write on a live routed control; not honest-degrade, not unbuilt (the contributions create route exists).",
+      "fix": "Repoint createDonation to POST /alumni/${alumniId}/contributions (use the alumni id the donation belongs to from the input; map the body to the contributions DTO). Verify the GET donations/stats routes against backend/src/alumni — repoint them to the real routes (e.g. GET /alumni/:alumniId/contributions) or honest-degrade if genuinely unbuilt. Add a test asserting createDonation posts to the /alumni/:id/contributions route, not /alumni/donations."
+    },
+    {
+      "id": "R46-05",
+      "title": "Portal impersonation start/end/log-action send non-whitelisted bodies -> every admin/owner impersonation 400s (feature dead) under forbidNonWhitelisted",
+      "area": "session/auth lifecycle / API contract drift (impersonation)",
+      "severity": "HIGH",
+      "file": "apps/portal/src/lib/auth/impersonation.ts:38-46,67-69,108-113",
+      "evidence": "The portal POSTs to the REGISTERED /auth/impersonation/* routes but with non-whitelisted bodies: start sends { adminUserId, targetUserId, reason, metadata } but StartImpersonationDto whitelists only { targetUserId (@IsUUID), reason (@IsString @MaxLength 2000) } (adminUserId is derived server-side from req.user.sub); end sends { adminUserId } but the controller derives admin from the JWT (EndImpersonationDto); log-action sends { action, resource, resourceId, metadata } but LogImpersonationActionDto whitelists only { action (@IsString @MaxLength 255), details? (@IsString @MaxLength 2000) }. Under the global forbidNonWhitelisted ValidationPipe every call 400s -> start fails before a session is created (feature completely dead); end/log-action silently fail.",
+      "why_real": "The admin/owner support-impersonation feature is non-functional from the portal (the exact DTO-drift class fixed in r26/29/38/40, in an un-swept module). The routes ARE built (400 not 404).",
+      "fix": "Align the portal bodies to the backend DTOs (backend is correct; portal-only): start -> POST { targetUserId, reason } (drop adminUserId, metadata); end -> POST {} (the controller derives the admin from the JWT; send no body or an empty object — verify EndImpersonationDto whitelist); log-action -> POST { action, details } where details is a string summary of resource/resourceId/metadata (drop the non-whitelisted keys). Add a test asserting the POST bodies carry only the whitelisted fields."
+    }
+  ]
+}

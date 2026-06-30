@@ -551,5 +551,5 @@ Escalate to **Platform Team Lead** if:
 ## References
 
 - [Supabase Auth Documentation](https://supabase.com/docs/guides/auth)
-- [BrightPath Auth Integration](file:////Users/milto/Projects/BrightPath/src/integrations/supabase/client.ts)
+- [BrightPath Auth Integration](file:///Users/milto/Projects/BrightPath/src/integrations/supabase/client.ts)
 - [Supabase Status Page](https://status.supabase.com)

@@ -1,0 +1,272 @@
+[
+  {
+    "id": "R7-01",
+    "severity": "CRITICAL",
+    "area": "Error handling & resilience / multi-tenant isolation",
+    "title": "Idempotency interceptor keys mutations globally (not tenant-scoped) → cross-tenant response disclosure + silently skipped writes",
+    "file": "backend/src/common/interceptors/idempotency.interceptor.ts",
+    "line": "95-103, 116-138, 154-160",
+    "evidence": "reserve()/complete() use the bare client header value as the row key: `await this.prisma.idempotency_keys.create({ data: { key, method, path, response: PENDING, expires_at } })` and `findFirst({ where: { key } })` / `update({ where: { key } })`. tenant_id is never read or written. The table DDL is `CONSTRAINT idempotency_keys_pkey PRIMARY KEY (key)` (supabase/migrations/20260529010000_cache_rate_limit.sql L40) — `key` is globally unique across all tenants, and the schema's `tenant_id uuid` column (prisma schema L6120) is left unused. Registered as a GLOBAL `APP_INTERCEPTOR` in app.module.ts L265, so it fronts every POST/PATCH/PUT/DELETE.",
+    "why_real": "Because the cache key is the raw client-supplied X-Idempotency-Key with no tenant namespace and `key` is the global primary key, two tenants that send the same key value collide. Tenant B's request hits `state==='completed'` and is returned Tenant A's cached response body (cross-tenant data leak, e.g. a payment/invoice create response), while Tenant B's own mutation is never executed (silent lost write). Clients frequently use non-random keys (e.g. `invoice-123`, timestamps), and a malicious tenant can deliberately replay a key it observed. The LoggingInterceptor proves `req.user?.tenant_id` is available to interceptors, so scoping is feasible; the present-but-unused tenant_id column shows this is an incomplete implementation, not a deliberate global design. On a money-handling platform this is a tenant-isolation + correctness defect on the exact mechanism meant to make payment retries safe."
+  },
+  {
+    "id": "R7-02",
+    "severity": "CRITICAL",
+    "area": "Payments / gateway initiation (M-Pesa, Stripe, MTN, Airtel student-fee charges)",
+    "title": "Backend student-fee payment-gateway initiation is fully broken: initiators read secrets from the redacted safeGatewayView() instead of the decrypted config",
+    "file": "backend/src/finance/finance-gateway-settings.service.ts:52 (get) + finance-gateway-settings.util.ts:35 (safeGatewayView); consumers: finance-gateway-stripe.service.ts:38, finance-momo.service.ts:42, finance-gateway-payments.service.ts:112",
+    "line": "",
+    "evidence": "FinanceGatewaySettingsService.get() returns `safeGatewayView(gateway, this.decryptSettings(row.settings), row)` (service L62). safeGatewayView() builds a fresh object containing ONLY `is_enabled`, `is_configured`, and conditionally `is_sandbox`/`business_shortcode`/`publishable_key` — it NEVER copies `secret_key`, `consumer_key`, `consumer_secret`, `passkey`, `api_key`, `collection_url`, or `subscription_key` (util L35-52). Yet every initiator calls this same public `get()` and then reads the stripped secrets: Stripe `createStripeIntent` sends `Authorization: Bearer ${cfg.secret_key}` (stripe.service L55) → `Bearer undefined` → 401 → catch returns empty; MoMo `initiate` short-circuits at `if (!cfg || !cfg.is_enabled || !cfg.collection_url)` (momo.service L46) because `collection_url` is always undefined for mtn/airtel → always returns 'Gateway not configured'; M-Pesa `initiateMpesa` builds the OAuth Basic header from `cfg.consumer_key:cfg.consumer_secret` (gateway-payments.service L122-124) → `undefined:undefined` → token fetch fails → returns failed. The only method that returns real secrets, `getDecrypted()`, is `private` and used solely by `test()` (service L65-81).",
+    "why_real": "This is current source, not a test artifact. The unit specs hide the bug by mocking `gateways.get()` to RETURN secrets the real method strips (finance-gateway-stripe.service.spec.ts:45 `get.mockResolvedValueOnce({ secret_key: 'sk', ... })`, finance-momo.service.spec.ts:57-58 returns `collection_url`/`api_key`, finance-gateway-payments.service.spec.ts:49 returns `consumer_secret`) — so green tests do not reflect the real `get()` contract. With the actual implementation, no student can ever pay a fee via the backend gateway path (M-Pesa STK, Stripe intent, MTN/Airtel MoMo all fail closed at initiation). Fix: route the three initiators to a decrypted-config accessor (make `getDecrypted` public or add a server-only `getForCharge`) instead of the client-facing redacted `get()`."
+  },
+  {
+    "id": "R7-03",
+    "severity": "CRITICAL",
+    "area": "Secrets/config/headers — edge function authZ / multi-tenant IDOR (OWASP A01:2021 Broken Access Control; ASVS 4.2)",
+    "title": "generate-subscription-invoice-pdf: cross-tenant IDOR + exfiltration (presence-only auth + service-role + body invoiceId, no tenant scope)",
+    "file": "supabase/functions/generate-subscription-invoice-pdf/index.ts",
+    "line": "18-51,66-76",
+    "evidence": "Line 18-24 only checks header presence: `const authHeader = req.headers.get(\"Authorization\"); if (!authHeader) { ...401 }` — the JWT is never validated (no auth.getUser, no resolveCallerTenant). Line 27-28 uses the service-role key `SUPABASE_SERVICE_ROLE_KEY` (bypasses RLS). Line 41-51 fetches `subscription_invoices` by the BODY-supplied id with NO tenant filter: `.from(\"subscription_invoices\").select(`...`).eq(\"id\", invoiceId).single()`. Line 66-76: if `email` (also from the body) is present it invokes `send-email` with the full rendered `invoiceHtml`, mailing any tenant's invoice (name, plan, amount, status) to an attacker-chosen address.",
+    "why_real": "Every sibling report generator (generate-receipt-pdf, generate-report-card, generate-student-report, get-attendance-report, get-class-performance) imports and calls `resolveCallerTenant(req)` whose docstring in _shared/supabase-client.ts explicitly names this exact anti-pattern: 'a service-role edge function must NEVER trust a tenant id from the request body — a header-presence-only check ... is a cross-tenant IDOR'. This one function was missed: it validates nothing beyond header presence, reads by bare body id under service-role (RLS bypassed in code, which the task states is the only backstop), and even exfiltrates to an arbitrary email. Any caller with any non-empty Authorization value can enumerate invoiceIds to read and mail out other tenants' billing data."
+  },
+  {
+    "id": "R7-04",
+    "severity": "HIGH",
+    "area": "Session & auth lifecycle (forced-signout cache staleness / shared-device session leakage)",
+    "title": "Flutter logout never clears AuthState.user / tenantId (copyWith null-coalesce), defeating the F-008 sign-out sync fence",
+    "file": "apps/flutter/lib/core/auth/auth_service.dart:43",
+    "line": "35-47 (copyWith), 87-96 (sign-out state update), defeats sync_service.dart:92-94",
+    "evidence": "AuthState.copyWith builds `user: user ?? this.user` and `tenantId: tenantId ?? this.tenantId`. The sign-out path (onAuthStateChange else-branch, lines 87-96) calls `state = state.copyWith(status: AuthStatus.unauthenticated, user: null, tenantId: null, roles: [])`. Because the params are null, `null ?? this.user` returns the PREVIOUS user and `null ?? this.tenantId` returns the previous tenant — only `status` and `roles` actually reset. The offline sync drain fences on `currentUserId: () => ref.read(authProvider).user?.id` (sync_service.dart:168) and relies on `if (fencing && sessionUser == null) return processed; // logged out` (sync_service.dart:94). Since `state.user` is never null after logout, `sessionUser` is never null, so the 'drain nothing while signed out' guard is bypassed and the previous user's queued ops are attempted post-logout (the access_token was cleared by _clearTokens, so they 401 and get burned to `failed` — the exact data-loss the F-008 comment at lines 90-91 says must be avoided). Stale `tenantId` is also read by attendance_save_service, grade_save_service, clinic_visit_save_service, round_save_service, and sync_enqueue.",
+    "why_real": "Confirmed by reading the copyWith implementation and the sign-out call site: passing null to a `?? this.x` field is a no-op, so the documented F-008 invariant ('Signed out (sessionUser == null) -> drain nothing... a second user must not replay them') cannot hold — sessionUser is structurally never null after logout. This is a genuine regression of an established security control, not a style nit; the stale user id/tenant id persist in the live auth state that tenant-scoping and sync-fencing both depend on."
+  },
+  {
+    "id": "R7-05",
+    "severity": "HIGH",
+    "area": "tenant-isolation / activities (house assignments)",
+    "title": "Cross-tenant write: assignStudentToHouse upsert keyed on (student_id, academic_year_id) with no tenant verification",
+    "file": "backend/src/activities/activities-houses.service.ts:44",
+    "line": "44",
+    "evidence": "async assignStudentToHouse(data: { studentId; houseId; academicYearId; tenantId }) { return this.prisma.student_house_assignments.upsert({ where: { student_id_academic_year_id: { student_id: data.studentId, academic_year_id: data.academicYearId } }, update: { house_id: data.houseId }, create: { student_id: data.studentId, house_id: data.houseId, academic_year_id: data.academicYearId, tenant_id: data.tenantId } }); }  // controller (activities-houses.controller.ts:91-96) passes body studentId/houseId/academicYearId straight in with only @IsUUID() format validation; tenantId comes from JWT but is used ONLY on create. schema.prisma: model student_house_assignments @@unique([student_id, academic_year_id]) — NOT tenant-scoped.",
+    "why_real": "Prisma bypasses RLS, so tenant isolation must be enforced in code. The upsert match key (student_id, academic_year_id) is a GLOBAL unique constraint (verified in schema.prisma), and neither studentId nor houseId is verified against the caller's tenant before the write. A tenant-A admin POSTing tenant-B's studentId plus a matching academic_year_id (academic years are a small enumerable per-tenant set) hits tenant B's existing row and the update branch overwrites its house_id with a tenant-A house — a cross-tenant write. The codebase already established the correct guard for this exact risk class (grades-tenant-guard.ts scopeGradesToCaller verifies every body student_id belongs to the caller's tenant); this path skips it."
+  },
+  {
+    "id": "R7-06",
+    "severity": "HIGH",
+    "area": "authz-idor",
+    "title": "Feature-flag per-tenant override trusts body tenant_id for tenant-scoped ADMIN/OWNER callers (cross-tenant write IDOR / privilege escalation)",
+    "file": "backend/src/feature-flags/feature-flags.controller.ts:92-107",
+    "line": "92-107",
+    "evidence": "setOverride is role-gated to PLATFORM_ADMIN, ADMIN, OWNER (line 92). Line 98: `const tenantId = dto.tenant_id ?? req.user?.tenant_id;` — the override target tenant is taken from the request BODY (`SetTenantOverrideDto.tenant_id`, an optional @IsUUID field in backend/src/feature-flags/dto/set-tenant-override.dto.ts:8-10) with NO check that it equals the caller's own tenant. It is passed to FeatureFlagsService.setTenantOverride → FeatureFlagsAdminService.setTenantOverride (backend/src/feature-flags/feature-flags-admin.service.ts:75-94), which writes it directly: `INSERT INTO tenant_feature_overrides (tenant_id, feature_key, enabled) VALUES (${tenantId}::uuid, ...) ON CONFLICT ... DO UPDATE SET enabled = ${enabled}`. No platform-admin-vs-tenant-admin branching exists in the service. Contrast the sibling removeOverride (line 117-124) which correctly uses `req.user?.tenant_id` only.",
+    "why_real": "ADMIN and OWNER are ordinary tenant-scoped roles (not platform admins). Because the override target tenant is read from the body rather than derived from the caller's profile/JWT, an authenticated ADMIN/OWNER in tenant A can POST /feature-flags/:key/override with `{ \"tenant_id\": \"<victim-tenant-uuid>\", \"enabled\": false }` and flip any feature flag (e.g. disable a feature, or enable a gated/paid one) for an arbitrary victim tenant. The service performs an unconditional upsert keyed on the supplied tenant_id and invalidates that tenant's flag cache, so the change takes effect immediately for the victim. This violates BrightPath's canonical rule that tenant_id must come from profiles via the caller's sub and NEVER from the body, and is a Broken Access Control / cross-tenant IDOR (OWASP A01:2021, ASVS V4.2.1). Fix: for non-PLATFORM_ADMIN callers, ignore dto.tenant_id and force the override to req.user.tenant_id (or 403 on mismatch); only PLATFORM_ADMIN may target an arbitrary tenant."
+  },
+  {
+    "id": "R7-07",
+    "severity": "HIGH",
+    "area": "Input validation / mass-assignment / DoS",
+    "title": "Bulk write endpoints accept a top-level array body (@Body() dtos: Dto[]), which the global ValidationPipe skips entirely — no element validation, no whitelist/forbidNonWhitelisted, no size bound",
+    "file": "backend/src/grades/grades.controller.ts:65, backend/src/grades/grades.controller.ts:84, backend/src/attendance/attendance-write.controller.ts:64, backend/src/timetable/timetable-entries-crud.controller.ts:69",
+    "line": "",
+    "evidence": "Four endpoints type the request body as a raw array and pass NO ParseArrayPipe:\n  grades.controller.ts:64-68  createBulk(@Body() createDtos: CreateGradeDto[], ...) => gradesService.createBulk(...)\n  grades.controller.ts:83-87  bulkUpsert(@Body() createDtos: CreateGradeDto[], ...) => gradesService.bulkUpsert(...)\n  attendance-write.controller.ts:63-71  bulkUpsertEntries(@Body() dtos: UpsertAttendanceEntryDto[], ...) => bulkUpsertEntries(dtos as unknown as Prisma...UncheckedCreateInput[], tenantId)\n  timetable-entries-crud.controller.ts:67-73  bulkCreateEntries(@Body() dtos: CreateTimetableEntryDto[], ...) => bulkCreateEntries(dtos as unknown as Prisma...UncheckedCreateInput[], tenantId)\nThe installed NestJS 11 ValidationPipe (node_modules/@nestjs/common/.../validation.pipe.js:115-122) skips validation when the parameter metatype is Array: `const types = [String, Boolean, Number, Array, Object, Buffer, Date]; return !types.some(t => metatype === t) ...` — for `@Body() x: CreateGradeDto[]` the runtime metatype is `Array`, so class-validator (and forbidNonWhitelisted stripping configured in app-setup.ts:130-144) NEVER runs on the elements. Confirmed no ParseArrayPipe in any of the three controllers. Downstream services trust the elements: timetable-entries.service.ts:129-133 does `entries.map(e => ({...e, tenant_id: tenantId}))` then prisma.timetable_entries.createMany({data}) — spreading every attacker-supplied column straight into Prisma's UncheckedCreateInput; grades-upsert.service.ts:94-133 maps each dto field into prisma.grades.upsert inside an unbounded $transaction; attendance-bulk.service.ts:39-97 spreads `{...entry, tenant_id}` into createMany. CreateGradeDto (create-grade.dto.ts) bounds marks_obtained @Min(0) and UUIDs @IsUUID — all bypassed on the bulk paths.",
+    "why_real": "The metatype skip is verified directly in the installed pipe source (validation.pipe.js:120 lists Array). Because validation is skipped: (1) the arrays are UNBOUNDED — a single request can carry an arbitrarily large array that fans out to createMany / a per-row $transaction (DoS; violates the documented 'paginate/bound all bulk ops, max 100' rule and there is no @ArrayMaxSize anywhere on these paths); (2) forbidNonWhitelisted never strips unknown fields, so for timetable/attendance the `{...e}` spread mass-assigns ANY valid Prisma column (e.g. id, created_at) that the global pipe would normally reject; (3) numeric/UUID constraints are bypassed — e.g. grades marks_obtained @Min(0) is not enforced (negative marks persist; createBulk only checks marks > assessment max, not negatives/non-numbers), and subject_id/assessment_id/class_id/term_id are neither @IsUUID-validated nor tenant-ownership-checked on these paths (scopeGradesToCaller only forces tenant_id and verifies student_id), letting a teacher reference foreign-tenant subjects/assessments/terms. Tenant_id itself is stamped server-side so cross-tenant student injection is blocked, but every other guarantee the DTO is supposed to provide is silently void. Fix: validate with `@Body(new ParseArrayPipe({ items: CreateGradeDto, ... }))` (or wrap in a {items: Dto[]} DTO with @ArrayMaxSize + @ValidateNested), and FK-ownership-check subject/assessment/class/term against the caller tenant."
+  },
+  {
+    "id": "R7-08",
+    "severity": "HIGH",
+    "area": "tenant-isolation / institution (pre-primary daily reports)",
+    "title": "Cross-tenant write: portal-compat saveDailyReport upsert keyed on (student_id, report_date) with no tenant/student verification",
+    "file": "backend/src/institution/services/portal-compat.service.ts:47",
+    "line": "47",
+    "evidence": "async saveDailyReport(userId, studentId, dto) { const { tenantId, staffId } = await this.ctx(userId); ... return this.prisma.daily_activity_reports.upsert({ where: { student_id_report_date: { student_id: studentId, report_date: reportDate } }, update: { mood, highlights, areas_to_work_on, bathroom_notes, ..., teacher_notes, updated_at }, create: { tenant_id: tenantId, student_id: studentId, ... } }); }  // studentId arrives from the URL path (portal-compat.controller.ts:50-55, @Param('studentId', ParseUUIDPipe)) and is NEVER checked against tenantId. schema.prisma: model daily_activity_reports @@unique([student_id, report_date]) — NOT tenant-scoped.",
+    "why_real": "The service comment claims 'tenant_id is always derived from the caller's JWT, never the request body' — true for the WRITE columns, but the upsert MATCH key is the non-tenant-scoped global unique (student_id, report_date). report_date is a plain calendar date (trivially guessable). A tenant-A teacher/admin POSTing tenant-B's studentId + a date that already has a report overwrites tenant B's daily report row (mood/highlights/teacher_notes/etc.) via the update branch. RLS is bypassed by the Prisma role, so this is an exploitable cross-tenant write; the sibling canonical path (pre-primary-milestones.service) was already hardened with a tenant-scoped student check, but this duplicate route was missed."
+  },
+  {
+    "id": "R7-09",
+    "severity": "HIGH",
+    "area": "tenant-isolation / institution (milestone progress)",
+    "title": "Cross-tenant write: portal-compat recordMilestoneProgress upsert keyed on (student_id, milestone_id) — duplicate of an already-fixed path that was missed",
+    "file": "backend/src/institution/services/portal-compat.service.ts:98",
+    "line": "98",
+    "evidence": "return this.prisma.child_milestone_progress.upsert({ where: { student_id_milestone_id: { student_id: studentId, milestone_id: dto.milestoneId } }, update: { status: dto.status, notes: dto.notes, observed_date: new Date(), assessed_by: staffId, updated_at: new Date() }, create: { tenant_id: tenantId, student_id: studentId, milestone_id: dto.milestoneId, ... } });  // studentId from path (portal-compat.controller.ts:77-82), no tenant check. schema.prisma: model child_milestone_progress @@unique([student_id, milestone_id]) — NOT tenant-scoped. Contrast pre-primary-milestones.service.ts:40 recordMilestoneProgress which DOES findFirst({ id: data.student_id, tenant_id }) + NotFound before a tenant-scoped findFirst/update on the same table.",
+    "why_real": "Two controller routes write to the SAME child_milestone_progress table: the canonical /institution route (pre-primary-milestones.service) was fixed in a prior round with the exact student-ownership guard (it even cites the grades-tenant-guard rule in its comment), but the portal-compat /preprimary/students/:studentId/milestone-progress route still uses a non-tenant-scoped upsert. A tenant-A caller sending tenant-B's studentId + a known milestone_id overwrites tenant B's milestone row via the update branch. The fixed twin is direct proof this is a real, recognized cross-tenant-write risk class — this duplicate path slipped the fix."
+  },
+  {
+    "id": "R7-10",
+    "severity": "HIGH",
+    "area": "Error handling & resilience / offline graceful degradation",
+    "title": "PWA offline 'create' sync silently drops data — backend POST /sync/:table is a no-op that returns success",
+    "file": "backend/src/sync/sync.controller.ts",
+    "line": "75-92 (with sync-helper.service.ts touchUpdatedAtSafe L109-140)",
+    "evidence": "handleSyncPush only acts when `data.id` is present: `if (id) { await this.helper.touchUpdatedAtSafe(table, id, tenantId); } return { success: true };`. touchUpdatedAtSafe ONLY does `UPDATE <table> SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid` — it never inserts a new row or persists any offline-created field values from `data`. The portal routes offline create ops here: apps/portal/src/lib/offline/sync-service.ts L184-185 `case 'create': return await backendApi.post(\\`/sync/${table}\\`, data);`, fed by background-sync.ts queueAttendanceSync (L46-50 operation 'create' table 'attendance_records') and queueGradeSync (L65-69 operation 'create' table 'grades').",
+    "why_real": "An offline-created attendance record / grade is queued as a 'create' op and POSTed to /sync/attendance_records (or /sync/grades). The backend either runs nothing (no server id) or an UPDATE matching zero rows, then returns 2xx `{ success: true }`. The portal's executeAction treats any 2xx as success and removes the item from the IndexedDB sync queue, so the offline-created attendance/grade is permanently lost while the user is told it synced. attendance_records and grades are in ALLOWED_SYNC_TABLES, so they hit this silent path (messages is not, so it 400s — fails loud). This violates CLAUDE.md Rule 6 (offline-first mandatory for the PWA fallback) and is exactly a 'job marks success on failure' defect: the write is reported successful but never happened."
+  },
+  {
+    "id": "R7-11",
+    "severity": "HIGH",
+    "area": "Secrets/config/headers — edge function authZ / RBAC (OWASP A01:2021 Broken Access Control; ASVS 4.1)",
+    "title": "bulk-create-users: 'verify permission' comment but only checks profile existence — any tenant member can mass-create users and assign arbitrary roles",
+    "file": "supabase/functions/bulk-create-users/index.ts",
+    "line": "49,66-80,117-126,167-172",
+    "evidence": "Line 49 comment: '// Verify the requesting user has permission'. The actual check (L66-80) only selects `tenant_id, school_id` and 403s if the profile is missing — it never reads or checks the caller's role. The loop then calls `supabase.auth.admin.createUser({... user_metadata: { role: userRecord.role }})` under the service-role key (L117-126) and inserts into `user_roles` with `role: userRecord.role` (L168-172), where userRecord.role is attacker-controlled ('student'|'teacher'|'parent'|'staff', L12).",
+    "why_real": "Like bulk-import-execute, this uses the service-role key (RLS bypassed, so code is the only authZ backstop per the task) and derives tenant from the caller but performs NO role check before creating users and granting roles. The descriptive comment asserts a permission check that the code does not implement. Any authenticated tenant member can invoke it to create users and write user_roles rows assigning any of the supported roles within their tenant — a same-tenant vertical privilege escalation that the platform's canInviteRole gate (used by create-bulk-invitations) was built to prevent. (Note: this function does use a CSPRNG password, so the takeover dimension is weaker than bulk-import-execute, but the role-assignment authZ gap stands.)"
+  },
+  {
+    "id": "R7-12",
+    "severity": "HIGH",
+    "area": "Secrets/config/headers — edge function authZ / RBAC (OWASP A01:2021 Broken Access Control; ASVS 4.1)",
+    "title": "bulk-import-execute: no caller role gate — same-tenant vertical privilege escalation (student/parent can mass-create staff accounts with arbitrary roles)",
+    "file": "supabase/functions/bulk-import-execute/index.ts",
+    "line": "53-57,196-213,231-245",
+    "evidence": "Line 53-57 selects `.select(\"tenant_id, role\")` but `profile.role` is never read again (grep for profile.role / canInviteRole / 403 / Forbidden returns nothing). The function then calls `supabase.auth.admin.createUser(...)` under the service-role key for staff (L196) and parents (L231) and inserts profiles/staff with `role: row.role || \"teacher\"` (L211) and `role: \"parent\"` (L245) — the created role is taken from attacker-controlled `row.role`.",
+    "why_real": "The codebase has an established privilege gate for exactly this: create-bulk-invitations/index.ts:85 calls `canInviteRole(profile.role, inv.role)` (R6-10) which '_shared/invitation-roles_test.ts' documents as blocking 'direct vertical privilege escalation' (e.g. teacher→owner, parent→teacher). bulk-import-execute reads the identical `profile.role` field but applies NO such check, so any authenticated tenant member (e.g. a student or parent) can invoke this live, client-wired function (apps/portal/src/lib/services/edgeFunctionService.ts:187) to mass-provision staff/teacher/parent auth accounts in their own tenant — a same-tenant RBAC bypass the platform elsewhere explicitly prevents."
+  },
+  {
+    "id": "R7-13",
+    "severity": "HIGH",
+    "area": "Secrets/config — weak randomness for security credential (OWASP A02:2021 Cryptographic Failures; ASVS 2.3 / 6.3)",
+    "title": "bulk-import-execute: new-account initial passwords use Math.random() (non-CSPRNG, predictable) instead of crypto.getRandomValues",
+    "file": "supabase/functions/bulk-import-execute/index.ts",
+    "line": "287-289,196-199,231-234",
+    "evidence": "Line 287-289: `function generateTempPassword(): string { return `Temp${Math.random().toString(36).substring(2, 10)}!`; }`. This is the initial password for newly created staff (L198 `password: generateTempPassword(), email_confirm: false`) and parent (L233) auth accounts. Contrast bulk-create-users/index.ts:302 which uses a CSPRNG: `crypto.getRandomValues(array)`.",
+    "why_real": "Math.random() is V8's xorshift128+ PRNG, not cryptographically secure: its internal state is recoverable from a few outputs, and sequential calls in one process are correlated. The temp password has only ~31 effective bits and `email_confirm:false` means the account is immediately loginable with it. An attacker who observes one generated password (e.g. their own bulk-imported account) or knows roughly when a batch ran can predict other accounts' temp passwords — enabling takeover of accounts created in the same import run. The codebase's own sibling (generateSecurePassword via crypto.getRandomValues) is the correct pattern; this function diverges. Compounds with the missing role gate above (a low-tier user can create a staff account AND predict its password)."
+  },
+  {
+    "id": "R7-14",
+    "severity": "MED",
+    "area": "flutter-offline / conflict resolution",
+    "title": "Sync conflicts (409) silently discard the user's offline write — no UI ever surfaces the conflicted state; the sync indicator shows green \"All synced\"",
+    "file": "apps/flutter/lib/shared/widgets/sync_status_indicator.dart:23-48 (+ apps/flutter/lib/core/offline/sync_status_banner.dart:66, apps/flutter/lib/core/offline/sync_queue.dart:143-150)",
+    "line": "sync_status_indicator.dart:44-48; sync_status_banner.dart:66; sync_service.dart:113-115",
+    "evidence": "On a stale offline write the backend returns HTTP 409 (backend/src/common/errors/error-codes.ts:123 `[ErrorCode.SYNC_CONFLICT]: 409`, thrown by sync-upsert.helpers.ts assertNoConflict). SyncService.processQueue catches it: `if (e.response?.statusCode == 409) { await _queue.markConflicted(op.id, 'Server value newer — conflict auto-resolved'); }` (sync_service.dart:113-115). markConflicted sets status=conflicted and the op is then NEVER replayed (server-wins, local change dropped). But NO UI surfaces it: SyncStatusIndicator only checks `isOnline`, `pendingCount`, `failedCount` and otherwise returns the green `Icon(Icons.cloud_done … color: Colors.green)` 'All synced' (sync_status_indicator.dart:44-48); SyncStatusBanner only renders when `syncState.failedCount > 0` (sync_status_banner.dart:66). `grep -rn 'conflicted' apps/flutter/lib/features apps/flutter/lib/shared` returns ZERO hits — the SyncQueueConflictOps.discardConflicted/requeueConflicted resolution methods and SyncState.conflictedCount have no caller anywhere in the UI.",
+    "why_real": "The 409 path is fully reachable in production: the Flutter save services send `_base_updated_at` (F-023), the backend assertNoConflict compares it and throws SYNC_CONFLICT→409 when another client edited the same grade/attendance row in the interim, and the Flutter drain maps that to markConflicted. The teacher/nurse's offline edit is then dropped with zero feedback — the only sync UI they have (app-bar indicator + top banner) reports the queue as fully synced (green cloud_done). The debug overlay that might show it is `kDebugMode`-only (never in release). This is the 'screen shows success for an un-persisted offline write' case the lens targets: a real, silent, user-invisible data loss on genuine concurrent edits."
+  },
+  {
+    "id": "R7-15",
+    "severity": "MED",
+    "area": "Data integrity / status-vocabulary desync",
+    "title": "Boarding occupancy reads filter bed_allocations.status='active' but the column is only ever 'occupied'/'vacated' — every dormitory/room roster and the boarding stats permanently report 0 occupied beds",
+    "file": "backend/src/boarding/boarding-rooms.service.ts:27, backend/src/boarding/boarding-rooms.service.ts:42, backend/src/boarding/boarding-rooms.service.ts:101, backend/src/boarding/boarding-exeat.service.ts:143",
+    "line": "27,42,101 (boarding-rooms) / 143 (boarding-exeat)",
+    "evidence": "Writer (boarding-allocations.service.ts): line 65 `status: 'occupied'` on create, line 82 `data: { deallocation_date: endDate, status: 'vacated' }` on end; capacity check line 40 counts `bed_allocations: { where: { status: 'occupied' } }`. Readers: boarding-rooms.service.ts L27 `_count: { select: { bed_allocations: { where: { status: 'active' } } } }`, L42 `bed_allocations: { where: { status: 'active' }, include: { students: true } }`, L101 same `status: 'active'`; boarding-exeat.service.ts L142-144 `this.prisma.bed_allocations.count({ where: { tenant_id: tenantId, status: 'active' } })` feeding `occupiedBeds`. Schema confirms: prisma/schema.prisma `status String? @default(\"occupied\")` and supabase/migrations/20260117000000_baseline.sql:868 `\"status\" VARCHAR(50) DEFAULT 'occupied'`. grep over backend/src/boarding shows the only status values ever written to bed_allocations are 'occupied' and 'vacated' — never 'active'.",
+    "why_real": "The status string 'active' is never written to bed_allocations anywhere in the codebase or by the DB default ('occupied'). Therefore findAllDormitories/_count, findDormitoryById occupant include, findAllRooms/_count, and getBoardingStats.occupiedBeds all match zero rows regardless of real occupancy: dormitory/room listings always show 0 allocated beds, findDormitoryById never returns the resident students, and the boarding dashboard always shows occupancy 0% / availableBeds = full capacity even when every bed is taken. The allocateBed capacity check (which correctly uses 'occupied') is internally consistent, proving the read paths use the wrong vocabulary. This is a genuine state desync producing wrong data on every boarding read, not a missing test. (Distinct from the warden-dashboard boarding_house_allocations table, whose 'active' status IS correct for that separate table.)"
+  },
+  {
+    "id": "R7-16",
+    "severity": "MED",
+    "area": "Error handling & resilience / third-party + payment durability",
+    "title": "Stripe PaymentIntent creation swallows all errors into a silent empty result, including the post-creation pending-payment DB write",
+    "file": "backend/src/finance/finance-gateway-stripe.service.ts",
+    "line": "42-82",
+    "evidence": "The whole flow — axios.post to https://api.stripe.com/v1/payment_intents AND the subsequent `await this.pendingPayment(t, dto.invoiceId, ctx.studentId, dto.amount, paymentIntentId)` — is wrapped in `try { ... } catch { return empty; }` with an empty `catch` (no logging, no Sentry, no rethrow).",
+    "why_real": "If the Stripe call succeeds and returns a paymentIntentId but the pendingPayment() INSERT into `payments` then throws (DB hiccup, constraint, serverless cold-start timeout), the error is swallowed and the method returns `empty`. A PaymentIntent now exists on Stripe with metadata[invoice_id] set, but there is NO pending `payments` row for the stripe-webhook's reconcileFeePayment to match on — so if that intent is ever confirmed, the money is collected by Stripe and never credited to the invoice. Even in the more common failure mode, swallowing every Stripe/network/DB error with zero observability means gateway outages are completely invisible to operators (no log line, no Sentry event) — directly defeating the observability mandate for a money path."
+  },
+  {
+    "id": "R7-17",
+    "severity": "MED",
+    "area": "tenant-isolation / institution (JSS practical scores)",
+    "title": "Cross-tenant write: JSS recordScore upsert keyed on (assessment_id, student_id) with no tenant verification of either id",
+    "file": "backend/src/institution/services/jss-assessments.service.ts:82",
+    "line": "82",
+    "evidence": "async recordScore(userId, data: RecordPracticalScoreDto) { const profile = ...; if (!profile?.tenant_id) throw; return this.prisma.jss_practical_scores.upsert({ where: { assessment_id_student_id: { assessment_id: data.assessment_id, student_id: data.student_id } }, update: { score: data.score, teacher_comments, graded_by: userId, graded_at: new Date() }, create: { tenant_id: profile.tenant_id, assessment_id: data.assessment_id, student_id: data.student_id, ... } });  // assessment_id+student_id from DTO body (institution-jss.controller.ts:111), neither tenant-checked. schema.prisma: model jss_practical_scores @@unique([assessment_id, student_id]) — NOT tenant-scoped.",
+    "why_real": "Tenant is resolved from the JWT but used only on the create branch; the upsert match key (assessment_id, student_id) is a global unique (verified in schema) and neither body id is validated against the tenant. A tenant-A caller who knows a tenant-B (assessment_id, student_id) pair overwrites that score row via the update branch, or pollutes another tenant's student with a create. Prisma bypasses RLS. MED because exploitation requires knowing two foreign UUIDs."
+  },
+  {
+    "id": "R7-18",
+    "severity": "MED",
+    "area": "Error handling & resilience / observability of failures",
+    "title": "Notification delivery persists status 'sent' before any channel is attempted, and Promise.allSettled discards every delivery failure",
+    "file": "backend/src/notifications/notification-delivery.service.ts",
+    "line": "113-148",
+    "evidence": "`const savedNotification = await this.prisma.notifications.create({ data: { ... status: 'sent', ... } });` is written BEFORE delivery, then `const promises = notification.channels.map(...)` (push/email/sms) and `await Promise.allSettled(promises);` — rejections are never inspected, and the notifications row status is never reconciled to 'failed' afterward.",
+    "why_real": "The DB row is recorded as status:'sent' before push/email/SMS are attempted, and Promise.allSettled swallows all rejections. If every channel fails (provider outage, no push token, queue insert error), the persisted record still claims 'sent' and nothing surfaces the failure — operators and any delivery-success metric are blind to outright delivery loss. (The sibling communication-broadcast-dispatch.service.ts L49-61 has the same shape: it writes `sent_count: recipientIds.length` unconditionally.) For payment/fee/attendance notifications this hides real undelivered-message incidents."
+  },
+  {
+    "id": "R7-19",
+    "severity": "MED",
+    "area": "tenant-isolation / timetable (teacher assignment)",
+    "title": "Cross-tenant write: timetable assignTeacher upsert keyed on (class_section_id, subject_id) — only the teacher is tenant-verified, not the class/subject",
+    "file": "backend/src/timetable/timetable-schedules.service.ts:163",
+    "line": "163",
+    "evidence": "async assignTeacher(tenantId, data: { userId; subjectId; classId; timetableId? }, ...) { const staff = await this.prisma.staff.findFirst({ where: { user_id: data.userId, tenant_id: tenantId }, ... }); if (!staff) throw new NotFoundException('Staff profile not found'); return this.prisma.class_subjects.upsert({ where: { class_section_id_subject_id: { class_section_id: data.classId, subject_id: data.subjectId } }, update: { teacher_id: data.userId }, create: { tenant_id: tenantId, class_section_id: data.classId, subject_id: data.subjectId, teacher_id: data.userId } }); }  // classId/subjectId from body (timetable-entries.controller.ts:134), NOT tenant-checked. schema.prisma: model class_subjects @@unique([class_section_id, subject_id]) — NOT tenant-scoped.",
+    "why_real": "The method verifies the teacher is tenant staff but never verifies classId (class_section_id) or subjectId belong to the caller's tenant. The upsert match key (class_section_id, subject_id) is a global unique (verified in schema). A tenant-A admin who knows a tenant-B (class_section_id, subject_id) pair overwrites that class+subject's teacher_id with a tenant-A user via the update branch — a cross-tenant write reassigning another tenant's class teacher. Prisma bypasses RLS. MED because both key components are foreign UUIDs that must be known."
+  },
+  {
+    "id": "R7-20",
+    "severity": "LOW",
+    "area": "Session & auth lifecycle (logout cache flush)",
+    "title": "Flutter signOut does not wipe persisted offline data (drift DB + sync queue) on shared devices",
+    "file": "apps/flutter/lib/core/auth/auth_service.dart:125",
+    "line": "125-143 (signOut), 154-160 (_clearTokens)",
+    "evidence": "signOut() invalidates in-memory Riverpod providers and calls _clearTokens() (deletes access_token/refresh_token/sync_user_id), then Supabase signOut. It never clears the persistent drift database (CachedStudents/CachedGrades/CachedAttendance/CachedMessages/CachedTimetable in core/database) nor the persisted sync queue. `SyncQueueManager.clearAll()` exists (sync_queue.dart:188) but is only wired to the debug overlay (sync_debug_overlay.dart:55), never to logout. The web portal, by contrast, explicitly flushes the offline IndexedDB queue and all per-session storage in flushClientSessionData (apps/portal/src/contexts/auth-helpers.ts:217). DAO reads are tenant-scoped (students_dao.getAllForTenant / grades_dao.watchAllForTenant), which mitigates the CROSS-tenant case, but the previous user's cached records and any queued mutations survive logout on the device.",
+    "why_real": "Verified that no logout path clears the local DB or queue (grep shows clearAll only in the debug overlay). Cross-tenant read is mitigated by tenant_id filters in every DAO, so impact is bounded to same-tenant shared-device reuse and undeleted local PII/queued ops — hence LOW, but it is a concrete defense-in-depth gap relative to the portal's flush-everything-on-logout standard."
+  },
+  {
+    "id": "R7-21",
+    "severity": "LOW",
+    "area": "flutter-offline / optimistic-write routing",
+    "title": "GradeEntryNotifier captures isOnline as a frozen bool at provider-build, so a connectivity change while the grade-entry screen is open misroutes the save (online→offline queue) and shows a misleading 'saved offline' banner",
+    "file": "apps/flutter/lib/features/grades/providers/grade_entry_provider.dart:32 (+ :166)",
+    "line": "32, 166",
+    "evidence": "In build(): `_isOnline = ref.read(isOnlineProvider);` captures a one-time bool snapshot, then saveGrades() wires GradeSaveService.withDeps(`isOnline: () => _isOnline`) (line 166) — a closure that always returns the stale snapshot. Every OTHER save service does a LIVE read in its production constructor: attendance_save_service.dart:53, clinic_visit_save_service.dart:53, round_save_service.dart:55, and file_upload_service.dart:139 all use `() => ref.read(isOnlineProvider)`. isOnlineProvider is a reactive `Provider<bool>` (connectivity_monitor.dart:74) that updates as connectivity changes, so the frozen capture diverges from real state. If the teacher opens the grade screen while offline (snapshot=false) and connectivity returns before they hit Save, saveGrades routes straight to the offline queue and grade_entry_screen.dart:113-117 shows 'Grades saved offline — will sync when connected' even though the device is online; the grade only syncs on the next 30s cycle instead of immediately.",
+    "why_real": "This is a concrete divergence from the four sibling save services (which all read isOnlineProvider live) and is the only frozen-bool case (`grep -rn '_isOnline ='` confirms). No data is lost (the catch-fallback in GradeSaveService.save covers the online→offline direction), so severity is LOW, but it produces a misleading offline-success banner and unnecessary queueing/delayed sync — the kind of optimistic-write/connectivity desync the lens flags."
+  },
+  {
+    "id": "R7-22",
+    "severity": "LOW",
+    "area": "AuthZ / RBAC input validation",
+    "title": "Role-context create/update accepts an unvalidated arbitrary role string (no isValidRole), unlike the canonical role-assignment path",
+    "file": "backend/src/auth/roles-contexts.controller.ts:72",
+    "line": "60-81 (createRoleContext), 86-106 (updateRoleContext); DTO at backend/src/auth/dto/role-context.dto.ts:16-20",
+    "evidence": "createRoleContext writes `this.prisma.user_roles.create({ data: { user_id: data.user_id, role: data.role, ... tenant_id } })` directly. CreateRoleContextDto.role is only `@IsString() @IsNotEmpty() @MaxLength(100)` with no enum/role-set constraint, and the controller never calls isValidRole/normalizeRole. updateRoleContext likewise passes `data: { ...data }` with an unvalidated UpdateRoleContextDto.role. The canonical admin role path (users/users-roles-admin.service.ts:28-34 assertValidRole) rejects anything not in APP_ROLES; this controller does not, so an admin can persist a bogus or non-canonical role string into user_roles.role.",
+    "why_real": "Confirmed by reading the controller (no role validation), the DTO (string-only), and the canonical service (which DOES validate). A malformed role row won't normalize (RolesGuard.normalizeRole filters it), so it is data-integrity drift rather than privilege escalation — LOW. Note: in-tenant elevation to a valid higher role (e.g. owner) is intentionally permitted by the canonical path too, so that behavior is not reported here; only the missing role-string validation is the divergence."
+  },
+  {
+    "id": "R7-23",
+    "severity": "LOW",
+    "area": "Error handling & resilience / backup integrity",
+    "title": "Per-tenant backup export silently truncates every table at 10,000 rows and records the run as a successful backup",
+    "file": "backend/src/backup/backup-export.service.ts",
+    "line": "29-132",
+    "evidence": "Each table is read with `take: maxPerTable` where `const maxPerTable = 10000;` (e.g. attendance L85-88, payments L79-83). There is no check for whether a table actually had more than 10,000 rows; after the reads, `this.lastBackupTimes.set(tenantId, exportedAt)` and the method returns success with `metadata.totalRecords` reflecting only the truncated counts.",
+    "why_real": "A school with more than 10,000 attendance/grade/payment rows gets a backup that silently omits everything beyond the cap, yet exportData returns a normal success result and stamps lastBackupTimes as if a complete backup occurred. Restoring from such an artifact would silently lose data while the system reported a healthy backup. Lower severity because the canonical DR path is the GitHub Actions pg_dump (SG-4), but this app-level export is exposed via the backup controller and reports false completeness."
+  },
+  {
+    "id": "R7-24",
+    "severity": "LOW",
+    "area": "Data integrity / concurrency race",
+    "title": "allocateBed room-capacity check is a non-transactional TOCTOU race — concurrent allocations to the same room can exceed room.capacity",
+    "file": "backend/src/boarding/boarding-allocations.service.ts:33",
+    "line": "33-68",
+    "evidence": "allocateBed reads occupancy then creates outside any $transaction: L33-43 `const room = await this.prisma.dormitory_rooms.findFirst({ ... _count: { select: { bed_allocations: { where: { status: 'occupied' } } } } })`; L45-47 `if (room._count.bed_allocations >= (room.capacity ?? 0)) throw new BadRequestException('Room is at full capacity');`; then L57 `return this.prisma.bed_allocations.create({ ... status: 'occupied' ... })`. No this.prisma.$transaction wrapper and no compare-and-set on the count. Schema has @@unique([dormitory_room_id, bed_number, academic_year_id]) only — it blocks duplicate bed_number but not over-capacity with distinct bed_numbers.",
+    "why_real": "Two concurrent allocateBed calls for the last free slot in a room both read room._count.bed_allocations < capacity, both pass the guard, and both create a bed_allocations row with distinct bed_numbers — over-filling the room beyond its declared capacity. The unique constraint only catches identical bed_numbers, not the capacity overflow. Hardened sibling flows in this codebase (library borrowBook, refunds process) use $transaction + conditional updateMany/compare-and-set; allocateBed does not, leaving the capacity invariant unenforced under concurrency. Lower severity because boarding allocation is a low-frequency admin action."
+  },
+  {
+    "id": "R7-25",
+    "severity": "LOW",
+    "area": "Data integrity / referential integrity (cross-tenant FK)",
+    "title": "bulkEnroll / bulkEnrollStudents / transfer create enrollment rows referencing client-supplied class_section_id and grade_level_id without verifying those targets belong to the caller's tenant (inconsistent with promote/batchPromote which validate)",
+    "file": "backend/src/enrollments/enrollments-bulk.service.ts:14, backend/src/enrollments/enrollments-mutations.service.ts:80",
+    "line": "14-30 (bulkEnroll), 38-71 (bulkEnrollStudents), 80-113 (transfer)",
+    "evidence": "enrollments-bulk.service.ts bulkEnroll L23-29 `this.prisma.student_enrollments.createMany({ data: enrollments.map((e) => ({ ...e, status: 'enrolled', enrollment_date: new Date() })) })` — uses client class_section_id/grade_level_id/academic_year_id verbatim; bulkEnrollStudents L49-52 createMany with classSectionId/gradeLevelId from the request, no section/grade tenant check. enrollments-mutations.service.ts transfer L101-111 `tx.student_enrollments.create({ data: { ... class_section_id: newClassSectionId, grade_level_id: newGradeLevelId ?? existing.grade_level_id, tenant_id: existing.tenant_id ... } })` — newClassSectionId/newGradeLevelId never validated against the tenant. Contrast enrollments-promotions.service.ts assertTargetInTenant() (L18-33) which explicitly findFirst({id, tenant_id}) on the destination class_sections and grade_levels before promoting.",
+    "why_real": "The controllers stamp the caller's tenant_id on the new rows (so no cross-tenant row is created), but the referenced class_section_id/grade_level_id are never checked to belong to that tenant. An ADMIN can therefore create student_enrollments rows in their own tenant that point at another tenant's class_section/grade_level, producing referentially-corrupt records (the section's tenant-scoped roster reads won't show them, so they become orphans / dashboards desync). The sibling promote/batchPromote in the same module already guard exactly this with assertTargetInTenant, proving the omission in bulkEnroll/bulkEnrollStudents/transfer is an oversight, not by design. Low severity because the corrupted row stays in-tenant and surfaces as an orphan rather than a cross-tenant leak."
+  },
+  {
+    "id": "R7-26",
+    "severity": "LOW",
+    "area": "Payments / status polling (within-tenant IDOR)",
+    "title": "M-Pesa STK status poll is tenant-scoped but not student-scoped, letting any PARENT read another family's payment status, receipt number and callback metadata",
+    "file": "backend/src/finance/finance-gateway-payments.service.ts:50 (mpesaStatus) + finance-gateway-payments.controller.ts:58 (@Roles ...PAY_ROLES incl. PARENT)",
+    "line": "",
+    "evidence": "mpesaStatus() resolves the caller's tenant then runs `prisma.payments.findFirst({ where: { tenant_id: t, OR: [{ payment_reference: checkoutRequestId }, { receipt_number: checkoutRequestId }] }, select: { id, status, receipt_number, metadata }, orderBy: { payment_date: 'desc' } })` — scoped only by tenant_id, with no filter restricting the row to the requesting parent's own/child students. The route `GET finance/mpesa/status/:checkoutRequestId` is decorated `@Roles(...PAY_ROLES)` where `PAY_ROLES = [ADMIN, FINANCE, BURSAR, PARENT]` (controller L29-34, L58-59), and the class has only `SupabaseGuard, RolesGuard` (no ParentChildGuard). The selected `metadata` carries the M-Pesa callback's `phoneNumber` (populated by extractMetadata in supabase/functions/mpesa-webhook/index.ts:427).",
+    "why_real": "A PARENT in tenant X who learns/guesses another family's CheckoutRequestID can read that payment's status, M-Pesa receipt number, and metadata (incl. the payer phone number) for a student that is not theirs — the same family-scoping the sibling endpoints enforce (finance-payments.controller getPaymentsByInvoices delegates to findByInvoiceIds which applies resolveAccessibleStudentIds) is absent here. Not in the round-1-6 already-fixed list. Severity is LOW because CheckoutRequestIDs are high-entropy/non-enumerable and the leaked fields are limited; fix by constraining the query to the caller's accessible student_ids for PARENT/STUDENT roles (mirror payments-query.service.findByInvoiceIds)."
+  },
+  {
+    "id": "R7-27",
+    "severity": "LOW",
+    "area": "Input validation / unbounded strings",
+    "title": "CreateMedicalRecordDto free-text PHI fields and nested immunization array have no length/size bounds (@MaxLength / @ArrayMaxSize)",
+    "file": "backend/src/medical-records/dto/create-medical-record.dto.ts:82-144",
+    "line": "",
+    "evidence": "Ten string fields are declared `@IsString() @IsOptional()` with no @MaxLength: known_allergies (82-84), current_medications (90-92), medical_conditions (95-97), disabilities (100-102), insurance_provider (118-120), insurance_policy_number (126-128), emergency_medical_contact (134-136), special_dietary_requirements (142-144). The nested immunization_status array (108-112) has @IsArray() @ValidateNested() but no @ArrayMaxSize, and its element ImmunizationRecord.vaccine (33-34) is an unbounded @IsString(). Contrast clinic-visits/dto/create-clinic-visit.dto.ts which caps all 7 of its string fields.",
+    "why_real": "Every other sensitive-record DTO in the same domain (clinic-visits, counseling) bounds its strings; this one does not, so a caller can persist multi-megabyte payloads into the medical_records row and an unbounded immunization array, an avoidable storage/DoS amplification on a PHI table. Low severity because it is a single-row write behind staff roles, but it is a concrete, fixable gap (add @MaxLength to each string and @ArrayMaxSize to immunization_status)."
+  }
+]

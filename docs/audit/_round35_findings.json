@@ -1,0 +1,39 @@
+{
+  "round": 35,
+  "raw": 3,
+  "confirmed_count": 3,
+  "detection_run": "CLEAN — all 10 lenses executed (agentCount 19 = 10 detect + 9 verify), no rate-limiting; logs 'Detect: 3 raw candidates across 10 lenses' / 'Verify: 3/3 survived'",
+  "confirmed": [
+    {
+      "id": "R35-01",
+      "title": "Cross-tenant instructor PII leak: course_sections.instructor_id written unvalidated on PATCH /university/chair/sections/:id, then leaked via dean's eager users.email join",
+      "area": "tenant-isolation (client-FK-on-write + second-order include-leak)",
+      "severity": "HIGH",
+      "file": "backend/src/university/university-chair-sections.service.ts:74",
+      "leak_path": "backend/src/university/university-dashboard.service.ts:62-71 (getDeanCourseSections eager users.email include filtered ONLY by tenant_id) exposed at GET /university/dean/sections",
+      "evidence": "updateSection() tenant-scopes the section row it mutates (findFirst {id, tenant_id} at line 66) but then writes the client-supplied instructor_id RAW with no tenant check: data: { ...(dto.instructor_id !== undefined ? { instructor_id: dto.instructor_id } : {}), ... }. UpdateChairSectionDto.instructor_id is only @IsOptional()@IsUUID() (university/dto/university-chair-sections.dto.ts) — no FK-in-tenant validation. course_sections.instructor_id is an FK to public_users (schema.prisma:1587 `users public_users? @relation(fields:[instructor_id], references:[id])`). createSection does NOT set instructor_id, so updateSection is the sole injection point. No assertInstructorInTenant guard exists anywhere (grep confirms zero instructor_id tenant checks across backend/src/university).",
+      "why_real": "Concrete exploitable cross-tenant PII (email) disclosure. Exact threat model already guarded for the dean_id sibling in university-fk-guards.ts assertDeanInTenant (R14-02) but the instructor_id write path was never swept. A chair (CHAIR_ROLES) PATCHes instructor_id to a foreign tenant's public_users UUID; the Prisma DB role bypasses RLS so getDeanCourseSections returns that foreign user's email to the caller's dean.",
+      "fix": "Add assertInstructorInTenant(prisma, tenantId, instructorId) to university-fk-guards.ts (validate dto.instructor_id resolves to a public_users/profiles row in the caller tenant, or a staff/user_roles membership) and call it in updateSection BEFORE the update when dto.instructor_id is present (a null/undefined unassign stays allowed). Mirror assertDeanInTenant. Add a regression test that a foreign-tenant instructor_id is rejected (404/NotFound)."
+    },
+    {
+      "id": "R35-02",
+      "title": "Leave-request attachment_url DTO field has no matching column — the mass-assignment spread 500s the request and silently drops the supporting-document URL",
+      "area": "input-validation / DTO-to-column contract drift (staff leave)",
+      "severity": "HIGH",
+      "file": "backend/src/staff/leave/leave-requests.service.ts:47",
+      "evidence": "CreateLeaveRequestDto declares `@IsString() @IsOptional() attachment_url?: string;` (create-leave-request.dto.ts:87-89). createRequest() writes `return this.prisma.staff_leave_requests.create({ data: { ...createDto, status: LeaveStatus.PENDING, updated_at: new Date() } });` (leave-requests.service.ts:47-53). attachment_url is a declared DTO property so it survives whitelist:true, then is spread verbatim into Prisma .create(). staff_leave_requests has NO attachment_url column — the real column is `supporting_document_url String?` (schema.prisma:4208). grep of backend/src/staff returns ONLY the DTO declaration; no remapping anywhere.",
+      "why_real": "POST /staff/leave/requests is @SkipRoles() (leave.controller.ts:34-35), reachable by any authenticated staff member, and attachment_url is an @ApiPropertyOptional Swagger/Dart-SDK field a client can send. Prisma rejects unknown args -> `Unknown argument 'attachment_url'` -> 500 on a core self-service flow. Even when omitted, the supporting-document feature is silently dead (supporting_document_url never written).",
+      "fix": "Rename the DTO field to supporting_document_url (keep the bound), and replace the `...createDto` spread in createRequest with an explicit allowlisted column map (only the real columns). Add a test: a leave request with a supporting document persists supporting_document_url; an unknown field is stripped. Verify the Dart SDK / openapi contract regen is acceptable (field rename = openapi delta)."
+    },
+    {
+      "id": "R35-03",
+      "title": "Self-service leave-request reason and attachment_url are unbounded free-text (no @MaxLength) while the approver-side reason DTOs cap at 500 — storage-bloat DoS",
+      "area": "input-validation / unbounded free-text (staff leave)",
+      "severity": "MED",
+      "file": "backend/src/staff/leave/dto/create-leave-request.dto.ts:80",
+      "evidence": "CreateLeaveRequestDto.reason is `@IsString() reason!: string;` with NO @MaxLength (create-leave-request.dto.ts:80-81); attachment_url is `@IsString() @IsOptional() attachment_url?: string;` with no length cap or @IsUrl (lines 87-89). Both persisted into unbounded text columns via `data: { ...createDto }`. RejectLeaveRequestDto.reason has @MaxLength(500) (reject-leave-request.dto.ts:7-8) and DenyLeaveRequestDto.reason has @MaxLength(500). POST /staff/leave/requests is @SkipRoles().",
+      "why_real": "Same unbounded-free-text class round 34 closed in it-support/lab/disciplinary, but the staff/leave create path was never back-filled — proven by the asymmetry with the bounded approver-side reject/deny reason fields. Any authenticated staff member can POST a multi-megabyte reason -> per-row storage-bloat DoS.",
+      "fix": "Add @MaxLength(2000) to reason and @IsUrl()+@MaxLength(2048) to the (renamed) supporting_document_url; add @Max(366) to total_days for defense-in-depth. Regression: an over-length reason is rejected 400."
+    }
+  ]
+}

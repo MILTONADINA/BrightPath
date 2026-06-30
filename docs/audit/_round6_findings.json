@@ -1,0 +1,342 @@
+[
+  {
+    "id": "R6-01",
+    "severity": "CRITICAL",
+    "area": "Session & auth lifecycle / WebAuthn (MFA)",
+    "title": "WebAuthn passkey login bypasses signature verification — authenticate as any user by email",
+    "file": "supabase/functions/webauthn-verify-auth/index.ts",
+    "line": "55-111",
+    "evidence": "The verify handler only checks `if (clientData.challenge !== challenge.challenge)` (line 76) and then returns `success: true, user_id: storedCred.user_id` (lines 100-106). The interface declares `response.signature` (line 14) and `authenticatorData` (line 12) but they are NEVER read — there is no `crypto.subtle.verify` against `storedCred.public_key`, no `clientData.type === 'webauthn.get'` check, no origin/rpIdHash validation, and no counter-regression (clone) check (`counter: storedCred.counter + 1` at line 87 is unconditional). The companion start fn webauthn-authenticate/index.ts (lines 37-79) accepts an arbitrary `email`, plants a `webauthn_challenges` row for the victim's user_id, and returns both the challenge (`challengeB64`) AND the victim's `credential_id`s (`allowCredentials`, lines 51-56) to an UNAUTHENTICATED caller.",
+    "why_real": "Attack: (1) POST webauthn-authenticate {email: victim} → server returns challenge + victim credential_id and stores the challenge keyed to the victim. (2) POST webauthn-verify-auth with a hand-crafted body where credential.id = victim's credential_id and credential.response.clientDataJSON = btoa(JSON.stringify({challenge: <returned challenge>})) — clientDataJSON is fully attacker-controlled base64 JSON. (3) clientData.challenge === challenge.challenge passes; no signature is ever checked; the fn returns success + the victim's user_id. apps/portal/src/lib/auth/passkey.ts:209-213 treats `verifyData.success` as a successful login and returns the userId. This is a full passwordless-auth bypass for any account with a registered passkey, requiring only the victim's email (which is also the public credential lookup key)."
+  },
+  {
+    "id": "R6-02",
+    "severity": "HIGH",
+    "area": "Flutter offline-sync / file-upload queue drain",
+    "title": "Background-sync isolate poisons offline-queued file uploads to permanent `failed` (null `_uploadReplay`)",
+    "file": "apps/flutter/lib/core/offline/background_sync.dart:24",
+    "line": "24",
+    "evidence": "In `runQueueFlush` (background_sync.dart:24-26) the SyncService is built WITHOUT the upload replay:\n```dart\nfinal service =\n    SyncService(api: api, queue: queue, currentUserId: currentUserId);\nreturn service.processQueue();\n```\nThe WorkManager entry point `syncCallbackDispatcher` (background_sync.dart:36-55) calls this same `runQueueFlush` and likewise passes no `uploadReplay`. In `SyncService._executeOperation` (sync_service.dart:133-134):\n```dart\nif (op.table == 'file_uploads') return _uploadReplay!(op); // R4-05\n```\n`_uploadReplay` is nullable (sync_service.dart:34) and is null in every background-constructed SyncService, so the `!` throws. `processQueue` catches it in the generic `catch (e)` branch (sync_service.dart:122-124) and calls `markFailed`. `markFailed` (sync_queue.dart:131-141) increments `retries` and flips the op to `SyncStatus.failed` after `maxRetries` (5). File-upload ops ARE enqueued offline by `FileUploadService._queueForLater` with `table: 'file_uploads'` (file_upload_service.dart:118-131), and the user is explicitly told the upload is 'queued — will retry when connected' (image_picker_widget.dart:116-125). The background task fires every ~15 min regardless of whether the app is foregrounded (background_sync.dart:67-74), independent of the foreground SyncService that DOES have the replay (sync_service.dart:169).",
+    "why_real": "A photo attachment captured offline (message attachment, clinic/assignment photo) is queued as a `file_uploads` op while the user is shown a 'will retry automatically' promise. The WorkManager background isolate then drains the same secure-storage-backed queue with a SyncService that has no `uploadReplay`, so each background cycle null-crashes on that op and burns one retry via `markFailed`; after 5 cycles (~75 min) the op is permanently `SyncStatus.failed` and is excluded from `pending`, so even foreground sync (which has the working replay) will never replay it again without an explicit `requeueFailed`. The queued upload is silently lost despite the explicit retry promise. No guard excludes `file_uploads` from the background drain (confirmed: grep shows `runQueueFlush` never references `uploadReplay` and no table filter exists)."
+  },
+  {
+    "id": "R6-03",
+    "severity": "HIGH",
+    "area": "Multi-tenant IDOR (A01 Broken Access Control / ASVS 4.2.1)",
+    "title": "Cross-tenant room read IDOR: findAllRooms drops tenant scope when dormitoryId is supplied",
+    "file": "backend/src/boarding/boarding-rooms.service.ts:84",
+    "line": "84-100",
+    "evidence": "async findAllRooms(tenantId: string, dormitoryId?: string) { const where: Prisma.dormitory_roomsWhereInput = {}; if (dormitoryId) where.dormitory_id = dormitoryId; else where.dormitories = { tenant_id: tenantId }; return this.prisma.dormitory_rooms.findMany({ where, include: { dormitories: true, _count: { select: { bed_allocations: { where: { status: 'active' } } } } }, take: 100 }); }  -- Controller: @Get('rooms') @Roles(ADMIN,PRINCIPAL,TEACHER) findAllRooms(tenantId, @Query('dormitoryId') dormitoryId)",
+    "why_real": "When the optional dormitoryId query param is provided, the where clause is ONLY { dormitory_id } with no tenant predicate; the tenant-scoped else-branch is skipped. The Prisma DB role bypasses RLS (per ground facts), so a TEACHER/PRINCIPAL/ADMIN in tenant A can pass a foreign dormitory UUID and read tenant B's rooms (room numbers, capacity, dormitory details, active-occupancy counts). GET /boarding/rooms?dormitoryId=<foreign-uuid> is the exact unscoped path. The id-filtered branch must AND with tenant: where.dormitories = { tenant_id: tenantId }; where.dormitory_id = dormitoryId."
+  },
+  {
+    "id": "R6-04",
+    "severity": "HIGH",
+    "area": "Cascade delete / soft delete (disciplinary)",
+    "title": "deleteIncident hard-deletes a behavior incident, cascade-wiping all hearings, sanctions and discipline actions (no soft delete on disciplinary records)",
+    "file": "backend/src/disciplinary/disciplinary-incidents.service.ts:97",
+    "line": "97-101",
+    "evidence": "deleteIncident does a HARD delete: `return this.prisma.behavior_incidents.deleteMany({ where: { id, tenant_id: tenantId } });`. In prisma/schema.prisma, disciplinary_hearings.incident_id (line 1798), disciplinary_sanctions.incident_id (line 1840) and discipline_actions.incident_id (line 1872) all declare `onDelete: Cascade`. The behavior_incidents model (lines 930-957) has NO `deleted_at` column, so soft delete is impossible as written. Endpoint is live: disciplinary.controller.ts:100 `@Delete('incidents/:id') @Roles(ADMIN)`.",
+    "why_real": "A behavior incident is a sensitive academic/legal record. A single ADMIN DELETE call cascade-wipes the incident AND every associated disciplinary hearing, sanction and discipline action for that student — irreversibly destroying the disciplinary/audit trail with no recovery path. This is the exact 'cascade deletes wiping dependent rows' / 'soft delete on academic models' failure mode the checklist flags, and contrasts with sibling modules (clinic-visits, enrollments, staff) that were converted to soft delete (`deleted_at`) in the R5 sweep but disciplinary was missed. Fix: add a `deleted_at` column to behavior_incidents (migration diff, owner-applied) and change deleteIncident to set `deleted_at` via updateMany with all reads filtering `deleted_at: null`; preserve hearings/sanctions rather than cascade-destroying them."
+  },
+  {
+    "id": "R6-05",
+    "severity": "HIGH",
+    "area": "Input validation / tenant isolation",
+    "title": "Cross-tenant usage-counter write via client-supplied tenantId (mass-assignment) on POST /billing/usage/increment",
+    "file": "backend/src/finance/billing.controller.ts:80",
+    "line": "80-93",
+    "evidence": "const effectiveTenantId = data.tenantId || req.user.tenant_id; ... await this.prisma.$executeRaw`INSERT INTO usage_counters (tenant_id, counter_key, current_value, ...) VALUES (${effectiveTenantId}, ${data.featureKey}, ${data.increment}, ...) ON CONFLICT (tenant_id, counter_key, period_start) DO UPDATE SET current_value = usage_counters.current_value + ${data.increment}`. The DTO field IncrementUsageDto.tenantId is declared `@IsOptional() @IsString()` (backend/src/finance/dto/billing.dto.ts:14-16) - not @IsUUID, and never checked against the JWT tenant.",
+    "why_real": "The write path is the ONLY one of the three billing endpoints that trusts a client-supplied tenant: getCurrentUsage (line 48) and getUsageSummary (line 110) both use req.user.tenant_id exclusively, while incrementUsage falls back to data.tenantId. The endpoint is @Roles(ADMIN, OWNER) - a tenant-scoped ADMIN can POST {tenantId:'<other-tenant-uuid>', featureKey, increment} and increment/poison another tenant's usage_counters, which gate billing/quota enforcement. Prisma parameterized $executeRaw blocks SQL injection but not the cross-tenant write; no guard re-validates the body tenantId (controller is @SkipSubscription, no SameTenant guard). Not covered by rounds 1-5 IDOR fixes (which addressed bare-{id} reads/mutations, not a client tenantId override on a raw INSERT). The increment field also lacks @Max, allowing arbitrary inflation. Proposed fix: drop/ignore the DTO tenantId and derive tenant solely from req.user.tenant_id (mirroring the two read endpoints); add @Max on increment."
+  },
+  {
+    "id": "R6-06",
+    "severity": "HIGH",
+    "area": "Data integrity / transactions (staff leave)",
+    "title": "Leave approval debits balance and flips status without a transaction or compare-and-set → double-debit race + orphaned debit",
+    "file": "backend/src/staff/leave/leave-requests.service.ts:81",
+    "line": "81-107",
+    "evidence": "approve() reads the request, guards `String(request.status) !== String(LeaveStatus.PENDING)` OUTSIDE any tx, then performs TWO non-atomic writes: `await this.balanceService.updateBalance(request.staff_id, request.leave_type, request.total_days, tenantId);` followed by `return this.prisma.staff_leave_requests.update({ where: { id }, data: { status: LeaveStatus.APPROVED, ... } });`. updateBalance (leave-balance.service.ts) does an UNCONDITIONAL `used_days: { increment: daysUsed }, remaining_days: { decrement: daysUsed }`. `grep -c transaction` on both files returns 0.",
+    "why_real": "Two concurrent approve() calls on the same PENDING request both pass the read-outside-tx status guard, then each call updateBalance → the balance is decremented twice for a single approval. Separately, if the status update fails after updateBalance succeeds, the balance stays debited while the request remains PENDING and is re-approvable, debiting again. cancel() has the identical structure with refundBalance() (concurrent cancels double-refund). This is exactly the double-increment race R5-19 fixed in library returnBook via a conditional updateMany compare-and-set, but it was never applied to leave approve/cancel. Proposed fix: wrap the guard+balance+status writes in one `$transaction`, and gate the status flip with a conditional `updateMany({ where: { id, tenant_id, status: 'pending' }, ... })`, only applying the balance change when count===1."
+  },
+  {
+    "id": "R6-07",
+    "severity": "HIGH",
+    "area": "Tenant isolation / data integrity (transport)",
+    "title": "Transport assignDriverToVehicle closes prior assignments via a driver_id-only updateMany (no tenant_id) and never verifies driver/vehicle ownership → cross-tenant write, no transaction",
+    "file": "backend/src/transport/transport-assignments.service.ts:88",
+    "line": "83-101",
+    "evidence": "assignDriverToVehicle does `await this.prisma.driver_vehicle_assignments.updateMany({ where: { driver_id: data.driverId, end_date: null }, data: { end_date: new Date() } });` then creates a new assignment — the updateMany WHERE has NO `tenant_id` filter. The controller (transport-assignments.controller.ts:36) passes `driverId` straight from a `@Param('driverId', ParseUUIDPipe)` and `vehicleId` from the body with zero tenant-ownership check. Schema (prisma/schema.prisma:1951) confirms driver_vehicle_assignments HAS a tenant_id column.",
+    "why_real": "The Prisma DB role BYPASSES RLS (RLS is not a backstop per the audit ground rules), so the missing tenant_id on the updateMany means an ADMIN/PRINCIPAL of tenant A who supplies another tenant's driverId (a UUID leakable via errors/exports) force-closes (sets end_date on) that tenant B driver's active assignment — corrupting tenant B's transport state — and then creates a stray cross-tenant assignment row. The close+create are also not wrapped in `$transaction`, so the close can commit while the create fails, leaving the driver with no active assignment. Fix: scope the updateMany with `tenant_id: data.tenantId`, verify driverId/vehicleId belong to the tenant (findFirst {id,tenant_id} 404-on-miss) before mutating, and wrap close+create in one `$transaction`."
+  },
+  {
+    "id": "R6-08",
+    "severity": "HIGH",
+    "area": "Tenant isolation / cross-tenant write",
+    "title": "assignDriverToVehicle ends another tenant's active driver assignment (updateMany missing tenant_id)",
+    "file": "backend/src/transport/transport-assignments.service.ts:90",
+    "line": "90",
+    "evidence": "async assignDriverToVehicle(data: { driverId: string; vehicleId: string; tenantId: string; }) {\n    await this.prisma.driver_vehicle_assignments.updateMany({\n      where: { driver_id: data.driverId, end_date: null },   // NO tenant_id filter\n      data: { end_date: new Date() },\n    });\n    return this.prisma.driver_vehicle_assignments.create({ data: { driver_id: data.driverId, vehicle_id: data.vehicleId, assignment_date: new Date(), tenant_id: data.tenantId } });\n  }",
+    "why_real": "Controller transport-assignments.controller.ts:31-45 (@Roles ADMIN/PRINCIPAL) passes driverId straight from the request body and tenantId from the JWT. The pre-create updateMany is keyed ONLY on driver_id + end_date:null and omits tenant_id even though driver_vehicle_assignments HAS a tenant_id column (verified in schema.prisma). The Prisma DB role bypasses RLS, so this updateMany runs cross-tenant: an ADMIN of tenant A supplying tenant B's driverId forcibly closes (end_dates) B's active driver-vehicle assignment. Neither driverId nor vehicleId is validated against the caller's tenant before the mutation. Distinct from the round-1..5 fixed list."
+  },
+  {
+    "id": "R6-09",
+    "severity": "HIGH",
+    "area": "Tenant isolation / cross-tenant write (IDOR)",
+    "title": "addRouteStop attaches a stop to any tenant's route without ownership check",
+    "file": "backend/src/transport/transport-routes.service.ts:67",
+    "line": "67",
+    "evidence": "// controller transport-route-stops.controller.ts:43-48:\naddRouteStop(@Param('routeId', ParseUUIDPipe) routeId: string, @Body() data: CreateRouteStopDto) {\n  return this.transportService.addRouteStop({ ...data, route_id: routeId });\n}\n// service transport-routes.service.ts:67:\nasync addRouteStop(data: Prisma.route_stopsUncheckedCreateInput) {\n  return this.prisma.route_stops.create({ data });\n}",
+    "why_real": "POST /transport/routes/:routeId/stops (@Roles ADMIN/PRINCIPAL) passes routeId from the path into route_stops.create with NO verification that the route belongs to the caller's tenant, and never sets tenant_id on the new stop. The sibling updateRouteStop/deleteRouteStop in the SAME service first do findFirst({ id, transport_routes: { tenant_id } }). An ADMIN of tenant A can inject route stops into tenant B's route by supplying B's routeId. route_stops has its own tenant_id column (schema), so the created row is left with tenant_id NULL, escaping later tenant-scoped reads. Cross-tenant write; not in the already-fixed list."
+  },
+  {
+    "id": "R6-10",
+    "severity": "HIGH",
+    "area": "Session & auth lifecycle / invitation-onboarding RBAC",
+    "title": "create-invitation does not check inviter privilege — any tenant member can invite an owner/platform_admin (privilege escalation)",
+    "file": "supabase/functions/create-invitation/index.ts",
+    "line": "188-205, 249-266",
+    "evidence": "The inviter's role is fetched: `.select(\"tenant_id, role\")` (line 191) but `inviterProfile.role` is never referenced again — only `inviterProfile?.tenant_id` is used (line 217). The arbitrary client `role` from the body (line 196/253) is written straight into the invitation with no allow-list or level comparison. accept-invitation/index.ts:106-121 then upserts `profiles.role` and `user_roles.role` directly from `invitation.role` with no admin approval step. app-roles.ts confirms `owner` (line 33) and `platform_admin` (line 28) are real privileged roles. create-bulk-invitations/index.ts:79-95 has the identical missing-role-gate (it only selects `tenant_id`, never role).",
+    "why_real": "Any authenticated user belonging to a tenant (e.g. a teacher or even a self-onboarded account) can call create-invitation with {email:<their own>, role:'owner'} (or platform_admin), accept it via accept-invitation, and obtain a privileged role row in user_roles — a direct vertical privilege escalation. The function fetches the inviter's role specifically to gate this and then never uses it. UI callers (InviteUserDialog, useInvitations, etc.) confirm the function is live."
+  },
+  {
+    "id": "R6-11",
+    "severity": "HIGH",
+    "area": "Multi-tenant IDOR / invitation",
+    "title": "create-invitation trusts body-supplied tenant_id — cross-tenant invitation / account injection",
+    "file": "supabase/functions/create-invitation/index.ts",
+    "line": "217",
+    "evidence": "`const targetTenantId = tenant_id || inviterProfile?.tenant_id;` — the `tenant_id` field comes directly from the request body (interface line 15, destructured line 200). When supplied, it overrides the inviter's own tenant. The invitation is then inserted with `tenant_id: targetTenantId` (line 254), and accept-invitation writes `profiles.tenant_id`/`user_roles.tenant_id` from `invitation.tenant_id` (lines 108/119).",
+    "why_real": "This violates the project ground-fact rule that tenant_id must derive from the caller's profile, NEVER the body. An attacker in tenant A can POST create-invitation {email:<own>, role:'owner', tenant_id:'<tenant B id>'}; the service-role client bypasses RLS, so the invitation is created in tenant B and acceptance grants the attacker an owner profile + user_role inside tenant B — a cross-tenant account-injection / isolation break. The sibling create-bulk-invitations correctly uses only `profile.tenant_id`, showing the body-trust here is an outlier defect, not a design choice."
+  },
+  {
+    "id": "R6-12",
+    "severity": "HIGH",
+    "area": "secrets-headers / multi-tenant IDOR (edge functions)",
+    "title": "get-attendance-report edge function: cross-tenant student data leak via service-role + unscoped body class_section_id",
+    "file": "supabase/functions/get-attendance-report/index.ts",
+    "line": "24,38,51-84",
+    "evidence": "Creates a SERVICE_ROLE client (`const supabase = createClient(supabaseUrl, supabaseKey)` where `supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')`), authenticates the caller only with `supabase.auth.getUser(token)` (line 28), then reads `const classSectionId = body.class_section_id` (line 38) and `const schoolId = body.school_id` (line 41 — read but NEVER used) and queries `.from('student_enrollments').select('student_id, students(id, profile_id)').eq('class_section_id', classSectionId)` (lines 51-54) plus `profiles` (full_name, lines 64-69) and `attendance_records` (lines 77-84). No tenant_id / school_id / role check is ever performed (grep for `user_roles|tenant_id|Forbidden|403` returns nothing).",
+    "why_real": "The service-role key bypasses RLS, so it is the only enforcement layer and there is none. Any authenticated user from tenant A can POST a `class_section_id` belonging to tenant B and receive that class's student names (profiles.full_name) and full attendance statistics. The function is live: invoked from apps/portal/src/components/reports/AttendanceReportCard.tsx:80. This matches the established service-role-after-getUser IDOR pattern; the body `school_id` is read but discarded so no scoping occurs."
+  },
+  {
+    "id": "R6-13",
+    "severity": "HIGH",
+    "area": "secrets-headers / multi-tenant IDOR (edge functions)",
+    "title": "get-class-performance edge function: cross-tenant grades/student leak via service-role + unscoped body class_section_id",
+    "file": "supabase/functions/get-class-performance/index.ts",
+    "line": "24,38,40,50-94",
+    "evidence": "Same pattern: SERVICE_ROLE client (`supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')`, line 13/24), caller authenticated only via `supabase.auth.getUser(token)` (line 28), then `const classSectionId = body.class_section_id` (line 38) and `const schoolId = body.school_id` (line 40, read but unused) feed `.from('student_enrollments')...eq('class_section_id', classSectionId).eq('academic_year_id', academicYearId)` (lines 50-54), then `profiles.full_name` (lines 64-69) and `.from('grades').select('score, student_id, assessment_id').in('student_id', studentIds)` (lines 77-82). No tenant_id/role/Forbidden check exists in the 140-line file.",
+    "why_real": "RLS is bypassed by the service-role key, so a tenant-A user passing a tenant-B `class_section_id` + `academic_year_id` obtains that class's student names and individual grade scores. Confirmed live: invoked from apps/portal/src/components/reports/ClassReportCard.tsx:103. The `school_id` body field is captured but never used as a filter or authorization check."
+  },
+  {
+    "id": "R6-14",
+    "severity": "HIGH",
+    "area": "Payments / webhooks",
+    "title": "Stripe fee-payment webhook marks invoice paid without crediting amount_paid (revenue under-reported, partial payments wrongly closed)",
+    "file": "supabase/functions/stripe-webhook/index.ts:241-246",
+    "line": "241-246",
+    "evidence": "On payment_intent.succeeded the fee path does: `if (paymentIntent.metadata?.invoice_id) { await supabase.from(\"invoices\").update({ status: \"paid\", balance: 0 }).eq(\"id\", paymentIntent.metadata.invoice_id); }` — it never increments `amount_paid`. Contrast mtn-webhook/index.ts and airtel-webhook/index.ts which call `supabase.rpc('credit_invoice_amount_paid', { p_invoice_id, p_tenant_id, p_amount: pendingPayment.amount })` (migration 20260611120000_credit_invoice_amount_paid_rpc.sql increments amount_paid AND recomputes balance/status). The Stripe path hard-sets `balance:0`/`status:paid` regardless of the payment amount.",
+    "why_real": "`balance` is a plain DECIMAL(15,2) column (baseline.sql line 3156 `\"balance\" DECIMAL(15,2)`), so the write succeeds but `amount_paid` is left stale. Finance reporting sums `amount_paid` directly: invoices-analytics.service.ts:49 `totalRevenue: Number(collected._sum.amount_paid)` and finance-dashboard.service.ts:41 `total: total_amount - amount_paid`. Every Stripe fee payment therefore (a) understates collected revenue by the full amount and overstates outstanding (amount_paid stays e.g. 0 while balance is forced to 0 — internally inconsistent: amount_paid=0, total>0, balance=0, status=paid), and (b) unconditionally sets status=paid/balance=0 even when the PaymentIntent only partially covers the invoice (payment-plan installments wrongly close the invoice). The mtn/airtel webhooks do this correctly via the atomic RPC; the Stripe fee path is the divergent, buggy outlier — distinct from the already-fixed Stripe initiation-anchoring/idempotency items."
+  },
+  {
+    "id": "R6-15",
+    "severity": "MED",
+    "area": "Portal wiring / dead UI",
+    "title": "Communication Center ignores ?action=compose — \"Send Message\" quick actions are dead-ends",
+    "file": "apps/portal/src/pages/Communication.tsx",
+    "line": "1-44",
+    "evidence": "Callers: pages/principal/PrincipalDashboard.tsx:224 `onClick={() => navigate(\"/communication?action=compose\")}` and pages/teacher/TeacherHomeQuickActions.tsx:67 `onClick={() => navigate(\"/communication?action=compose\")}`. Route /communication -> Communication (routes/shared.routes.tsx:116-121). grep -ni 'compose|searchParams|useSearchParams' pages/Communication.tsx returns exit code 1 (no matches) — the page imports useState only (`import { useState } from \"react\"`) and has no URL-param handling.",
+    "why_real": "Both the Principal and Teacher quick-action buttons pass ?action=compose intending to open a compose flow. Communication.tsx never reads the param, so the user lands on the Communication Center landing view with no compose dialog or focused tab. The promised 'compose a message' shortcut does nothing beyond a plain navigation."
+  },
+  {
+    "id": "R6-16",
+    "severity": "MED",
+    "area": "Portal wiring / dead UI",
+    "title": "Counselor dashboard \"Student Check-in\" passes ?action=checkin that CounselingSessions ignores",
+    "file": "apps/portal/src/pages/counselor/CounselingSessions.tsx",
+    "line": "1-20",
+    "evidence": "Caller: pages/counselor/CounselorDashboard.tsx:103 `onClick={() => navigate(\"/counselor/sessions?action=checkin\")}` under the 'Student Check-in' button (lines 100-106). Route counselor/sessions -> CounselingSessions (routes/counselor.routes.tsx). grep -ni 'checkin|check-in|searchParams|useSearchParams|action' pages/counselor/CounselingSessions.tsx matches only `<TableHead>Actions</TableHead>` (a table column header, line 166); the page imports useState only and never reads URL params.",
+    "why_real": "The 'Student Check-in' quick action is wired to deep-link with ?action=checkin to start a check-in flow on the sessions page. CounselingSessions has no useSearchParams and no checkin branch, so the param is dropped — the user lands on the sessions list with no check-in dialog. Dead-end action button."
+  },
+  {
+    "id": "R6-17",
+    "severity": "MED",
+    "area": "Portal wiring / dead UI",
+    "title": "FinanceInvoices ignores ?action=create — \"Create Invoice\" deep links never open the dialog",
+    "file": "apps/portal/src/pages/finance/FinanceInvoices.tsx",
+    "line": "1-133",
+    "evidence": "Two callers navigate expecting the create dialog to auto-open: pages/finance/FinanceDashboard.tsx:151 `onClick={() => navigate(\"/finance/invoices?action=create\")}` (\"Create Your First Invoice\") and pages/finance/FinanceQuickActions.tsx:25 `onClick={() => onNavigate(\"/finance/invoices?action=create\")}`. Route /finance/invoices -> FinanceInvoices (routes/finance.routes.tsx:13,42). FinanceInvoices.tsx never imports/uses useSearchParams; grep for `searchParams|useSearchParams|useEffect|action` returns only the local `createDialogOpen` useState and in-page button handlers — no param-driven dialog open.",
+    "why_real": "The empty-state CTA 'Create Your First Invoice' and the quick-action both pass ?action=create to signal 'open the create-invoice dialog'. FinanceInvoices opens that dialog only via in-page button clicks; it never reads the URL param. The user clicks the CTA, is taken to the invoices page, and no dialog appears — a dead-end on the primary onboarding/first-invoice path."
+  },
+  {
+    "id": "R6-18",
+    "severity": "MED",
+    "area": "Portal wiring / dead UI",
+    "title": "Principal dashboard \"Add Student\" quick action navigates to unhandled query param (dead-end)",
+    "file": "apps/portal/src/pages/principal/PrincipalDashboard.tsx:221",
+    "line": "221",
+    "evidence": "PrincipalDashboard.tsx:221 — `<Button ... onClick={() => navigate(\"/students?action=add\")}>` (Add Student quick action). Target page pages/Students.tsx:50-55 only handles the OTHER value: `const action = searchParams.get(\"action\"); if (action === \"new\") { setIsAddDialogOpen(true); ... }`. There is no branch for `action === \"add\"` anywhere in Students.tsx. By contrast pages/admin/AdminDashboard.tsx:157 correctly uses `navigate(\"/students?action=new\")`.",
+    "why_real": "The Principal's 'Add Student' button is intended to open the add-student dialog (same as the Admin button which uses ?action=new and works). Because Students.tsx only matches `action === \"new\"`, the principal lands on the students list with no dialog opening — the button silently does nothing useful. This is a genuine wiring inconsistency, proven by the working AdminDashboard sibling using a different param value for the identical action."
+  },
+  {
+    "id": "R6-19",
+    "severity": "MED",
+    "area": "Payments / invoicing",
+    "title": "Invoice create trusts client-supplied total_amount/subtotal/discount_amount with no cross-field consistency check",
+    "file": "backend/src/finance/invoices.service.ts:42-64",
+    "line": "42-64",
+    "evidence": "`invoices.create` spreads `...invoiceData` (which includes the optional client-supplied `subtotal`, `discount_amount`, and `total_amount` from CreateInvoiceWithItemsDto) straight into `prisma.invoices.create`. The line items are stored separately but the invoice's `total_amount` is never derived from `sum(items.amount)` nor validated against `subtotal - discount_amount`. CreateInvoiceWithItemsDto (dto/create-invoice.dto.ts:97-122) only bounds each field independently (Min 0 / Max 10,000,000).",
+    "why_real": "`total_amount` is the anchor every downstream money check uses (payments-write.service.ts:44-54 caps a payment at `total_amount - amount_paid`; reconciliation-amount.ts:24 caps at `total_amount - amount_paid`; all dashboards compute outstanding = total_amount - amount_paid). A caller can post line items summing to 30,000 but `total_amount:1` (under-billed, gateway charges only 1) or inflate `total_amount` far above the items — the ledger and the printed invoice diverge with no server reconciliation. Admin/Finance-scoped (finance-invoices.controller.ts:35 @Roles ADMIN), so not an unauth surface, but it is a genuine integrity gap (server should derive/validate total_amount from items + discount)."
+  },
+  {
+    "id": "R6-20",
+    "severity": "MED",
+    "area": "Payments",
+    "title": "Payment PATCH mutates amount/status/invoice_id without re-crediting the linked invoice (ledger drift)",
+    "file": "backend/src/finance/payments-query.service.ts:131-147",
+    "line": "131-147",
+    "evidence": "`PaymentsQueryService.update` does `this.prisma.payments.update({ where:{id,tenant_id}, data })` where `data` may include `amount`, `status`, and `invoice_id` (UpdatePaymentDto exposes all three; finance-payments-extra.controller.ts:103-120 PATCH payments/:id passes them through unfiltered). No recomputation of the linked invoice's `amount_paid` occurs.",
+    "why_real": "A completed payment credits its invoice's amount_paid at create time (payments-write.service.ts:93-95 creditInvoice). If that payment is later PATCHed — e.g. amount 5000→1, or status completed→failed, or re-pointed to another invoice_id — the original invoice's amount_paid/status/balance are never reversed or recomputed, so the invoice silently overstates (or understates) what was collected. Admin/Finance-scoped (controller @Roles ADMIN, FINANCE), but the correction tool itself corrupts the ledger it is meant to fix; the create/reconcile/refund paths all carefully recompute amount_paid while this update path does not."
+  },
+  {
+    "id": "R6-21",
+    "severity": "MED",
+    "area": "observability / fail-open monitoring",
+    "title": "Platform system-health endpoint is hardcoded 'healthy' — never probes DB/storage/functions",
+    "file": "backend/src/platform/platform-audit-jobs.service.ts",
+    "line": "80-87",
+    "evidence": "getSystemHealth() { return { database: 'healthy', storage: 'healthy', functions: 'healthy', lastChecked: new Date().toISOString() }; }  — no probe of any subsystem. Wired live: platform-system.controller.ts L84-89 `@Get('system/health') ... return this.platformService.getSystemHealth()` (which chains platform.service.ts L124 -> platform-system.service.ts L38 -> this method).",
+    "why_real": "The platform-admin operator's only in-app system-health view (GET /platform/system/health) returns a constant green status regardless of actual state. If the database, Supabase storage, or edge functions are down, the dashboard still reports all 'healthy' with a current timestamp. This is a fail-open observability gap: the one place an operator looks to confirm the stack is up actively lies during an outage. Contrast with common/health.controller.ts which performs real probes — this platform-facing endpoint does not."
+  },
+  {
+    "id": "R6-22",
+    "severity": "MED",
+    "area": "AuthZ / IDOR on @SkipRoles endpoint (A01 Broken Access Control / ASVS 4.1.3)",
+    "title": "Leave createRequest is @SkipRoles() and accepts an unvalidated staff_id (any authenticated user can file leave for arbitrary staff)",
+    "file": "backend/src/staff/leave/leave.controller.ts:34",
+    "line": "34-44 (ctrl) / leave-requests.service.ts:21-42 (svc)",
+    "evidence": "@Post('requests') @SkipRoles() createRequest(@Body() createDto: CreateLeaveRequestDto, @Req() req) { ... createDto.tenant_id = tenantId; return this.leaveService.createRequest(createDto); }  -- Service createRequest uses createDto.staff_id directly (getOrCreateBalance(createDto.staff_id,...) then staff_leave_requests.create({ data: { ...createDto } })). DTO: @IsUUID() staff_id!: string;",
+    "why_real": "@SkipRoles means auth-only (any role incl. PARENT/STUDENT/TEACHER). Per ground facts, @SkipRoles MUST tenant-scope any non-self id. The staff_id comes from the body and is never validated to (a) belong to the caller (self) or (b) belong to the caller's tenant. Any authenticated tenant user can submit leave requests on behalf of any staff member (and getOrCreateBalance can materialise balance rows for them). Fix: resolve the caller's own staff row from req.user.sub and force staff_id, or assert the staff_id belongs to the tenant + the caller, like the established self-scoping @SkipRoles pattern."
+  },
+  {
+    "id": "R6-23",
+    "severity": "MED",
+    "area": "resilience / offline-first partial-failure-as-success",
+    "title": "Offline-pack sync endpoint masks per-table DB failures as empty data while advancing the sync cursor",
+    "file": "backend/src/sync/sync-offline.controller.ts",
+    "line": "68-83",
+    "evidence": "for (const table of data.tables) { ... try { result[table] = await this.helper.queryTableSafe(table, tenantId, since); } catch { result[table] = []; } } return { data: result, lastSync: new Date().toISOString() };  — queryTableSafe (sync-helper.service.ts L25-58) executes raw `$queryRaw` against students/classes/subjects/staff that CAN throw on a DB error/timeout/connection drop.",
+    "why_real": "On the offline-first read path for unreliable-connectivity schools, a transient DB error while assembling the offline pack is swallowed: the failed table is returned as [] and the response still carries status 200 plus a fresh `lastSync` timestamp. An empty table is indistinguishable from 'tenant genuinely has no students/staff', and the advanced lastSync cursor tells the client the data is current. There is no per-table error signal in the response shape, so a partial failure is reported as a successful, complete sync — exactly the 'marks success on failure' pattern. queryTableSafe only catches the unknown-table case (returns [] in default) but does NOT wrap the raw queries, so the controller catch is the live error path, not dead code."
+  },
+  {
+    "id": "R6-24",
+    "severity": "MED",
+    "area": "Tenant isolation / data integrity",
+    "title": "assignStudentToRoute / assignDriverToVehicle do not validate referenced entities belong to the caller's tenant",
+    "file": "backend/src/transport/transport-assignments.service.ts:14",
+    "line": "14",
+    "evidence": "async assignStudentToRoute(data: { studentId; routeId; stopId?; academicYearId?; tenantId; }) {\n  const existing = await this.prisma.transport_assignments.findFirst({ where: { student_id: data.studentId, is_active: true, tenant_id: data.tenantId } });\n  ...\n  return this.prisma.transport_assignments.create({ data: { student_id: data.studentId, route_id: data.routeId, stop_id: ..., tenant_id: data.tenantId } });\n}",
+    "why_real": "studentId/routeId/stopId (and driverId/vehicleId) come from the request body and are written into transport_assignments / driver_vehicle_assignments with no findFirst({id, tenant_id}) guard validating they belong to the caller's tenant (compare assertStudentInTenant used in clinic-visits/immunizations/counseling). The created row inherits the caller's tenant_id, so it is not a clean cross-tenant insert into the victim, but it lets a tenant create assignment rows FK-referencing another tenant's student/route/driver/vehicle, corrupting transport state and producing joins that surface foreign student/route data on subsequent include reads. Same missing-ownership-check root cause as the updateMany leak."
+  },
+  {
+    "id": "R6-25",
+    "severity": "MED",
+    "area": "Multi-tenant IDOR (A01 Broken Access Control / ASVS 4.2.1)",
+    "title": "assignDriverToVehicle ends driver assignments across ALL tenants (missing tenant filter on updateMany)",
+    "file": "backend/src/transport/transport-assignments.service.ts:90",
+    "line": "90-93",
+    "evidence": "await this.prisma.driver_vehicle_assignments.updateMany({ where: { driver_id: data.driverId, end_date: null }, data: { end_date: new Date() } }); return this.prisma.driver_vehicle_assignments.create({ data: { driver_id: data.driverId, vehicle_id: data.vehicleId, assignment_date: new Date(), tenant_id: data.tenantId } });",
+    "why_real": "The updateMany that closes a driver's prior open assignments filters only on driver_id (no tenant_id). Since Prisma bypasses RLS, calling assignDriverToVehicle with a driverId that also exists/collides in another tenant would mutate (end) that tenant's open driver_vehicle_assignment rows. The endDriverAssignment method correctly tenant-scopes (findFirst {id, tenant_id}), proving the missing tenant filter here is an inconsistency, not intentional. Fix: add tenant_id: data.tenantId to the updateMany where."
+  },
+  {
+    "id": "R6-26",
+    "severity": "MED",
+    "area": "Multi-tenant IDOR (A01 Broken Access Control / ASVS 4.2.1)",
+    "title": "Transport addRouteStop: no route/tenant ownership check and tenant_id never set (cross-tenant write)",
+    "file": "backend/src/transport/transport-routes.service.ts:67",
+    "line": "67-69 (svc) / transport-route-stops.controller.ts:43-48",
+    "evidence": "Service: async addRouteStop(data: Prisma.route_stopsUncheckedCreateInput) { return this.prisma.route_stops.create({ data }); }  -- Controller: @Post('routes/:routeId/stops') @Roles(ADMIN,PRINCIPAL) addRouteStop(@Param('routeId') routeId, @Body() data) { return this.transportService.addRouteStop({ ...data, route_id: routeId }); }",
+    "why_real": "Unlike updateRouteStop/deleteRouteStop/reorderRouteStops (which all findFirst the route/stop by tenant first), addRouteStop performs a raw create with no verification that routeId belongs to the caller's tenant. An ADMIN of tenant A can POST a stop onto tenant B's route (route_id is the only path-supplied value, and transport_routes has no tenant guard on this path). Additionally tenant_id is never populated (schema: route_stops.tenant_id String? nullable), leaving the new stop tenant-orphaned. Fix: validate the route via findFirst({id:routeId, tenant_id}) and set tenant_id on create, mirroring updateRouteStop."
+  },
+  {
+    "id": "R6-27",
+    "severity": "MED",
+    "area": "secrets-headers / JWT verification gap + IDOR (edge functions)",
+    "title": "generate-student-report edge function: no JWT validation + service-role read of arbitrary studentId (cross-tenant report leak)",
+    "file": "supabase/functions/generate-student-report/index.ts",
+    "line": "18-27,31-33,36,46-58,67-89",
+    "evidence": "Only checks PRESENCE of the header: `const authHeader = req.headers.get('Authorization'); if (!authHeader) {...401...}` (lines 18-27) — there is NO `getUser`/`auth.` call anywhere in the file (grep for `getUser|auth.` returns no matches). It then builds a SERVICE_ROLE client `createClient(supabaseUrl, supabaseServiceKey, { global: { headers: { Authorization: authHeader } } })` (lines 31-33) and queries `.from('students')...eq('id', studentId).single()` (lines 46-58), `grades` (67-83) and `attendance` (86-89) by the attacker-supplied `studentId` (line 36). Passing the JWT in `global.headers` does NOT subject service-role queries to RLS.",
+    "why_real": "Any non-empty Authorization header (even a garbage or expired token) passes the gate, and the service-role key bypasses RLS, so the caller can fetch any student's profile (name/email), grades and attendance by guessing/enumerating `studentId` with zero tenant scoping. Severity MED rather than HIGH because the function is not currently wired to a client (no portal/flutter invocation found), but it is a deployed, HTTP-reachable Supabase edge function. Distinct from the already-fixed backend controller IDORs (this is an edge function with a missing-JWT-verification root cause)."
+  },
+  {
+    "id": "R6-28",
+    "severity": "LOW",
+    "area": "Portal wiring / dead param",
+    "title": "PrincipalDashboard \"overdue invoices\" and PlatformDashboard \"revenue issues\" links pass filter params their targets never read",
+    "file": "apps/portal/src/pages/principal/PrincipalDashboard.tsx:194",
+    "line": "194",
+    "evidence": "pages/principal/PrincipalDashboard.tsx:194 `onClick={() => navigate(\"/finance/invoices?status=overdue\")}` — target FinanceInvoices.tsx never reads searchParams (only passes local `searchQuery` to InvoicesTable; components/finance/InvoicesTable.tsx has a self-contained status filter but does not read URL `status`). pages/platform/PlatformDashboard.tsx:229 `onClick={() => navigate(\"/platform-admin/revenue?filter=issues\")}` — target pages/platform/PlatformRevenueDashboard.tsx has no `filter`/`searchParams` reference (grep returns nothing).",
+    "why_real": "Both buttons label a filtered drill-down ('view overdue', 'revenue issues') and encode the filter in the query string, but neither target page reads the param. The user is taken to the unfiltered full list/dashboard, defeating the point of the contextual link. Lower severity because the destination is still relevant, but the advertised pre-filter is a no-op."
+  },
+  {
+    "id": "R6-29",
+    "severity": "LOW",
+    "area": "Portal wiring / dead param",
+    "title": "QuotaBlockDialog upgrade deep-link is double-dropped: redirect strips the query and target page ignores it",
+    "file": "apps/portal/src/routes/admin.routes.tsx:177",
+    "line": "177",
+    "evidence": "components/quota/QuotaBlockDialog.tsx:55 `navigate(\"/settings/billing?upgrade=true\")`. Route: admin.routes.tsx:177 `{ path: \"/settings/billing\", element: <Navigate to=\"/finance/subscription-billing\" replace /> }` — a react-router <Navigate> with a fixed `to` string that omits the search string, so `?upgrade=true` is discarded on redirect. Additionally the final target pages/finance/SubscriptionBillingPage.tsx has no `upgrade`/`searchParams` reference (grep exit code 1).",
+    "why_real": "The quota-block 'upgrade' CTA passes ?upgrade=true expecting the billing page to surface/auto-trigger the upgrade flow. The static <Navigate to=\"...\"> drops the query string (react-router does not forward search params unless explicitly included in `to`), and even if it did, SubscriptionBillingPage never reads it. The user still reaches a billing page so impact is limited, but the intended upgrade context is silently lost."
+  },
+  {
+    "id": "R6-30",
+    "severity": "LOW",
+    "area": "Multi-tenant integrity (A01 / ASVS 4.2.1)",
+    "title": "Alumni addContribution writes contribution against unvalidated alumniId",
+    "file": "backend/src/alumni/alumni-contributions.controller.ts:96",
+    "line": "96-113 (ctrl) / alumni-events.service.ts:14-16 (addContribution)",
+    "evidence": "@Post(':alumniId/contributions') addContribution(@Param('alumniId') alumniId, @Body() data, @Req() req) { return this.alumniService.addContribution({ ...data, alumni_id: alumniId, tenant_id: tenantId }); }  Service: addContribution(data) { return this.prisma.alumni_contributions.create({ data }); }",
+    "why_real": "Unlike registerForEvent/addEmployment (which findFirst the alumni by tenant before writing), addContribution creates a contribution row with alumni_id = path param without verifying that alumni belongs to the caller's tenant. The row gets the caller's tenant_id, so no cross-tenant read, but it creates a dangling/foreign alumni reference (data integrity). Fix: findFirst({id: alumniId, tenant_id}) before create, mirroring registerForEvent."
+  },
+  {
+    "id": "R6-31",
+    "severity": "LOW",
+    "area": "Multi-tenant integrity (A01 / ASVS 4.2.1)",
+    "title": "Disciplinary createIncident/createAction write unvalidated foreign student_id/incident_id (data pollution)",
+    "file": "backend/src/disciplinary/disciplinary-incidents.service.ts:9",
+    "line": "9-23 (createIncident) / 106-108 (createAction)",
+    "evidence": "createIncident(data: Prisma.behavior_incidentsUncheckedCreateInput) { return this.prisma.behavior_incidents.create({ data, include: { students: {...} } }); }  createAction(data: Prisma.discipline_actionsUncheckedCreateInput) { return this.prisma.discipline_actions.create({ data }); }  -- DTOs (disciplinary.dto.ts): CreateIncidentDto.student_id!:string (L18), CreateActionDto.incident_id!:string (L87). Controllers force tenant_id but pass through the body student_id/incident_id with no tenant check.",
+    "why_real": "The row receives the caller's tenant_id (so foreign data is not READ back), but student_id (createIncident) and incident_id (createAction) are taken from the body and never validated against the caller's tenant. A TEACHER can create a behavior incident referencing a foreign student_id or a discipline_action referencing a foreign incident_id, polluting cross-tenant referential data. This is the same class as the grades scopeGradesToCaller fix (referenced students must be confirmed in-tenant) which is missing here. Fix: assertStudentInTenant / validate incident_id in tenant before create."
+  },
+  {
+    "id": "R6-32",
+    "severity": "LOW",
+    "area": "Tenant isolation / info disclosure",
+    "title": "exams PDF report header leaks a cross-tenant term name (findUnique by bare id)",
+    "file": "backend/src/exams/exams-reports.service.ts:105",
+    "line": "105",
+    "evidence": "const term = await this.prisma.terms.findUnique({\n  where: { id: termId },          // no tenant_id\n  select: { id: true, name: true },\n});",
+    "why_real": "generatePdfReport reads the term by bare id with no tenant scope while every other query in the method (assessments.findMany) is correctly filtered by tenant_id. A caller passing another tenant's termId gets that term's name echoed in the report payload/header (the assessments list returns empty for a foreign term, but the term name still leaks). Minor disclosure of a term label, not data rows, hence LOW, but it is a provable unscoped read that should be findFirst({ id, tenant_id })."
+  },
+  {
+    "id": "R6-33",
+    "severity": "LOW",
+    "area": "State-machine / status desync (financial)",
+    "title": "financial/ inline UpdateInvoiceDto leaves invoice `status` unconstrained (no @IsIn) → callers can write non-canonical statuses that desync outstanding/reconciliation queries",
+    "file": "backend/src/financial/financial-invoices.controller.ts:37",
+    "line": "37-40, 110-123",
+    "evidence": "The controller-local DTO is `class UpdateInvoiceDto { @IsOptional() @IsString() status?: string; @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) paid_amount?: number; @IsOptional() @IsString() notes?: string; }` — `status` has only `@IsString()`, no enum guard. updateInvoice (financial/financial-fees.service.ts) writes it blindly: `this.prisma.invoices.updateMany({ where: { id, tenant_id }, data: { ...data, updated_at: new Date() } })`. By contrast the parallel finance/dto/update-invoice.dto.ts constrains status with `@IsIn(INVOICE_STATUSES)`.",
+    "why_real": "createInvoice in the same service file documents that status canonicalization is load-bearing (\"'issued', which every outstanding/reconciliation query silently missed\"). A bursar/admin PATCHing an invoice can set status to any free-text value, dropping the invoice out of every status-filtered outstanding-balance and reconciliation query and desyncing finance state. forbidNonWhitelisted prevents injecting extra columns, but the declared `status` field itself is unbounded. Fix: replace the inline DTO's `@IsString() status` with `@IsIn(INVOICE_STATUSES)` to match the finance/ DTO."
+  },
+  {
+    "id": "R6-34",
+    "severity": "LOW",
+    "area": "resilience / webhook fail-open + timing side-channel",
+    "title": "WhatsApp webhook verify-token defaults to a hardcoded public literal and uses non-constant-time HMAC comparison",
+    "file": "supabase/functions/whatsapp-webhook/index.ts",
+    "line": "67-70, 113",
+    "evidence": "const verifyToken = Deno.env.get(\"WHATSAPP_VERIFY_TOKEN\") || \"brightpath_verify_token\"; if (mode === \"subscribe\" && token === verifyToken) { ... return new Response(challenge ...) }  (L67-72). And POST signature check: `if (signature !== expectedSignature) { return ... 403 }` (L113) — a plain non-constant-time string compare.",
+    "why_real": "Two distinct issues. (1) Unlike the sibling airtel-webhook/mtn-webhook which fail CLOSED with HTTP 503 when their secret env is unset, the WhatsApp GET verification path silently falls back to a default token value that is committed in source ('brightpath_verify_token'); if WHATSAPP_VERIFY_TOKEN is not configured in prod, anyone reading the public repo can pass Meta's subscription challenge and register/confirm a webhook subscription. (2) The POST HMAC verification at L113 uses `!==` (variable-time) where the codebase's other HMAC check (process-notifications/hmac-auth.ts L56) uses constant-time `crypto.subtle.verify`; this is an exploitable timing side-channel for forging X-Hub-Signature-256. Both diverge from the hardened pattern used by the already-fixed payment webhooks and process-notifications."
+  }
+]

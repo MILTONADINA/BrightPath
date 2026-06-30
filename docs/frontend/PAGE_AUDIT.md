@@ -74,7 +74,7 @@ These pages either:
 ## Scripts Created
 
 ```
-/Users/milto/Projects/BrightPath/scripts\
+/Users/milto/Projects/BrightPath/scripts/
 ├── add-error-states.mjs      # V1 - Conservative
 ├── add-error-states-v2.mjs   # V2 - Added error destructuring  
 └── add-error-states-v3.mjs   # V3 - Handles edge cases

@@ -15,20 +15,14 @@ import 'certificate_pinner_hash.dart';
 ///
 /// ## Generating real pin values
 ///
-/// ### Recommended: use the extraction scripts (from the repo root)
+/// ### Recommended: use the extraction script (from the repo root)
 ///
-/// **macOS / Linux / WSL:**
 /// ```sh
 /// chmod +x scripts/extract-cert-pin.sh
 /// ./scripts/extract-cert-pin.sh brightpath-backend-delta.vercel.app
 /// ```
 ///
-/// **Windows (PowerShell):**
-/// ```powershell
-/// .\scripts\extract-cert-pin.ps1 -Domain brightpath-backend-delta.vercel.app
-/// ```
-///
-/// Both scripts output the 44-character Base64 pin and print the exact
+/// The script outputs the 44-character Base64 pin and prints the exact
 /// lines to paste into [_primaryPin] / [_backupPin] below.
 ///
 /// ### Manual (if you prefer raw openssl)

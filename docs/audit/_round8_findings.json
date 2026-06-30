@@ -1,0 +1,342 @@
+[
+  {
+    "id": "R8-01",
+    "severity": "CRITICAL",
+    "area": "Portal wiring / dead-end (runtime crash on mount)",
+    "title": "Onboarding CountrySelectionStep crashes on mount — mis-destructured setLoadError",
+    "file": "apps/portal/src/components/onboarding/CountrySelectionStep.tsx:100,105,143",
+    "line": "",
+    "evidence": "Line 100: `const [setLoadError] = useState<string | null>(null);` (single-element destructure → value, not setter). `loadCountries` (line 103, useCallback) calls `setLoadError(null)` at line 105 and `setLoadError(errorMessage)` at line 143. `loadCountries()` is invoked on mount via `useEffect(() => { loadCountries(); }, [loadCountries])` (lines 157-159). On mount, line 105 `setLoadError(null)` executes `null(null)` → `TypeError: setLoadError is not a function`.",
+    "why_real": "Crash fires unconditionally on every mount of the country-selection onboarding step (line 105 runs before any try/catch around fetch). This breaks the first substantive step of new-school onboarding. The crawler authenticates as a set-up admin and never enters the onboarding wizard, explaining the miss. strictNullChecks gives `setLoadError` type `string | null` → calling it throws."
+  },
+  {
+    "id": "R8-02",
+    "severity": "CRITICAL",
+    "area": "Portal wiring / dead-end (runtime crash on click)",
+    "title": "Setup choice handler crashes — mis-destructured useState breaks new-tenant onboarding entry gate",
+    "file": "apps/portal/src/pages/Setup.tsx:30,57",
+    "line": "",
+    "evidence": "Line 30: `const [setSetupChoice] = useState<'standalone' | 'group' | null>(null);` — single-element destructure binds `setSetupChoice` to the STATE VALUE (`null`), not the setter. Line 56-64: `const handleSetupChoice = (choice) => { setSetupChoice(choice); ... if (choice === 'standalone') navigate('/onboarding/standalone/school'); else navigate('/onboarding/group/organization'); }`. The handler is wired to both choice cards (line 101 `onClick={() => handleSetupChoice('standalone')}` and line 120 `handleSetupChoice('group')`). At runtime `setSetupChoice(choice)` evaluates `null(choice)` → `TypeError: setSetupChoice is not a function`, thrown synchronously BEFORE the `navigate()` lines run.",
+    "why_real": "`useState(x)` returns `[value, setter]`; destructuring `[setSetupChoice]` yields the value. tsconfig has strict/strictNullChecks so `setSetupChoice` has type `string | null` — calling it is a runtime crash, not a no-op. Because the throw precedes navigate(), a brand-new signed-in user who clicks 'Standalone School' or 'School Group' on the mandatory /setup gate cannot proceed — all new-tenant onboarding is blocked. The crawl logs in as an already-set-up admin, so it never reaches /setup and missed this. The `setupChoice` value is never read elsewhere either."
+  },
+  {
+    "id": "R8-03",
+    "severity": "CRITICAL",
+    "area": "Input validation / tenant isolation",
+    "title": "Cross-tenant write: POST /assessments trusts body tenant_id (mass-assignment), never scopes to caller JWT",
+    "file": "backend/src/assessments/assessments.service.ts:18",
+    "line": "18",
+    "evidence": "AssessmentsService.create writes `tenant_id: createDto.tenant_id` straight from the body and ignores its `_userId` argument. CreateAssessmentDto (backend/src/assessments/dto/create-assessment.dto.ts:32-33) declares `@IsUUID() tenant_id!: string` as a REQUIRED client-supplied field. The controller (backend/src/assessments/assessments.controller.ts:41-47, @Roles TEACHER/ADMIN/HOD/EXAM_OFFICER) calls `this.assessmentsService.create(createDto, userId)` and never overrides tenant_id with req.user.tenant_id. assessments.tenant_id is a non-nullable FK to tenants (prisma/schema.prisma:581), so a valid foreign UUID lands the row in another tenant. Repro grep: `grep -n 'tenant_id: createDto.tenant_id' backend/src/assessments/assessments.service.ts`.",
+    "why_real": "The Prisma DB role bypasses RLS, so tenant isolation MUST be enforced in code. Every other create path (classes, terms, enrollments, exams sessions, medical-records, teacher assessments/homework) sources tenant_id from req.user.tenant_id and overrides the body; the project's own grades-tenant-guard.ts:9-13 documents exactly this attack ('an authenticated teacher could otherwise inject grades into another tenant by sending a foreign tenant_id'). This create endpoint is the missed case: any authenticated teacher in tenant A can POST /api/v1/assessments with tenant_id = tenant B and forge an assessment in tenant B."
+  },
+  {
+    "id": "R8-04",
+    "severity": "HIGH",
+    "area": "Portal wiring / dead-end (runtime crash on mount)",
+    "title": "Onboarding PlanSelectionStep crashes on mount — mis-destructured setIsGroup",
+    "file": "apps/portal/src/components/onboarding/PlanSelectionStep.tsx:43,88",
+    "line": "",
+    "evidence": "Line 43: `const [setIsGroup] = useState(false);` (single-element destructure → value `false`, not setter). `loadPlans` (line 81, useCallback) calls `setIsGroup(!!config)` at line 88. `loadPlans()` runs on mount via `useEffect(() => { loadPlans(); ...` (lines 105-106). At runtime `setIsGroup(!!config)` evaluates `false(!!config)` → `TypeError: setIsGroup is not a function`.",
+    "why_real": "Fires on mount of the plan-selection onboarding step; the call sits inside loadPlans which the effect invokes immediately. Breaks the plan-selection step of onboarding. The `isGroup` value is never read elsewhere, confirming the state was never correctly wired. Not reached by the admin-auth crawl."
+  },
+  {
+    "id": "R8-05",
+    "severity": "HIGH",
+    "area": "Portal↔backend API drift / dead form",
+    "title": "Platform Networks cluster is API drift — fetchNetworks/createNetwork call non-existent /platform/networks backend routes; Create-Network wizard can never succeed",
+    "file": "apps/portal/src/lib/api/platform/core.ts:180-188",
+    "line": "",
+    "evidence": "core.ts: `fetchNetworks()` does `backendApi.get('/platform/networks')` (line 181) and `createNetwork()` does `backendApi.post('/platform/networks', input)` (line 186). Exhaustive backend search finds NO such route: `grep -rn 'platform/networks' backend/src` → empty; no `@Controller` with a networks base; the only network routes are `owner/network/stats|subscription|metrics` and `analytics/network/analytics`. NetworkManagement (page) and NetworkDetail use fetchNetworks (404 → error card), and NetworkWizard.onSubmit calls createNetwork → POST 404. The list page renders a fully styled, non-disabled 'Create Network' CTA (NetworkManagement.tsx:35,93) with no 'coming soon' affordance.",
+    "why_real": "The /platform/networks route cluster (registered as real RBAC routes in platform.routes.tsx:127-129, NOT on the excluded catering/stores/warden graceful-empty list) presents a working-looking create flow that always 404s. Confirmed by direct grep of the entire backend source: the endpoint does not exist, so both read and create are dead drift."
+  },
+  {
+    "id": "R8-06",
+    "severity": "HIGH",
+    "area": "Portal wiring / dead button (runtime crash on click)",
+    "title": "PaymentPlans 'Create Payment Plan' empty-state button crashes — mis-destructured setSelectedStudentId",
+    "file": "apps/portal/src/pages/PaymentPlans.tsx:23,120",
+    "line": "",
+    "evidence": "Line 23: `const [setSelectedStudentId] = useState<string | null>(null);` (value, not setter). The empty-state action wires `onClick: () => setSelectedStudentId(\"new\")` (line 120). Clicking 'Create Payment Plan' executes `null(\"new\")` → `TypeError: setSelectedStudentId is not a function`.",
+    "why_real": "This is the only path to start creating a payment plan from the empty state; clicking it throws instead of opening the create flow. `selectedStudentId` value is never read anywhere in the file, so the feature is doubly dead (crashes AND was never wired to a dialog). The crash only fires on click, which the load-phase crawl wouldn't trigger for this specific button."
+  },
+  {
+    "id": "R8-07",
+    "severity": "HIGH",
+    "area": "Portal wiring / dead-end (runtime crash on click)",
+    "title": "DisciplinaryManagement 'view incident' action crashes and opens nothing — mis-destructured setViewingIncidentId",
+    "file": "apps/portal/src/pages/admin/DisciplinaryManagement.tsx:46,171",
+    "line": "",
+    "evidence": "Line 46: `const [setViewingIncidentId] = useState<string | null>(null);` (value, not setter). Line 171: `onViewClick={(id) => setViewingIncidentId(id)}`. Clicking view on an incident runs `null(id)` → `TypeError: setViewingIncidentId is not a function`. The `viewingIncidentId` value is never read anywhere in the file — no view dialog consumes it.",
+    "why_real": "The incident-view action both crashes on click and was never wired to render a detail dialog (value unused), so it is a complete dead-end. Only triggers on a row interaction the crawl's generic safe-button clicking may not exercise on the right row."
+  },
+  {
+    "id": "R8-08",
+    "severity": "HIGH",
+    "area": "Tenant isolation / FK-on-create validation",
+    "title": "activities-participation.enrollStudent stamps caller tenant onto an unvalidated client studentId/activityId (cross-tenant write IDOR + PII read leak)",
+    "file": "backend/src/activities/activities-participation.service.ts:13-58",
+    "line": "13-58",
+    "evidence": "enrollStudent(data:{studentId,activityId,...tenantId}) creates `activity_participation` with `student_id: data.studentId, activity_id: data.activityId, tenant_id: data.tenantId` and NO prior tenant-scoped lookup of studentId or activityId. The only pre-create read is the duplicate guard `activity_participation.findFirst({where:{student_id:data.studentId, activity_id:data.activityId, status:'active'}})` which is itself NOT tenant-scoped and a foreign student never has an active row in tenant A, so it passes. Controller activities-participation.controller.ts:49-59 binds `tenantId=req.user.tenant_id` (JWT) but `activityId` from the path and `studentId` from `EnrollStudentDto` (activities.dto.ts:118-119 `@IsUUID() studentId!`) are client-supplied and never FK-tenant-validated.",
+    "why_real": "Prisma bypasses RLS so code must enforce isolation. A teacher/admin in tenant A can POST /:activityId/enroll with a tenant-B studentId; the row is stamped tenant_id=A referencing tenant-B's student. findParticipation() (line 103-108) returns rows where tenant_id=A with `include:{students:true}` which joins by student_id and returns tenant-B's student record — a cross-tenant PII leak plus data corruption. The sibling assignStudentToHouse() in the SAME module (activities-houses.service.ts:38-60) was hardened in round 7 to FK-validate studentId/houseId/academicYearId before the write; enrollStudent was missed."
+  },
+  {
+    "id": "R8-09",
+    "severity": "HIGH",
+    "area": "Tenant isolation / FK-on-create validation",
+    "title": "boarding createExeatRequest accepts an unvalidated client student_id (PARENT-callable) — cross-tenant write IDOR + student PII leak",
+    "file": "backend/src/boarding/boarding-exeat.service.ts:14-16",
+    "line": "14-16",
+    "evidence": "createExeatRequest(data) is just `return this.prisma.exeat_requests.create({ data });` with no tenant scoping of `student_id`. Controller boarding-exeat-mess.controller.ts:35-46 is `@Roles(ADMIN, PRINCIPAL, TEACHER, PARENT)` and spreads `{...data, tenant_id: req.user.tenant_id}`; CreateExeatRequestDto (boarding.dto.ts:331-334) has `@IsUUID() student_id!` supplied by the client. No ParentChildGuard is applied to this route.",
+    "why_real": "A PARENT (or teacher) in tenant A can POST /boarding/exeats with a tenant-B student_id; the exeat_requests row is stamped tenant_id=A but references tenant-B's student. findExeatRequests() (line 36-41) lists tenant-A rows with `include:{students:true}`, joining by student_id and surfacing tenant-B's student PII to a tenant-A admin. Other create paths in the codebase (disciplinary-incidents.createIncident, immunizations, clinic-visits, welfare) all call assertStudentInTenant() before stamping; createExeatRequest does not. Not in the round 1-7 fix list (only allocateBed + capacity were touched in boarding)."
+  },
+  {
+    "id": "R8-10",
+    "severity": "HIGH",
+    "area": "Data integrity / tenant isolation (write-time FK validation)",
+    "title": "Disciplinary hearings/sanctions/counseling: cross-tenant child rows + PII leak (missing tenant-ownership check on body incident_id/student_id)",
+    "file": "backend/src/disciplinary/disciplinary-hearings.service.ts:10 (scheduleHearing), :95 (createSanction); backend/src/disciplinary/disciplinary-counseling.service.ts:10 (createCounselingSession)",
+    "line": "disciplinary-hearings.service.ts:10-14 and 95-99; disciplinary-counseling.service.ts:10-14",
+    "evidence": "scheduleHearing(data: Prisma.disciplinary_hearingsUncheckedCreateInput) { return this.prisma.disciplinary_hearings.create({ data }); }  --  createSanction(data) { return this.prisma.disciplinary_sanctions.create({ data }); }  --  createCounselingSession(data) { return this.prisma.counseling_sessions.create({ data }); }  The controllers (disciplinary-hearings.controller.ts:44-51, disciplinary-sanctions.controller.ts:46-55, disciplinary-counseling.controller.ts:43-55) stamp tenant_id = req.user.tenant_id but pass the caller-supplied body incident_id / student_id straight through. CreateHearingDto.incident_id / CreateSanctionDto.incident_id+student_id / CreateCounselingSessionDto.student_id are @IsUUID only (dto/disciplinary.dto.ts:140-142, 242-248, 326-328). Schema FKs reference behavior_incidents.id / students.id globally (not tenant-scoped): disciplinary_hearings.incident_id @relation behavior_incidents; disciplinary_sanctions.incident_id+student_id; counseling_sessions.student_id.",
+    "why_real": "The sibling DisciplinaryIncidentsService explicitly added assertIncidentInTenant / assertStudentInTenant for exactly this attack (R6-31: createIncident calls assertStudentInTenant; createAction calls assertIncidentInTenant), and clinic-visits/immunizations both call assertStudentInTenant from counseling.helpers. The hearings/sanctions/counseling services in the same module never got that guard. An ADMIN/PRINCIPAL of tenant A can POST a hearing/sanction/counseling-session referencing tenant B's incident_id/student_id; the row is stamped tenant_id=A so it lands in A's lists, but findHearings/findSanctions/findCounselingSessions join through behavior_incidents/students and return tenant B's student PII (first_name, last_name, admission_number) — a cross-tenant data write and PII read leak. The Prisma role bypasses RLS, so the missing in-code check is the only barrier. Fix: in scheduleHearing/createSanction validate data.incident_id (and student_id, hearing_id) via assertIncidentInTenant/assertStudentInTenant before create; in createCounselingSession call assertStudentInTenant(this.prisma, data.tenant_id, data.student_id)."
+  },
+  {
+    "id": "R8-11",
+    "severity": "HIGH",
+    "area": "Tenant isolation / FK-on-create validation",
+    "title": "disciplinary scheduleHearing accepts an unvalidated client incident_id/student_id — cross-tenant write IDOR + PII leak (sibling createAction was fixed, this was missed)",
+    "file": "backend/src/disciplinary/disciplinary-hearings.service.ts:10-14",
+    "line": "10-14",
+    "evidence": "scheduleHearing(data) is `return this.prisma.disciplinary_hearings.create({ data });` with no tenant validation of incident_id/student_id. Controller disciplinary-hearings.controller.ts:44-49 spreads `{...data, tenant_id: req.user.tenant_id}`; CreateHearingDto (disciplinary.dto.ts:139-142) has `@IsUUID() incident_id!` from the client. Contrast disciplinary-incidents.service.ts:135-141 createAction(), which calls `assertIncidentInTenant(data.incident_id, data.tenant_id)` (R6-31) before creating its child row.",
+    "why_real": "A caller in tenant A can schedule a hearing referencing tenant-B's incident_id/student_id; the row is stamped tenant_id=A. findHearings() (line 39-57) lists tenant-A hearings with a nested `include:{behavior_incidents:{include:{students:{select first_name,last_name,admission_number}}}}` — the include joins by FK id, not re-filtered by tenant, so tenant-B's student PII leaks. The R6-31 incident-tenant guard was applied to createAction in the sibling service but not to scheduleHearing."
+  },
+  {
+    "id": "R8-12",
+    "severity": "HIGH",
+    "area": "Input validation / tenant isolation",
+    "title": "Cross-tenant write: grades/assessments createAssessment also trusts body tenant_id",
+    "file": "backend/src/grades/grades-assessments.service.ts:24",
+    "line": "24",
+    "evidence": "GradesAssessmentsService.createAssessment writes `tenant_id: data.tenant_id` from the body. The second assessment controller backend/src/grades/assessments/assessments.controller.ts:34-39 (@Roles TEACHER/ADMIN/HOD) calls `this.gradesService.createAssessment(createDto, userId)` passing only userId; grades.service.ts:114-115 delegates unchanged. The grades CreateAssessmentDto (backend/src/grades/dto/create-assessment.dto.ts) exposes `@IsUUID() @IsOptional() tenant_id`, again client-controlled, with no scopeToCaller call. Unlike grade writes (which run scopeGradesToCaller to force the JWT tenant), this assessment create path runs no such guard. Repro grep: `grep -n 'tenant_id: data.tenant_id' backend/src/grades/grades-assessments.service.ts`.",
+    "why_real": "Same root cause and exploitability as the assessments/ controller: a teacher supplies a foreign tenant_id and the assessment is written into another tenant because RLS is bypassed by the Prisma role and no code-level tenant scoping exists on this path."
+  },
+  {
+    "id": "R8-13",
+    "severity": "HIGH",
+    "area": "secrets-config-headers / authZ (edge functions)",
+    "title": "handle-principal-transfer edge function: privileged role transfer with no role check and no tenant scoping (cross-tenant privilege escalation)",
+    "file": "supabase/functions/handle-principal-transfer/index.ts",
+    "line": "33-89",
+    "evidence": "Auth is only `const { data: { user } } = await supabase.auth.getUser(); if (!user) return 401;` — then the pending request is loaded by id alone: `.from(\"principal_transfer_requests\").select(\"*\").eq(\"id\", requestId).eq(\"status\", \"PENDING\").single()`. On APPROVED it demotes the sitting principal (`.update({ role: \"teacher\" })`) and promotes `request.new_email` to `principal` (`.update({ role: \"principal\", tenant_id: request.tenant_id })`), all via the service-role client `createClient(supabaseUrl, supabaseServiceKey, ...)` which bypasses RLS. There is NO role check and the caller's tenant is never compared to `request.tenant_id`.",
+    "why_real": "The service-role key bypasses RLS, so isolation must be enforced in code and it is not. Any authenticated Supabase user (any role, any tenant) can POST a known pending requestId and hijack a tenant's principal seat — demoting the current principal and escalating an arbitrary email to principal. The function is orphaned in the clients (portal now uses the tenant-scoped, @Roles(ADMIN,PRINCIPAL,OWNER)-gated backend OrganizationTransferWriteService / organization-billing.controller.ts:100-113), but the edge function is still deployed and directly invocable with the public anon key + any JWT. The sibling get-network-usage was explicitly hardened under F-015 to verify the JWT and require platform_admin, confirming this is an un-hardened outlier using the same getUser-only anti-pattern for a far more dangerous write."
+  },
+  {
+    "id": "R8-14",
+    "severity": "HIGH",
+    "area": "Payments / webhook replay & concurrency (money correctness)",
+    "title": "M-Pesa fee webhook double-credits the invoice on concurrent/replayed callbacks (no compare-and-set claim before credit)",
+    "file": "supabase/functions/mpesa-webhook/index.ts:330-353",
+    "line": "",
+    "evidence": "In processCallback the student-fee settlement updates the payment WITHOUT an optimistic-lock filter and then credits the invoice with no row-count check:\n\n  await supabase\n      .from('payments')\n      .update({ status, ...(details?.mpesaReceiptNumber ? { receipt_number: details.mpesaReceiptNumber } : {}), updated_at: new Date().toISOString() })\n      .eq('id', pendingPayment.id)        // <-- no .eq('status','pending')\n\n  if (status === 'completed' && pendingPayment.invoice_id && details) {\n      await supabase.rpc('credit_invoice_amount_paid', {\n          p_invoice_id: pendingPayment.invoice_id,\n          p_tenant_id: pendingPayment.tenant_id,\n          p_amount: pendingPayment.amount,\n      })\n  }\n\nThe only idempotency guard is the top-level non-atomic read at lines 212-240 (select a non-pending payment, bail if found) plus the re-read at lines 286-291 (status='pending'). Neither is an atomic claim. credit_invoice_amount_paid is an unconditional `amount_paid += amount` increment (see comment lines 342-345 which only argues it protects DIFFERENT callbacks on the same invoice, not the SAME payment).\n\nContrast the sibling webhooks, which DO claim atomically before crediting:\n- mtn-webhook/index.ts:166-188 updates `.eq('id', ...).eq('status','pending').select('id').maybeSingle()` then `if (!updatedPayment || updateError) { return 'Already processed' }` BEFORE the credit RPC.\n- airtel-webhook/index.ts:169-191 uses the identical guarded pattern.\n- stripe-webhook/index.ts:136-148/289-293 gates creditFeeInvoice on `reconcileFeePayment(... 'pending' ...)` returning >0 rows.",
+    "why_real": "Safaricom retries STK push result callbacks and can deliver them concurrently. Two invocations for the same CheckoutRequestID both pass the non-atomic top-level idempotency check while the row is still 'pending', both read the pending payments row at line 286, both run the unguarded UPDATE at line 330, and both invoke credit_invoice_amount_paid — so the invoice's amount_paid is incremented TWICE for a single real M-Pesa payment. Result: overstated collected revenue (finance reporting sums amount_paid) and an invoice falsely marked partially_paid/paid/overpaid. The fix is the same compare-and-set the other three providers already use: add `.eq('status','pending')` (with `.select('id')`) to the update at line 330 and only credit the invoice when a row was actually transitioned. The round-2 fix added the amount-mismatch guard and the atomic increment RPC but did NOT add the per-payment compare-and-set claim, leaving this M-Pesa path the outlier among the four gateways."
+  },
+  {
+    "id": "R8-15",
+    "severity": "MED",
+    "area": "flutter-offline",
+    "title": "Clinic-visit online save has no idempotency path at all (DTO has no id), so a lost-response retry creates a duplicate medical record",
+    "file": "apps/flutter/lib/features/clinic/screens/clinic_visit_save_service.dart:90",
+    "line": "90-139, 141-171",
+    "evidence": "Online body sends no id and the create DTO whitelists no id field:\n```dart\nfinal body = <String, dynamic>{\n  'student_id': studentId,\n  'complaint': complaint, ...\n};\nawait _apiPost('/clinic-visits', body);\n```\nBackend create is a plain insert with no client-id idempotency: clinic-visits.service.ts:70 `const row = await this.prisma.clinic_visits.create({ data });`, and create-clinic-visit.dto.ts (CreateClinicVisitDto) has NO `id` property (with forbidNonWhitelisted on, a client id would be rejected). On failure the Flutter catch re-queues an offline op with a fresh `visitId: _uuid.v4()` (clinic_visit_save_service.dart:158) which /sync/record/clinic_visits then inserts as a separate visit.",
+    "why_real": "Same structural duplicate-write defect as the security round but for medical records (higher stakes — temperature/diagnosis/treatment). A clinic POST that the server commits but whose response is lost falls into the generic `catch (e)` (no connectivity-vs-real-error distinction) and re-queues a fresh-UUID offline op, producing two clinic_visits rows for one real visit. Unlike attendance/grades, neither the online path nor the DTO offers an idempotency anchor, so the duplicate is unavoidable on partial failure. Provable from the cited client body + backend create + DTO whitelist."
+  },
+  {
+    "id": "R8-16",
+    "severity": "MED",
+    "area": "flutter-offline",
+    "title": "Security patrol-round online save omits the client id, defeating the backend's offline idempotency and duplicating rounds on a lost-response retry",
+    "file": "apps/flutter/lib/features/security/screens/round_save_service.dart:88",
+    "line": "88-99, 120-136",
+    "evidence": "Online body in saveRound() carries NO id:\n```dart\nfinal body = <String, dynamic>{\n  'checkpoint': checkpoint,\n  if (status != null) 'status': status,\n  if (notes != null && notes.isNotEmpty) 'notes': notes,\n};\n...\nawait _apiPost('/security-ops/rounds', body);\n```\nOn ANY thrown exception the catch falls through to _queueOffline(), which mints a FRESH id every call: `roundId: _uuid.v4()`. The backend explicitly supports offline idempotency on a client id (backend/src/security-ops/dto/security-ops.dto.ts:17-24 `id?` 'Client-supplied id (offline idempotency)'; security-rounds.service.ts:38-53 upserts on `data.id` when present, else line 55 `create({ tenant_id, ...payload })` mints a server id). Because the online POST sends no id, a server-committed-but-response-lost write (connection reset/timeout after commit) re-queues a brand-new v4 id and the /sync/record/security_rounds replay inserts a SECOND round.",
+    "why_real": "Concrete, provable asymmetry: the offline-replay path is idempotent (stable client UUID) but the online path is not, and the catch block re-queues on every failure type with a fresh UUID (no DioException type discrimination, unlike sync_service's isConnectivityError guard). Attendance and grades avoid this by reusing deterministic UUIDv5 ids (stableAttendanceRecordId / grade v5) so a re-queue replays the SAME id idempotently; security uses _uuid.v4() so the two ids can never collide. The backend DTO field exists precisely to prevent this, so the client is leaving a built-in safeguard unused. Result: duplicate patrol rounds in security history/today-view/stats on flaky connectivity."
+  },
+  {
+    "id": "R8-17",
+    "severity": "MED",
+    "area": "Observability / resilience — mark-success-on-no-action (false delivery + false compliance record)",
+    "title": "Bursar \"Send Reminder\" reports success and writes a false 'payment_reminder.sent' audit log without dispatching any reminder",
+    "file": "apps/portal/src/hooks/useBursar.ts:43-57 (consumed by apps/portal/src/pages/support/bursar/Dashboard.tsx:29,64)",
+    "line": "useBursar.ts:46-52",
+    "evidence": "useSendPaymentReminder()'s entire mutationFn is: `await requirePermission(...); await logAuditEvent({ ... action: \"payment_reminder.sent\", entityType: \"invoice\", entityId: invoiceId }); return invoiceId;` — it never calls any SMS/email/WhatsApp send endpoint or edge function. onSuccess then fires `toast.success(\"Reminder sent\")`. The Bursar Dashboard renders `<Button ... onClick={() => sendReminderMutation.mutate(account.id)}>Send Reminder</Button>` on every outstanding account (Dashboard.tsx:64).",
+    "why_real": "A bursar clicking \"Send Reminder\" on an overdue account sees \"Reminder sent\" and a `payment_reminder.sent` row is written to the audit log, yet no message is dispatched to the parent. This is a live, user-facing path that (a) silently fails to perform the action it claims, and (b) fabricates a compliance/audit record asserting a fee reminder was sent. The audit trail is the very mechanism SG-2 exists to make trustworthy; recording 'sent' for an action that never executed corrupts it. Contrast: the backend fee-reminder path and process-fee-reminders/delivery-result.ts go to great lengths to record 'sent' only on real provider acceptance — this portal action ignores delivery entirely."
+  },
+  {
+    "id": "R8-18",
+    "severity": "MED",
+    "area": "Portal wiring / dead-end (runtime crash on submit)",
+    "title": "NetworkWizard onSubmit crashes after createNetwork via mis-destructured setNetworkId",
+    "file": "apps/portal/src/pages/platform/NetworkWizard.tsx:35,57",
+    "line": "",
+    "evidence": "Line 35: `const [setNetworkId] = useState<string | null>(null);` (value, not setter). onSubmit (line 49) calls `setNetworkId(network.id)` at line 57 after `createNetwork(...)`. Even if the backend route existed, `setNetworkId(network.id)` evaluates `null(network.id)` → `TypeError`, caught by the try/catch which then shows the 'Failed to create network' error toast on what would otherwise be a success. `networkId` value is never read elsewhere.",
+    "why_real": "Compounds the drift finding: the wizard's success path is also broken by the same useState mis-destructure. Reported separately because it is a distinct code defect (the crash would persist even after the /platform/networks backend route is added)."
+  },
+  {
+    "id": "R8-19",
+    "severity": "MED",
+    "area": "Data integrity / soft-delete-not-honored on a money path",
+    "title": "Bulk invoice generation bills students from soft-deleted / deactivated fee structures (is_active filter omitted)",
+    "file": "backend/src/finance/finance-invoice-ops.service.ts:90",
+    "line": "90-94",
+    "evidence": "const structures = await this.prisma.fee_structures.findMany({ where: { id: { in: dto.feeStructureIds }, tenant_id: t }, select: { id: true, name: true, amount: true }, take: 100 }); ... const items = structures.map((f) => ({ description: f.name, amount: n(f.amount), fee_profile_id: f.id })); ... await this.invoices.create(userId, { ... total_amount: total, items });",
+    "why_real": "Both fee-structure removal paths implement delete as a soft-delete flag, not a row removal: fee-structures.service.ts:117-120 remove() sets { is_active: false } and financial-fees.service.ts:49-54 deleteFeeStructure() sets { is_active: false }. Every legitimate fee-structure READ filters is_active: true (fee-structures.service.ts:57 where.is_active = true; financial-fees.service.ts:31 where: { tenant_id, is_active: true }). bulkGenerate is the one reader that pulls fee_structures by caller-supplied IDs with NO is_active (nor deleted_at) filter, so a deactivated/removed fee structure can still be selected to bulk-generate invoices, billing students for fees the school intentionally retired. Schema confirms fee_structures.is_active Boolean @default(true). This is a soft-delete-not-honored defect on a financial mutation path. Fix: add is_active: true (and deleted_at: null) to the where clause."
+  },
+  {
+    "id": "R8-20",
+    "severity": "MED",
+    "area": "authz-idor / multi-tenant",
+    "title": "Lab maintenance equipment_id is an unvalidated cross-tenant FK — leaks foreign equipment on list and writes last_maintenance onto another tenant's equipment",
+    "file": "backend/src/lab/lab.service.ts",
+    "line": "80-85, 95-100, 113-126",
+    "evidence": "createMaintenance (lab.service.ts:80): `async createMaintenance(data: Prisma.lab_maintenanceUncheckedCreateInput) { return this.prisma.lab_maintenance.create({ data, include: { lab_equipment: true } }); }` — the controller (lab-inventory.controller.ts:44-50) stamps `tenant_id` from the JWT but passes the client-supplied `equipment_id` (dto/lab.dto.ts:124-125 `@IsUUID() equipment_id!: string;`) straight through with NO tenant ownership check. findAllMaintenance (lab.service.ts:95-100) returns `include: { lab_equipment: { select: { name: true, asset_code: true } } }`. completeMaintenance (lab.service.ts:122-125): `this.prisma.lab_equipment.update({ where: { id: maintenance.equipment_id }, data: { last_maintenance: now } })` — no `tenant_id` predicate. schema.prisma:2923 confirms `lab_maintenance.equipment_id -> lab_equipment.id` FK has no tenant constraint.",
+    "why_real": "Every other write in lab.service.ts (updateEquipment/deleteEquipment/updateChemical) gates on a tenant-scoped findFirst({id,tenant_id}) before the bare-id write; createMaintenance is the lone exception. The Prisma DB role bypasses RLS and the FK only requires the equipment to exist in SOME tenant, so a tenant-A admin/principal can POST /lab/maintenance with tenant-B's equipment UUID (row stamped tenant A, equipment_id=tenant B). Then GET /lab/maintenance joins and returns tenant-B equipment name/asset_code (cross-tenant READ leak), and POST /lab/maintenance/:id/complete runs an untenanted lab_equipment.update that overwrites tenant-B's last_maintenance (cross-tenant WRITE). Both halves violate tenant isolation. Fix: assertEquipmentInTenant in createMaintenance (mirror findEquipmentById, 404 on miss) and scope completeMaintenance's equipment update with updateMany where {id, tenant_id}."
+  },
+  {
+    "id": "R8-21",
+    "severity": "MED",
+    "area": "Tenant isolation / FK-on-create validation",
+    "title": "tvet createAttachment accepts an unvalidated client student_id — cross-tenant write IDOR + student PII leak",
+    "file": "backend/src/tvet/tvet-attachments.service.ts:14-18",
+    "line": "14-18",
+    "evidence": "createAttachment(data) is `return this.prisma.industry_attachments.create({ data });` with no tenant scoping of student_id. Controller tvet-attachments.controller.ts:45-55 (`@Roles(ADMIN,PRINCIPAL,TEACHER)`) spreads `{...dto, tenant_id: req.user.tenant_id}`; CreateAttachmentDto (tvet.dto.ts:161-164) has `@IsUUID() student_id!` from the client. The update/approve/grade paths in the same service all guard via findAttachmentById(id,tenantId), but the create does not validate student_id.",
+    "why_real": "A caller in tenant A can create an industry attachment referencing tenant-B's student_id; the row is stamped tenant_id=A. findAttachments() (line 44-49) lists tenant-A attachments with `include:{students:true}`, joining by student_id and leaking tenant-B's full student record. tvet's other write paths (jss-assessments.recordScore, tvet-logbook IDOR) were hardened in rounds 5-7 but createAttachment's student_id validation was missed."
+  },
+  {
+    "id": "R8-22",
+    "severity": "MED",
+    "area": "Invitation/onboarding token flow (OWASP A01:2021 Broken Access Control; ASVS 4.2.1 / 2.5.x)",
+    "title": "Legacy accept-invitation edge function re-homes an existing user's profile into the inviter's tenant without consent (cross-tenant profile takeover)",
+    "file": "supabase/functions/accept-invitation/index.ts",
+    "line": "69-121",
+    "evidence": "When the invited email already belongs to a user, the existing-user branch runs with NO password and NO proof the caller IS that user: `const { data: existingUser } = await supabase.auth.admin.getUserByEmail(invitation.email); ... if (existingUser?.user) { userId = existingUser.user.id; }` (lines 70-78). It then OVERWRITES that user's profile with the invitation's tenant and role: `await supabase.from(\"profiles\").upsert({ id: userId, tenant_id: invitation.tenant_id, ..., role: invitation.role, ... })` (lines 106-114) and adds `user_roles` for the new tenant (lines 117-121). Anyone holding the invitation token (e.g. the inviting admin themselves, who receives it from create-invitation) can submit it and silently move a pre-existing account from its current tenant into the inviter's tenant. The live backend path (onboarding-invitation-acceptance.service.ts:51-58) correctly enforces an email-match against the AUTHENTICATED caller (`if (invitationEmail && userEmail && invitationEmail !== userEmail) return error`); this edge function performs no such check and is not authenticated as the invitee at all.",
+    "why_real": "The quoted code proves the existing-user branch accepts an invitation for an already-existing account without authenticating as that account and overwrites its tenant_id/role. The contrast with the hardened backend service (which requires the caller's JWT and an email match) confirms this is the unsafe pattern. The current portal accept flow uses the backend service (user_invitations_v2 table) not this edge function (invitations table), so this is a legacy/orphaned path — hence MED, not HIGH — but the function is still present in the tree and, if deployed, is invokable by URL with a valid token, making it a real account-isolation hole."
+  },
+  {
+    "id": "R8-23",
+    "severity": "MED",
+    "area": "Session & auth lifecycle / email OTP verification (OWASP A07:2021 Identification & Authentication Failures; ASVS 2.2.1 anti-automation)",
+    "title": "verify-email-otp edge function claims per-attempt rate limiting it never implements (6-digit OTP brute-forceable)",
+    "file": "supabase/functions/verify-email-otp/index.ts",
+    "line": "13-23",
+    "evidence": "Line 13 comment: `// --- Rate limiting: max 10 verify attempts per 15 minutes ---`. The ONLY logic that follows is a presence check for the (public, anon) apikey header: `const apiKey = req.headers.get(\"apikey\"); if (!apiKey) { ... status 401 ... }`. No attempt counter / lockout table / per-email throttle is ever queried or incremented before the OTP-hash comparison at lines 46-55. The OTP is a 6-digit code (`Math.floor(100000 + Math.random()*900000)` in send-email-otp/index.ts:51) valid for 10 minutes (send-email-otp/index.ts:52). An attacker who knows a target email can submit unlimited guesses against this publicly-reachable edge function (the sibling send-email-otp WAS fixed with a real per-recipient send cap, but the verify side has no equivalent guess cap). The sister function verify-totp/index.ts has the same shape (no attempt cap) for 6-digit TOTP.",
+    "why_real": "This is a concrete, quoted defect in current source: a security control is documented in the code comment but the corresponding logic is entirely absent — the function only checks that a (public) apikey header exists, which every caller trivially satisfies. Unlike the backend MFA verify route (protected by the global ThrottlerGuard at 120/min in app.module.ts:144-146), edge functions run on Supabase's platform outside that guard and have zero attempt-limiting of their own. A 6-digit code over a 10-minute window with no guess cap is brute-forceable. Practical impact is bounded because no current client consumes the verified result (so severity MED, not HIGH), but the function is deployed and reachable by URL with the public anon key, so the claimed-but-missing control is a genuine reachable weakness, not dead code."
+  },
+  {
+    "id": "R8-24",
+    "severity": "LOW",
+    "area": "Session & auth lifecycle / role-cache staleness on shared device (OWASP A01:2021; ASVS 3.3.x session binding)",
+    "title": "Flutter AuthState.copyWith cannot clear tenantId on a direct session replacement, so a failed role/tenant fetch on user-switch retains the previous user's tenantId",
+    "file": "apps/flutter/lib/core/auth/auth_service.dart",
+    "line": "91-130",
+    "evidence": "On a new session the listener sets the new user but keeps prior roles/tenant: `state = state.copyWith(status: AuthStatus.authenticated, user: session.user);` (lines 95-98) then `await _fetchRolesAndTenant();`. `_fetchRolesAndTenant` does `state = state.copyWith(roles: identity.roles, tenantId: identity.tenantId)` (lines 126-129). When `AuthIdentityFetcher.fetch()` fails it returns `AuthIdentity.empty` with `tenantId == null` (auth_identity_fetcher.dart:60-72). But `copyWith` resolves tenantId as `tenantId ?? this.tenantId` (auth_service.dart:54) with no `clearTenant` flag on this path — so a null fetched tenantId is a NO-OP and the PREVIOUS user's tenantId survives onto the new user. The dedicated `clearTenant` flag is only used by `signedOut()` (lines 60-65), not on the SIGNED_IN/refresh path.",
+    "why_real": "The quoted copyWith semantics (`tenantId ?? this.tenantId`) and the empty-fetch fallback (`AuthIdentity.empty` => tenantId null) together prove the previous tenantId is structurally retained when the post-switch identity fetch fails. The exposure window requires a direct session replacement (e.g. TOKEN_REFRESHED resolving to a different user) without an intervening SIGNED_OUT (which would clear via clearTenant), and the backend re-derives tenant from the JWT so server-side isolation still holds — hence LOW. It is nonetheless a real client-state cross-user bleed of tenant context, consistent with the class of role/tenant-cache poisoning the portal already guards against with its session-switch sweeps."
+  },
+  {
+    "id": "R8-25",
+    "severity": "LOW",
+    "area": "Portal dead button (orphaned component)",
+    "title": "Orphaned TeamsIntegration 'Sync Teams & Members' is a dead button (empty onClick) and calls Microsoft Graph directly from the client",
+    "file": "apps/portal/src/integrations/teams/TeamsIntegration.tsx:156-164",
+    "line": "",
+    "evidence": "Lines 156-164: `<Button variant=\"outline\" onClick={() => { }} ... disabled={syncing}> ... Sync Teams & Members </Button>` — onClick is an empty arrow (comment: `// Placeholder for full sync`). The only sync mutation `_createTeamForClass` (line 68, leading-underscore = intentionally unused) is never invoked, so the button does nothing. The component is also not imported/rendered anywhere reachable (`grep -rln TeamsIntegration apps/portal/src --include=*.tsx` excluding self/tests → empty).",
+    "why_real": "Confirmed no-op handler with a backing mutation that is never wired. Severity LOW because the component is orphaned (no route renders it), so end users never see the dead button — but it is genuine dead UI that should be removed or wired."
+  },
+  {
+    "id": "R8-26",
+    "severity": "LOW",
+    "area": "Input validation / data integrity",
+    "title": "House points award/deduct accept an unbounded points value",
+    "file": "backend/src/activities/dto/activities.dto.ts:335",
+    "line": "335",
+    "evidence": "AwardHousePointsDto.points is `@IsNumber() @Min(1)` with no @Max (activities.dto.ts:335-337). POST /activities/houses/:houseId/points (activities-house-points.controller.ts:46-60) passes dto.points to awardHousePoints; deductHousePoints stores `points: -data.points` (activities-houses.service.ts:90-97). Repro grep: `grep -n 'deductHousePoints' backend/src/activities/activities-houses.service.ts`.",
+    "why_real": "A teacher can award 1e308 points to their own house, corrupting the leaderboard groupBy/sum in getHousePointsLeaderboard; the field is missing the upper bound that the @Min(1) author clearly intended to pair with."
+  },
+  {
+    "id": "R8-27",
+    "severity": "LOW",
+    "area": "Data integrity / race + missing transaction on multi-step mutation",
+    "title": "Bulk attendance mark: non-atomic read-then-create on attendance_records races to a unique-constraint 500 and a possible empty record",
+    "file": "backend/src/attendance/attendance-mark.service.ts:45",
+    "line": "45-74",
+    "evidence": "let record = await this.prisma.attendance_records.findUnique({ where: { tenant_id_class_id_date: { tenant_id, class_id: classId, date } } }); if (!record) { record = await this.prisma.attendance_records.create({ data: { tenant_id, class_id: classId, date, ... } }); } ... const results = await this.bulk.bulkUpsertEntries(entries, user.tenant_id);",
+    "why_real": "The find-then-create on attendance_records and the subsequent entries upsert are not wrapped in a $transaction. attendance_records has @@unique([tenant_id, class_id, date]) (schema). Two concurrent marks of the same class+date both read null and both attempt create(); the loser throws P2002 and 500s the whole request instead of reusing the existing record (no upsert/retry). Separately, if bulkUpsertEntries fails after the record was created, an empty attendance record is left behind. Daily attendance marking is the PRIMARY high-frequency native-app workflow per CLAUDE.md (offline sync can replay several teachers/devices for one class), so the duplicate-submit race is realistic. Fix: use prisma.attendance_records.upsert on the unique key and wrap the record + entries writes in a single $transaction."
+  },
+  {
+    "id": "R8-28",
+    "severity": "LOW",
+    "area": "Tenant isolation / FK-on-create validation",
+    "title": "boarding-warden markAttendance inserts an unvalidated client student_id into hostel_attendance (cross-tenant write integrity)",
+    "file": "backend/src/boarding/boarding-warden.service.ts:76-88",
+    "line": "76-88",
+    "evidence": "markAttendance(tenantId, data:{student_id,date,status}) runs `INSERT INTO public.hostel_attendance (tenant_id, student_id, date, status) VALUES (${tenantId}::uuid, ${data.student_id}::uuid, ...)` with the JWT tenant but a raw client-supplied student_id and no preceding tenant-scoped check that the student belongs to the caller's tenant. The sibling assets-stores.createTransaction (assets-stores.service.ts:96-107) shows the correct pattern: SELECT the target id WHERE tenant_id = caller before the write.",
+    "why_real": "A warden in tenant A can mark hostel attendance for a tenant-B student_id; the row is stamped tenant_id=A referencing a foreign student. Reads filter tenant_id so there is no direct read leak, but it corrupts referential data. Lower severity because the warden dashboard tables are owner-gated (empty-until-migration) and reads stay tenant-scoped; flagged so the validation is added before the migration ships and the write path goes live."
+  },
+  {
+    "id": "R8-29",
+    "severity": "LOW",
+    "area": "Input validation / DoS",
+    "title": "AddRecipientsDto.recipients is an unbounded array fanned into a single createMany",
+    "file": "backend/src/communication/dto/communications.dto.ts:56",
+    "line": "56",
+    "evidence": "recipients!: RecipientItemDto[] is decorated `@IsArray() @ValidateNested({each:true}) @Type(...)` with no @ArrayMaxSize. POST /communications/recipients (communications.controller.ts:83-101, @Roles COMM_SENDER_ROLES) passes dto.recipients to CommunicationsRecipientsService.attach, which does `communication_recipients.createMany({ data: recipients.map(...) })` (communications-recipients.service.ts:122). A sender role can submit an arbitrarily large array in one request. Repro grep: `grep -n 'createMany' backend/src/communication/communications-recipients.service.ts`.",
+    "why_real": "class-validator's whitelist does not bound array length; the documented rule is max 100 per bulk op and the messages module (conversation-crud.dto.ts:45,87 @ArrayMaxSize(100)) follows it, but this attach path does not, so one request can build a multi-million-row createMany/map and exhaust memory."
+  },
+  {
+    "id": "R8-30",
+    "severity": "LOW",
+    "area": "Input validation / data integrity",
+    "title": "Monetary fields on fee-profile / fee-structure / requisition / tenant-invoice DTOs have @Min(0) but no @Max",
+    "file": "backend/src/finance/dto/finance-writes.dto.ts:23",
+    "line": "23",
+    "evidence": "CreateFeeProfileDto.amount, CreateTenantInvoiceDto.amount (finance-writes.dto.ts:23,48), UpdateFeeStructureDto.amount (update-fee-structure.dto.ts:27), CreateRequisitionDto.estimated_cost (requisition.dto.ts:36) are all `@IsNumber() @Min(0)` with no @Max and no maxDecimalPlaces. The payment/invoice DTOs (create-payment.dto / create-invoice.dto MONEY_MAX) were explicitly capped at 10,000,000 with maxDecimalPlaces:2; these sibling money fields were not. Repro grep: `grep -nE 'amount|estimated_cost|@Min|@Max|maxDecimalPlaces' backend/src/finance/dto/finance-writes.dto.ts`.",
+    "why_real": "These amounts feed fee/requisition ledger rows; without an upper bound or decimal-place cap a 1e308 or sub-cent value is accepted, inconsistent with the project's own bounded MONEY_MAX pattern applied to invoices/payments."
+  },
+  {
+    "id": "R8-31",
+    "severity": "LOW",
+    "area": "Input validation",
+    "title": "CreateAssessmentDto (grades) persists enum-described status/type as unbounded strings and unbounded weight",
+    "file": "backend/src/grades/dto/create-assessment.dto.ts:50",
+    "line": "50",
+    "evidence": "`status?` and `type?` are validated only with `@IsString() @IsOptional()` despite documenting enums ('draft','published','locked','submitted','verified','released' and 'cat','exam','quiz','assignment','project'); `weight?` is `@IsNumber() @IsOptional()` with no @Min/@Max though described '0-100'; `max_marks?` has no bounds. grades-assessments.service.ts:26-30 writes `status: data.status`, `type: data.type ?? 'exam'`, `weight: data.weight`, `max_marks: data.max_marks` straight to the assessments row. Repro grep: `grep -nE 'status|type|weight|IsIn|IsEnum|@Max' backend/src/grades/dto/create-assessment.dto.ts`.",
+    "why_real": "Arbitrary status strings persist into assessments.status which downstream filters (grades-assessments.service.ts findAll where.status) and the publish/verify workflow key on, so an out-of-enum value silently breaks status transitions and report grouping; this DTO is the looser sibling of assessments/dto/create-assessment.dto.ts which correctly uses @IsEnum + @Min(1)@Max(1000)."
+  },
+  {
+    "id": "R8-32",
+    "severity": "LOW",
+    "area": "Input validation / DoS",
+    "title": "CreateBulkNotificationsDto.notifications is unbounded",
+    "file": "backend/src/notifications/dto/notifications.dto.ts:80",
+    "line": "80",
+    "evidence": "notifications!: BulkNotificationItemDto[] has `@IsArray() @ValidateNested({each:true})` but no @ArrayMaxSize. POST /notifications/bulk (notification-broadcast.controller.ts:44-63, @Roles ADMIN/PRINCIPAL) hands the whole array to NotificationTriggersService.createBulkNotifications, which builds one Promise per item via Promise.allSettled (notification-triggers.service.ts:41-52). Repro grep: `grep -n 'Promise.allSettled' backend/src/notifications/notification-triggers.service.ts`.",
+    "why_real": "Tenant spoofing here is correctly closed (the service forces the JWT tenant and filters foreign recipients), but the array size itself is never bounded, so an admin can submit an enormous batch that allocates one delivery promise per element in a single request."
+  },
+  {
+    "id": "R8-33",
+    "severity": "LOW",
+    "area": "Observability / resilience — mark-success-on-failure in messaging dispatch",
+    "title": "send-payment-reminder edge function counts/logs HTTP-200 'success:false' provider rejections as 'sent' (round-5 delivery-result fix not applied here)",
+    "file": "supabase/functions/send-payment-reminder/index.ts:180,188",
+    "line": "180-188",
+    "evidence": "It determines delivery solely from the invoke transport error: `status: result?.error ? \"failed\" : \"sent\"` (writes to fee_reminder_logs) and `success: !result?.error` (API response). But send-sms (supabase/functions/send-sms/index.ts:127-137,163-172) returns HTTP 200 with `{ success: false }` when Africa's Talking recipient status != 'Success' or Infobip `response.ok` is false — and supabase.functions.invoke() does NOT set `.error` on a 2xx-with-success:false body. The platform already has the canonical fix for exactly this: supabase/functions/process-fee-reminders/delivery-result.ts:37-45 (`deliveryOutcomeFromInvoke` returns 'failed' when `result.data.success === false`), whose own header comment says invoke 'does NOT throw on a non-2xx response or on a { success: false } body'. A repo-wide grep for `.error ?`-only success determination across all edge functions returns ONLY send-payment-reminder.",
+    "why_real": "When the SMS/email provider rejects a reminder (e.g. unverified sender, bad number) but the send-sms function still returns 200, send-payment-reminder logs the row as status 'sent' and returns success:true — a fabricated delivery/compliance record, the precise defect class round 5 fixed elsewhere. Severity LOW because the function is currently unwired: no `functions.invoke('send-payment-reminder')` call exists anywhere, and the only portal reference (financialApi.sendPaymentReminder) does not resolve to a real export. It is a latent reintroduction risk that bypasses the established delivery-result helper if/when this function is wired up."
+  },
+  {
+    "id": "R8-34",
+    "severity": "LOW",
+    "area": "secrets-config-headers / auth (edge functions)",
+    "title": "verify-email-otp edge function: missing rate limiting on 6-digit OTP verification (brute-forceable; comment falsely claims throttle exists)",
+    "file": "supabase/functions/verify-email-otp/index.ts",
+    "line": "13-65",
+    "evidence": "Header comment states `// --- Rate limiting: max 10 verify attempts per 15 minutes ---` but the only gate is `const apiKey = req.headers.get(\"apikey\"); if (!apiKey) return 401;` (the public anon key, sent by every client). The OTP is matched by hash equality with unlimited attempts; send-email-otp/index.ts:51 generates it as `Math.floor(100000 + Math.random() * 900000).toString()` (6 digits, 1e6 space) with a 10-minute TTL.",
+    "why_real": "No per-email/per-IP attempt counter exists on the verify path, so a 6-digit OTP valid for 10 minutes can be brute-forced within the validity window (the send path is rate-limited to 5/recipient/15min but the verify path is not). The comment misleadingly asserts a control that is absent. Impact is currently limited: the function is not referenced by any portal/flutter/backend flow and returns only `{ verified: true }` (no session/token issuance), so it is a latent rather than actively-chained defect."
+  }
+]

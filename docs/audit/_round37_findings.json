@@ -1,0 +1,39 @@
+{
+  "round": 37,
+  "raw": 3,
+  "confirmed_count": 3,
+  "detection_run": "CLEAN — all 10 lenses executed (2 stalled+retried 1/5 successfully); agentCount 19 = 10 detect + 9 verify; logs 'Detect: 3 raw candidates across 10 lenses' / 'Verify: 3/3 survived'",
+  "confirmed": [
+    {
+      "id": "R37-01",
+      "title": "POST /students/counseling-sessions writes client student_id/counselor_id FK with NO tenant validation + weakly-typed unbounded DTO",
+      "area": "input-validation / cross-tenant FK-on-write",
+      "severity": "MED",
+      "file": "backend/src/students/students-profile.service.ts:108 ; backend/src/students/dto/create-counseling-session.dto.ts",
+      "evidence": "createCounselingSession() spreads `...data` (raw client student_id + counselor_id) into prisma.counseling_sessions.create() with only a tenant_id stamp — no assertStudentInTenant/assertStaffInTenant. The DTO types student_id/counselor_id as bare @IsString() (not @IsUUID) and reason/notes as @IsString() with no @MaxLength. Route POST /students/counseling-sessions is @Roles(ADMIN,TEACHER). counseling_sessions.student_id is a required Uuid FK to students; counselor_id is a Uuid? FK to staff. The Prisma DB role BYPASSES RLS, so an ADMIN/TEACHER of tenant A can create a confidential counseling record pointing at a tenant-B student.",
+      "why_real": "Lone un-swept outlier of the client-FK-on-write class. The sibling counseling/counseling-sessions.service.ts:50 already guards via assertStudentInTenant and its DTO is fully bounded (@IsUUID + @MaxLength).",
+      "fix": "In createCounselingSession: assertStudentInTenant(prisma, tenantId, data.student_id) and (when present) assertStaffInTenant(prisma, tenantId, data.counselor_id) before the create; replace the `...data` spread with an explicit allowlisted column map. Tighten the DTO: @IsUUID for student_id/counselor_id, @MaxLength(5000) reason/notes, @MaxLength(100) session_type, @IsDateString session_date (mirror counseling/dto/create-counseling-session.dto.ts). Regression: a foreign-tenant student_id is rejected; an over-length reason is rejected."
+    },
+    {
+      "id": "R37-02",
+      "title": "Durable bulk-SMS queue handler marks job 'completed' on total provider outage (no retry), diverging from the hardened email sibling",
+      "area": "resilience / job marks success on failure (latent/dormant)",
+      "severity": "LOW",
+      "file": "backend/src/queues/processors/sms.processor.ts:76-119",
+      "evidence": "sendBulkSMS returns { sent, failed } and NEVER throws even when sent===0 && failed>0 (total outage), so JobDrainService marks the durable job 'completed' with zero delivery. The email sibling (email.processor.ts:158) has `if (result.sent === 0 && result.failed > 0) throw ...` so an all-failed bulk email retries with backoff; the single-SMS path (sms.processor.ts:66-70) also throws. DORMANT: pgQueueService.sendBulkSMS has zero live callers (the HTTP SmsService.sendBulkSms is synchronous), so this cannot currently cause production loss — but the divergence is real and would silently drop deliveries the moment a caller enqueues a bulk-SMS job during an outage.",
+      "why_real": "Concrete, citable contract divergence from the hardened email sibling; correctly rated LOW for dormancy.",
+      "fix": "Mirror the email guard: before `return { sent, failed }` in sendBulkSMS, add `if (sent === 0 && failed > 0) throw new Error('Bulk SMS delivery failed for all ' + failed + ' recipient(s)');`. Regression: an all-failed bulk send throws; a partial/all-success returns counts."
+    },
+    {
+      "id": "R37-03",
+      "title": "Rubrics authoring is a live dead-end: portal Create/Edit/Duplicate/active-toggle/scoring POST/PATCH to /rubrics routes the backend never registers (only GET+DELETE exist; listRubrics is a hardcoded [] stub)",
+      "area": "portal-wiring-deadend / half-built backend",
+      "severity": "MED",
+      "file": "apps/portal/src/lib/api/rubrics.ts ; backend/src/grades/rubrics.controller.ts ; backend/src/grades/rubrics.service.ts",
+      "evidence": "RubricsController registers ONLY @Get() (list) + @Delete(':id'); RubricsService.listRubrics returns a hardcoded [] despite grading_rubrics/rubric_criteria/rubric_levels/submission_rubric_scores all existing (remove() queries them). The portal calls POST /rubrics (createRubric:84), PATCH /rubrics/:id (updateRubric:98), GET /rubrics/:id (fetchRubricDetails:52), POST/GET /rubrics/submissions/:id/scores (:113/:129), GET /rubrics/submissions/:id/calculate (:136) — all 404. These are wired into FULLY-ENABLED controls on live routes /admin/rubrics (RubricsManagement Create/Edit/Duplicate) + /grades/rubrics + /grading/rubrics (RubricsManager active-toggle Switch). The api-client comment at rubrics.ts:40 ('backend has no /rubrics controller yet') is stale (GET+DELETE exist). Rubrics is NOT in the OWNER-EXTERNAL unbuilt allowlist.",
+      "why_real": "Half-built feature: list+delete work; create/update/detail/scoring 404 on enabled controls (error toasts). Distinct from the genuinely-unbuilt honest-degraded pages.",
+      "schema_notes": "grading_rubrics: id, tenant_id, name, description?, max_points Decimal, criteria Json(default []), is_template?, created_by?, created_at, updated_at — NO is_active column. rubric_criteria: id, tenant_id, rubric_id, name, description?, max_points Decimal, weight? default 100, order_index? default 0. rubric_levels: id, tenant_id, criteria_id, name, description?, points Decimal, order_index?. submission_rubric_scores: id, tenant_id, submission_id, criteria_id, level_id?, points_awarded Decimal?, feedback?, graded_by?, graded_at?. Portal CreateRubricInput uses points/sort_order which map to max_points/order_index.",
+      "fix": "BEST-QUALITY: implement the missing backend (the tables exist). (1) listRubrics -> real tenant-scoped query of grading_rubrics (order created_at desc); drop the stale stub. (2) GET /rubrics/:id -> grading_rubrics + nested rubric_criteria (order_index) each with rubric_levels (order_index) -> RubricWithDetails. (3) POST /rubrics -> $transaction: create grading_rubrics (name, description, max_points, is_template, created_by=caller, criteria:'[]' json) then rubric_criteria rows (map input.criteria[].points->max_points, .sort_order->order_index) then rubric_levels rows (.points->points, .sort_order->order_index), all tenant-stamped. (4) PATCH /rubrics/:id -> update name/description/max_points/is_template (tenant-scoped findFirst-404 first). (5) GET /rubrics/submissions/:id/scores + POST .../scores (validate submission_id+criteria_id[+level_id] in tenant; upsert on a sensible key; graded_by=caller, graded_at=now) + GET .../calculate (sum points_awarded). DTOs with @ValidateNested + @ArrayMaxSize + @IsUUID + @MaxLength. SPLIT services/controllers to respect god-file limits (service<=200, controller<=150): e.g. rubrics-write.service.ts + rubrics-scoring.service.ts (+ rubrics-scoring.controller.ts) registered in grades.module.ts. OWNER-GATED (defer, do NOT fake): the is_active toggle + activeOnly filter need a grading_rubrics.is_active column (PROD migration) — so GATE ONLY the RubricsManager active-toggle Switch behind RUBRIC_ACTIVE_TOGGLE_AVAILABLE=false with a coming-soon tooltip, do NOT send is_active in updateRubric, and record the migration as the owner action. Fix the stale rubrics.ts:40 comment. The Create/Edit/Duplicate/scoring controls become functional (no flag) once the routes exist."
+    }
+  ]
+}

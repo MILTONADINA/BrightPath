@@ -68,7 +68,6 @@ if ! command -v openssl &>/dev/null; then
   echo "Install options:"
   echo "  macOS:   brew install openssl"
   echo "  Ubuntu:  sudo apt-get install openssl"
-  echo "  Windows: Use WSL, or run extract-cert-pin.ps1 in PowerShell"
   exit 1
 fi
 

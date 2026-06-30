@@ -1,0 +1,68 @@
+{
+  "round": 41,
+  "raw": 6,
+  "confirmed_count": 6,
+  "detection_run": "CLEAN — all 10 lenses executed; agentCount 28 = 10 detect + 18 verify; logs 'Detect: 6 raw candidates across 10 lenses' / 'Verify: 6/6 survived'",
+  "confirmed": [
+    {
+      "id": "R41-01",
+      "title": "POST /communication/messages writes message_recipients with unvalidated client recipient_id + NULL tenant_id",
+      "area": "tenant-isolation / FK-on-write",
+      "severity": "MED",
+      "file": "backend/src/communication/messages.service.ts:45-52",
+      "evidence": "MessagesService.create writes `tx.message_recipients.createMany({ data: recipients.map(recipientId => ({ message_id, recipient_id: recipientId })) })` with NO tenant_id field and NO tenant validation of recipientId. message_recipients.tenant_id is nullable; the RLS policy is `USING (tenant_id = get_user_tenant_id())` so NULL rows are RLS-invisible orphans. A tenant-A caller can pass a tenant-B public_users UUID (cross-tenant FK ref). The sibling writers (conversation-participants filterParticipantsToTenant, communications-recipients attach valid.has(id)+tenant_id stamp) both guard this. Round-36 fixed routing (recipient_id->recipients[]) but not tenant validation/stamp.",
+      "why_real": "Violates Rule 8 (every transactional row carries tenant_id) + accepts a cross-tenant FK reference. Read of the message body is gated by the message-level tenant filter, so no PII leak — bounded to data-integrity/tenant-isolation hygiene (MED).",
+      "fix": "In create(), the sender is already loaded (sender.tenant_id). Filter recipients to in-tenant users via profiles.findMany({where:{id:{in:recipients}, tenant_id: sender.tenant_id}, select:{id:true}}) (drop foreign/non-existent ids), and stamp tenant_id: sender.tenant_id on every message_recipients row. Test: a foreign-tenant recipient_id is not written; in-tenant recipients get tenant_id stamped."
+    },
+    {
+      "id": "R41-02",
+      "title": "POST /finance/fee-structures rejects every portal create — DTO omits the NOT-NULL billing_frequency (and is_mandatory) the wired hook always sends",
+      "area": "input-validation / portal-backend DTO contract drift",
+      "severity": "HIGH",
+      "file": "backend/src/finance/dto/create-fee-structure.dto.ts",
+      "evidence": "CreateFeeStructureDto declares only name/category/amount/academic_year_id/grade_level_id/payment_term/description — NO billing_frequency, NO is_mandatory. The wired hook useCreateFeeStructure (apps/portal/src/hooks/useFees/fee-structures.ts:62-70) ALWAYS POSTs billing_frequency + is_mandatory. Under the global forbidNonWhitelisted pipe, billing_frequency is non-whitelisted -> 400 every create. billing_frequency is also a NOT-NULL VarChar(50) column with no default (schema.prisma:2190) and the service does a raw ...data spread, so even an omitted value would 500.",
+      "why_real": "Deterministic break of the admin 'Create Fee Structure' workflow; same DTO-drift class as r38/39/40 in an un-swept module.",
+      "fix": "Add billing_frequency (@IsString @IsNotEmpty @MaxLength(50), required to satisfy the NOT-NULL column) and is_mandatory? (@IsOptional @IsBoolean) to CreateFeeStructureDto. Verify UpdateFeeStructureDto (PartialType?) inherits. Add a DTO-validation regression (a payload WITH billing_frequency validates; one WITHOUT is rejected). Coordinate with R41-03 (same module)."
+    },
+    {
+      "id": "R41-03",
+      "title": "fee_structures create/update write client academic_year_id/grade_level_id raw with no in-tenant FK validation; findAll/findOne include grade_levels (cross-tenant FK-on-write + include-leak)",
+      "area": "tenant-isolation / client-FK-on-write",
+      "severity": "MED",
+      "file": "backend/src/finance/fee-structures.service.ts:22-27,101-104,59-66",
+      "evidence": "create() spreads `{ ...data, tenant_id }` (data carries client academic_year_id/grade_level_id) and update() spreads raw data, with NO assertAcademicYearInTenant/assertGradeLevelInTenant. academic_years/grade_levels are tenant-scoped with a leakable name VarChar(100). findAll/findOne include:{grade_levels:true}, so a tenant-A admin can attach a tenant-B grade_level/academic_year UUID and read its name back + corrupt billing config. Same endemic class, fee_structures never swept.",
+      "why_real": "Prisma bypasses RLS so the missing in-code FK tenant check is a real isolation gap (data-integrity unconditional; PII leak gated by knowing the foreign UUID).",
+      "fix": "Before the create AND update writes, validate academic_year_id (academic_years.findFirst{id,tenant_id} -> 404) and (when present) grade_level_id (grade_levels.findFirst{id,tenant_id}) against the caller tenant (extract a tiny fee-structure-fk-guard helper if the service would exceed 200 lines). Test: a foreign-tenant academic_year_id/grade_level_id is rejected before the write. Same agent as R41-02."
+    },
+    {
+      "id": "R41-04",
+      "title": "POST /enrollments/batch-operations persists an unbounded client records[] verbatim into the batch_operations.error_details JSONB column",
+      "area": "input-validation / unbounded array -> JSONB",
+      "severity": "LOW",
+      "file": "backend/src/misc/dto/misc-enrollment.dto.ts:84-90",
+      "evidence": "CreateBatchOperationDto.records is `@IsArray() records!: Array<Record<string, unknown>>` with no @ArrayMaxSize. MiscBatchOperationsService.create writes `error_details: records as Prisma.InputJsonValue` (the whole array into JSONB). Admin-gated (ADMIN/PRINCIPAL/DEPUTY_PRINCIPAL) so impact is LOW, but an authorized caller can POST an arbitrarily large blob. Round-36 capped the @ValidateNested array DTOs but this bare-@IsArray one was outside that sweep.",
+      "why_real": "Unbounded-array JSONB storage-bloat of the same class round-36 capped elsewhere.",
+      "fix": "Add @ArrayMaxSize(1000) (or a documented cap) to records. Add a DTO regression (over-cap array rejected). Verify the service still works for an at-cap array."
+    },
+    {
+      "id": "R41-05",
+      "title": "Notification emails are delivered with an EMPTY body — the queued send-email job drops template/context, and the only template-rendering job (send-template-email) is never enqueued",
+      "area": "resilience / notification delivery (fail-silent)",
+      "severity": "HIGH",
+      "file": "backend/src/queues/pg-queue.service.ts:32-47 ; backend/src/queues/processors/email.processor.ts",
+      "evidence": "PgQueueService.sendEmail receives { to, subject, template, context, tenantId } but enqueues job name 'send-email'. EmailProcessor's 'send-email' handler casts to SendEmailData { to, subject, html?, text?, tenantId? } (NO template/context) -> calls emailService.sendEmail({html: undefined, text: undefined}) -> Resend gets html undefined + text '' (blank email). The 'send-template-email' handler (sendTemplateEmail, renders the template) exists and its SendTemplateEmailData { to, template, context, subject, tenantId? } EXACTLY matches the payload — but grep confirms NO code ever enqueues 'send-template-email'. Affects subscription dunning + grade-posted + fee-reminder notifications (all channels:['email']).",
+      "why_real": "Every notification email-channel delivery loses its body (grade/fee/dunning text dropped); a content-less email is sent (or rejected) while the job/notification is marked sent/completed.",
+      "fix": "In PgQueueService.sendEmail, enqueue job name 'send-template-email' instead of 'send-email' (the payload already carries template+context, and SendTemplateEmailData matches). Verify the sendTemplateEmail handler throws on all-failure (mirrors sendEmail's guard) so a blank/failed render is not marked completed; if it lacks the throw-on-failure guard, add it. Add a spec asserting sendEmail enqueues the 'send-template-email' job name + the rendered template path is exercised."
+    },
+    {
+      "id": "R41-06",
+      "title": "Six routed settings/admin pages render a dead if(error) ErrorState branch — the hooks never return error",
+      "area": "portal wiring / dead error states",
+      "severity": "LOW",
+      "file": "apps/portal/src/hooks/useLocale.ts:45 ; useTranslations.ts:53 ; useAccessibility.ts:66 ; useSessionManagement.ts:290 ; useSystemNotifications.ts:40",
+      "evidence": "Each hook's useQuery destructures only { data }/{ data, isLoading } and the returned object omits `error`. The consumer pages (LocaleSettingsPage, TranslationsManager, AccessibilitySettings(+Page), SessionManagementPage, SystemNotificationsDashboard) destructure `error` and have `if (error) return <ErrorState/>` — but error is always undefined, so on backend 500/network the page silently shows empty/default UI instead of the designed error state. Not a crash (?./|| []), hence LOW.",
+      "why_real": "The pages' own error-handling is dead code regardless of the backend; failures are silently masked.",
+      "fix": "In each of the 5 hooks, surface the query error: add `error`/`isError` to the relevant useQuery destructure and include `error` in the returned object (when a hook has multiple queries, surface the first/combined error). Behavior-preserving — it activates the already-written ErrorState branches. Add/extend a hook test asserting `error` is surfaced when the query rejects. (Portal-only; do not touch the pages unless a page also needs the isError flag.)"
+    }
+  ]
+}

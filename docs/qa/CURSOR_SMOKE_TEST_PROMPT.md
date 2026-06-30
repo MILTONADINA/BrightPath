@@ -311,7 +311,7 @@ flutter run -d windows  # or android emulator
 
 ```bash
 # Check for exposed secrets in source
-grep -r "sk_live\|SUPABASE_SERVICE_ROLE_KEY=ey" /Users/milto/Projects/BrightPath/src/ D:/BrightPath/backend/src/ --include="*.ts" --include="*.tsx"
+grep -r "sk_live\|SUPABASE_SERVICE_ROLE_KEY=ey" /Users/milto/Projects/BrightPath/src/ /Users/milto/Projects/BrightPath/backend/src/ --include="*.ts" --include="*.tsx"
 
 # Check CSP headers on frontend
 curl -I http://localhost:8080 | grep -i "content-security-policy"

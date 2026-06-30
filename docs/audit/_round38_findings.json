@@ -1,0 +1,58 @@
+{
+  "round": 38,
+  "raw": 5,
+  "confirmed_count": 5,
+  "detection_run": "CLEAN — all 10 lenses executed; agentCount 25 = 10 detect + 15 verify; logs 'Detect: 5 raw candidates across 10 lenses' / 'Verify: 5/5 survived'",
+  "confirmed": [
+    {
+      "id": "R38-01",
+      "title": "POST /disciplinary/counseling cross-tenant FK-on-write + student-PII include leak",
+      "area": "tenant-isolation / client-FK-on-write + include-leak",
+      "severity": "HIGH",
+      "file": "backend/src/disciplinary/disciplinary-counseling.service.ts:13",
+      "evidence": "DisciplinaryCounselingService.createCounselingSession(data) does `this.prisma.counseling_sessions.create({ data })` with NO assertStudentInTenant. The controller (disciplinary-counseling.controller.ts:50) server-stamps tenant_id + counselor_id but spreads ...data (client student_id). findCounselingSessions (same file :36-50, GET /disciplinary/counseling) eager-joins students:{id,first_name,last_name,admission_number}. updateCounselingSession (:53-66) also spreads ...data raw. The round-8 ledger note CLAIMED this was guarded via counseling.helpers assertStudentInTenant but the current source has NO such guard (aspirational/regressed note). @Roles(ADMIN,PRINCIPAL,TEACHER); Prisma bypasses RLS.",
+      "why_real": "A teacher in tenant A POSTs a tenant-B student UUID → counseling row stamped tenant A references tenant-B student; GET /disciplinary/counseling then surfaces that student's name/admission_number via the include join (cross-tenant PII leak on a confidential record). Same class as disciplinary-incidents.service.ts:28 (already guarded) + round-37 students-profile.",
+      "fix": "Import assertStudentInTenant from ../counseling/counseling.helpers (do NOT edit that helper). In createCounselingSession assert data.student_id against data.tenant_id before the create. In updateCounselingSession, after the findFirst-404, if data.student_id is present assert it in tenantId. counselor_id is server-stamped so no staff guard needed here. Tests: a foreign-tenant student_id throws NotFound + never calls create/update."
+    },
+    {
+      "id": "R38-02",
+      "title": "POST/PATCH /counseling/sessions writes unvalidated cross-tenant counselor_id (global staff FK)",
+      "area": "tenant-isolation / client-FK-on-write",
+      "severity": "MED",
+      "file": "backend/src/counseling/counseling-sessions.service.ts:58,130",
+      "evidence": "create() validates only the student FK (assertStudentInTenant :50) but writes counselor_id: dto.counselor_id ?? null (:58) raw; update() set('counselor_id', dto.counselor_id) (:130) after only assertSessionExists. counseling_sessions.counselor_id is a FK to the GLOBAL staff table (schema.prisma:1437). counseling.helpers.ts has assertStudentInTenant but NO assertStaffInTenant. Round-37 added assertStaffInTenant only in students-profile.helpers (the /students sibling).",
+      "why_real": "A counselor/admin in tenant A can set counselor_id to a tenant-B staff UUID on a confidential record (referential corruption); Prisma bypasses RLS. MED (no reader joins the staff relation on counseling_sessions, so no extra PII vector) — but a concrete un-guarded cross-tenant FK write.",
+      "fix": "Add assertStaffInTenant(prisma, tenantId, staffId) to counseling/counseling.helpers.ts (staff.findFirst{id,tenant_id} -> 404; mirror assertStudentInTenant). Call it in create() (when dto.counselor_id) and update() (when dto.counselor_id present) before the write. Tests: a foreign-tenant counselor_id throws NotFound + no write on both paths."
+    },
+    {
+      "id": "R38-03",
+      "title": "send-whatsapp edge function trusts body tenant_id — cross-tenant WhatsApp credential/quota toll-fraud",
+      "area": "secrets/authZ — privileged service-role edge function",
+      "severity": "HIGH",
+      "file": "supabase/functions/send-whatsapp/index.ts",
+      "evidence": "Only auth is a bare supabase.auth.getUser(token) (~:71-87) which proves the caller is SOME user but does NOT bind a tenant. tenant_id is then destructured from the request body (~:92); the victim tenant's whatsapp config + api_key is loaded by that body tenant_id (~:118-139) and increment_usage charges that tenant's quota (~:266-270). Siblings send-sms/send-email/send-email-ses all use _shared/send-auth.authorizeSendCaller and derive the tenant from the verified identity. send-auth.ts's header comment (lines 12-13) WRONGLY asserts send-whatsapp is already safe. The portal invokes this from the browser with a client tenant_id.",
+      "why_real": "Any authenticated user of any tenant/role can POST {tenant_id:<victim>, to:<arbitrary>, message:<arbitrary>} to send WhatsApp using the VICTIM tenant's paid api_key + consume their quota + spoof messages. Lone unfixed outlier of the round-9/11/16 authorizeSendCaller class.",
+      "fix": "Route through `const auth = await authorizeSendCaller(req)`; on auth.kind==='error' return that error; set `const tenantId = auth.kind === 'user' ? auth.tenantId : (body.tenant_id ?? '')` (service callers may still pass a body tenant_id) and use tenantId everywhere the body tenant_id was used; add `if (auth.kind === 'user' && !checkRateLimit('whatsapp:' + auth.userId)) return 429`. Remove the now-redundant bare getUser block. Fix the send-auth.ts header comment (send-whatsapp now also uses authorizeSendCaller). Add/extend the deno test (body tenant_id is ignored for a user caller; missing/anon token rejected)."
+    },
+    {
+      "id": "R38-04",
+      "title": "Admin Announcements create is a dead write — payload field/enum mismatch 400s every create",
+      "area": "portal wiring / API drift (silent dead-write)",
+      "severity": "MED",
+      "file": "apps/portal/src/hooks/useAnnouncements.ts:67 + apps/portal/src/pages/admin/AnnouncementsManagement.tsx:31",
+      "evidence": "The page state is {title, message, type:'info', priority:'medium', is_published:true} and the hook POSTs it RAW to /communication/announcements. CommCreateAnnouncementDto (comm-announcements.dto.ts) whitelists ONLY {title, content(@IsNotEmpty required), target_audience, class_id, priority(@IsEnum ['low','normal','high']), expires_at}. Under the global ValidationPipe (whitelist+forbidNonWhitelisted) the payload 400s 4 ways: message/type/is_published non-whitelisted; content missing; priority 'medium' not in enum. Round-31 fixed lib/api/announcements.ts but this page uses hooks/useAnnouncements.ts directly.",
+      "why_real": "Every 'Create Announcement' on /admin/announcements 400s + toasts failure. Live routed admin create.",
+      "fix": "In useAnnouncements.ts createMutation, MAP the portal CreateAnnouncementInput to the backend DTO before POST: content = input.message, priority = (input.priority==='medium'?'normal': input.priority within ['low','normal','high'] else 'normal'), target_audience = input.target_audience ?? 'all' (verify the DTO's target_audience field name + whether required/enum), drop type/is_published (no backend column). Keep the page UX. Add a test asserting the POST body matches the DTO (content present, valid priority, no message/type/is_published)."
+    },
+    {
+      "id": "R38-05",
+      "title": "Staff Leave-request submit is a dead write — days_requested vs required total_days/tenant_id 400s every submit",
+      "area": "portal wiring / API drift (silent dead-write)",
+      "severity": "MED",
+      "file": "apps/portal/src/hooks/useLeave.ts:48,96 + apps/portal/src/components/staff/LeaveRequestDialog.tsx:31 + backend/src/staff/leave/dto/create-leave-request.dto.ts",
+      "evidence": "The portal submits {staff_id, leave_type, start_date, end_date, days_requested, reason, attachment_url} (useLeave CreateLeaveRequestInput:48 + LeaveRequestDialog zod:31 use days_requested; no total_days, no tenant_id). CreateLeaveRequestDto requires @IsUUID() tenant_id! (:38) and @IsNumber()@Min(1)@Max(366) total_days! (:76-79) and has NO days_requested. The global ValidationPipe runs BEFORE the controller's createDto.tenant_id = tenantId back-fill (leave.controller.ts:45), so the body 400s: tenant_id missing, total_days missing, days_requested non-whitelisted. Round-35 fixed the column mapping but not this drift.",
+      "why_real": "Every staff leave submission from /staff leave management 400s.",
+      "fix": "Backend: make tenant_id @IsOptional() in CreateLeaveRequestDto (it is server-authoritative — the controller stamps it; update create-leave-request.dto.spec.ts accordingly). Portal: rename days_requested -> total_days in useLeave.ts CreateLeaveRequestInput AND LeaveRequestDialog.tsx (zod schema + wherever the field is set/computed) so the wire field matches the DTO. Add a test asserting the POST body carries total_days (>=1) and no days_requested."
+    }
+  ]
+}

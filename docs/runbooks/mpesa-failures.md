@@ -338,5 +338,5 @@ Escalate to **Payments Team Lead** if:
 ## References
 
 - [M-Pesa Daraja API Documentation](https://developer.safaricom.co.ke/Documentation)
-- [BrightPath M-Pesa Integration Code](file:////Users/milto/Projects/BrightPath/src/lib/payments/processors/mpesa.ts)
+- [BrightPath M-Pesa Integration Code](file:///Users/milto/Projects/BrightPath/src/lib/payments/processors/mpesa.ts)
 - [M-Pesa Error Codes Reference](https://developer.safaricom.co.ke/APIs/MpesaExpressSimulate/ErrorCodes)

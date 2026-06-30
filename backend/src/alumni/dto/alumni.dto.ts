@@ -130,16 +130,19 @@ export class UpdateEmploymentDto {
   @ApiPropertyOptional({ description: 'Company name' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   company_name?: string;
 
   @ApiPropertyOptional({ description: 'Job title' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   job_title?: string;
 
   @ApiPropertyOptional({ description: 'Industry' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   industry?: string;
 
   @ApiPropertyOptional({ description: 'Employment start date' })
@@ -276,6 +279,7 @@ export class UpdateEventDto {
   @ApiPropertyOptional({ description: 'Event location' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   location?: string;
 
   @ApiPropertyOptional({ description: 'Maximum attendees' })

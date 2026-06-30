@@ -290,6 +290,19 @@ describe('Communication MessagesService', () => {
         }),
       );
     });
+
+    it('does NOT expose co-recipient email in the embedded To-list (BCC-style PII leak)', async () => {
+      mockPrismaService.messages.findMany.mockResolvedValue([]);
+      mockPrismaService.messages.count.mockResolvedValue(0);
+
+      await service.findAll('user-1', 'tenant-1');
+
+      const arg = mockPrismaService.messages.findMany.mock.calls[0][0];
+      const recipientSelect =
+        arg.include.message_recipients.include.users.select;
+      expect(recipientSelect).toEqual({ first_name: true, last_name: true });
+      expect(recipientSelect.email).toBeUndefined();
+    });
   });
 
   // ========== FIND ONE ==========

@@ -64,7 +64,10 @@ export class ExamsSeatingService {
       take: input.student_ids.length,
     });
     const allowedStudentIds = new Set(ownStudents.map((s) => s.id));
-    const studentIds = input.student_ids.filter((id) =>
+    // Dedupe first (preserve first-seen order): a repeated student_id would
+    // otherwise create two seatingPlan rows sharing (exam_timetable_entry_id,
+    // student_id) and violate the @@unique constraint → unhandled P2002 → 500.
+    const studentIds = [...new Set(input.student_ids)].filter((id) =>
       allowedStudentIds.has(id),
     );
 

@@ -2354,3 +2354,11 @@ First run stalled 7.7h under severe server throttle (TaskStop'd + relaunched fre
 **CENTRAL-VERIFY CATCH:** the invoices-query-DTO merge updated finance-invoices.controller.spec but missed the root-level finance.controller.spec (2 tests: findAllInvoices new (req, query) signature + 4th date-range arg) — Docker caught it; repointed both calls.
 
 **Central-verify (Node 24 Docker):** 825 suites / 14,782 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …16→20.
+
+## EXHAUSTIVE SWEEP 20 (2026-06-30) — 5 confirmed (backend-0..26 only); rest session-limit-killed → cut-off next
+
+Session limit (reset 8:40am) killed backend-27..54 + ALL portal + ALL edge + ALL flutter; only backend-0..26 ran → 5 confirmed (1 HIGH/4 LOW), all HAND-FIXED (scratch /tmp wiped again → recreated scripts; fixes small backend so done by hand).
+- **HIGH:** messages.service broadcast reads (GET /communication/messages[/:id]) eagerly included co-recipients' email in the embedded To-list → a PARENT/STUDENT recipient saw every other parent's email (BCC-style PII leak). Dropped email from the embedded message_recipients.users select (names suffice; sender email retained) + regression test.
+- **LOW:** grade points int4 overflow (@Min 0 @Max 2147483647); exams-seating duplicate student_ids → P2002 500 (dedup [...new Set]); alumni UpdateEmploymentDto company_name/job_title/industry + UpdateEventDto.location missing @MaxLength(255).
+
+**Central-verify (Node 24 Docker):** 825 suites / 14,783 tests PASS; ci-gates ALL PASS; tsc 0; lint 0/0; openapi unchanged (validator-only). Cut-off re-sweep queued for backend-27..54 + portal + edge + flutter.

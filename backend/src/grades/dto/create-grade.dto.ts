@@ -88,6 +88,11 @@ export class CreateGradeDto {
 
   @ApiPropertyOptional({ description: 'Grade points', example: 12 })
   @IsInt()
+  // Bound to the int4 column range so an oversized value 400s at the
+  // ValidationPipe instead of overflowing the points Int column (→ 500),
+  // mirroring the marks_obtained/max_marks caps above.
+  @Min(0)
+  @Max(2147483647)
   @IsOptional()
   points?: number;
 

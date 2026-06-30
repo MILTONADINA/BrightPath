@@ -8,6 +8,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { isValidQuestionCount } from "./question-count.ts";
 
 interface RequestBody {
   subject: string;
@@ -174,13 +175,32 @@ serve(async (req) => {
       );
     }
 
+    // Bound questionCount to a sane integer range — an attacker-supplied
+    // {questionCount: 1e8} would otherwise build a multi-million-element array
+    // and a giant response, exhausting the edge function's memory/CPU. Mirrors
+    // the backend @Min(1)/@Max(50) DTO convention for quantity fields.
+    if (!isValidQuestionCount(questionCount)) {
+      return new Response(
+        JSON.stringify({
+          error: "questionCount must be an integer between 1 and 50",
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
     // Generate homework
     const result = generateHomework(
       subject,
       topic,
       gradeLevel,
       difficulty,
-      questionCount,
+      Number(questionCount),
     );
 
     // Track usage

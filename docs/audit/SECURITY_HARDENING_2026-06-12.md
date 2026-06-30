@@ -2323,3 +2323,12 @@ Weekly limit (reset Jun 29 10am) killed all portal-35..74 + edge + flutter slice
 **CENTRAL-VERIFY CATCH:** invoices.service.spec still mocked the old findMany after the raw-aggregate switch (1 test) — Docker caught it; added $queryRaw mock.
 
 **Central-verify (Node 24 Docker):** 822 suites / 14,738 tests PASS; ci-gates ALL PASS; tsc 0; lint 0/0; openapi unchanged. Convergence partial (5 of an incomplete sweep).
+
+## CUT-OFF SWEEP (sweep-17 weekly-limit-killed surfaces, 2026-06-29) — 5 confirmed, 5 fixed+verified
+
+Re-swept the 58 weekly-limit-killed slices (portal-35..74, all edge, all flutter). 5 confirmed (3 HIGH/2 MED), all fixed:
+- **HIGH (edge profiles.role pattern):** generate-report-card + get-class-performance resolved caller role via `profiles.select('role')` — profiles has NO role column (roles live in user_roles) → 42703 → null role → EVERY privileged staff 403'd (report-card + class-performance reads dead). Repointed both to user_roles + anyRolePrivileged (fail-closed), matching already-fixed siblings.
+- **HIGH:** get-class-performance grades query selected non-existent `score` + filtered non-existent `deleted_at` → 42703 → 500; switched to real percentage/marks_obtained cols, dropped soft-delete filter.
+- **MED:** ai-generate-homework questionCount unbounded → resource-exhaustion DoS (bounded 1..50); subjects Admin 'Core Subject' toggle dropped (is_core never mapped to category → all subjects category=null, Core/Elective tabs empty) → is_core↔category mapping.
+
+**Verify:** portal tsc 0; subjects test 16/16; ci-gates ALL PASS; lint 0/0. Edge fns: agents ran `deno check`+Deno tests (deno absent in orchestrator shell) + grep-verified user_roles/real-cols landed, no profiles.role/score leftover. Sweep 17 now has full-platform coverage (10 total: 5+5). Edge fns need owner `supabase functions deploy`.

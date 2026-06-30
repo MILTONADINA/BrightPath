@@ -3,7 +3,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
+import { anyRolePrivileged } from "../generate-pdf-report/report-projection.ts";
+import { computeClassStats, toScore } from "./class-performance-helpers.ts";
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -36,13 +37,18 @@ serve(async (req) => {
     // Unknown roles -> denied. Mirrors the generate-pdf-report gate.
     // FOLLOWUP: scope teachers to only the sections they teach rather than the
     // whole tenant once privileged.
-    const { data: callerProfile } = await supabase
-      .from('profiles')
+    //
+    // Roles live in the canonical `user_roles` table (the `profiles` table has
+    // NO `role` column — selecting it 42703'd and 403'd EVERY legitimate caller).
+    // Scope to the caller's tenant; a caller passes if ANY held role is
+    // report-privileged.
+    const { data: callerRoles } = await supabase
+      .from('user_roles')
       .select('role')
-      .eq('id', caller.userId)
-      .maybeSingle()
+      .eq('user_id', caller.userId)
+      .eq('tenant_id', tenantId)
 
-    if (!isReportPrivileged(callerProfile?.role)) {
+    if (!anyRolePrivileged(callerRoles)) {
       return new Response(
         JSON.stringify({ success: false, error: 'Insufficient privilege to read class performance reports' }),
         { headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' }, status: 403 }
@@ -107,14 +113,16 @@ serve(async (req) => {
       profileMap[p.id] = p.full_name
     }
 
-    // 3. Get grades for these students (tenant-scoped, honor soft-delete)
+    // 3. Get grades for these students (tenant-scoped). The `grades` table has
+    //    NO `score` column (the mark is `marks_obtained` DECIMAL) and NO
+    //    `deleted_at` column — selecting/filtering either 42703'd → 500. Pull
+    //    `percentage` (the 0-100 figure the stats use) and the link columns.
     const { data: grades, error: gradesError } = studentIds.length > 0
       ? await supabase
           .from('grades')
-          .select('score, student_id, assessment_id')
+          .select('percentage, marks_obtained, student_id, assessment_id')
           .in('student_id', studentIds)
           .eq('tenant_id', tenantId)
-          .is('deleted_at', null)
       : { data: [], error: null }
 
     if (gradesError) throw gradesError
@@ -139,30 +147,20 @@ serve(async (req) => {
       assessmentMap[a.id] = a
     }
 
-    // 5. Enrich grades with assessment info
+    // 5. Enrich grades with assessment info. Expose `score` (0-100, derived from
+    //    the real `percentage` column) so downstream consumers keep a stable key.
     const enrichedGrades = (grades || []).map((g: any) => ({
       ...g,
+      score: toScore(g),
       assessments: assessmentMap[g.assessment_id] || null,
     }))
 
-    // 6. Calculate statistics
+    // 6. Calculate statistics from the real `percentage` figure.
     const totalStudents = (enrollments || []).length
-    const scores = enrichedGrades
-      .map((g: any) => g.score)
-      .filter((s: any) => s != null) as number[]
-    const avgScore = scores.length > 0
-      ? scores.reduce((sum: number, s: number) => sum + s, 0) / scores.length
-      : 0
-    const passRate = scores.length > 0
-      ? (scores.filter((s: number) => s >= 50).length / scores.length) * 100
-      : 0
+    const stats = computeClassStats(grades || [], totalStudents)
 
     const result = {
-      totalStudents,
-      avgScore: avgScore.toFixed(1),
-      passRate: passRate.toFixed(1),
-      highestScore: scores.length > 0 ? Math.max(...scores) : 0,
-      lowestScore: scores.length > 0 ? Math.min(...scores) : 100,
+      ...stats,
       grades: enrichedGrades,
       students: enrollments || [],
       profileMap,

@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
-import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
+import { anyRolePrivileged } from "../generate-pdf-report/report-projection.ts";
 
 /** Escape a value for safe interpolation into the returned HTML document. */
 function escapeHtml(value: unknown): string {
@@ -88,17 +88,21 @@ serve(async (req: Request) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Resolve the caller's role for the authZ gate below. resolveCallerTenant
+    // Resolve the caller's role(s) for the authZ gate below. resolveCallerTenant
     // only verifies the tenant — this function runs under the service-role key
     // (RLS bypassed), so an in-code role/ownership gate is the only authZ
     // backstop preventing any tenant member from enumerating studentId and
     // reading another student's name + grades.
-    const { data: callerProfile } = await supabase
-      .from("profiles")
+    //
+    // Roles come from the canonical `user_roles` table scoped to user + tenant
+    // (the `profiles` table has NO `role` column — selecting it errors 42703 and
+    // would deny EVERY privileged caller). A query error is fail-closed: callers
+    // fall through to the own/linked-parent ownership gate below.
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
       .select("role")
-      .eq("id", callerUserId)
-      .maybeSingle();
-    const callerRole = callerProfile?.role ?? null;
+      .eq("user_id", callerUserId)
+      .eq("tenant_id", tenantId);
 
     // Parse request body
     const { studentId, termId } = await req.json().catch(() => ({}));
@@ -145,7 +149,7 @@ serve(async (req: Request) => {
     // callerUserId) or that of a child they are verifiably linked to via
     // parent_student_links. Everyone else (other students, unrelated parents,
     // weak support staff, unknown roles) is denied.
-    if (!isReportPrivileged(callerRole)) {
+    if (!anyRolePrivileged(callerRoles)) {
       let allowed = student.profile_id === callerUserId;
       if (!allowed) {
         const { data: link } = await supabase

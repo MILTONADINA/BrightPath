@@ -68,10 +68,10 @@ describe('api/subjects', () => {
 
   // ---- createSubject ----
 
-  it('createSubject calls POST /academic/subjects with mapped fields', async () => {
+  it('createSubject maps is_core toggle to category=core', async () => {
     const subject = { id: 's1', code: 'ENG', name: 'English', category: 'core', is_active: true, tenant_id: 't1', created_at: '', updated_at: '' };
     mockPost.mockResolvedValue({ data: subject });
-    const result = await createSubject({ subject_code: 'ENG', name: 'English', category: 'core' });
+    const result = await createSubject({ subject_code: 'ENG', name: 'English', is_core: true });
     expect(mockPost).toHaveBeenCalledWith('/academic/subjects', expect.objectContaining({
       code: 'ENG',
       name: 'English',
@@ -79,6 +79,14 @@ describe('api/subjects', () => {
       is_active: true,
     }));
     expect(result.code).toBe('ENG');
+  });
+
+  it('createSubject maps is_core=false toggle to category=elective', async () => {
+    mockPost.mockResolvedValue({ data: { id: 's2' } });
+    await createSubject({ subject_code: 'ART', name: 'Art', is_core: false });
+    expect(mockPost).toHaveBeenCalledWith('/academic/subjects', expect.objectContaining({
+      category: 'elective',
+    }));
   });
 
   // ---- updateSubject ----
@@ -95,6 +103,12 @@ describe('api/subjects', () => {
     mockPatch.mockResolvedValue({ data: { id: 's1' } });
     await updateSubject('s1', { description: 'Updated description' });
     expect(mockPatch).toHaveBeenCalledWith('/academic/subjects/s1', expect.objectContaining({ description: 'Updated description' }));
+  });
+
+  it('updateSubject maps is_core toggle to category', async () => {
+    mockPatch.mockResolvedValue({ data: { id: 's1' } });
+    await updateSubject('s1', { is_core: false });
+    expect(mockPatch).toHaveBeenCalledWith('/academic/subjects/s1', expect.objectContaining({ category: 'elective' }));
   });
 
   // ---- deleteSubject ----

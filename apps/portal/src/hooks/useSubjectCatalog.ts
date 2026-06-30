@@ -47,7 +47,7 @@ export const useCreateSubject = () => {
                 action: "subject.created",
                 entityType: "subject",
                 entityId: result?.id,
-                details: { name: input.name, code: input.code },
+                details: { name: input.name, code: input.subject_code },
             });
 
             return result;

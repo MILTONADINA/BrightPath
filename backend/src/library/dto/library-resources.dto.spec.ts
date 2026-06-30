@@ -2,12 +2,79 @@ import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import {
+  CreateSharedResourceDto,
   GrantResourcePermissionDto,
+  ListSharedResourcesQueryDto,
   LogResourceUsageDto,
   ResourceAccessLevel,
 } from './library-resources.dto';
 
 const UUID = '11111111-1111-4111-8111-111111111111';
+
+describe('CreateSharedResourceDto', () => {
+  it('passes with only the required title', async () => {
+    const dto = plainToInstance(CreateSharedResourceDto, { title: 'Notes' });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('passes with every optional field populated', async () => {
+    const dto = plainToInstance(CreateSharedResourceDto, {
+      title: 'Notes',
+      resource_type: 'course_material',
+      description: 'desc',
+      content: { body: 'x' },
+      file_paths: ['t1/a.pdf'],
+      tags: ['biology'],
+      is_published: true,
+      school_id: UUID,
+      organization_id: UUID,
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('rejects a missing title', async () => {
+    const dto = plainToInstance(CreateSharedResourceDto, { resource_type: 'x' });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'title')).toBeDefined();
+  });
+
+  it('rejects non-string tag entries', async () => {
+    const dto = plainToInstance(CreateSharedResourceDto, {
+      title: 'Notes',
+      tags: [1, 2],
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'tags')).toBeDefined();
+  });
+
+  it('rejects a non-uuid organization_id', async () => {
+    const dto = plainToInstance(CreateSharedResourceDto, {
+      title: 'Notes',
+      organization_id: 'nope',
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'organization_id')).toBeDefined();
+  });
+});
+
+describe('ListSharedResourcesQueryDto', () => {
+  it('accepts an empty query', async () => {
+    const dto = plainToInstance(ListSharedResourcesQueryDto, {});
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('coerces and accepts a numeric-string limit', async () => {
+    const dto = plainToInstance(ListSharedResourcesQueryDto, { limit: '50' });
+    expect(await validate(dto)).toHaveLength(0);
+    expect(dto.limit).toBe(50);
+  });
+
+  it('rejects a limit above 100', async () => {
+    const dto = plainToInstance(ListSharedResourcesQueryDto, { limit: 500 });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'limit')).toBeDefined();
+  });
+});
 
 describe('GrantResourcePermissionDto', () => {
   it('passes with the required fields only', async () => {

@@ -2343,3 +2343,14 @@ First run stalled 7.7h under severe server throttle (TaskStop'd + relaunched fre
 **CENTRAL-VERIFY CATCH:** new DetailedPlan/DetailedInstallment types weren't exported (TS4053 ×4) — tsc caught it; added export. PaymentPlansTab agent flagged usePaymentPlans index-based PATCH is dead drift (followup).
 
 **Central-verify (Node 24 Docker):** 823 suites / 14,751 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …28→16. **OPS: a throttle-stalled fleet run (7h+) should be TaskStop'd + relaunched — the fresh run is ~4x faster (avoids accumulated retry-thrash).**
+
+## EXHAUSTIVE SWEEP 19 (2026-06-30) — 20 confirmed, 20 fixed+verified
+
+20 confirmed (6 HIGH/8 MED/6 LOW), all fixed (0 failed).
+- **Fabricated/sampled data:** advanced-performance KPIs (attendanceRate/GPA/passRate/collectionRate) computed over arbitrary capped unordered samples (take:100/500) → full DB-side count/aggregate/$queryRaw (a 50k-entry school could show 100% attendance from a lucky page).
+- **400/500 hardening:** activities list 400 (two @Query DTOs reject each other under forbidNonWhitelisted → merged ActivitiesQueryDto extends PaginationQueryDto, mirroring attendance); owner createInstitution 500 on slug collision → ConflictException pre-check; counseling session_type @MaxLength(100)→50 (VarChar overflow); tvet level NaN→500 → @Matches + guard; +invoices query-DTO merge (start/end/term date range).
+- **+13** portal/edge/flutter dead-ui + validation.
+
+**CENTRAL-VERIFY CATCH:** the invoices-query-DTO merge updated finance-invoices.controller.spec but missed the root-level finance.controller.spec (2 tests: findAllInvoices new (req, query) signature + 4th date-range arg) — Docker caught it; repointed both calls.
+
+**Central-verify (Node 24 Docker):** 825 suites / 14,782 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …16→20.

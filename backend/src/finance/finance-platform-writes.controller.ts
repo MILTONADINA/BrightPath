@@ -7,6 +7,8 @@ import {
   Req,
   UseGuards,
   ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,6 +21,7 @@ import { FinancePlatformWritesService } from './finance-platform-writes.service'
 import {
   CreateFeeProfileDto,
   CreateTenantInvoiceDto,
+  RecordSubscriptionPaymentDto,
 } from './dto/finance-writes.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -62,5 +65,18 @@ export class FinancePlatformWritesController {
     @Body() dto: CreateTenantInvoiceDto,
   ) {
     return this.writes.createTenantInvoice(tenantId, dto, Date.now());
+  }
+
+  @Post('invoices/:id/payments')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Record a payment against a subscription invoice' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  recordSubscriptionPayment(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RecordSubscriptionPaymentDto,
+  ) {
+    return this.writes.recordSubscriptionPayment(this.sub(req), id, dto);
   }
 }

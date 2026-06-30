@@ -9,6 +9,7 @@ import FolderOpenIcon from "@mui/icons-material/FolderOpen";
 import SearchIcon from "@mui/icons-material/Search";
 import { useSharedResources } from "@/hooks/useSharedResources";
 import { SharedResourceCard } from "@/components/resources/SharedResourceCard";
+import { ShareResourceDialog } from "@/components/resources/ShareResourceDialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -21,6 +22,7 @@ import Box from "@mui/material/Box";
 export default function ResourceLibrary() {
   const [selectedType, setSelectedType] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
   const { resources, isLoading, logUsage } = useSharedResources(
     selectedType === "all" ? undefined : selectedType
   );
@@ -103,7 +105,7 @@ export default function ResourceLibrary() {
               Access shared resources from across your organization
             </Box>
           </Box>
-          <Button sx={{ minHeight: { sm: '44px' }, flexShrink: 0 }}>
+          <Button sx={{ minHeight: { sm: '44px' }, flexShrink: 0 }} onClick={() => setShareOpen(true)}>
             <AddIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
             Share Resource
           </Button>
@@ -181,6 +183,8 @@ export default function ResourceLibrary() {
           </Box>
         </>
       )}
+
+      <ShareResourceDialog open={shareOpen} onOpenChange={setShareOpen} />
     </Box>
   );
 }

@@ -55,7 +55,7 @@ vi.mock('@/pages/admin/hooks/useTransportManagement', () => ({
     setAssignStudentsRouteId: vi.fn(),
     deleteConfirmRouteId: null,
     setDeleteConfirmRouteId: vi.fn(),
-    routeForm: { name: '', description: '', vehicle_number: '', capacity: 40, driver_name: '', driver_phone: '', monthly_fee: 0 },
+    routeForm: { route_name: '', description: '', vehicle_registration: '', capacity: 40, driver_name: '', driver_phone: '', monthly_fee: 0 },
     setRouteForm: vi.fn(),
     handleOpenAddDialog: vi.fn(),
     handleOpenEditDialog: vi.fn(),

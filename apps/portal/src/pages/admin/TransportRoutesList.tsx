@@ -129,8 +129,8 @@ export function TransportRoutesList({
               <TableBody>
                 {routes?.map((route) => (
                   <TableRow key={route.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{route.name}</TableCell>
-                    <TableCell>{route.vehicle_number || "-"}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{route.route_name}</TableCell>
+                    <TableCell>{route.vehicle_registration || "-"}</TableCell>
                     <TableCell>
                       {route.driver_name && (
                         <div>

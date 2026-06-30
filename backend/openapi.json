@@ -6717,17 +6717,47 @@
           },
           {
             "name": "student_id",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by student id",
             "schema": {
               "type": "string"
             }
           },
           {
             "name": "status",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter by status (comma-separated, e.g. pending,partial)",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "start_date",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive lower bound on issue_date (ISO 8601 timestamp)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "end_date",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive upper bound on issue_date (ISO 8601 timestamp)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "term_id",
+            "required": false,
+            "in": "query",
+            "description": "Filter by term id",
+            "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -7208,6 +7238,44 @@
           }
         ],
         "summary": "Payments recorded against an invoice",
+        "tags": [
+          "Finance"
+        ]
+      },
+      "post": {
+        "operationId": "FinancePlatformWritesController_recordSubscriptionPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSubscriptionPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a payment against a subscription invoice",
         "tags": [
           "Finance"
         ]
@@ -20134,6 +20202,74 @@
         ]
       }
     },
+    "/api/v1/library/resources": {
+      "get": {
+        "operationId": "LibraryResourcesController_list",
+        "parameters": [
+          {
+            "name": "resource_type",
+            "required": false,
+            "in": "query",
+            "description": "Filter by resource type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Max rows to return (1-100)",
+            "schema": {
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shared resources returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List shared resources in the caller tenant",
+        "tags": [
+          "Library"
+        ]
+      },
+      "post": {
+        "operationId": "LibraryResourcesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSharedResourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Shared resource created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a shared resource",
+        "tags": [
+          "Library"
+        ]
+      }
+    },
     "/api/v1/library/resources/permissions": {
       "post": {
         "operationId": "LibraryResourcesController_grantPermission",
@@ -23852,7 +23988,7 @@
             "name": "level",
             "required": false,
             "in": "query",
-            "description": "Filter by level",
+            "description": "Filter by level (digits only)",
             "schema": {
               "type": "string"
             }
@@ -25271,33 +25407,6 @@
         "operationId": "ActivitiesController_findAllActivities",
         "parameters": [
           {
-            "name": "category",
-            "required": false,
-            "in": "query",
-            "description": "Filter by category",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "status",
-            "required": false,
-            "in": "query",
-            "description": "Filter by status",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "description": "Search by name",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -25344,6 +25453,33 @@
             "description": "Sort field and direction (e.g., created_at:desc)",
             "schema": {
               "example": "created_at:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Filter by category",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Search by name",
+            "schema": {
               "type": "string"
             }
           }
@@ -30351,6 +30487,26 @@
         "summary": "Toggle a per-tenant feature-flag override by flag id",
         "tags": [
           "Organization"
+        ]
+      }
+    },
+    "/api/v1/platform/stripe-settings": {
+      "get": {
+        "operationId": "PlatformController_getStripeSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the platform SaaS-subscription Stripe publishable key (safe to expose)",
+        "tags": [
+          "Platform Admin"
         ]
       }
     },
@@ -50572,6 +50728,28 @@
           "due_date"
         ]
       },
+      "RecordSubscriptionPaymentDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "example": 100,
+            "maximum": 10000000
+          },
+          "method": {
+            "type": "string",
+            "example": "mpesa"
+          },
+          "transactionId": {
+            "type": "string",
+            "description": "External transaction / reference id"
+          }
+        },
+        "required": [
+          "amount",
+          "method"
+        ]
+      },
       "MpesaSettingsDto": {
         "type": "object",
         "properties": {
@@ -54681,6 +54859,59 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "CreateSharedResourceDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Resource title"
+          },
+          "resource_type": {
+            "type": "string",
+            "description": "Resource type (e.g. course_material, assessment)"
+          },
+          "description": {
+            "type": "string",
+            "description": "Free-text description"
+          },
+          "content": {
+            "type": "object",
+            "description": "Structured resource content"
+          },
+          "file_paths": {
+            "description": "Storage object paths for attached files",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "description": "Search tags",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "is_published": {
+            "type": "boolean",
+            "description": "Publish immediately",
+            "default": false
+          },
+          "school_id": {
+            "type": "string",
+            "description": "Owning school",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "description": "Owning organization",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "title"
         ]
       },
       "GrantResourcePermissionDto": {

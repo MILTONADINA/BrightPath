@@ -682,7 +682,9 @@ describe('AdvancedAnalyticsService', () => {
 
   describe('getAdvancedAnalytics', () => {
     beforeEach(() => {
-      (mockPrismaService as any).invoices = { findMany: jest.fn() };
+      (mockPrismaService as any).invoices = { aggregate: jest.fn() };
+      (mockPrismaService as any).attendance_entries = { count: jest.fn() };
+      (mockPrismaService as any).$queryRaw = jest.fn();
     });
 
     it('should return null when user has no tenant', async () => {
@@ -693,44 +695,47 @@ describe('AdvancedAnalyticsService', () => {
       expect(result).toBeNull();
     });
 
-    it('should calculate overview metrics', async () => {
+    it('should calculate overview metrics from full-set aggregates (no row caps)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
       mockPrismaService.students.count.mockResolvedValue(100);
-      (mockPrismaService as any).attendance_entries = {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            { status: 'present' },
-            { status: 'present' },
-            { status: 'absent' },
-          ]),
-      };
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 80, assessments: { max_marks: 100 } },
-        { marks_obtained: 50, assessments: { max_marks: 100 } },
+      // count() is called [present, total] in Promise.all order
+      (mockPrismaService as any).attendance_entries.count
+        .mockResolvedValueOnce(3300) // present
+        .mockResolvedValueOnce(5000); // total (well beyond any take:100 cap)
+      // Grade GPA/pass aggregates computed DB-side, not over a 500-row JS slice
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        { valid_grades: 2n, avg_gpa: 2.6, passing_grades: 1n },
       ]);
-      (mockPrismaService as any).invoices.findMany.mockResolvedValue([
-        { total_amount: 1000, status: 'paid' },
-        { total_amount: 500, status: 'pending' },
-      ]);
+      // aggregate() is called [total, paid] in Promise.all order
+      (mockPrismaService as any).invoices.aggregate
+        .mockResolvedValueOnce({ _sum: { total_amount: 1500 } })
+        .mockResolvedValueOnce({ _sum: { total_amount: 1000 } });
 
       const result = await service.getAdvancedAnalytics('user-1');
 
       expect(result).not.toBeNull();
       expect(result!.overview.totalStudents).toBe(100);
-      expect(result!.overview.attendanceRate).toBeCloseTo(66.7, 0);
-      expect(result!.overview.collectionRate).toBeCloseTo(66.7, 0);
-      expect(result!.overview.passRate).toBe(50); // 80% passes, 50% doesn't
-      expect((mockPrismaService as any).invoices.findMany).toHaveBeenCalledWith(
+      expect(result!.overview.attendanceRate).toBe(66); // 3300/5000
+      expect(result!.overview.collectionRate).toBeCloseTo(66.7, 0); // 1000/1500
+      expect(result!.overview.passRate).toBe(50); // 1 of 2 valid grades passes
+      expect(result!.overview.averageGPA).toBe(2.6);
+      // No findMany sampling: the full set is aggregated DB-side, scoped by tenant
+      expect((mockPrismaService as any).attendance_entries.count).not.toBeUndefined();
+      expect((mockPrismaService as any).invoices.aggregate).toHaveBeenCalledWith(
         expect.objectContaining({
+          _sum: { total_amount: true },
           where: expect.objectContaining({
             tenant_id: 'tenant-1',
             deleted_at: null,
           }),
         }),
       );
+      // The denominator counts ALL attendance rows for the tenant, not a sample
+      expect((mockPrismaService as any).attendance_entries.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+      });
     });
 
     it('should handle zero grades', async () => {
@@ -738,17 +743,22 @@ describe('AdvancedAnalyticsService', () => {
         tenant_id: 'tenant-1',
       });
       mockPrismaService.students.count.mockResolvedValue(0);
-      (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      (mockPrismaService as any).invoices.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).attendance_entries.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        { valid_grades: 0n, avg_gpa: null, passing_grades: 0n },
+      ]);
+      (mockPrismaService as any).invoices.aggregate
+        .mockResolvedValueOnce({ _sum: { total_amount: null } })
+        .mockResolvedValueOnce({ _sum: { total_amount: null } });
 
       const result = await service.getAdvancedAnalytics('user-1');
 
       expect(result!.overview.averageGPA).toBe(0);
       expect(result!.overview.passRate).toBe(0);
       expect(result!.overview.collectionRate).toBe(0);
+      expect(result!.overview.attendanceRate).toBe(0);
     });
   });
 
@@ -766,28 +776,31 @@ describe('AdvancedAnalyticsService', () => {
     });
   });
 
-  describe('getAdvancedAnalytics — negative marks (line 395)', () => {
-    it('should return false for grades with negative marks_obtained', async () => {
+  describe('getAdvancedAnalytics — negative marks excluded by aggregate filter', () => {
+    it('should exclude grades with negative marks_obtained from valid/passing counts', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
       mockPrismaService.students.count.mockResolvedValue(10);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       };
-      // Include a grade with negative marks to trigger `return false` at line 395
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: -5, assessments: { max_marks: 100 } },
-        { marks_obtained: 80, assessments: { max_marks: 100 } },
-      ]);
+      // The SQL FILTER (WHERE marks_obtained >= 0 AND max_marks > 0) excludes the
+      // negative row, leaving 1 valid grade (80/100) which passes → passRate 100%.
+      (mockPrismaService as any).$queryRaw = jest
+        .fn()
+        .mockResolvedValue([
+          { valid_grades: 1n, avg_gpa: 3.2, passing_grades: 1n },
+        ]);
       (mockPrismaService as any).invoices = {
-        findMany: jest.fn().mockResolvedValue([]),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _sum: { total_amount: null } }),
       };
 
       const result = await service.getAdvancedAnalytics('user-1');
 
       expect(result).not.toBeNull();
-      // Only 1 valid grade (80/100), negative one filtered out. passRate = 100%
       expect(result!.overview.passRate).toBe(100);
     });
   });
@@ -1159,52 +1172,53 @@ describe('AdvancedAnalyticsService', () => {
   });
 
   // ====================================================================
-  // BRANCH COVERAGE: getAdvancedAnalytics — falsy || fallbacks
-  // L359 arm=1: Number(g.marks_obtained) || 0 → marks_obtained is null/NaN
-  // L360 arm=1: Number(g.assessments?.max_marks) || 100 → max_marks is null
-  // L378 arm=1: Number(inv.total_amount) || 0 → total_amount is null
-  // L383 arm=1: same for paid invoices
-  // L389 arm=1: Number(g.marks_obtained) || 0 in pass-rate filter
-  // L390 arm=1: Number(g.assessments?.max_marks) || 100 in pass-rate filter
+  // BRANCH COVERAGE: getAdvancedAnalytics — null aggregate results
+  // avg_gpa can be NULL (no valid grades) and _sum.total_amount can be NULL
+  // (no invoices) — both must coalesce to 0 instead of NaN.
   // ====================================================================
-  describe('getAdvancedAnalytics — falsy fallback branches', () => {
-    it('should handle grades with null marks_obtained and null max_marks (fallback to 0 and 100)', async () => {
+  describe('getAdvancedAnalytics — null aggregate fallbacks', () => {
+    it('should coalesce a null avg_gpa from the grade aggregate to 0', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 't1',
       });
       mockPrismaService.students.count.mockResolvedValue(10);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       };
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: null, assessments: { max_marks: null } },
-        { marks_obtained: undefined, assessments: null },
-        { marks_obtained: 'abc', assessments: { max_marks: 'xyz' } },
-      ]);
+      (mockPrismaService as any).$queryRaw = jest
+        .fn()
+        .mockResolvedValue([
+          { valid_grades: 0n, avg_gpa: null, passing_grades: 0n },
+        ]);
       (mockPrismaService as any).invoices = {
-        findMany: jest.fn().mockResolvedValue([]),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _sum: { total_amount: null } }),
       };
 
       const result = await service.getAdvancedAnalytics('u1');
       expect(result).toBeDefined();
-      expect(result!.overview.averageGPA).toBeDefined();
+      expect(result!.overview.averageGPA).toBe(0);
+      expect(result!.overview.passRate).toBe(0);
     });
 
-    it('should handle invoices with null total_amount (fallback to 0)', async () => {
+    it('should coalesce a null invoice sum to 0 collection rate', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 't1',
       });
       mockPrismaService.students.count.mockResolvedValue(5);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       };
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      (mockPrismaService as any).$queryRaw = jest
+        .fn()
+        .mockResolvedValue([
+          { valid_grades: 0n, avg_gpa: null, passing_grades: 0n },
+        ]);
       (mockPrismaService as any).invoices = {
-        findMany: jest.fn().mockResolvedValue([
-          { total_amount: null, status: 'paid' },
-          { total_amount: undefined, status: 'paid' },
-          { total_amount: '', status: 'unpaid' },
-        ]),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _sum: { total_amount: null } }),
       };
 
       const result = await service.getAdvancedAnalytics('u1');

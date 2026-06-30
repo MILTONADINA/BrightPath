@@ -31,7 +31,10 @@ export class TvetCompetencyService {
   ) {
     const where: Prisma.competency_unitsWhereInput = { tenant_id: tenantId };
     if (filters?.programId) where.program_id = filters.programId;
-    if (filters?.level) where.level = parseInt(filters.level);
+    if (filters?.level) {
+      const lvl = Number.parseInt(filters.level, 10);
+      if (Number.isFinite(lvl)) where.level = lvl;
+    }
     if (filters?.search) {
       where.OR = [
         { unit_title: { contains: filters.search, mode: 'insensitive' } },

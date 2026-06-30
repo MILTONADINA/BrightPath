@@ -31,6 +31,23 @@ vi.mock('@/hooks/useSMS', () => ({
   }),
 }));
 
+// Class / grade-level option sources for the scoped-group target selectors.
+vi.mock('@/hooks/useClasses', () => ({
+  useClasses: () => ({ classes: [{ id: 'c1', name: 'Grade 1A' }, { id: 'c2', name: 'Grade 1B' }], isLoading: false }),
+}));
+vi.mock('@/hooks/useGradeLevels', () => ({
+  useGradeLevels: () => ({ gradeLevels: [{ id: 'g1', name: 'Primary 1' }], isLoading: false }),
+}));
+
+vi.mock('@/components/ui/checkbox', () => ({
+  Checkbox: ({ label, checked, onCheckedChange }: any) => (
+    <label data-testid="checkbox">
+      <input type="checkbox" checked={!!checked} onChange={(e) => onCheckedChange?.(e.target.checked)} />
+      {label}
+    </label>
+  ),
+}));
+
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
 }));
@@ -55,12 +72,16 @@ vi.mock('@/components/ui/label', () => ({
   Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
 }));
 
+// Render Select as a real native <select> so tests can switch recipientType
+// and exercise the scoped-group (class / grade_level) target selectors.
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
+  Select: ({ children, value, onValueChange }: any) => (
+    <select data-testid="select" value={value} onChange={(e) => onValueChange(e.target.value)}>{children}</select>
+  ),
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
+  SelectTrigger: () => null,
+  SelectValue: () => null,
 }));
 
 import SMSBroadcast from '@/pages/communication/SMSBroadcast';
@@ -100,5 +121,33 @@ describe('SMSBroadcast', () => {
     const { getAllByTestId } = wrap(<SMSBroadcast />);
     fireEvent.click(getAllByTestId('button')[0]);
     expect(mockSendBulk).not.toHaveBeenCalled();
+  });
+
+  it('blocks a "By Class" broadcast until a class target is chosen, then sends filterIds', () => {
+    const { getByTestId, getAllByTestId } = wrap(<SMSBroadcast />);
+
+    fireEvent.change(getByTestId('textarea'), { target: { value: 'Closed tomorrow' } });
+    fireEvent.change(getByTestId('select'), { target: { value: 'class' } });
+
+    // No class selected yet → Send must NOT dispatch a zero-recipient broadcast.
+    const sendButton = getAllByTestId('button')[0];
+    fireEvent.click(sendButton);
+    expect(mockSendBulk).not.toHaveBeenCalled();
+
+    // Pick a class, then send → filterIds must travel to the backend.
+    const firstClass = getAllByTestId('checkbox')[0].querySelector('input')!;
+    fireEvent.click(firstClass);
+    fireEvent.click(sendButton);
+
+    expect(mockSendBulk).toHaveBeenCalledTimes(1);
+    expect(mockSendBulk).toHaveBeenCalledWith(
+      { recipientType: 'class', message: 'Closed tomorrow', filterIds: ['c1'] },
+      expect.objectContaining({ onSuccess: expect.any(Function) })
+    );
+  });
+
+  it('does not expose the unimplemented "Custom List" option', () => {
+    const { queryByText } = wrap(<SMSBroadcast />);
+    expect(queryByText('Custom List')).toBeNull();
   });
 });

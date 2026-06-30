@@ -149,7 +149,12 @@ void main() {
       expect(api.calls, hasLength(1));
       expect(api.calls.single.method, 'PATCH');
       expect(api.calls.single.path, '/users/me/profile');
-      expect((api.calls.single.data as Map)['avatarUrl'], result.fileUrl);
+      final body = api.calls.single.data as Map;
+      // Must use the snake_case key UpdateProfileDto whitelists. The backend
+      // ValidationPipe runs forbidNonWhitelisted, so camelCase `avatarUrl`
+      // would 400 and the offline-chosen avatar would never land (R74).
+      expect(body['avatar_url'], result.fileUrl);
+      expect(body.containsKey('avatarUrl'), isFalse);
     });
 
     test('avatar alias resolves to the same /users/me/profile write-back',

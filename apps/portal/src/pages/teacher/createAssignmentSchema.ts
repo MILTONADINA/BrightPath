@@ -24,7 +24,11 @@ export const assignmentSchema = z.object({
   due_date: z.date({ required_error: "Due date is required" }),
   due_time: z.string().default("23:59"),
   close_date: z.date().optional(),
-  total_points: z.number().min(1).default(100),
+  total_points: z
+    .number()
+    .min(1)
+    .max(1000, "Total points must not exceed 1000")
+    .default(100),
   passing_points: z.number().min(0).optional(),
   weight: z.number().min(0).default(1),
   allow_late_submission: z.boolean().default(true),

@@ -4,8 +4,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import {
+  CreateSharedResourceDto,
   GrantResourcePermissionDto,
+  ListSharedResourcesQueryDto,
   LogResourceUsageDto,
 } from './dto/library-resources.dto';
 
@@ -41,6 +44,55 @@ export class LibraryResourcesService {
       throw new NotFoundException('Shared resource not found');
     }
     return resource;
+  }
+
+  /** List the caller tenant's non-deleted shared resources. */
+  async list(userId: string, query: ListSharedResourcesQueryDto) {
+    const tenantId = await this.resolveTenantId(userId);
+    return this.prisma.shared_resources.findMany({
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...(query.resource_type
+          ? { resource_type: query.resource_type }
+          : {}),
+      },
+      orderBy: { created_at: 'desc' },
+      take: query.limit ?? 100,
+    });
+  }
+
+  /** Create a shared resource owned by the caller's tenant. */
+  async create(dto: CreateSharedResourceDto, userId: string) {
+    const tenantId = await this.resolveTenantId(userId);
+    await assertOrganizationInTenant(
+      this.prisma,
+      tenantId,
+      dto.organization_id,
+    );
+
+    // shared_resources has no tags/file_paths columns; fold them into content
+    // JSON so the list mapping can read them back (matches the client shape).
+    const content = {
+      ...(dto.content ?? {}),
+      tags: dto.tags ?? [],
+      file_paths: dto.file_paths ?? [],
+    };
+
+    return this.prisma.shared_resources.create({
+      data: {
+        tenant_id: tenantId,
+        school_id: dto.school_id ?? null,
+        organization_id: dto.organization_id ?? null,
+        resource_type: dto.resource_type ?? null,
+        title: dto.title,
+        description: dto.description ?? null,
+        content,
+        is_published: dto.is_published ?? false,
+        published_at: dto.is_published ? new Date() : null,
+        created_by: userId,
+      },
+    });
   }
 
   /** Flip is_published=true + stamp published_at for a shared resource. */

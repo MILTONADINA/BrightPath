@@ -270,19 +270,32 @@ describe('tenant API', () => {
   });
 
   describe('fetchUserLocalePreference', () => {
-    it('should GET /users/:id/locale-preference', async () => {
-      mockGet.mockResolvedValue({ data: { locale_code: 'sw' } });
+    it('should GET /users/:id/locale-preference and map backend `locale` -> `locale_code`', async () => {
+      mockGet.mockResolvedValue({ data: { locale: 'sw', timezone: 'Africa/Nairobi' } });
       const result = await fetchUserLocalePreference('u1');
       expect(mockGet).toHaveBeenCalledWith('/users/u1/locale-preference');
       expect(result?.locale_code).toBe('sw');
+      expect(result?.timezone).toBe('Africa/Nairobi');
+    });
+
+    it('should return null when backend has no preference', async () => {
+      mockGet.mockResolvedValue({ data: null });
+      const result = await fetchUserLocalePreference('u1');
+      expect(result).toBeNull();
     });
   });
 
   describe('updateUserLocalePreference', () => {
-    it('should PATCH /users/:id/locale-preference', async () => {
+    it('should PATCH locale_code translated to the backend DTO key `locale`', async () => {
       mockPatch.mockResolvedValue({});
       await updateUserLocalePreference('u1', 'ten1', { locale_code: 'fr' });
-      expect(mockPatch).toHaveBeenCalledWith('/users/u1/locale-preference', { locale_code: 'fr' });
+      expect(mockPatch).toHaveBeenCalledWith('/users/u1/locale-preference', { locale: 'fr' });
+    });
+
+    it('should PATCH non-locale fields untouched (no spurious locale key)', async () => {
+      mockPatch.mockResolvedValue({});
+      await updateUserLocalePreference('u1', 'ten1', { timezone: 'Africa/Lagos' });
+      expect(mockPatch).toHaveBeenCalledWith('/users/u1/locale-preference', { timezone: 'Africa/Lagos' });
     });
   });
 

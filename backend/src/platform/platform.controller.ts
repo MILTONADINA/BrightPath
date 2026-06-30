@@ -15,9 +15,11 @@ import { PlatformService } from './platform.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
 import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformIntegrationHealthService } from './platform-integration-health.service';
+import { PlatformPublicSettingsService } from './platform-public-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { SavePlatformSettingDto } from './dto/save-platform-setting.dto';
 
 @ApiTags('Platform Admin')
@@ -30,7 +32,25 @@ export class PlatformController {
     private readonly settingsJson: PlatformSettingsJsonService,
     private readonly webhookTest: PlatformWebhookTestService,
     private readonly integrationHealth: PlatformIntegrationHealthService,
+    private readonly publicSettings: PlatformPublicSettingsService,
   ) {}
+
+  // ============================================
+  // Public platform Stripe settings (publishable key only)
+  // ============================================
+
+  @Get('stripe-settings')
+  @ApiOperation({
+    summary:
+      'Get the platform SaaS-subscription Stripe publishable key (safe to expose)',
+  })
+  // @SkipRoles: the publishable key is public by design and the onboarding
+  // tenant admin (not yet PLATFORM_ADMIN) needs it to initialise the card
+  // payment flow. Never returns the secret key.
+  @SkipRoles()
+  getStripeSettings() {
+    return this.publicSettings.getStripeSettings();
+  }
 
   // ============================================
   // Integration Health (real probe — no fabricated statuses)

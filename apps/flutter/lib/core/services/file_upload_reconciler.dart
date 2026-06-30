@@ -82,7 +82,7 @@ class FileUploadReconciler {
   Future<void> _reconcileAvatar(UploadResult result) async {
     await _api.patch<Map<String, dynamic>>(
       '/users/me/profile',
-      data: {'avatarUrl': result.fileUrl},
+      data: {'avatar_url': result.fileUrl},
     );
   }
 }

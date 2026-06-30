@@ -16,6 +16,9 @@ describe('FinancePlatformWritesController', () => {
       createFeeProfile: jest.fn().mockResolvedValue({ id: 'fp' }),
       deleteSubscriptionPlan: jest.fn().mockResolvedValue({ success: true }),
       createTenantInvoice: jest.fn().mockResolvedValue({ invoiceId: 'si' }),
+      recordSubscriptionPayment: jest
+        .fn()
+        .mockResolvedValue({ paymentId: 'sp' }),
     } as unknown as jest.Mocked<FinancePlatformWritesService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinancePlatformWritesController],
@@ -49,6 +52,18 @@ describe('FinancePlatformWritesController', () => {
       'tenant-9',
       dto,
       expect.any(Number),
+    );
+  });
+
+  it('recordSubscriptionPayment delegates with caller sub + invoice id + dto', async () => {
+    const dto = { amount: 100, method: 'mpesa', transactionId: 'TX-9' };
+    expect(await controller.recordSubscriptionPayment(req, 'inv-1', dto)).toEqual(
+      { paymentId: 'sp' },
+    );
+    expect(writes.recordSubscriptionPayment).toHaveBeenCalledWith(
+      'u-1',
+      'inv-1',
+      dto,
     );
   });
 });

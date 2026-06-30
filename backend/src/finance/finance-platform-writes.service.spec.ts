@@ -23,8 +23,17 @@ describe('FinancePlatformWritesService', () => {
       },
       subscription_invoices: {
         create: jest.fn().mockResolvedValue({ id: 'si-1' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'si-1', total_amount: 100 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      subscription_payments: {
+        create: jest.fn().mockResolvedValue({ id: 'sp-1' }),
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 100 } }),
       },
     };
+    prisma.$transaction = jest.fn((cb: any) => cb(prisma));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancePlatformWritesService,
@@ -90,5 +99,61 @@ describe('FinancePlatformWritesService', () => {
     });
     expect(data.line_items[0]).toEqual({ description: 'June', amount: 100 });
     expect(data.due_date).toBeInstanceOf(Date);
+  });
+
+  it('recordSubscriptionPayment writes a tenant-scoped payment + settles a fully-covered invoice', async () => {
+    const res = await service.recordSubscriptionPayment(U, 'si-1', {
+      amount: 100,
+      method: 'mpesa',
+      transactionId: 'TX-9',
+    });
+    expect(res).toEqual({ paymentId: 'sp-1' });
+    // invoice asserted in the caller's tenant
+    expect(prisma.subscription_invoices.findFirst).toHaveBeenCalledWith({
+      where: { id: 'si-1', tenant_id: T },
+      select: { id: true, total_amount: true },
+    });
+    const pay = prisma.subscription_payments.create.mock.calls[0][0].data;
+    expect(pay).toMatchObject({
+      tenant_id: T,
+      invoice_id: 'si-1',
+      amount: 100,
+      payment_method: 'mpesa',
+      payment_reference: 'TX-9',
+      status: 'completed',
+    });
+    // fully covered → invoice flips to paid with a paid_at stamp
+    const upd = prisma.subscription_invoices.updateMany.mock.calls[0][0];
+    expect(upd.where).toEqual({ id: 'si-1', tenant_id: T });
+    expect(upd.data.status).toBe('paid');
+    expect(upd.data.paid_at).toBeInstanceOf(Date);
+  });
+
+  it('recordSubscriptionPayment marks the invoice partial when not fully covered', async () => {
+    prisma.subscription_payments.aggregate.mockResolvedValue({
+      _sum: { amount: 40 },
+    });
+    await service.recordSubscriptionPayment(U, 'si-1', {
+      amount: 40,
+      method: 'cash',
+    });
+    const upd = prisma.subscription_invoices.updateMany.mock.calls[0][0];
+    expect(upd.data.status).toBe('partial');
+    expect(upd.data.paid_at).toBeNull();
+  });
+
+  it('recordSubscriptionPayment 404s for an invoice outside the caller tenant', async () => {
+    prisma.subscription_invoices.findFirst.mockResolvedValue(null);
+    await expect(
+      service.recordSubscriptionPayment(U, 'si-x', { amount: 10, method: 'cash' }),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
+  });
+
+  it('recordSubscriptionPayment throws Forbidden without a tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    await expect(
+      service.recordSubscriptionPayment(U, 'si-1', { amount: 10, method: 'cash' }),
+    ).rejects.toThrow(ForbiddenException);
   });
 });

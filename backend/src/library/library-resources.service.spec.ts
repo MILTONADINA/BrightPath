@@ -11,7 +11,13 @@ describe('LibraryResourcesService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
-      shared_resources: { findFirst: jest.fn(), update: jest.fn() },
+      shared_resources: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        update: jest.fn(),
+        create: jest.fn(),
+      },
+      organizations: { findFirst: jest.fn() },
       resource_permissions: {
         findFirst: jest.fn(),
         create: jest.fn(),
@@ -30,6 +36,79 @@ describe('LibraryResourcesService', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  describe('list', () => {
+    it('scopes to the caller tenant, excludes soft-deleted rows, and caps the page', async () => {
+      prisma.shared_resources.findMany.mockResolvedValue([{ id: 'res1' }]);
+
+      const rows = await service.list('u1', { resource_type: 'assessment' });
+
+      expect(rows).toEqual([{ id: 'res1' }]);
+      expect(prisma.shared_resources.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', deleted_at: null, resource_type: 'assessment' },
+        orderBy: { created_at: 'desc' },
+        take: 100,
+      });
+    });
+
+    it('honours an explicit limit and omits the type filter when absent', async () => {
+      prisma.shared_resources.findMany.mockResolvedValue([]);
+      await service.list('u1', { limit: 10 });
+      expect(prisma.shared_resources.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', deleted_at: null },
+        orderBy: { created_at: 'desc' },
+        take: 10,
+      });
+    });
+  });
+
+  describe('create', () => {
+    it('stamps tenant + created_by from the JWT and folds tags/file_paths into content', async () => {
+      prisma.shared_resources.create.mockResolvedValue({ id: 'new1' });
+
+      await service.create(
+        {
+          title: 'Biology Notes',
+          resource_type: 'course_material',
+          tags: ['biology'],
+          file_paths: ['t1/notes.pdf'],
+          is_published: true,
+        },
+        'u1',
+      );
+
+      expect(prisma.shared_resources.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 't1',
+          created_by: 'u1',
+          title: 'Biology Notes',
+          resource_type: 'course_material',
+          is_published: true,
+          published_at: expect.any(Date),
+          content: { tags: ['biology'], file_paths: ['t1/notes.pdf'] },
+        }),
+      });
+    });
+
+    it('defaults published_at to null when not publishing and defaults arrays', async () => {
+      prisma.shared_resources.create.mockResolvedValue({ id: 'new2' });
+      await service.create({ title: 'Draft', is_published: false }, 'u1');
+      const data = prisma.shared_resources.create.mock.calls[0][0].data;
+      expect(data.published_at).toBeNull();
+      expect(data.content).toEqual({ tags: [], file_paths: [] });
+    });
+
+    it('rejects an organization_id outside the caller tenant', async () => {
+      prisma.organizations.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(
+          { title: 'X', is_published: false, organization_id: 'org-other' },
+          'u1',
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.shared_resources.create).not.toHaveBeenCalled();
+    });
+  });
 
   describe('publish', () => {
     it('flips is_published and stamps published_at', async () => {

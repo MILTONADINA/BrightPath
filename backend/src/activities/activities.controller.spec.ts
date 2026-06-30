@@ -190,11 +190,12 @@ describe('ActivitiesController', () => {
   });
 
   describe('findAllActivities', () => {
-    it('should call service.findAllActivities with tenant, query, page, and limit', () => {
+    it('should call service.findAllActivities with tenant, query, page, and limit from a single @Query() DTO', () => {
       mockActivitiesService.findAllActivities.mockResolvedValue([]);
-      const query = { category: 'sports' } as any;
-      const pagination = { page: 2, limit: 10 } as any;
-      const result = controller.findAllActivities(mockReq, query, pagination);
+      // page/limit now live on the SAME merged DTO as the filters — proves the
+      // two-@Query() split that 400'd under forbidNonWhitelisted is gone.
+      const query = { category: 'sports', page: 2, limit: 10 } as any;
+      const result = controller.findAllActivities(mockReq, query);
       expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith(
         'tenant-1',
         query,
@@ -726,10 +727,10 @@ describe('ActivitiesController', () => {
     const reqNoSub = { user: { tenant_id: 't1' } } as any;
     const _reqEmpty = { user: {} } as any;
 
-    // findAllActivities — tenant_id ?? '' + pagination.page ?? 1, pagination.limit ?? 25
+    // findAllActivities — tenant_id ?? '' + query.page ?? 1, query.limit ?? 25
     it('findAllActivities with missing tenant_id and no pagination defaults', () => {
       mockActivitiesService.findAllActivities.mockReturnValue([]);
-      controller.findAllActivities(reqNoTenant, {} as any, {} as any);
+      controller.findAllActivities(reqNoTenant, {} as any);
       expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith(
         '',
         {},
@@ -740,14 +741,11 @@ describe('ActivitiesController', () => {
 
     it('findAllActivities with explicit pagination', () => {
       mockActivitiesService.findAllActivities.mockReturnValue([]);
-      controller.findAllActivities(
-        reqNoTenant,
-        {} as any,
-        { page: 3, limit: 50 } as any,
-      );
+      const query = { page: 3, limit: 50 } as any;
+      controller.findAllActivities(reqNoTenant, query);
       expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith(
         '',
-        {},
+        query,
         3,
         50,
       );
@@ -1145,21 +1143,18 @@ describe('ActivitiesController', () => {
 
     // ── findAllActivities: pagination ?? defaults ──
     it('findAllActivities with page and limit present', () => {
-      controller.findAllActivities(
-        mockReq,
-        {} as any,
-        { page: 2, limit: 10 } as any,
-      );
+      const query = { page: 2, limit: 10 } as any;
+      controller.findAllActivities(mockReq, query);
       expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith(
         'tenant-1',
-        {},
+        query,
         2,
         10,
       );
     });
 
     it('findAllActivities with page=undefined and limit=undefined uses defaults', () => {
-      controller.findAllActivities(mockReq, {} as any, {} as any);
+      controller.findAllActivities(mockReq, {} as any);
       expect(mockActivitiesService.findAllActivities).toHaveBeenCalledWith(
         'tenant-1',
         {},
@@ -1440,7 +1435,7 @@ describe('ActivitiesController', () => {
   it('findAllActivities — user absent', async () => {
     try {
       await Promise.resolve(
-        controller.findAllActivities({} as any, {} as any, {} as any),
+        controller.findAllActivities({} as any, {} as any),
       );
     } catch (_) {}
   });
@@ -1450,7 +1445,6 @@ describe('ActivitiesController', () => {
       await Promise.resolve(
         controller.findAllActivities(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          {} as any,
           {} as any,
         ),
       );
@@ -2047,16 +2041,12 @@ describe('ActivitiesController', () => {
     });
     it('findAllActivities with no user', async () => {
       try {
-        await controller.findAllActivities({} as any, {} as any, {} as any);
+        await controller.findAllActivities({} as any, {} as any);
       } catch {}
     });
     it('findAllActivities with user but no tenant_id', async () => {
       try {
-        await controller.findAllActivities(
-          { user: {} } as any,
-          {} as any,
-          {} as any,
-        );
+        await controller.findAllActivities({ user: {} } as any, {} as any);
       } catch {}
     });
     it('findActivity with no user', async () => {

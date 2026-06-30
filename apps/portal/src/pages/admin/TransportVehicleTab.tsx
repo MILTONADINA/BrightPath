@@ -56,9 +56,9 @@ export function RouteFormDialog({
             <Input
               id="name"
               placeholder="e.g., Route A - North"
-              value={routeForm.name}
+              value={routeForm.route_name}
               onChange={(e) =>
-                setRouteForm({ ...routeForm, name: e.target.value })
+                setRouteForm({ ...routeForm, route_name: e.target.value })
               }
             />
           </Box>
@@ -79,11 +79,11 @@ export function RouteFormDialog({
               <Input
                 id="vehicle"
                 placeholder="KAA 123B"
-                value={routeForm.vehicle_number}
+                value={routeForm.vehicle_registration}
                 onChange={(e) =>
                   setRouteForm({
                     ...routeForm,
-                    vehicle_number: e.target.value,
+                    vehicle_registration: e.target.value,
                   })
                 }
               />
@@ -151,7 +151,7 @@ export function RouteFormDialog({
           </Button>
           <Button
             onClick={onSubmit}
-            disabled={isSubmitting || !routeForm.name}
+            disabled={isSubmitting || !routeForm.route_name}
           >
             {isSubmitting && (
               <CircularProgress size={16} sx={{ mr: 1 }} />

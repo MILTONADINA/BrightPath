@@ -27,7 +27,7 @@ export function useSharedResources(resourceType?: string) {
 
   const createMutation = useMutation({
     mutationFn: async (resourceData: {
-      organization_id: string; resource_type: string; title: string; description?: string | null;
+      organization_id?: string; resource_type: string; title: string; description?: string | null;
       content?: Record<string, unknown> | string; file_paths?: string[]; tags?: string[]; is_published: boolean;
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");

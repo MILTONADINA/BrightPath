@@ -213,6 +213,15 @@ describe('TvetService', () => {
       expect(call.where.level).toBe(3);
     });
 
+    it('should drop a non-numeric level instead of passing NaN to Prisma', async () => {
+      mockPrismaService.competency_units.findMany.mockResolvedValue([]);
+
+      await service.findAllCompetencyUnits('t1', { level: 'abc' });
+
+      const call = mockPrismaService.competency_units.findMany.mock.calls[0][0];
+      expect(call.where.level).toBeUndefined();
+    });
+
     it('should filter by search term using OR', async () => {
       mockPrismaService.competency_units.findMany.mockResolvedValue([]);
 

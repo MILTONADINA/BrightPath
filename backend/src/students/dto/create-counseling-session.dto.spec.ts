@@ -104,10 +104,19 @@ describe('CreateCounselingSessionDto', () => {
     expect(err!.constraints).toHaveProperty('maxLength');
   });
 
-  it('rejects an over-length session_type (>100 chars)', async () => {
+  it('accepts a session_type at the VarChar(50) boundary (50 chars)', async () => {
     const dto = plainToInstance(CreateCounselingSessionDto, {
       ...validPayload,
-      session_type: 'c'.repeat(101),
+      session_type: 'c'.repeat(50),
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'session_type')).toBeUndefined();
+  });
+
+  it('rejects an over-length session_type (>50 chars) to match VarChar(50)', async () => {
+    const dto = plainToInstance(CreateCounselingSessionDto, {
+      ...validPayload,
+      session_type: 'c'.repeat(51),
     });
     const errors = await validate(dto);
     const err = errors.find((e) => e.property === 'session_type');

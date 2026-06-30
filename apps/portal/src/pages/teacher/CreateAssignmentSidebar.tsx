@@ -112,6 +112,7 @@ export function CreateAssignmentSidebar({
                   <FormControl>
                     <Input
                       type="number"
+                      inputProps={{ min: 1, max: 1000 }}
                       {...field}
                       onChange={(e) =>
                         field.onChange(parseInt(e.target.value))

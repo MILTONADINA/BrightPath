@@ -7,6 +7,7 @@ import {
   serviceClient,
   verifyUser,
 } from "../_shared/test-connection-auth.ts";
+import { probeSms } from "./probe.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -41,72 +42,22 @@ serve(async (req: Request) => {
       });
     }
 
-    const africasTalkingKey = Deno.env.get("AFRICASTALKING_API_KEY");
-    const infobipKey = Deno.env.get("INFOBIP_API_KEY");
+    // Probe every supported provider (Africa's Talking AND Infobip) so an
+    // Infobip-only deployment is not falsely reported as a failure.
+    const result = await probeSms({
+      africasTalkingKey: Deno.env.get("AFRICASTALKING_API_KEY"),
+      africasTalkingUsername: Deno.env.get("AFRICASTALKING_USERNAME"),
+      infobipKey: Deno.env.get("INFOBIP_API_KEY"),
+      infobipBaseUrl: Deno.env.get("INFOBIP_BASE_URL"),
+    });
 
-    if (!africasTalkingKey && !infobipKey) {
-      return new Response(
-        JSON.stringify({
-          success: false,
-          configured: false,
-          message: "No SMS provider configured",
-        }),
-        {
-          status: 200,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
-    }
-
-    // Test Africa's Talking
-    if (africasTalkingKey) {
-      const username = Deno.env.get("AFRICASTALKING_USERNAME") || "sandbox";
-      try {
-        const response = await fetch(
-          `https://api.africastalking.com/version1/user?username=${username}`,
-          {
-            headers: { apiKey: africasTalkingKey, Accept: "application/json" },
-          },
-        );
-        if (response.ok) {
-          return new Response(
-            JSON.stringify({
-              success: true,
-              configured: true,
-              provider: "africas_talking",
-              message: "SMS connection successful",
-            }),
-            {
-              status: 200,
-              headers: {
-                ...corsHeaders(req.headers.get("origin")),
-                "Content-Type": "application/json",
-              },
-            },
-          );
-        }
-      } catch (e) {
-        /* ignore connection test failure */
-      }
-    }
-
-    return new Response(
-      JSON.stringify({
-        success: false,
-        configured: true,
-        message: "SMS connection test failed",
-      }),
-      {
-        status: 200,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/json",
       },
-    );
+    });
   } catch (error) {
     console.error("SMS test error:", error);
     return new Response(

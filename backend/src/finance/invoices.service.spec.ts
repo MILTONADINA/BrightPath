@@ -479,6 +479,36 @@ describe('InvoicesService', () => {
       );
     });
 
+    // Export dialog passes start_date/end_date/term_id; these must translate to
+    // an issue_date range + term_id filter (previously rejected 400 by the
+    // whole-object PaginationQueryDto under forbidNonWhitelisted).
+    it('applies start_date/end_date as an issue_date range and term_id', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      await service.findAll(userId, undefined, undefined, {
+        startDate: '2026-01-01T00:00:00.000Z',
+        endDate: '2026-03-31T23:59:59.999Z',
+        termId: 'term-1',
+      });
+
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: tenantId,
+            deleted_at: null,
+            term_id: 'term-1',
+            issue_date: {
+              gte: new Date('2026-01-01T00:00:00.000Z'),
+              lte: new Date('2026-03-31T23:59:59.999Z'),
+            },
+          }),
+        }),
+      );
+    });
+
     it('should return empty array when user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(profileNoTenant);
 

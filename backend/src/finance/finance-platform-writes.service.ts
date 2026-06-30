@@ -8,6 +8,7 @@ import { AuditService } from '../audit/audit.service';
 import {
   CreateFeeProfileDto,
   CreateTenantInvoiceDto,
+  RecordSubscriptionPaymentDto,
 } from './dto/finance-writes.dto';
 
 /**
@@ -89,5 +90,59 @@ export class FinancePlatformWritesService {
       select: { id: true },
     });
     return { invoiceId: inv.id };
+  }
+
+  /**
+   * Record a payment against a subscription invoice for the CURRENT tenant. The
+   * invoice is asserted to belong to the caller's tenant (else 404), the payment
+   * is written, and the invoice balance/status is recomputed server-side: once
+   * cumulative completed payments cover total_amount the invoice flips to 'paid'
+   * (paid_at stamped), otherwise it is 'partial'. The client never sets status.
+   */
+  async recordSubscriptionPayment(
+    userId: string,
+    invoiceId: string,
+    dto: RecordSubscriptionPaymentDto,
+  ) {
+    const t = await this.tenant(userId);
+    if (!t) throw new ForbiddenException('No tenant context');
+    return this.prisma.$transaction(async (tx) => {
+      const inv = await tx.subscription_invoices.findFirst({
+        where: { id: invoiceId, tenant_id: t },
+        select: { id: true, total_amount: true },
+      });
+      if (!inv) throw new NotFoundException('Subscription invoice not found');
+      const now = new Date();
+      const payment = await tx.subscription_payments.create({
+        data: {
+          tenant_id: t,
+          invoice_id: invoiceId,
+          amount: dto.amount,
+          payment_method: dto.method,
+          payment_reference: dto.transactionId ?? null,
+          status: 'completed',
+          processed_at: now,
+        },
+        select: { id: true },
+      });
+      // Recompute coverage from ALL completed payments (not just this one) so a
+      // sequence of partials correctly settles the invoice exactly when covered.
+      const agg = await tx.subscription_payments.aggregate({
+        where: { tenant_id: t, invoice_id: invoiceId, status: 'completed' },
+        _sum: { amount: true },
+      });
+      const paid = Number(agg._sum.amount ?? 0);
+      const total = Number(inv.total_amount ?? 0);
+      const settled = paid + 1e-9 >= total;
+      await tx.subscription_invoices.updateMany({
+        where: { id: invoiceId, tenant_id: t },
+        data: {
+          status: settled ? 'paid' : 'partial',
+          paid_at: settled ? now : null,
+          updated_at: now,
+        },
+      });
+      return { paymentId: payment.id };
+    });
   }
 }

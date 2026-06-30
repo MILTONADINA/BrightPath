@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,12 +13,20 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const advancedAnalytics = vi.fn();
 vi.mock('@/hooks/useAdvancedAnalytics', () => ({
-  useAdvancedAnalytics: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAdvancedAnalytics: () => advancedAnalytics(),
+}));
+
+const monthlyTrend = vi.fn();
+const paymentSummary = vi.fn();
+vi.mock('@/hooks/useFinanceAnalytics', () => ({
+  useMonthlyRevenueTrend: () => monthlyTrend(),
+  usePaymentAnalyticsSummary: () => paymentSummary(),
 }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: (n: number) => `KES ${n}`,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -42,7 +50,7 @@ vi.mock('@/components/auth/PlanGate', () => ({
 }));
 
 vi.mock('@/components/analytics/TrendChart', () => ({
-  TrendChart: (props: any) => <div data-testid="TrendChart">{props.children || 'TrendChart'}</div>
+  TrendChart: (props: any) => <div data-testid="TrendChart">{JSON.stringify(props.data)}</div>
 }));
 
 vi.mock('@/components/analytics/FeeCollectionCard', () => ({
@@ -60,9 +68,61 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const ok = () => {
+  advancedAnalytics.mockReturnValue({ data: { overview: { collectionRate: 64.5 }, studentRankings: [] }, isLoading: false, error: null });
+  monthlyTrend.mockReturnValue({ data: [
+    { month: '2026-03', revenue: 100000, invoice_count: 10, paid_count: 8 },
+    { month: '2026-04', revenue: 150000, invoice_count: 12, paid_count: 9 },
+  ] });
+  paymentSummary.mockReturnValue({ data: { total_collected: 500000, total_pending: 30000, total_overdue: 20000, collection_rate: 64.5, avg_payment_time_days: 3, payment_method_breakdown: [] } });
+};
+
 describe('FinancialAnalytics', () => {
-  it('renders FinancialAnalytics without crashing', () => {
-    const { container } = wrap(<FinancialAnalytics />);
-    expect(container).toBeTruthy();
+  it('shows a loading spinner while the overview query is pending', () => {
+    advancedAnalytics.mockReturnValue({ data: null, isLoading: true, error: null });
+    monthlyTrend.mockReturnValue({ data: [] });
+    paymentSummary.mockReturnValue({ data: null });
+    wrap(<FinancialAnalytics />);
+    expect(screen.getByTestId('loadingspinner')).toBeTruthy();
+  });
+
+  it('renders tenant figures from the finance hooks, not hardcoded literals', () => {
+    ok();
+    wrap(<FinancialAnalytics />);
+    const text = document.body.textContent || '';
+    // Real, tenant-derived values
+    expect(text).toContain('KES 500000'); // total collected
+    expect(text).toContain('64.5%');      // collection rate from overview
+    expect(text).toContain('KES 50000');  // outstanding = pending + overdue
+    expect(text).toContain('KES 150000'); // paid this month = last month revenue
+    expect(text).toContain('9 invoices paid');
+    // Period-over-period delta computed from the trend (150k vs 100k => +50%)
+    expect(text).toContain('+50.0% from last month');
+    // None of the fabricated placeholders survive
+    expect(text).not.toContain('KES 4250000');
+    expect(text).not.toContain('87.3%');
+    expect(text).not.toContain('KES 620000');
+    expect(text).not.toContain('KES 890000');
+  });
+
+  it('feeds the trend chart with month-labelled revenue from the API', () => {
+    ok();
+    wrap(<FinancialAnalytics />);
+    const chart = screen.getByTestId('TrendChart').textContent || '';
+    expect(chart).toContain('"value":150000');
+    expect(chart).toContain('Apr');
+    // Static fabricated series must be gone
+    expect(chart).not.toContain('920000');
+  });
+
+  it('falls back to zeroes when finance data is absent', () => {
+    advancedAnalytics.mockReturnValue({ data: null, isLoading: false, error: null });
+    monthlyTrend.mockReturnValue({ data: [] });
+    paymentSummary.mockReturnValue({ data: null });
+    wrap(<FinancialAnalytics />);
+    const text = document.body.textContent || '';
+    expect(text).toContain('KES 0');
+    expect(text).toContain('0.0%');
+    expect(text).toContain('Collected to date');
   });
 });

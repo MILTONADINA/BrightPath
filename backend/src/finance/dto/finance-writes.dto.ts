@@ -67,3 +67,28 @@ export class CreateTenantInvoiceDto {
   @IsDateString()
   due_date!: string;
 }
+
+/**
+ * Record a payment against a subscription invoice (tenant derived from the JWT,
+ * invoice asserted in that tenant). Whitelist mirrors the portal body
+ * { amount, method, transactionId } — forbidNonWhitelisted rejects anything else.
+ */
+export class RecordSubscriptionPaymentDto {
+  @ApiProperty({ example: 100, maximum: MONEY_MAX })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01, { message: 'amount must be greater than zero' })
+  @Max(MONEY_MAX, { message: 'amount cannot exceed 10,000,000' })
+  amount!: number;
+
+  @ApiProperty({ example: 'mpesa' })
+  @IsNotEmpty()
+  @IsString()
+  @MaxLength(50)
+  method!: string;
+
+  @ApiPropertyOptional({ description: 'External transaction / reference id' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  transactionId?: string;
+}

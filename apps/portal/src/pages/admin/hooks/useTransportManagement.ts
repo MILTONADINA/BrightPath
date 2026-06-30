@@ -9,9 +9,9 @@ import {
 import { toast } from "sonner";
 
 export interface RouteFormData {
-  name: string;
+  route_name: string;
   description: string;
-  vehicle_number: string;
+  vehicle_registration: string;
   driver_name: string;
   driver_phone: string;
   capacity: number;
@@ -19,9 +19,9 @@ export interface RouteFormData {
 }
 
 export const defaultRouteForm: RouteFormData = {
-  name: "",
+  route_name: "",
   description: "",
-  vehicle_number: "",
+  vehicle_registration: "",
   driver_name: "",
   driver_phone: "",
   capacity: 40,
@@ -30,9 +30,9 @@ export const defaultRouteForm: RouteFormData = {
 
 export interface TransportRoute {
   id: string;
-  name?: string;
+  route_name?: string;
   description?: string;
-  vehicle_number?: string;
+  vehicle_registration?: string;
   driver_name?: string;
   driver_phone?: string;
   capacity?: number;
@@ -64,9 +64,9 @@ export function useTransportManagement() {
   const handleOpenEditDialog = (route: TransportRoute) => {
     setEditingRouteId(route.id);
     setRouteForm({
-      name: route.name || "",
+      route_name: route.route_name || "",
       description: route.description || "",
-      vehicle_number: route.vehicle_number || "",
+      vehicle_registration: route.vehicle_registration || "",
       driver_name: route.driver_name || "",
       driver_phone: route.driver_phone || "",
       capacity: route.capacity || 40,

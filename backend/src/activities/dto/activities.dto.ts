@@ -15,6 +15,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 // Upper bound for a single house-points award/deduct. The @Min(1) author
 // clearly intended a paired cap; without it a teacher can award 1e308 points
@@ -141,7 +142,12 @@ export class UpdateActivityDto {
   max_members?: number;
 }
 
-export class ActivitiesQueryDto {
+// Extends PaginationQueryDto so page/limit/after/before/sort are whitelisted on
+// the SAME DTO. The handler must bind a single @Query() — two @Query() DTOs with
+// forbidNonWhitelisted make each reject the other's params (e.g. PaginationQueryDto
+// rejected category/status/search → 400 on every filtered list). Mirrors the
+// already-fixed AttendanceRecordsQueryDto pattern.
+export class ActivitiesQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Filter by category' })
   @IsOptional()
   @IsString()

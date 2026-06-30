@@ -1,8 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
-import { invoiceStatusFilter } from './invoice-status-filter.util';
-import { Prisma } from '@prisma/client';
+import { buildInvoiceListWhere } from './invoice-list-where.helper';
 
 /**
  * InvoicesQueryService — read-side methods split from InvoicesService.
@@ -12,22 +11,22 @@ import { Prisma } from '@prisma/client';
 export class InvoicesQueryService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(userId: string, studentId?: string, status?: string) {
+  async findAll(
+    userId: string,
+    studentId?: string,
+    status?: string,
+    filters?: { startDate?: string; endDate?: string; termId?: string },
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-
     if (!user?.tenant_id) return [];
-
-    const where: Prisma.invoicesWhereInput = {
-      tenant_id: user.tenant_id,
-      deleted_at: null,
-    };
-    if (studentId) where.student_id = studentId;
-    // Expand a comma-joined status list to `IN (...)`; mirrors the payments path.
-    if (status) where.status = invoiceStatusFilter(status);
-
+    const where = buildInvoiceListWhere(user.tenant_id, {
+      studentId,
+      status,
+      ...filters,
+    });
     return this.prisma.invoices.findMany({
       where,
       take: 100,

@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -84,11 +85,23 @@ export class OwnerNetworkService {
     // pending administrator contact, and — when a plan was chosen — the
     // subscription row. A failure on any step rolls the whole thing back so we
     // never leave an orphaned/half-provisioned tenant behind.
+    // `tenants.slug` is unique platform-wide. Compute it once so the
+    // collision pre-check and the insert agree, and surface a duplicate as a
+    // clean 409 instead of an opaque Prisma P2002 (raw 500) — mirroring the
+    // plan_id NotFoundException guard below.
+    const slug = data.slug ?? data.name.toLowerCase().replace(/\s+/g, '-');
+
     return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.tenants.findUnique({ where: { slug } });
+      if (existing)
+        throw new ConflictException(
+          'An institution with this name already exists',
+        );
+
       const tenant = await tx.tenants.create({
         data: {
           name: data.name,
-          slug: data.slug ?? data.name.toLowerCase().replace(/\s+/g, '-'),
+          slug,
           type: 'k12',
           country_code: 'KE',
           status: 'active',

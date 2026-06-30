@@ -8,13 +8,28 @@ import { TrendChart } from "./TrendChart";
 import { FeeCollectionCard } from "./FeeCollectionCard";
 import { InvoiceSummaryCard } from "./InvoiceSummaryCard";
 import { useAdvancedAnalytics } from "@/hooks/useAdvancedAnalytics";
+import {
+  useMonthlyRevenueTrend,
+  usePaymentAnalyticsSummary,
+} from "@/hooks/useFinanceAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { formatCurrency } from "@/lib/utils";
 import { PlanGate } from "@/components/auth/PlanGate";
 
+/** "2026-04" -> "Apr" (falls back to the raw value when unparseable). */
+function monthLabel(ym: string): string {
+  const parts = ym?.split("-");
+  if (!parts || parts.length < 2) return ym ?? "";
+  const monthIdx = Number(parts[1]) - 1;
+  if (Number.isNaN(monthIdx) || monthIdx < 0 || monthIdx > 11) return ym;
+  return new Date(2000, monthIdx, 1).toLocaleString("en", { month: "short" });
+}
+
 export function FinancialAnalytics() {
-  const { isLoading, error } = useAdvancedAnalytics();
+  const { isLoading, error, data: overview } = useAdvancedAnalytics();
+  const { data: monthly } = useMonthlyRevenueTrend();
+  const { data: payments } = usePaymentAnalyticsSummary();
 
   if (isLoading) return <LoadingSpinner />;
   if (error) {
@@ -25,56 +40,98 @@ export function FinancialAnalytics() {
     );
   }
 
+  const trend = monthly ?? [];
+  const collectionRate =
+    overview?.overview.collectionRate ?? payments?.collection_rate ?? 0;
+  const totalRevenue = payments?.total_collected ?? 0;
+  const outstanding =
+    (payments?.total_pending ?? 0) + (payments?.total_overdue ?? 0);
+  const lastMonth = trend[trend.length - 1];
+  const prevMonth = trend[trend.length - 2];
+  const paidThisMonth = lastMonth?.revenue ?? 0;
+  const paidCount = lastMonth?.paid_count ?? 0;
+  const revenueDelta =
+    prevMonth && prevMonth.revenue > 0
+      ? ((paidThisMonth - prevMonth.revenue) / prevMonth.revenue) * 100
+      : null;
+  const chartData = trend.map((m) => ({
+    month: monthLabel(m.month),
+    value: m.revenue,
+  }));
+
+  const statBox = {
+    fontSize: { xs: "1.875rem", sm: "1.5rem" },
+    fontWeight: 700,
+  } as const;
+  const subText = {
+    fontSize: { xs: "0.875rem", sm: "0.75rem" },
+    color: "text.secondary",
+    mt: { xs: 1, sm: 0.5 },
+  } as const;
+  const headerSx = {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 0,
+    pb: { md: 1 },
+    p: { md: 3 },
+  } as const;
+  const titleSx = { fontSize: { md: "0.875rem" }, fontWeight: 500 } as const;
+  const iconSx = { height: { md: 16 }, width: { md: 16 }, color: "text.secondary" } as const;
+
   return (
     <PlanGate featureKey="advanced_analytics">
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Overview Stats */}
         <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
-            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Total Revenue</CardTitle>
-            <AttachMoneyIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
+          <CardHeader sx={headerSx}>
+            <CardTitle sx={titleSx}>Total Revenue</CardTitle>
+            <AttachMoneyIcon sx={iconSx} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{formatCurrency(4250000)}</Box>
-            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              +12.5% from last term
+            <Box sx={statBox}>{formatCurrency(totalRevenue)}</Box>
+            <Box component="p" sx={subText}>
+              {revenueDelta === null
+                ? "Collected to date"
+                : `${revenueDelta >= 0 ? "+" : ""}${revenueDelta.toFixed(1)}% from last month`}
             </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
-            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Collection Rate</CardTitle>
-            <TrendingUpIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
+          <CardHeader sx={headerSx}>
+            <CardTitle sx={titleSx}>Collection Rate</CardTitle>
+            <TrendingUpIcon sx={iconSx} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>87.3%</Box>
-            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              +3.2% from last month
+            <Box sx={statBox}>{collectionRate.toFixed(1)}%</Box>
+            <Box component="p" sx={subText}>
+              of total invoiced
             </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
-            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Outstanding</CardTitle>
-            <ErrorIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
+          <CardHeader sx={headerSx}>
+            <CardTitle sx={titleSx}>Outstanding</CardTitle>
+            <ErrorIcon sx={iconSx} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{formatCurrency(620000)}</Box>
-            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              156 pending invoices
+            <Box sx={statBox}>{formatCurrency(outstanding)}</Box>
+            <Box component="p" sx={subText}>
+              Pending and overdue
             </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
-            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Paid This Month</CardTitle>
-            <CheckCircleIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
+          <CardHeader sx={headerSx}>
+            <CardTitle sx={titleSx}>Paid This Month</CardTitle>
+            <CheckCircleIcon sx={iconSx} />
           </CardHeader>
           <CardContent sx={{ p: { md: 3 } }}>
-            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{formatCurrency(890000)}</Box>
-            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              234 transactions
+            <Box sx={statBox}>{formatCurrency(paidThisMonth)}</Box>
+            <Box component="p" sx={subText}>
+              {paidCount} invoices paid
             </Box>
           </CardContent>
         </Card>
@@ -84,12 +141,7 @@ export function FinancialAnalytics() {
       <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
         <TrendChart
           title="Monthly Revenue Trend"
-          data={[
-            { month: "Jan", value: 850000 },
-            { month: "Feb", value: 920000 },
-            { month: "Mar", value: 880000 },
-            { month: "Apr", value: 890000 },
-          ]}
+          data={chartData}
         />
         <FeeCollectionCard />
       </Box>

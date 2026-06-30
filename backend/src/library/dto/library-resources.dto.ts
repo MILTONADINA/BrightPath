@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsOptional,
@@ -6,6 +7,13 @@ import {
   IsEnum,
   IsDateString,
   IsObject,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  Min,
+  Max,
+  MaxLength,
+  ArrayMaxSize,
 } from 'class-validator';
 
 /**
@@ -51,6 +59,83 @@ export class GrantResourcePermissionDto {
   @IsOptional()
   @IsDateString()
   expires_at?: string;
+}
+
+export class CreateSharedResourceDto {
+  @ApiProperty({ description: 'Resource title' })
+  @IsString()
+  @MaxLength(200)
+  title!: string;
+
+  @ApiPropertyOptional({
+    description: 'Resource type (e.g. course_material, assessment)',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  resource_type?: string;
+
+  @ApiPropertyOptional({ description: 'Free-text description' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Structured resource content' })
+  @IsOptional()
+  @IsObject()
+  content?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description: 'Storage object paths for attached files',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  file_paths?: string[];
+
+  @ApiPropertyOptional({ description: 'Search tags', type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  tags?: string[];
+
+  @ApiPropertyOptional({ description: 'Publish immediately', default: false })
+  @IsOptional()
+  @IsBoolean()
+  is_published?: boolean;
+
+  @ApiPropertyOptional({ description: 'Owning school', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  school_id?: string;
+
+  @ApiPropertyOptional({ description: 'Owning organization', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
+}
+
+export class ListSharedResourcesQueryDto {
+  @ApiPropertyOptional({ description: 'Filter by resource type' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  resource_type?: string;
+
+  @ApiPropertyOptional({
+    description: 'Max rows to return (1-100)',
+    default: 100,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }
 
 export class LogResourceUsageDto {

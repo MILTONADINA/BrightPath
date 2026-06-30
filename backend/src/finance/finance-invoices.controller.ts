@@ -17,7 +17,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 import { UpdateInvoiceDto } from './dto/update-invoice.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { InvoicesQueryDto } from './dto/invoices-query.dto';
 
 interface AuthenticatedRequest {
   user: { sub: string; tenant_id?: string };
@@ -45,11 +45,13 @@ export class FinanceInvoicesController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findAllInvoices(
     @Request() req: AuthenticatedRequest,
-    @Query() _pagination: PaginationQueryDto,
-    @Query('student_id') studentId?: string,
-    @Query('status') status?: string,
+    @Query() query: InvoicesQueryDto,
   ) {
-    return this.invoiceService.findAll(req.user.sub, studentId, status);
+    return this.invoiceService.findAll(req.user.sub, query.student_id, query.status, {
+      startDate: query.start_date,
+      endDate: query.end_date,
+      termId: query.term_id,
+    });
   }
 
   // Specific routes MUST come before :id to avoid matching 'recent' as an ID

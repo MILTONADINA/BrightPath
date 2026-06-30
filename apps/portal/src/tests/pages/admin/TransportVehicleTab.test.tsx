@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -43,9 +43,9 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 const defaultRouteForm = {
-  name: '',
+  route_name: '',
   description: '',
-  vehicle_number: '',
+  vehicle_registration: '',
   capacity: 40,
   driver_name: '',
   driver_phone: '',
@@ -99,6 +99,71 @@ describe('RouteFormDialog', () => {
       />
     );
     expect(getByTestId('dialog-title').textContent).toBe('Edit Route');
+  });
+
+  // Regression: the form must carry DTO-aligned field names (route_name /
+  // vehicle_registration) so create/edit payloads pass CreateRouteDto /
+  // UpdateRouteDto under the global ValidationPipe (whitelist +
+  // forbidNonWhitelisted). Legacy name/vehicle_number keys 400'd every save.
+  it('binds the route name input to routeForm.route_name and edits it via that key', () => {
+    const setRouteForm = vi.fn();
+    const { container } = wrap(
+      <RouteFormDialog
+        isOpen={true}
+        onOpenChange={vi.fn()}
+        editingRouteId={null}
+        routeForm={{ ...defaultRouteForm, route_name: 'Westlands Route', vehicle_registration: 'KAA 123B' }}
+        setRouteForm={setRouteForm}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+        isSubmitting={false}
+      />
+    );
+    const nameInput = container.querySelector('#name') as HTMLInputElement;
+    const vehicleInput = container.querySelector('#vehicle') as HTMLInputElement;
+    expect(nameInput.value).toBe('Westlands Route');
+    expect(vehicleInput.value).toBe('KAA 123B');
+
+    fireEvent.change(nameInput, { target: { value: 'New Name' } });
+    fireEvent.change(vehicleInput, { target: { value: 'KBB 456C' } });
+    // setRouteForm is called with the DTO keys route_name/vehicle_registration, never legacy name/vehicle_number.
+    const calledKeys = setRouteForm.mock.calls.flatMap((c) => Object.keys(c[0]));
+    expect(calledKeys).toContain('route_name');
+    expect(calledKeys).toContain('vehicle_registration');
+    expect(calledKeys).not.toContain('name');
+    expect(calledKeys).not.toContain('vehicle_number');
+  });
+
+  it('disables submit when route_name is empty and enables it when set', () => {
+    const { getByText, rerender } = wrap(
+      <RouteFormDialog
+        isOpen={true}
+        onOpenChange={vi.fn()}
+        editingRouteId={null}
+        routeForm={defaultRouteForm}
+        setRouteForm={vi.fn()}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+        isSubmitting={false}
+      />
+    );
+    expect((getByText('Create Route').closest('button') as HTMLButtonElement).disabled).toBe(true);
+
+    rerender(
+      <QueryClientProvider client={qc}><MemoryRouter>
+        <RouteFormDialog
+          isOpen={true}
+          onOpenChange={vi.fn()}
+          editingRouteId={null}
+          routeForm={{ ...defaultRouteForm, route_name: 'Route A' }}
+          setRouteForm={vi.fn()}
+          onSubmit={vi.fn()}
+          onCancel={vi.fn()}
+          isSubmitting={false}
+        />
+      </MemoryRouter></QueryClientProvider>
+    );
+    expect((getByText('Create Route').closest('button') as HTMLButtonElement).disabled).toBe(false);
   });
 });
 

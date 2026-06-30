@@ -11,7 +11,11 @@ describe('OwnerNetworkService', () => {
     tenant_subscription: { findFirst: jest.fn(), create: jest.fn() },
     plan_catalog: { findUnique: jest.fn() },
     organizations: { findMany: jest.fn() },
-    tenants: { findMany: jest.fn(), create: jest.fn() },
+    tenants: {
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+    },
     // $transaction runs the callback against the same mock client.
     $transaction: jest.fn((cb: (tx: typeof mockPrisma) => unknown) =>
       cb(mockPrisma),
@@ -225,6 +229,28 @@ describe('OwnerNetworkService', () => {
       ).rejects.toThrow('Plan not found');
 
       expect(mockPrisma.tenant_subscription.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject a slug collision with a clean ConflictException (not a raw P2002 500)', async () => {
+      // tenants.slug is unique platform-wide; a colliding name must surface as
+      // a 409 instead of an opaque Prisma error.
+      mockPrisma.tenants.findUnique.mockResolvedValue({ id: 'existing' });
+
+      await expect(
+        service.createInstitution(
+          {
+            name: 'Sunrise Academy',
+            admin_email: 'admin@test.com',
+            admin_name: 'Admin',
+          },
+          mockTenantId,
+        ),
+      ).rejects.toThrow('An institution with this name already exists');
+
+      expect(mockPrisma.tenants.findUnique).toHaveBeenCalledWith({
+        where: { slug: 'sunrise-academy' },
+      });
+      expect(mockPrisma.tenants.create).not.toHaveBeenCalled();
     });
 
     it('should reject a missing tenant context', async () => {

@@ -23,7 +23,7 @@ export class CreateCounselingSessionDto {
   @ApiPropertyOptional({ description: 'Type of counseling session' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   session_type?: string;
 
   @ApiProperty({ description: 'Reason for the session' })

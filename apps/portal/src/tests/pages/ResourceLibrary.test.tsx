@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,6 +24,7 @@ vi.mock('@/hooks/useSharedResources', async (importOriginal) => {
 });
 
 vi.mock('@/components/resources/SharedResourceCard', () => ({ SharedResourceCard: ({ resource }: any) => <div>SharedResourceCard-{resource.id}</div> }));
+vi.mock('@/components/resources/ShareResourceDialog', () => ({ ShareResourceDialog: ({ open }: any) => (open ? <div>share-dialog-open</div> : null) }));
 vi.mock('@/lib/api/storage', () => ({ createSignedUrl: vi.fn().mockResolvedValue('https://example.com/file') }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -57,5 +58,12 @@ describe('ResourceLibrary', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ResourceLibrary />);
     expect(container).toBeTruthy();
+  });
+
+  it('opens the Share Resource dialog when the CTA is clicked', () => {
+    wrap(<ResourceLibrary />);
+    expect(screen.queryByText('share-dialog-open')).toBeNull();
+    fireEvent.click(screen.getByText('Share Resource'));
+    expect(screen.getByText('share-dialog-open')).toBeTruthy();
   });
 });

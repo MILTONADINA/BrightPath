@@ -156,8 +156,8 @@ export class InvoicesService {
 
   // ── Delegated to InvoicesQueryService ──
 
-  findAll(userId: string, studentId?: string, status?: string) {
-    return this.queryService.findAll(userId, studentId, status);
+  findAll(userId: string, studentId?: string, status?: string, filters?: { startDate?: string; endDate?: string; termId?: string }) {
+    return this.queryService.findAll(userId, studentId, status, filters);
   }
 
   findOne(userId: string, id: string) {

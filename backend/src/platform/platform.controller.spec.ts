@@ -5,6 +5,7 @@ import { PlatformService } from './platform.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
 import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformIntegrationHealthService } from './platform-integration-health.service';
+import { PlatformPublicSettingsService } from './platform-public-settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -38,6 +39,10 @@ describe('PlatformController', () => {
     testWebhook: jest.fn(),
   };
 
+  const mockPublicSettings = {
+    getStripeSettings: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PlatformController, PlatformPoliciesController],
@@ -48,6 +53,10 @@ describe('PlatformController', () => {
         {
           provide: PlatformIntegrationHealthService,
           useValue: mockIntegrationHealth,
+        },
+        {
+          provide: PlatformPublicSettingsService,
+          useValue: mockPublicSettings,
         },
       ],
     })
@@ -83,6 +92,16 @@ describe('PlatformController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  describe('getStripeSettings', () => {
+    it('returns the platform publishable key + enabled flag from the public-settings service', () => {
+      const settings = { enabled: true, publishable_key: 'pk_live_abc' };
+      mockPublicSettings.getStripeSettings.mockReturnValue(settings);
+      const result = controller.getStripeSettings();
+      expect(result).toEqual(settings);
+      expect(mockPublicSettings.getStripeSettings).toHaveBeenCalled();
+    });
   });
 
   describe('getPlatformStats', () => {

@@ -17,16 +17,12 @@ export function useVerifyAsHOD() {
       // Authorization check
       await requirePermission(user.id, "update", "grades");
 
-      const data = await gradesApi.verifyAssessmentAsHOD(
-        assessmentId,
-        profile.tenant_id,
-        user.id
-      );
+      // Approve the assessment. The backend derives the actor/tenant from the
+      // JWT (req.user.sub); the body only carries the approval decision.
+      await gradesApi.verifyAssessmentAsHOD(assessmentId, true);
 
       // Log audit event
-      await logGradeVerification(assessmentId, "hod", data.name || "Assessment");
-
-      return data;
+      await logGradeVerification(assessmentId, "hod", "Assessment");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessments"] });
@@ -49,15 +45,11 @@ export function useVerifyAsExamOfficer() {
       // Authorization check
       await requirePermission(user.id, "update", "grades");
 
-      const data = await gradesApi.verifyAssessmentAsExamOfficer(
-        assessmentId,
-        user.id
-      );
+      // Approve the assessment; the server derives the actor from req.user.sub.
+      await gradesApi.verifyAssessmentAsExamOfficer(assessmentId, true);
 
       // Log audit event
-      await logGradeVerification(assessmentId, "exam_officer", data.name || "Assessment");
-
-      return data;
+      await logGradeVerification(assessmentId, "exam_officer", "Assessment");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessments"] });
@@ -80,16 +72,11 @@ export function useReleaseGrades() {
       // Authorization check
       await requirePermission(user.id, "update", "grades");
 
-      const data = await gradesApi.releaseGrades(assessmentId, user.id);
+      // releaseGrades returns void; derive nothing from its result.
+      await gradesApi.releaseGrades(assessmentId);
 
       // Log audit event for grade release
-      await logGradeRelease(
-        assessmentId,
-        data.name || "Assessment",
-        data.class_id
-      );
-
-      return data;
+      await logGradeRelease(assessmentId, "Assessment");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessments"] });

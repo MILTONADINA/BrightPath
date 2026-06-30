@@ -1,8 +1,10 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Param,
+  Query,
   ParseUUIDPipe,
   UseGuards,
   Req,
@@ -18,7 +20,9 @@ import {
 } from '@nestjs/swagger';
 import { LibraryResourcesService } from './library-resources.service';
 import {
+  CreateSharedResourceDto,
   GrantResourcePermissionDto,
+  ListSharedResourcesQueryDto,
   LogResourceUsageDto,
 } from './dto/library-resources.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -36,6 +40,43 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LibraryResourcesController {
   constructor(private readonly resourcesService: LibraryResourcesService) {}
+
+  @Get()
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.OWNER,
+    UserRole.HOD,
+    UserRole.TEACHER,
+  )
+  @ApiOperation({ summary: 'List shared resources in the caller tenant' })
+  @ApiResponse({ status: 200, description: 'Shared resources returned' })
+  list(
+    @Query() query: ListSharedResourcesQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.resourcesService.list(req.user?.sub ?? '', query);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.OWNER,
+    UserRole.HOD,
+    UserRole.TEACHER,
+  )
+  @ApiOperation({ summary: 'Create a shared resource' })
+  @ApiResponse({ status: 201, description: 'Shared resource created' })
+  create(
+    @Body() dto: CreateSharedResourceDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.resourcesService.create(dto, req.user?.sub ?? '');
+  }
 
   @Post('permissions')
   @HttpCode(HttpStatus.CREATED)

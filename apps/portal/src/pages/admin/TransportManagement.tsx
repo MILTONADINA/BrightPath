@@ -86,7 +86,7 @@ export default function TransportManagement() {
       {assignStudentsRouteId && (
         <AssignStudentsDialog
           routeId={assignStudentsRouteId}
-          routeName={routes?.find((r) => r.id === assignStudentsRouteId)?.name || ""}
+          routeName={routes?.find((r) => r.id === assignStudentsRouteId)?.route_name || ""}
           onClose={() => setAssignStudentsRouteId(null)}
         />
       )}

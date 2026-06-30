@@ -186,52 +186,15 @@ export async function fetchTenantConfigTable(_tenantId?: string) {
 }
 
 // ============================================
-// Locale Preferences
+// Locale Preferences (moved to ./locale-preferences)
 // ============================================
 
-export interface LocalePreference {
-  id: string;
-  user_id: string;
-  tenant_id: string;
-  locale_code: string;
-  date_format: string;
-  time_format: '12h' | '24h';
-  timezone: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface SupportedLocale {
-  id: string;
-  tenant_id: string;
-  locale_code: string;
-  locale_name: string;
-  is_default: boolean;
-  is_active: boolean;
-  created_at: string;
-}
-
-export async function fetchSupportedLocales(_tenantId?: string): Promise<SupportedLocale[]> {
-  const { data } = await backendApi.get<SupportedLocale[]>('/organization/locales');
-  return data;
-}
-
-export async function fetchUserLocalePreference(
-  userId: string
-): Promise<LocalePreference | null> {
-  const { data } = await backendApi.get<LocalePreference | null>(
-    `/users/${userId}/locale-preference`
-  );
-  return data;
-}
-
-export async function updateUserLocalePreference(
-  userId: string,
-  _tenantId: string,
-  preferences: Partial<LocalePreference>
-): Promise<void> {
-  await backendApi.patch(`/users/${userId}/locale-preference`, preferences);
-}
+export type { LocalePreference, SupportedLocale } from './locale-preferences';
+export {
+  fetchSupportedLocales,
+  fetchUserLocalePreference,
+  updateUserLocalePreference,
+} from './locale-preferences';
 
 // ============================================
 // Pricing Tiers

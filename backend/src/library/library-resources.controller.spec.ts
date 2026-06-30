@@ -8,6 +8,8 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('LibraryResourcesController', () => {
   let controller: LibraryResourcesController;
   const service = {
+    list: jest.fn(),
+    create: jest.fn(),
     publish: jest.fn(),
     grantPermission: jest.fn(),
     logUsage: jest.fn(),
@@ -29,6 +31,20 @@ describe('LibraryResourcesController', () => {
   afterEach(() => jest.clearAllMocks());
 
   const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  it('delegates list with JWT subject and query', async () => {
+    service.list.mockResolvedValue([{ id: 'res1' }]);
+    const query = { resource_type: 'assessment', limit: 25 };
+    await controller.list(query as any, req);
+    expect(service.list).toHaveBeenCalledWith('u1', query);
+  });
+
+  it('delegates create with the dto and JWT subject', async () => {
+    service.create.mockResolvedValue({ id: 'new1' });
+    const dto = { title: 'Notes', resource_type: 'course_material', is_published: false };
+    await controller.create(dto as any, req);
+    expect(service.create).toHaveBeenCalledWith(dto, 'u1');
+  });
 
   it('delegates publish with JWT subject', async () => {
     service.publish.mockResolvedValue({ id: 'res1' });

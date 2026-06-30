@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { buildPdf } from "./pdf.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -70,9 +71,19 @@ serve(async (req: Request) => {
 
     const guide = guides[role] || guides.teacher;
 
-    return new Response(JSON.stringify({ success: true, guide, role }), {
+    // Render the guide to real PDF bytes. The caller downloads this directly as
+    // a .pdf, so returning a JSON envelope produced a corrupt "[object Object]"
+    // file. supabase-js dispatches on Content-Type and yields a Blob for
+    // application/pdf, which the client wraps unchanged.
+    const pdfBytes = buildPdf(guide.trim());
+
+    return new Response(pdfBytes, {
       status: 200,
-      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders(req.headers.get("origin")),
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="BrightPath_User_Guide_${role}.pdf"`,
+      },
     });
   } catch (error) {
     console.error("Guide generation error:", error);

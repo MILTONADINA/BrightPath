@@ -22,6 +22,7 @@ import { PlatformSettingsService } from './platform-settings.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
 import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformIntegrationHealthService } from './platform-integration-health.service';
+import { PlatformPublicSettingsService } from './platform-public-settings.service';
 import { PlatformTransfersService } from './platform-transfers.service';
 import { PlatformBulkService } from './platform-bulk.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -54,6 +55,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformSettingsJsonService,
     PlatformWebhookTestService,
     PlatformIntegrationHealthService,
+    PlatformPublicSettingsService,
     PlatformTransfersService,
     PlatformBulkService,
   ],

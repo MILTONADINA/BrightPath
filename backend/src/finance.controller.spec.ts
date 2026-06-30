@@ -267,16 +267,15 @@ describe('FinanceController', () => {
   describe('findAllInvoices', () => {
     it('should call invoiceService.findAll with user sub and filters', () => {
       mockInvoiceService.findAll.mockResolvedValue([]);
-      const result = controller.findAllInvoices(
-        mockReq,
-        {} as any,
-        's-1',
-        'paid',
-      );
+      const result = controller.findAllInvoices(mockReq, {
+        student_id: 's-1',
+        status: 'paid',
+      } as any);
       expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
         'user-1',
         's-1',
         'paid',
+        { startDate: undefined, endDate: undefined, termId: undefined },
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -1552,11 +1551,15 @@ describe('FinanceController', () => {
 
     it('findAllInvoices with all params', async () => {
       mockInvoiceService.findAll.mockResolvedValue([]);
-      await controller.findAllInvoices(mockReq, {} as any, 'stu-1', 'pending');
+      await controller.findAllInvoices(mockReq, {
+        student_id: 'stu-1',
+        status: 'pending',
+      } as any);
       expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
         'user-1',
         'stu-1',
         'pending',
+        { startDate: undefined, endDate: undefined, termId: undefined },
       );
     });
 

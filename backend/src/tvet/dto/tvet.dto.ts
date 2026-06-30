@@ -13,6 +13,7 @@ import {
   Min,
   Max,
   MaxLength,
+  Matches,
 } from 'class-validator';
 
 // R91: the persisted competency result vocabulary. tvet-assessments.service
@@ -159,9 +160,10 @@ export class CompetencyUnitsQueryDto {
   @IsOptional()
   @IsUUID()
   programId?: string;
-  @ApiPropertyOptional({ description: 'Filter by level' })
+  @ApiPropertyOptional({ description: 'Filter by level (digits only)' })
   @IsOptional()
   @IsString()
+  @Matches(/^\d+$/, { message: 'level must be a positive integer' })
   level?: string;
   @ApiPropertyOptional({ description: 'Search by name' })
   @IsOptional()

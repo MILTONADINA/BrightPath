@@ -86,6 +86,41 @@ Deno.test("R4-27: handleCors answers a preflight with the resolved (safe) origin
   );
 });
 
+// Regression (M-Pesa subscription CORS): the initiate-mpesa-payment function
+// previously defined its OWN hardcoded CORS allowlist that fell back to
+// http://localhost:5173 and omitted the deployed portal origin
+// https://bright-path-ten.vercel.app, so the browser blocked the owner
+// subscription STK-push response in production. It MUST derive CORS headers
+// from the centralized ../_shared/cors.ts helper (which includes the portal
+// origin) instead of a local allowlist.
+Deno.test("initiate-mpesa-payment derives CORS from the shared allowlist (portal origin included)", async () => {
+  const src = await Deno.readTextFile(
+    new URL("../initiate-mpesa-payment/index.ts", import.meta.url),
+  );
+  // Positive: imports the centralized helper.
+  assert(
+    /import\s*\{[^}]*\bcorsHeaders\b[^}]*\}\s*from\s*["']\.\.\/_shared\/cors\.ts["']/
+      .test(src),
+    "initiate-mpesa-payment must import corsHeaders from ../_shared/cors.ts",
+  );
+  // Negative: no local hardcoded allowlist that omits the portal origin.
+  assert(
+    !/\ballowedOrigins\b\s*=/.test(src),
+    "initiate-mpesa-payment must not define a local allowedOrigins allowlist",
+  );
+  assert(
+    !/getCorsHeaders\s*=/.test(src),
+    "initiate-mpesa-payment must not define a local getCorsHeaders helper",
+  );
+  // The centralized helper echoes the deployed portal origin (not localhost).
+  assertEquals(
+    corsHeaders("https://bright-path-ten.vercel.app")[
+      "Access-Control-Allow-Origin"
+    ],
+    "https://bright-path-ten.vercel.app",
+  );
+});
+
 // Static guard: no edge function may reintroduce the prefix-match CORS pattern.
 // This walks every functions/*/index.ts and fails if the CWE-942 idiom returns.
 Deno.test("R4-27: no edge function uses startsWith()-based CORS origin matching", async () => {

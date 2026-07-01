@@ -4,6 +4,8 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const routesData: any[] = [];
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -14,7 +16,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useTransport', () => ({
-  useTransportRoutes: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTransportRoutes: () => ({ data: routesData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -59,7 +61,38 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('TransportDashboard', () => {
   it('renders without crashing', () => {
+    routesData.length = 0;
     const { container } = wrap(<TransportDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('reads backend field names and does not crash on a null monthly_fee', () => {
+    // Real backend shape from findAllRoutes: route_name / vehicle_registration,
+    // route_stops[], _count.transport_assignments, and a nullable monthly_fee.
+    routesData.length = 0;
+    routesData.push({
+      id: 'r1',
+      route_name: 'North Line',
+      vehicle_registration: 'KAA 123X',
+      driver_name: 'Jane Doe',
+      capacity: 40,
+      monthly_fee: null, // route created without a fee
+      is_active: true,
+      route_stops: [{ id: 's1' }, { id: 's2' }],
+      _count: { transport_assignments: 12 },
+    });
+
+    const { container } = wrap(<TransportDashboard />);
+    const text = container.textContent || '';
+
+    // Name + vehicle come from the real backend keys (previously always blank).
+    expect(text).toContain('North Line');
+    expect(text).toContain('KAA 123X');
+    // Passengers stat/column reads _count.transport_assignments (was always 0).
+    expect(text).toContain('12/40');
+    // Stops stat reads route_stops length (was always 0).
+    expect(text).toContain('2');
+    // Null monthly_fee renders a dash instead of throwing TypeError.
+    expect(text).toContain('-');
   });
 });

@@ -2433,3 +2433,12 @@ Session limit (reset 10:30am) killed backend-27..54 + all portal/edge/flutter; b
 - **LOW:** boarding AllocateBedDto.bedNumber @MaxLength(50) (VarChar overflow).
 
 **Central-verify (Node 24 Docker):** 833 suites / 14,878 tests PASS; ci-gates ALL PASS; tsc 0; lint 0/0; openapi regenerated. Cut-off queued for backend-27..54+portal+edge+flutter.
+
+## CUT-OFF (sweep-25 killed slices, 2026-07-01) — 7 confirmed, 7 fixed+verified
+
+Re-swept backend-27..54 + all portal/edge/flutter. 7 confirmed (3 HIGH/2 MED/2 LOW), 0 stillFailed.
+- **HIGH:** TransportDashboard white-screen — `r.monthly_fee.toLocaleString()` on nullable Decimal + fabricated field names (name/vehicle_number vs route_name/vehicle_registration) → null-guard + canonical type + real backend keys; BorrowingHistory crash on borrowed_at vs borrowed_date (same field-drift class as sweep-8 LibraryManagementPage); initiate-mpesa-payment subscription payment broken in prod (currency/shape).
+- **MED:** TransportDashboard route table wrong fields (Passengers/Stops always 0); MessageTemplates finance-role-gated endpoint 403s deputy_principal/senior_master on the always-visible Templates tab → gated tab behind finance capability.
+- **LOW:** financial invoice GET/PATCH :id missing ParseUUIDPipe (P2023 500); bulk-import p_guardian_phone/relationship @MaxLength (VarChar overflow).
+
+**Central-verify (Node 24 Docker):** 834 suites / 14,886 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0. Sweep 25 now full coverage (11 total: 4+7). Convergence …8→11 (cut-off surfaced portal crashes).

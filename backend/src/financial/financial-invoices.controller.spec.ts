@@ -1,5 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ValidationPipe, ArgumentMetadata } from '@nestjs/common';
+import {
+  ValidationPipe,
+  ArgumentMetadata,
+  ParseUUIDPipe,
+  BadRequestException,
+} from '@nestjs/common';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
@@ -212,6 +218,42 @@ describe('FinancialInvoicesController', () => {
         body,
       );
       expect(result).toEqual({ id: 'inv-1', status: 'paid' });
+    });
+  });
+
+  // A malformed (non-uuid) :id must be rejected at the pipe with a clean 400
+  // BEFORE it reaches Prisma (invoices.id is a Postgres uuid column, so a bad
+  // value would otherwise throw P2023 → unhandled 500). Assert ParseUUIDPipe is
+  // bound to the :id param of BOTH the student-reachable GET-by-id and the
+  // bursar/admin PATCH.
+  describe(':id ParseUUIDPipe binding (400 not 500 on malformed id)', () => {
+    const uuidPipeBoundTo = (method: string): boolean => {
+      const args = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        FinancialInvoicesController,
+        method,
+      ) as Record<string, { pipes?: unknown[] }>;
+      return Object.values(args ?? {}).some((meta) =>
+        (meta.pipes ?? []).some(
+          (p) => p === ParseUUIDPipe || p instanceof ParseUUIDPipe,
+        ),
+      );
+    };
+
+    it('binds ParseUUIDPipe on GET /financial/invoices/:id', () => {
+      expect(uuidPipeBoundTo('findOneInvoice')).toBe(true);
+    });
+
+    it('binds ParseUUIDPipe on PATCH /financial/invoices/:id', () => {
+      expect(uuidPipeBoundTo('updateInvoice')).toBe(true);
+    });
+
+    it('ParseUUIDPipe rejects a malformed id with 400 (never reaches the service)', async () => {
+      const pipe = new ParseUUIDPipe();
+      await expect(
+        pipe.transform('abc', { type: 'param', data: 'id' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(financial.findOneInvoice).not.toHaveBeenCalled();
     });
   });
 

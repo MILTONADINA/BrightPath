@@ -17,11 +17,37 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useBorrowingHistory } from "@/hooks/queries/useLibraryTransport";
+import type { LibraryBorrowing } from "@/lib/api/library/books";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface BorrowRecord { id: string; book_title: string; borrower_name: string; borrower_type: string; borrowed_at: string; due_date: string; returned_at?: string; status: string; }
+interface BorrowRecord { id: string; book_title: string; borrower_name: string; borrower_type: string; borrowed_date: string; due_date: string; returned_date?: string | null; status: string; }
+
+// Guarded date render: the backend row may omit a date (e.g. returned_date on an
+// open loan). date-fns v3 format() throws "Invalid time value" on Invalid Dates,
+// which would crash the whole routed page, so fall back to a dash.
+const fmt = (v?: string | null): string => {
+  const d = v ? new Date(v) : null;
+  return d && !isNaN(d.getTime()) ? format(d, "MMM d, yyyy") : "-";
+};
+
+// Map the real GET /library/borrowings row (borrowed_date/due_date/returned_date
+// + library_books relation, no borrower/name include) to the render shape.
+const toRecord = (b: LibraryBorrowing): BorrowRecord => {
+  const derived = b.status
+    ?? (b.returned_date ? "returned" : (b.due_date && new Date(b.due_date) < new Date() ? "overdue" : "borrowed"));
+  return {
+    id: b.id,
+    book_title: b.library_books?.title ?? "-",
+    borrower_name: b.borrower_id ?? "-",
+    borrower_type: b.borrower_type,
+    borrowed_date: b.borrowed_date,
+    due_date: b.due_date,
+    returned_date: b.returned_date,
+    status: derived,
+  };
+};
 
 export default function BorrowingHistory() {
   const [borrowerType, setBorrowerType] = useState<"student" | "staff" | undefined>();
@@ -49,7 +75,7 @@ export default function BorrowingHistory() {
       />
     );
   }
-  const typedHistory = (history || []) as unknown as BorrowRecord[];
+  const typedHistory = ((history || []) as unknown as LibraryBorrowing[]).map(toRecord);
   const borrowed = typedHistory.filter(h => h.status === "borrowed");
   const returned = typedHistory.filter(h => h.status === "returned");
   const overdue = typedHistory.filter(h => h.status === "overdue");
@@ -123,9 +149,9 @@ export default function BorrowingHistory() {
                   <TableRow key={record.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{record.book_title}</TableCell>
                     <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /><span>{record.borrower_name}</span><Badge variant="outline" sx={{ ml: 0.5 }}>{record.borrower_type}</Badge></Box></TableCell>
-                    <TableCell>{format(new Date(record.borrowed_at), "MMM d, yyyy")}</TableCell>
-                    <TableCell>{format(new Date(record.due_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell>{record.returned_at ? format(new Date(record.returned_at), "MMM d, yyyy") : "-"}</TableCell>
+                    <TableCell>{fmt(record.borrowed_date)}</TableCell>
+                    <TableCell>{fmt(record.due_date)}</TableCell>
+                    <TableCell>{fmt(record.returned_date)}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[record.status] || "outline"}>{record.status}</Badge></TableCell>
                   </TableRow>
                 ))}

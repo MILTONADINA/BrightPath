@@ -28,7 +28,7 @@ export class CreateStudentWithProfileDto {
   )
   @IsEmail()
   p_email!: string;
-  @ApiProperty() @IsString() p_phone!: string;
+  @ApiProperty() @IsString() @MaxLength(20) p_phone!: string;
   @ApiProperty({ nullable: true })
   @ValidateIf(
     (o: CreateStudentWithProfileDto) =>
@@ -47,7 +47,9 @@ export class CreateStudentWithProfileDto {
   // service additionally guards each split token's length (a single >100-char
   // token can still overflow even when the whole string is < 200).
   @ApiProperty() @IsString() @MaxLength(200) p_guardian_name!: string;
-  @ApiProperty() @IsString() p_guardian_phone!: string;
+  // guardians.phone_primary is @db.VarChar(20) NOT NULL — clamp here so an
+  // over-long CSV phone yields a clean 400 instead of a Postgres 22001 → 500.
+  @ApiProperty() @IsString() @MaxLength(20) p_guardian_phone!: string;
   @ApiProperty()
   @ValidateIf(
     (o: CreateStudentWithProfileDto) =>
@@ -55,7 +57,8 @@ export class CreateStudentWithProfileDto {
   )
   @IsEmail()
   p_guardian_email!: string;
-  @ApiProperty() @IsString() p_guardian_relationship!: string;
+  // student_guardians.relationship is @db.VarChar(50) — clamp to match.
+  @ApiProperty() @IsString() @MaxLength(50) p_guardian_relationship!: string;
   @ApiProperty({ nullable: true })
   @IsOptional()
   @IsString()

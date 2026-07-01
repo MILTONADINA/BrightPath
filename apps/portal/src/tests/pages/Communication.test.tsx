@@ -38,6 +38,11 @@ vi.mock('@/hooks/useCapabilities', () => ({
   useCapabilities: () => ({ canPerformAction: mockCanPerformAction }),
 }));
 
+let mockHasAnyRole = vi.fn((_roles: string[]) => true);
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({ hasAnyRole: mockHasAnyRole }),
+}));
+
 vi.mock('@/components/communication/CommunicationsTab', () => ({
   CommunicationsTab: () => <div data-testid="communications-tab">CommunicationsTab</div>,
 }));
@@ -73,6 +78,7 @@ describe('Communication page', () => {
     vi.clearAllMocks();
     mockCommunications = undefined;
     mockCanPerformAction = vi.fn((_action: string) => true);
+    mockHasAnyRole = vi.fn((_roles: string[]) => true);
     mockSearchParams = new URLSearchParams();
   });
 
@@ -144,6 +150,28 @@ describe('Communication page', () => {
     mockCanPerformAction = vi.fn((_action: string) => false);
     render(<Communication />);
     expect(screen.queryByTestId('tab-trigger-approvals')).not.toBeInTheDocument();
+  });
+
+  // The Templates panel is backed by the finance-role-gated
+  // /finance/message-templates endpoint. It must be hidden from roles the
+  // backend will 403 (e.g. deputy_principal, senior_master) rather than
+  // showing a dead panel.
+  it('shows the templates tab for finance-capable roles', () => {
+    mockHasAnyRole = vi.fn((_roles: string[]) => true);
+    render(<Communication />);
+    expect(screen.getByTestId('tab-trigger-templates')).toBeInTheDocument();
+    expect(screen.getByTestId('message-templates')).toBeInTheDocument();
+    expect(mockHasAnyRole).toHaveBeenCalledWith(['admin', 'finance', 'bursar']);
+  });
+
+  it('hides the templates tab and panel for non-finance roles', () => {
+    mockHasAnyRole = vi.fn((_roles: string[]) => false);
+    render(<Communication />);
+    expect(screen.queryByTestId('tab-trigger-templates')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('message-templates')).not.toBeInTheDocument();
+    // Other tabs remain available to communication-capable roles.
+    expect(screen.getByTestId('tab-trigger-communications')).toBeInTheDocument();
+    expect(screen.getByTestId('tab-trigger-recipients')).toBeInTheDocument();
   });
 
   it('renders child tab components', () => {

@@ -17,6 +17,7 @@ import { CreateCommunicationDialog } from "@/components/communication/Communicat
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { useAuth } from "@/contexts/AuthContext";
 import Box from "@mui/material/Box";
 
 const Communication = () => {
@@ -25,7 +26,13 @@ const Communication = () => {
   const [composeOpen, setComposeOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const { canPerformAction } = useCapabilities();
+  const { hasAnyRole } = useAuth();
   const canManageSettings = canPerformAction("manage_system_settings");
+  // Message templates are served by the finance-role-gated
+  // /finance/message-templates endpoint (admin/finance/bursar only). Only show
+  // the tab to roles the backend will authorize — otherwise communication-only
+  // roles (deputy_principal, senior_master) see a panel that only 403s.
+  const canManageTemplates = hasAnyRole(["admin", "finance", "bursar"]);
 
   // Deep-link support: ?action=compose (Principal / Teacher quick actions) opens
   // the compose-message dialog on mount. Clear the param after handling so a
@@ -117,7 +124,7 @@ const Communication = () => {
               <Box component="span" sx={{ display: { sm: 'inline' } }}>Communications</Box>
               <Box component="span" sx={{ display: { sm: 'none' } }}>Comms</Box>
             </TabsTrigger>
-            <TabsTrigger value="templates" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Templates</TabsTrigger>
+            {canManageTemplates && <TabsTrigger value="templates" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Templates</TabsTrigger>}
             <TabsTrigger value="recipients" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Recipients</TabsTrigger>
             {canManageSettings && <TabsTrigger value="approvals" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Approvals</TabsTrigger>}
           </TabsList>
@@ -126,9 +133,11 @@ const Communication = () => {
             <CommunicationsTab />
           </TabsContent>
 
-        <TabsContent value="templates">
-          <MessageTemplates />
-        </TabsContent>
+        {canManageTemplates && (
+          <TabsContent value="templates">
+            <MessageTemplates />
+          </TabsContent>
+        )}
 
           <TabsContent value="recipients">
             <RecipientsTab />

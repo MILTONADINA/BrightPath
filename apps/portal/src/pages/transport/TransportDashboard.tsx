@@ -15,10 +15,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useTransportRoutes } from "@/hooks/useTransport";
+import type { TransportRoute as ApiTransportRoute } from "@/lib/api/transport";
 
 import Box from "@mui/material/Box";
 
-interface TransportRoute { id: string; name: string; vehicle_number?: string; driver_name?: string; capacity: number; current_passengers?: number; monthly_fee: number; is_active: boolean; stops?: Array<{ id: string }> }
+// The findAllRoutes backend include returns route_stops[] and a _count of
+// transport_assignments (there is no current_passengers column). Extend the
+// canonical API type with those two joined shapes so the runtime data and the
+// TypeScript type agree.
+type TransportRoute = ApiTransportRoute & {
+  route_stops?: Array<{ id: string }>;
+  _count?: { transport_assignments?: number };
+};
 
 export default function TransportDashboard() {
   const { data: routes, isLoading, error, } = useTransportRoutes();
@@ -41,8 +49,8 @@ export default function TransportDashboard() {
   const typedRoutes = (routes || []) as TransportRoute[];
   const activeRoutes = typedRoutes.filter(r => r.is_active);
   const totalCapacity = typedRoutes.reduce((s, r) => s + (r.capacity || 0), 0);
-  const totalPassengers = typedRoutes.reduce((s, r) => s + (r.current_passengers || 0), 0);
-  const totalStops = typedRoutes.reduce((s, r) => s + (r.stops?.length || 0), 0);
+  const totalPassengers = typedRoutes.reduce((s, r) => s + (r._count?.transport_assignments || 0), 0);
+  const totalStops = typedRoutes.reduce((s, r) => s + (r.route_stops?.length || 0), 0);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -88,11 +96,11 @@ export default function TransportDashboard() {
               <TableBody>
                 {typedRoutes.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{r.name}</TableCell>
-                    <TableCell>{r.vehicle_number || "-"}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{r.route_name}</TableCell>
+                    <TableCell>{r.vehicle_registration || "-"}</TableCell>
                     <TableCell>{r.driver_name || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{r.current_passengers || 0}/{r.capacity}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{r.monthly_fee.toLocaleString()}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{r._count?.transport_assignments || 0}/{r.capacity ?? 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{r.monthly_fee != null ? Number(r.monthly_fee).toLocaleString() : "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge className={r.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{r.is_active ? "Yes" : "No"}</Badge></TableCell>
                   </TableRow>
                 ))}

@@ -8,6 +8,7 @@ import {
   UseGuards,
   Request,
   Query,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
@@ -121,7 +122,7 @@ export class FinancialInvoicesController {
   @Roles('admin', 'bursar', 'principal', 'parent', 'student')
   findOneInvoice(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.financialService.findOneInvoice(
       req.user.tenant_id ?? '',
@@ -135,7 +136,7 @@ export class FinancialInvoicesController {
   @Roles('admin', 'bursar')
   updateInvoice(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateInvoiceDto,
   ) {
     return this.financialService.updateInvoice(

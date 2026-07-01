@@ -215,12 +215,15 @@ export async function rejectLeaveRequest(requestId: string, _approvedBy: string,
 }
 
 export async function fetchLeaveRequests(params: { staffId?: string; status?: LeaveRequest['status']; year?: number }) {
+  // Defence-in-depth: 'all' is a UI sentinel for "no filter"; never forward it as
+  // a literal status or the backend matches zero rows.
+  const status = params.status && (params.status as string) !== 'all' ? params.status : undefined;
   if (params.staffId) {
     const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests/staff/${params.staffId}`);
-    if (params.status) return data.filter((r) => r.status === params.status);
+    if (status) return data.filter((r) => r.status === status);
     return data;
   } else {
-    const { data } = await backendApi.get('/staff/leave/requests', { params: { status: params.status } });
+    const { data } = await backendApi.get('/staff/leave/requests', { params: { status } });
     return data;
   }
 }

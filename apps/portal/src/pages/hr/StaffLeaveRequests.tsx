@@ -56,7 +56,9 @@ export default function StaffLeaveRequests() {
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
-  const { data: requests, isLoading, error, } = useLeaveRequests({ status: status || undefined });
+  // 'all' is a UI sentinel meaning "no status filter" — map it to undefined so
+  // the backend omits the where.status clause instead of matching the literal 'all'.
+  const { data: requests, isLoading, error, } = useLeaveRequests({ status: status && status !== "all" ? status : undefined });
   const approveRequest = useApproveLeaveRequest();
   const rejectRequest = useRejectLeaveRequest();
 

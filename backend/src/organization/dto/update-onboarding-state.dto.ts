@@ -6,6 +6,7 @@ import {
   IsObject,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -14,9 +15,13 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
  * Used by PATCH /organization/onboarding-state
  */
 export class UpdateOnboardingStateDto {
-  @ApiPropertyOptional({ description: 'User persona (e.g. admin, teacher)' })
+  @ApiPropertyOptional({
+    description: 'User persona (e.g. admin, teacher)',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   persona?: string;
 
   @ApiPropertyOptional({

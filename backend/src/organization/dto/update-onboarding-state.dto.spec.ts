@@ -53,4 +53,22 @@ describe('UpdateOnboardingStateDto', () => {
     const errors = await validate(dto);
     expect(errors.filter((e) => e.property === 'metadata')).toHaveLength(0);
   });
+
+  it('rejects persona longer than the 50-char VARCHAR(50) column', async () => {
+    const dto = plainToInstance(UpdateOnboardingStateDto, {
+      persona: 'x'.repeat(51),
+    });
+    const errors = await validate(dto);
+    const personaErrors = errors.filter((e) => e.property === 'persona');
+    expect(personaErrors).toHaveLength(1);
+    expect(personaErrors[0].constraints).toHaveProperty('maxLength');
+  });
+
+  it('accepts persona at the 50-char boundary', async () => {
+    const dto = plainToInstance(UpdateOnboardingStateDto, {
+      persona: 'x'.repeat(50),
+    });
+    const errors = await validate(dto);
+    expect(errors.filter((e) => e.property === 'persona')).toHaveLength(0);
+  });
 });

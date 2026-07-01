@@ -2371,3 +2371,14 @@ Re-swept backend-27..54 + all portal/edge/flutter (the limit-killed slices). 10 
 - **LOW:** payment-event amount unbounded → Decimal(15,2) overflow (@Max MONEY_MAX); fee-structure amount=0 vs @Min(0.01).
 
 **Central-verify (Node 24 Docker):** 827 suites / 14,804 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Sweep 20 now full coverage (15 total: 5+10).
+
+## EXHAUSTIVE SWEEP 21 (2026-06-30) — 9 confirmed (backend+portal-0..34); edge-5..9+flutter session-limit-killed → cut-off next
+
+Session limit (reset 1:40pm) killed edge-5..9 + all flutter; the rest ran → 9 confirmed (2 HIGH/5 MED/2 LOW), all fixed.
+- **HIGH:** GET /grades bound two @Query DTOs → forbidNonWhitelisted 400 on any filter (teacher class-grades + parent/student reads broken) → merged GradesQueryDto extends PaginationQueryDto (same pattern as notifications/attendance/activities); CreateTimetableEntryDto.subject_id @IsOptional vs NOT-NULL column → 500 → made required.
+- **MED:** assignment-submit + parents-profile enrollment gates hardcoded status:'enrolled' → rejected legacy 'active' rows (student can't submit / parent sees null class) → ENROLLED_STATUSES; finance overdue-fees counted cancelled/refunded (status not 'paid') → OUTSTANDING_INVOICE_STATUSES; +2 portal.
+- **LOW:** onboarding persona @MaxLength(50) (VarChar overflow); +1.
+
+**CENTRAL-VERIFY CATCH:** grades-read merged-DTO dropped findAll's 2nd @Query param, but the facade grades.controller.spec still called it 3-arg (7 tests) — Docker caught it; merged pagination into query across all call sites.
+
+**Central-verify (Node 24 Docker):** 829 suites / 14,821 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0; openapi regenerated. Cut-off queued for edge-5..9+flutter.

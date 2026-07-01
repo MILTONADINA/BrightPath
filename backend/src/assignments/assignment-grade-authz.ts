@@ -1,5 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
  * Shared object-level authorization for grading an assignment submission.
@@ -107,7 +108,9 @@ export async function assertStudentEnrolledInAssignmentClass(
     where: {
       tenant_id: tenantId,
       student_id: studentId,
-      status: 'enrolled',
+      // Match both canonical 'enrolled' and legacy 'active' (ENROLLED_STATUSES)
+      // so pre-migration PROD rows written by the students module still submit.
+      status: { in: ENROLLED_STATUSES },
       deleted_at: null,
       class_sections: { class_id: classId },
     },

@@ -16,9 +16,11 @@ describe('BulkTimetableEntriesArrayPipe (R18-07)', () => {
 
   const validEntry = (): Record<string, unknown> => ({
     timetable_id: '11111111-1111-4111-8111-111111111111',
-    // class_section_id + period_number are NOT-NULL columns and now REQUIRED on
-    // CreateTimetableEntryDto (R39-04) — a bulk element must carry both.
+    // class_section_id, subject_id + period_number are NOT-NULL columns and now
+    // REQUIRED on CreateTimetableEntryDto (R39-04) — a bulk element must carry
+    // all three.
     class_section_id: '22222222-2222-4222-8222-222222222222',
+    subject_id: '33333333-3333-4333-8333-333333333333',
     period_number: 1,
     day_of_week: 'monday',
     start_time: '08:00',
@@ -85,6 +87,17 @@ describe('BulkTimetableEntriesArrayPipe (R18-07)', () => {
 
   it('rejects an element missing the required class_section_id (R39-04)', async () => {
     const { class_section_id: _omit, ...bad } = validEntry();
+    void _omit;
+    await expect(pipe.transform([bad], meta)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  // subject_id backs a NOT-NULL @db.Uuid column with no default. Omitting it
+  // used to ride through @IsOptional and blow up as a Prisma NOT-NULL 500;
+  // it must now 400 at the pipe. Fails against the pre-fix DTO.
+  it('rejects an element missing the required subject_id (R39-04)', async () => {
+    const { subject_id: _omit, ...bad } = validEntry();
     void _omit;
     await expect(pipe.transform([bad], meta)).rejects.toBeInstanceOf(
       BadRequestException,

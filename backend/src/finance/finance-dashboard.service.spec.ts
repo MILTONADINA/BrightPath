@@ -40,7 +40,12 @@ describe('FinanceDashboardService', () => {
     const res = await service.getOverdueFees(U);
     expect(res).toEqual({ count: 4, total: 7000 });
     const where = prisma.invoices.count.mock.calls.at(-1)[0].where;
-    expect(where.status).toEqual({ not: 'paid' });
+    // Only truly-owed statuses count as overdue — draft/cancelled/refunded/paid
+    // are excluded so a voided invoice's total never inflates the KPI.
+    expect(where.status).toEqual({ in: ['pending', 'partial', 'overdue'] });
+    expect(where.status.in).not.toContain('cancelled');
+    expect(where.status.in).not.toContain('refunded');
+    expect(where.status.in).not.toContain('draft');
     expect(where.due_date.lt).toBeInstanceOf(Date);
   });
 

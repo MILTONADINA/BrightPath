@@ -487,6 +487,30 @@ describe('ParentsService', () => {
       expect(result).toBeNull();
     });
 
+    it('reads currently-enrolled rows via the transitional status set (legacy "active" included)', async () => {
+      // Status drift: a student whose enrollment row still holds the legacy
+      // "active" value must not silently yield null class info. The read filter
+      // must match both "active" and canonical "enrolled".
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
+        class_section_id: 'cs-1',
+        class_sections: { name: 'Form 1A', class_teacher_id: null },
+      });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
+
+      const result = await service.getStudentClassInfo('tenant-1', 'student-1');
+      expect(result!.className).toBe('Form 1A');
+      expect(mockPrismaService.student_enrollments.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { in: ['active', 'enrolled'] },
+            student_id: 'student-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
+        }),
+      );
+    });
+
     it('should return class info with class teacher and subject teachers', async () => {
       mockPrismaService.student_enrollments.findFirst.mockResolvedValue({
         class_section_id: 'cs-1',

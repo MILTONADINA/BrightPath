@@ -164,10 +164,13 @@ export class CreateTimetableEntryDto {
   @IsUUID()
   class_section_id!: string;
 
-  @ApiPropertyOptional({ description: 'Subject ID', format: 'uuid' })
-  @IsOptional()
+  // REQUIRED: timetable_entries.subject_id is a NOT-NULL @db.Uuid column with no
+  // default. Marking it optional let the create/bulk paths POST a body the DB
+  // then rejected with a Prisma NOT-NULL violation 500 instead of a clean 400 —
+  // the same class already fixed for class_section_id and period_number. (R39-04)
+  @ApiProperty({ description: 'Subject ID', format: 'uuid' })
   @IsUUID()
-  subject_id?: string;
+  subject_id!: string;
 
   @ApiPropertyOptional({ description: 'Teacher ID', format: 'uuid' })
   @IsOptional()

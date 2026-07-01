@@ -46,8 +46,13 @@ const HomeworkTracker: React.FC = () => {
   const { classes } = useClasses();
   const { data: subjects } = useSubjects();
 
-  // Use hook instead of inline query
-  const { data: homeworkList, isLoading } = useHomeworkAssignments(tenantId, selectedClass);
+  // Use hook instead of inline query. The 'all' UI sentinel must map to
+  // undefined so the API omits ?classId — otherwise the backend filters
+  // class_id='all' literally and the Assignments table is always empty.
+  const { data: homeworkList, isLoading } = useHomeworkAssignments(
+    tenantId,
+    selectedClass === 'all' ? undefined : selectedClass,
+  );
 
   // Create homework mutation
   const createHomeworkMutation = useCreateHomeworkAssignment();

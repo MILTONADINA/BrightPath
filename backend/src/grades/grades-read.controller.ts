@@ -18,7 +18,6 @@ import {
 import { GradesService } from './grades.service';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { GradesQueryDto } from './dto/grades-query.dto';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -53,7 +52,6 @@ export class GradesReadController {
   @ApiResponse({ status: 200, description: 'Filtered grade list' })
   findAll(
     @Query() query: GradesQueryDto,
-    @Query() pagination: PaginationQueryDto,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
     const tenantId = req.user.tenant_id || '';
@@ -76,8 +74,8 @@ export class GradesReadController {
       classId: query.classId,
       termId: query.termId,
       assessmentId: query.assessmentId,
-      page: pagination.page ?? 1,
-      limit: pagination.limit ?? 25,
+      page: query.page ?? 1,
+      limit: query.limit ?? 25,
     });
   }
 

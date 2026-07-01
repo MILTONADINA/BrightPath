@@ -18,6 +18,7 @@ const mockFetchStudentById = vi.fn();
 const mockGetStudentStats = vi.fn();
 const mockCreateStudent = vi.fn();
 const mockUpdateStudent = vi.fn();
+const mockSetStudentStatus = vi.fn();
 const mockDeleteStudent = vi.fn();
 const mockBulkImportStudents = vi.fn();
 
@@ -27,6 +28,7 @@ vi.mock('@/lib/api/students', () => ({
   getStudentStats: (...args: unknown[]) => mockGetStudentStats(...args),
   createStudent: (...args: unknown[]) => mockCreateStudent(...args),
   updateStudent: (...args: unknown[]) => mockUpdateStudent(...args),
+  setStudentStatus: (...args: unknown[]) => mockSetStudentStatus(...args),
   deleteStudent: (...args: unknown[]) => mockDeleteStudent(...args),
   bulkImportStudents: (...args: unknown[]) => mockBulkImportStudents(...args),
 }));
@@ -235,20 +237,23 @@ describe('useStudentServices', () => {
 
   // ========== useUpdateStudentStatus ==========
   describe('useUpdateStudentStatus', () => {
-    it('updates student status successfully', async () => {
-      mockUpdateStudent.mockResolvedValueOnce({ id: 's1', current_status: 'suspended' });
+    it('updates student status via the dedicated status endpoint', async () => {
+      mockSetStudentStatus.mockResolvedValueOnce({ id: 's1', current_status: 'suspended' });
 
       const { result } = renderHook(() => useUpdateStudentStatus(), { wrapper: createWrapper() });
 
       result.current.mutate({ studentId: 's1', status: 'suspended' });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockUpdateStudent).toHaveBeenCalledWith('s1', { current_status: 'suspended' });
+      // Must hit setStudentStatus (PATCH /students/:id/status), NOT the general
+      // updateStudent which 400s on non-whitelisted current_status.
+      expect(mockSetStudentStatus).toHaveBeenCalledWith('s1', 'suspended');
+      expect(mockUpdateStudent).not.toHaveBeenCalled();
       expect(toast.success).toHaveBeenCalledWith('Student marked as suspended');
     });
 
     it('shows error toast on failure', async () => {
-      mockUpdateStudent.mockRejectedValueOnce(new Error('Status update failed'));
+      mockSetStudentStatus.mockRejectedValueOnce(new Error('Status update failed'));
 
       const { result } = renderHook(() => useUpdateStudentStatus(), { wrapper: createWrapper() });
 

@@ -57,11 +57,13 @@ describe('GradesReadController', () => {
   // ============ findAll ============
 
   describe('findAll', () => {
-    it('should list grades with filters and pagination', () => {
-      const query = { studentId: 's-1', subjectId: 'sub-1' };
-      const pagination = { page: 2, limit: 10 };
+    it('should list grades with filters and pagination from a single query DTO', () => {
+      // Pagination now lives on the SAME GradesQueryDto (extends
+      // PaginationQueryDto) — a single @Query() binding, no second DTO that
+      // forbidNonWhitelisted would 400 on the filter params.
+      const query = { studentId: 's-1', subjectId: 'sub-1', page: 2, limit: 10 };
       mockGradesService.findAll.mockReturnValue({ data: [], meta: {} });
-      controller.findAll(query as any, pagination as any, mockReq);
+      controller.findAll(query as any, mockReq);
       expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
         studentId: 's-1',
         subjectId: 'sub-1',
@@ -75,7 +77,7 @@ describe('GradesReadController', () => {
 
     it('should use default page and limit when not provided', () => {
       mockGradesService.findAll.mockReturnValue({ data: [] });
-      controller.findAll({} as any, {} as any, mockReq);
+      controller.findAll({} as any, mockReq);
       expect(mockGradesService.findAll).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ page: 1, limit: 25 }),
@@ -84,7 +86,7 @@ describe('GradesReadController', () => {
 
     it('should respect explicit page and limit', () => {
       mockGradesService.findAll.mockReturnValue({ data: [] });
-      controller.findAll({} as any, { page: 3, limit: 50 } as any, mockReq);
+      controller.findAll({ page: 3, limit: 50 } as any, mockReq);
       expect(mockGradesService.findAll).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ page: 3, limit: 50 }),
@@ -100,8 +102,9 @@ describe('GradesReadController', () => {
           classId: 'c1',
           termId: 't1',
           assessmentId: 'a1',
+          page: 1,
+          limit: 10,
         } as any,
-        { page: 1, limit: 10 } as any,
         mockReq,
       );
       expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
@@ -118,7 +121,7 @@ describe('GradesReadController', () => {
     it('should default tenant_id to empty string when missing', () => {
       const noTenantReq = { user: { sub: 'user-1' } } as any;
       mockGradesService.findAll.mockReturnValue({ data: [] });
-      controller.findAll({} as any, {} as any, noTenantReq);
+      controller.findAll({} as any, noTenantReq);
       expect(mockGradesService.findAll).toHaveBeenCalledWith(
         '',
         expect.any(Object),
@@ -191,7 +194,7 @@ describe('GradesReadController', () => {
   it('findAll — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.findAll({} as any, {} as any, { user: {} } as any),
+        controller.findAll({} as any, { user: {} } as any),
       );
     } catch (_) {}
   });

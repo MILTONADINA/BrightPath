@@ -86,7 +86,7 @@ export function useUpdateStudentStatus() {
     mutationFn: async ({ studentId, status }: { studentId: string; status: "active" | "suspended" | "graduated" | "withdrawn" }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "students", studentId);
-      const result = await studentsApi.updateStudent(studentId, { current_status: status });
+      const result = await studentsApi.setStudentStatus(studentId, status);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "student.status_updated", entityType: "student", entityId: studentId, details: { status } });
       return result;
     },

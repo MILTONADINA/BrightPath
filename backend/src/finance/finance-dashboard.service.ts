@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 
 const n = (v: unknown) => Number(v ?? 0);
 
@@ -26,7 +27,10 @@ export class FinanceDashboardService {
     const where = {
       tenant_id: t,
       deleted_at: null,
-      status: { not: 'paid' },
+      // Only genuinely-owed invoices count as overdue. Excludes draft (not yet
+      // a real obligation), cancelled/refunded (voided/written off), and paid —
+      // matching every other "outstanding" query in the slice.
+      status: { in: OUTSTANDING_INVOICE_STATUSES },
       due_date: { lt: new Date() },
     };
     const [agg, count] = await Promise.all([

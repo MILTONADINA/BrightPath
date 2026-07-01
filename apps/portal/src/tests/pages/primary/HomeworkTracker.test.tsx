@@ -23,8 +23,10 @@ vi.mock('@/hooks/useSubjectCatalog', () => ({
   useSubjects: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
+const useHomeworkAssignmentsSpy = vi.fn(() => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }));
+
 vi.mock('@/hooks/useTeacher', () => ({
-  useHomeworkAssignments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useHomeworkAssignments: (...args: unknown[]) => useHomeworkAssignmentsSpy(...(args as [])),
   useCreateHomeworkAssignment: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -96,5 +98,16 @@ describe('HomeworkTracker', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<HomeworkTracker />);
     expect(container).toBeTruthy();
+  });
+
+  it('maps the "all" class sentinel to undefined so the API omits classId (no empty-list bug)', () => {
+    useHomeworkAssignmentsSpy.mockClear();
+    wrap(<HomeworkTracker />);
+    // selectedClass defaults to 'all' — the hook must receive undefined, never the
+    // literal 'all' which the backend would filter class_id='all' against (zero rows).
+    expect(useHomeworkAssignmentsSpy).toHaveBeenCalledWith('t1', undefined);
+    for (const call of useHomeworkAssignmentsSpy.mock.calls) {
+      expect(call[1]).not.toBe('all');
+    }
   });
 });

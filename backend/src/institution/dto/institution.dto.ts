@@ -391,7 +391,10 @@ export class RecordReadingAssessmentDto {
   @ApiPropertyOptional({ description: 'Comprehension score' })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
-  @Max(1000)
+  // comprehension_score maps to reading_levels.comprehension_score Decimal(5,2)
+  // — the column holds at most 999.99, so @Max(1000) overflowed and 5xx'd on
+  // the write (mirrors the JSS max_score/score fixes below).
+  @Max(999.99)
   @IsOptional()
   comprehension_score?: number;
 

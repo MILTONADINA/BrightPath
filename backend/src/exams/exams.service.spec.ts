@@ -179,6 +179,10 @@ describe('ExamsService', () => {
             organization_id: 'org-1',
             status: 'draft',
             created_by: 'user-1',
+            // @db.Date columns reject a bare "YYYY-MM-DD" string → 500. The
+            // helper must coerce the documented wire format to a Date.
+            start_date: new Date('2025-03-01'),
+            end_date: new Date('2025-03-15'),
           }),
         }),
       );
@@ -402,6 +406,37 @@ describe('ExamsService', () => {
       expect(result.status).toBe('published');
     });
 
+    // Regression: a PATCH carrying a date-only "YYYY-MM-DD" (the documented
+    // wire format / portal <input type="date">) must reach the @db.Date column
+    // as a coerced Date, not the raw string that 500s at Prisma.
+    it('coerces date-only start_date/end_date strings to Date before update', async () => {
+      mockPrismaService.exam_sessions.findFirst.mockResolvedValue({
+        id: 'session-1',
+        tenant_id: 'tenant-1',
+        start_date: new Date('2026-03-01'),
+        end_date: new Date('2026-03-20'),
+      });
+      mockPrismaService.exam_sessions.update.mockResolvedValue({ id: 'session-1' });
+
+      await service.updateSession('session-1', 'tenant-1', {
+        start_date: '2026-03-25',
+        end_date: '2026-04-05',
+      });
+
+      expect(mockPrismaService.exam_sessions.update).toHaveBeenCalledWith({
+        where: { id: 'session-1' },
+        data: {
+          start_date: new Date('2026-03-25'),
+          end_date: new Date('2026-04-05'),
+        },
+      });
+      // No raw string leaks through to the @db.Date column.
+      const passed =
+        mockPrismaService.exam_sessions.update.mock.calls[0][0].data;
+      expect(passed.start_date).toBeInstanceOf(Date);
+      expect(passed.end_date).toBeInstanceOf(Date);
+    });
+
     it('should throw BadRequestException when session not found for tenant', async () => {
       mockPrismaService.exam_sessions.findFirst.mockResolvedValue(null);
 
@@ -533,6 +568,9 @@ describe('ExamsService', () => {
             exam_session_id: 'session-1',
             subject_id: 'subj-1',
             duration_minutes: 120,
+            // @db.Date column: "YYYY-MM-DD" wire string coerced to a Date so
+            // Prisma does not 500 with PrismaClientValidationError.
+            exam_date: new Date('2026-03-28'),
             // HH:MM coerced to a fixed-epoch UTC Date for the Time column.
             start_time: new Date('1970-01-01T08:00:00Z'),
             end_time: new Date('1970-01-01T10:00:00Z'),

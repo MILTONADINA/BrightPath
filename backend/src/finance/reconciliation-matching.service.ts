@@ -108,10 +108,11 @@ export class ReconciliationMatchingService {
     ) => Promise<void>,
   ): Promise<ReconciliationResult | null> {
     const paymentAmount = Number(payment.amount);
+    // Match on remaining balance (total - amount_paid), not raw total, so the
+    // full-payment apply can't exceed the balance and abort the tx (R13-02).
     const matchingInvoice = candidates.find(
-      (inv) => Number(inv.total_amount) > paymentAmount,
+      (inv) => invoiceRemainingBalance(inv) - paymentAmount >= -0.01,
     );
-
     if (matchingInvoice) {
       await applyFn(payment.id, matchingInvoice.id, paymentAmount, tenantId);
       return {
@@ -122,7 +123,6 @@ export class ReconciliationMatchingService {
         notes: `Partial payment of ${payment.currency || 'USD'} ${paymentAmount.toFixed(2)} applied to invoice`,
       };
     }
-
     return null;
   }
 

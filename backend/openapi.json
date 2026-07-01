@@ -5988,7 +5988,9 @@
             "name": "fromDate",
             "required": false,
             "in": "query",
+            "description": "Inclusive lower bound on issue_date",
             "schema": {
+              "example": "2026-01-01",
               "type": "string"
             }
           },
@@ -5996,7 +5998,9 @@
             "name": "toDate",
             "required": false,
             "in": "query",
+            "description": "Inclusive upper bound on issue_date",
             "schema": {
+              "example": "2026-12-31",
               "type": "string"
             }
           }
@@ -14953,17 +14957,21 @@
           },
           {
             "name": "fromDate",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter from date (inclusive)",
             "schema": {
+              "example": "2026-03-01",
               "type": "string"
             }
           },
           {
             "name": "toDate",
-            "required": true,
+            "required": false,
             "in": "query",
+            "description": "Filter to date (inclusive)",
             "schema": {
+              "example": "2026-03-31",
               "type": "string"
             }
           }

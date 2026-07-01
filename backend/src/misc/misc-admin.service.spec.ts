@@ -139,7 +139,7 @@ describe('MiscEmailWhitelistService', () => {
 describe('MiscContractOverridesService', () => {
   let service: MiscContractOverridesService;
   const prisma = {
-    profiles: { findUnique: jest.fn() },
+    tenants: { findUnique: jest.fn() },
     contract_overrides: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -159,14 +159,14 @@ describe('MiscContractOverridesService', () => {
     }).compile();
     service = module.get(MiscContractOverridesService);
     jest.clearAllMocks();
-    // Caller resolves to tenant t9 by default for the happy-path tests.
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't9' });
+    // Target tenant exists by default for the happy-path tests.
+    prisma.tenants.findUnique.mockResolvedValue({ id: 'target-tenant' });
   });
 
-  it('create maps feature_key -> override_type and packs new_value', async () => {
+  it('create writes to the DTO target tenant (cross-tenant platform admin)', async () => {
     prisma.contract_overrides.create.mockResolvedValue({
       id: 'o1',
-      tenant_id: 't9',
+      tenant_id: 'target-tenant',
       override_type: 'max_seats',
       new_value: { is_enabled: true, override_value: 5 },
       expiry_date: null,
@@ -174,20 +174,38 @@ describe('MiscContractOverridesService', () => {
       created_at: new Date(),
       updated_at: new Date(),
     });
-    // dto.tenant_id is the attacker-supplied target; the write must IGNORE it
-    // and stamp the caller's resolved tenant (t9) instead.
+    // The override must land on dto.tenant_id (the selected customer tenant),
+    // NOT the platform admin's own profile tenant.
     const res = await service.create('u1', {
-      tenant_id: 'attacker-tenant',
+      tenant_id: 'target-tenant',
       feature_key: 'max_seats',
       is_enabled: true,
       override_value: 5,
     });
     expect(res.feature_key).toBe('max_seats');
+    expect(prisma.tenants.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'target-tenant' } }),
+    );
     expect(prisma.contract_overrides.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ tenant_id: 't9', staff_id: 'u1' }),
+        data: expect.objectContaining({
+          tenant_id: 'target-tenant',
+          staff_id: 'u1',
+        }),
       }),
     );
+  });
+
+  it('create 404s when the target tenant does not exist and does not write', async () => {
+    prisma.tenants.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      service.create('u1', {
+        tenant_id: 'ghost-tenant',
+        feature_key: 'max_seats',
+        is_enabled: true,
+      }),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.contract_overrides.create).not.toHaveBeenCalled();
   });
 
   it('list scopes to a tenant when one is supplied and presents rows', async () => {
@@ -254,16 +272,17 @@ describe('MiscContractOverridesService', () => {
     expect(prisma.contract_overrides.update).not.toHaveBeenCalled();
   });
 
-  it('update rejects a cross-tenant override id with NotFound and does not write', async () => {
-    // The override exists but belongs to another tenant -> the tenant-scoped
-    // findFirst returns null, so the write must never fire.
+  it('update looks up the override by id alone (cross-tenant platform admin)', async () => {
+    // A platform admin manages overrides across tenants: the lookup must NOT be
+    // scoped by the caller's own tenant, so it can reach a row it just listed
+    // for another tenant.
     prisma.contract_overrides.findFirst.mockResolvedValueOnce(null);
     await expect(
       service.update('u1', 'other-tenant-override', { is_enabled: false }),
     ).rejects.toThrow(NotFoundException);
     expect(prisma.contract_overrides.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'other-tenant-override', tenant_id: 't9' },
+        where: { id: 'other-tenant-override' },
       }),
     );
     expect(prisma.contract_overrides.update).not.toHaveBeenCalled();
@@ -356,11 +375,11 @@ describe('MiscContractOverridesService', () => {
     expect(data.expiry_date).toBeUndefined();
   });
 
-  it('remove 404s when not in the caller tenant', async () => {
+  it('remove looks up the override by id alone and 404s when missing', async () => {
     prisma.contract_overrides.findFirst.mockResolvedValueOnce(null);
     await expect(service.remove('u1', 'o1')).rejects.toThrow(NotFoundException);
     expect(prisma.contract_overrides.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'o1', tenant_id: 't9' } }),
+      expect.objectContaining({ where: { id: 'o1' } }),
     );
     expect(prisma.contract_overrides.delete).not.toHaveBeenCalled();
   });

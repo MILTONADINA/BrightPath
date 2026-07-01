@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -31,12 +31,14 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: vi.fn() }));
 
+const toastMock = vi.fn();
 vi.mock('@/hooks/useToast', () => ({
-  useToast: () => ({ toast: vi.fn() }),
+  useToast: () => ({ toast: toastMock }),
 }));
 
+const postMock = vi.fn().mockResolvedValue({ data: {} });
 vi.mock('@/lib/backend-api', () => ({
-  backendApi: { post: vi.fn().mockResolvedValue({ data: {} }), get: vi.fn().mockResolvedValue({ data: {} }) },
+  backendApi: { post: (...args: unknown[]) => postMock(...args), get: vi.fn().mockResolvedValue({ data: {} }) },
 }));
 
 vi.mock('@/lib/analytics', () => ({
@@ -62,7 +64,9 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: (props: any) => <input data-testid="input" {...props} />,
+  Input: React.forwardRef((props: any, ref: any) => (
+    <input data-testid="input" ref={ref} {...props} />
+  )),
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -153,5 +157,48 @@ describe('AirtelMoneyIntegration', () => {
     wrap(<AirtelMoneyIntegration onComplete={vi.fn()} />);
     const alerts = screen.getAllByTestId('alert');
     expect(alerts.length).toBeGreaterThan(0);
+  });
+
+  const fillCreds = () => {
+    const inputs = screen.getAllByTestId('input') as HTMLInputElement[];
+    const byId = (id: string) => inputs.find((i) => i.id === id)!;
+    fireEvent.input(byId('merchantId'), { target: { value: 'M123' } });
+    fireEvent.input(byId('apiKey'), { target: { value: 'client-id' } });
+    fireEvent.input(byId('apiSecret'), { target: { value: 'client-secret' } });
+  };
+
+  const clickTest = () => {
+    const testBtn = screen
+      .getAllByTestId('button')
+      .find((b) => b.textContent?.includes('Test Connection'))!;
+    fireEvent.click(testBtn);
+  };
+
+  it('Test Connection calls the real server-side probe endpoint (no fake success)', async () => {
+    postMock.mockResolvedValueOnce({ data: { success: true, message: 'ok' } });
+    wrap(<AirtelMoneyIntegration onComplete={vi.fn()} />);
+    fillCreds();
+    clickTest();
+
+    await waitFor(() => expect(postMock).toHaveBeenCalled());
+    const [url, body] = postMock.mock.calls[0];
+    expect(url).toBe('/integrations/test/airtel');
+    expect(body).toMatchObject({
+      provider: 'airtel_money',
+      credentials: { api_key: 'client-id', api_secret: 'client-secret' },
+    });
+  });
+
+  it('shows a destructive toast when the probe reports success:false', async () => {
+    postMock.mockResolvedValueOnce({ data: { success: false, error: 'bad creds' } });
+    wrap(<AirtelMoneyIntegration onComplete={vi.fn()} />);
+    fillCreds();
+    clickTest();
+
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'destructive' }),
+      ),
+    );
   });
 });

@@ -68,6 +68,12 @@ describe('SignupIntentsService', () => {
     const arg = email.sendEmail.mock.calls[0][0];
     expect(arg.to).toBe('jane@example.com');
     expect(arg.html).toContain(`token=${TOKEN}`);
+    // Must link to the served portal route (/resume-signup), not /signup/resume
+    // which hits the SPA 404 catch-all and dead-ends signup recovery.
+    expect(arg.html).toContain(`/resume-signup?token=${TOKEN}`);
+    expect(arg.html).not.toContain('/signup/resume');
+    // email param prefills the ResumeSignup form (it reads ?email=, not ?token=)
+    expect(arg.html).toContain('email=jane%40example.com');
   });
 
   it('sendResume silently succeeds (no email) when no pending intent exists', async () => {

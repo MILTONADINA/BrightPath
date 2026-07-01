@@ -55,6 +55,19 @@ describe('PracticeTestResultsService', () => {
     });
   });
 
+  it('excludes soft-deleted students via the canonical guard', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+    prisma.students.findFirst.mockResolvedValue({ id: STUDENT });
+    prisma.practice_test_results.create.mockResolvedValue({ id: 'res-3' });
+
+    await service.submit(USER, dto);
+
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: { id: STUDENT, tenant_id: TENANT, deleted_at: null },
+      select: { id: true },
+    });
+  });
+
   it('defaults moduleId and timeSpentMinutes to null when omitted', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
     prisma.students.findFirst.mockResolvedValue({ id: STUDENT });

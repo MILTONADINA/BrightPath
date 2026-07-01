@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 
 import type {
-  InvoiceWithStudentRelations,
+  InvoiceExportRow,
   PaymentWithInvoiceRelations,
 } from "@/types/database";
 
@@ -65,26 +65,24 @@ export function useFinanceExport() {
       const timestamp = new Date().toISOString().split("T")[0];
       const filename = `finance_report_${timestamp}`;
 
-      const invoiceData = (invoices as InvoiceWithStudentRelations[]).map(
-        (invoice) => ({
-          "Invoice Number": invoice.invoice_number || "N/A",
-          "Student Name": invoice.students?.profiles?.full_name || "N/A",
-          "Admission Number": invoice.students?.admission_number || "N/A",
-          "Student Email": invoice.students?.profiles?.email || "N/A",
-          "Total Amount": invoice.total_amount || 0,
-          "Paid Amount": invoice.paid_amount || 0,
-          Outstanding:
-            (invoice.total_amount || 0) - (invoice.paid_amount || 0),
-          Status: invoice.status || "N/A",
-          "Due Date": invoice.due_date
-            ? new Date(invoice.due_date).toLocaleDateString()
-            : "N/A",
-          Term: invoice.terms?.name || "N/A",
-          "Created At": invoice.created_at
-            ? new Date(invoice.created_at).toLocaleDateString()
-            : "N/A",
-        })
-      );
+      const invoiceRows = invoices as InvoiceExportRow[];
+      const invoiceData = invoiceRows.map((invoice) => ({
+        "Invoice Number": invoice.invoice_number || "N/A",
+        "Student Name": invoice.student_name || "N/A",
+        "Admission Number": invoice.admission_number || "N/A",
+        "Student Email": invoice.student_email || "N/A",
+        "Total Amount": invoice.total_amount || 0,
+        "Paid Amount": invoice.amount_paid || 0,
+        Outstanding: (invoice.total_amount || 0) - (invoice.amount_paid || 0),
+        Status: invoice.status || "N/A",
+        "Due Date": invoice.due_date
+          ? new Date(invoice.due_date).toLocaleDateString()
+          : "N/A",
+        Term: invoice.term_name || "N/A",
+        "Created At": invoice.created_at
+          ? new Date(invoice.created_at).toLocaleDateString()
+          : "N/A",
+      }));
 
       const paymentData =
         (payments as PaymentWithInvoiceRelations[] | undefined)?.map(
@@ -113,23 +111,16 @@ export function useFinanceExport() {
         summaryWs.addRow(["Total Invoices", invoices.length]);
         summaryWs.addRow([
           "Total Expected",
-          (invoices as InvoiceWithStudentRelations[]).reduce(
-            (sum, inv) => sum + (inv.total_amount || 0),
-            0
-          ),
+          invoiceRows.reduce((sum, inv) => sum + (inv.total_amount || 0), 0),
         ]);
         summaryWs.addRow([
           "Total Collected",
-          (invoices as InvoiceWithStudentRelations[]).reduce(
-            (sum, inv) => sum + (inv.paid_amount || 0),
-            0
-          ),
+          invoiceRows.reduce((sum, inv) => sum + (inv.amount_paid || 0), 0),
         ]);
         summaryWs.addRow([
           "Total Outstanding",
-          (invoices as InvoiceWithStudentRelations[]).reduce(
-            (sum, inv) =>
-              sum + ((inv.total_amount || 0) - (inv.paid_amount || 0)),
+          invoiceRows.reduce(
+            (sum, inv) => sum + ((inv.total_amount || 0) - (inv.amount_paid || 0)),
             0
           ),
         ]);

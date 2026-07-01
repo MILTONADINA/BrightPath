@@ -61,18 +61,38 @@ export function AirtelMoneyIntegration({
 
     const _environment = watch("environment");
 
-    const testConnection = async (_data: AirtelMoneyForm) => {
+    const testConnection = async (data: AirtelMoneyForm) => {
         setIsTestingConnection(true);
         try {
-            // In production, this would call an edge function to test the Airtel Money API
-            await new Promise((resolve) => setTimeout(resolve, 1500));
-
-            toast({
-                title: "Connection Successful",
-                description: "Airtel Money API credentials are valid",
+            // Real server-side probe of the Airtel Money API (never fake success).
+            const { data: result } = await backendApi.post<{
+                success: boolean;
+                message?: string;
+                error?: string;
+            }>("/integrations/test/airtel", {
+                provider: "airtel_money",
+                credentials: {
+                    merchant_id: data.merchantId,
+                    environment: data.environment,
+                    api_key: data.apiKey,
+                    api_secret: data.apiSecret,
+                },
             });
 
-            return true;
+            if (result?.success === true) {
+                toast({
+                    title: "Connection Successful",
+                    description: result.message || "Airtel Money API credentials are valid",
+                });
+                return true;
+            }
+
+            toast({
+                title: "Connection Failed",
+                description: result?.error || result?.message || "Invalid credentials",
+                variant: "destructive",
+            });
+            return false;
         } catch (error) {
             toast({
                 title: "Connection Failed",

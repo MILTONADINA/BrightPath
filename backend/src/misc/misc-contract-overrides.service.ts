@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -22,25 +18,26 @@ type OverrideRow = {
 };
 
 /**
- * Per-tenant feature/limit overrides (contract_overrides). The target tenant is
- * resolved from the CALLER (profiles.tenant_id), never trusted from the request
- * body, and every read/write is scoped by it so a caller cannot touch another
- * tenant's override by id. The Prisma model has no soft-delete column, so removal
- * is a hard delete.
+ * Per-tenant feature/limit overrides (contract_overrides). This is a
+ * cross-tenant PLATFORM_ADMIN surface: the target tenant comes from the request
+ * (dto.tenant_id on create, the override row's own tenant on update/remove), NOT
+ * from the caller's profile, so a platform admin can manage overrides for any
+ * paying customer. Authorization is enforced by @Roles(PLATFORM_ADMIN) on the
+ * controller. The Prisma model has no soft-delete column, so removal is a hard
+ * delete.
  */
 @Injectable()
 export class MiscContractOverridesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
+  private async assertTenantExists(tenantId: string): Promise<void> {
+    const tenant = await this.prisma.tenants.findUnique({
+      where: { id: tenantId },
+      select: { id: true },
     });
-    if (!profile?.tenant_id) {
-      throw new ForbiddenException('User does not have a tenant assigned');
+    if (!tenant) {
+      throw new NotFoundException('Target tenant not found');
     }
-    return profile.tenant_id;
   }
 
   private present(row: OverrideRow) {
@@ -72,10 +69,10 @@ export class MiscContractOverridesService {
   }
 
   async create(userId: string, dto: CreateContractOverrideDto) {
-    const tenantId = await this.resolveTenant(userId);
+    await this.assertTenantExists(dto.tenant_id);
     const row = await this.prisma.contract_overrides.create({
       data: {
-        tenant_id: tenantId,
+        tenant_id: dto.tenant_id,
         staff_id: userId,
         override_type: dto.feature_key,
         new_value: {
@@ -91,10 +88,9 @@ export class MiscContractOverridesService {
     return this.present(row);
   }
 
-  async update(userId: string, id: string, dto: UpdateContractOverrideDto) {
-    const tenantId = await this.resolveTenant(userId);
+  async update(_userId: string, id: string, dto: UpdateContractOverrideDto) {
     const existing = await this.prisma.contract_overrides.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id },
     });
     if (!existing) {
       throw new NotFoundException('Contract override not found');
@@ -129,10 +125,9 @@ export class MiscContractOverridesService {
     return this.present(row);
   }
 
-  async remove(userId: string, id: string) {
-    const tenantId = await this.resolveTenant(userId);
+  async remove(_userId: string, id: string) {
     const existing = await this.prisma.contract_overrides.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id },
       select: { id: true },
     });
     if (!existing) {

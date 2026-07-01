@@ -1,7 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validate as classValidate } from 'class-validator';
-import { AttendanceTrendsQueryDto } from './dto';
+import {
+  AttendanceTrendsQueryDto,
+  AttendanceStudentRecordsQueryDto,
+} from './dto';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceWriteController } from './attendance-write.controller';
 import { AttendanceStatsController } from './attendance-stats.controller';
@@ -177,6 +180,68 @@ describe('AttendanceController', () => {
         { page: 1, limit: 25 } as any,
       );
       expect(mockAttendanceService.findAllRecords).toHaveBeenCalled();
+    });
+  });
+
+  describe('findStudentRecords', () => {
+    it('should delegate with parsed dates from the query DTO', async () => {
+      mockAttendanceService.findStudentRecords = jest
+        .fn()
+        .mockResolvedValue([]);
+      await controller.findStudentRecords(req, 's1', {
+        fromDate: '2026-03-01',
+        toDate: '2026-03-31',
+      } as any);
+      expect(mockAttendanceService.findStudentRecords).toHaveBeenCalledWith(
+        'u1',
+        's1',
+        expect.any(Date),
+        expect.any(Date),
+      );
+    });
+
+    it('should pass undefined dates when the query omits them', async () => {
+      mockAttendanceService.findStudentRecords = jest
+        .fn()
+        .mockResolvedValue([]);
+      await controller.findStudentRecords(req, 's1', {} as any);
+      expect(mockAttendanceService.findStudentRecords).toHaveBeenCalledWith(
+        'u1',
+        's1',
+        undefined,
+        undefined,
+      );
+    });
+  });
+
+  describe('AttendanceStudentRecordsQueryDto validation', () => {
+    // Mirrors the global ValidationPipe: malformed dates must 400, not 500.
+    const validate = (raw: Record<string, unknown>) =>
+      classValidate(plainToInstance(AttendanceStudentRecordsQueryDto, raw));
+
+    it('accepts valid ISO dates', async () => {
+      const errors = await validate({
+        fromDate: '2026-03-01',
+        toDate: '2026-03-31',
+      });
+      expect(errors).toHaveLength(0);
+    });
+
+    it('rejects a garbage fromDate (no Invalid Date reaches Prisma)', async () => {
+      const errors = await validate({ fromDate: 'notadate' });
+      expect(errors.length).toBeGreaterThan(0);
+      expect(errors[0].property).toBe('fromDate');
+    });
+
+    it('rejects a garbage toDate', async () => {
+      const errors = await validate({ toDate: 'garbage' });
+      expect(errors.length).toBeGreaterThan(0);
+      expect(errors[0].property).toBe('toDate');
+    });
+
+    it('allows both dates to be omitted', async () => {
+      const errors = await validate({});
+      expect(errors).toHaveLength(0);
     });
   });
 

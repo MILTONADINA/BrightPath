@@ -19,6 +19,7 @@ import {
 import { Request } from 'express';
 import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
 import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
+import { InvoiceExportQueryDto } from './dto/invoice-export-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -48,12 +49,8 @@ export class FinanceInvoiceOpsController {
   @ApiOperation({ summary: 'Invoice rows for CSV export' })
   @ApiQuery({ name: 'fromDate', required: false })
   @ApiQuery({ name: 'toDate', required: false })
-  exportInvoices(
-    @Req() req: Request,
-    @Query('fromDate') fromDate?: string,
-    @Query('toDate') toDate?: string,
-  ) {
-    return this.ops.exportInvoices(this.sub(req), fromDate, toDate);
+  exportInvoices(@Req() req: Request, @Query() q: InvoiceExportQueryDto) {
+    return this.ops.exportInvoices(this.sub(req), q.fromDate, q.toDate);
   }
 
   @Post('invoices/bulk')

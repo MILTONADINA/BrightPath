@@ -37,6 +37,7 @@ export class IntegrationsTestService {
       throw new BadRequestException('No credentials provided or found');
 
     if (type === 'mpesa') return this.testMpesa(creds);
+    if (type === 'airtel') return this.testAirtel(creds);
     if (type === 'sms') return this.messagingTest.testSms(provider, creds);
     if (type === 'email') return this.messagingTest.testEmail(creds);
     if (type === 'whatsapp') return this.messagingTest.testWhatsapp(creds);
@@ -79,6 +80,57 @@ export class IntegrationsTestService {
       const errorMsg =
         e.response?.data?.errorMessage || e.message || 'Unknown error';
       this.logger.error(`MPesa connection check failed: ${errorMsg}`);
+      return { success: false, error: `Connection failed: ${errorMsg}` };
+    }
+    return {
+      success: false,
+      error: 'Connection failed: No access token received',
+    };
+  }
+
+  private async testAirtel(
+    creds: Record<string, unknown>,
+  ): Promise<TestResult> {
+    const clientId = (creds.api_key ?? creds.client_id) as string | undefined;
+    const clientSecret = (creds.api_secret ?? creds.client_secret) as
+      | string
+      | undefined;
+    if (!clientId || !clientSecret)
+      return { success: false, error: 'Missing Airtel Money API credentials' };
+    const baseUrl =
+      creds.environment === 'production'
+        ? 'https://openapi.airtel.africa'
+        : 'https://openapiuat.airtel.africa';
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post<{ access_token?: string }>(
+          `${baseUrl}/auth/oauth2/token`,
+          {
+            client_id: clientId,
+            client_secret: clientSecret,
+            grant_type: 'client_credentials',
+          },
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+      if (response.data?.access_token) {
+        return {
+          success: true,
+          message: 'Airtel Money connection successful',
+          details: { access_token: '***' },
+        };
+      }
+    } catch (err: unknown) {
+      const e = err as {
+        response?: { data?: { error_description?: string; message?: string } };
+        message?: string;
+      };
+      const errorMsg =
+        e.response?.data?.error_description ||
+        e.response?.data?.message ||
+        e.message ||
+        'Unknown error';
+      this.logger.error(`Airtel Money connection check failed: ${errorMsg}`);
       return { success: false, error: `Connection failed: ${errorMsg}` };
     }
     return {

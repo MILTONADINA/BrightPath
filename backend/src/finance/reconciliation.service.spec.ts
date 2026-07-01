@@ -890,6 +890,122 @@ describe('ReconciliationService', () => {
   });
 
   // ---------------------------------------------------------------------------
+  // R13-02: the engine's exact-match (Step 1) and overpayment (Step 4) must
+  // compare/apply the REMAINING BALANCE (total - amount_paid), never the raw
+  // total, so an already-partially-paid candidate can never be over-applied and
+  // force validateReconcileAmount to throw (which would strand the payment
+  // unreconciled forever). Mirrors the fix long-since applied to Step 2.
+  // ---------------------------------------------------------------------------
+  describe('reconcilePayment — R13-02 partial-candidate balance handling', () => {
+    beforeEach(() => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) =>
+        cb(mockPrismaService),
+      );
+    });
+
+    it('Step 1: exact-matches a partial invoice on its remaining balance (not total) and applies only the balance', async () => {
+      // total 5000, 3000 already paid → balance 2000. Payment settles the 2000
+      // balance exactly. OLD code compared total(5000) vs 2000 → missed the
+      // exact match (fell to multi, confidence 95). Fixed code exact-matches on
+      // the 2000 balance (confidence 100) and applies exactly 2000 — never 5000,
+      // which validateReconcileAmount would reject.
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-r13',
+          amount: 2000,
+          currency: 'USD',
+          student_id: 's1',
+          tenant_id: 'tenant-1',
+        })
+        .mockResolvedValue({
+          id: 'pay-r13',
+          tenant_id: 'tenant-1',
+          amount: 2000,
+        });
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 5000, amount_paid: 3000, currency: 'USD' },
+      ]);
+      mockPrismaService.invoices.findFirst
+        .mockResolvedValueOnce({
+          id: 'inv-1',
+          amount_paid: 3000,
+          total_amount: 5000,
+          tenant_id: 'tenant-1',
+        })
+        // post-increment status re-read: 3000 + 2000 = 5000 → paid
+        .mockResolvedValueOnce({ amount_paid: 5000, total_amount: 5000 });
+      mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.reconcilePayment('pay-r13', 'tenant-1');
+
+      expect(result.status).toBe('matched');
+      expect(result.confidence).toBe(100);
+      expect(result.matched_invoices).toEqual(['inv-1']);
+      // Only the 2000 balance is credited — never the 5000 total.
+      expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 'tenant-1' },
+        data: { amount_paid: { increment: 2000 } },
+      });
+    });
+
+    it('Step 4: overpays a partial invoice against its balance and credits the true surplus', async () => {
+      // total 5000, 3000 paid → balance 2000. Payer settles by paying the full
+      // 5000. OLD code used total(5000) as the smallest: 5000 > 5000 was false →
+      // fell through to `flagged`, and had it applied it would have tried 5000
+      // against a 2000 balance and thrown. Fixed code applies 2000 and issues a
+      // credit note for the real 3000 surplus.
+      mockPrismaService.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'pay-op',
+          amount: 5000,
+          currency: 'KES',
+          student_id: 's1',
+          tenant_id: 'tenant-1',
+        })
+        .mockResolvedValue({
+          id: 'pay-op',
+          tenant_id: 'tenant-1',
+          amount: 5000,
+        });
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { id: 'inv-1', total_amount: 5000, amount_paid: 3000, currency: 'KES' },
+      ]);
+      mockPrismaService.invoices.findFirst
+        .mockResolvedValueOnce({
+          id: 'inv-1',
+          amount_paid: 3000,
+          total_amount: 5000,
+          tenant_id: 'tenant-1',
+        })
+        .mockResolvedValueOnce({ amount_paid: 5000, total_amount: 5000 });
+      mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
+      (mockPrismaService as any).credit_notes = {
+        create: jest.fn().mockResolvedValue({ id: 'cn-op' }),
+      };
+
+      const result = await service.reconcilePayment('pay-op', 'tenant-1');
+
+      expect(result.status).toBe('overpayment');
+      expect(result.confidence).toBe(80);
+      // Surplus = payment 5000 - balance 2000 = 3000 (NOT 5000 - 5000 = 0).
+      expect(result.notes).toContain('3000.00');
+      expect(result.notes).toContain('cn-op');
+      expect(
+        (mockPrismaService as any).credit_notes.create,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ amount: 3000, remaining_balance: 3000 }),
+        }),
+      );
+      // Only the 2000 balance is applied to the invoice.
+      expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 'tenant-1' },
+        data: { amount_paid: { increment: 2000 } },
+      });
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // Branch coverage: partialMatch return path (line 66) and the
   // "no overpayment" fall-through into `flagged` (line 73 falsy arm) plus
   // the reduce comparator's preserve-min branch (line 70 falsy arm).

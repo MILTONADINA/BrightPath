@@ -12,12 +12,53 @@ import { PaymentInsights } from '@/components/analytics/PaymentInsights';
 import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
 import { Box } from "@mui/material";
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/useToast';
+import {
+    exportAllReports,
+    exportFunnelReport,
+    exportEngagementReport,
+    exportPaymentReport,
+} from '@/lib/analytics/exportReports';
 
 export default function AnalyticsDashboard() {
+    const { profile } = useAuth();
+    const { toast } = useToast();
     const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>({
         from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
         to: new Date(),
     });
+    const [exporting, setExporting] = useState<string | null>(null);
+
+    const rangeDays = Math.max(
+        1,
+        Math.ceil((dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24)),
+    );
+
+    const runExport = async (key: string, task: () => Promise<void>) => {
+        setExporting(key);
+        try {
+            await task();
+            toast({ title: 'Export complete', description: 'Your report has been downloaded.' });
+        } catch (err) {
+            toast({
+                title: 'Export failed',
+                description: err instanceof Error ? err.message : 'Could not export the report.',
+                variant: 'destructive',
+            });
+        } finally {
+            setExporting(null);
+        }
+    };
+
+    const tenantId = profile?.tenant_id ?? '';
+    const handleExportAll = () =>
+        runExport('all', () => exportAllReports(tenantId, dateRange.from, dateRange.to, rangeDays));
+    const handleExportFunnel = () =>
+        runExport('funnel', () => exportFunnelReport(tenantId, dateRange.from, dateRange.to));
+    const handleExportEngagement = () =>
+        runExport('engagement', () => exportEngagementReport(rangeDays));
+    const handleExportPayment = () => runExport('payment', () => exportPaymentReport());
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
@@ -62,9 +103,9 @@ export default function AnalyticsDashboard() {
                             />
                         </PopoverContent>
                     </Popover>
-                    <Button variant="outline">
+                    <Button variant="outline" onClick={handleExportAll} disabled={exporting !== null}>
                         <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                        Export
+                        {exporting === 'all' ? 'Exporting…' : 'Export'}
                     </Button>
                 </Box>
             </Box>
@@ -97,14 +138,14 @@ export default function AnalyticsDashboard() {
                     <CardDescription>Common analytics tasks and reports</CardDescription>
                 </CardHeader>
                 <CardContent sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
-                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }}>
-                        📊 Download Funnel Report
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={handleExportFunnel} disabled={exporting !== null}>
+                        📊 {exporting === 'funnel' ? 'Downloading…' : 'Download Funnel Report'}
                     </Button>
-                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }}>
-                        📈 Download Engagement Report
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={handleExportEngagement} disabled={exporting !== null}>
+                        📈 {exporting === 'engagement' ? 'Downloading…' : 'Download Engagement Report'}
                     </Button>
-                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }}>
-                        💰 Download Payment Report
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }} onClick={handleExportPayment} disabled={exporting !== null}>
+                        💰 {exporting === 'payment' ? 'Downloading…' : 'Download Payment Report'}
                     </Button>
                 </CardContent>
             </Card>

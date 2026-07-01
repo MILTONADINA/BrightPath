@@ -45,9 +45,11 @@ export function useCreateAssignment() {
 
       await requirePermission(profile.id, "create", "assignments");
 
-      const result = await assignmentsApi.createAssignmentWithContext(data, {
-        tenantId: profile.tenant_id, schoolId: profile.school_id, createdBy: profile.id
-      });
+      // tenant_id/created_by are server-derived from the JWT; passing them in the
+      // body would be rejected by the backend's forbidNonWhitelisted ValidationPipe.
+      // Signature is (tenantId, data) — the tenant arg is used only for routing/scope,
+      // and `data` is the real CreateAssignmentDto payload that gets POSTed.
+      const result = await assignmentsApi.createAssignmentWithContext(profile.tenant_id, data);
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,

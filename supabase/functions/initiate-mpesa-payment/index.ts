@@ -3,6 +3,7 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { isTerminalInvoiceStatus } from "./payable-status.ts";
 // Centralized CORS allowlist (../_shared/cors.ts) — includes the deployed
 // portal origin https://bright-path-ten.vercel.app. A local hardcoded list
 // here previously fell back to http://localhost:5173, which broke the owner
@@ -112,6 +113,23 @@ serve(async (req: Request) => {
         headers: { ...cors, "Content-Type": "application/json" },
       });
     }
+    // Reject terminal (already-settled / voided) invoices BEFORE the double-tap
+    // guard. Once an invoice is 'paid' no pending row exists, so the 2-minute
+    // window would otherwise wave a re-charge through and collect money against a
+    // settled invoice. 'partial'/'draft'/'sent' stay payable (top-ups allowed).
+    if (isTerminalInvoiceStatus(invoice.status)) {
+      return new Response(
+        JSON.stringify({
+          error: "Invoice is not payable",
+          code: "INVOICE_NOT_PAYABLE",
+        }),
+        {
+          status: 409,
+          headers: { ...cors, "Content-Type": "application/json" },
+        },
+      );
+    }
+
     const amount = Number(invoice.total_amount);
 
     // --- Double-tap prevention ---

@@ -587,6 +587,40 @@ describe('TimetableService', () => {
       );
     });
 
+    // Regression: start_time/end_time are @db.Time(6) columns — the validated
+    // "HH:MM" wire string must be coerced to a Date before the write, otherwise
+    // Prisma throws PrismaClientValidationError and every create 500s.
+    it('coerces HH:MM start/end times to @db.Time Date values before create', async () => {
+      mockPrismaService.timetable_entries.create.mockResolvedValue({
+        id: 'entry-1',
+      });
+
+      await service.createEntry(
+        {
+          timetable_id: 'tt-1',
+          class_section_id: 'cs-1',
+          subject_id: 'sub-1',
+          teacher_id: 'teach-1',
+          day_of_week: 'monday',
+          start_time: '08:00',
+          end_time: '08:40',
+          period_number: 1,
+        } as any,
+        'tenant-1',
+      );
+
+      const { data } =
+        mockPrismaService.timetable_entries.create.mock.calls[0][0];
+      expect(data.start_time).toBeInstanceOf(Date);
+      expect(data.end_time).toBeInstanceOf(Date);
+      expect((data.start_time as Date).toISOString()).toBe(
+        '1970-01-01T08:00:00.000Z',
+      );
+      expect((data.end_time as Date).toISOString()).toBe(
+        '1970-01-01T08:40:00.000Z',
+      );
+    });
+
     it('rejects an impossible slot (end before start)', async () => {
       await expect(
         service.createEntry(
@@ -931,6 +965,31 @@ describe('TimetableService', () => {
       ).rejects.toThrow('start_time must be before end_time');
       expect(mockPrismaService.timetable_entries.update).not.toHaveBeenCalled();
     });
+
+    // Regression: a PATCH that supplies a valid HH:MM time must coerce it to a
+    // Date before the @db.Time(6) write (Prisma rejects the raw string).
+    it('coerces a PATCH HH:MM start_time to a Date before the update', async () => {
+      const existing = {
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+        start_time: new Date('1970-01-01T08:00:00Z'),
+        end_time: new Date('1970-01-01T09:00:00Z'),
+        period_number: 1,
+      };
+      mockPrismaService.timetable_entries.findFirst.mockResolvedValue(existing);
+      mockPrismaService.timetable_entries.update.mockResolvedValue(existing);
+
+      await service.updateEntry('entry-1', 'tenant-1', {
+        start_time: '08:30',
+      } as any);
+
+      const { data } =
+        mockPrismaService.timetable_entries.update.mock.calls[0][0];
+      expect(data.start_time).toBeInstanceOf(Date);
+      expect((data.start_time as Date).toISOString()).toBe(
+        '1970-01-01T08:30:00.000Z',
+      );
+    });
   });
 
   // ====================================================================
@@ -993,6 +1052,35 @@ describe('TimetableService', () => {
         ]),
         skipDuplicates: true,
       });
+    });
+
+    // Regression: the bulk path must coerce every entry's HH:MM times to Date —
+    // otherwise createMany 500s at the @db.Time(6) columns for the whole batch.
+    it('coerces each entry HH:MM start/end time to a Date for createMany', async () => {
+      mockPrismaService.timetable_entries.createMany.mockResolvedValue({
+        count: 1,
+      });
+
+      await service.bulkCreateEntries(
+        [
+          {
+            timetable_id: 'tt-1',
+            day_of_week: 'monday',
+            period_number: 1,
+            start_time: '08:00',
+            end_time: '08:40',
+          },
+        ] as any,
+        'tenant-1',
+      );
+
+      const { data } =
+        mockPrismaService.timetable_entries.createMany.mock.calls[0][0];
+      expect(data[0].start_time).toBeInstanceOf(Date);
+      expect(data[0].end_time).toBeInstanceOf(Date);
+      expect((data[0].start_time as Date).toISOString()).toBe(
+        '1970-01-01T08:00:00.000Z',
+      );
     });
 
     // R9-01 regression: the WHOLE batch must 404 if ANY single entry carries a

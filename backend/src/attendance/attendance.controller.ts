@@ -23,7 +23,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { UpdateAttendanceRecordDto, AttendanceRecordsQueryDto } from './dto';
+import {
+  UpdateAttendanceRecordDto,
+  AttendanceRecordsQueryDto,
+  AttendanceStudentRecordsQueryDto,
+} from './dto';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
@@ -59,14 +63,13 @@ export class AttendanceController {
   findStudentRecords(
     @Req() req: Request,
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Query('fromDate') fromDate?: string,
-    @Query('toDate') toDate?: string,
+    @Query() query: AttendanceStudentRecordsQueryDto,
   ) {
     return this.attendanceService.findStudentRecords(
       req.user!.sub,
       studentId,
-      fromDate ? new Date(fromDate) : undefined,
-      toDate ? new Date(toDate) : undefined,
+      query.fromDate ? new Date(query.fromDate) : undefined,
+      query.toDate ? new Date(query.toDate) : undefined,
     );
   }
 

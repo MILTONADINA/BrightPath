@@ -2459,3 +2459,12 @@ Session limit (reset 3:50pm) killed backend-18..54 + all portal/edge/flutter; ba
 - **HIGH (object-level-auth/PII):** GET /assignments/:id (@Roles includes STUDENT) unconditionally eager-loaded `assignment_submissions: true` → any STUDENT received EVERY classmate's submission_text/file_urls/score/feedback/graded_by. The dedicated /submissions grading endpoint is @Roles(TEACHER,HOD,ADMIN) — findOne's include bypassed that boundary. Fixed: extracted resolveSubmissionsInclude helper (graders [privileged roles + teacher, matching /submissions gate] see all; STUDENT scoped to their OWN submission via students.profile_id); controller forwards req.user.sub + req.userRoles. +regression test (student→own, grader→all). Service kept ≤200 via helper extraction.
 
 **Central-verify (Node 24 Docker):** 834 suites / 14,891 tests PASS; ci-gates ALL PASS; tsc 0; lint 0/0; openapi regenerated. Cut-off queued for backend-18..54+portal+edge+flutter.
+
+## CUT-OFF (sweep-27 killed slices, 2026-07-01) — 16 confirmed, 16 fixed+verified
+
+Re-swept backend-18..54 + all portal/edge/flutter (prior run interrupted by process exit; relaunched fresh). 16 confirmed (3 HIGH/6 MED/7 LOW), 0 stillFailed.
+- **HIGH:** misc-contract-overrides create() stamped the platform-admin's OWN tenant, ignoring the required DTO target tenant_id → feature/limit overrides landed on the wrong tenant + PATCH/DELETE 404'd → target dto.tenant_id + assertTenantExists, manage-by-id; timetable-entries create/bulk/update 500'd on 100% of valid payloads (DTO time coercion) → timetable-time-coerce helper; teacher assignment creation posted wrong body/args (createAssignmentWithContext signature) → fixed (tenant/created_by server-derived).
+- **MED:** finance-invoices/export flat rows vs nested consumer → N/A names + Total Collected 0 → aligned flat contract + mapper; exams-sessions raw @IsDateString; 2 reconciliation-matching bugs; institution comprehension_score @Max overflow; M-Pesa already-paid re-pay.
+- **LOW:** resume-signup email 404 route (/signup/resume → /resume-signup); finance-export date @IsDateString; attendance/report-card ParseUUIDPipe; +others.
+
+**Central-verify (Node 24 Docker):** 836 suites / 14,927 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0; openapi regenerated. Sweep 27 now full coverage (17 total: 1+16). Convergence …9→17 (cut-off surfaced the backend-18..54 backlog).

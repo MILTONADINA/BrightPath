@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
   Query,
   Res,
   UseGuards,
@@ -55,8 +56,8 @@ export class ReportCardsController {
   )
   @UseGuards(ParentChildGuard)
   async generateReportCard(
-    @Param('studentId') studentId: string,
-    @Query('termId') termId: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query('termId', ParseUUIDPipe) termId: string,
     @Req() req: AuthenticatedRequest,
     @Res() res: Response,
   ) {
@@ -95,8 +96,8 @@ export class ReportCardsController {
     UserRole.PRINCIPAL,
   )
   async generateBulkReportCards(
-    @Param('classId') classId: string,
-    @Query('termId') termId: string,
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Query('termId', ParseUUIDPipe) termId: string,
     @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user.sub;

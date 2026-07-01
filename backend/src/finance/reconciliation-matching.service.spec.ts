@@ -487,6 +487,58 @@ describe('ReconciliationMatchingService', () => {
       expect(result).toBeNull();
       expect(apply).not.toHaveBeenCalled();
     });
+
+    it('R13-02: skips a partial candidate whose remaining balance cannot absorb the payment (never applies over the balance)', async () => {
+      // Invoice total 100, already paid 60 → balance 40 (status 'partial').
+      // Payment 50. The OLD code selected on total (100 > 50) and applied the
+      // full 50, which exceeds the 40 balance → validateReconcileAmount throws
+      // and aborts the whole engine transaction. The fix selects on remaining
+      // balance (40 - 50 < 0 → no match) → returns null so the engine's
+      // overpayment/flag step handles the surplus instead of hard-failing.
+      const payment = { id: 'p1', amount: dec(50), currency: 'KES' };
+      const candidates = [
+        {
+          id: 'i1',
+          total_amount: dec(100),
+          amount_paid: dec(60),
+          currency: 'KES',
+        },
+      ];
+      const apply = jest.fn();
+      const result = await service.tryPartialMatch(
+        payment,
+        candidates,
+        't1',
+        apply,
+      );
+      expect(result).toBeNull();
+      expect(apply).not.toHaveBeenCalled();
+    });
+
+    it('R13-02: matches a partial candidate whose remaining balance still fully absorbs the payment', async () => {
+      // Invoice total 500, already paid 100 → balance 400 (status 'partial').
+      // Payment 50 fits within the 400 balance → apply 50, safe under
+      // validateReconcileAmount.
+      const payment = { id: 'p1', amount: dec(50), currency: 'KES' };
+      const candidates = [
+        {
+          id: 'i1',
+          total_amount: dec(500),
+          amount_paid: dec(100),
+          currency: 'KES',
+        },
+      ];
+      const apply = jest.fn().mockResolvedValue(undefined);
+      const result = await service.tryPartialMatch(
+        payment,
+        candidates,
+        't1',
+        apply,
+      );
+      expect(result?.status).toBe('partial');
+      expect(result?.matched_invoices).toEqual(['i1']);
+      expect(apply).toHaveBeenCalledWith('p1', 'i1', 50, 't1');
+    });
   });
 
   describe('applyPaymentToInvoice', () => {

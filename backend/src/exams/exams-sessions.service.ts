@@ -67,6 +67,12 @@ export class ExamsSessionsService {
     if (start && end && new Date(end) < new Date(start)) {
       throw new BadRequestException('end_date must not be before start_date');
     }
+    // The @db.Date columns reject a bare date-only string ("2026-03-25", the
+    // documented/portal <input type="date"> wire format) with a
+    // PrismaClientValidationError → 500. Write the already-coerced Date locals
+    // back into the payload so the update lands as a clean 200.
+    if (data.start_date !== undefined) data.start_date = start as Date;
+    if (data.end_date !== undefined) data.end_date = end as Date;
     return this.prisma.exam_sessions.update({ where: { id }, data });
   }
 

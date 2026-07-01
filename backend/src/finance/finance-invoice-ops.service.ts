@@ -51,21 +51,37 @@ export class FinanceInvoiceOpsService {
   async exportInvoices(userId: string, fromDate?: string, toDate?: string) {
     const t = await this.tenant(userId);
     if (!t) return [];
+    // Defense-in-depth: the InvoiceExportQueryDto @IsDateString is the primary
+    // guard, but skip any date that still parses to Invalid Date so a bad value
+    // can never reach Prisma as a NaN filter (500).
     const issue: { gte?: Date; lte?: Date } = {};
-    if (fromDate) issue.gte = new Date(fromDate);
-    if (toDate) issue.lte = new Date(toDate);
+    const parse = (v?: string): Date | undefined => {
+      if (!v) return undefined;
+      const d = new Date(v);
+      return Number.isNaN(d.getTime()) ? undefined : d;
+    };
+    const gte = parse(fromDate);
+    const lte = parse(toDate);
+    if (gte) issue.gte = gte;
+    if (lte) issue.lte = lte;
     const rows = await this.prisma.invoices.findMany({
       where: {
         tenant_id: t,
         deleted_at: null,
-        ...(fromDate || toDate ? { issue_date: issue } : {}),
+        ...(gte || lte ? { issue_date: issue } : {}),
       },
       take: 5000,
       orderBy: { issue_date: 'desc' },
       include: {
         students: {
-          select: { first_name: true, last_name: true, admission_number: true },
+          select: {
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+            profiles: { select: { email: true } },
+          },
         },
+        terms: { select: { name: true } },
       },
     });
     return rows.map((i) => ({
@@ -74,12 +90,15 @@ export class FinanceInvoiceOpsService {
         ? `${i.students.first_name} ${i.students.last_name}`
         : '',
       admission_number: i.students?.admission_number ?? '',
+      student_email: i.students?.profiles?.email ?? '',
+      term_name: i.terms?.name ?? '',
       total_amount: n(i.total_amount),
       amount_paid: n(i.amount_paid),
       balance: n(i.total_amount) - n(i.amount_paid),
       status: i.status,
       issue_date: i.issue_date,
       due_date: i.due_date,
+      created_at: i.created_at,
     }));
   }
 

@@ -127,6 +127,17 @@ describe('institution assessment DTO score bounds', () => {
       });
     }
 
+    // comprehension_score persists to reading_levels.comprehension_score
+    // Decimal(5,2) (max 999.99). @Max(1000) let 1000 through and overflowed the
+    // column → HTTP 500; the ceiling is now 999.99.
+    it('rejects comprehension_score at 1000 (Decimal(5,2) overflow guard)', async () => {
+      expect(await hasError('comprehension_score', 1000)).toBe(true);
+    });
+
+    it('accepts comprehension_score at the 999.99 boundary', async () => {
+      expect(await hasError('comprehension_score', 999.99)).toBe(false);
+    });
+
     it('rejects accuracy_percent above 100', async () => {
       expect(await hasError('accuracy_percent', 101)).toBe(true);
     });

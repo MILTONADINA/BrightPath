@@ -44,7 +44,8 @@ describe('FinanceInvoiceOpsService', () => {
     });
   });
 
-  it('exportInvoices applies a date range + maps flat rows', async () => {
+  it('exportInvoices applies a date range + maps flat rows the report consumer reads', async () => {
+    const created = new Date('2026-02-01T00:00:00Z');
     prisma.invoices.findMany.mockResolvedValueOnce([
       {
         invoice_number: 'INV1',
@@ -53,18 +54,37 @@ describe('FinanceInvoiceOpsService', () => {
         status: 'partial',
         issue_date: null,
         due_date: null,
-        students: { first_name: 'Ada', last_name: 'L', admission_number: 'A1' },
+        created_at: created,
+        students: {
+          first_name: 'Ada',
+          last_name: 'L',
+          admission_number: 'A1',
+          profiles: { email: 'ada@example.com' },
+        },
+        terms: { name: 'Term 1' },
       },
     ]);
     const res = await service.exportInvoices(U, '2026-01-01', '2026-12-31');
+    // The FinanceReports export mapper reads exactly these flat fields; the
+    // student identity, paid amount, and term must survive (were previously
+    // dropped, giving N/A names and Total Collected 0).
     expect(res[0]).toMatchObject({
       invoice_number: 'INV1',
       student_name: 'Ada L',
+      admission_number: 'A1',
+      student_email: 'ada@example.com',
+      term_name: 'Term 1',
+      total_amount: 5000,
+      amount_paid: 2000,
       balance: 3000,
+      created_at: created,
     });
-    const where = prisma.invoices.findMany.mock.calls.at(-1)[0].where;
-    expect(where.issue_date.gte).toBeInstanceOf(Date);
-    expect(where.issue_date.lte).toBeInstanceOf(Date);
+    const args = prisma.invoices.findMany.mock.calls.at(-1)[0];
+    expect(args.where.issue_date.gte).toBeInstanceOf(Date);
+    expect(args.where.issue_date.lte).toBeInstanceOf(Date);
+    // The select must fetch the email + term the flat rows expose.
+    expect(args.include.students.select.profiles.select.email).toBe(true);
+    expect(args.include.terms.select.name).toBe(true);
   });
 
   it('bulkGenerate sums fee structures + creates one invoice per student', async () => {
@@ -167,6 +187,24 @@ describe('FinanceInvoiceOpsService', () => {
       amount_paid: 0,
       balance: 0,
     });
+    const where = prisma.invoices.findMany.mock.calls.at(-1)[0].where;
+    expect(where).not.toHaveProperty('issue_date');
+  });
+
+  it('exportInvoices skips an Invalid Date so no NaN filter reaches Prisma', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([]);
+    // Defense-in-depth: even if a malformed date slips past the DTO, the parse
+    // guard drops it rather than serializing an Invalid Date into the where
+    // clause (which would 500). Bad fromDate is skipped; valid toDate applies.
+    await service.exportInvoices(U, 'notadate', '2026-12-31');
+    const where = prisma.invoices.findMany.mock.calls.at(-1)[0].where;
+    expect(where.issue_date.gte).toBeUndefined();
+    expect(where.issue_date.lte).toBeInstanceOf(Date);
+  });
+
+  it('exportInvoices omits issue_date entirely when both dates are invalid', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([]);
+    await service.exportInvoices(U, 'garbage', 'also-bad');
     const where = prisma.invoices.findMany.mock.calls.at(-1)[0].where;
     expect(where).not.toHaveProperty('issue_date');
   });

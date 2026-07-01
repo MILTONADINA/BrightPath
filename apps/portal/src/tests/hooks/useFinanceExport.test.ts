@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fetchInvoicesForExport } from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
   fetchInvoicesForExport: vi.fn().mockResolvedValue([]),
@@ -79,6 +80,56 @@ describe('useFinanceExport', () => {
   it('handleExport is a function', () => {
     const { result } = renderHook(() => useFinanceExport(), { wrapper });
     expect(typeof result.current.handleExport).toBe('function');
+  });
+
+  it('CSV export maps the flat backend fields (student name, paid amount, term)', async () => {
+    // Backend GET /finance/invoices/export returns FLAT rows. Regression guard:
+    // the mapper previously read nested students.profiles.full_name / paid_amount
+    // and produced N/A names + Total Collected 0.
+    (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      {
+        invoice_number: 'INV1',
+        student_name: 'Ada L',
+        admission_number: 'A1',
+        student_email: 'ada@example.com',
+        term_name: 'Term 1',
+        total_amount: 5000,
+        amount_paid: 2000,
+        balance: 3000,
+        status: 'partial',
+        issue_date: '2026-02-01',
+        due_date: '2026-03-01',
+        created_at: '2026-02-01',
+      },
+    ]);
+
+    let capturedBlob: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((b: Blob) => {
+      capturedBlob = b;
+      return 'blob:mock';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    const { result } = renderHook(() => useFinanceExport(), { wrapper });
+    await waitFor(() => expect(result.current.invoices?.length).toBe(1));
+
+    act(() => result.current.setExportFormat('csv'));
+    await act(async () => {
+      await result.current.handleExport();
+    });
+
+    const csv = await new Promise<string>((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result));
+      fr.onerror = reject;
+      fr.readAsText(capturedBlob!);
+    });
+    expect(csv).toContain('Ada L'); // student name survives
+    expect(csv).toContain('ada@example.com');
+    expect(csv).toContain('Term 1');
+    // Paid Amount column reflects amount_paid (2000), not 0; Outstanding = 3000.
+    expect(csv).toMatch(/Ada L,A1,ada@example.com,5000,2000,3000/);
   });
 });
 

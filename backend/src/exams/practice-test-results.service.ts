@@ -1,10 +1,7 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubmitPracticeTestResultDto } from './dto/exam-timetable-slots.dto';
+import { assertStudentInTenant } from '../counseling/counseling.helpers';
 
 /**
  * PracticeTestResultsService — persist a student's practice-test attempt.
@@ -29,13 +26,10 @@ export class PracticeTestResultsService {
   async submit(userId: string, dto: SubmitPracticeTestResultDto) {
     const tenantId = await this.resolveTenant(userId);
 
-    const student = await this.prisma.students.findFirst({
-      where: { id: dto.studentId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!student) {
-      throw new NotFoundException('Student not found for this tenant');
-    }
+    // Canonical guard: filters deleted_at:null so a withdrawn/soft-deleted
+    // student cannot have practice-test results attributed to it, and yields a
+    // uniform 404 for both missing and foreign ids (no cross-tenant oracle).
+    await assertStudentInTenant(this.prisma, tenantId, dto.studentId);
 
     return this.prisma.practice_test_results.create({
       data: {

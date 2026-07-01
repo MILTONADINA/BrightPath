@@ -5,6 +5,7 @@ import {
   ReconciliationResult,
 } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
+import { invoiceRemainingBalance } from './reconciliation-multi-apply';
 
 /**
  * Payment-to-invoice matching and overpayment orchestration engine.
@@ -55,10 +56,14 @@ export class ReconciliationEngineService {
       const paymentAmount = Number(payment.amount);
       const paymentCurrency = payment.currency || 'USD';
 
-      // Step 1: Exact amount match
+      // Step 1: Exact amount match — compare the payment to the invoice's
+      // REMAINING BALANCE (total - amount_paid), never the raw total. A
+      // 'partial' candidate is already partly paid, so an exact match on total
+      // would apply more than the open balance and make validateReconcileAmount
+      // throw, permanently blocking auto-reconciliation (R13-02, mirrors Step 2).
       const exactMatch = candidates.find(
         (inv) =>
-          Math.abs(Number(inv.total_amount) - paymentAmount) < 0.01 &&
+          Math.abs(invoiceRemainingBalance(inv) - paymentAmount) < 0.01 &&
           (inv.currency || 'USD') === paymentCurrency,
       );
 
@@ -104,13 +109,17 @@ export class ReconciliationEngineService {
       );
       if (partialMatch) return partialMatch;
 
-      // Step 4: Overpayment
+      // Step 4: Overpayment — settle the candidate with the smallest REMAINING
+      // BALANCE and issue a credit note for the surplus. Using the raw total
+      // over-applies an already-partially-paid invoice (validateReconcileAmount
+      // throws) and would over-state the credit-note remainder (R13-02).
       const smallestInvoice = candidates.reduce((min, inv) =>
-        Number(inv.total_amount) < Number(min.total_amount) ? inv : min,
+        invoiceRemainingBalance(inv) < invoiceRemainingBalance(min) ? inv : min,
       );
+      const balance = invoiceRemainingBalance(smallestInvoice);
 
-      if (paymentAmount > Number(smallestInvoice.total_amount)) {
-        const appliedAmount = Number(smallestInvoice.total_amount);
+      if (paymentAmount > balance) {
+        const appliedAmount = Math.min(paymentAmount, balance);
         await this.matching.applyPaymentToInvoice(
           payment.id,
           smallestInvoice.id,

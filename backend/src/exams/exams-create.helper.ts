@@ -47,8 +47,11 @@ export async function createExamSessionForTenant(
     term_id: dto.term_id,
     name: dto.name,
     exam_type: dto.exam_type,
-    start_date: dto.start_date,
-    end_date: dto.end_date,
+    // @db.Date columns reject a bare date-only string ("2026-03-25", the
+    // documented/portal wire format) with PrismaClientValidationError → 500.
+    // Coerce to a Date the @db.Date column accepts.
+    start_date: new Date(dto.start_date),
+    end_date: new Date(dto.end_date),
     status: dto.status ?? 'draft',
     created_by: userId,
   };
@@ -82,7 +85,9 @@ export async function createExamTimetableEntryForTenant(
     tenant_id: tenantId,
     exam_session_id: dto.exam_session_id,
     subject_id: dto.subject_id,
-    exam_date: dto.exam_date,
+    // @db.Date column: coerce the date-only wire string ("2026-03-28") to a
+    // Date so Prisma does not 500 with PrismaClientValidationError.
+    exam_date: new Date(dto.exam_date),
     start_time: startTime,
     end_time: endTime,
     duration_minutes: dto.duration_minutes,

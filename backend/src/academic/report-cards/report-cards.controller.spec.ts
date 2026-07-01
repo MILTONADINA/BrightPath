@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication, ExecutionContext } from '@nestjs/common';
+import request = require('supertest');
 import { ReportCardsController } from './report-cards.controller';
 import { ReportCardsService } from './report-cards.service';
 import { QueueService } from '../../queues/queue.service';
@@ -144,5 +146,106 @@ describe('ReportCardsController', () => {
         ),
       );
     } catch (_) {}
+  });
+
+  // ========== INPUT VALIDATION: ParseUUIDPipe on ids + termId ==========
+  // Non-UUID studentId/classId/termId must 400 at the pipe (never reach Prisma
+  // on @db.Uuid columns → P2023 500), and an omitted termId must 400 (never
+  // pass `undefined` into the where-clause → cross-term data leak).
+  describe('ParseUUIDPipe rejects non-UUID ids and missing termId (HTTP)', () => {
+    const UUID = '11111111-1111-1111-1111-111111111111';
+    let app: INestApplication;
+    const svc = {
+      generateReportCard: jest.fn().mockResolvedValue(Buffer.from('PDF')),
+    };
+    const queue = {
+      generateBulkReportCards: jest.fn().mockResolvedValue({ id: 'job-9' }),
+    };
+    const setUser = {
+      canActivate: (ctx: ExecutionContext) => {
+        ctx.switchToHttp().getRequest().user = { sub: 'u1', tenant_id: 't1' };
+        return true;
+      },
+    };
+
+    beforeAll(async () => {
+      const mod = await Test.createTestingModule({
+        controllers: [ReportCardsController],
+        providers: [
+          { provide: ReportCardsService, useValue: svc },
+          { provide: QueueService, useValue: queue },
+        ],
+      })
+        .overrideGuard(SupabaseGuard)
+        .useValue(setUser)
+        .overrideGuard(RolesGuard)
+        .useValue({ canActivate: () => true })
+        .overrideGuard(ParentChildGuard)
+        .useValue({ canActivate: () => true })
+        .compile();
+      app = mod.createNestApplication();
+      app.setGlobalPrefix('api/v1');
+      await app.init();
+    });
+
+    afterAll(async () => {
+      await app.close();
+    });
+
+    afterEach(() => jest.clearAllMocks());
+
+    it('400s non-UUID studentId without touching the service', async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/report-cards/student/not-a-uuid?termId=${UUID}`)
+        .expect(400);
+      expect(svc.generateReportCard).not.toHaveBeenCalled();
+    });
+
+    it('400s a missing termId (no silent cross-term aggregation)', async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/report-cards/student/${UUID}`)
+        .expect(400);
+      expect(svc.generateReportCard).not.toHaveBeenCalled();
+    });
+
+    it('400s a non-UUID termId', async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/report-cards/student/${UUID}?termId=bogus`)
+        .expect(400);
+      expect(svc.generateReportCard).not.toHaveBeenCalled();
+    });
+
+    it('200s and calls the service when studentId + termId are valid UUIDs', async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/report-cards/student/${UUID}?termId=${UUID}`)
+        .expect(200);
+      expect(svc.generateReportCard).toHaveBeenCalledWith(UUID, UUID, 't1');
+    });
+
+    it('400s non-UUID classId on the bulk route without queueing', async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/report-cards/class/not-a-uuid/bulk?termId=${UUID}`)
+        .expect(400);
+      expect(queue.generateBulkReportCards).not.toHaveBeenCalled();
+    });
+
+    it('400s a missing termId on the bulk route', async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/report-cards/class/${UUID}/bulk`)
+        .expect(400);
+      expect(queue.generateBulkReportCards).not.toHaveBeenCalled();
+    });
+
+    it('queues bulk generation when classId + termId are valid UUIDs', async () => {
+      await request(app.getHttpServer())
+        .get(`/api/v1/report-cards/class/${UUID}/bulk?termId=${UUID}`)
+        .expect(200);
+      expect(queue.generateBulkReportCards).toHaveBeenCalledWith({
+        classId: UUID,
+        termId: UUID,
+        tenantId: 't1',
+        userId: 'u1',
+      });
+    });
   });
 });

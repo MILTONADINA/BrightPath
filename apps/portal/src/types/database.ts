@@ -374,6 +374,24 @@ export interface InvoiceWithStudentRelations {
   } | null;
 }
 
+// Flat row shape returned by GET /finance/invoices/export
+// (backend FinanceInvoiceOpsService.exportInvoices). Distinct from the nested
+// InvoiceWithStudentRelations used by the account-statement path.
+export interface InvoiceExportRow {
+  invoice_number: string;
+  student_name: string;
+  admission_number: string;
+  student_email: string;
+  term_name: string;
+  total_amount: number;
+  amount_paid: number;
+  balance: number;
+  status: string;
+  issue_date?: string | null;
+  due_date?: string | null;
+  created_at?: string | null;
+}
+
 // Payment with invoice relations
 export interface PaymentWithInvoiceRelations {
   id: string;

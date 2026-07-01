@@ -53,7 +53,7 @@ export class SignupIntentsService {
     const frontendUrl =
       this.config.get<string>('FRONTEND_URL') ||
       'https://bright-path-ten.vercel.app';
-    const resumeUrl = `${frontendUrl}/signup/resume?token=${row.token}`;
+    const resumeUrl = `${frontendUrl}/resume-signup?token=${row.token}&email=${encodeURIComponent(row.email)}`;
     const html = `
       <p>Hello ${row.full_name},</p>
       <p>You started creating your BrightPath account but didn't finish.</p>

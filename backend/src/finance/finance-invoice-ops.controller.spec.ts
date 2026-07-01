@@ -32,7 +32,10 @@ describe('FinanceInvoiceOpsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('exportInvoices passes the date range', async () => {
-    await controller.exportInvoices(req, '2026-01-01', '2026-12-31');
+    await controller.exportInvoices(req, {
+      fromDate: '2026-01-01',
+      toDate: '2026-12-31',
+    });
     expect(ops.exportInvoices).toHaveBeenCalledWith(
       'u-1',
       '2026-01-01',
@@ -61,7 +64,7 @@ describe('FinanceInvoiceOpsController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.exportInvoices({ user: {} } as unknown as Request);
+    await controller.exportInvoices({ user: {} } as unknown as Request, {});
     expect(ops.exportInvoices).toHaveBeenCalledWith('', undefined, undefined);
   });
 });

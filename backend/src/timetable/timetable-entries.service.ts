@@ -7,6 +7,7 @@ import {
   assertValidSlot,
   assertValidSlotForUpdate,
 } from './timetable-slot-guard';
+import { coerceSlotTimes } from './timetable-time-coerce';
 
 @Injectable()
 export class TimetableEntriesService {
@@ -31,8 +32,10 @@ export class TimetableEntriesService {
     // create — otherwise the include join below leaks the foreign tenant's
     // subject/section names and teacher PII.
     await assertTimetableEntryFksInTenant(this.prisma, tenantId, [data]);
+    // Coerce the validated HH:MM strings to @db.Time-compatible Date values —
+    // Prisma rejects the raw string with PrismaClientValidationError otherwise.
     return this.prisma.timetable_entries.create({
-      data: { ...data, tenant_id: tenantId },
+      data: { ...coerceSlotTimes(data), tenant_id: tenantId },
       include: {
         class_sections: true,
         subjects: true,
@@ -123,7 +126,9 @@ export class TimetableEntriesService {
       ]);
     return this.prisma.timetable_entries.update({
       where: { id },
-      data: { ...data, updated_at: new Date() },
+      // Coerce any HH:MM start/end string in the patch to a @db.Time Date; times
+      // omitted from the update pass through untouched.
+      data: { ...coerceSlotTimes(data), updated_at: new Date() },
       include: {
         class_sections: true,
         subjects: true,
@@ -154,7 +159,10 @@ export class TimetableEntriesService {
     // teacher) is foreign — a single cross-tenant FK in the batch would later
     // leak the foreign tenant's data via findEntries' include join.
     await assertTimetableEntryFksInTenant(this.prisma, tenantId, entries);
-    const withTenant = entries.map((e) => ({ ...e, tenant_id: tenantId }));
+    const withTenant = entries.map((e) => ({
+      ...coerceSlotTimes(e),
+      tenant_id: tenantId,
+    }));
     return this.prisma.timetable_entries.createMany({
       data: withTenant,
       skipDuplicates: true,

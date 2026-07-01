@@ -8,6 +8,7 @@ export { BulkMarkAttendanceDto } from './bulk-mark-attendance.dto';
 export { UpdateAttendanceRecordDto } from './update-attendance-record.dto';
 export {
   AttendanceRecordsQueryDto,
+  AttendanceStudentRecordsQueryDto,
   AttendanceStatsQueryDto,
   AttendanceTrendsQueryDto,
   ClassStatsQueryDto,

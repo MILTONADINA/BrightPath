@@ -436,6 +436,30 @@ describe('TeacherService', () => {
       expect(result.upcomingClasses).toBe(4);
     });
 
+    // STATUS DRIFT: studentCount must match BOTH the canonical 'enrolled' and
+    // the legacy 'active' value, else prod rows written with 'active' are
+    // silently dropped and the dashboard undercounts.
+    it('counts enrollments with both legacy and canonical statuses', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.groupBy.mockResolvedValue([]);
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { class_section_id: 'c1' },
+      ]);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(0);
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(0);
+      mockPrismaService.timetable_entries.count.mockResolvedValue(0);
+
+      await service.getTeacherStats('user-1', 'tenant-1');
+
+      expect(mockPrismaService.student_enrollments.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { in: ['active', 'enrolled'] },
+          }),
+        }),
+      );
+    });
+
     it('should throw NotFoundException when staff not found', async () => {
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
@@ -508,6 +532,23 @@ describe('TeacherService', () => {
       const result = await service.getTeacherStudents('user-1', 'tenant-1');
 
       expect(result).toHaveLength(2);
+    });
+
+    // STATUS DRIFT: the roster filter must match BOTH 'enrolled' and legacy
+    // 'active', else students whose enrollment row still carries 'active' are
+    // dropped from the teacher's roster.
+    it('filters roster on both legacy and canonical enrollment statuses', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        { class_section_id: 'c1' },
+      ]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+
+      await service.getTeacherStudents('user-1', 'tenant-1');
+
+      const arg =
+        mockPrismaService.student_enrollments.findMany.mock.calls[0][0];
+      expect(arg.where.status).toEqual({ in: ['active', 'enrolled'] });
     });
 
     // SECURITY: the OUTER students row must be clamped to identity fields — a

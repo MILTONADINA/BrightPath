@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 // Grade-completeness analysis extracted from ExamsReportsService for Q-10.
 // Both methods answer "for these assessments, which students/classes
@@ -36,7 +37,11 @@ export class ExamsCompletenessService {
       take: 500,
     });
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { deleted_at: null, tenant_id: tenantId, status: 'active' },
+      where: {
+        deleted_at: null,
+        tenant_id: tenantId,
+        status: { in: ENROLLED_STATUSES },
+      },
       select: { student_id: true, class_section_id: true },
       take: 500,
     });
@@ -124,7 +129,7 @@ export class ExamsCompletenessService {
       where: {
         deleted_at: null,
         tenant_id: tenantId,
-        status: 'active',
+        status: { in: ENROLLED_STATUSES },
         class_section_id: classSectionId,
       },
       select: {

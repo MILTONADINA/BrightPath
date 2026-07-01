@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
  * TeacherStudentsService — student/course/stats methods split from TeacherClassesService.
@@ -108,7 +109,7 @@ export class TeacherStudentsService {
         deleted_at: null,
         class_section_id: { in: classes.map((c) => c.class_section_id) },
         tenant_id: tenantId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
       },
     });
     const pendingAssignments = await this.prisma.assignment_submissions.count({
@@ -143,7 +144,7 @@ export class TeacherStudentsService {
         deleted_at: null,
         class_section_id: { in: classIds },
         tenant_id: tenantId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
       },
       include: {
         // SECURITY: clamp the OUTER students row to identity fields. A bare

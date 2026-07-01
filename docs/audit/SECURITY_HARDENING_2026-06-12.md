@@ -2442,3 +2442,13 @@ Re-swept backend-27..54 + all portal/edge/flutter. 7 confirmed (3 HIGH/2 MED/2 L
 - **LOW:** financial invoice GET/PATCH :id missing ParseUUIDPipe (P2023 500); bulk-import p_guardian_phone/relationship @MaxLength (VarChar overflow).
 
 **Central-verify (Node 24 Docker):** 834 suites / 14,886 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0. Sweep 25 now full coverage (11 total: 4+7). Convergence …8→11 (cut-off surfaced portal crashes).
+
+## EXHAUSTIVE SWEEP 26 (2026-07-01) — 3 confirmed, 3 fixed+verified (clean full sweep, 0 killed)
+
+3 confirmed (1 HIGH/2 MED), 0 stillFailed (portal-53..60 transient rate-limits recovered on retry).
+- **HIGH:** exams-completeness getGradeCompleteness/getMissingGrades filtered enrollments status:'active' only → dropped canonical 'enrolled' rows → inflated completion_rate/is_complete + hid un-graded students from the exam officer → ENROLLED_STATUSES.
+- **MED:** teacher-students roster/count filtered status:'enrolled' only → dropped legacy 'active' rows → undercounted teacher dashboard/roster → ENROLLED_STATUSES (the INVERSE drift of the exams one); useExtraCurricular useActivities returned unmapped backend cols (activity_name/activity_type/meeting_schedule) → extracurricular list rendered blank name/category/schedule → reverse-map helper.
+
+**NOTE:** enrollment-status-drift is a RECURRING signature (sweeps 10/21/26). Grepped all backend `status:'active'/'enrolled'` — most are unrelated (subscription/tenant/transport-assignment status, or correct WRITES of canonical 'enrolled'); did NOT blind-batch-fix (would break those). Genuine READ-drift surfaces per-sweep with adversarial verification.
+
+**Central-verify (Node 24 Docker):** 834 suites / 14,890 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0. Convergence: …11→3.

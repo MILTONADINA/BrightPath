@@ -10,6 +10,23 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Activity, ActivityParticipation } from './types';
 
+// R71-04: the backend read path (findAllActivities/findActivityById) returns raw
+// extra_curricular_activities rows keyed activity_name/activity_type/
+// meeting_schedule/max_members, but the Activity contract (and every consumer, e.g.
+// ExtraCurricularActivities.tsx) reads name/category/schedule/max_participants.
+// Reverse-map the columns here — the inverse of the create path's name→activity_name
+// mapping — so the list/detail render instead of showing blank rows. Raw fields are
+// retained for backward compat.
+function normalizeActivity<T extends Record<string, unknown>>(row: T): T & Activity {
+  return {
+    ...row,
+    name: (row.name ?? row.activity_name) as string,
+    category: (row.category ?? row.activity_type) as string,
+    schedule: (row.schedule ?? row.meeting_schedule) as string | undefined,
+    max_participants: (row.max_participants ?? row.max_members) as number | undefined,
+  } as T & Activity;
+}
+
 export function useActivities(filters?: { category?: string; status?: string; search?: string }) {
   return useQuery({
     queryKey: ["activities", filters],
@@ -21,7 +38,8 @@ export function useActivities(filters?: { category?: string; status?: string; se
       const { data } = await backendApi.get(`/activities?${params}`);
       // backendApi unwraps the {success,data} envelope; /activities is paginated
       // ({data,meta}) so tolerate both a bare array and the inner object.
-      return (Array.isArray(data) ? data : (data?.data ?? [])) as Activity[];
+      const rows = (Array.isArray(data) ? data : (data?.data ?? [])) as Record<string, unknown>[];
+      return rows.map(normalizeActivity) as Activity[];
     },
   });
 }
@@ -31,7 +49,8 @@ export function useActivity(id: string) {
     queryKey: ["activity", id],
     queryFn: async () => {
       const { data } = await backendApi.get(`/activities/${id}`);
-      return (data?.data ?? data ?? null) as Activity;
+      const row = (data?.data ?? data ?? null) as Record<string, unknown> | null;
+      return (row ? normalizeActivity(row) : null) as Activity;
     },
     enabled: !!id,
   });

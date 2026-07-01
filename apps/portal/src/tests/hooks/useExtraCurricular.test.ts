@@ -84,6 +84,54 @@ describe('useExtraCurricular', () => {
     expect(result.current).toBeDefined();
   });
 
+  // R71-04: the backend returns raw extra_curricular_activities columns
+  // (activity_name/activity_type/meeting_schedule/max_members); the hook must
+  // reverse-map them to the Activity contract (name/category/schedule/
+  // max_participants) or the table renders blank rows. Fails if the normalize
+  // is removed.
+  it('useActivities reverse-maps backend columns to the Activity contract', async () => {
+    (backendApi.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: {
+        data: [
+          {
+            id: 'act-1',
+            activity_name: 'Chess Club',
+            activity_type: 'academic',
+            meeting_schedule: 'Mon 4pm',
+            max_members: 20,
+            status: 'active',
+          },
+        ],
+        meta: { total: 1 },
+      },
+    });
+    const { result } = renderHook(() => useActivities(), { wrapper });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    const row = result.current.data?.[0];
+    expect(row?.name).toBe('Chess Club');
+    expect(row?.category).toBe('academic');
+    expect(row?.schedule).toBe('Mon 4pm');
+    expect(row?.max_participants).toBe(20);
+  });
+
+  it('useActivity reverse-maps the single-row backend columns', async () => {
+    (backendApi.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: {
+        id: 'act-9',
+        activity_name: 'Drama',
+        activity_type: 'arts',
+        meeting_schedule: 'Fri 3pm',
+        max_members: 15,
+      },
+    });
+    const { result } = renderHook(() => useActivity('act-9'), { wrapper });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data?.name).toBe('Drama');
+    expect(result.current.data?.category).toBe('arts');
+    expect(result.current.data?.schedule).toBe('Fri 3pm');
+    expect(result.current.data?.max_participants).toBe(15);
+  });
+
   it('useActivity is disabled without id', () => {
     const { result } = renderHook(() => useActivity(''), { wrapper });
     expect(result.current).toBeDefined();

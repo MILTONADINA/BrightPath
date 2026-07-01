@@ -1174,6 +1174,41 @@ describe('ExamsService', () => {
 
       expect(result.length).toBeGreaterThanOrEqual(1);
     });
+
+    it('counts canonical "enrolled" students, not just legacy "active" (status drift)', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a-1', name: 'Test 1', type: 'CAT' },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          student_id: 'stu-1',
+          subject_id: 'subj-1',
+          assessment_id: 'a-1',
+          class_section_id: 'cs-1',
+          class_sections: { id: 'cs-1', name: 'Form 1A' },
+          subjects: { id: 'subj-1', name: 'Math' },
+        },
+      ]);
+      // Two students enrolled with the canonical 'enrolled' value plus the
+      // one graded student; total_students must reflect all three so the rate
+      // is not prematurely inflated to 100%.
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { student_id: 'stu-1', class_section_id: 'cs-1' },
+        { student_id: 'stu-2', class_section_id: 'cs-1' },
+        { student_id: 'stu-3', class_section_id: 'cs-1' },
+      ]);
+
+      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+
+      // The enrollments query must filter on BOTH legacy and canonical values.
+      const where =
+        mockPrismaService.student_enrollments.findMany.mock.calls.at(-1)[0]
+          .where;
+      expect(where.status).toEqual({ in: ['active', 'enrolled'] });
+      expect(result[0].total_students).toBe(3);
+      expect(result[0].completion_rate).toBe(33);
+      expect(result[0].is_complete).toBe(false);
+    });
   });
 
   describe('getMissingGrades', () => {
@@ -1264,6 +1299,18 @@ describe('ExamsService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].student_name).toBe('Unknown');
       expect(result[0].admission_number).toBe('');
+    });
+
+    it('queries enrollments by both legacy and canonical status values', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await service.getMissingGrades('tenant-1', 'a-1', 'subj-1', 'cs-1');
+
+      const where =
+        mockPrismaService.student_enrollments.findMany.mock.calls.at(-1)[0]
+          .where;
+      expect(where.status).toEqual({ in: ['active', 'enrolled'] });
     });
   });
 

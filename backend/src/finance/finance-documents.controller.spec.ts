@@ -5,6 +5,7 @@ import { FinancePdfService } from './finance-pdf.service';
 import { FinanceEmailService } from './finance-email.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 const req = { user: { sub: 'u-1' } } as unknown as Request;
 
@@ -33,6 +34,8 @@ describe('FinanceDocumentsController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(FinanceDocumentsController);
   });
@@ -44,6 +47,13 @@ describe('FinanceDocumentsController', () => {
     expect(pdf.invoicePdf).toHaveBeenCalledWith('u-1', 'inv-1');
     await controller.receiptPdf(req, { paymentId: 'pay-1' });
     expect(pdf.receiptPdf).toHaveBeenCalledWith('u-1', 'pay-1');
+  });
+
+  it('studentInvoicePdf binds invoice to the guarded student (IDOR-safe)', async () => {
+    await controller.studentInvoicePdf(req, 'stu-1', 'inv-1');
+    // studentId is forwarded so the PDF service scopes the invoice to the
+    // student the ParentChildGuard verified — not just the tenant.
+    expect(pdf.invoicePdf).toHaveBeenCalledWith('u-1', 'inv-1', 'stu-1');
   });
 
   it('receiptEmail delegates payment + recipient', async () => {

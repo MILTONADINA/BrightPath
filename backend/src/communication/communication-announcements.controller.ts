@@ -22,7 +22,6 @@ import { CommunicationService } from './communication.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import type { AuthenticatedRequest } from '../types/express';
 import {
   CommAnnouncementsQueryDto,
@@ -53,7 +52,6 @@ export class CommunicationAnnouncementsController {
   async getAnnouncements(
     @Request() req: AuthenticatedRequest,
     @Query() query: CommAnnouncementsQueryDto,
-    @Query() pagination: PaginationQueryDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
     const userId = req.user?.sub || req.user?.userId || '';
@@ -62,8 +60,8 @@ export class CommunicationAnnouncementsController {
       userId,
       req.userRoles ?? [],
       query,
-      pagination.page ?? 1,
-      pagination.limit ?? 25,
+      query.page ?? 1,
+      query.limit ?? 25,
     );
   }
 

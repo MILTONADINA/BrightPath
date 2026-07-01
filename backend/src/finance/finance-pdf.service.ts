@@ -39,11 +39,20 @@ export class FinancePdfService {
     return { url: `data:application/pdf;base64,${buf.toString('base64')}` };
   }
 
-  async invoicePdf(userId: string, invoiceId: string) {
+  async invoicePdf(userId: string, invoiceId: string, studentId?: string) {
     const t = await this.tenant(userId);
     if (!t) return null;
+    // studentId is supplied by the parent/student-scoped route; the
+    // ParentChildGuard only proves the caller is linked to that student, so we
+    // MUST also bind the invoice to it here — otherwise a linked parent could
+    // pass another family's invoiceId (same tenant) and download it.
     const inv = await this.prisma.invoices.findFirst({
-      where: { id: invoiceId, tenant_id: t, deleted_at: null },
+      where: {
+        id: invoiceId,
+        tenant_id: t,
+        deleted_at: null,
+        ...(studentId ? { student_id: studentId } : {}),
+      },
       include: {
         invoiceItems: true,
         students: {

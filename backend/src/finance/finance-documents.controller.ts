@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Param,
@@ -8,7 +9,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiParam,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { FinancePdfService } from './finance-pdf.service';
 import { FinanceEmailService } from './finance-email.service';
@@ -19,6 +25,7 @@ import {
 } from './dto/finance-documents.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
@@ -47,6 +54,22 @@ export class FinanceDocumentsController {
   @ApiOperation({ summary: 'Generate an invoice PDF (base64 data-url)' })
   invoicePdf(@Req() req: Request, @Body() dto: InvoicePdfDto) {
     return this.pdf.invoicePdf(this.sub(req), dto.invoiceId);
+  }
+
+  @Get('students/:studentId/invoices/:invoiceId/pdf')
+  @UseGuards(ParentChildGuard)
+  @Roles(...FIN_ROLES, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOperation({
+    summary: 'Download an invoice PDF for a student (parent/student-scoped)',
+  })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiParam({ name: 'invoiceId', format: 'uuid' })
+  studentInvoicePdf(
+    @Req() req: Request,
+    @Param('studentId', new ParseUUIDPipe()) studentId: string,
+    @Param('invoiceId', new ParseUUIDPipe()) invoiceId: string,
+  ) {
+    return this.pdf.invoicePdf(this.sub(req), invoiceId, studentId);
   }
 
   @Post('receipts/pdf')

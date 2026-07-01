@@ -96,13 +96,8 @@ describe('CommunicationController', () => {
         data: [],
         total: 0,
       });
-      const query = { folder: 'inbox' } as any;
-      const pagination = {} as any;
-      const result = await messagesReadController.getMessages(
-        mockReq(),
-        query,
-        pagination,
-      );
+      const query = { type: 'direct' } as any;
+      const result = await messagesReadController.getMessages(mockReq(), query);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
@@ -113,10 +108,9 @@ describe('CommunicationController', () => {
       expect(result).toEqual({ data: [], total: 0 });
     });
 
-    it('should use provided pagination values', async () => {
-      const query = {} as any;
-      const pagination = { page: 3, limit: 50 } as any;
-      await messagesReadController.getMessages(mockReq(), query, pagination);
+    it('should use provided pagination values from the merged query DTO', async () => {
+      const query = { page: 3, limit: 50 } as any;
+      await messagesReadController.getMessages(mockReq(), query);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
@@ -130,7 +124,7 @@ describe('CommunicationController', () => {
       const req = {
         user: { tenant_id: 'tenant-1', userId: 'uid-1' },
       } as unknown as AuthenticatedRequest;
-      await messagesReadController.getMessages(req, {} as any, {} as any);
+      await messagesReadController.getMessages(req, {} as any);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'uid-1',
@@ -206,14 +200,13 @@ describe('CommunicationController', () => {
 
   // ========== ANNOUNCEMENTS — now in CommunicationAnnouncementsController ==========
   describe('getAnnouncements', () => {
-    it('should call service with tenant, userId, roles, query, and pagination defaults', async () => {
+    it('should call service with tenant, userId, roles, merged query DTO, and pagination defaults', async () => {
       mockCommunicationService.getAnnouncements.mockResolvedValue([]);
+      // Single merged @Query DTO carrying a filter but no page/limit
       const query = { target_audience: 'students' } as any;
-      const pagination = {} as any;
       await announcementsController.getAnnouncements(
         mockReq({}, ['student']),
         query,
-        pagination,
       );
       expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith(
         'tenant-1',
@@ -225,17 +218,19 @@ describe('CommunicationController', () => {
       );
     });
 
-    it('should use provided pagination values', async () => {
-      await announcementsController.getAnnouncements(
-        mockReq(),
-        {} as any,
-        { page: 2, limit: 10 } as any,
-      );
+    it('should read page/limit from the single merged query DTO', async () => {
+      // Filter + pagination now arrive on ONE DTO (no second @Query param),
+      // which is what lets forbidNonWhitelisted pass on real requests.
+      await announcementsController.getAnnouncements(mockReq(), {
+        target_audience: 'parents',
+        page: 2,
+        limit: 10,
+      } as any);
       expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
         ['admin'],
-        expect.anything(),
+        expect.objectContaining({ target_audience: 'parents' }),
         2,
         10,
       );
@@ -499,11 +494,7 @@ describe('CommunicationController', () => {
   describe('branch: getMessages with no tenant_id/sub/userId', () => {
     it('should fall back to empty strings', async () => {
       mockCommunicationService.getMessages.mockResolvedValue({ data: [] });
-      await messagesReadController.getMessages(
-        noTenantReq2(),
-        {} as any,
-        {} as any,
-      );
+      await messagesReadController.getMessages(noTenantReq2(), {} as any);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         '',
         '',
@@ -517,11 +508,7 @@ describe('CommunicationController', () => {
   describe('branch: getAnnouncements with no tenant_id', () => {
     it('should fall back to empty string', async () => {
       mockCommunicationService.getAnnouncements.mockResolvedValue([]);
-      await announcementsController.getAnnouncements(
-        noTenantReq2(),
-        {} as any,
-        {} as any,
-      );
+      await announcementsController.getAnnouncements(noTenantReq2(), {} as any);
       expect(mockCommunicationService.getAnnouncements).toHaveBeenCalledWith(
         '',
         '',
@@ -564,7 +551,7 @@ describe('CommunicationController', () => {
   it('getMessages — user absent', async () => {
     try {
       await Promise.resolve(
-        messagesReadController.getMessages({} as any, {} as any, {} as any),
+        messagesReadController.getMessages({} as any, {} as any),
       );
     } catch (_) {}
   });
@@ -589,11 +576,7 @@ describe('CommunicationController', () => {
   it('getAnnouncements — user absent', async () => {
     try {
       await Promise.resolve(
-        announcementsController.getAnnouncements(
-          {} as any,
-          {} as any,
-          {} as any,
-        ),
+        announcementsController.getAnnouncements({} as any, {} as any),
       );
     } catch (_) {}
   });

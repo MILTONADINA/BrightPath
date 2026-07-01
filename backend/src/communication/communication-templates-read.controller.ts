@@ -7,7 +7,8 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { SkipRoles } from '../auth/skip-roles.decorator';
+import { Roles } from '../auth/roles.decorator';
+import { COMM_SENDER_ROLES } from './comm-admin.access';
 import {
   CommunicationTemplatesReadService,
   CommunicationTemplateResponse,
@@ -21,7 +22,7 @@ interface AuthenticatedRequest {
 @ApiBearerAuth('supabase-jwt')
 @Controller('communication/templates')
 @UseGuards(SupabaseGuard, RolesGuard)
-@SkipRoles()
+@Roles(...COMM_SENDER_ROLES)
 export class CommunicationTemplatesReadController {
   constructor(private readonly service: CommunicationTemplatesReadService) {}
 

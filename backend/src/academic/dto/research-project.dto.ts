@@ -87,6 +87,14 @@ export class CreateResearchProjectDto {
 }
 
 export class UpdateResearchProjectDto {
+  @ApiPropertyOptional({
+    description: 'Student program enrollment identifier',
+    format: 'uuid',
+  })
+  @IsUUID()
+  @IsOptional()
+  student_program_enrollment_id?: string;
+
   @ApiPropertyOptional({ description: 'Project title' })
   @IsString()
   @MaxLength(500)

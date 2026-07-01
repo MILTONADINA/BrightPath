@@ -3,6 +3,9 @@ import { CommunicationTemplatesReadController } from './communication-templates-
 import { CommunicationTemplatesReadService } from './communication-templates-read.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY } from '../auth/roles.decorator';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { COMM_SENDER_ROLES } from './comm-admin.access';
 
 describe('CommunicationTemplatesReadController', () => {
   let controller: CommunicationTemplatesReadController;
@@ -28,6 +31,21 @@ describe('CommunicationTemplatesReadController', () => {
 
   it('is defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('gates the template list to composer roles (not @SkipRoles)', () => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      CommunicationTemplatesReadController,
+    );
+    expect(roles).toEqual(COMM_SENDER_ROLES);
+    // Templates config must not be open to every authenticated role.
+    expect(
+      Reflect.getMetadata(SKIP_ROLES_KEY, CommunicationTemplatesReadController),
+    ).toBeUndefined();
+    for (const nonStaff of ['student', 'parent', 'nurse', 'security']) {
+      expect(roles).not.toContain(nonStaff);
+    }
   });
 
   it('forwards the caller sub to the service', async () => {

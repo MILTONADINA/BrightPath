@@ -117,4 +117,22 @@ describe('BulkTimetableEntriesArrayPipe (R18-07)', () => {
       BadRequestException,
     );
   });
+
+  // room backs a String? @db.VarChar(100) column. Without @MaxLength(100) an
+  // over-length venue name rode through to Postgres and raised 22001 (value too
+  // long) -> 500 instead of a clean 400. These assertions fail against the
+  // pre-fix DTO.
+  it('rejects an element with a room name longer than 100 chars', async () => {
+    const bad = { ...validEntry(), room: 'x'.repeat(101) };
+    await expect(pipe.transform([bad], meta)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  it('accepts an element with a room name exactly at the 100-char cap', async () => {
+    const ok = { ...validEntry(), room: 'y'.repeat(100) };
+    const result = await pipe.transform([ok], meta);
+    expect(result).toHaveLength(1);
+    expect(result[0].room).toHaveLength(100);
+  });
 });

@@ -42,12 +42,17 @@ export function useSchoolSettingsProfile() {
       // Body must match UpdateOrgSchoolDto: top-level fields only (motto is a
       // top-level field persisted into the org settings JSON server-side). A
       // nested `settings` object would be rejected by forbidNonWhitelisted (400).
-      await updateSchoolProfile({ schoolId, data: {
-        name: profileForm.name, type: profileForm.type, city: profileForm.region,
-        address: profileForm.address, phone: profileForm.phone, email: profileForm.email,
-        code: profileForm.code, website: profileForm.website,
-        motto: profileForm.motto,
-      }});
+      // Strip empty strings to undefined: class-validator @IsOptional only skips
+      // null/undefined, so an empty `email` would reach @IsEmail('') and 400.
+      const data = Object.fromEntries(
+        Object.entries({
+          name: profileForm.name, type: profileForm.type, city: profileForm.region,
+          address: profileForm.address, phone: profileForm.phone, email: profileForm.email,
+          code: profileForm.code, website: profileForm.website,
+          motto: profileForm.motto,
+        }).filter(([, v]) => v !== ""),
+      );
+      await updateSchoolProfile({ schoolId, data });
       toast.success("School profile updated");
     } catch { toast.error("Failed to save profile"); }
     finally { setIsSaving(false); }

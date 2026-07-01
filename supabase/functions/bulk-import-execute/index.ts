@@ -12,6 +12,11 @@ import {
   resolveDisplayName,
   resolvePersonName,
 } from "../_shared/import-contract.ts";
+import {
+  buildIdempotencyKey,
+  IDEMPOTENCY_TTL_MS,
+  reserveIdempotency,
+} from "../_shared/import-idempotency.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -158,6 +163,63 @@ serve(async (req: Request) => {
       );
     }
 
+    // Idempotency short-circuit (finding-16). A double-submit / 3G retry with the
+    // SAME idempotencyKey must NOT reprocess the batch: auto-generated admission
+    // numbers differ per attempt, so the students unique index does not catch it
+    // and the retry silently duplicates enrollments. Reserve the key in
+    // public.idempotency_keys (the service-role client bypasses its deny-all RLS)
+    // BEFORE any write. A completed key replays its stored response verbatim (the
+    // portal's `secondResult.toEqual(firstResult)` contract); a concurrent
+    // in-flight key returns 409 so the client backs off. Dry runs write nothing,
+    // so they never consume a key. `scopedKey` (non-null iff we reserved) also
+    // gates the response-store step after the loop.
+    let scopedKey: string | null = null;
+    if (idempotencyKey && !options.dry_run) {
+      const candidate = buildIdempotencyKey(tenantId, idempotencyKey);
+      const outcome = await reserveIdempotency(
+        {
+          insert: async (r) => ({
+            error: (await supabase.from("idempotency_keys").insert(r)).error,
+          }),
+          select: async (k) =>
+            await supabase
+              .from("idempotency_keys")
+              .select("response, status_code")
+              .eq("key", k)
+              .maybeSingle(),
+        },
+        {
+          key: candidate,
+          method: req.method,
+          path: new URL(req.url).pathname,
+          tenant_id: tenantId,
+          expires_at: new Date(Date.now() + IDEMPOTENCY_TTL_MS).toISOString(),
+        },
+      );
+      if (outcome.status === "cached") {
+        return new Response(JSON.stringify(outcome.response), {
+          status: outcome.statusCode,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        });
+      }
+      if (outcome.status === "in_flight") {
+        return new Response(
+          JSON.stringify({ error: "Import already in progress" }),
+          {
+            status: 409,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      scopedKey = candidate;
+    }
+
     const results = {
       created: 0,
       updated: 0,
@@ -248,11 +310,27 @@ serve(async (req: Request) => {
       console.warn(`import_logs write failed: ${logError.message}`);
     }
 
+    const responseBody = { success: results.failed === 0, ...results };
+
+    // Persist the tallied result onto the reserved idempotency row so a later
+    // retry with the same key replays it verbatim instead of reprocessing.
+    // Best-effort: a failed store must not fail the (already-committed) import —
+    // the reserved row still blocks a concurrent double-create, and its 24h TTL
+    // reaps it regardless.
+    if (scopedKey) {
+      const { error: idemStoreError } = await supabase
+        .from("idempotency_keys")
+        .update({ response: responseBody, status_code: 200 })
+        .eq("key", scopedKey);
+      if (idemStoreError) {
+        console.warn(
+          `idempotency response store failed: ${idemStoreError.message}`,
+        );
+      }
+    }
+
     return new Response(
-      JSON.stringify({
-        success: results.failed === 0,
-        ...results,
-      }),
+      JSON.stringify(responseBody),
       {
         status: 200,
         headers: {

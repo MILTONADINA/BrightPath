@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User', currency: 'KES' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User', currency: 'KES' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' })
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -47,8 +47,12 @@ vi.mock('@/components/quota/QuotaWarningBanner', () => ({
   QuotaWarningBanner: () => <div data-testid="quota-warning-banner">QuotaWarningBanner</div>
 }));
 
+const capturedProps: { onImport?: (data: unknown[]) => Promise<unknown> } = {};
 vi.mock('@/components/import/ImportWizard', () => ({
-  ImportWizard: () => <div data-testid="import-wizard">ImportWizard</div>
+  ImportWizard: (props: any) => {
+    capturedProps.onImport = props.onImport;
+    return <div data-testid="import-wizard">ImportWizard</div>;
+  }
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -74,6 +78,8 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogDescription: ({ children }: any) => <div>{children}</div>,
 }));
 
+import { fireEvent } from '@testing-library/react';
+import { bulkImportStaff } from '@/lib/csvParser';
 import StaffManagement from '@/pages/staff/StaffManagement';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -105,5 +111,24 @@ describe('StaffManagement', () => {
   it('renders tabs for staff management', () => {
     const { getByTestId } = wrap(<StaffManagement />);
     expect(getByTestId('tabs')).toBeTruthy();
+  });
+
+  it('passes the auth context (userId/tenantId/schoolId) to bulkImportStaff', async () => {
+    (bulkImportStaff as unknown as ReturnType<typeof vi.fn>).mockClear();
+    capturedProps.onImport = undefined;
+
+    const { getByText } = wrap(<StaffManagement />);
+    // Open the import dialog so ImportWizard (and its onImport prop) mounts
+    fireEvent.click(getByText('Import Staff'));
+    await waitFor(() => expect(capturedProps.onImport).toBeDefined());
+
+    const rows = [{ full_name: 'A', role: 'teacher' }];
+    await capturedProps.onImport!(rows);
+
+    expect(bulkImportStaff).toHaveBeenCalledWith(rows, {
+      userId: 'u1',
+      tenantId: 't1',
+      schoolId: 's1',
+    });
   });
 });

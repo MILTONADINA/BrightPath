@@ -91,6 +91,24 @@ export async function fetchStudentInvoices(studentId: string): Promise<StudentIn
   });
 }
 
+/**
+ * Fetch an invoice PDF for a student and trigger a browser download.
+ *
+ * Backend: GET /finance/students/:studentId/invoices/:invoiceId/pdf
+ * (ParentChildGuard + PARENT/STUDENT roles) -> { url } (a base64
+ * `data:application/pdf;...` url) or null when the invoice is missing/not owned
+ * by the student. Returns the data-url so callers can trigger the download.
+ */
+export async function fetchStudentInvoicePdf(
+  studentId: string,
+  invoiceId: string
+): Promise<string | null> {
+  const { data } = await backendApi.get<{ url?: string } | null>(
+    `/finance/students/${studentId}/invoices/${invoiceId}/pdf`
+  );
+  return data?.url ?? null;
+}
+
 export async function fetchStudentPayments(studentId: string): Promise<StudentPayment[]> {
   // R63: there is NO GET /finance/students/:id/payments backend route (404). The
   // parent/student-accessible source of truth is GET /finance/students/:id/summary

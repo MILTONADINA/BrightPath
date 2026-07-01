@@ -4,17 +4,19 @@ import {
   IsUUID,
   IsOptional,
   IsEnum,
-  IsInt,
   IsBoolean,
   IsDateString,
   IsNotEmpty,
-  Min,
   MaxLength,
 } from 'class-validator';
-import { Transform } from 'class-transformer';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
-// Query DTO for listing announcements
-export class CommAnnouncementsQueryDto {
+// Query DTO for listing announcements.
+// Extends PaginationQueryDto so the WHOLE req.query object validates against a
+// single whitelist (page/limit/after/before/sort inherited). A separate
+// @Query() PaginationQueryDto param would trip forbidNonWhitelisted on the
+// filter keys (and vice versa) → 400 on any filter or page param.
+export class CommAnnouncementsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Filter by announcement type' })
   @IsOptional()
   @IsString()
@@ -32,16 +34,6 @@ export class CommAnnouncementsQueryDto {
   @IsOptional()
   @IsUUID()
   classId?: string;
-
-  @ApiPropertyOptional({
-    description: 'Number of announcements to return',
-    default: 25,
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Transform(({ value }) => parseInt(String(value), 10))
-  limit?: number;
 }
 
 // DTO for creating an announcement

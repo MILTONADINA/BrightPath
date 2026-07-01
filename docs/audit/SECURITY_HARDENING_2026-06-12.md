@@ -2386,3 +2386,12 @@ Session limit (reset 1:40pm) killed edge-5..9 + all flutter; the rest ran → 9 
 ## CUT-OFF (sweep-21 edge-5..9 + flutter, 2026-06-30) — REAL ZERO (0 confirmed, 0 stillFailed, all 13 slices ran)
 
 The session-limit-killed slices from sweep 21 (edge-5..9 + all flutter) re-ran clean: 0 confirmed, 0 stillFailed — a GENUINE zero for those surfaces (all slices executed, nothing found). Sweep 21 now full coverage (9 total, all backend/portal). No fix wave needed.
+
+## EXHAUSTIVE SWEEP 22 (2026-07-01) — 11 confirmed +1 sibling, 12 fixed+verified (clean full sweep, 0 killed)
+
+11 confirmed (3 HIGH/3 MED/5 LOW), 0 stillFailed; +1 sibling (messages-read, flagged by the announcements finding) → 12 fixed.
+- **HIGH:** UpdateResearchProjectDto omitted student_program_enrollment_id (portal always sends it) → every research-project edit 400'd; added optional field + tenant FK-guard in update() (whitelisting without guard = enrollment IDOR); GET /communication/announcements dual-@Query 400 on any filter (student/parent read broken) → merged CommAnnouncementsQueryDto extends PaginationQueryDto; GET /communication/messages same dual-@Query bug (sibling, added to wave) → merged; StaffManagement bulk-import wizard crash.
+- **MED:** approvals sort param; school-profile save 400 on empty email; bulk-import idempotencyKey accepted-but-unused.
+- **LOW:** timetable room + house color/motto/name @MaxLength (VarChar overflow); GET /communication/templates @SkipRoles → COMM_SENDER_ROLES (RBAC over-exposure to students/parents); +2.
+
+**Central-verify (Node 24 Docker):** 830 suites / 14,841 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …20→15→11 (real downtrend). Edge-5..9+flutter cut-off was a REAL ZERO.

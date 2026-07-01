@@ -10,9 +10,14 @@ import {
   MaxLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
-// Query DTO for listing messages
-export class CommMessagesQueryDto {
+// Query DTO for listing messages.
+// Extends PaginationQueryDto so the WHOLE req.query object validates against a
+// single whitelist (page/limit/after/before/sort inherited). A separate
+// @Query() PaginationQueryDto param would trip forbidNonWhitelisted on the
+// filter keys (and vice versa) → 400 on any filter or page param.
+export class CommMessagesQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Filter by message type' })
   @IsOptional()
   @IsString()
@@ -25,16 +30,6 @@ export class CommMessagesQueryDto {
   @IsOptional()
   @IsEnum(['read', 'unread'])
   status?: 'read' | 'unread';
-
-  @ApiPropertyOptional({
-    description: 'Number of messages to return',
-    default: 25,
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Transform(({ value }) => parseInt(String(value), 10))
-  limit?: number;
 
   @ApiPropertyOptional({ description: 'Offset for pagination', default: 0 })
   @IsOptional()

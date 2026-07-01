@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -41,7 +41,11 @@ import {
   useNapLogs,
   useLogMeal,
   useLogNap,
+  napDurationMinutes,
 } from '@/hooks/useMealsNaps';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+
+const mockLogAuditEvent = vi.mocked(logAuditEvent);
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -89,12 +93,44 @@ describe('useNapLogs', () => {
   });
 });
 
+describe('napDurationMinutes', () => {
+  it('computes minutes between two HH:mm strings', () => {
+    expect(napDurationMinutes('13:00', '14:30')).toBe(90);
+  });
+
+  it('handles HH:mm:ss and crossing midnight', () => {
+    expect(napDurationMinutes('23:30:00', '00:15:00')).toBe(45);
+  });
+
+  it('returns undefined when a bound is missing or unparseable', () => {
+    expect(napDurationMinutes('13:00', '')).toBeUndefined();
+    expect(napDurationMinutes('abc', '14:00')).toBeUndefined();
+  });
+});
+
 describe('useLogMeal', () => {
   it('returns mutation with mutate and isPending', () => {
     const resetForm = vi.fn();
     const { result } = renderHook(() => useLogMeal('stu1', resetForm), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('records real snake_case meal fields in the audit event', async () => {
+    mockLogAuditEvent.mockClear();
+    const resetForm = vi.fn();
+    const { result } = renderHook(() => useLogMeal('stu1', resetForm), { wrapper });
+    result.current.mutate({
+      meal_type: 'lunch',
+      ate_amount: 'all',
+      food_items: 'rice',
+      notes: '',
+    });
+    await waitFor(() => expect(mockLogAuditEvent).toHaveBeenCalled());
+    expect(mockLogAuditEvent.mock.calls[0][0]).toMatchObject({
+      action: 'meal.logged',
+      details: { mealType: 'lunch', ateAmount: 'all' },
+    });
   });
 });
 
@@ -104,5 +140,22 @@ describe('useLogNap', () => {
     const { result } = renderHook(() => useLogNap('stu1', resetForm), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  it('records nap times and computed duration in the audit event', async () => {
+    mockLogAuditEvent.mockClear();
+    const resetForm = vi.fn();
+    const { result } = renderHook(() => useLogNap('stu1', resetForm), { wrapper });
+    result.current.mutate({
+      nap_start: '13:00',
+      nap_end: '14:30',
+      quality: 'good',
+      notes: '',
+    });
+    await waitFor(() => expect(mockLogAuditEvent).toHaveBeenCalled());
+    expect(mockLogAuditEvent.mock.calls[0][0]).toMatchObject({
+      action: 'nap.logged',
+      details: { napStart: '13:00', napEnd: '14:30', duration: 90 },
+    });
   });
 });

@@ -254,6 +254,32 @@ describe('api/principal-portal (principalPortalService)', () => {
     });
   });
 
+  // ---- getRecentAnnouncements ----
+
+  it('getRecentAnnouncements calls GET /communication/announcements with limit only (no sort)', async () => {
+    // `sort` lives on PaginationQueryDto, not CommAnnouncementsQueryDto; sending
+    // it under forbidNonWhitelisted 400s ('property sort should not exist'). The
+    // service already orders by created_at desc, so only `limit` is whitelisted.
+    mockGet.mockResolvedValue({
+      data: [
+        { id: 'ann1', title: 'Term Break', content: 'Break', target_audience: 'all', is_published: true, publish_at: '2026-01-10', created_at: '2026-01-10', priority: 'normal' },
+      ],
+    });
+    const result = await principalPortalService.getRecentAnnouncements('tenant1', 10);
+    expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
+      params: { limit: 10 },
+    });
+    const passedParams = mockGet.mock.calls[0][1].params;
+    expect(passedParams).not.toHaveProperty('sort');
+    expect(result[0].title).toBe('Term Break');
+  });
+
+  it('getRecentAnnouncements returns empty array when the endpoint yields no data', async () => {
+    mockGet.mockResolvedValue({ data: null });
+    const result = await principalPortalService.getRecentAnnouncements('tenant1');
+    expect(result).toEqual([]);
+  });
+
   // ---- sendAnnouncement ----
 
   it('sendAnnouncement posts to /communication/announcements and returns new id', async () => {

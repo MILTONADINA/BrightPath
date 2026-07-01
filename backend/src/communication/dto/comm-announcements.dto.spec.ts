@@ -71,6 +71,40 @@ describe('CommAnnouncementsQueryDto', () => {
     expect(dto.limit).toBe(50);
   });
 
+  it('accepts filters AND pagination on ONE whitelist (no 400) — F: two-@Query fix', async () => {
+    // Root cause: two property-less @Query DTOs made the global
+    // forbidNonWhitelisted pipe reject any key absent from the OTHER DTO.
+    // Now CommAnnouncementsQueryDto extends PaginationQueryDto, so a mixed
+    // filter+page+limit query object validates cleanly against a single
+    // whitelist with forbidNonWhitelisted enabled.
+    const dto = plainToInstance(CommAnnouncementsQueryDto, {
+      type: 'general',
+      target_audience: 'students',
+      classId: '11111111-1111-4111-8111-111111111111',
+      page: '2',
+      limit: '10',
+      sort: 'created_at:desc',
+    });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors).toHaveLength(0);
+    expect(dto.page).toBe(2);
+    expect(dto.limit).toBe(10);
+    expect(dto.target_audience).toBe('students');
+  });
+
+  it('inherits page/after/before from PaginationQueryDto', async () => {
+    const dto = plainToInstance(CommAnnouncementsQueryDto, {
+      after: 'cursor-abc',
+      before: 'cursor-xyz',
+    });
+    expect(await validate(dto)).toHaveLength(0);
+    expect(dto.after).toBe('cursor-abc');
+    expect(dto.before).toBe('cursor-xyz');
+  });
+
   it('rejects an invalid target_audience', async () => {
     // F-017: 'staff' and 'class' are now valid (enum broadened to match the
     // deleted shadow AnnouncementsController's superset). Use a truly invalid

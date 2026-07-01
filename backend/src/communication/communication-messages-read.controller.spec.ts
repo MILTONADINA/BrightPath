@@ -57,8 +57,8 @@ describe('CommunicationMessagesReadController', () => {
         data: [],
         total: 0,
       });
-      const query = { folder: 'inbox' } as any;
-      const result = await controller.getMessages(mockReq(), query, {} as any);
+      const query = { type: 'direct' } as any;
+      const result = await controller.getMessages(mockReq(), query);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
@@ -69,16 +69,15 @@ describe('CommunicationMessagesReadController', () => {
       expect(result).toEqual({ data: [], total: 0 });
     });
 
-    it('should use provided pagination values', async () => {
+    it('should read page/limit off the single merged query DTO', async () => {
       await controller.getMessages(
         mockReq(),
-        {} as any,
-        { page: 3, limit: 50 } as any,
+        { status: 'unread', page: 3, limit: 50 } as any,
       );
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
-        expect.anything(),
+        expect.objectContaining({ status: 'unread' }),
         3,
         50,
       );
@@ -88,7 +87,7 @@ describe('CommunicationMessagesReadController', () => {
       const req = {
         user: { tenant_id: 'tenant-1', userId: 'uid-1' },
       } as unknown as AuthenticatedRequest;
-      await controller.getMessages(req, {} as any, {} as any);
+      await controller.getMessages(req, {} as any);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'uid-1',
@@ -100,7 +99,7 @@ describe('CommunicationMessagesReadController', () => {
 
     it('should fall back to empty strings when tenant_id/sub/userId absent', async () => {
       const req = { user: {} } as unknown as AuthenticatedRequest;
-      await controller.getMessages(req, {} as any, {} as any);
+      await controller.getMessages(req, {} as any);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         '',
         '',

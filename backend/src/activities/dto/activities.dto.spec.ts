@@ -3,6 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import {
   CreateActivityDto,
   CreateHouseDto,
+  UpdateHouseDto,
   AwardHousePointsDto,
 } from './activities.dto';
 
@@ -43,6 +44,59 @@ describe('CreateHouseDto', () => {
     const dto = plainToInstance(RecordSessionAttendanceDto, { attendees: [] });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
+  });
+});
+
+// Guard: house color/motto/name must cap at their VarChar bounds
+// (color VarChar(50), motto/name VarChar(255)) so an oversized value yields a
+// 400 validation error instead of a Postgres 22001 -> generic 500.
+describe('House DTO length caps', () => {
+  async function props(dto: object): Promise<string[]> {
+    const errors = await validate(dto);
+    return errors.map((e) => e.property);
+  }
+
+  it('CreateHouseDto rejects color > 50 chars', async () => {
+    const dto = plainToInstance(CreateHouseDto, {
+      name: 'Eagle House',
+      color: 'a'.repeat(51),
+    });
+    expect(await props(dto)).toContain('color');
+  });
+
+  it('CreateHouseDto accepts color at 50 chars', async () => {
+    const dto = plainToInstance(CreateHouseDto, {
+      name: 'Eagle House',
+      color: 'a'.repeat(50),
+    });
+    expect(await props(dto)).not.toContain('color');
+  });
+
+  it('CreateHouseDto rejects motto > 255 chars', async () => {
+    const dto = plainToInstance(CreateHouseDto, {
+      name: 'Eagle House',
+      motto: 'm'.repeat(256),
+    });
+    expect(await props(dto)).toContain('motto');
+  });
+
+  it('UpdateHouseDto rejects name/color/motto over their caps', async () => {
+    const dto = plainToInstance(UpdateHouseDto, {
+      name: 'n'.repeat(256),
+      color: 'c'.repeat(51),
+      motto: 'm'.repeat(256),
+    });
+    const p = await props(dto);
+    expect(p).toEqual(expect.arrayContaining(['name', 'color', 'motto']));
+  });
+
+  it('UpdateHouseDto accepts values at their caps', async () => {
+    const dto = plainToInstance(UpdateHouseDto, {
+      name: 'n'.repeat(255),
+      color: 'c'.repeat(50),
+      motto: 'm'.repeat(255),
+    });
+    expect(await props(dto)).toHaveLength(0);
   });
 });
 

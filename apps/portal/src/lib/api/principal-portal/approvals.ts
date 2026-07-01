@@ -62,7 +62,11 @@ Object.assign(principalPortalService, {
 
   async getRecentAnnouncements(_tenantId: string, limit = 10): Promise<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]> {
     // tenant_id is derived server-side from the JWT — never sent by the client.
-    const { data } = await backendApi.get<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]>('/communication/announcements', { params: { limit, sort: 'created_at:desc' } }); return data || [];
+    // Only send params whitelisted by CommAnnouncementsQueryDto (type/target_audience/
+    // classId/limit). `sort` lives on PaginationQueryDto, not this DTO, and with the
+    // global forbidNonWhitelisted pipe sending it here 400s ('property sort should not
+    // exist'). The service already orders by created_at desc, so ordering is unchanged.
+    const { data } = await backendApi.get<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]>('/communication/announcements', { params: { limit } }); return data || [];
   },
 
   async sendAnnouncement(_tenantId: string, _authorId: string, title: string, content: string, targetAudience: string): Promise<string> {

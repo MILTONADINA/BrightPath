@@ -47,6 +47,42 @@ describe('FinancePdfService', () => {
     });
   });
 
+  it('invoicePdf binds the where-clause to studentId when supplied', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      invoice_number: 'INV3',
+      status: 'pending',
+      due_date: new Date('2026-07-01'),
+      total_amount: 5000,
+      amount_paid: 0,
+      invoiceItems: [],
+      students: null,
+    });
+    const res = await service.invoicePdf(U, 'inv-3', 'stu-1');
+    expect(res?.url.startsWith('data:application/pdf;base64,')).toBe(true);
+    expect(prisma.invoices.findFirst.mock.calls[0][0].where).toMatchObject({
+      id: 'inv-3',
+      tenant_id: T,
+      deleted_at: null,
+      student_id: 'stu-1',
+    });
+  });
+
+  it('invoicePdf omits student_id from the where-clause when not supplied', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      invoice_number: 'INV4',
+      status: 'pending',
+      due_date: null,
+      total_amount: 0,
+      amount_paid: 0,
+      invoiceItems: [],
+      students: null,
+    });
+    await service.invoicePdf(U, 'inv-4');
+    expect(
+      prisma.invoices.findFirst.mock.calls[0][0].where,
+    ).not.toHaveProperty('student_id');
+  });
+
   it('receiptPdf renders a base64 PDF data-url', async () => {
     prisma.payments.findFirst.mockResolvedValueOnce({
       receipt_number: 'RCT1',

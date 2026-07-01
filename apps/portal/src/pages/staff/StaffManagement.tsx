@@ -30,7 +30,7 @@ import { USER_ROLES } from "@/lib/constants/roles";
 import Box from "@mui/material/Box";
 
 const StaffManagement = () => {
-  useAuth();
+  const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { visibilityFlags } = useVisibility();
@@ -84,7 +84,20 @@ const StaffManagement = () => {
   };
 
   const handleImport = async (data: unknown[]) => {
-    const result = await bulkImportStaff(data as Record<string, unknown>[]);
+    if (!profile?.id || !profile?.tenant_id || !profile?.school_id) {
+      toast({
+        title: "Not authenticated",
+        description: "Missing account context. Please sign in again.",
+        variant: "destructive",
+      });
+      return { success: 0, failed: data.length, errors: [], credentials: [] };
+    }
+
+    const result = await bulkImportStaff(data as Record<string, unknown>[], {
+      userId: profile.id,
+      tenantId: profile.tenant_id,
+      schoolId: profile.school_id,
+    });
 
     if (result.success > 0) {
       queryClient.invalidateQueries({ queryKey: ["staff"] });

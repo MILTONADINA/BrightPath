@@ -356,11 +356,13 @@ export class CreateHouseDto {
   @ApiPropertyOptional({ description: 'House color', example: '#FF0000' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   color?: string;
 
   @ApiPropertyOptional({ description: 'House motto' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   motto?: string;
 
   @ApiPropertyOptional({
@@ -376,16 +378,19 @@ export class UpdateHouseDto {
   @ApiPropertyOptional({ description: 'House name' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   name?: string;
 
   @ApiPropertyOptional({ description: 'House color' })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   color?: string;
 
   @ApiPropertyOptional({ description: 'House motto' })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   motto?: string;
 
   @ApiPropertyOptional({

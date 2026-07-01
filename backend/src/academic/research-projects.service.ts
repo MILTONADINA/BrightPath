@@ -122,9 +122,24 @@ export class ResearchProjectsService {
       await this.assertStaffInTenant(tenantId, dto.co_supervisor_id);
     }
 
+    // The portal always resends student_program_enrollment_id on edit. Only
+    // re-anchor when it changes, and tenant-scope the target enrollment so a
+    // caller cannot move a project onto another tenant's enrollment.
+    if (dto.student_program_enrollment_id) {
+      const enrollment =
+        await this.prisma.student_program_enrollments.findFirst({
+          where: { id: dto.student_program_enrollment_id, tenant_id: tenantId },
+          select: { id: true },
+        });
+      if (!enrollment) {
+        throw new NotFoundException('Student program enrollment not found');
+      }
+    }
+
     return this.prisma.research_projects.update({
       where: { id },
       data: {
+        student_program_enrollment_id: dto.student_program_enrollment_id,
         title: dto.title,
         abstract: dto.abstract,
         research_type: dto.research_type,

@@ -109,6 +109,39 @@ describe('useSchoolSettingsProfile — handleSaveProfile', () => {
     expect(toastSuccess).toHaveBeenCalledWith('School profile updated');
   });
 
+  it('strips empty-string optional fields (e.g. email) so the DTO does not 400', async () => {
+    const { result } = renderHook(() => useSchoolSettingsProfile());
+
+    act(() => {
+      result.current.setProfileForm({
+        name: 'Bright Academy',
+        type: 'Secondary',
+        region: 'Nairobi',
+        address: '',
+        phone: '',
+        email: '',
+        code: 'BA-01',
+        website: '',
+        motto: '',
+      });
+    });
+
+    await act(async () => {
+      await result.current.handleSaveProfile();
+    });
+
+    const { data } = updateSchoolProfile.mock.calls[0][0];
+    // Empty strings must be dropped, not sent — @IsEmail('') would 400.
+    expect(data).not.toHaveProperty('email');
+    expect(data).not.toHaveProperty('address');
+    expect(data).not.toHaveProperty('phone');
+    expect(data).not.toHaveProperty('website');
+    expect(data).not.toHaveProperty('motto');
+    // Non-empty fields survive.
+    expect(data).toMatchObject({ name: 'Bright Academy', city: 'Nairobi', code: 'BA-01' });
+    expect(toastSuccess).toHaveBeenCalledWith('School profile updated');
+  });
+
   it('short-circuits with an error toast and issues no PATCH when school_id is missing', async () => {
     authProfileRef.current = { id: 'u1', tenant_id: 'ten1' };
     const { result } = renderHook(() => useSchoolSettingsProfile());

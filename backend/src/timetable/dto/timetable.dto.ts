@@ -221,9 +221,10 @@ export class CreateTimetableEntryDto {
   @Matches(/^\d{2}:\d{2}$/, { message: 'End time must be in HH:MM format' })
   end_time!: string;
 
-  @ApiPropertyOptional({ description: 'Room/venue name' })
+  @ApiPropertyOptional({ description: 'Room/venue name', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   room?: string;
 }
 
@@ -313,9 +314,10 @@ export class UpdateTimetableEntryDto {
   @Matches(/^\d{2}:\d{2}$/)
   end_time?: string;
 
-  @ApiPropertyOptional({ description: 'Room/venue name' })
+  @ApiPropertyOptional({ description: 'Room/venue name', maxLength: 100 })
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   room?: string;
 }
 

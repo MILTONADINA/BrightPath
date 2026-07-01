@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { formatCurrency } from "@/lib/utils";
+import { downloadFile } from "@/lib/utils/download";
 import { Invoice } from "@/types/common";
 import { useQuery } from "@tanstack/react-query";
-import { fetchStudentInvoices } from "@/lib/api/parent";
+import { toast } from "sonner";
+import { fetchStudentInvoices, fetchStudentInvoicePdf } from "@/lib/api/parent";
 
 interface FeePaymentCardProps {
   studentId: string;
@@ -18,6 +20,23 @@ interface FeePaymentCardProps {
 
 export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownload = async (invoice: Invoice) => {
+    setDownloadingId(invoice.id);
+    try {
+      const url = await fetchStudentInvoicePdf(studentId, invoice.id);
+      if (!url) {
+        toast.error("Invoice PDF is not available yet.");
+        return;
+      }
+      downloadFile(url, `invoice-${invoice.invoice_number}.pdf`);
+    } catch {
+      toast.error("Failed to download invoice. Please try again.");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const { data: invoices = [], isLoading } = useQuery({
     queryKey: ["student-invoices", studentId],
@@ -85,9 +104,14 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
                       Balance: <Box component="span" sx={{ fontWeight: 700 }}>{formatCurrency(invoice.balance)}</Box>
                     </Box>
                   </Box>
-                  <Button variant="outline" size="sm">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDownload(invoice)}
+                    disabled={downloadingId === invoice.id}
+                  >
                     <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                    Download
+                    {downloadingId === invoice.id ? "Downloading…" : "Download"}
                   </Button>
                 </Box>
               ))

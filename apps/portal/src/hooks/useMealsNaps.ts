@@ -24,6 +24,30 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 export type { ChildInfo, FeedingLog, NapLog, MealFormData, NapFormData };
 
 /**
+ * Compute nap duration in minutes from two HH:mm (or HH:mm:ss) time strings.
+ * Returns undefined when either bound is missing/unparseable. Handles naps
+ * that cross midnight by adding a full day.
+ */
+export function napDurationMinutes(
+  start?: string,
+  end?: string
+): number | undefined {
+  if (!start || !end) return undefined;
+  const toMinutes = (t: string): number | undefined => {
+    const [h, m] = t.split(":");
+    const hours = Number(h);
+    const mins = Number(m);
+    if (!Number.isFinite(hours) || !Number.isFinite(mins)) return undefined;
+    return hours * 60 + mins;
+  };
+  const startMin = toMinutes(start);
+  const endMin = toMinutes(end);
+  if (startMin === undefined || endMin === undefined) return undefined;
+  const diff = endMin - startMin;
+  return diff >= 0 ? diff : diff + 24 * 60;
+}
+
+/**
  * Hook to fetch ECD children
  */
 export function useEcdChildren() {
@@ -80,7 +104,7 @@ export function useLogMeal(studentId: string, resetForm: () => void) {
         action: "meal.logged",
         entityType: "feeding_log",
         entityId: studentId, // Using studentId as proxy if result doesn't have ID immediately or for context
-        details: { mealType: data.mealType },
+        details: { mealType: data.meal_type, ateAmount: data.ate_amount },
       });
       return result;
     },
@@ -114,7 +138,11 @@ export function useLogNap(studentId: string, resetForm: () => void) {
         action: "nap.logged",
         entityType: "nap_log",
         entityId: studentId,
-        details: { duration: data.durationMinutes },
+        details: {
+          napStart: data.nap_start,
+          napEnd: data.nap_end,
+          duration: napDurationMinutes(data.nap_start, data.nap_end),
+        },
       });
       return result;
     },

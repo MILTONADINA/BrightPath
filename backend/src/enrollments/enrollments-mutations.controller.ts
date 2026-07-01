@@ -45,11 +45,17 @@ export class EnrollmentsMutationsController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  // RBAC: the generic update mutates enrollment status
+  // (withdrawn/completed/transferred), the same administrative state
+  // transitions the dedicated withdraw/transfer/complete routes reserve for
+  // ADMIN. Keep this ADMIN-only so a TEACHER cannot withdraw/complete/transfer
+  // a student's enrollment via the generic PATCH.
+  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update an enrollment' })
   @ApiResponse({ status: 200, description: 'Enrollment updated successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
   async update(
     @Req() req: Request,

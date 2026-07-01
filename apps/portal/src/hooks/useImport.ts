@@ -7,7 +7,14 @@ import { prodConsole } from "@/lib/production-logger";
 
 // Re-export types from API
 export type { StudentImportRecord } from "@/lib/api/students";
-export type { GradeImportRecord } from "@/lib/api/grades";
+
+// Shape of a single parsed grade CSV row. Advertised columns:
+// assessment_id, student_id, score (grade/remarks are optional extras).
+type GradeImportRow = {
+  assessment_id: string;
+  student_id: string;
+  score: string | number;
+};
 
 export function useImport() {
   const [isImporting, setIsImporting] = useState(false);
@@ -71,14 +78,41 @@ export function useImport() {
         throw new Error("No valid data found in file");
       }
 
-      // Get tenant context
-      const context = await studentsApi.getCurrentUserContext();
+      // Validate required fields (mirrors importStudents' check)
+      const requiredFields = ["assessment_id", "student_id", "score"];
+      const missingFields = requiredFields.filter(
+        field => !Object.prototype.hasOwnProperty.call(grades[0], field)
+      );
 
-      // Import grades
-      const typedGrades = grades as gradesApi.GradeImportRecord[];
-      const result = await gradesApi.importGrades(typedGrades, context.tenant_id!);
+      if (missingFields.length > 0) {
+        throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
+      }
 
-      toast.success(`Imported ${result.successful} grades${result.failed > 0 ? ` (${result.failed} failed)` : ""}`);
+      // Group rows by assessment_id — the backend import endpoint is scoped
+      // to a single assessment (POST /grades/assessments/:id/import).
+      // tenant_id is derived server-side from the JWT, never sent by the client.
+      const typedGrades = grades as GradeImportRow[];
+      const byAssessment = new Map<string, Array<{ student_id: string; score: number }>>();
+      for (const row of typedGrades) {
+        if (!row.assessment_id || !row.student_id) continue;
+        const list = byAssessment.get(row.assessment_id) ?? [];
+        list.push({ student_id: row.student_id, score: Number(row.score) });
+        byAssessment.set(row.assessment_id, list);
+      }
+
+      if (byAssessment.size === 0) {
+        throw new Error("No valid grade rows found (missing assessment_id or student_id)");
+      }
+
+      let imported = 0;
+      let failed = 0;
+      for (const [assessmentId, rows] of byAssessment) {
+        const result = await gradesApi.importGrades(assessmentId, rows);
+        imported += result.imported_count;
+        failed += result.error_count;
+      }
+
+      toast.success(`Imported ${imported} grades${failed > 0 ? ` (${failed} failed)` : ""}`);
     } catch (error: unknown) {
       toast.error(`Import failed: ${(error instanceof Error ? error.message : String(error))}`);
     } finally {

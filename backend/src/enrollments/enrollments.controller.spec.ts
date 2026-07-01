@@ -93,6 +93,31 @@ describe('EnrollmentsController', () => {
     });
   });
 
+  // RBAC: the generic PATCH /enrollments/:id mutates enrollment status
+  // (withdraw/complete/transfer are terminal transitions the dedicated routes
+  // reserve for ADMIN). It must NOT be reachable by TEACHER, or a teacher could
+  // withdraw/complete/transfer a student's enrollment via the generic handler.
+  describe('generic update is ADMIN-only (RBAC parity with state-transition routes)', () => {
+    const rolesFor = (method: string): unknown[] =>
+      (Reflect.getMetadata(
+        'roles',
+        EnrollmentsMutationsController.prototype[
+          method as keyof typeof EnrollmentsMutationsController.prototype
+        ],
+      ) as unknown[]) ?? [];
+
+    it('restricts update to ADMIN only (no TEACHER)', () => {
+      expect(rolesFor('update')).toEqual(['admin']);
+      expect(rolesFor('update')).not.toContain('teacher');
+    });
+
+    it('matches the withdraw/transfer/complete ADMIN-only siblings', () => {
+      expect(rolesFor('withdraw')).toEqual(['admin']);
+      expect(rolesFor('transfer')).toEqual(['admin']);
+      expect(rolesFor('complete')).toEqual(['admin']);
+    });
+  });
+
   // =========================================================================
   // Helpers
   // =========================================================================

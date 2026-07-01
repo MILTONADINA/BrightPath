@@ -63,14 +63,16 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
 
   const [formData, setFormData] = useState<{
     name: string;
-    amount: number;
+    // Empty string means "not yet entered" so we never post the backend-rejected
+    // 0 default (CreateFeeStructureDto enforces @Min(0.01)).
+    amount: number | "";
     academic_year_id: string;
     category: CreateFeeStructureInput["category"];
     billing_frequency: CreateFeeStructureInput["billing_frequency"];
     is_mandatory: boolean;
   }>({
     name: "",
-    amount: 0,
+    amount: "",
     academic_year_id: "",
     category: "tuition",
     billing_frequency: "per_term",
@@ -90,7 +92,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
     } else {
       setFormData({
         name: "",
-        amount: 0,
+        amount: "",
         academic_year_id: "",
         category: "tuition",
         billing_frequency: "per_term",
@@ -114,14 +116,25 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
     }
   }, [academicYears, feeProfile]);
 
+  const noAcademicYears = !academicYears || academicYears.length === 0;
+  // Mirror the backend DTO: amount must be >= 0.01 and academic_year_id a
+  // non-empty UUID. Block submit client-side so admins get field-level
+  // feedback instead of a raw 400.
+  const amountValid = typeof formData.amount === "number" && formData.amount >= 0.01;
+  const canSubmit =
+    formData.name.trim().length > 0 &&
+    formData.academic_year_id.length > 0 &&
+    amountValid;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSubmit) return;
 
     const submitData: CreateFeeStructureInput = {
       academic_year_id: formData.academic_year_id,
       name: formData.name,
       category: formData.category,
-      amount: formData.amount,
+      amount: formData.amount as number,
       billing_frequency: formData.billing_frequency,
       is_mandatory: formData.is_mandatory,
     };
@@ -184,6 +197,12 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                   ))}
                 </SelectContent>
               </Select>
+              {noAcademicYears && (
+                <Box sx={{ color: 'error.main', fontSize: '0.8rem' }}>
+                  No academic years exist yet. Create an academic year before
+                  adding a fee profile.
+                </Box>
+              )}
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -191,11 +210,11 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
               <Input
                 id="amount"
                 type="number"
-                min="0"
+                min="0.01"
                 step="0.01"
                 value={formData.amount}
                 onChange={(e) =>
-                  setFormData({ ...formData, amount: parseFloat(e.target.value) })
+                  setFormData({ ...formData, amount: e.target.value === "" ? "" : parseFloat(e.target.value) })
                 }
                 required
               />
@@ -269,7 +288,7 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
             </Button>
             <Button
               type="submit"
-              disabled={createMutation.isPending || updateMutation.isPending}
+              disabled={!canSubmit || createMutation.isPending || updateMutation.isPending}
             >
               {feeProfile ? "Update" : "Create"} Fee Profile
             </Button>

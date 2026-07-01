@@ -6,6 +6,7 @@ import { SecurityDevicesController } from './security-devices.controller';
 import { SecurityMfaMethodsController } from './security-mfa-methods.controller';
 import { SecurityOnpremController } from './security-onprem.controller';
 import { SecurityWriteController } from './security-write.controller';
+import { SecurityPreferencesController } from './security-preferences.controller';
 import { Security2faController } from './security-2fa.controller';
 import { SecurityService } from './security.service';
 import { SecurityWriteService } from './security-write.service';
@@ -16,6 +17,7 @@ import { SecurityLockoutService } from './security-lockout.service';
 import { SecurityOnpremService } from './security-onprem.service';
 import { SecurityApiKeysService } from './security-apikeys.service';
 import { SecuritySettingsService } from './security-settings.service';
+import { SecurityPreferencesService } from './security-preferences.service';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -28,6 +30,7 @@ import { PrismaService } from '../prisma/prisma.service';
     SecurityMfaMethodsController,
     SecurityOnpremController,
     SecurityWriteController,
+    SecurityPreferencesController,
     Security2faController,
   ],
   providers: [
@@ -40,6 +43,7 @@ import { PrismaService } from '../prisma/prisma.service';
     SecurityOnpremService,
     SecurityApiKeysService,
     SecuritySettingsService,
+    SecurityPreferencesService,
     SameTenantUserGuard,
     PrismaService,
   ],

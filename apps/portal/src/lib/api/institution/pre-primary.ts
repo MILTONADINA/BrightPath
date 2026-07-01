@@ -253,12 +253,13 @@ export async function fetchActiveStudents(): Promise<ActiveStudent[]> {
 }
 
 export async function fetchActivityAssessments(
-  studentId?: string,
-  date?: string
+  studentId?: string
 ): Promise<ActivityAssessment[]> {
   const { data } = await backendApi.get<ActivityAssessment[]>(
     '/institution/pre-primary/activity-assessments',
-    { params: { studentId, date } }
+    // Backend reads @Query('student_id') (snake_case); sending camelCase here
+    // silently drops the per-child filter and returns ALL tenant assessments.
+    { params: studentId ? { student_id: studentId } : undefined }
   );
   return data;
 }

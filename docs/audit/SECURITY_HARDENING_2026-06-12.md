@@ -2414,3 +2414,14 @@ Re-swept portal-53..74 + edge + flutter + backend-11..54 (min-index re-audit). 3
 - **LOW:** communication-extended-messages studentId/id path params missing ParseUUIDPipe → P2023 500 on malformed id; InvoiceStatusTracker Collection Rate rendered "NaN%" when only draft/cancelled invoices exist (guard on billed denominator).
 
 **Central-verify (Node 24 Docker):** 830 suites / 14,852 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0. Sweep 23 now full coverage (9 total: 6+3). Convergence …11→9.
+
+## EXHAUSTIVE SWEEP 24 (2026-07-01) — 8 confirmed, 8 fixed+verified (+latent schema-drift build-break fixed)
+
+8 confirmed (3 HIGH/2 MED/3 LOW), 0 stillFailed (clean full sweep).
+- **HIGH:** messages-thread getThread leaked co-recipient emails — THIRD variant of the broadcast PII leak (findAll/findOne fixed sweep 20, getThread MISSED) → dropped email from co-recipient select; grade CSV import called importGrades(rows, tenant_id) swapped args → always 404/500 → group-by-assessment + correct signature; SecuritySettings "Save" always 400 → built user_security_preferences model + migration + service/controller (persist per-user 2FA/session/privacy prefs).
+- **MED:** generic enrollment PATCH @Roles(ADMIN,TEACHER) let a teacher withdraw/complete/transfer (ADMIN-only on sibling routes) → ADMIN-only; pre-primary fetchActivityAssessments sent camelCase studentId vs backend student_id → child filter silently ignored.
+- **LOW:** assets assigned_to/to_user @IsString→@IsUUID (P2023 500); registrar dead buttons; fee-profile amount=0.
+
+**LATENT BUILD-BREAK (found via SecuritySettings agent's prisma generate):** schema.prisma was STALE vs 2 applied migrations — user_invitations_v2.email (nullable migration 20260620073500) + attachment_logbooks.hours_worked (add migration 20260620000000) were never synced into schema.prisma, so onboarding + tvet-logbook code (correct vs the real DB) failed `tsc --build` once a fresh prisma client was generated. Masked all along by a stale local client. Synced schema.prisma to the migrations (email String?, +hours_worked Int?). This was breaking gate [6] / deploy latently.
+
+**Central-verify (Node 24 Docker):** 832 suites / 14,866 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0; openapi regenerated. Convergence: …9→8. NOTE: user_security_preferences migration 20260701090000 needs owner `supabase db push`.

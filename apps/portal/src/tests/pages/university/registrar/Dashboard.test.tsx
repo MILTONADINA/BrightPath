@@ -92,4 +92,27 @@ describe('RegistrarDashboard', () => {
     const { getByText } = wrap(<RegistrarDashboard />);
     expect(getByText('No pending transcript requests')).toBeTruthy();
   });
+
+  it('marks not-yet-wired action buttons as disabled with a coming-soon title (no silent no-op clicks)', () => {
+    const { getByText } = wrap(<RegistrarDashboard />);
+    // Each of these controls has no handler yet; they must be honestly inert.
+    const inertLabels = [
+      'Export Records',
+      'New Admission',
+      'Advanced Search',
+      'New Application',
+      'Pending Review',
+      'Admission Letters',
+      'Clearance Status',
+      'Ceremony Schedule',
+      'Graduand List',
+    ];
+    for (const label of inertLabels) {
+      const btn = getByText(label).closest('button');
+      expect(btn).toBeTruthy();
+      expect(btn).toBeDisabled();
+      expect(btn?.getAttribute('title')?.toLowerCase()).toContain('coming soon');
+      expect(btn?.getAttribute('aria-label')?.toLowerCase()).toContain('coming soon');
+    }
+  });
 });

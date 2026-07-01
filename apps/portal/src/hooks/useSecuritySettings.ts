@@ -9,8 +9,10 @@ import { toast } from "sonner";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 
-// Re-export types from API
-export type { SecuritySettings } from "@/lib/api/sessions";
+// Re-export types from API. `settings` is the caller's per-user preferences
+// (2FA/session/privacy/alerts) — NOT the tenant password policy.
+export type { UserSecurityPreferences } from "@/lib/api/sessions";
+export type { UserSecurityPreferences as SecuritySettings } from "@/lib/api/sessions";
 
 export function useSecuritySettings() {
   const { user, profile } = useAuth();
@@ -20,18 +22,18 @@ export function useSecuritySettings() {
     queryKey: ["security-settings", user?.id],
     queryFn: async () => {
       if (!user?.id || !profile?.tenant_id) throw new Error("User not authenticated");
-      return sessionsApi.fetchSecuritySettings(user.id, profile.tenant_id);
+      return sessionsApi.fetchUserSecurityPreferences();
     },
     enabled: !!user?.id && !!profile?.tenant_id,
   });
 
   const updateSettings = useMutation({
-    mutationFn: async (newSettings: Partial<sessionsApi.SecuritySettings>) => {
+    mutationFn: async (newSettings: Partial<sessionsApi.UserSecurityPreferences>) => {
       if (!user?.id || !profile?.tenant_id) throw new Error("User not authenticated");
 
       await requirePermission(user.id, "update", "security_settings");
 
-      const result = await sessionsApi.updateSecuritySettings(user.id, profile.tenant_id, newSettings);
+      const result = await sessionsApi.updateUserSecurityPreferences(newSettings);
 
       await logAuditEvent({
         userId: user.id, tenantId: profile.tenant_id,

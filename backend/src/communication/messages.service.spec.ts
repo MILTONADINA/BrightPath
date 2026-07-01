@@ -484,6 +484,31 @@ describe('Communication MessagesService', () => {
       expect(result.replies).toHaveLength(0);
       expect(result.totalReplies).toBe(0);
     });
+
+    it('does NOT expose co-recipient email on root or replies (BCC-style PII leak)', async () => {
+      mockPrismaService.messages.findFirst.mockResolvedValue({ id: 'msg-1' });
+      mockPrismaService.messages.findMany.mockResolvedValue([]);
+
+      await service.getThread('msg-1', 'user-1', 'tenant-1');
+
+      const rootArg = mockPrismaService.messages.findFirst.mock.calls[0][0];
+      const rootRecipientSelect =
+        rootArg.include.message_recipients.include.users.select;
+      expect(rootRecipientSelect).toEqual({ first_name: true, last_name: true });
+      expect(rootRecipientSelect.email).toBeUndefined();
+      // sender's own address stays exposed — not a co-recipient leak
+      expect(rootArg.include.users.select.email).toBe(true);
+
+      const repliesArg = mockPrismaService.messages.findMany.mock.calls[0][0];
+      const replyRecipientSelect =
+        repliesArg.include.message_recipients.include.users.select;
+      expect(replyRecipientSelect).toEqual({
+        first_name: true,
+        last_name: true,
+      });
+      expect(replyRecipientSelect.email).toBeUndefined();
+      expect(repliesArg.include.users.select.email).toBe(true);
+    });
   });
 
   // ========== BRANCH COVERAGE PHASE-ALL ==========

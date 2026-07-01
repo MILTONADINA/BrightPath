@@ -138,8 +138,11 @@ export class MessagesThreadService {
         message_recipients: {
           where: { deleted_at: null },
           include: {
+            // R-PII: a To-list only needs names. Exposing every co-recipient's
+            // email to a peer recipient (PARENT/STUDENT) of a broadcast is a
+            // BCC-style PII leak — email stays on the top-level sender select.
             users: {
-              select: { first_name: true, last_name: true, email: true },
+              select: { first_name: true, last_name: true },
             },
           },
         },
@@ -159,8 +162,10 @@ export class MessagesThreadService {
         message_recipients: {
           where: { deleted_at: null },
           include: {
+            // R-PII: co-recipient email is a BCC-style leak to a peer recipient;
+            // email stays on the sender select above. Mirrors findAll/findOne.
             users: {
-              select: { first_name: true, last_name: true, email: true },
+              select: { first_name: true, last_name: true },
             },
           },
         },

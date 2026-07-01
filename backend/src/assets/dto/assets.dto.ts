@@ -258,8 +258,7 @@ export class UpdateAssetDto {
 
 export class AssignAssetDto {
   @ApiProperty({ description: 'User ID to assign asset to', format: 'uuid' })
-  @IsString()
-  @IsNotEmpty()
+  @IsUUID()
   assigned_to!: string;
 
   @ApiPropertyOptional({ description: 'Assignment notes' })
@@ -275,9 +274,8 @@ export class AssetTransferItemDto {
   @IsUUID()
   asset_id!: string;
 
-  @ApiProperty({ description: 'Recipient user ID' })
-  @IsString()
-  @IsNotEmpty()
+  @ApiProperty({ description: 'Recipient user ID', format: 'uuid' })
+  @IsUUID()
   to_user!: string;
 
   @ApiPropertyOptional({ description: 'New location' })

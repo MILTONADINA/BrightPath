@@ -210,6 +210,8 @@ describe('CreateFeeProfileDialog', () => {
     );
     const nameInput = container.querySelector('#name') as HTMLInputElement;
     fireEvent.change(nameInput, { target: { value: 'Lab Fee' } });
+    const amountInput = container.querySelector('#amount') as HTMLInputElement;
+    fireEvent.change(amountInput, { target: { value: '2500' } });
 
     const form = container.querySelector('form') as HTMLFormElement;
     fireEvent.submit(form);
@@ -223,11 +225,43 @@ describe('CreateFeeProfileDialog', () => {
     expect(payload).toHaveProperty('category', 'tuition');
     expect(payload).toHaveProperty('billing_frequency', 'per_term');
     expect(payload).toHaveProperty('name', 'Lab Fee');
+    // amount is coerced to a real number >= 0.01 (backend @Min(0.01)).
+    expect(payload).toHaveProperty('amount', 2500);
     // ...and the unknown fields are gone.
     expect(payload).not.toHaveProperty('class_section_id');
     expect(payload).not.toHaveProperty('term_id');
     // ...and `description` (a phantom column the UpdateFeeStructureDto rejects).
     expect(payload).not.toHaveProperty('description');
+  });
+
+  it('does NOT POST when amount is left at the empty default (would 400 on @Min(0.01))', async () => {
+    const { container } = wrap(<CreateFeeProfileDialog {...defaultProps} />);
+    const nameInput = container.querySelector('#name') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'Lab Fee' } });
+    // amount intentionally left empty
+    const form = container.querySelector('form') as HTMLFormElement;
+    fireEvent.submit(form);
+
+    await Promise.resolve();
+
+    expect(mockCreateMutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('disables the Create button until amount and academic year are valid', () => {
+    const { container } = wrap(<CreateFeeProfileDialog {...defaultProps} />);
+    const submitBtn = Array.from(
+      container.querySelectorAll('button')
+    ).find((b) => b.textContent?.includes('Create Fee Profile')) as HTMLButtonElement;
+    // name blank + amount empty => disabled
+    expect(submitBtn.disabled).toBe(true);
+
+    fireEvent.change(container.querySelector('#name') as HTMLInputElement, {
+      target: { value: 'Lab Fee' },
+    });
+    fireEvent.change(container.querySelector('#amount') as HTMLInputElement, {
+      target: { value: '2500' },
+    });
+    expect(submitBtn.disabled).toBe(false);
   });
 
   it('edit payload omits `description` so PATCH /finance/fee-structures/:id does not 400', async () => {

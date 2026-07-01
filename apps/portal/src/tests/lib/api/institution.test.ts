@@ -469,10 +469,16 @@ describe('Institution API', () => {
       expect(mockGet).toHaveBeenCalledWith('/institution/pre-primary/active-students');
     });
 
-    it('fetchActivityAssessments with params', async () => {
+    it('fetchActivityAssessments sends the child filter as snake_case student_id (backend reads @Query(student_id))', async () => {
       mockGet.mockResolvedValue({ data: [] });
-      await fetchActivityAssessments('s1', '2026-01-01');
-      expect(mockGet).toHaveBeenCalledWith('/institution/pre-primary/activity-assessments', { params: { studentId: 's1', date: '2026-01-01' } });
+      await fetchActivityAssessments('s1');
+      expect(mockGet).toHaveBeenCalledWith('/institution/pre-primary/activity-assessments', { params: { student_id: 's1' } });
+    });
+
+    it('fetchActivityAssessments omits params entirely when no student is selected', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchActivityAssessments();
+      expect(mockGet).toHaveBeenCalledWith('/institution/pre-primary/activity-assessments', { params: undefined });
     });
 
     it('createActivityAssessment posts assessment data', async () => {

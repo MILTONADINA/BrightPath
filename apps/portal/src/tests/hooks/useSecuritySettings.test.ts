@@ -7,27 +7,38 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const PREFS = {
+  two_factor_enabled: false,
+  two_factor_method: 'sms' as const,
+  session_timeout_minutes: 30,
+  auto_logout_enabled: true,
+  remember_device_enabled: true,
+  profile_visibility: 'school' as const,
+  data_sharing_enabled: false,
+  analytics_tracking_enabled: true,
+  login_alerts_enabled: true,
+  password_change_alerts_enabled: true,
+  security_alerts_enabled: true,
+};
+
+const fetchUserSecurityPreferences = vi.fn().mockResolvedValue(PREFS);
+const updateUserSecurityPreferences = vi
+  .fn()
+  .mockResolvedValue({ ...PREFS, two_factor_enabled: true });
+
 vi.mock('@/lib/api/sessions', () => ({
-  fetchSecuritySettings: vi.fn().mockResolvedValue({
-    two_factor_required: false,
-    session_timeout_minutes: 30,
-    ip_whitelist_enabled: false,
-    failed_login_lockout: true,
-    max_failed_attempts: 5,
-  }),
-  updateSecuritySettings: vi.fn().mockResolvedValue({
-    two_factor_required: false,
-    session_timeout_minutes: 60,
-    ip_whitelist_enabled: false,
-    failed_login_lockout: true,
-    max_failed_attempts: 5,
-  }),
+  fetchUserSecurityPreferences: (...a: unknown[]) =>
+    fetchUserSecurityPreferences(...a),
+  updateUserSecurityPreferences: (...a: unknown[]) =>
+    updateUserSecurityPreferences(...a),
   getDefaultSecuritySettings: vi.fn().mockReturnValue({
-    two_factor_required: false,
-    session_timeout_minutes: 30,
+    require_mfa: false,
+    session_timeout_minutes: 60,
+    password_min_length: 8,
+    password_require_special: true,
+    max_login_attempts: 5,
+    lockout_duration_minutes: 15,
     ip_whitelist_enabled: false,
-    failed_login_lockout: true,
-    max_failed_attempts: 5,
   }),
 }));
 
@@ -63,18 +74,39 @@ describe('useSecuritySettings', () => {
     expect(result.current).toHaveProperty('updateSettings');
   });
 
-  it('fetches security settings', async () => {
+  it('fetches per-user security preferences', async () => {
     const { result } = renderHook(() => useSecuritySettings(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(fetchUserSecurityPreferences).toHaveBeenCalled();
     expect(result.current.settings).toMatchObject({
-      two_factor_required: false,
+      two_factor_enabled: false,
+      two_factor_method: 'sms',
       session_timeout_minutes: 30,
+      profile_visibility: 'school',
     });
   });
 
   it('updateSettings is an object with mutate function', () => {
     const { result } = renderHook(() => useSecuritySettings(), { wrapper });
     expect(result.current.updateSettings).toHaveProperty('mutate');
+  });
+
+  it('mutate sends the full per-user payload (no arg-shift drop)', async () => {
+    const { result } = renderHook(() => useSecuritySettings(), { wrapper });
+    const payload = {
+      two_factor_enabled: true,
+      two_factor_method: 'authenticator' as const,
+      profile_visibility: 'private' as const,
+      login_alerts_enabled: false,
+    };
+    result.current.updateSettings.mutate(payload);
+    await waitFor(() =>
+      expect(updateUserSecurityPreferences).toHaveBeenCalledWith(payload),
+    );
+    // Regression guard: the API is called with ONE arg (the prefs), never the
+    // old updateSecuritySettings(userId, tenantId, settings) 3-arg form that
+    // silently dropped the settings object.
+    expect(updateUserSecurityPreferences.mock.calls[0]).toHaveLength(1);
   });
 
   it('updateSettings exposes isPending', () => {

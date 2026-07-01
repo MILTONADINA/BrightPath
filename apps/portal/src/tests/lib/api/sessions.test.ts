@@ -10,6 +10,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: vi.fn(),
     post: vi.fn(),
+    put: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
   },
@@ -75,6 +76,8 @@ import {
   createAuditLog,
   fetchSecuritySettings,
   getDefaultSecuritySettings,
+  fetchUserSecurityPreferences,
+  updateUserSecurityPreferences,
   fetchActiveUserSessions,
   revokeUserSession,
   revokeAllUserSessions,
@@ -711,6 +714,29 @@ describe('Sessions API', () => {
       expect(defaults.max_login_attempts).toBe(5);
       expect(defaults.lockout_duration_minutes).toBe(15);
       expect(defaults.ip_whitelist_enabled).toBe(false);
+    });
+  });
+
+  describe('user security preferences', () => {
+    it('fetchUserSecurityPreferences GETs /security/user-preferences', async () => {
+      mockGet.mockResolvedValue({
+        data: { two_factor_enabled: true, profile_visibility: 'private' },
+      });
+      const res = await fetchUserSecurityPreferences();
+      expect(mockGet).toHaveBeenCalledWith('/security/user-preferences');
+      expect(res.two_factor_enabled).toBe(true);
+    });
+
+    it('updateUserSecurityPreferences PUTs the prefs body (tenant/user never sent)', async () => {
+      const mockPut = vi.mocked(backendApi.put);
+      mockPut.mockResolvedValue({ data: { two_factor_enabled: true } });
+      const body = {
+        two_factor_enabled: true,
+        two_factor_method: 'authenticator' as const,
+      };
+      const res = await updateUserSecurityPreferences(body);
+      expect(mockPut).toHaveBeenCalledWith('/security/user-preferences', body);
+      expect(res.two_factor_enabled).toBe(true);
     });
   });
 

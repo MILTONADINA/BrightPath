@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import PaletteIcon from "@mui/icons-material/Palette";
@@ -58,13 +58,21 @@ const ActivityAssessment: React.FC = () => {
   });
 
   const { data: assessments, isLoading: assessmentsLoading } = useQuery({
-    queryKey: ['activity-assessments', tenantId, selectedChild, selectedActivityType],
-    queryFn: () => fetchActivityAssessments(tenantId!, {
-      studentId: selectedChild !== 'all' ? selectedChild : undefined,
-      activityType: selectedActivityType !== 'all' ? selectedActivityType as ActivityAssessmentType['activity_type'] : undefined
-    }),
+    queryKey: ['activity-assessments', tenantId, selectedChild],
+    queryFn: () =>
+      fetchActivityAssessments(selectedChild !== 'all' ? selectedChild : undefined),
     enabled: !!tenantId
   });
+
+  // The backend assessments route has no activity_type query param, so scope the
+  // type filter on the client instead of leaving a dead dropdown.
+  const visibleAssessments = useMemo(
+    () =>
+      selectedActivityType === 'all'
+        ? assessments
+        : assessments?.filter(a => a.activity_type === selectedActivityType),
+    [assessments, selectedActivityType]
+  );
 
   const { data: stats } = useQuery({
     queryKey: ['activity-assessment-stats', tenantId],
@@ -198,7 +206,7 @@ const ActivityAssessment: React.FC = () => {
         </CardContent>
       </Card>
 
-      <ActivityCards assessments={assessments} isLoading={assessmentsLoading} />
+      <ActivityCards assessments={visibleAssessments} isLoading={assessmentsLoading} />
 
       <RecordActivityDialog
         open={isRecordDialogOpen}

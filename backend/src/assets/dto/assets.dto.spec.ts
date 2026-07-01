@@ -1,6 +1,8 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
 import {
+  AssignAssetDto,
+  AssetTransferItemDto,
   CreateAssetDto,
   CreateAssetCategoryDto,
   CreateInventoryItemDto,
@@ -42,7 +44,7 @@ describe('TransferAssetsDto array caps (F-020)', () => {
   function makeTransfers(n: number) {
     return Array.from({ length: n }, () => ({
       asset_id: UUID,
-      to_user: 'user-1',
+      to_user: UUID,
     }));
   }
 
@@ -181,6 +183,43 @@ describe('CreateAssetDto money bounds (R14-07 sweep)', () => {
       current_value: 9.5,
     });
     expect(await validate(dto)).toHaveLength(0);
+  });
+});
+
+// A malformed staff id (assigned_to / to_user) previously passed @IsString and
+// reached a Prisma `where: { id }` on a @db.Uuid column, so Postgres' uuid cast
+// (P2023) surfaced as an HTTP 500. @IsUUID rejects it at the ValidationPipe (400).
+describe('AssignAssetDto.assigned_to is a UUID', () => {
+  it('rejects a non-UUID assigned_to', async () => {
+    const dto = plainToInstance(AssignAssetDto, { assigned_to: 'user-1' });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'assigned_to')).toBe(true);
+  });
+
+  it('accepts a valid UUID assigned_to', async () => {
+    const dto = plainToInstance(AssignAssetDto, { assigned_to: UUID });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'assigned_to')).toBe(false);
+  });
+});
+
+describe('AssetTransferItemDto.to_user is a UUID', () => {
+  it('rejects a non-UUID to_user', async () => {
+    const dto = plainToInstance(AssetTransferItemDto, {
+      asset_id: UUID,
+      to_user: 'user-1',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'to_user')).toBe(true);
+  });
+
+  it('accepts a valid UUID to_user', async () => {
+    const dto = plainToInstance(AssetTransferItemDto, {
+      asset_id: UUID,
+      to_user: UUID,
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'to_user')).toBe(false);
   });
 });
 

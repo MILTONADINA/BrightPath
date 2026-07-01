@@ -4271,6 +4271,54 @@
         ]
       }
     },
+    "/api/v1/security/user-preferences": {
+      "get": {
+        "operationId": "SecurityPreferencesController_getPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the caller's own security preferences",
+        "tags": [
+          "Security"
+        ]
+      },
+      "put": {
+        "operationId": "SecurityPreferencesController_updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserSecurityPreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update the caller's own security preferences",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
     "/api/v1/security/2fa/disable": {
       "post": {
         "operationId": "Security2faController_disable",
@@ -41009,6 +41057,9 @@
           "401": {
             "description": "Unauthorized"
           },
+          "403": {
+            "description": "Forbidden - admin only"
+          },
           "404": {
             "description": "Enrollment not found"
           }
@@ -49252,6 +49303,65 @@
           "action_type",
           "entity_type"
         ]
+      },
+      "UpdateUserSecurityPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "two_factor_enabled": {
+            "type": "boolean",
+            "description": "Enable two-factor authentication"
+          },
+          "two_factor_method": {
+            "type": "string",
+            "description": "Preferred 2FA method",
+            "enum": [
+              "sms",
+              "email",
+              "authenticator"
+            ]
+          },
+          "session_timeout_minutes": {
+            "type": "number",
+            "description": "Session timeout in minutes (1–1440)"
+          },
+          "auto_logout_enabled": {
+            "type": "boolean",
+            "description": "Auto log out after session timeout"
+          },
+          "remember_device_enabled": {
+            "type": "boolean",
+            "description": "Remember this device"
+          },
+          "profile_visibility": {
+            "type": "string",
+            "description": "Profile visibility",
+            "enum": [
+              "private",
+              "school",
+              "public"
+            ]
+          },
+          "data_sharing_enabled": {
+            "type": "boolean",
+            "description": "Allow anonymized data sharing"
+          },
+          "analytics_tracking_enabled": {
+            "type": "boolean",
+            "description": "Allow usage analytics tracking"
+          },
+          "login_alerts_enabled": {
+            "type": "boolean",
+            "description": "Notify on new login"
+          },
+          "password_change_alerts_enabled": {
+            "type": "boolean",
+            "description": "Notify on password change"
+          },
+          "security_alerts_enabled": {
+            "type": "boolean",
+            "description": "Notify on security events"
+          }
+        }
       },
       "CreateAcademicYearDto": {
         "type": "object",
@@ -57993,7 +58103,8 @@
           },
           "to_user": {
             "type": "string",
-            "description": "Recipient user ID"
+            "description": "Recipient user ID",
+            "format": "uuid"
           },
           "to_location": {
             "type": "string",

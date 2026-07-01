@@ -48,11 +48,11 @@ export default function RegistrarDashboard() {
           </Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" disabled title="Export records coming soon" aria-label="Export records (coming soon)">
             <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Export Records
           </Button>
-          <Button>
+          <Button disabled title="New admission coming soon" aria-label="New admission (coming soon)">
             <PersonAddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             New Admission
           </Button>
@@ -102,7 +102,7 @@ export default function RegistrarDashboard() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   sx={{ maxWidth: 'md' }}
                 />
-                <Button variant="outline">Advanced Search</Button>
+                <Button variant="outline" disabled title="Advanced search coming soon" aria-label="Advanced search (coming soon)">Advanced Search</Button>
               </Box>
             </CardContent>
           </Card>
@@ -182,15 +182,15 @@ export default function RegistrarDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="New application coming soon" aria-label="New application (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <PersonAddIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   New Application
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Pending review coming soon" aria-label="Pending review (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <AssignmentTurnedInIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Pending Review
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Admission letters coming soon" aria-label="Admission letters (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <DescriptionIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Admission Letters
                 </Button>
@@ -234,7 +234,7 @@ export default function RegistrarDashboard() {
                         >
                           {request.status}
                         </Badge>
-                        <Button size="sm">Process</Button>
+                        <Button size="sm" disabled title="Transcript processing coming soon" aria-label="Process transcript request (coming soon)">Process</Button>
                       </Box>
                     </Box>
                   ))}
@@ -260,15 +260,15 @@ export default function RegistrarDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Clearance status coming soon" aria-label="Clearance status (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <AssignmentTurnedInIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Clearance Status
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Ceremony schedule coming soon" aria-label="Ceremony schedule (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <CalendarTodayIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Ceremony Schedule
                 </Button>
-                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                <Button variant="outline" disabled title="Graduand list coming soon" aria-label="Graduand list (coming soon)" sx={{ height: 80, flexDirection: 'column' }}>
                   <SchoolIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Graduand List
                 </Button>

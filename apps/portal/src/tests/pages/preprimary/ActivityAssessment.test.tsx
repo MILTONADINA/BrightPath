@@ -35,9 +35,10 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 const createActivityAssessmentMock = vi.fn().mockResolvedValue({ id: 'a1' });
+const fetchActivityAssessmentsMock = vi.fn().mockResolvedValue([]);
 
 vi.mock('@/lib/api/institution', () => ({
-  fetchActivityAssessments: vi.fn().mockResolvedValue([]),
+  fetchActivityAssessments: (...args: any[]) => fetchActivityAssessmentsMock(...args),
   createActivityAssessment: (...args: any[]) => createActivityAssessmentMock(...args),
   getActivityAssessmentStats: vi.fn().mockResolvedValue({ todayActivities: 0, highEngagement: 0 }),
   fetchActiveStudents: vi.fn().mockResolvedValue([])
@@ -67,6 +68,17 @@ describe('ActivityAssessment', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ActivityAssessment />);
     expect(container).toBeTruthy();
+  });
+
+  it('fetches assessments with a single child-id arg (never tenantId, never an object)', async () => {
+    fetchActivityAssessmentsMock.mockClear();
+    wrap(<ActivityAssessment />);
+    // Default child filter is "all" → first arg must be undefined (not the tenantId),
+    // and there must be no stray second/object argument dropped into the date slot.
+    await waitFor(() => expect(fetchActivityAssessmentsMock).toHaveBeenCalled());
+    const call = fetchActivityAssessmentsMock.mock.calls[0];
+    expect(call[0]).toBeUndefined();
+    expect(call.length).toBeLessThanOrEqual(1);
   });
 
   it('omits engagement_level from the create payload when it is left unselected', async () => {

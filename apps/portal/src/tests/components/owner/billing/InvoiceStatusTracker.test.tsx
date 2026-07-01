@@ -99,4 +99,14 @@ describe('InvoiceStatusTracker', () => {
     const { getByText } = wrap(<InvoiceStatusTracker invoices={[]} />);
     expect(getByText('0%')).toBeTruthy();
   });
+
+  it('shows 0% (never NaN%) when only draft/cancelled invoices exist', () => {
+    const draftOnly: BillingInvoice[] = [
+      { ...mockInvoices[3], id: 'd1', status: 'draft' },
+      { ...mockInvoices[3], id: 'c1', status: 'cancelled' },
+    ];
+    const { getByText, container } = wrap(<InvoiceStatusTracker invoices={draftOnly} />);
+    expect(getByText('0%')).toBeTruthy();
+    expect(container.textContent).not.toContain('NaN');
+  });
 });

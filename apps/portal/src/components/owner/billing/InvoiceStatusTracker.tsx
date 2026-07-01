@@ -22,6 +22,9 @@ export function InvoiceStatusTracker({ invoices = [] }: InvoiceStatusTrackerProp
     cancelled: invoices.filter((i) => i.status === "cancelled").length,
   };
 
+  const billed = stats.paid + stats.overdue + stats.pending;
+  const collectionRate = billed > 0 ? ((stats.paid / billed) * 100).toFixed(1) : "0";
+
   const statusItems = [
     { status: "draft", label: "Draft", count: stats.draft, icon: DescriptionIcon, color: "text.secondary", bgColor: "grey.100" },
     { status: "pending", label: "Pending", count: stats.pending, icon: AccessTimeIcon, color: "warning.main", bgColor: "warning.light" },
@@ -67,9 +70,7 @@ export function InvoiceStatusTracker({ invoices = [] }: InvoiceStatusTrackerProp
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Collection Rate</Box>
             <Box component="span" sx={{ fontWeight: 500 }}>
-              {stats.total > 0
-                ? ((stats.paid / (stats.paid + stats.overdue + stats.pending)) * 100).toFixed(1)
-                : 0}%
+              {collectionRate}%
             </Box>
           </Box>
         </Box>

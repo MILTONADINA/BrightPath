@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { isMtnSupportedCurrency } from "./currency-guard.ts";
 
 interface MtnRequest {
   phone_number: string;
@@ -86,7 +87,7 @@ serve(async (req: Request) => {
     // invoice paid for any smaller amount), and reject cross-tenant ids (404).
     const { data: invoice } = await supabaseClient
       .from("subscription_invoices")
-      .select("total_amount")
+      .select("total_amount, currency")
       .eq("id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .maybeSingle();
@@ -100,6 +101,29 @@ serve(async (req: Request) => {
       });
     }
     const amount = Number(invoice.total_amount);
+
+    // Fail-closed on currency mismatch. MTN MoMo Uganda only settles in UGX and
+    // there is no FX-conversion service wired in here. The invoice.currency
+    // schema-defaults to 'USD', so charging the invoice's numeric amount as UGX
+    // would collect ~1/100th of a USD invoice — and because mtn-webhook
+    // reconciles by numeric amount only, the USD invoice would still be marked
+    // paid. Reject anything that isn't already UGX and route it to card/Stripe.
+    if (!isMtnSupportedCurrency(invoice.currency)) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "MTN Mobile Money only supports UGX-denominated invoices; use card/Stripe for this invoice.",
+          code: "CURRENCY_NOT_SUPPORTED",
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     // --- 2-minute cooldown: prevent duplicate payment initiation ---
     const cooldownClient = createClient(

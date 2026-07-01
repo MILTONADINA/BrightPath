@@ -2406,3 +2406,11 @@ Session limit (reset 5:20am) killed portal-53..74 + all edge + all flutter + bac
 **CENTRAL-VERIFY CATCHES (3):** ci-gate [5] false-positive — a fix agent's comment literally contained `.findMany({` → tripped the unbounded-scan regex (reworded); organization.service.spec getSchoolBasic missed the 6 new profile fields (address/phone/email/website/city/preferences) the SchoolSettings fix surfaces; invoices.service.spec getReportByTerm missed the groupBy mock. All 3 caught by Docker/gates, fixed.
 
 **Central-verify (Node 24 Docker):** 830 suites / 14,850 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0; openapi regenerated. Cut-off queued for portal-53..74+edge+flutter+backend-11.
+
+## CUT-OFF (sweep-23 killed slices, 2026-07-01) — 3 confirmed, 3 fixed+verified; backend-11..54 re-audit CLEAN
+
+Re-swept portal-53..74 + edge + flutter + backend-11..54 (min-index re-audit). 3 confirmed (1 MED/2 LOW), 0 stillFailed. The backend-11..54 re-audit surfaced NOTHING (extra assurance the backend surface holds).
+- **MED:** initiate-mtn-payment hardcoded currency:'UGX' ignoring the invoice's actual currency (USD default) → a $500 USD subscription invoice charged as 500 UGX (~$0.13) and marked paid (webhook reconciles by numeric amount only). Selected the real currency + fail-closed on non-UGX (mirrors the Stripe sibling).
+- **LOW:** communication-extended-messages studentId/id path params missing ParseUUIDPipe → P2023 500 on malformed id; InvoiceStatusTracker Collection Rate rendered "NaN%" when only draft/cancelled invoices exist (guard on billed denominator).
+
+**Central-verify (Node 24 Docker):** 830 suites / 14,852 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0. Sweep 23 now full coverage (9 total: 6+3). Convergence …11→9.

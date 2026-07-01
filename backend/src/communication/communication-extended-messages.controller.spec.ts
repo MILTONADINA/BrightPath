@@ -1,4 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, ParseUUIDPipe } from '@nestjs/common';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommunicationExtendedMessagesController } from './communication-extended-messages.controller';
 import { CommunicationExtendedMessagesService } from './communication-extended-messages.service';
@@ -125,5 +126,30 @@ describe('CommunicationExtendedMessagesController', () => {
       ForbiddenException,
     );
     expect(studentThread.studentThread).not.toHaveBeenCalled();
+  });
+
+  // Guards a malformed :studentId / :id (non-UUID) → 400 instead of Prisma
+  // P2023 leaking as a 500, matching sibling controllers.
+  const pipesFor = (method: string, paramIndex: number) => {
+    const meta =
+      Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        CommunicationExtendedMessagesController,
+        method,
+      ) ?? {};
+    const entry = Object.values(meta).find(
+      (v: unknown) => (v as { index: number }).index === paramIndex,
+    ) as { pipes?: unknown[] } | undefined;
+    return entry?.pipes ?? [];
+  };
+
+  it('studentMessages validates studentId with ParseUUIDPipe', () => {
+    const pipes = pipesFor('studentMessages', 0);
+    expect(pipes).toContain(ParseUUIDPipe);
+  });
+
+  it('archive validates message id with ParseUUIDPipe', () => {
+    const pipes = pipesFor('archive', 0);
+    expect(pipes).toContain(ParseUUIDPipe);
   });
 });

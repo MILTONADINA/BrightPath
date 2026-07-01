@@ -8,6 +8,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -48,20 +49,18 @@ export class CommunicationExtendedMessagesController {
     UserRole.HOD,
   )
   @ApiOperation({
-    summary: "Parent↔school communication thread about a child",
+    summary: 'Parent↔school communication thread about a child',
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Communication messages' })
-  studentMessages(@Param('studentId') studentId: string, @Req() req: Request) {
+  studentMessages(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: Request,
+  ) {
     const tenantId = commTenantOrThrow(req);
     const userId = req.user?.sub ?? '';
     const roles = (req as Request & { userRoles?: string[] }).userRoles ?? [];
-    return this.studentThread.studentThread(
-      tenantId,
-      userId,
-      studentId,
-      roles,
-    );
+    return this.studentThread.studentThread(tenantId, userId, studentId, roles);
   }
 
   @Post('broadcast')
@@ -103,7 +102,7 @@ export class CommunicationExtendedMessagesController {
   )
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Archive a message for the current recipient' })
-  archive(@Param('id') id: string, @Req() req: Request) {
+  archive(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.service.archiveMessage(
       commTenantOrThrow(req),
       req.user?.sub ?? '',

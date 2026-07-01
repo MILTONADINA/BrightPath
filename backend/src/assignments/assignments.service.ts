@@ -11,6 +11,7 @@ import {
 } from './assignment-tenant-guard';
 import { assertAssignmentHasNoSubmissions } from './assignment-delete-guard';
 import { assertMaxScoreNotBelowGradedSubmissions } from './assignment-max-score-guard';
+import { resolveSubmissionsInclude } from './assignment-submissions-scope.helper';
 
 @Injectable()
 export class AssignmentsService {
@@ -79,14 +80,27 @@ export class AssignmentsService {
     }));
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(
+    id: string,
+    tenantId: string,
+    userId?: string,
+    roles?: string[],
+  ) {
+    // Object-level auth: scope the embedded submissions to the caller (a STUDENT
+    // sees only their own; graders see all) so peers' scores/feedback never leak.
+    const subs = await resolveSubmissionsInclude(
+      this.prisma,
+      tenantId,
+      userId,
+      roles,
+    );
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
         courses: true,
         classes: true,
         users: { select: { id: true, first_name: true, last_name: true } },
-        assignment_submissions: true, // simplified
+        assignment_submissions: subs,
       },
     });
 

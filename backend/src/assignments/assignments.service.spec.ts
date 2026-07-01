@@ -22,6 +22,9 @@ describe('AssignmentsService', () => {
       deleteMany: jest.fn(),
       count: jest.fn(),
     },
+    students: {
+      findFirst: jest.fn(),
+    },
     lms_submissions: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -418,6 +421,44 @@ describe('AssignmentsService', () => {
         id: 'u-1',
         full_name: 'Jane Smith',
       });
+    });
+
+    it('scopes submissions to the caller for a STUDENT (object-level auth), full for a privileged grader', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        tenant_id: 'tenant-1',
+        is_published: true,
+        courses: {},
+        classes: {},
+        users: null,
+        assignment_submissions: [],
+      });
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-9' });
+
+      // STUDENT caller: submissions include is scoped to their own students.id
+      await service.findOne('a1', 'tenant-1', 'user-1', ['student']);
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            profile_id: 'user-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          },
+        }),
+      );
+      expect(
+        mockPrismaService.lms_assignments.findFirst.mock.calls[0][0].include
+          .assignment_submissions,
+      ).toEqual({ where: { student_id: 'stu-9' } });
+
+      // Privileged grader (teacher): full submissions include, no student lookup
+      mockPrismaService.students.findFirst.mockClear();
+      await service.findOne('a1', 'tenant-1', 'teacher-1', ['teacher']);
+      expect(mockPrismaService.students.findFirst).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.lms_assignments.findFirst.mock.calls[1][0].include
+          .assignment_submissions,
+      ).toBe(true);
     });
 
     it('should return null when assignment not found', async () => {

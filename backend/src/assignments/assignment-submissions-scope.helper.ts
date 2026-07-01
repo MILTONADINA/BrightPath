@@ -1,0 +1,31 @@
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { isPrivilegedGrader } from './assignment-grade-authz';
+
+const NO_STUDENT = '00000000-0000-0000-0000-000000000000';
+
+/**
+ * Object-level auth for an assignment's embedded submissions on GET
+ * /assignments/:id. Graders (privileged roles + teacher, matching the
+ * /submissions gate @Roles(TEACHER,HOD,ADMIN)) see every submission; a STUDENT
+ * is scoped to their OWN submission row (resolved via students.profile_id) so a
+ * peer's submission_text / score / feedback never leaks. Returns the Prisma
+ * `include.assignment_submissions` value: `true` (all) or a scoped where-filter.
+ */
+export async function resolveSubmissionsInclude(
+  prisma: PrismaService,
+  tenantId: string,
+  userId?: string,
+  roles?: string[],
+): Promise<Prisma.assignment_submissionsFindManyArgs | true> {
+  if (isPrivilegedGrader(roles) || (roles ?? []).includes('teacher')) {
+    return true;
+  }
+  const student = userId
+    ? await prisma.students.findFirst({
+        where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      })
+    : null;
+  return { where: { student_id: student?.id ?? NO_STUDENT } };
+}

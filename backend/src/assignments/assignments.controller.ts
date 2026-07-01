@@ -71,6 +71,13 @@ export class AssignmentsController {
   @ApiResponse({ status: 404, description: 'Assignment not found' })
   findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.assignmentsService.findOne(id, tenantId);
+    // Forward caller identity so the service scopes submissions: a STUDENT sees
+    // only their own; privileged graders see all (object-level auth).
+    return this.assignmentsService.findOne(
+      id,
+      tenantId,
+      req.user?.sub,
+      req.userRoles ?? [],
+    );
   }
 }

@@ -2452,3 +2452,10 @@ Re-swept backend-27..54 + all portal/edge/flutter. 7 confirmed (3 HIGH/2 MED/2 L
 **NOTE:** enrollment-status-drift is a RECURRING signature (sweeps 10/21/26). Grepped all backend `status:'active'/'enrolled'` — most are unrelated (subscription/tenant/transport-assignment status, or correct WRITES of canonical 'enrolled'); did NOT blind-batch-fix (would break those). Genuine READ-drift surfaces per-sweep with adversarial verification.
 
 **Central-verify (Node 24 Docker):** 834 suites / 14,890 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0. Convergence: …11→3.
+
+## EXHAUSTIVE SWEEP 27 (2026-07-01) — 1 HIGH confirmed (backend-0..17); backend-18..54+portal+edge+flutter session-limit-killed → cut-off next
+
+Session limit (reset 3:50pm) killed backend-18..54 + all portal/edge/flutter; backend-0..17 ran → 1 HIGH, HAND-FIXED (single clear backend file).
+- **HIGH (object-level-auth/PII):** GET /assignments/:id (@Roles includes STUDENT) unconditionally eager-loaded `assignment_submissions: true` → any STUDENT received EVERY classmate's submission_text/file_urls/score/feedback/graded_by. The dedicated /submissions grading endpoint is @Roles(TEACHER,HOD,ADMIN) — findOne's include bypassed that boundary. Fixed: extracted resolveSubmissionsInclude helper (graders [privileged roles + teacher, matching /submissions gate] see all; STUDENT scoped to their OWN submission via students.profile_id); controller forwards req.user.sub + req.userRoles. +regression test (student→own, grader→all). Service kept ≤200 via helper extraction.
+
+**Central-verify (Node 24 Docker):** 834 suites / 14,891 tests PASS; ci-gates ALL PASS; tsc 0; lint 0/0; openapi regenerated. Cut-off queued for backend-18..54+portal+edge+flutter.

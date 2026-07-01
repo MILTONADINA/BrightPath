@@ -2382,3 +2382,7 @@ Session limit (reset 1:40pm) killed edge-5..9 + all flutter; the rest ran → 9 
 **CENTRAL-VERIFY CATCH:** grades-read merged-DTO dropped findAll's 2nd @Query param, but the facade grades.controller.spec still called it 3-arg (7 tests) — Docker caught it; merged pagination into query across all call sites.
 
 **Central-verify (Node 24 Docker):** 829 suites / 14,821 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0; openapi regenerated. Cut-off queued for edge-5..9+flutter.
+
+## CUT-OFF (sweep-21 edge-5..9 + flutter, 2026-06-30) — REAL ZERO (0 confirmed, 0 stillFailed, all 13 slices ran)
+
+The session-limit-killed slices from sweep 21 (edge-5..9 + all flutter) re-ran clean: 0 confirmed, 0 stillFailed — a GENUINE zero for those surfaces (all slices executed, nothing found). Sweep 21 now full coverage (9 total, all backend/portal). No fix wave needed.

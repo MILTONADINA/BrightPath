@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsOptional, IsObject, MaxLength } from 'class-validator';
+import { IsIanaTimezone } from '../../common/decorators/is-iana-timezone.decorator';
 
 /**
  * Body for PATCH /settings/tenants — updates the CALLER'S OWN tenant
@@ -12,6 +13,7 @@ export class UpdateTenantLocalizationDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  @IsIanaTimezone()
   timezone?: string;
 
   @ApiPropertyOptional({ description: 'ISO 4217 currency code, e.g. "KES".' })

@@ -317,9 +317,10 @@ export class AllocateBedDto {
   @IsUUID()
   roomId!: string;
 
-  @ApiProperty({ description: 'Bed number/label', example: 'B2' })
+  @ApiProperty({ description: 'Bed number/label', example: 'B2', maxLength: 50 })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(50)
   bedNumber!: string;
 
   @ApiProperty({

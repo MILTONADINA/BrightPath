@@ -5,6 +5,7 @@ import {
   UpdateMessBillDto,
   CreateRoomDto,
   UpdateRoomDto,
+  AllocateBedDto,
 } from './boarding.dto';
 
 /**
@@ -137,5 +138,42 @@ describe('boarding room DTO floor_number bounds', () => {
     it('accepts an omitted value (optional)', async () => {
       expect(await errorsFor(undefined)).toHaveLength(0);
     });
+  });
+});
+
+/**
+ * Input-validation gap: AllocateBedDto.bedNumber used a bare @IsString +
+ * @IsNotEmpty with no @MaxLength while persisting to bed_number db.VarChar(50)
+ * (bed_allocations / hostel_allocations). An over-long value slipped past the
+ * ValidationPipe and 500'd at Prisma with a value-too-long error. Cap it at 50
+ * to match the column and reject at the 400 boundary.
+ */
+describe('boarding AllocateBedDto.bedNumber length bound', () => {
+  const base = {
+    studentId: '11111111-2222-4333-8444-555555555555',
+    roomId: '22222222-3333-4444-8555-666666666666',
+    startDate: '2026-01-15',
+  };
+
+  async function errorsFor(value: unknown) {
+    const dto = plainToInstance(AllocateBedDto, { ...base, bedNumber: value });
+    const errors = await validate(dto);
+    return errors.filter((e) => e.property === 'bedNumber');
+  }
+
+  it('rejects a value longer than the 50-char VarChar column', async () => {
+    expect(await errorsFor('B'.repeat(51))).not.toHaveLength(0);
+  });
+
+  it('accepts a value at the 50-char boundary', async () => {
+    expect(await errorsFor('B'.repeat(50))).toHaveLength(0);
+  });
+
+  it('accepts a normal bed label', async () => {
+    expect(await errorsFor('B2')).toHaveLength(0);
+  });
+
+  it('still rejects an empty value', async () => {
+    expect(await errorsFor('')).not.toHaveLength(0);
   });
 });

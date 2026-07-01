@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { isValidIanaTimezone } from './decorators/is-iana-timezone.decorator';
 
 /**
  * Resolve a tenant's IANA timezone from organizations.timezone (schema default
@@ -18,7 +19,10 @@ export async function resolveTenantTimezone(
     where: { id: tenantId },
     select: { timezone: true },
   });
-  return tenant?.timezone || 'UTC';
+  // Normalize/validate here so every consumer is protected in one place: a
+  // pre-existing bad value (e.g. 'Foo/Bar' persisted before DTO validation)
+  // can't reach `new Intl.DateTimeFormat({ timeZone })` and throw a RangeError.
+  return isValidIanaTimezone(tenant?.timezone) ? tenant!.timezone! : 'UTC';
 }
 
 /**

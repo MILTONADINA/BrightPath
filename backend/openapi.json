@@ -56280,7 +56280,8 @@
           "bedNumber": {
             "type": "string",
             "description": "Bed number/label",
-            "example": "B2"
+            "example": "B2",
+            "maxLength": 50
           },
           "startDate": {
             "type": "string",

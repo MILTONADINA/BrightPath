@@ -3,13 +3,15 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import { computeSubjectExtremes } from './kcpe-stats.util';
 import { STUDENT_IDENTITY_SELECT } from './student-identity-select';
-import {
-  assertModuleInTenant,
-  assertOwnStudentScopeResolving,
-} from './secondary-university-idor-guard';
+import { assertModuleInTenant } from './secondary-university-idor-guard';
 import { findExistingReadingAssessment } from './primary-reading-dedup.helper';
 import { mapKcpeProgressFields } from './primary-progress-map.helper';
 import { mapReadingAssessmentFields } from './primary-reading-map.helper';
+import {
+  NO_STUDENT_ID,
+  resolveCallerStudentId,
+  resolveProgressStudentId,
+} from './primary-student-resolve.helper';
 
 @Injectable()
 export class PrimaryService {
@@ -26,11 +28,14 @@ export class PrimaryService {
     };
     if (subject && subject !== 'All Subjects') where.subject = subject;
 
+    // Embed the caller's OWN progress. Progress keys on students.id (not the
+    // auth id in userId); a staff caller has no students row → sentinel yields
+    // an empty embed rather than a wrong-key match.
+    const sid = await resolveCallerStudentId(this.prisma, userId, profile.tenant_id); // prettier-ignore
     return this.prisma.kcpe_prep_modules.findMany({
       where,
       include: {
-        // Embed the caller's own progress alongside each module.
-        kcpe_student_progress: { where: { student_id: userId } },
+        kcpe_student_progress: { where: { student_id: sid ?? NO_STUDENT_ID } },
       },
       take: 100,
     });
@@ -67,27 +72,15 @@ export class PrimaryService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // Upsert progress. Accept both the DTO field (student_id/module_id) and the
-    // legacy camelCase keys.
+    // Accept the DTO field (student_id/module_id) and legacy camelCase keys.
     const suppliedStudentId = (data.student_id ?? data.studentId) as
       | string
       | undefined;
-    const studentId = suppliedStudentId || userId;
     const moduleId = (data.module_id ?? data.moduleId) as string;
 
-    // Supplied student_id: cross-tenant FK guard + horizontal-IDOR (a STUDENT
-    // may upsert ONLY their own record, not a classmate's). See kcpe-progress.
-    if (suppliedStudentId) {
-      await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
-      await assertOwnStudentScopeResolving(
-        this.prisma,
-        userId,
-        suppliedStudentId,
-        profile.tenant_id,
-        roles,
-      );
-    }
-    // Cross-tenant FK guard — runs even when a STUDENT omits student_id.
+    // Resolve the target students.id (supplied → guarded; omitted → caller's
+    // own row), then cross-tenant FK-guard the module before the upsert.
+    const studentId = await resolveProgressStudentId(this.prisma, userId, profile.tenant_id, suppliedStudentId, roles); // prettier-ignore
     await assertModuleInTenant(this.prisma, profile.tenant_id, moduleId);
     const fields = mapKcpeProgressFields(data);
     return this.prisma.kcpe_student_progress.upsert({
@@ -168,13 +161,12 @@ export class PrimaryService {
 
     // Accept both the DTO field (student_id) and the legacy camelCase key.
     const studentId = (data.student_id ?? data.studentId) as string;
-    // Cross-tenant FK guard: the body student_id is client-supplied and Prisma
+    // Cross-tenant FK guard: body student_id is client-supplied and Prisma
     // bypasses RLS, so confirm it is the caller's before the write — otherwise
     // getReadingLevels's include:{students:{profiles}} leaks that tenant's PII.
     await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
 
-    // Map DTO field names onto columns (guards Invalid Date); old reads of
-    // data.level/fluency/accuracy/date were stripped by the whitelist.
+    // Map DTO field names onto columns (guards Invalid Date).
     const f = mapReadingAssessmentFields(data);
     // R92 idempotency: dedup on (tenant, student, date) so a replay yields one row.
     const existing = await findExistingReadingAssessment(this.prisma, profile.tenant_id, studentId, f.assessmentDate); // prettier-ignore

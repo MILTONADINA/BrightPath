@@ -2425,3 +2425,11 @@ Re-swept portal-53..74 + edge + flutter + backend-11..54 (min-index re-audit). 3
 **LATENT BUILD-BREAK (found via SecuritySettings agent's prisma generate):** schema.prisma was STALE vs 2 applied migrations — user_invitations_v2.email (nullable migration 20260620073500) + attachment_logbooks.hours_worked (add migration 20260620000000) were never synced into schema.prisma, so onboarding + tvet-logbook code (correct vs the real DB) failed `tsc --build` once a fresh prisma client was generated. Masked all along by a stale local client. Synced schema.prisma to the migrations (email String?, +hours_worked Int?). This was breaking gate [6] / deploy latently.
 
 **Central-verify (Node 24 Docker):** 832 suites / 14,866 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0; openapi regenerated. Convergence: …9→8. NOTE: user_security_preferences migration 20260701090000 needs owner `supabase db push`.
+
+## EXHAUSTIVE SWEEP 25 (2026-07-01) — 4 confirmed (backend-0..26); backend-27..54+portal+edge+flutter session-limit-killed → cut-off next
+
+Session limit (reset 10:30am) killed backend-27..54 + all portal/edge/flutter; backend-0..26 ran → 4 confirmed (0 HIGH/3 MED/1 LOW), all fixed.
+- **MED:** KCPE findAllModules embedded per-student progress keyed on auth id (req.user.sub) not students.id → students always saw EMPTY progress; updateProgress defaulted omitted student_id to auth id → FK-violation 500 — both fixed via a resolveCallerStudentId helper (profile_id→students.id, 404 if none); unvalidated tenant timezone persisted → Intl.DateTimeFormat RangeError 500 on financial-trends dashboard + attendance writes → @IsIanaTimezone DTO guard + resolveTenantTimezone UTC-fallback (central).
+- **LOW:** boarding AllocateBedDto.bedNumber @MaxLength(50) (VarChar overflow).
+
+**Central-verify (Node 24 Docker):** 833 suites / 14,878 tests PASS; ci-gates ALL PASS; tsc 0; lint 0/0; openapi regenerated. Cut-off queued for backend-27..54+portal+edge+flutter.

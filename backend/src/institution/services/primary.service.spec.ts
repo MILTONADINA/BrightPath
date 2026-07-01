@@ -337,6 +337,8 @@ describe('PrimaryService', () => {
   describe('updateProgress', () => {
     it('should upsert student progress', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // No student_id supplied → the caller upserts their OWN resolved row.
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-s' });
       mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'mod-1' });
       (mockPrisma.kcpe_student_progress as any).upsert = jest
         .fn()
@@ -355,6 +357,7 @@ describe('PrimaryService', () => {
     // status='in_progress', clear completed_at, and NOT bump attempts.
     it('maps progress_percentage→score, derives in_progress, no attempt bump', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-s' });
       mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'm1' });
       mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p' });
 
@@ -381,6 +384,7 @@ describe('PrimaryService', () => {
     // is_complete:true → status='completed', completed_at set, attempts bumped.
     it('maps is_complete→completed, sets completed_at, bumps attempts', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'self-s' });
       mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'm1' });
       mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p' });
 
@@ -564,6 +568,68 @@ describe('PrimaryService', () => {
         where: { id: 'foreign-module', tenant_id: tenantId },
         select: { id: true },
       });
+      expect(mockPrisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  // Progress rows key on students.id (students.profile_id → profiles.id), NOT
+  // the auth id in userId. The module embed / upsert must resolve that id, or a
+  // STUDENT's own progress silently never matches (empty embed) and an omitted
+  // student_id writes an invalid FK (500).
+  describe('caller students.id resolution (auth-id mismatch)', () => {
+    it('findAllModules embeds progress keyed on the resolved students.id, not the auth id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stud-99' });
+      mockPrisma.kcpe_prep_modules.findMany.mockResolvedValue([]);
+
+      await service.findAllModules(userId);
+
+      const arg = mockPrisma.kcpe_prep_modules.findMany.mock.calls[0][0];
+      expect(arg.include.kcpe_student_progress.where.student_id).toBe('stud-99');
+      expect(arg.include.kcpe_student_progress.where.student_id).not.toBe(
+        userId,
+      );
+      // Resolution scopes to the caller's own profile + tenant, excludes soft-deleted.
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      });
+    });
+
+    it('findAllModules uses a no-match sentinel when the caller has no students row (staff)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+      mockPrisma.kcpe_prep_modules.findMany.mockResolvedValue([]);
+
+      await service.findAllModules(userId);
+
+      const arg = mockPrisma.kcpe_prep_modules.findMany.mock.calls[0][0];
+      expect(arg.include.kcpe_student_progress.where.student_id).toBe(
+        '00000000-0000-0000-0000-000000000000',
+      );
+    });
+
+    it('updateProgress without student_id upserts against the resolved students.id, not the auth id', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'own-s' });
+      mockPrisma.kcpe_prep_modules.findFirst.mockResolvedValue({ id: 'm1' });
+      mockPrisma.kcpe_student_progress.upsert.mockResolvedValue({ id: 'p' });
+
+      await service.updateProgress(userId, { module_id: 'm1', score: 60 });
+
+      const arg = mockPrisma.kcpe_student_progress.upsert.mock.calls[0][0];
+      expect(arg.where.student_id_module_id.student_id).toBe('own-s');
+      expect(arg.where.student_id_module_id.student_id).not.toBe(userId);
+      expect(arg.create.student_id).toBe('own-s');
+    });
+
+    it('updateProgress without student_id 404s when the caller has no students row (no FK-violation 500)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateProgress(userId, { module_id: 'm1', score: 60 }),
+      ).rejects.toThrow('Student record not found');
       expect(mockPrisma.kcpe_student_progress.upsert).not.toHaveBeenCalled();
     });
   });

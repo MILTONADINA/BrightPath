@@ -47,16 +47,29 @@ export class OrganizationSchoolWriteService {
       return null;
     }
 
-    const { logo_url, motto, ...columns } = patch;
+    const { logo_url, motto, preferences, ...columns } = patch;
     const data: Record<string, unknown> = {};
     for (const key of ALLOWED_COLUMNS) {
       if (columns[key] !== undefined) data[key] = columns[key];
     }
 
-    if (logo_url !== undefined || motto !== undefined) {
+    if (
+      logo_url !== undefined ||
+      motto !== undefined ||
+      preferences !== undefined
+    ) {
       const settings = (org.settings as Record<string, unknown> | null) ?? {};
       if (logo_url !== undefined) settings.logo_url = logo_url;
       if (motto !== undefined) settings.motto = motto;
+      if (preferences !== undefined) {
+        // Merge so a partial preferences patch never wipes untouched keys.
+        const existing =
+          (settings.preferences as Record<string, unknown> | null) ?? {};
+        settings.preferences = {
+          ...existing,
+          ...(preferences as Record<string, unknown>),
+        };
+      }
       data.settings = settings;
     }
 

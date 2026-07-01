@@ -1,4 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsString,
   IsOptional,
@@ -9,7 +10,70 @@ import {
   Min,
   Max,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
+
+/**
+ * Editable school preferences persisted into the org `settings` JSON under a
+ * nested `preferences` key (the same JSON blob as logo_url/motto). These map to
+ * the Academic / System / Communication controls on the portal SchoolSettings
+ * page. Every field is optional so partial saves merge cleanly.
+ */
+export class SchoolPreferencesDto {
+  @ApiPropertyOptional({ maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  academic_year?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 12 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  terms_per_year?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  allow_online_payments?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  allow_parent_portal?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  allow_student_self_registration?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  require_email_verification?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  enable_sms?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  enable_email?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  enable_whatsapp?: boolean;
+
+  @ApiPropertyOptional({ maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  default_language?: string;
+}
 
 /**
  * Body for PATCH /organization/schools/:id. A "school" is an `organizations`
@@ -105,4 +169,14 @@ export class UpdateOrgSchoolDto {
   @IsString()
   @MaxLength(500)
   motto?: string;
+
+  @ApiPropertyOptional({
+    type: SchoolPreferencesDto,
+    description:
+      'Academic/System/Communication preferences (stored in settings JSON)',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SchoolPreferencesDto)
+  preferences?: SchoolPreferencesDto;
 }

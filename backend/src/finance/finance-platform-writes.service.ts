@@ -10,6 +10,10 @@ import {
   CreateTenantInvoiceDto,
   RecordSubscriptionPaymentDto,
 } from './dto/finance-writes.dto';
+import {
+  findDuplicateSubscriptionPayment,
+  findSubscriptionPaymentByReference,
+} from './subscription-payment-idempotency.helper';
 
 /**
  * Fee-profile creation (tenant-scoped) + platform-admin subscription writes
@@ -106,6 +110,31 @@ export class FinancePlatformWritesService {
   ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
+    try {
+      return await this.settleSubscriptionPayment(t, invoiceId, dto);
+    } catch (e) {
+      // Two truly-concurrent submits can both clear the pre-insert dedup read
+      // before either commits; the proposed partial unique index on
+      // (tenant_id, invoice_id, payment_reference) turns the loser into a P2002
+      // — return the prior row so the guard is authoritative, not best-effort.
+      if ((e as { code?: string })?.code === 'P2002' && dto.transactionId) {
+        const existing = await findSubscriptionPaymentByReference(
+          this.prisma,
+          t,
+          invoiceId,
+          dto.transactionId,
+        );
+        if (existing) return { paymentId: existing.id };
+      }
+      throw e;
+    }
+  }
+
+  private async settleSubscriptionPayment(
+    t: string,
+    invoiceId: string,
+    dto: RecordSubscriptionPaymentDto,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       const inv = await tx.subscription_invoices.findFirst({
         where: { id: invoiceId, tenant_id: t },
@@ -113,6 +142,16 @@ export class FinancePlatformWritesService {
       });
       if (!inv) throw new NotFoundException('Subscription invoice not found');
       const now = new Date();
+      // Idempotency backstop (see subscription-payment-idempotency.helper): a
+      // double-click / retry must NOT insert a 2nd 'completed' row that the
+      // coverage aggregate below double-counts into a phantom overpayment.
+      const dup = await findDuplicateSubscriptionPayment(tx, {
+        tenantId: t,
+        invoiceId,
+        dto,
+        now,
+      });
+      if (dup) return { paymentId: dup.id };
       const payment = await tx.subscription_payments.create({
         data: {
           tenant_id: t,

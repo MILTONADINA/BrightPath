@@ -17,6 +17,14 @@ export interface SchoolBasic {
   type: string | null;
   motto: string | null;
   is_active: boolean;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  city: string | null;
+  // Academic/System/Communication preferences (from the settings JSON) so the
+  // portal SchoolSettings controls round-trip instead of resetting on reload.
+  preferences: Record<string, unknown>;
 }
 
 export interface OrgMetrics {
@@ -117,6 +125,11 @@ export class OrganizationMetricsService {
         type: true,
         is_active: true,
         settings: true,
+        address: true,
+        phone: true,
+        email: true,
+        website: true,
+        city: true,
       },
     });
 
@@ -128,6 +141,10 @@ export class OrganizationMetricsService {
     const logoUrl =
       typeof settings.logo_url === 'string' ? settings.logo_url : null;
     const motto = typeof settings.motto === 'string' ? settings.motto : null;
+    const preferences =
+      settings.preferences && typeof settings.preferences === 'object'
+        ? (settings.preferences as Record<string, unknown>)
+        : {};
 
     return {
       id: org.id,
@@ -137,6 +154,12 @@ export class OrganizationMetricsService {
       type: org.type ?? null,
       motto,
       is_active: org.is_active ?? true,
+      address: org.address ?? null,
+      phone: org.phone ?? null,
+      email: org.email ?? null,
+      website: org.website ?? null,
+      city: org.city ?? null,
+      preferences,
     };
   }
 

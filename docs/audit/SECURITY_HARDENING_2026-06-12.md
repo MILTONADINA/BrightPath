@@ -2395,3 +2395,14 @@ The session-limit-killed slices from sweep 21 (edge-5..9 + all flutter) re-ran c
 - **LOW:** timetable room + house color/motto/name @MaxLength (VarChar overflow); GET /communication/templates @SkipRoles → COMM_SENDER_ROLES (RBAC over-exposure to students/parents); +2.
 
 **Central-verify (Node 24 Docker):** 830 suites / 14,841 tests PASS; ci-gates ALL PASS; backend+portal tsc 0; lint 0/0; openapi regenerated. Convergence: …20→15→11 (real downtrend). Edge-5..9+flutter cut-off was a REAL ZERO.
+
+## EXHAUSTIVE SWEEP 23 (2026-07-01) — 6 confirmed (backend+portal-0..52); portal-53..74+edge+flutter+backend-11 session-limit-killed → cut-off next
+
+Session limit (reset 5:20am) killed portal-53..74 + all edge + all flutter + backend-11; the rest ran → 6 confirmed (1 HIGH/3 MED/2 LOW), all fixed.
+- **HIGH:** impersonation logImpersonationAction INSERTed nonexistent audit_logs.details col + omitted NOT-NULL resource_type/status + used session id as user_id → 500 every call, audit trail never written → remapped to real `changes` JSONB + resource_type/status, user_id=adminId.
+- **MED:** getReportByTerm totals over take:2000 reduce undercounted large terms → unbounded status groupBy; SubscriptionBillingView + SchoolSettings non-whitelisted/discarded fields → 400/data-loss (SchoolSettings fix surfaced full editable profile via getSchoolBasic).
+- **LOW:** create-message recipients @IsString→@IsUUID (malformed-UUID 500); recordSubscriptionPayment idempotency (dedup + P2002 guard).
+
+**CENTRAL-VERIFY CATCHES (3):** ci-gate [5] false-positive — a fix agent's comment literally contained `.findMany({` → tripped the unbounded-scan regex (reworded); organization.service.spec getSchoolBasic missed the 6 new profile fields (address/phone/email/website/city/preferences) the SchoolSettings fix surfaces; invoices.service.spec getReportByTerm missed the groupBy mock. All 3 caught by Docker/gates, fixed.
+
+**Central-verify (Node 24 Docker):** 830 suites / 14,850 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0; openapi regenerated. Cut-off queued for portal-53..74+edge+flutter+backend-11.

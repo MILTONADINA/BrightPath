@@ -73,32 +73,42 @@ export class InvoicesAnalyticsService {
       invoices: [] as unknown[],
     };
     if (!user?.tenant_id) return base;
-    const rows = await this.prisma.invoices.findMany({
-      where: { tenant_id: user.tenant_id, term_id: termId, deleted_at: null },
-      select: {
-        id: true,
-        invoice_number: true,
-        total_amount: true,
-        amount_paid: true,
-        status: true,
-        student_id: true,
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
+    const [rows, groups] = await Promise.all([
+      this.prisma.invoices.findMany({
+        where: { tenant_id: user.tenant_id, term_id: termId, deleted_at: null },
+        select: {
+          id: true,
+          invoice_number: true,
+          total_amount: true,
+          amount_paid: true,
+          status: true,
+          student_id: true,
+          students: {
+            select: { first_name: true, last_name: true, admission_number: true },
+          },
         },
-      },
-      take: 2000,
-    });
+        take: 2000,
+      }),
+      // Totals/counts from status-grouped aggregates (unbounded), not a reduce
+      // over the take:2000 display array — >2000-invoice terms don't undercount.
+      this.prisma.invoices.groupBy({
+        by: ['status'],
+        where: { tenant_id: user.tenant_id, term_id: termId, deleted_at: null },
+        _sum: { total_amount: true, amount_paid: true },
+        _count: { _all: true },
+      }),
+    ]);
     let totalExpected = 0;
     let totalCollected = 0;
     let paidCount = 0;
     let pendingCount = 0;
     let overdueCount = 0;
-    for (const inv of rows) {
-      totalExpected += Number(inv.total_amount ?? 0);
-      totalCollected += Number(inv.amount_paid ?? 0);
-      if (inv.status === 'paid') paidCount += 1;
-      else if (inv.status === 'overdue') overdueCount += 1;
-      else pendingCount += 1;
+    for (const g of groups) {
+      totalExpected += Number(g._sum.total_amount ?? 0);
+      totalCollected += Number(g._sum.amount_paid ?? 0);
+      if (g.status === 'paid') paidCount += g._count._all;
+      else if (g.status === 'overdue') overdueCount += g._count._all;
+      else pendingCount += g._count._all;
     }
     return {
       totalExpected,

@@ -31,6 +31,8 @@ describe('FinancePlatformWritesService', () => {
       subscription_payments: {
         create: jest.fn().mockResolvedValue({ id: 'sp-1' }),
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 100 } }),
+        // No prior payment by default → dedup guard is a no-op unless overridden.
+        findFirst: jest.fn().mockResolvedValue(null),
       },
     };
     prisma.$transaction = jest.fn((cb: any) => cb(prisma));
@@ -155,5 +157,65 @@ describe('FinancePlatformWritesService', () => {
     await expect(
       service.recordSubscriptionPayment(U, 'si-1', { amount: 10, method: 'cash' }),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('recordSubscriptionPayment dedups a repeat transactionId — no 2nd row, no double-count', async () => {
+    // A double-click / retry: an existing completed payment for TX-9 is found.
+    prisma.subscription_payments.findFirst.mockResolvedValue({ id: 'sp-1' });
+    const res = await service.recordSubscriptionPayment(U, 'si-1', {
+      amount: 100,
+      method: 'mpesa',
+      transactionId: 'TX-9',
+    });
+    expect(res).toEqual({ paymentId: 'sp-1' });
+    // the natural key drives the dedup read
+    expect(prisma.subscription_payments.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: T,
+        invoice_id: 'si-1',
+        status: 'completed',
+        payment_reference: 'TX-9',
+      },
+      select: { id: true },
+    });
+    // no duplicate money row inserted, no phantom-overpayment re-aggregate
+    expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
+    expect(prisma.subscription_payments.aggregate).not.toHaveBeenCalled();
+    expect(prisma.subscription_invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('recordSubscriptionPayment dedups a windowed identical amount when no transactionId', async () => {
+    prisma.subscription_payments.findFirst.mockResolvedValue({ id: 'sp-1' });
+    const res = await service.recordSubscriptionPayment(U, 'si-1', {
+      amount: 40,
+      method: 'cash',
+    });
+    expect(res).toEqual({ paymentId: 'sp-1' });
+    const where = prisma.subscription_payments.findFirst.mock.calls[0][0].where;
+    expect(where).toMatchObject({
+      tenant_id: T,
+      invoice_id: 'si-1',
+      status: 'completed',
+      amount: 40,
+    });
+    expect(where.processed_at.gte).toBeInstanceOf(Date);
+    expect(where.payment_reference).toBeUndefined();
+    expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
+  });
+
+  it('recordSubscriptionPayment returns the prior row when a concurrent insert loses the unique-index race (P2002)', async () => {
+    // dedup read misses (concurrent), insert loses the race → P2002.
+    prisma.subscription_payments.findFirst
+      .mockResolvedValueOnce(null) // in-transaction dedup read
+      .mockResolvedValueOnce({ id: 'sp-winner' }); // post-catch ref lookup
+    prisma.subscription_payments.create.mockRejectedValue(
+      Object.assign(new Error('unique'), { code: 'P2002' }),
+    );
+    const res = await service.recordSubscriptionPayment(U, 'si-1', {
+      amount: 100,
+      method: 'mpesa',
+      transactionId: 'TX-9',
+    });
+    expect(res).toEqual({ paymentId: 'sp-winner' });
   });
 });

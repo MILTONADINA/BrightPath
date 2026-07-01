@@ -15,6 +15,7 @@ describe('InvoicesAnalyticsService', () => {
       invoices: {
         aggregate: jest.fn(),
         count: jest.fn(),
+        groupBy: jest.fn().mockResolvedValue([]),
         findMany: jest.fn().mockResolvedValue([]),
       },
       grade_levels: { findMany: jest.fn().mockResolvedValue([]) },
@@ -93,6 +94,23 @@ describe('InvoicesAnalyticsService', () => {
     });
 
     it('tallies paid / overdue / pending and maps invoice rows', async () => {
+      prisma.invoices.groupBy.mockResolvedValueOnce([
+        {
+          status: 'paid',
+          _sum: { total_amount: 1000, amount_paid: 1000 },
+          _count: { _all: 1 },
+        },
+        {
+          status: 'overdue',
+          _sum: { total_amount: 500, amount_paid: 0 },
+          _count: { _all: 1 },
+        },
+        {
+          status: 'pending',
+          _sum: { total_amount: null, amount_paid: null },
+          _count: { _all: 1 },
+        },
+      ]);
       prisma.invoices.findMany.mockResolvedValueOnce([
         {
           id: 'i1',
@@ -142,6 +160,44 @@ describe('InvoicesAnalyticsService', () => {
       expect(res.invoices[0]).toMatchObject({ student_name: 'Ada L' });
       expect(res.invoices[1]).toMatchObject({ student_name: '' });
       expect(res.invoices[2]).toMatchObject({ admission_number: '' });
+    });
+
+    it('derives totals from the term-wide groupBy, not the truncated take:2000 list', async () => {
+      // Term with >2000 invoices: findMany returns only the truncated display
+      // slice, but the groupBy aggregate covers every invoice. Totals/counts
+      // must reflect the full term, not the reduced slice.
+      prisma.invoices.groupBy.mockResolvedValueOnce([
+        {
+          status: 'paid',
+          _sum: { total_amount: 9_000_000, amount_paid: 9_000_000 },
+          _count: { _all: 5000 },
+        },
+      ]);
+      prisma.invoices.findMany.mockResolvedValueOnce([
+        {
+          id: 'i1',
+          invoice_number: 'INV1',
+          total_amount: 1800,
+          amount_paid: 1800,
+          status: 'paid',
+          student_id: 's1',
+          students: { first_name: 'Ada', last_name: 'L', admission_number: 'A1' },
+        },
+      ]);
+      const res = await service.getReportByTerm(U, 'term-1');
+      expect(res.totalExpected).toBe(9_000_000);
+      expect(res.totalCollected).toBe(9_000_000);
+      expect(res.totalOutstanding).toBe(0);
+      expect(res.paidCount).toBe(5000);
+      // Display array is still just the truncated slice.
+      expect(res.invoices).toHaveLength(1);
+      // groupBy is term-scoped and status-grouped (unbounded).
+      expect(prisma.invoices.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['status'],
+          where: { tenant_id: T, term_id: 'term-1', deleted_at: null },
+        }),
+      );
     });
   });
 

@@ -2,6 +2,7 @@ import {
   IsString,
   IsArray,
   IsOptional,
+  IsUUID,
   ArrayMaxSize,
   MaxLength,
 } from 'class-validator';
@@ -26,9 +27,16 @@ export class CreateMessageDto {
     type: [String],
     maxItems: 100,
   })
+  // R10-DTO-uuid: every element is fed straight into MessagesService.create's
+  // tenant-scoped profiles lookup (an in-list filter on profiles.id, which is
+  // @db.Uuid). A non-canonical value passes @IsString but
+  // makes Prisma throw 'Malformed UUID' -> HTTP 500. Validate the id shape here
+  // so bad recipients 400 at the edge. Uses 'all' (not '4') to mirror the
+  // sibling AddRecipientsDto/RecipientItemDto @IsUUID() default and avoid
+  // falsely rejecting valid non-v4 profile ids.
   @IsArray()
   @ArrayMaxSize(100, { message: 'recipients cannot exceed 100 per request' })
-  @IsString({ each: true })
+  @IsUUID('all', { each: true })
   recipients!: string[]; // Array of UUIDs for individual recipients
 
   @ApiProperty({

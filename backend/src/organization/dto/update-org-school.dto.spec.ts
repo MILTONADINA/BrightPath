@@ -32,4 +32,37 @@ describe('UpdateOrgSchoolDto', () => {
     const err = (await validate(dto)).find((e) => e.property === 'name');
     expect(err?.constraints).toHaveProperty('maxLength');
   });
+
+  // Academic/System/Communication controls persist via the nested `preferences`
+  // object (org settings JSON). Without this the portal Save silently drops them.
+  it('accepts a well-formed nested preferences object', async () => {
+    const dto = plainToInstance(UpdateOrgSchoolDto, {
+      name: 'Bright Academy',
+      preferences: {
+        academic_year: '2030/2031',
+        terms_per_year: 4,
+        allow_online_payments: false,
+        require_email_verification: true,
+        enable_whatsapp: true,
+        default_language: 'Swahili',
+      },
+    });
+    expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('validates nested preferences (rejects out-of-range terms_per_year)', async () => {
+    const dto = plainToInstance(UpdateOrgSchoolDto, {
+      preferences: { terms_per_year: 99 },
+    });
+    const err = (await validate(dto)).find((e) => e.property === 'preferences');
+    expect(err?.children?.[0]?.constraints).toHaveProperty('max');
+  });
+
+  it('validates nested preferences (rejects non-boolean toggle)', async () => {
+    const dto = plainToInstance(UpdateOrgSchoolDto, {
+      preferences: { allow_online_payments: 'yes' },
+    });
+    const err = (await validate(dto)).find((e) => e.property === 'preferences');
+    expect(err?.children?.[0]?.constraints).toHaveProperty('isBoolean');
+  });
 });

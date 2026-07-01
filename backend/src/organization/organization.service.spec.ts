@@ -374,6 +374,15 @@ describe('OrganizationService', () => {
         type: 'k12',
         motto: 'Learn',
         is_active: true,
+        // Full editable profile now surfaced so School Settings Save round-trips
+        // these fields instead of blanking them (sweep-23 fix). Mock omits them
+        // → null, preferences → {}.
+        address: null,
+        phone: null,
+        email: null,
+        website: null,
+        city: null,
+        preferences: {},
       });
     });
 
@@ -405,6 +414,12 @@ describe('OrganizationService', () => {
         type: null,
         motto: null,
         is_active: true,
+        address: null,
+        phone: null,
+        email: null,
+        website: null,
+        city: null,
+        preferences: {},
       });
     });
   });

@@ -17,6 +17,19 @@ function nullOn404<T>(error: unknown, fallback: T): T {
 // SCHOOL SETTINGS PAGE
 // ============================================================================
 
+export interface SchoolPreferences {
+    academic_year?: string;
+    terms_per_year?: number;
+    allow_online_payments?: boolean;
+    allow_parent_portal?: boolean;
+    allow_student_self_registration?: boolean;
+    require_email_verification?: boolean;
+    enable_sms?: boolean;
+    enable_email?: boolean;
+    enable_whatsapp?: boolean;
+    default_language?: string;
+}
+
 export interface SchoolProfileData {
     id: string;
     name: string;
@@ -32,6 +45,9 @@ export interface SchoolProfileData {
     // (read from the org settings JSON server-side) and accepted top-level by
     // PATCH /organization/schools/:id (UpdateOrgSchoolDto.motto).
     motto?: string;
+    // Academic/System/Communication preferences (org settings JSON). Returned by
+    // GET .../basic and accepted (nested) by PATCH .../schools/:id.
+    preferences?: SchoolPreferences;
 }
 
 export interface CommunicationSettings {

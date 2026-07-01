@@ -9,6 +9,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { SchoolCommunicationSettingsCard } from "./SchoolCommunicationSettingsCard";
+import {
+  INITIAL_SCHOOL_SETTINGS,
+  buildSchoolSettingsBody,
+  hydrateSchoolSettings,
+} from "./school-settings-io";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateSchool } from "@/lib/api/settings";
@@ -20,47 +25,14 @@ export function SchoolSettings() {
   const { data: schoolProfile, isLoading: isLoadingSchool } = useSchoolProfile(
     profile?.school_id || undefined,
   );
-  const [settings, setSettings] = useState({
-    // School Information — hydrated from the real organization (never seeded with
-    // placeholder values that would overwrite the tenant's profile on Save).
-    schoolName: "",
-    schoolType: "",
-    address: "",
-    phone: "",
-    email: "",
-    website: "",
+  const [settings, setSettings] = useState(INITIAL_SCHOOL_SETTINGS);
 
-    // Academic Settings
-    academicYear: "2024/2025",
-    termsPerYear: 3,
-    schoolDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-    
-    // System Settings
-    allowOnlinePayments: true,
-    allowParentPortal: true,
-    allowStudentSelfRegistration: false,
-    requireEmailVerification: true,
-    
-    // Communication Settings
-    enableSMS: true,
-    enableEmail: true,
-    enableWhatsApp: false,
-    defaultLanguage: "English",
-  });
-
-  // Hydrate the editable School Information fields from the real organization so
-  // Save never PATCHes stale placeholders over the tenant's actual profile.
+  // Hydrate every control (School Information, Academic, System, Communication)
+  // from the real organization so Save never PATCHes stale placeholders and the
+  // persisted preferences round-trip on reload.
   useEffect(() => {
     if (!schoolProfile) return;
-    setSettings((prev) => ({
-      ...prev,
-      schoolName: schoolProfile.name || "",
-      schoolType: schoolProfile.type || "",
-      address: schoolProfile.address || "",
-      phone: schoolProfile.phone || "",
-      email: schoolProfile.email || "",
-      website: schoolProfile.website || "",
-    }));
+    setSettings((prev) => hydrateSchoolSettings(prev, schoolProfile));
   }, [schoolProfile]);
 
   const handleSave = async () => {
@@ -74,19 +46,10 @@ export function SchoolSettings() {
     }
 
     try {
-      // Build the PATCH body conditionally: blank optional strings are omitted so
-      // the backend's validators never see "" — `email` is @IsEmail() and would
-      // 400 on an empty string (an org without an email on file otherwise can
-      // never save any setting from this page).
-      const body: Record<string, unknown> = {
-        name: settings.schoolName,
-        type: settings.schoolType,
-      };
-      if (settings.address.trim()) body.address = settings.address.trim();
-      if (settings.phone.trim()) body.phone = settings.phone.trim();
-      if (settings.email.trim()) body.email = settings.email.trim();
-      if (settings.website.trim()) body.website = settings.website.trim();
-      await updateSchool(profile.school_id, body);
+      // buildSchoolSettingsBody nests Academic/System/Communication controls
+      // under `preferences` (persisted into the org settings JSON) and omits
+      // blank optional strings so the backend validators never see "".
+      await updateSchool(profile.school_id, buildSchoolSettingsBody(settings));
 
       toast.success("School settings saved successfully");
     } catch (error) {

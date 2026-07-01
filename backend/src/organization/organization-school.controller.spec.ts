@@ -75,6 +75,36 @@ describe('OrganizationSchool', () => {
     expect(res).toEqual({ id: 'school-1', name: 'New' });
   });
 
+  it('merges Academic/System/Communication preferences into settings JSON (no data loss)', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({
+      id: 'school-1',
+      settings: { preferences: { academic_year: '2024/2025', enable_sms: true } },
+    });
+    prisma.organizations.update.mockResolvedValue({});
+    metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
+
+    await controller.updateSchool(user('tenant-1') as any, 'school-1', {
+      name: 'New',
+      preferences: {
+        academic_year: '2030/2031',
+        terms_per_year: 4,
+        allow_online_payments: false,
+        enable_whatsapp: true,
+      },
+    } as any);
+
+    const updateArg = prisma.organizations.update.mock.calls[0][0];
+    // Existing keys survive (enable_sms), touched keys update, new keys added.
+    expect(updateArg.data.settings.preferences).toEqual({
+      academic_year: '2030/2031',
+      terms_per_year: 4,
+      allow_online_payments: false,
+      enable_whatsapp: true,
+      enable_sms: true,
+    });
+    expect(updateArg.data.name).toBe('New');
+  });
+
   it('404s when the school belongs to another tenant', async () => {
     prisma.organizations.findFirst.mockResolvedValue(null);
     await expect(

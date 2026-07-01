@@ -140,8 +140,17 @@ export class ImpersonationService {
       if (session[0].expires_at && new Date(session[0].expires_at) < new Date())
         throw new ForbiddenException('Impersonation session has expired');
       await this.prisma.$executeRaw`
-        INSERT INTO audit_logs (user_id, action, details, tenant_id, created_at)
-        VALUES (${sessionId}, ${'impersonation.' + data.action}, ${JSON.stringify({ details: data.details })}::jsonb, ${tenantId}, NOW())
+        INSERT INTO audit_logs (user_id, action, resource_type, resource_id, changes, status, tenant_id, created_at)
+        VALUES (
+          ${adminId}::uuid,
+          ${'impersonation.' + data.action},
+          'impersonation',
+          ${sessionId}::uuid,
+          ${JSON.stringify({ details: data.details ?? null })}::jsonb,
+          'success',
+          ${tenantId}::uuid,
+          NOW()
+        )
       `;
       return { success: true };
     } catch (error) {

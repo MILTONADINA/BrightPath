@@ -221,9 +221,11 @@ describe('CommCreateBroadcastDto', () => {
 });
 
 describe('CreateMessageDto', () => {
+  const rid = (i: number) =>
+    `11111111-1111-4111-8111-${i.toString().padStart(12, '0')}`;
   // R10-10-sib: recipients fans into message_recipients.createMany — same cap.
-  it('accepts up to 100 recipients', async () => {
-    const recipients = Array.from({ length: 100 }, (_, i) => `u-${i}`);
+  it('accepts up to 100 recipient UUIDs', async () => {
+    const recipients = Array.from({ length: 100 }, (_, i) => rid(i));
     expect(
       await errs(CreateMessageDto, {
         subject: 's',
@@ -234,12 +236,24 @@ describe('CreateMessageDto', () => {
     ).toEqual([]);
   });
   it('rejects more than 100 recipients (@ArrayMaxSize)', async () => {
-    const recipients = Array.from({ length: 101 }, (_, i) => `u-${i}`);
+    const recipients = Array.from({ length: 101 }, (_, i) => rid(i));
     expect(
       await errs(CreateMessageDto, {
         subject: 's',
         body: 'b',
         recipients,
+        recipient_type: 'individual',
+      }),
+    ).toContain('recipients');
+  });
+  // R10-DTO-uuid: a malformed id would reach a @db.Uuid `in` filter and make
+  // Prisma throw 'Malformed UUID' → HTTP 500. @IsUUID('all') 400s it here.
+  it('rejects malformed recipient ids (@IsUUID) before they reach Prisma', async () => {
+    expect(
+      await errs(CreateMessageDto, {
+        subject: 's',
+        body: 'b',
+        recipients: ['not-a-uuid'],
         recipient_type: 'individual',
       }),
     ).toContain('recipients');

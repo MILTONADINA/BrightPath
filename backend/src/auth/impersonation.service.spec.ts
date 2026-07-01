@@ -303,6 +303,20 @@ describe('ImpersonationService', () => {
       );
 
       expect(result.success).toBe(true);
+      // Root-cause guard: INSERT must target real audit_logs columns
+      // (resource_type/status NOT NULL, changes JSONB — never a `details` column)
+      // and record the ADMIN as user_id, with the session in resource_id.
+      const [strings, ...values] = mockPrisma.$executeRaw.mock.calls[0];
+      const sql = (strings as string[]).join('?');
+      expect(sql).toContain('INSERT INTO audit_logs');
+      expect(sql).toContain('resource_type');
+      expect(sql).toContain('resource_id');
+      expect(sql).toContain('changes');
+      expect(sql).toContain('status');
+      expect(sql).not.toContain('details');
+      // First interpolated value is user_id -> must be the admin, not the session.
+      expect(values[0]).toBe('admin-1');
+      expect(values).toContain('session-1');
     });
 
     it('should proceed when expires_at is null (session never expires)', async () => {

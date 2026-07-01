@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,8 +15,9 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
+const mockGet = vi.fn();
 vi.mock('@/lib/api/backendApi', () => ({
-  backendApi: vi.fn()
+  backendApi: { get: (...args: unknown[]) => mockGet(...args) }
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -45,14 +46,41 @@ vi.mock('@/components/parents/PaymentMethodManager', () => ({
 
 import { SubscriptionBillingView } from '@/components/parents/SubscriptionBillingView';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('SubscriptionBillingView', () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockGet.mockResolvedValue({ data: [] });
+  });
+
   it('renders SubscriptionBillingView without crashing', () => {
     const { container } = wrap(<SubscriptionBillingView />);
     expect(container).toBeTruthy();
+  });
+
+  it('fetches invoices WITHOUT the non-whitelisted tenant_id query param', async () => {
+    wrap(<SubscriptionBillingView />);
+    await waitFor(() =>
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices', { params: { limit: 100 } }),
+    );
+    // Guard against the regression: tenant_id must never be sent (backend derives it from JWT).
+    const invoiceCall = mockGet.mock.calls.find((c) => c[0] === '/finance/invoices');
+    expect(invoiceCall?.[1]?.params).not.toHaveProperty('tenant_id');
+  });
+
+  it('surfaces a visible error when the invoices fetch fails', async () => {
+    mockGet.mockImplementation((url: string) =>
+      url === '/finance/invoices'
+        ? Promise.reject(new Error('boom'))
+        : Promise.resolve({ data: [] }),
+    );
+    const { findByTestId } = wrap(<SubscriptionBillingView />);
+    expect(await findByTestId('invoices-load-error')).toBeTruthy();
   });
 });

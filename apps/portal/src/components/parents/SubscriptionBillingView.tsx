@@ -1,3 +1,4 @@
+import { Alert } from "@mui/material";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { backendApi } from "@/lib/api/backendApi";
@@ -13,6 +14,7 @@ export function SubscriptionBillingView() {
   const { profile } = useAuth();
   const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Fetch plan instance
   const { data: planInstance } = useQuery({
@@ -35,8 +37,11 @@ export function SubscriptionBillingView() {
       }
       
       try {
+        // Tenant is derived from the JWT server-side; passing tenant_id as a
+        // query param is rejected as non-whitelisted (400) by the global
+        // forbidNonWhitelisted ValidationPipe, so it must NOT be sent.
         const { data } = await backendApi.get("/finance/invoices", {
-          params: { tenant_id: profile.tenant_id, limit: 100 },
+          params: { limit: 100 },
         });
 
         setInvoices((data || []).map((inv: Record<string, unknown>) => ({
@@ -44,9 +49,11 @@ export function SubscriptionBillingView() {
           billing_period_start: inv.created_at,
           billing_period_end: inv.due_date
         })) as BillingInvoice[]);
+        setLoadError(false);
       } catch {
-        // If endpoint doesn't exist yet, set empty invoices
+        // Surface a genuine fetch failure instead of masquerading as "no invoices".
         setInvoices([]);
+        setLoadError(true);
       }
       setIsLoading(false);
     };
@@ -78,10 +85,20 @@ export function SubscriptionBillingView() {
           // binds to its actual fields (plan_name/start_date/end_date/status).
           <SubscriptionPlanCard plan={planInstance} />
         )}
+        {loadError && (
+          <Alert severity="error" data-testid="invoices-load-error">
+            Unable to load invoices. Please try again later.
+          </Alert>
+        )}
         <SubscriptionInvoiceList invoices={(invoices || []).slice(0, 5)} />
       </TabsContent>
 
       <TabsContent value="invoices">
+        {loadError && (
+          <Alert severity="error">
+            Unable to load invoices. Please try again later.
+          </Alert>
+        )}
         <SubscriptionInvoiceList invoices={invoices || []} />
       </TabsContent>
 

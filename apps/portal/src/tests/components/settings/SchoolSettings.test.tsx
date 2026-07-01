@@ -132,10 +132,47 @@ describe('SchoolSettings', () => {
     screen.getByText('Save Settings').closest('button')!.click();
     await waitFor(() => expect(updateSchool).toHaveBeenCalled());
     const body = updateSchool.mock.calls[0][1] as Record<string, unknown>;
-    expect(body).toEqual({ name: 'Real School', type: 'Primary' });
+    expect(body.name).toBe('Real School');
+    expect(body.type).toBe('Primary');
+    // preferences are always sent (nested); blank optional strings are not.
+    expect(body).toHaveProperty('preferences');
     expect(body).not.toHaveProperty('email');
     expect(body).not.toHaveProperty('website');
     expect(body).not.toHaveProperty('phone');
     expect(body).not.toHaveProperty('address');
+  });
+
+  it('hydrates and persists Academic/System/Communication preferences (no silent data loss)', async () => {
+    useSchoolProfileMock.mockReturnValue({
+      data: {
+        id: 's1',
+        name: 'Real School',
+        type: 'Primary',
+        preferences: {
+          academic_year: '2030/2031',
+          terms_per_year: 4,
+          allow_online_payments: false,
+          require_email_verification: false,
+          enable_whatsapp: true,
+        },
+      },
+      isLoading: false,
+    });
+    wrap(<SchoolSettings />);
+    // Persisted preference round-trips into the visible Academic control.
+    await waitFor(() => {
+      expect((document.getElementById('academicYear') as HTMLInputElement).value).toBe('2030/2031');
+    });
+    screen.getByText('Save Settings').closest('button')!.click();
+    await waitFor(() => expect(updateSchool).toHaveBeenCalled());
+    const body = updateSchool.mock.calls[0][1] as Record<string, unknown>;
+    // Save must carry the preferences forward, not drop them while toasting success.
+    expect(body.preferences).toMatchObject({
+      academic_year: '2030/2031',
+      terms_per_year: 4,
+      allow_online_payments: false,
+      require_email_verification: false,
+      enable_whatsapp: true,
+    });
   });
 });

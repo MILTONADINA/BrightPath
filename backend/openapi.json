@@ -59107,6 +59107,45 @@
           "config"
         ]
       },
+      "SchoolPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "academic_year": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "terms_per_year": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "allow_online_payments": {
+            "type": "boolean"
+          },
+          "allow_parent_portal": {
+            "type": "boolean"
+          },
+          "allow_student_self_registration": {
+            "type": "boolean"
+          },
+          "require_email_verification": {
+            "type": "boolean"
+          },
+          "enable_sms": {
+            "type": "boolean"
+          },
+          "enable_email": {
+            "type": "boolean"
+          },
+          "enable_whatsapp": {
+            "type": "boolean"
+          },
+          "default_language": {
+            "type": "string",
+            "maxLength": 50
+          }
+        }
+      },
       "UpdateOrgSchoolDto": {
         "type": "object",
         "properties": {
@@ -59162,6 +59201,14 @@
           "motto": {
             "type": "string",
             "description": "School motto (stored in settings)"
+          },
+          "preferences": {
+            "description": "Academic/System/Communication preferences (stored in settings JSON)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SchoolPreferencesDto"
+              }
+            ]
           }
         }
       },

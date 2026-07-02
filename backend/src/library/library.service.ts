@@ -58,6 +58,7 @@ export class LibraryService {
     filters?: {
       borrowerId?: string;
       bookId?: string;
+      borrowerType?: 'student' | 'staff';
       status?: 'borrowed' | 'returned' | 'overdue';
     },
   ) {

@@ -733,6 +733,22 @@ describe('LibraryBorrowingsService', () => {
       );
     });
 
+    // Regression: the Borrower Type filter (student/staff) must reach the
+    // where clause — it was silently dropped before the end-to-end wiring.
+    it('should filter by borrowerType', async () => {
+      mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
+
+      await service.findBorrowings('tenant-1', { borrowerType: 'staff' });
+
+      expect(
+        mockPrismaService.library_borrowings.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ borrower_type: 'staff' }),
+        }),
+      );
+    });
+
     it('should filter by status=borrowed (returned_date is null)', async () => {
       mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
 

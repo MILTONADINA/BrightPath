@@ -82,11 +82,13 @@ describe('LibraryCirculationController', () => {
         req,
         'borrower1',
         undefined,
+        undefined,
         'borrowed',
       );
       expect(mockService.findBorrowings).toHaveBeenCalledWith('t1', {
         borrowerId: 'borrower1',
         bookId: undefined,
+        borrowerType: undefined,
         status: 'borrowed',
       });
       expect(result).toEqual([]);
@@ -254,10 +256,11 @@ describe('LibraryCirculationController', () => {
   // branch coverage — findBorrowings with all filters
   it('should pass all filters for findBorrowings', () => {
     getSvc().findBorrowings = jest.fn().mockResolvedValue([]);
-    controller.findBorrowings(req, 'borrower1', 'book1', 'borrowed');
+    controller.findBorrowings(req, 'borrower1', 'book1', 'staff', 'borrowed');
     expect(getSvc().findBorrowings).toHaveBeenCalledWith('t1', {
       borrowerId: 'borrower1',
       bookId: 'book1',
+      borrowerType: 'staff',
       status: 'borrowed',
     });
   });

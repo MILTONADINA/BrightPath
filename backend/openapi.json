@@ -20073,6 +20073,18 @@
             }
           },
           {
+            "name": "borrowerType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "student",
+                "staff"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "name": "status",
             "required": false,
             "in": "query",

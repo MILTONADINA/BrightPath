@@ -53,9 +53,7 @@ export class LibraryResourcesService {
       where: {
         tenant_id: tenantId,
         deleted_at: null,
-        ...(query.resource_type
-          ? { resource_type: query.resource_type }
-          : {}),
+        ...(query.resource_type ? { resource_type: query.resource_type } : {}),
       },
       orderBy: { created_at: 'desc' },
       take: query.limit ?? 100,

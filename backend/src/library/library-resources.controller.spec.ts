@@ -41,7 +41,11 @@ describe('LibraryResourcesController', () => {
 
   it('delegates create with the dto and JWT subject', async () => {
     service.create.mockResolvedValue({ id: 'new1' });
-    const dto = { title: 'Notes', resource_type: 'course_material', is_published: false };
+    const dto = {
+      title: 'Notes',
+      resource_type: 'course_material',
+      is_published: false,
+    };
     await controller.create(dto as any, req);
     expect(service.create).toHaveBeenCalledWith(dto, 'u1');
   });

@@ -45,7 +45,11 @@ describe('LibraryResourcesService', () => {
 
       expect(rows).toEqual([{ id: 'res1' }]);
       expect(prisma.shared_resources.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't1', deleted_at: null, resource_type: 'assessment' },
+        where: {
+          tenant_id: 't1',
+          deleted_at: null,
+          resource_type: 'assessment',
+        },
         orderBy: { created_at: 'desc' },
         take: 100,
       });

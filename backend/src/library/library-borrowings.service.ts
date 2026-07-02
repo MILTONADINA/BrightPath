@@ -176,6 +176,7 @@ export class LibraryBorrowingsService {
     filters?: {
       borrowerId?: string;
       bookId?: string;
+      borrowerType?: 'student' | 'staff';
       status?: 'borrowed' | 'returned' | 'overdue';
     },
   ) {
@@ -183,12 +184,10 @@ export class LibraryBorrowingsService {
 
     if (filters?.borrowerId) where.borrower_id = filters.borrowerId;
     if (filters?.bookId) where.book_id = filters.bookId;
-    if (filters?.status === 'borrowed') where.returned_date = null;
+    if (filters?.borrowerType) where.borrower_type = filters.borrowerType;
     if (filters?.status === 'returned') where.returned_date = { not: null };
-    if (filters?.status === 'overdue') {
-      where.returned_date = null;
-      where.due_date = { lt: new Date() };
-    }
+    else if (filters?.status) where.returned_date = null; // borrowed | overdue
+    if (filters?.status === 'overdue') where.due_date = { lt: new Date() };
 
     return this.prisma.library_borrowings.findMany({
       where,

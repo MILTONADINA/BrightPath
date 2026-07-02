@@ -227,19 +227,29 @@ describe('api/library', () => {
     });
   });
 
-  describe('shared resources (R21-07 honest-degrade)', () => {
-    it('is gated off and fetchSharedResources returns [] without any HTTP call', async () => {
-      expect(SHARED_RESOURCES_AVAILABLE).toBe(false);
-      const result = await fetchSharedResources();
-      expect(result).toEqual([]);
-      expect(mockGet).not.toHaveBeenCalledWith('/library/resources', expect.anything());
+  // R21-07 now LIVE: the backend library-resources controller ships
+  // GET/POST /library/resources (library-resources.controller.ts,
+  // @Controller('library/resources')), so the client is re-enabled.
+  describe('shared resources (R21-07 — feature live)', () => {
+    it('is enabled and fetchSharedResources GETs /library/resources', async () => {
+      expect(SHARED_RESOURCES_AVAILABLE).toBe(true);
+      await fetchSharedResources();
+      expect(mockGet).toHaveBeenCalledWith('/library/resources', {
+        params: { limit: 100 },
+      });
     });
 
-    it('createSharedResource throws not-available instead of POSTing /library/resources', async () => {
-      await expect(
-        createSharedResource({ organization_id: 'o1', resource_type: 'doc', title: 'X', is_published: false })
-      ).rejects.toThrow(/not available/i);
-      expect(mockPost).not.toHaveBeenCalledWith('/library/resources', expect.anything());
+    it('createSharedResource POSTs to /library/resources', async () => {
+      await createSharedResource({ organization_id: 'o1', resource_type: 'doc', title: 'X', is_published: false });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/library/resources',
+        expect.objectContaining({
+          resource_type: 'doc',
+          title: 'X',
+          is_published: false,
+          organization_id: 'o1',
+        }),
+      );
     });
   });
 

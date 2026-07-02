@@ -33,7 +33,9 @@ describe('CreateSharedResourceDto', () => {
   });
 
   it('rejects a missing title', async () => {
-    const dto = plainToInstance(CreateSharedResourceDto, { resource_type: 'x' });
+    const dto = plainToInstance(CreateSharedResourceDto, {
+      resource_type: 'x',
+    });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'title')).toBeDefined();
   });

@@ -78,7 +78,7 @@ export async function renewBorrowing(_borrowingId: string, _days = 14): Promise<
 
 export async function fetchBorrowings(params?: { studentId?: string; borrowerId?: string; borrowerType?: 'student' | 'staff'; status?: LibraryBorrowing['status'] }): Promise<LibraryBorrowing[]> {
     const borrowerId = params?.borrowerId || params?.studentId;
-    const { data } = await backendApi.get('/library/borrowings', { params: { borrowerId, status: params?.status } }); return data;
+    const { data } = await backendApi.get('/library/borrowings', { params: { borrowerId, borrowerType: params?.borrowerType, status: params?.status } }); return data;
 }
 
 export const getBorrowingHistory = fetchBorrowings;

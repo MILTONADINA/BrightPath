@@ -78,6 +78,11 @@ export class LibraryCirculationController {
   @ApiQuery({ name: 'borrowerId', required: false })
   @ApiQuery({ name: 'bookId', required: false })
   @ApiQuery({
+    name: 'borrowerType',
+    required: false,
+    enum: ['student', 'staff'],
+  })
+  @ApiQuery({
     name: 'status',
     required: false,
     enum: ['borrowed', 'returned', 'overdue'],
@@ -86,11 +91,13 @@ export class LibraryCirculationController {
     @Req() req: Request,
     @Query('borrowerId') borrowerId?: string,
     @Query('bookId') bookId?: string,
+    @Query('borrowerType') borrowerType?: 'student' | 'staff',
     @Query('status') status?: 'borrowed' | 'returned' | 'overdue',
   ) {
     return this.libraryService.findBorrowings(req.user?.tenant_id ?? '', {
       borrowerId,
       bookId,
+      borrowerType,
       status,
     });
   }

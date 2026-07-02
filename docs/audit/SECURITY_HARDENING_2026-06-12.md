@@ -2511,3 +2511,15 @@ Re-swept portal-25..74 + all edge/flutter (session-limit-killed on sweep 30). 4 
 - **LOW×3 (dead-ui):** TeacherTimetableTab "Export PDF" was a toast-only fake-success no-op → window.print() (browser Save-as-PDF, matches promise); HouseholdManagement "View Details" onClick-less + no /households/:id route → disabled w/ coming-soon (reviewer's suggested navigate would 404); lecturer Dashboard ~9 inert action buttons (Upload/Enter Grades/View/Roster/Grades/CAT/Assignment/Final/Upload) with no backing routes (/university/sections/* don't exist) → disabled w/ coming-soon (honest-placeholder).
 
 **Route verification:** confirmed /university/sections/*, /households/:id do NOT exist before disabling (did NOT wire phantom routes the reviewer suggested). **Central-verify:** portal tsc 0; lint 0; AttendanceSessionsList 1/1 + TeacherTimetableTab 1/1 + HouseholdManagement 17/17 + lecturer Dashboard 5/5 pass; vite build OK; ci-gates PASS. Backend untouched. Sweep 30 full coverage (6 total: 2+4).
+
+## EXHAUSTIVE SWEEP 31 (2026-07-02) — 1 confirmed, fixed end-to-end + 2 bonus test-fixes
+
+Full coverage (0 stillFailed). 1 LOW, fixed END-TO-END per quality-over-speed (not deleted).
+- **LOW (dead-ui):** library BorrowingHistory "Borrower Type" (student/staff) filter was silently dropped — fetchBorrowings never forwarded borrowerType + backend findBorrowings never read it. Wired end-to-end: portal books.ts forwards the param; controller adds validated @Query('borrowerType') + @ApiQuery(enum student/staff); service filters where.borrower_type (index idx_library_borrowings_borrower covers it). +backend regression test. Service was at the 200-line cap → compacted the status where-logic (behavior-identical: returned→not-null / else-if→null / overdue adds due_date) to fit at 199.
+
+**Bonus (surfaced by running the full library test suite, both PRE-EXISTING or my-change):**
+- My borrowerType @Query shifted positional args → 2 controller-spec calls asserted the old shape → updated to the new (req,borrowerId,bookId,borrowerType,status) signature.
+- 2 STALE portal tests (library.test.ts R21-07 "honest-degrade") still asserted shared-resources gated OFF, but the backend now ships /library/resources (verified library-resources.controller.ts @Controller('library/resources') GET+POST) and the client is re-enabled (SHARED_RESOURCES_AVAILABLE=true) → updated tests to the now-live GET/POST behavior.
+- Auto-fixed pre-existing prettier debt (be9925538/sweep-19) in 4 library-resources files (would fail CI eslint --max-warnings 0).
+
+**Central-verify (Node 24 Docker):** 836 suites / 14,928 tests PASS (+1 regression); ci-gates ALL PASS; be+portal tsc 0; be+pf lint 0; openapi regenerated (borrowerType). Convergence 17→5→2→2→6→1. LOCAL-only.

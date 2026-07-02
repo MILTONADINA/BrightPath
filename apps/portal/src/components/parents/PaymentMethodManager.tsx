@@ -19,15 +19,11 @@ type PaymentMethod = {
 };
 
 export function PaymentMethodManager() {
-  const [methods, setMethods] = useState<PaymentMethod[]>([
-    {
-      id: "1",
-      type: "mpesa",
-      label: "M-Pesa",
-      details: "+254 712 345 678",
-      is_default: true,
-    },
-  ]);
+  // No backend stores managed payment methods yet (only an analytics
+  // revenue-by-method read exists), so start empty rather than fabricate a fake
+  // M-Pesa entry. The list renders the honest "No payment methods added yet"
+  // empty state until a real payment-methods CRUD endpoint backs this panel.
+  const [methods, setMethods] = useState<PaymentMethod[]>([]);
 
   const handleSetDefault = (id: string) => {
     setMethods(methods.map(m => ({ ...m, is_default: m.id === id })));
@@ -64,7 +60,9 @@ export function PaymentMethodManager() {
             <CardTitle>Payment Methods</CardTitle>
             <CardDescription>Manage how you pay for your subscription</CardDescription>
           </Box>
-          <Button size="sm">
+          {/* No add-payment-method endpoint exists yet; disable rather than
+              present a control that silently no-ops. */}
+          <Button size="sm" disabled title="Adding payment methods is coming soon">
             <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Method
           </Button>

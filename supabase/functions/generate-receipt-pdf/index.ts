@@ -135,15 +135,26 @@ serve(async (req: Request) => {
       .eq("id", payment.tenant_id)
       .single();
 
+    // PostgREST types the to-one invoice/student embeds as arrays, but they
+    // resolve to objects at runtime (the ownership gate above casts the same
+    // way). Cast once so the receipt fields read the real object shape.
+    const receiptStudent = (payment.invoice as {
+      student?: {
+        first_name?: string;
+        last_name?: string;
+        admission_number?: string;
+      } | null;
+    } | null)?.student;
+
     // Generate receipt HTML (will be converted to PDF by client or separate service)
     const receiptHtml = generateReceiptHtml({
       receipt_number: `RCP-${payment_id.substring(0, 8).toUpperCase()}`,
       date: new Date(payment.created_at).toLocaleDateString(),
       school_name: tenant?.name || "School",
-      student_name: `${payment.invoice?.student?.first_name || ""} ${
-        payment.invoice?.student?.last_name || ""
+      student_name: `${receiptStudent?.first_name || ""} ${
+        receiptStudent?.last_name || ""
       }`.trim(),
-      admission_number: payment.invoice?.student?.admission_number || "",
+      admission_number: receiptStudent?.admission_number || "",
       amount: payment.amount,
       payment_method: payment.payment_method,
       transaction_ref: payment.payment_reference || "",
@@ -176,6 +187,20 @@ serve(async (req: Request) => {
   }
 });
 
+// Stored-XSS guard: student_name/admission_number/transaction_ref/school_name
+// are attacker-controllable and this HTML is rendered live in the privileged
+// portal origin (ReceiptGenerator printWindow.document.write). Escape every
+// dynamic value so crafted markup (e.g. <img onerror=…>) can't execute and
+// steal the viewer's Supabase session token.
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function generateReceiptHtml(data: {
   receipt_number: string;
   date: string;
@@ -204,30 +229,30 @@ function generateReceiptHtml(data: {
 </head>
 <body>
   <div class="header">
-    <h1>${data.school_name}</h1>
+    <h1>${escapeHtml(data.school_name)}</h1>
     <p>Payment Receipt</p>
   </div>
-  
+
   <div class="receipt-info">
-    <div class="row"><span>Receipt Number:</span><strong>${
+    <div class="row"><span>Receipt Number:</span><strong>${escapeHtml(
       data.receipt_number
-    }</strong></div>
-    <div class="row"><span>Date:</span><span>${data.date}</span></div>
-    <div class="row"><span>Student:</span><span>${
+    )}</strong></div>
+    <div class="row"><span>Date:</span><span>${escapeHtml(data.date)}</span></div>
+    <div class="row"><span>Student:</span><span>${escapeHtml(
       data.student_name
-    }</span></div>
-    <div class="row"><span>Admission No:</span><span>${
+    )}</span></div>
+    <div class="row"><span>Admission No:</span><span>${escapeHtml(
       data.admission_number
-    }</span></div>
-    <div class="row"><span>Payment Method:</span><span>${
+    )}</span></div>
+    <div class="row"><span>Payment Method:</span><span>${escapeHtml(
       data.payment_method
-    }</span></div>
-    <div class="row"><span>Transaction Ref:</span><span>${
+    )}</span></div>
+    <div class="row"><span>Transaction Ref:</span><span>${escapeHtml(
       data.transaction_ref
-    }</span></div>
-    <div class="row"><span>Status:</span><span class="status">${
+    )}</span></div>
+    <div class="row"><span>Status:</span><span class="status">${escapeHtml(
       data.status
-    }</span></div>
+    )}</span></div>
   </div>
   
   <div class="amount">KES ${data.amount.toLocaleString()}</div>

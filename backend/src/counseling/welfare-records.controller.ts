@@ -48,7 +48,13 @@ export class WelfareRecordsController {
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'List welfare cases for the tenant' })
   @ApiQuery({ name: 'studentId', required: false })
-  findAll(@Req() req: Request, @Query('studentId') studentId?: string) {
+  findAll(
+    @Req() req: Request,
+    // Validate the optional filter as a UUID so a malformed value returns 400
+    // instead of hitting the uuid column and throwing a Prisma 500.
+    @Query('studentId', new ParseUUIDPipe({ optional: true }))
+    studentId?: string,
+  ) {
     const tenantId = this.tenantOrThrow(req);
     auditWelfare(this.auditService, req, 'READ', 'list');
     return this.service.findAll(tenantId, studentId);

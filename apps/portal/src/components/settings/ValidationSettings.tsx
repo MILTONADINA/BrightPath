@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,15 @@ export function ValidationSettings() {
   const queryClient = useQueryClient();
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState(rules || {});
+
+  // useValidationRules() returns undefined on first render (async query), and a
+  // useState initializer only runs once — without this sync formData stays at
+  // the hardcoded defaults, so an unedited Save would clobber the tenant's
+  // persisted policy. `rules` only changes on load/refetch, so this does not
+  // stomp mid-edit changes.
+  useEffect(() => {
+    if (rules) setFormData(rules);
+  }, [rules]);
 
   const handleSave = async () => {
     setIsSaving(true);

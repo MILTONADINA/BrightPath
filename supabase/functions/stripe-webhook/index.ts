@@ -262,6 +262,17 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
           .update({ status: "paid", paid_at: new Date().toISOString() })
           .eq("id", subRow.invoice_id);
       }
+      // Symmetric reversal on refund: without this the invoice stays 'paid'
+      // (paid_at set) after a full Stripe refund, so billing reads a refunded
+      // subscription as fully paid. Mirrors the student-fee creditFeeInvoice
+      // reversal. Runs only after the guarded subscription_payments transition
+      // succeeded (subRow present), so it fires exactly once per real refund.
+      if (status === "refunded" && subRow.invoice_id) {
+        await supabase
+          .from("subscription_invoices")
+          .update({ status: "refunded", paid_at: null })
+          .eq("id", subRow.invoice_id);
+      }
     };
 
     // ------------------------------------------------------------------------

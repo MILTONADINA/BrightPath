@@ -100,7 +100,17 @@ export function AttendanceSessionsList() {
                       size="sm"
                       variant="ghost"
                       aria-label="Edit session"
-                      onClick={() => navigate(`/attendance/mark/${session.id}`)}
+                      disabled={!session.class_sections?.id}
+                      onClick={() => {
+                        const cid = session.class_sections?.id;
+                        if (!cid) return;
+                        // /attendance/mark/:classId expects the CLASS-SECTION id
+                        // (not the session id). Pass date+type so MarkAttendance
+                        // loads this session's existing records.
+                        navigate(
+                          `/attendance/mark/${cid}?date=${session.date}&type=${session.session_type ?? 'daily'}`,
+                        );
+                      }}
                     >
                       <EditIcon sx={{ height: 16, width: 16 }} />
                     </Button>

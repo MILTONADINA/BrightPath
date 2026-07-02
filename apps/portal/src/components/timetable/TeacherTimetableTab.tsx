@@ -66,9 +66,13 @@ export function TeacherTimetableTab() {
   };
 
   const handleExport = () => {
+    // No server-side PDF export exists; the browser print dialog offers
+    // "Save as PDF", which honestly delivers what the button promises rather
+    // than a fake-success toast that produces no file.
+    window.print();
     toast({
-      title: "Exporting",
-      description: "Schedule will be downloaded as PDF",
+      title: "Export as PDF",
+      description: 'Choose "Save as PDF" in the print dialog to download',
     });
   };
 

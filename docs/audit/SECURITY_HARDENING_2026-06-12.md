@@ -2503,3 +2503,11 @@ Session limit (reset 7:10am) killed portal-25..74 + all edge/flutter; the rest r
 - **LOW:** exams.controller getStudentSeating exam_session_id was an unvalidated @Query flowing into a UUID column → malformed value = Prisma 500 → ParseUUIDPipe({optional:true}) (absent = no filter preserved; threaded string|undefined through ExamsService + ExamsSeatingService to keep tsc happy). Also auto-fixed a latent prettier reformat the eslint run surfaced (Progress-percentage ApiPropertyOptional).
 
 **Central-verify (Node 24 Docker):** 836 suites / 14,927 tests PASS; ci-gates ALL PASS; tsc 0; lint 0; openapi regenerated. Convergence 17→5→2→2. Cut-off queued for portal-25..74+edge+flutter.
+
+## CUT-OFF (sweep-30 killed slices, 2026-07-02) — 4 confirmed, 4 fixed+verified
+
+Re-swept portal-25..74 + all edge/flutter (session-limit-killed on sweep 30). 4 confirmed (1 MED/3 LOW), 0 stillFailed — full coverage. All portal dead-ui/routing.
+- **MED:** AttendanceSessionsList "Edit session" navigated to /attendance/mark/${session.id}, but that route is :classId → MarkAttendance loaded enrollments for a class whose id = the session id → no students, edit broken. Fixed to use session.class_sections.id + ?date=&type= so existing records load (disabled when class_sections.id absent).
+- **LOW×3 (dead-ui):** TeacherTimetableTab "Export PDF" was a toast-only fake-success no-op → window.print() (browser Save-as-PDF, matches promise); HouseholdManagement "View Details" onClick-less + no /households/:id route → disabled w/ coming-soon (reviewer's suggested navigate would 404); lecturer Dashboard ~9 inert action buttons (Upload/Enter Grades/View/Roster/Grades/CAT/Assignment/Final/Upload) with no backing routes (/university/sections/* don't exist) → disabled w/ coming-soon (honest-placeholder).
+
+**Route verification:** confirmed /university/sections/*, /households/:id do NOT exist before disabling (did NOT wire phantom routes the reviewer suggested). **Central-verify:** portal tsc 0; lint 0; AttendanceSessionsList 1/1 + TeacherTimetableTab 1/1 + HouseholdManagement 17/17 + lecturer Dashboard 5/5 pass; vite build OK; ci-gates PASS. Backend untouched. Sweep 30 full coverage (6 total: 2+4).

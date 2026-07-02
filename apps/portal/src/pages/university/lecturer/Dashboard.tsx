@@ -56,12 +56,15 @@ export default function LecturerDashboard() {
             Welcome, {user?.email?.split("@")[0]}. Manage your courses and students.
           </Box>
         </div>
+        {/* Backing flows (materials upload, grade-entry screens, /university/sections/*)
+            are not built yet; disable so the dashboard never presents an
+            actionable-looking control that silently no-ops. */}
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" disabled title="Coming soon">
             <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Upload Materials
           </Button>
-          <Button>
+          <Button disabled title="Coming soon">
             <AssignmentTurnedInIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Enter Grades
           </Button>
@@ -131,15 +134,15 @@ export default function LecturerDashboard() {
 
                     {/* Quick Actions */}
                     <Box sx={{ display: 'flex', gap: 1 }}>
-                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                      <Button variant="outline" size="sm" disabled title="Coming soon" sx={{ flex: 1 }}>
                         <VisibilityIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         View
                       </Button>
-                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                      <Button variant="outline" size="sm" disabled title="Coming soon" sx={{ flex: 1 }}>
                         <PeopleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Roster
                       </Button>
-                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                      <Button variant="outline" size="sm" disabled title="Coming soon" sx={{ flex: 1 }}>
                         <EditIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Grades
                       </Button>
@@ -191,15 +194,15 @@ export default function LecturerDashboard() {
             <CardContent>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Box sx={{ display: 'flex', gap: 2 }}>
-                  <Button>
+                  <Button disabled title="Coming soon">
                     <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     CAT Grades
                   </Button>
-                  <Button variant="outline">
+                  <Button variant="outline" disabled title="Coming soon">
                     <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Assignment Grades
                   </Button>
-                  <Button variant="outline">
+                  <Button variant="outline" disabled title="Coming soon">
                     <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Final Exam Grades
                   </Button>
@@ -227,7 +230,7 @@ export default function LecturerDashboard() {
                 <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                   Upload lecture notes, slides, and other materials
                 </Box>
-                <Button>
+                <Button disabled title="Coming soon">
                   <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Upload Materials
                 </Button>

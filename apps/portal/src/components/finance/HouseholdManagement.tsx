@@ -174,7 +174,9 @@ export function HouseholdManagement() {
                   <Box component="span" sx={{ color: 'text.secondary' }}>{household.address}</Box>
                 </Box>
               )}
-              <Button variant="outline" size="sm" sx={{ width: '100%', mt: { md: 1.5 }, minHeight: { md: '36px' }, fontSize: { md: '0.875rem' } }}>
+              {/* No /households/:id detail route or flow exists yet; disable
+                  rather than present a control that silently no-ops. */}
+              <Button variant="outline" size="sm" disabled title="Household details view is coming soon" sx={{ width: '100%', mt: { md: 1.5 }, minHeight: { md: '36px' }, fontSize: { md: '0.875rem' } }}>
                 View Details
               </Button>
             </CardContent>

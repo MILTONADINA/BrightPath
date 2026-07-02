@@ -103,7 +103,11 @@ export class ExamsController {
   })
   getStudentSeating(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Query('exam_session_id') examSessionId: string,
+    // Optional filter, but validate as a UUID so a malformed value returns 400
+    // instead of reaching the UUID column and throwing a Prisma 500. Absent =
+    // undefined = no filter (caller's own seatings only).
+    @Query('exam_session_id', new ParseUUIDPipe({ optional: true }))
+    examSessionId: string | undefined,
     @Req() req: Request,
   ) {
     return this.examsService.getStudentSeating(

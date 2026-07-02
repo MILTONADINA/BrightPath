@@ -83,7 +83,7 @@ export class ExamsService {
   }
   getStudentSeating(
     studentId: string,
-    examSessionId: string,
+    examSessionId: string | undefined,
     tenantId: string,
   ) {
     return this.seating.getStudentSeating(studentId, examSessionId, tenantId);

@@ -324,6 +324,7 @@ export class RecordToiletLogDto {
 
   @ApiProperty({ description: 'Event type identifier' })
   @IsString()
+  @MaxLength(50) // persisted into toilet_training_logs.type VarChar(50); cap to 400 not 500
   event_type!: string;
 
   @ApiPropertyOptional({ description: 'Who initiated the event' })
@@ -347,7 +348,11 @@ export class UpdateKCPEProgressDto {
   @IsOptional()
   module_id?: string;
 
-  @ApiPropertyOptional({ description: 'Progress percentage', minimum: 0, maximum: 100 })
+  @ApiPropertyOptional({
+    description: 'Progress percentage',
+    minimum: 0,
+    maximum: 100,
+  })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   // progress_percentage maps to kcpe_student_progress.score Decimal(5,2) via

@@ -34740,14 +34740,6 @@
               "format": "uuid",
               "type": "string"
             }
-          },
-          {
-            "name": "exam_session_id",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {

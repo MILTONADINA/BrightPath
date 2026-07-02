@@ -2495,3 +2495,11 @@ Full coverage (portal-0 connection-error retried clean; 0 stillFailed). 2 (1 HIG
 - **LOW:** university dept-chair Dashboard "Total Enrollments" read stats?.enrollments (nonexistent; backend returns {courses,sections,staff,students}) → always 0 → stats?.students.
 
 **Central-verify:** portal tsc 0; usePrincipalTransfer 7/7 + tenant 53/53 + PlatformTransfers 1/1 pass; lint 0; ci-gates ALL PASS. Backend untouched. Convergence 17(s27)→5(s28)→2(s29). NOT zero yet — sweep 30 next.
+
+## EXHAUSTIVE SWEEP 30 (2026-07-02) — 2 confirmed (backend+portal-0..24); portal-25..74+edge+flutter session-limit-killed → cut-off next
+
+Session limit (reset 7:10am) killed portal-25..74 + all edge/flutter; the rest ran → 2 confirmed (1 MED/1 LOW), both input-validation, hand-fixed.
+- **MED:** RecordToiletLogDto.event_type had no @MaxLength but is persisted into toilet_training_logs.type VarChar(50) → >50 chars = PG 'value too long' 500 → @MaxLength(50).
+- **LOW:** exams.controller getStudentSeating exam_session_id was an unvalidated @Query flowing into a UUID column → malformed value = Prisma 500 → ParseUUIDPipe({optional:true}) (absent = no filter preserved; threaded string|undefined through ExamsService + ExamsSeatingService to keep tsc happy). Also auto-fixed a latent prettier reformat the eslint run surfaced (Progress-percentage ApiPropertyOptional).
+
+**Central-verify (Node 24 Docker):** 836 suites / 14,927 tests PASS; ci-gates ALL PASS; tsc 0; lint 0; openapi regenerated. Convergence 17→5→2→2. Cut-off queued for portal-25..74+edge+flutter.

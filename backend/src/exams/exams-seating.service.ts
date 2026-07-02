@@ -126,7 +126,7 @@ export class ExamsSeatingService {
 
   async getStudentSeating(
     studentId: string,
-    examSessionId: string,
+    examSessionId: string | undefined,
     tenantId: string,
   ) {
     return this.prisma.exam_seating.findMany({

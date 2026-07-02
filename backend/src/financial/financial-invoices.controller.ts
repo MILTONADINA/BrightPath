@@ -23,6 +23,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsDateString,
   IsUUID,
   IsIn,
   Min,
@@ -39,7 +40,8 @@ import { INVOICE_STATUSES } from '../finance/invoice-status';
 export class CreateInvoiceDto {
   @IsNotEmpty() @IsUUID() student_id!: string;
   @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
-  @IsOptional() @IsString() due_date?: string;
+  // @IsDateString → 400 on a non-date instead of an Invalid Date → Prisma 500.
+  @IsOptional() @IsDateString() due_date?: string;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsUUID() fee_structure_id?: string;
   // R71-03: optional client-supplied idempotency key (a UUID the

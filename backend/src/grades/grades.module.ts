@@ -18,6 +18,8 @@ import { GradesTeacherStatsService } from './grades-teacher-stats.service';
 import { GradesTeacherPerformanceService } from './grades-teacher-performance.service';
 import { GradesController } from './grades.controller';
 import { GradesReadController } from './grades-read.controller';
+import { GradesAssessmentReadsController } from './grades-assessment-reads.controller';
+import { GradesAssessmentReadsService } from './grades-assessment-reads.service';
 import { GradesTeacherStatsController } from './grades-teacher-stats.controller';
 import { GradesStudentReportController } from './grades-student-report.controller';
 import { GradesWorkflowController } from './grades-workflow.controller';
@@ -41,6 +43,7 @@ import { RubricsScoringService } from './rubrics-scoring.service';
   controllers: [
     GradesController,
     GradesReadController,
+    GradesAssessmentReadsController,
     GradesStudentReportController,
     GradesWorkflowController,
     GradesReportsController,
@@ -56,6 +59,7 @@ import { RubricsScoringService } from './rubrics-scoring.service';
   ],
   providers: [
     GradesService,
+    GradesAssessmentReadsService,
     GradesTeacherResolverService,
     GradesTeacherStatsService,
     GradesTeacherPerformanceService,

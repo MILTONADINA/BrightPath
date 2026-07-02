@@ -2548,3 +2548,13 @@ Full coverage (0 stillFailed). 5 (1 HIGH/2 MED/2 LOW).
 - **LOW:** welfare-records studentId @Query unvalidated → uuid-column 500 → ParseUUIDPipe({optional:true}); PaymentMethodManager dead "Add Method" button + fabricated M-Pesa mock row (no backing endpoint) → disabled w/ coming-soon + empty seed (honest empty state).
 
 **Central-verify:** generate-receipt-pdf + stripe-webhook `deno check` PASS; Node 24 Docker 837 suites / 14,935 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; ValidationSettings+PaymentMethodManager+welfare specs green. 2 edge fns → need `supabase functions deploy` (owner). Convergence …1→2→3→5. NOT zero — sweep 34 next.
+
+## EXHAUSTIVE SWEEP 34 (2026-07-02) — 6 confirmed (backend+portal-0..70); portal-71..74+edge+flutter session-limit-killed → cut-off next
+
+Session limit (reset 6:20pm) killed portal-71..74 + all edge/flutter; the rest ran → 6 confirmed (1 HIGH/4 MED/1 LOW), all fixed properly.
+- **HIGH + MED (missing endpoints):** teacher-portal getGradesForAssessments → GET /grades/by-assessments (404) broke Teacher Analytics; getGradeCountsByAssessment → GET /grades/counts (404) broke grade-entry completion. BUILT both end-to-end: new GradesAssessmentReadsService + GradesAssessmentReadsController (static routes, tenant from JWT, soft-delete excluded), matching the existing client contracts ({score,assessment_id}[] and Record<assessment_id,count>). Verified no /grades/:id shadow; openapi registers both. 6 tests.
+- **MED:** sync-push-grade.dto.points lacked @Max(2147483647) its online CreateGradeDto sibling has → int4 overflow 500 → offline mark self-evicts (lost). Added cap.
+- **MED:** sync-helper classes pull omitted is_active=true (its soft-delete flag) → deactivated classes sync to offline devices as live. Added filter to both branches.
+- **LOW:** financial CreateInvoiceDto.due_date @IsString → new Date() Invalid Date → Prisma 500 → @IsDateString; grade-scale-band admitted inverted band (min>max) → cross-field @Validate constraint.
+
+**Central-verify (Node 24 Docker):** 839 suites / 14,941 tests PASS; ci-gates ALL PASS; be tsc 0; lint 0; openapi regenerated (by-assessments + counts). Convergence …2→3→5→6. Cut-off queued for portal-71..74+edge+flutter.

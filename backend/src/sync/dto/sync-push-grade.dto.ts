@@ -60,10 +60,14 @@ export class SyncPushGradeDto {
   @MaxLength(5)
   letter_grade?: string;
 
-  @ApiPropertyOptional({ minimum: 0 })
+  @ApiPropertyOptional({ minimum: 0, maximum: 2147483647 })
   @IsOptional()
   @IsInt()
   @Min(0)
+  // Cap at int4 max — matches the online CreateGradeDto.points. Without it a
+  // value > 2147483647 overflows the int4 grades.points column → 500, which
+  // makes the offline sync record self-evict (grade lost).
+  @Max(2147483647)
   points?: number;
 
   @ApiPropertyOptional({ maxLength: 2000 })

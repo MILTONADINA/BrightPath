@@ -18184,6 +18184,70 @@
         ]
       }
     },
+    "/api/v1/grades/by-assessments": {
+      "get": {
+        "operationId": "GradesAssessmentReadsController_gradesByAssessments",
+        "parameters": [
+          {
+            "name": "assessmentIds",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scores per assessment"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Scores for a comma-separated set of assessments",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/counts": {
+      "get": {
+        "operationId": "GradesAssessmentReadsController_gradeCountsByAssessment",
+        "parameters": [
+          {
+            "name": "classSectionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subjectId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "assessment_id → grade count"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grade counts per assessment for a class + subject",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/grades/student/{studentId}/stats": {
       "get": {
         "operationId": "GradesStudentReportController_studentStats",

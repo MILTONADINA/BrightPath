@@ -6,8 +6,28 @@ import {
   Max,
   MaxLength,
   Min,
+  Validate,
+  ValidatorConstraint,
+  type ValidatorConstraintInterface,
+  type ValidationArguments,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+/**
+ * Cross-field guard: a band with min_score > max_score is domain-impossible —
+ * the range (score >= min && score <= max) can never match, so students in that
+ * range render with no/incorrect letter grade. Reject it at the ValidationPipe.
+ */
+@ValidatorConstraint({ name: 'minScoreNotAboveMax', async: false })
+class MinScoreNotAboveMax implements ValidatorConstraintInterface {
+  validate(_value: unknown, args: ValidationArguments): boolean {
+    const o = args.object as GradeScaleBandDto;
+    return o.min_score <= o.max_score;
+  }
+  defaultMessage(): string {
+    return 'min_score must not exceed max_score';
+  }
+}
 
 /**
  * Single grade band posted by the setup wizard to POST /grade-scale-settings.
@@ -23,6 +43,7 @@ export class GradeScaleBandDto {
   @IsNumber()
   @Min(0)
   @Max(100)
+  @Validate(MinScoreNotAboveMax)
   min_score!: number;
 
   @ApiProperty({ description: 'Maximum score for this band' })

@@ -69,11 +69,14 @@ export class SyncHelperService {
           : this.prisma
               .$queryRaw`SELECT ${STUDENTS_SYNC_COLUMNS} FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL LIMIT 100`;
       case 'classes':
+        // classes uses is_active=false as its soft-delete tombstone (see
+        // softDeleteSafe + ClassesService.remove); without this filter a
+        // deactivated class syncs down to every offline device as live.
         return since
           ? this.prisma
-              .$queryRaw`SELECT * FROM classes WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} LIMIT 100`
+              .$queryRaw`SELECT * FROM classes WHERE tenant_id = ${tenantId}::uuid AND is_active = true AND updated_at > ${since} LIMIT 100`
           : this.prisma
-              .$queryRaw`SELECT * FROM classes WHERE tenant_id = ${tenantId}::uuid LIMIT 100`;
+              .$queryRaw`SELECT * FROM classes WHERE tenant_id = ${tenantId}::uuid AND is_active = true LIMIT 100`;
       case 'subjects':
         return since
           ? this.prisma

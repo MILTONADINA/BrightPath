@@ -99,7 +99,7 @@ export default function DepartmentChairDashboard() {
     { label: "Active Courses", value: stats?.courses || 0, icon: MenuBookIcon, color: "#2563eb" },
     { label: "Course Sections", value: stats?.sections || 0, icon: CalendarTodayIcon, color: "#16a34a" },
     { label: "Staff Members", value: stats?.staff || 0, icon: PeopleIcon, color: "#9333ea" },
-    { label: "Total Enrollments", value: stats?.enrollments || 0, icon: BarChartIcon, color: "#ea580c" },
+    { label: "Total Enrollments", value: stats?.students || 0, icon: BarChartIcon, color: "#ea580c" },
   ];
 
   return (

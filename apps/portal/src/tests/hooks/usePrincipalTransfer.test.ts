@@ -40,6 +40,7 @@ import {
   useCancelTransferRequest,
   useDecideTransferRequest,
 } from '@/hooks/usePrincipalTransfer';
+import { decidePrincipalTransfer } from '@/lib/api/tenant';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -93,5 +94,22 @@ describe('useDecideTransferRequest', () => {
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('mutateAsync');
     expect(result.current).toHaveProperty('isPending');
+  });
+
+  // Regression: the decision string must be converted to the boolean `approved`
+  // the backend DecideTransferDto expects. Passing the raw "APPROVED"/"REJECTED"
+  // string 400s @IsBoolean (both buttons dead), and "REJECTED" being truthy would
+  // wrongly APPROVE a denial if validation ever coerced.
+  it('converts decision to a boolean approved flag (APPROVED→true, REJECTED→false)', async () => {
+    vi.mocked(decidePrincipalTransfer).mockClear();
+    const { result } = renderHook(() => useDecideTransferRequest(), { wrapper });
+
+    await result.current.mutateAsync({ requestId: 'r-approve', decision: 'APPROVED' });
+    await result.current.mutateAsync({ requestId: 'r-deny', decision: 'REJECTED' });
+
+    expect(decidePrincipalTransfer).toHaveBeenNthCalledWith(1, 'r-approve', true, undefined);
+    expect(decidePrincipalTransfer).toHaveBeenNthCalledWith(2, 'r-deny', false, undefined);
+    // never the raw string in the boolean slot
+    expect(vi.mocked(decidePrincipalTransfer).mock.calls.every((c) => typeof c[1] === 'boolean')).toBe(true);
   });
 });

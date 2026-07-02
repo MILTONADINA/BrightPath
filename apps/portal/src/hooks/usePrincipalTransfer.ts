@@ -98,12 +98,21 @@ export function useDecideTransferRequest() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: { requestId: string; decision: "APPROVED" | "REJECTED"; retirePrevious?: boolean }) => {
+    mutationFn: async (data: { requestId: string; decision: "APPROVED" | "REJECTED"; notes?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "principal_transfer_requests", data.requestId);
 
-      const result = await tenantApi.decidePrincipalTransfer(data.requestId, data.decision, data.retirePrevious || false);
+      // decidePrincipalTransfer(requestId, approved: boolean, notes?: string) — the
+      // backend DecideTransferDto is { approved: boolean, notes?: string }. Convert
+      // the decision string to the boolean (passing the string 400s @IsBoolean), and
+      // never send anything but a string in the notes slot. retirePrevious was a
+      // phantom field the backend does not support and has been dropped.
+      const result = await tenantApi.decidePrincipalTransfer(
+        data.requestId,
+        data.decision === "APPROVED",
+        data.notes,
+      );
 
       await logAuditEvent({
         userId: profile.id, tenantId: profile.tenant_id,

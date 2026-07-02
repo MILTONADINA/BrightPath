@@ -2487,3 +2487,11 @@ Re-swept portal-43..74 + all edge/flutter (session-limit-killed on sweep 28). 1 
 ## SWEEP 28 rate-limited re-run (2026-07-02) — 0 confirmed, all slices ran clean
 
 Re-ran portal-52..74 + flutter-3..7 (the 4 slices that hit transient server rate-limiting). 31 slices, 0 errors, 0 confirmed → **sweep 28 now FULL coverage** (5 total: 4 partial + 1 cut-off + 0 re-run). Convergence 17 (s27) → 5 (s28). Launching sweep 29.
+
+## EXHAUSTIVE SWEEP 29 (2026-07-02) — 2 confirmed, 2 fixed+verified
+
+Full coverage (portal-0 connection-error retried clean; 0 stillFailed). 2 (1 HIGH/1 LOW), both form-field-mapping, hand-fixed.
+- **HIGH:** PlatformTransfers Approve AND Deny both 400 — the decision STRING ("APPROVED"/"REJECTED") was passed into the boolean `approved` DTO param (@IsBoolean 400) and a boolean into `notes` (@IsString 400); platform admins could never approve/deny any principal transfer. Even coerced, "REJECTED" is truthy → Deny would wrongly approve. Fix: convert decision→boolean (`decision === "APPROVED"`), drop the phantom `retirePrevious` (backend DecideTransferDto has no such field), pass notes only as a string. Added regression test pinning APPROVED→true / REJECTED→false + boolean-type invariant.
+- **LOW:** university dept-chair Dashboard "Total Enrollments" read stats?.enrollments (nonexistent; backend returns {courses,sections,staff,students}) → always 0 → stats?.students.
+
+**Central-verify:** portal tsc 0; usePrincipalTransfer 7/7 + tenant 53/53 + PlatformTransfers 1/1 pass; lint 0; ci-gates ALL PASS. Backend untouched. Convergence 17(s27)→5(s28)→2(s29). NOT zero yet — sweep 30 next.

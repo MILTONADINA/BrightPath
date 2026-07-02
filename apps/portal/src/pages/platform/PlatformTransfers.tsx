@@ -22,7 +22,7 @@ const PlatformTransfers = () => {
   const decideTransfer = useDecideTransferRequest();
 
   const handleApprove = (requestId: string) => {
-    decideTransfer.mutate({ requestId, decision: "APPROVED", retirePrevious: false });
+    decideTransfer.mutate({ requestId, decision: "APPROVED" });
   };
 
   const handleDeny = (requestId: string) => {

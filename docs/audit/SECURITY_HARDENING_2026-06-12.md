@@ -2558,3 +2558,7 @@ Session limit (reset 6:20pm) killed portal-71..74 + all edge/flutter; the rest r
 - **LOW:** financial CreateInvoiceDto.due_date @IsString → new Date() Invalid Date → Prisma 500 → @IsDateString; grade-scale-band admitted inverted band (min>max) → cross-field @Validate constraint.
 
 **Central-verify (Node 24 Docker):** 839 suites / 14,941 tests PASS; ci-gates ALL PASS; be tsc 0; lint 0; openapi regenerated (by-assessments + counts). Convergence …2→3→5→6. Cut-off queued for portal-71..74+edge+flutter.
+
+## SWEEP 34 cut-off (2026-07-02) — 0 confirmed, all slices ran clean
+
+Re-ran portal-71..74 + all edge/flutter (session-limit-killed). 22 slices, 0 errors, 0 confirmed → **sweep 34 full coverage** (6 total). Convergence …5→6. Launching sweep 35.

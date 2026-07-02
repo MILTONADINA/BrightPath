@@ -2531,3 +2531,10 @@ Session limit (reset 12:50pm) killed portal-53..74 + all edge/flutter; the rest 
 - **MED (silent data loss / dead-ui):** analytics updateValidationRules was a no-op stub that resolved → admin ValidationSettings Save falsely toasted success while dropping config. Built the REAL endpoint END-TO-END (no migration — existing system_settings KV store): new PUT /analytics/validation-rules (UpdateValidationRulesDto, @Roles ADMIN/SCHOOL_ADMIN, tenant from JWT) via extracted AnalyticsValidationRulesService (upsert on @@unique[tenant_id,category,key]); wired facade + module; portal tracking.ts now PUTs. 5 tests (service/facade/controller/portal). Also auto-fixed pre-existing prettier debt in 4 grades + 2 analytics files.
 
 **Central-verify (Node 24 Docker):** 837 suites / 14,935 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; openapi regenerated (PUT validation-rules). Docker caught a sibling break (analytics.service.spec needed the new provider) → fixed. Convergence 17→5→2→2→6→1→2. Cut-off queued for portal-53..74+edge+flutter.
+
+## CUT-OFF (sweep-32 killed slices, 2026-07-02) — 1 confirmed, 1 fixed+verified
+
+Re-swept portal-53..74 + all edge/flutter (session-limit-killed on sweep 32). 1 LOW, 0 stillFailed — full coverage.
+- **LOW (accounting):** create-bulk-invitations edge fn did an unchecked `.insert()` (supabase-js resolves with a non-null error, never throws) → a failed invitation insert was miscounted as `created` AND still fired a billable send-invitation-email with a token no row persisted (dead accept link). The file's R19-05 header documents fixing this exact silent-success family for the email path but the insert was never guarded. Fix: capture `{ error: insErr }`, on error `results.failed++` + emailOutcomes push + `continue` BEFORE created++/email — mirroring the hardened email-send accounting below it.
+
+**Central-verify:** `deno check index.ts` PASS (0 type errors); shape/loop-context confirmed. Edge fn — needs `supabase functions deploy` (owner action, tracked). Sweep 32 full coverage (3 total: 2+1). Convergence 17→5→2→2→6→1→2→(s32=3).

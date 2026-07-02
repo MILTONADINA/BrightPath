@@ -166,7 +166,13 @@ serve(async (req: Request) => {
         const token =
           crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
 
-        await supabase.from("invitations").insert({
+        // R19-05: supabase-js `.insert()` resolves (does not throw) with a
+        // non-null `error` on a DB failure (NOT-NULL/CHECK/enum on role|status,
+        // FK on tenant_id/invited_by, transient). Check it BEFORE counting the
+        // invite as created or emailing a token that was never persisted —
+        // otherwise a failed insert is miscounted and the recipient gets a
+        // billable email whose token accept-invitation cannot find.
+        const { error: insErr } = await supabase.from("invitations").insert({
           tenant_id: profile.tenant_id,
           email: inv.email.toLowerCase(),
           role: inv.role,
@@ -178,6 +184,16 @@ serve(async (req: Request) => {
             Date.now() + 7 * 24 * 60 * 60 * 1000
           ).toISOString(),
         });
+
+        if (insErr) {
+          results.failed++;
+          emailOutcomes.push({
+            email: inv.email,
+            ok: false,
+            error: insErr.message ?? "invitation insert failed",
+          });
+          continue;
+        }
 
         results.created++;
 

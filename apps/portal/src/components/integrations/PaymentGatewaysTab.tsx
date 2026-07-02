@@ -67,7 +67,14 @@ export function PaymentGatewaysTab() {
                           }
                         />
                       )}
-                      <Button size="sm" variant="outline">
+                      {/* No credentials-config dialog is wired yet; disable so
+                          the control isn't shown as a live (but no-op) action. */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled
+                        title="Gateway credential configuration is coming soon"
+                      >
                         <SettingsIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
                         {gateway ? "Configure" : "Set Up"}
                       </Button>

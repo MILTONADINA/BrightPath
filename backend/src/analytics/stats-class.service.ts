@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 @Injectable()
 export class StatsClassService {
@@ -52,7 +53,9 @@ export class StatsClassService {
         where: {
           deleted_at: null,
           class_section_id: { in: sectionIds },
-          status: 'enrolled',
+          // Match BOTH 'active' (legacy prod rows) and 'enrolled' (canonical) — a
+          // single literal undercounts, per the module-wide ENROLLED_STATUSES rule.
+          status: { in: ENROLLED_STATUSES },
         },
         _count: { student_id: true },
       }),

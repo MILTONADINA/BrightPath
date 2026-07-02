@@ -120,7 +120,7 @@ export default function AttendanceReports() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Attendance Rate</CardTitle>
             <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{(typedStats.attendanceRate * 100).toFixed(1)}%</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.attendanceRate.toFixed(1)}%</Box></CardContent>
         </Card>
       </Box>
 

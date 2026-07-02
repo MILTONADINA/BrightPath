@@ -85,7 +85,14 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                   <EmojiEventsIcon sx={{ height: 20, width: 20 }} />
                   Subject Performance
                 </Box>
-                <Button variant="outline" size="sm">
+                {/* No subject-performance export endpoint is wired yet; disable
+                    so the control isn't shown as a live (but no-op) action. */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled
+                  title="Report download is coming soon"
+                >
                   <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Download Report
                 </Button>

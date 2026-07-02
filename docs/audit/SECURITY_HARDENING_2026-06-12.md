@@ -2468,3 +2468,11 @@ Re-swept backend-18..54 + all portal/edge/flutter (prior run interrupted by proc
 - **LOW:** resume-signup email 404 route (/signup/resume → /resume-signup); finance-export date @IsDateString; attendance/report-card ParseUUIDPipe; +others.
 
 **Central-verify (Node 24 Docker):** 836 suites / 14,927 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0; openapi regenerated. Sweep 27 now full coverage (17 total: 1+16). Convergence …9→17 (cut-off surfaced the backend-18..54 backlog).
+
+## EXHAUSTIVE SWEEP 28 (2026-07-02) — 4 confirmed (backend+portal-0..42); portal-43..74+edge+flutter session-limit-killed → cut-off next
+
+Session limit (reset 9:10pm) killed portal-43..74 + all edge/flutter; the rest ran → 4 confirmed (0 HIGH/1 MED/3 LOW), all HAND-FIXED (fix wave hit transient rate-limiting → 0 landed → did by hand).
+- **MED:** AttendanceReports top KPI card multiplied the already-0-100 attendanceRate by 100 again → rendered e.g. 9500% (backend getSchoolStats returns a percentage; the chart/weeklyAvg elsewhere treat it correctly) → dropped the extra *100.
+- **LOW:** stats-class class-comparison studentCount filtered status:'enrolled' only → dropped legacy 'active' → could report 0 students for a full class → ENROLLED_STATUSES (recurring drift, 5th instance); PaymentGatewaysTab Configure/Set-Up + StudentProgress Download-Report dead buttons → honestly disabled with "coming soon" tooltips (no config/export endpoint wired).
+
+**Central-verify (Node 24 Docker):** 836 suites / 14,927 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0. Cut-off queued for portal-43..74+edge+flutter.

@@ -2483,3 +2483,7 @@ Re-swept portal-43..74 + all edge/flutter (session-limit-killed on sweep 28). 1 
 - **LOW (dead-ui):** pages/PaymentPlans.tsx "Record Payment" button had no handler. Investigation showed the page is ORPHANED dead code — UNROUTED (routed surface is pages/finance/PaymentPlansManager at /finance/payment-plans, a read-only table with no dead button), no nav link, imported only by its own test; the real record-installment flow lives in the wired components/fees/PaymentPlansTab. Reviewer's "routed page" premise was wrong. Honest fix = removed the orphan page + its test (dead-code removal; git-recoverable if a deliberate redesign is later wanted). components/payments/PaymentPlans (a distinct component) untouched.
 
 **Central-verify:** portal tsc 0; vite build OK (exit 0, clean import graph); ci-gates ALL PASS. Backend untouched (no Docker needed).
+
+## SWEEP 28 rate-limited re-run (2026-07-02) — 0 confirmed, all slices ran clean
+
+Re-ran portal-52..74 + flutter-3..7 (the 4 slices that hit transient server rate-limiting). 31 slices, 0 errors, 0 confirmed → **sweep 28 now FULL coverage** (5 total: 4 partial + 1 cut-off + 0 re-run). Convergence 17 (s27) → 5 (s28). Launching sweep 29.

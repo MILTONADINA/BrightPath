@@ -2476,3 +2476,10 @@ Session limit (reset 9:10pm) killed portal-43..74 + all edge/flutter; the rest r
 - **LOW:** stats-class class-comparison studentCount filtered status:'enrolled' only → dropped legacy 'active' → could report 0 students for a full class → ENROLLED_STATUSES (recurring drift, 5th instance); PaymentGatewaysTab Configure/Set-Up + StudentProgress Download-Report dead buttons → honestly disabled with "coming soon" tooltips (no config/export endpoint wired).
 
 **Central-verify (Node 24 Docker):** 836 suites / 14,927 tests PASS; ci-gates ALL PASS; tsc 0/0; lint 0/0. Cut-off queued for portal-43..74+edge+flutter.
+
+## CUT-OFF (sweep-28 killed slices, 2026-07-02) — 1 confirmed, 1 fixed+verified; 4 slices rate-limited → re-run
+
+Re-swept portal-43..74 + all edge/flutter (session-limit-killed on sweep 28). 1 LOW confirmed; 4 slices (portal-52/57/58, flutter-3) hit TRANSIENT server rate-limiting after retries → re-run queued.
+- **LOW (dead-ui):** pages/PaymentPlans.tsx "Record Payment" button had no handler. Investigation showed the page is ORPHANED dead code — UNROUTED (routed surface is pages/finance/PaymentPlansManager at /finance/payment-plans, a read-only table with no dead button), no nav link, imported only by its own test; the real record-installment flow lives in the wired components/fees/PaymentPlansTab. Reviewer's "routed page" premise was wrong. Honest fix = removed the orphan page + its test (dead-code removal; git-recoverable if a deliberate redesign is later wanted). components/payments/PaymentPlans (a distinct component) untouched.
+
+**Central-verify:** portal tsc 0; vite build OK (exit 0, clean import graph); ci-gates ALL PASS. Backend untouched (no Docker needed).

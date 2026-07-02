@@ -21,7 +21,9 @@ export class StatsGradeLevelsService {
    * userId — never the client. Returns [] when the tenant has no grade levels
    * so the UI renders an honest empty state instead of fabricated figures.
    */
-  async getGradeLevelOverview(userId: string): Promise<GradeLevelOverviewRow[]> {
+  async getGradeLevelOverview(
+    userId: string,
+  ): Promise<GradeLevelOverviewRow[]> {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -108,7 +110,8 @@ export class StatsGradeLevelsService {
     if (enrollments.length === 0) return result;
 
     const studentToGrade = new Map<string, string>();
-    for (const e of enrollments) studentToGrade.set(e.student_id, e.grade_level_id);
+    for (const e of enrollments)
+      studentToGrade.set(e.student_id, e.grade_level_id);
     const studentIds = [...studentToGrade.keys()];
 
     const thirtyDaysAgo = new Date();

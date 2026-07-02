@@ -124,7 +124,8 @@ export class AnalyticsChartsService {
     const buckets = new Map<string, number>();
     grades.forEach((g) => {
       const letter = (
-        g.letter_grade?.trim() || letterFromPercentage(Number(g.percentage ?? 0))
+        g.letter_grade?.trim() ||
+        letterFromPercentage(Number(g.percentage ?? 0))
       ).toUpperCase();
       buckets.set(letter, (buckets.get(letter) ?? 0) + 1);
     });

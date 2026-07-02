@@ -8,11 +8,13 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+const mockPut = vi.fn();
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
+    put: (...args: unknown[]) => mockPut(...args),
   },
 }));
 
@@ -33,6 +35,7 @@ import {
   getOnboardingProgress,
   getRecentSignups,
   fetchPerformanceMetrics,
+  updateValidationRules,
 } from '@/lib/api/analytics';
 
 describe('api/analytics', () => {
@@ -40,6 +43,16 @@ describe('api/analytics', () => {
     vi.clearAllMocks();
     mockGet.mockResolvedValue({ data: {} });
     mockPost.mockResolvedValue({ data: {} });
+    mockPut.mockResolvedValue({ data: {} });
+  });
+
+  // Regression: updateValidationRules used to be a no-op stub that resolved
+  // without persisting, so the admin ValidationSettings Save falsely reported
+  // success. It must now PUT the rules to the real backend endpoint.
+  it('updateValidationRules PUTs the rules to /analytics/validation-rules', async () => {
+    const rules = { password_rules: { min_length: 8 } } as never;
+    await updateValidationRules(rules, 'tenant-1');
+    expect(mockPut).toHaveBeenCalledWith('/analytics/validation-rules', rules);
   });
 
   // ---- Dashboard ----

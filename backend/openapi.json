@@ -15773,6 +15773,37 @@
         "tags": [
           "Analytics"
         ]
+      },
+      "put": {
+        "operationId": "AnalyticsMetricsController_updateValidationRules",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateValidationRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation rules updated"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update validation rules",
+        "tags": [
+          "Analytics"
+        ]
       }
     },
     "/api/v1/analytics/usage/realtime": {
@@ -53418,6 +53449,35 @@
           "correlation_id",
           "metadata"
         ]
+      },
+      "UpdateValidationRulesDto": {
+        "type": "object",
+        "properties": {
+          "student_id_format": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "employee_number_format": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "admission_number_format": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "password_rules": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "phone_format": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "email_domain_validation": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
       },
       "TrackOnboardingEventDto": {
         "type": "object",

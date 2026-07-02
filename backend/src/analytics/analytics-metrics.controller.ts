@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Put, Body, UseGuards, Query } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -10,6 +10,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
 
 /**
  * Analytics Metrics Controller
@@ -53,6 +54,18 @@ export class AnalyticsMetricsController {
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async fetchValidationRules(@CurrentUser() user: { userId: string }) {
     return this.statsService.fetchValidationRules(user.userId);
+  }
+
+  @Put('validation-rules')
+  @ApiOperation({ summary: 'Update validation rules' })
+  @ApiResponse({ status: 200, description: 'Validation rules updated' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
+  async updateValidationRules(
+    @CurrentUser() user: { userId: string },
+    @Body() dto: UpdateValidationRulesDto,
+  ) {
+    return this.statsService.updateValidationRules(user.userId, dto);
   }
 
   @Get('usage/realtime')

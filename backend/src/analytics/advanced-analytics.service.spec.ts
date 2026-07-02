@@ -722,8 +722,12 @@ describe('AdvancedAnalyticsService', () => {
       expect(result!.overview.passRate).toBe(50); // 1 of 2 valid grades passes
       expect(result!.overview.averageGPA).toBe(2.6);
       // No findMany sampling: the full set is aggregated DB-side, scoped by tenant
-      expect((mockPrismaService as any).attendance_entries.count).not.toBeUndefined();
-      expect((mockPrismaService as any).invoices.aggregate).toHaveBeenCalledWith(
+      expect(
+        (mockPrismaService as any).attendance_entries.count,
+      ).not.toBeUndefined();
+      expect(
+        (mockPrismaService as any).invoices.aggregate,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           _sum: { total_amount: true },
           where: expect.objectContaining({
@@ -733,7 +737,9 @@ describe('AdvancedAnalyticsService', () => {
         }),
       );
       // The denominator counts ALL attendance rows for the tenant, not a sample
-      expect((mockPrismaService as any).attendance_entries.count).toHaveBeenCalledWith({
+      expect(
+        (mockPrismaService as any).attendance_entries.count,
+      ).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
       });
     });

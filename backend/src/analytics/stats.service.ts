@@ -4,6 +4,8 @@ import { StatsMetricsService } from './stats-metrics.service';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
 import { StatsTrendsService } from './stats-trends.service';
 import { StatsClassService } from './stats-class.service';
+import { AnalyticsValidationRulesService } from './analytics-validation-rules.service';
+import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
 
 @Injectable()
 export class StatsService {
@@ -13,6 +15,7 @@ export class StatsService {
     private readonly tenantAnalyticsService: StatsTenantAnalyticsService,
     private readonly trendsService: StatsTrendsService,
     private readonly classService: StatsClassService,
+    private readonly validationRulesService: AnalyticsValidationRulesService,
   ) {}
 
   // ── Dashboard ────────────────────────────────────────────────────────
@@ -46,6 +49,10 @@ export class StatsService {
 
   fetchValidationRules(userId: string) {
     return this.dashboardService.fetchValidationRules(userId);
+  }
+
+  updateValidationRules(userId: string, dto: UpdateValidationRulesDto) {
+    return this.validationRulesService.update(userId, dto);
   }
 
   calculateRealTimeUsage(userId: string) {

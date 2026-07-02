@@ -108,9 +108,9 @@ describe('AnalyticsChartsController', () => {
 
       const result = await controller.getAttendanceBreakdown(mockUser);
 
-      expect(
-        mockBreakdownService.getAttendanceBreakdown,
-      ).toHaveBeenCalledWith('user-1');
+      expect(mockBreakdownService.getAttendanceBreakdown).toHaveBeenCalledWith(
+        'user-1',
+      );
       expect(result).toBe(breakdown);
     });
   });

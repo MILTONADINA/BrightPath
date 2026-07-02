@@ -144,8 +144,11 @@ export async function fetchValidationRules(): Promise<ValidationRules> {
     return data;
 }
 
-export async function updateValidationRules(_rules: ValidationRules, _tenantId: string) {
-    // Implementation requires POST endpoint. Stubbing for now.
+export async function updateValidationRules(rules: ValidationRules, _tenantId: string) {
+    // PUT /analytics/validation-rules persists to system_settings, tenant-scoped
+    // server-side from the JWT. _tenantId is never sent (resolved on the server).
+    const { data } = await backendApi.put<ValidationRules>('/analytics/validation-rules', rules);
+    return data;
 }
 
 // ============================================

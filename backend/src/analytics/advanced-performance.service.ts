@@ -143,8 +143,7 @@ export class AdvancedPerformanceService {
     const validGrades = Number(gradeAgg[0]?.valid_grades ?? 0);
     const averageGPA = Number(gradeAgg[0]?.avg_gpa ?? 0);
     const passingCount = Number(gradeAgg[0]?.passing_grades ?? 0);
-    const passRate =
-      validGrades > 0 ? (passingCount / validGrades) * 100 : 0;
+    const passRate = validGrades > 0 ? (passingCount / validGrades) * 100 : 0;
 
     const [invoiceTotal, invoicePaid] = await Promise.all([
       this.prisma.invoices.aggregate({

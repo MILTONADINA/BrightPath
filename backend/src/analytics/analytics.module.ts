@@ -13,6 +13,7 @@ import { RiskAlertsService } from './risk-alerts.service';
 import { ActivityFeedService } from './activity-feed.service';
 import { StatsService } from './stats.service';
 import { StatsDashboardService } from './stats-dashboard.service';
+import { AnalyticsValidationRulesService } from './analytics-validation-rules.service';
 import { UsageMetricsService } from './usage-metrics.service';
 import { StatsMetricsService } from './stats-metrics.service';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
@@ -49,6 +50,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   providers: [
     ActivityFeedService,
     StatsService,
+    AnalyticsValidationRulesService,
     StatsDashboardService,
     UsageMetricsService,
     StatsMetricsService,

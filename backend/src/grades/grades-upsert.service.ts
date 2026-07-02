@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { Prisma } from '@prisma/client';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   assertGradeMarksWithinAssessmentMax,
   resolveAssessmentMaxByAssessment,
@@ -75,6 +77,14 @@ export class GradesUpsertService {
           },
         });
         if (existing) {
+          // Published-lock (mirrors grades-crud): a verified LIVE grade is
+          // immutable here too; a soft-deleted tombstone stays resurrectable.
+          if (existing.verified_at && !existing.deleted_at)
+            throw new DomainException(
+              ErrorCode.GRADE_LOCKED,
+              `Grade ${existing.id} is verified and cannot be modified`,
+              { gradeId: existing.id },
+            );
           return tx.grades.update({
             where: { id: existing.id },
             data: {
@@ -112,6 +122,28 @@ export class GradesUpsertService {
   }
 
   async bulkUpsert(dtos: CreateGradeDto[], userId: string) {
+    if (dtos.length === 0) return [];
+    // Published-lock: prisma.upsert can't guard verified_at inline — reject the
+    // batch if ANY target key is an already-verified LIVE grade.
+    const locked = await this.prisma.grades.findFirst({
+      where: {
+        deleted_at: null,
+        verified_at: { not: null },
+        OR: dtos.map((dto) => ({
+          student_id: dto.student_id,
+          subject_id: dto.subject_id,
+          assessment_id: dto.assessment_id,
+          term_id: dto.term_id,
+        })),
+      },
+      select: { id: true },
+    });
+    if (locked)
+      throw new DomainException(
+        ErrorCode.GRADE_LOCKED,
+        `A verified grade in the batch cannot be modified`,
+        { gradeId: locked.id },
+      );
     // Resolve each assessment's SERVER max (and validate marks) so the persisted
     // divisor is authoritative regardless of the client dto.max_marks.
     const maxByAssessment = await resolveAssessmentMaxByAssessment(

@@ -61,7 +61,12 @@ describe('GradesReadController', () => {
       // Pagination now lives on the SAME GradesQueryDto (extends
       // PaginationQueryDto) — a single @Query() binding, no second DTO that
       // forbidNonWhitelisted would 400 on the filter params.
-      const query = { studentId: 's-1', subjectId: 'sub-1', page: 2, limit: 10 };
+      const query = {
+        studentId: 's-1',
+        subjectId: 'sub-1',
+        page: 2,
+        limit: 10,
+      };
       mockGradesService.findAll.mockReturnValue({ data: [], meta: {} });
       controller.findAll(query as any, mockReq);
       expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
@@ -193,9 +198,7 @@ describe('GradesReadController', () => {
 
   it('findAll — empty user object', async () => {
     try {
-      await Promise.resolve(
-        controller.findAll({} as any, { user: {} } as any),
-      );
+      await Promise.resolve(controller.findAll({} as any, { user: {} } as any));
     } catch (_) {}
   });
 

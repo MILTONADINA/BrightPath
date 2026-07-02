@@ -97,6 +97,12 @@ describe('GradesService', () => {
     mockPrismaService.class_subjects.findFirst.mockResolvedValue({
       id: 'cs-assigned',
     });
+    // Default: no existing grade / no verified-locked row. The upsert dedup
+    // lookup and the bulkUpsert published-lock pre-check both call
+    // grades.findFirst; tests override this to exercise tombstone/lock paths.
+    // Assignment form (not .mockResolvedValue) re-establishes findFirst even
+    // for transcript tests that replace mockPrismaService.grades wholesale.
+    mockPrismaService.grades.findFirst = jest.fn().mockResolvedValue(null);
     // Grade-write tenant guard (scopeGradesToCaller): the caller resolves to
     // 'tenant-1', and every referenced student is owned by default so the
     // guard passes. Individual tests override these to exercise the rejections.
@@ -549,6 +555,20 @@ describe('GradesService', () => {
       expect(mockPrismaService.class_subjects.findFirst).not.toHaveBeenCalled();
     });
 
+    // Integrity (HIGH): the batch upsert must honor the published-lock — if ANY
+    // target row is an already-verified LIVE grade, reject the whole batch
+    // (prisma.upsert can't guard verified_at inline) rather than silently
+    // rewriting a published grade.
+    it('rejects the batch (GRADE_LOCKED) when any target is a verified LIVE grade — no upsert', async () => {
+      // Pre-batch locked-check finds a verified live row (beforeEach set null).
+      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g-locked' });
+
+      await expect(
+        service.bulkUpsert([{ ...dto }] as any, 'admin-1', ['admin']),
+      ).rejects.toMatchObject({ code: ErrorCode.GRADE_LOCKED });
+      expect(mockPrismaService.grades.upsert).not.toHaveBeenCalled();
+    });
+
     it('dedupes repeated (class,subject) pairs — one lookup per distinct pair', async () => {
       mockPrismaService.class_subjects.findFirst.mockClear();
       mockPrismaService.class_subjects.findFirst.mockResolvedValue({
@@ -898,7 +918,9 @@ describe('GradesService', () => {
       const call = mockPrismaService.grades.update.mock.calls.at(-1)?.[0];
       expect(call.data.letter_grade).toBeUndefined();
       // grading-scale lookup must not even run when there is nothing to recompute
-      expect(mockPrismaService.grading_systems.findFirst).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.grading_systems.findFirst,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -1088,6 +1110,62 @@ describe('GradesService', () => {
       ).rejects.toMatchObject({ code: ErrorCode.GRADE_OUT_OF_RANGE });
       expect(txGrades.update).not.toHaveBeenCalled();
       expect(txGrades.create).not.toHaveBeenCalled();
+    });
+
+    // Integrity (HIGH): the upsert path must honor the published/verified
+    // edit-lock exactly as PATCH does — a LIVE verified grade cannot be
+    // silently rewritten via re-submitting the entry form (academic tampering).
+    it('rejects upsert of a verified LIVE grade (GRADE_LOCKED, no write)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      const mockTx = {
+        grades: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'g-verified',
+            verified_at: new Date(),
+            deleted_at: null,
+          }),
+          update: jest.fn(),
+          create: jest.fn(),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
+
+      await expect(service.upsert(dto, 'user-1')).rejects.toMatchObject({
+        code: ErrorCode.GRADE_LOCKED,
+      });
+      expect(mockTx.grades.update).not.toHaveBeenCalled();
+      expect(mockTx.grades.create).not.toHaveBeenCalled();
+    });
+
+    // A soft-deleted (tombstone) row stays resurrectable even if it carried a
+    // stale verified_at — only LIVE verified grades are locked.
+    it('still resurrects a soft-deleted tombstone that carried verified_at', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        max_marks: 100,
+      });
+      const mockTx = {
+        grades: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'tomb-v',
+            verified_at: new Date(),
+            deleted_at: new Date(),
+          }),
+          update: jest.fn().mockResolvedValue({ id: 'tomb-v' }),
+          create: jest.fn(),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
+
+      const result = await service.upsert(dto, 'user-1');
+
+      expect(result.id).toBe('tomb-v');
+      expect(mockTx.grades.update).toHaveBeenCalled();
     });
 
     // Integrity (HIGH): the persisted max_marks must be the assessment's

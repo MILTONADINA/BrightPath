@@ -58,11 +58,36 @@ describe('CoursePerformanceService', () => {
     mockDashboard.getTenantId.mockResolvedValue('tenant-1');
     // Math: older half avg 60, recent half avg 90 -> up; overall avg 75
     mockPrisma.grades.findMany.mockResolvedValue([
-      { subject_id: 's1', percentage: 50, created_at: new Date('2026-01-01'), subjects: { name: 'Math' } },
-      { subject_id: 's1', percentage: 70, created_at: new Date('2026-02-01'), subjects: { name: 'Math' } },
-      { subject_id: 's1', percentage: 85, created_at: new Date('2026-03-01'), subjects: { name: 'Math' } },
-      { subject_id: 's1', percentage: 95, created_at: new Date('2026-04-01'), subjects: { name: 'Math' } },
-      { subject_id: null, percentage: 10, created_at: new Date('2026-01-01'), subjects: null },
+      {
+        subject_id: 's1',
+        percentage: 50,
+        created_at: new Date('2026-01-01'),
+        subjects: { name: 'Math' },
+      },
+      {
+        subject_id: 's1',
+        percentage: 70,
+        created_at: new Date('2026-02-01'),
+        subjects: { name: 'Math' },
+      },
+      {
+        subject_id: 's1',
+        percentage: 85,
+        created_at: new Date('2026-03-01'),
+        subjects: { name: 'Math' },
+      },
+      {
+        subject_id: 's1',
+        percentage: 95,
+        created_at: new Date('2026-04-01'),
+        subjects: { name: 'Math' },
+      },
+      {
+        subject_id: null,
+        percentage: 10,
+        created_at: new Date('2026-01-01'),
+        subjects: null,
+      },
     ]);
 
     const result = await service.getCoursePerformance('user-1');

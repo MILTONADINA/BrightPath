@@ -14,6 +14,7 @@ describe('AnalyticsMetricsController', () => {
     getDashboardStats: jest.fn(),
     getRecentSignups: jest.fn(),
     fetchValidationRules: jest.fn(),
+    updateValidationRules: jest.fn(),
     calculateRealTimeUsage: jest.fn(),
     fetchSystemHealthMetrics: jest.fn(),
     fetchPerformanceMetrics: jest.fn(),
@@ -99,6 +100,16 @@ describe('AnalyticsMetricsController', () => {
     await controller.fetchValidationRules(mockUser);
     expect(mockStatsService.fetchValidationRules).toHaveBeenCalledWith(
       'user-1',
+    );
+  });
+
+  it('updateValidationRules should forward the userId + dto to the service', async () => {
+    const dto = { password_rules: { min_length: 8 } } as any;
+    mockStatsService.updateValidationRules.mockResolvedValue(dto);
+    await controller.updateValidationRules(mockUser, dto);
+    expect(mockStatsService.updateValidationRules).toHaveBeenCalledWith(
+      'user-1',
+      dto,
     );
   });
 

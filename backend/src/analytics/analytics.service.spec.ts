@@ -6,6 +6,7 @@ import { StatsMetricsService } from './stats-metrics.service';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
 import { StatsTrendsService } from './stats-trends.service';
 import { StatsClassService } from './stats-class.service';
+import { AnalyticsValidationRulesService } from './analytics-validation-rules.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('StatsService', () => {
@@ -67,6 +68,7 @@ describe('StatsService', () => {
         StatsTenantAnalyticsService,
         StatsTrendsService,
         StatsClassService,
+        AnalyticsValidationRulesService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,

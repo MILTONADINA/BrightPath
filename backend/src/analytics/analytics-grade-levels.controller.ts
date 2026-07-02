@@ -17,9 +17,7 @@ import { StatsGradeLevelsService } from './stats-grade-levels.service';
 @Controller('analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnalyticsGradeLevelsController {
-  constructor(
-    private readonly gradeLevelsService: StatsGradeLevelsService,
-  ) {}
+  constructor(private readonly gradeLevelsService: StatsGradeLevelsService) {}
 
   @Get('grade-levels/overview')
   @ApiOperation({

@@ -28,7 +28,8 @@ export async function buildGradeUpdateData(
   grade: ExistingGrade,
   updateDto: UpdateGradeDto,
 ): Promise<Record<string, unknown>> {
-  const effectiveMarks = updateDto.marks_obtained ?? Number(grade.marks_obtained);
+  const effectiveMarks =
+    updateDto.marks_obtained ?? Number(grade.marks_obtained);
   const assessmentMax = await assertGradeMarksWithinAssessmentMax(
     prisma,
     grade.assessment_id,

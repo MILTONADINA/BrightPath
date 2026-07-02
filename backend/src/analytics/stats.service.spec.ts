@@ -6,6 +6,7 @@ import { StatsMetricsService } from './stats-metrics.service';
 import { StatsTenantAnalyticsService } from './stats-tenant-analytics.service';
 import { StatsTrendsService } from './stats-trends.service';
 import { StatsClassService } from './stats-class.service';
+import { AnalyticsValidationRulesService } from './analytics-validation-rules.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('StatsService', () => {
@@ -61,6 +62,7 @@ describe('StatsService', () => {
     },
     system_settings: {
       findFirst: jest.fn(),
+      upsert: jest.fn(),
     },
     user_roles: {
       count: jest.fn(),
@@ -100,6 +102,7 @@ describe('StatsService', () => {
         StatsTenantAnalyticsService,
         StatsTrendsService,
         StatsClassService,
+        AnalyticsValidationRulesService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();
@@ -631,6 +634,33 @@ describe('StatsService', () => {
       const result = await service.fetchValidationRules('user-1');
 
       expect(result).toEqual({});
+    });
+  });
+
+  describe('updateValidationRules', () => {
+    it('persists the rules via system_settings.upsert scoped to the caller tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.system_settings.upsert.mockResolvedValue({
+        id: 'ss-1',
+      });
+      const rules = { password_rules: { min_length: 8 } } as any;
+
+      const result = await service.updateValidationRules('user-1', rules);
+
+      expect(mockPrismaService.system_settings.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id_category_key: {
+              tenant_id: 'tenant-1',
+              category: 'validation',
+              key: 'validation_rules',
+            },
+          },
+        }),
+      );
+      expect(result).toBe(rules);
     });
   });
 

@@ -45,25 +45,30 @@ export async function fetchSubscriptionPlans(): Promise<SubscriptionPlanData[]> 
   return data;
 }
 
+// The write route is POST /platform/subscription-plans (an UPSERT — include id
+// to update). /finance/subscription-plans exposes only GET+DELETE, so the old
+// POST/PATCH there 404'd. Body must match UpsertSubscriptionPlanDto
+// ({ id?, name, tier, monthly_price, yearly_price }); other keys 400 under
+// forbidNonWhitelisted.
+export interface UpsertSubscriptionPlanInput {
+  id?: string;
+  name?: string;
+  tier?: string;
+  monthly_price?: number;
+  yearly_price?: number;
+}
+
 export async function createSubscriptionPlan(
-  plan: Omit<SubscriptionPlanData, 'id'>
-): Promise<SubscriptionPlanData> {
-  const { data } = await backendApi.post<SubscriptionPlanData>(
-    '/finance/subscription-plans',
-    plan
-  );
-  return data;
+  plan: UpsertSubscriptionPlanInput
+): Promise<void> {
+  await backendApi.post('/platform/subscription-plans', plan);
 }
 
 export async function updateSubscriptionPlan(
   planId: string,
-  updates: Partial<SubscriptionPlanData>
-): Promise<SubscriptionPlanData> {
-  const { data } = await backendApi.patch<SubscriptionPlanData>(
-    `/finance/subscription-plans/${planId}`,
-    updates
-  );
-  return data;
+  updates: UpsertSubscriptionPlanInput
+): Promise<void> {
+  await backendApi.post('/platform/subscription-plans', { ...updates, id: planId });
 }
 
 export async function deleteSubscriptionPlan(planId: string): Promise<void> {

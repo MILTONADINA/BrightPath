@@ -87,15 +87,13 @@ export function useSubscriptionForm() {
   const resetAddonForm = () => setAddonFormData(DEFAULT_ADDON_FORM);
 
   const handleCreatePlan = () => {
+    // UpsertSubscriptionPlanDto only accepts { name, tier, monthly_price,
+    // yearly_price } — the other form fields (max_*, base_countries,
+    // pricing_tiers, currency, billing_cycle) are not persisted and would 400.
     const planData = {
-      ...formData,
-      base_price: parseFloat(formData.base_price),
-      max_institutions: parseInt(formData.max_institutions),
-      max_students: parseInt(formData.max_students),
-      max_staff: parseInt(formData.max_staff),
-      max_storage_gb: parseInt(formData.max_storage_gb),
-      base_countries: formData.base_countries.split(",").map((c) => c.trim()),
-      pricing_tiers: (() => { try { return JSON.parse(formData.pricing_tiers); } catch { return []; } })(),
+      name: formData.name,
+      tier: formData.tier,
+      monthly_price: parseFloat(formData.base_price),
     };
 
     createPlan.mutate(planData, {
@@ -109,16 +107,12 @@ export function useSubscriptionForm() {
   const handleUpdatePlan = () => {
     if (!selectedPlan) return;
 
+    // Same DTO whitelist as create; id makes /platform/subscription-plans upsert.
     const planData = {
       id: selectedPlan.id,
-      ...formData,
-      base_price: parseFloat(formData.base_price),
-      max_institutions: parseInt(formData.max_institutions),
-      max_students: parseInt(formData.max_students),
-      max_staff: parseInt(formData.max_staff),
-      max_storage_gb: parseInt(formData.max_storage_gb),
-      base_countries: formData.base_countries.split(",").map((c) => c.trim()),
-      pricing_tiers: (() => { try { return JSON.parse(formData.pricing_tiers); } catch { return []; } })(),
+      name: formData.name,
+      tier: formData.tier,
+      monthly_price: parseFloat(formData.base_price),
     };
 
     updatePlan.mutate(planData, {

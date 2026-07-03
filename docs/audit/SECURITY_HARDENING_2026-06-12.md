@@ -2620,3 +2620,10 @@ Re-swept backend-27..54 + all portal/edge/flutter (session-limit-killed). 5 conf
 - **LOW:** HOD assertCanVerifyGrades used category notIn(deptNames) → a NULL category makes NOT IN NULL, uncounted → any HOD could verify null-category subjects. Switched to NOT-of-positive-membership (NULL/no-subject = foreign, fail-closed).
 
 **Central-verify (Node 24 Docker):** 839 suites / 14,949 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; onboarding-group deno check PASS; openapi regenerated. 1 more edge fn pending deploy. hod + financial + StaffDirectoryTab specs updated. Convergence …8→1→(cut-off 5).
+
+## SWEEP 39 re-run (portal-10/16 transient) — 1 MED found, fixed+verified; portal-37..72 rate-limited → re-run
+
+Re-running portal-10..74 (portal-10/16 had transient conn-errors) surfaced 1 NEW MED; portal-37..72 then hit transient server rate-limiting → re-run queued.
+- **MED (form-field-mapping + 404):** subscription-plan create/update (useSubscriptionForm) sent foreign keys (base_price/max_institutions/max_staff/max_storage_gb/base_countries/pricing_tiers/currency/billing_cycle) that neither the DTO nor the read-path recognize, AND createSubscriptionPlan/updateSubscriptionPlan POST/PATCHed /finance/subscription-plans which exposes only GET+DELETE (404). The served write route is the UPSERT POST /platform/subscription-plans (UpsertSubscriptionPlanDto = {id?,name,tier,monthly_price,yearly_price}). Fixed: API fns → /platform upsert; form maps to {name,tier,monthly_price:=base_price} and drops the unpersisted fields (forbidNonWhitelisted would 400 them). Updated 2 API tests.
+
+**Central-verify:** portal tsc 0; lint 0; ci-gates PASS; financial-extended + useSubscriptionForm/Management + platform + SubscriptionManager specs green. Portal-only. portal-37..72 re-run queued.

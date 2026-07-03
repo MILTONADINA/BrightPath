@@ -57,26 +57,24 @@ describe('Financial API Extended', () => {
   });
 
   describe('createSubscriptionPlan', () => {
-    it('should create subscription plan', async () => {
-      const plan = {
-        name: 'Enterprise',
-        is_active: true,
-        features: { sms: true },
-        price_monthly: 100,
-      };
-      mockPost.mockResolvedValue({ data: { id: 'sp2', ...plan } });
-      const result = await createSubscriptionPlan(plan as any);
-      expect(mockPost).toHaveBeenCalledWith('/finance/subscription-plans', plan);
-      expect(result.name).toBe('Enterprise');
+    it('POSTs to the served upsert route /platform/subscription-plans', async () => {
+      // /finance/subscription-plans has only GET+DELETE (POST 404'd); the write
+      // route is the platform upsert, body = UpsertSubscriptionPlanDto shape.
+      const plan = { name: 'Enterprise', tier: 'enterprise', monthly_price: 100 };
+      mockPost.mockResolvedValue({ data: {} });
+      await createSubscriptionPlan(plan);
+      expect(mockPost).toHaveBeenCalledWith('/platform/subscription-plans', plan);
     });
   });
 
   describe('updateSubscriptionPlan', () => {
-    it('should update subscription plan', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'sp1', name: 'Updated' } });
-      const result = await updateSubscriptionPlan('sp1', { name: 'Updated' });
-      expect(mockPatch).toHaveBeenCalledWith('/finance/subscription-plans/sp1', { name: 'Updated' });
-      expect(result.name).toBe('Updated');
+    it('POSTs to the upsert route with id in the body (no PATCH)', async () => {
+      mockPost.mockResolvedValue({ data: {} });
+      await updateSubscriptionPlan('sp1', { name: 'Updated' });
+      expect(mockPost).toHaveBeenCalledWith('/platform/subscription-plans', {
+        name: 'Updated',
+        id: 'sp1',
+      });
     });
   });
 

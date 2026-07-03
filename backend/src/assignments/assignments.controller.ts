@@ -48,12 +48,15 @@ export class AssignmentsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
+    // Forward roles so the service hides draft (unpublished) assignments from
+    // non-staff callers (students/parents).
     return this.assignmentsService.findAll(
       tenantId,
       courseId,
       classId,
       termId,
       status,
+      req.userRoles ?? [],
     );
   }
 

@@ -16,6 +16,7 @@ describe('FinanceOrgMgmtController', () => {
       getBillingContact: jest.fn().mockResolvedValue(null),
       setBillingContact: jest.fn().mockResolvedValue({ success: true }),
       availableTenants: jest.fn().mockResolvedValue([]),
+      listInstitutions: jest.fn().mockResolvedValue([]),
       addInstitution: jest.fn().mockResolvedValue({ id: 'oi-1' }),
       removeInstitution: jest.fn().mockResolvedValue({ success: true }),
     } as unknown as jest.Mocked<FinanceOrgMgmtService>;
@@ -39,6 +40,11 @@ describe('FinanceOrgMgmtController', () => {
     const dto = { name: 'Jane', email: 'b@x.com' };
     await controller.setBillingContact(req, 'o-1', dto);
     expect(svc.setBillingContact).toHaveBeenCalledWith('u-1', 'o-1', dto);
+  });
+
+  it('list-institutions delegates by orgId', async () => {
+    await controller.listInstitutions('o-1');
+    expect(svc.listInstitutions).toHaveBeenCalledWith('o-1');
   });
 
   it('available-tenants + remove-institution delegate by ids', async () => {

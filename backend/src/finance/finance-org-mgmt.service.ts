@@ -81,6 +81,36 @@ export class FinanceOrgMgmtService {
   }
 
   /**
+   * Institutions currently linked to an org group, shaped as the portal's
+   * OrganizationInstitution[] ({ id, organization_id, tenant_id, tenant_name,
+   * assigned_at }). tenant name is looked up separately (no Prisma relation),
+   * mirroring availableTenants.
+   */
+  async listInstitutions(orgId: string) {
+    const links = await this.prisma.organization_institutions.findMany({
+      where: { organization_id: orgId, is_active: true },
+      take: 1000,
+      orderBy: { joined_at: 'desc' },
+    });
+    const names = new Map(
+      (
+        await this.prisma.tenants.findMany({
+          where: { id: { in: links.map((l) => l.tenant_id) } },
+          select: { id: true, name: true },
+          take: 1000,
+        })
+      ).map((t) => [t.id, t.name]),
+    );
+    return links.map((l) => ({
+      id: l.id,
+      organization_id: l.organization_id,
+      tenant_id: l.tenant_id,
+      tenant_name: names.get(l.tenant_id) ?? '',
+      assigned_at: (l.joined_at ?? l.created_at ?? new Date()).toISOString(),
+    }));
+  }
+
+  /**
    * Link a tenant (institution) to an org group. Idempotent: rejects a tenant
    * that is already linked so the caller gets a clear 409 rather than a silent
    * duplicate. The tenant must exist.

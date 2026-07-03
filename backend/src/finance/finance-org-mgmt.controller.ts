@@ -65,6 +65,16 @@ export class FinanceOrgMgmtController {
     return this.orgs.availableTenants(orgId);
   }
 
+  @Get(':orgId/institutions')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiOperation({
+    summary: 'Institutions currently linked to the organization',
+  })
+  @ApiParam({ name: 'orgId', format: 'uuid' })
+  listInstitutions(@Param('orgId', ParseUUIDPipe) orgId: string) {
+    return this.orgs.listInstitutions(orgId);
+  }
+
   @Post(':orgId/institutions')
   @Roles(UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'Add a tenant (institution) to an organization' })

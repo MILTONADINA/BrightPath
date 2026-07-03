@@ -95,6 +95,23 @@ describe('SecurityService', () => {
       });
     });
 
+    // Regression (HIGH): this admin/principal-facing listing must NEVER select
+    // session_token — it is a live bearer credential, so leaking it lets a
+    // lower-priv same-tenant caller replay a higher-priv user's session.
+    it('never selects session_token (bearer credential) for the listing', async () => {
+      prisma.profiles = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'u1' }),
+      } as any;
+      prisma.user_sessions.findMany.mockResolvedValue([]);
+
+      await service.executeFetchUserSessions('u1', 'tenant-1');
+
+      const select = prisma.user_sessions.findMany.mock.calls[0][0].select;
+      expect(select).toBeDefined();
+      expect(select.session_token).toBeUndefined();
+      expect(select.id).toBe(true);
+    });
+
     it('returns [] for a cross-tenant target (no session read)', async () => {
       prisma.profiles = {
         findFirst: jest.fn().mockResolvedValue(null),

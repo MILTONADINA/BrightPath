@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { createBulkInvitations } from "@/lib/api/imports";
+// CSPRNG (crypto.getRandomValues) temp-password generator — Math.random() is
+// predictable and these seed INITIAL credentials for privileged accounts.
+import { generateTempPassword } from "@/lib/security";
 import {
   BATCH_SIZE,
-  generateTempPassword,
   type UserRow,
   type ImportError,
   type ImportResult,

@@ -5,6 +5,15 @@ import { isPrivilegedGrader } from './assignment-grade-authz';
 const NO_STUDENT = '00000000-0000-0000-0000-000000000000';
 
 /**
+ * Staff who may see draft (unpublished) assignments and every submission —
+ * privileged graders (admin/school_admin/hod/principal) plus classroom
+ * teachers. Allow-list so any future non-staff role fails closed.
+ */
+export function isAssignmentStaff(roles?: string[]): boolean {
+  return isPrivilegedGrader(roles) || (roles ?? []).includes('teacher');
+}
+
+/**
  * Object-level auth for an assignment's embedded submissions on GET
  * /assignments/:id. Graders (privileged roles + teacher, matching the
  * /submissions gate @Roles(TEACHER,HOD,ADMIN)) see every submission; a STUDENT

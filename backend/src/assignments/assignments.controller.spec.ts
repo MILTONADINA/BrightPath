@@ -53,6 +53,8 @@ describe('AssignmentsController', () => {
         'c1',
         'term1',
         'published',
+        // roles forwarded so the service can hide drafts from non-staff
+        req.userRoles ?? [],
       );
     });
   });

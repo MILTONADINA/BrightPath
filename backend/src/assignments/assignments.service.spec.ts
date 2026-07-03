@@ -279,17 +279,45 @@ describe('AssignmentsService', () => {
       users: { id: 'user-1', first_name: 'John', last_name: 'Doe' },
     };
 
-    it('should return all assignments for a tenant', async () => {
+    it('should return all assignments for a tenant (staff sees drafts too)', async () => {
       mockPrismaService.lms_assignments.findMany.mockResolvedValue([
         baseMockAssignment,
       ]);
 
-      const result = await service.findAll('tenant-1');
+      // Staff caller → no is_published filter forced.
+      const result = await service.findAll(
+        'tenant-1',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        ['teacher'],
+      );
 
       expect(result).toHaveLength(1);
       expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('forces is_published=true for a non-staff (student) caller, hiding drafts', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
+
+      // Even asking for status=draft, a student may not see unpublished work.
+      await service.findAll(
+        'tenant-1',
+        undefined,
+        undefined,
+        undefined,
+        'draft',
+        ['student'],
+      );
+
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', is_published: true },
         }),
       );
     });
@@ -379,15 +407,17 @@ describe('AssignmentsService', () => {
       );
     });
 
-    it('should filter draft status as is_published=false', async () => {
+    it('should filter draft status as is_published=false (staff caller)', async () => {
       mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
 
+      // Only staff may view drafts; a non-staff caller is forced to published.
       await service.findAll(
         'tenant-1',
         undefined,
         undefined,
         undefined,
         'draft',
+        ['teacher'],
       );
 
       expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(

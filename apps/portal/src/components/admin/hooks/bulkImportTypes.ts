@@ -65,12 +65,6 @@ export interface PreviewData {
 
 export const BATCH_SIZE = 50;
 
-export const generateTempPassword = (): string => {
-  const chars =
-    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
-  let password = "";
-  for (let i = 0; i < 16; i++) {
-    password += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return password;
-};
+// generateTempPassword removed: bulk import now uses the CSPRNG-backed
+// generator from '@/lib/security' (crypto.getRandomValues). Math.random() is
+// not cryptographically secure and must never seed account credentials.

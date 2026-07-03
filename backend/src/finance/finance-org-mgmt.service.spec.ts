@@ -108,6 +108,36 @@ describe('FinanceOrgMgmtService', () => {
     expect(prisma.tenants.findMany.mock.calls[0][0].where).toEqual({});
   });
 
+  it('listInstitutions returns active links with tenant name + assigned_at', async () => {
+    const joined = new Date('2026-01-02T00:00:00.000Z');
+    prisma.organization_institutions.findMany.mockResolvedValueOnce([
+      {
+        id: 'oi-1',
+        organization_id: 'o-1',
+        tenant_id: 't-1',
+        joined_at: joined,
+      },
+    ]);
+    prisma.tenants.findMany.mockResolvedValueOnce([
+      { id: 't-1', name: 'Acme School' },
+    ]);
+
+    const result = await service.listInstitutions('o-1');
+
+    expect(
+      prisma.organization_institutions.findMany.mock.calls[0][0].where,
+    ).toEqual({ organization_id: 'o-1', is_active: true });
+    expect(result).toEqual([
+      {
+        id: 'oi-1',
+        organization_id: 'o-1',
+        tenant_id: 't-1',
+        tenant_name: 'Acme School',
+        assigned_at: joined.toISOString(),
+      },
+    ]);
+  });
+
   it('addInstitution links a tenant, rejecting unknown + duplicate links', async () => {
     const res = await service.addInstitution('o-1', { tenantId: 't-1' });
     expect(res).toEqual({ id: 'oi-1' });

@@ -11,7 +11,10 @@ import {
 } from './assignment-tenant-guard';
 import { assertAssignmentHasNoSubmissions } from './assignment-delete-guard';
 import { assertMaxScoreNotBelowGradedSubmissions } from './assignment-max-score-guard';
-import { resolveSubmissionsInclude } from './assignment-submissions-scope.helper';
+import {
+  resolveSubmissionsInclude,
+  isAssignmentStaff,
+} from './assignment-submissions-scope.helper';
 
 @Injectable()
 export class AssignmentsService {
@@ -44,18 +47,17 @@ export class AssignmentsService {
     classId?: string,
     termId?: string,
     status?: string,
+    roles?: string[],
   ) {
-    const where: Prisma.lms_assignmentsWhereInput = {
-      tenant_id: tenantId,
-    };
+    const where: Prisma.lms_assignmentsWhereInput = { tenant_id: tenantId };
 
     if (courseId) where.course_id = courseId;
     if (classId) where.class_id = classId;
     // termId is not a column on lms_assignments. status maps to is_published.
-    if (status) {
-      if (status === 'published') where.is_published = true;
-      if (status === 'draft') where.is_published = false;
-    }
+    if (status === 'published') where.is_published = true;
+    else if (status === 'draft') where.is_published = false;
+    // Hide drafts from non-staff (students/parents), after the status mapping.
+    if (!isAssignmentStaff(roles)) where.is_published = true;
 
     const assignments = await this.prisma.lms_assignments.findMany({
       where,

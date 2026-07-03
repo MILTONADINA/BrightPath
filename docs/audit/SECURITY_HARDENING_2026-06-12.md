@@ -2562,3 +2562,13 @@ Session limit (reset 6:20pm) killed portal-71..74 + all edge/flutter; the rest r
 ## SWEEP 34 cut-off (2026-07-02) — 0 confirmed, all slices ran clean
 
 Re-ran portal-71..74 + all edge/flutter (session-limit-killed). 22 slices, 0 errors, 0 confirmed → **sweep 34 full coverage** (6 total). Convergence …5→6. Launching sweep 35.
+
+## EXHAUSTIVE SWEEP 35 (2026-07-02) — 4 confirmed, 4 fixed+verified
+
+Full coverage (0 stillFailed). 4 (2 HIGH/2 MED).
+- **HIGH (session hijack):** GET /security/sessions/:userId (executeFetchUserSessions) returned user_sessions with NO select → serialized session_token, a live bearer credential. Gated @Roles(ADMIN,PRINCIPAL,OWNER) on the TARGET only, so a lower-priv same-tenant PRINCIPAL could read an ADMIN/OWNER's token and replay it. Fix: explicit select excluding session_token (mirrors the sanitized listUserSessions). +regression test.
+- **HIGH (predictable creds):** bulk user-import generateTempPassword used Math.random() (non-CSPRNG) to seed INITIAL passwords for privileged accounts (admin/principal/finance). Swapped useBulkImportMutation to the CSPRNG generator in @/lib/security (crypto.getRandomValues) and deleted the Math.random() copy.
+- **MED (draft leak):** assignments findAll only applied is_published filter when status was given → a STUDENT hitting the default path saw teacher draft assignments. Threaded roles, fail-closed staff allow-list (extracted isAssignmentStaff) forcing is_published=true for non-staff AFTER status mapping. +2 regression tests.
+- **MED (404 endpoint):** fetchOrganizationInstitutions → GET /finance/organizations/:orgId/institutions had no route → platform-admin institution list always empty. Built the GET (PLATFORM_ADMIN) + FinanceOrgMgmtService.listInstitutions (joins tenant names, maps assigned_at). 2 tests.
+
+**Central-verify (Node 24 Docker):** 839 suites / 14,945 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; openapi regenerated (institutions GET). Reverted an over-broad eslint --fix (15 unrelated finance files over cap) + deno.lock/package.json churn. Convergence …5→6→(s34=6)→4. NOT zero — sweep 36 next.

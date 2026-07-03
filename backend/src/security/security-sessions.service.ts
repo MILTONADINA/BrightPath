@@ -20,10 +20,27 @@ export class SecuritySessionsService {
       select: { id: true },
     });
     if (!target) return [];
+    // Explicit select EXCLUDING session_token: it is a live bearer credential
+    // (returned as access_token to the session's own owner in getCurrentSession).
+    // This admin/principal-facing listing must never serialize it, or a lower-
+    // privileged same-tenant caller could replay a higher-priv user's token.
     return this.prisma.user_sessions.findMany({
       where: { user_id: userId, is_active: true },
       orderBy: { last_active_at: 'desc' },
       take: 100,
+      select: {
+        id: true,
+        user_id: true,
+        tenant_id: true,
+        ip_address: true,
+        user_agent: true,
+        device_info: true,
+        started_at: true,
+        last_active_at: true,
+        expires_at: true,
+        ended_at: true,
+        is_active: true,
+      },
     });
   }
 

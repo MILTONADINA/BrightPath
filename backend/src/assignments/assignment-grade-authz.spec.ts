@@ -109,7 +109,11 @@ describe('assignment-grade-authz', () => {
       await expect(
         assertCanGradeAssignment(prisma, {
           tenantId: 't1',
-          assignment: { created_by: 'other', class_id: 'c1', subject_id: 'sub1' },
+          assignment: {
+            created_by: 'other',
+            class_id: 'c1',
+            subject_id: 'sub1',
+          },
           userId: 'u1',
           roles: ['teacher'],
         }),

@@ -42,9 +42,9 @@ export default function AlumniDashboard() {
 
   const statCards = [
     { label: "Registered Alumni", value: stats?.totalAlumni || 0, icon: SchoolIcon, color: "info.main" },
-    { label: "Graduation Classes", value: stats?.graduationClasses || 0, icon: CalendarTodayIcon, color: "success.main" },
+    { label: "Graduation Classes", value: stats?.graduationYearBreakdown?.length || 0, icon: CalendarTodayIcon, color: "success.main" },
     { label: "Upcoming Events", value: stats?.upcomingEvents || 0, icon: PeopleIcon, color: "secondary.main" },
-    { label: "Total Donations", value: formatCurrency(stats?.totalDonations || 0), icon: FavoriteIcon, color: "error.main" },
+    { label: "Total Donations", value: formatCurrency(stats?.totalContributionAmount || 0), icon: FavoriteIcon, color: "error.main" },
   ];
 
   return (

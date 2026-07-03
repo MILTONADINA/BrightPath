@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DevicePlatform } from './dto/device-token.dto';
 
 // Device-token CRUD extracted from NotificationPushService for Q-10.
 // Stores per-user FCM tokens in tenant_settings with category
@@ -16,7 +17,7 @@ export class NotificationDeviceTokensService {
   async registerDeviceToken(
     userId: string,
     token: string,
-    platform: 'android' | 'ios' | 'web',
+    platform: DevicePlatform,
   ): Promise<void> {
     const settingCategory = `device_tokens_${userId}`;
     const existing = await this.prisma.tenant_settings.findFirst({

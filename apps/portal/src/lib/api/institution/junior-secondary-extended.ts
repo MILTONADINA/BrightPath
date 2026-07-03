@@ -110,7 +110,9 @@ export async function createCareerExplorationActivity(
       name: input.title,
       category: input.career_cluster,
       description: input.description,
-      activity_date: input.date,
+      // Omit blank date — @IsDateString rejects "" (@IsOptional only skips
+      // null/undefined), same guard as createJSSPracticalAssessment.
+      ...(input.date ? { activity_date: input.date } : {}),
     }
   );
   return data;

@@ -2582,3 +2582,13 @@ Full coverage (0 stillFailed). 7 (4 MED/3 LOW).
 - **LOW:** initiate-mpesa-payment had NO role check (any authenticated user could STK-Push) → fail-closed FIN_ROLES gate; exam_sessions.status DTO @MaxLength(50) (500→400) both Create+Update; PracticalAssessment cleared date/max-score → 400 → submit-guard + mapper omit-blank-optionals (both layers).
 
 **Central-verify (Node 24 Docker):** 839 suites / 14,945 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; mpesa deno check PASS. 1 edge fn needs deploy. Convergence …6→4→7. NOT zero — sweep 37 next.
+
+## EXHAUSTIVE SWEEP 37 (2026-07-02→03) — weekly-limit ordeal, then cut-off 4 confirmed, 4 fixed+verified
+
+Sweep 37 initial run + first cut-off were FALSE ZEROS (only backend-0..17 ran; rest session-then-WEEKLY-limit-killed, reset Jul 6). After a fresh /login the weekly limit CLEARED (empirically verified: 14 results / 0 limit-errors vs 390 fast-fails). Cut-off then ran full: backend-18..54 + all portal/edge/flutter, 0 stillFailed → 4 confirmed (1 HIGH/2 MED/1 LOW).
+- **HIGH (render crash):** ReportCardGenerator classes queryFn returned response.data (a { data, meta } paginated envelope, not an array) → classes.map is not a function → whole page crashes for admin/teacher. Unwrap Array.isArray(data)?data:data.data (mirrors useAcademicData).
+- **MED (desktop push broken):** Flutter sent platform:'desktop' but device-token DTO @IsIn(['android','ios','web']) → 400 → NO push on macOS/Windows (first-class targets per CLAUDE.md). Fixed end-to-end: DEVICE_PLATFORMS enum + macos/windows/linux, DevicePlatform threaded through 3 service signatures, Flutter emits concrete OS, openapi regenerated. Safe: platform is a stored label, push routes to all FCM tokens (sendEachForMulticast).
+- **MED (alumni KPIs 0):** dashboard read totalAlumni/graduationClasses/upcomingEvents/totalDonations but /alumni/statistics returns total/byDecade → permanent 0. Repointed useAlumniStats to /alumni/stats/overview + mapped cards (graduationYearBreakdown.length, totalContributionAmount). Also fixed the test that MASKED the bug with a fabricated shape.
+- **LOW:** createCareerExplorationActivity sent blank activity_date → @IsDateString 400 → omit-blank guard (sibling of sweep-36 practical-assessment fix).
+
+**Central-verify (Node 24 Docker):** 839 suites / 14,945 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; flutter analyze clean; openapi regenerated (device-token enum). 1 edge fn (mpesa) still pending deploy. Sweep 37 full coverage. Convergence …7→4.

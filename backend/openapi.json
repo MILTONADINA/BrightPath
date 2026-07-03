@@ -48246,7 +48246,10 @@
             "enum": [
               "android",
               "ios",
-              "web"
+              "web",
+              "macos",
+              "windows",
+              "linux"
             ]
           }
         },
@@ -60819,7 +60822,8 @@
           },
           "status": {
             "type": "string",
-            "description": "Status"
+            "description": "Status",
+            "maxLength": 50
           }
         }
       },

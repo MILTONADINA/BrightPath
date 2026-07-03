@@ -40,9 +40,14 @@ export default function ReportCardGenerator() {
   const { data: classes } = useQuery({
     queryKey: ["classes"],
     queryFn: async () => {
-      // Use backend API for classes
-      const response = await backendApi.get("/classes");
-      return response.data || [];
+      // GET /classes returns a paginated envelope { data:[...], meta }; after the
+      // client interceptor unwraps {success,data} it's still { data, meta } — an
+      // object, not an array. Unwrap data.data (mirrors useAcademicData) so the
+      // render's classes.map doesn't crash the page. See sweep-37 HIGH.
+      const { data } = await backendApi.get<
+        Array<{ id: string; name: string }> | { data?: Array<{ id: string; name: string }> }
+      >("/classes");
+      return Array.isArray(data) ? data : (data?.data ?? []);
     },
   });
 

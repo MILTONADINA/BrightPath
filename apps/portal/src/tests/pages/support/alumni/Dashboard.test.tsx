@@ -7,7 +7,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useAlumni', () => ({
-  useAlumniStats: () => ({ data: { totalAlumni: 120, graduationClasses: 15, upcomingEvents: 3, totalDonations: 50000 }, isLoading: false }),
+  // Real /alumni/stats/overview shape (totalContributionAmount + graduationYearBreakdown),
+  // not the fabricated graduationClasses/totalDonations the dashboard used to misread as 0.
+  useAlumniStats: () => ({ data: { totalAlumni: 120, activeAlumni: 90, totalContributions: 8, totalContributionAmount: 50000, upcomingEvents: 3, graduationYearBreakdown: [{ graduation_year: 2020 }, { graduation_year: 2021 }] }, isLoading: false }),
   useAlumniDirectory: () => ({
     data: [
       { id: 'a1', graduation_year: 2010, current_occupation: 'Engineer', current_company: 'TechCorp' },

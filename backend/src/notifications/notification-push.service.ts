@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NotificationDeviceTokensService } from './notification-device-tokens.service';
+import { DevicePlatform } from './dto/device-token.dto';
 import * as admin from 'firebase-admin';
 
 export interface Notification {
@@ -140,11 +141,7 @@ export class NotificationPushService implements OnModuleInit {
   }
 
   // Device token management is delegated to NotificationDeviceTokensService.
-  registerDeviceToken(
-    userId: string,
-    token: string,
-    platform: 'android' | 'ios' | 'web',
-  ) {
+  registerDeviceToken(userId: string, token: string, platform: DevicePlatform) {
     return this.deviceTokens.registerDeviceToken(userId, token, platform);
   }
   unregisterDeviceToken(userId: string, token: string) {

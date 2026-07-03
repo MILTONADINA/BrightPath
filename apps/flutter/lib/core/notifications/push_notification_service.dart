@@ -36,11 +36,14 @@ class PushNotificationService {
 
   /// Resolves the current platform string for the device-token registration
   /// payload.  Falls back to 'desktop' for macOS/Windows/Linux.
+  // Concrete OS (not a bare 'desktop') — must match the backend device-token
+  // @IsIn enum or registration 400s (silent no-push) on desktop builds.
   static String get _platform {
     if (kIsWeb) return 'web';
     if (Platform.isAndroid) return 'android';
     if (Platform.isIOS) return 'ios';
-    return 'desktop';
+    if (Platform.isMacOS) return 'macos';
+    return Platform.isWindows ? 'windows' : 'linux';
   }
 
   /// Initialize Firebase + notification channels. Missing config files
@@ -89,8 +92,7 @@ class PushNotificationService {
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) {
-        // Backend route is @Post('device-token') (NotificationBroadcastController);
-        // body {token, platform} matches RegisterDeviceTokenDto.
+        // POST /notifications/device-token — body matches RegisterDeviceTokenDto.
         await api.post<void>('/notifications/device-token', data: {
           'token': token,
           'platform': _platform,
@@ -110,9 +112,7 @@ class PushNotificationService {
           'platform': _platform,
         },);
       } catch (e) {
-        debugPrint(
-          '[PushNotificationService] device-token refresh registration failed: $e',
-        );
+        debugPrint('[PushNotificationService] token-refresh register failed: $e');
       }
     });
   }

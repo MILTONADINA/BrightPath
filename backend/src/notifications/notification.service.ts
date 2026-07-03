@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { DevicePlatform } from './dto/device-token.dto';
 import {
   Notification,
   NotificationPushService,
@@ -32,11 +33,7 @@ export class NotificationService implements OnModuleInit {
   }
 
   // ---- PUSH / DEVICE TOKENS ----
-  registerDeviceToken(
-    userId: string,
-    token: string,
-    platform: 'android' | 'ios' | 'web',
-  ) {
+  registerDeviceToken(userId: string, token: string, platform: DevicePlatform) {
     return this.push.registerDeviceToken(userId, token, platform);
   }
   unregisterDeviceToken(userId: string, token: string) {

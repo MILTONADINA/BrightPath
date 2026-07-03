@@ -4,10 +4,20 @@
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as alumniApi from "@/lib/api/alumni";
+import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
+
+export interface AlumniOverview {
+  totalAlumni: number;
+  activeAlumni: number;
+  totalContributions: number;
+  totalContributionAmount: number;
+  upcomingEvents: number;
+  graduationYearBreakdown: Array<{ graduation_year: number | null }>;
+}
 
 export function useAlumniStats() {
   const { profile } = useAuth();
@@ -15,7 +25,13 @@ export function useAlumniStats() {
     queryKey: ["alumni-stats", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant");
-      return alumniApi.getAlumniStatistics();
+      // GET /alumni/stats/overview returns the totalAlumni/upcomingEvents/
+      // totalContributionAmount the dashboard cards read — /alumni/statistics
+      // (total/byDecade) has none of those keys, so cards rendered permanent 0.
+      const { data } = await backendApi.get<AlumniOverview>(
+        "/alumni/stats/overview",
+      );
+      return data;
     },
     enabled: !!profile?.tenant_id,
     staleTime: 10 * 60 * 1000, // 10 minutes - stats don't change frequently

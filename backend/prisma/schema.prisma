@@ -942,6 +942,8 @@ model behavior_incidents {
   status                 String?                  @default("reported") @db.VarChar(50)
   parent_notified        Boolean                  @default(false)
   notification_date      DateTime?                @db.Timestamptz(6)
+  resolution_date        DateTime?                @db.Timestamptz(6)
+  resolution_notes       String?
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
   deleted_at             DateTime?                @db.Timestamptz(6)

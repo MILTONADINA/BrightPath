@@ -2634,3 +2634,10 @@ Re-running portal-37..72 surfaced 1 HIGH.
 - **HIGH (dead-ui + missing schema):** markParentNotified PATCHed parent_notified/notification_date to /disciplinary/incidents/:id, but UpdateIncidentDto didn't whitelist them AND the columns don't exist on behavior_incidents (VERIFIED independently in schema.prisma — finding correct) → forbidNonWhitelisted 400 → "Mark parent notified" never persisted. FULL fix: migration 20260703161647 adds parent_notified BOOLEAN DEFAULT false + notification_date TIMESTAMPTZ; schema.prisma synced (source of truth); UpdateIncidentDto whitelists both (@IsBoolean/@IsDateString); updateIncident service already spreads data → persists. +regression test. MIGRATION is owner-apply-gated (deploy WITH `supabase db push` — the Prisma client generated from schema expects the columns).
 
 **Central-verify (Node 24 Docker, prisma generate):** 839 suites / 14,950 tests PASS; ci-gates ALL PASS; be tsc 0; lint 0; openapi regenerated. portal-56..72 still rate-limited → re-run.
+
+## SWEEP 39 re-run #3 (portal-57..74 session-limit) — 1 LOW found, fixed+verified (consolidated into the same migration)
+
+Re-running portal-57..74 surfaced 1 LOW (same DTO-whitelist family as the parent-notified HIGH).
+- **LOW (form-field-mapping, latent):** resolveIncident PATCHes resolution_date/resolution_notes to /disciplinary/incidents/:id, but UpdateIncidentDto didn't whitelist them AND the columns don't exist on behavior_incidents (verified) → forbidNonWhitelisted 400. Latent (useResolveIncident not yet UI-wired) but a real defect. Fix: CONSOLIDATED resolution_date TIMESTAMPTZ + resolution_notes TEXT into the same unapplied migration (renamed 20260703161647_add_notification_resolution_to_behavior_incidents.sql); schema.prisma synced; UpdateIncidentDto whitelists both (@IsDateString/@IsString@MaxLength(5000)); service already spreads. +regression test.
+
+**Central-verify (Node 24 Docker, prisma generate):** 839 suites / 14,951 tests PASS; ci-gates ALL PASS; be tsc 0; lint 0; openapi regenerated. portal-57..61,64 transient rate-limit → re-run. Migration owner-apply-gated (with the deploy).

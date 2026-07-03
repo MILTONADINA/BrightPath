@@ -274,6 +274,22 @@ describe('DisciplinaryController', () => {
         data,
       );
     });
+
+    // Regression: resolveIncident (status/resolution_date/resolution_notes) must
+    // flow through — same DTO-whitelist + column family as parent_notified.
+    it('forwards resolution_date + resolution_notes to the service', () => {
+      const data = {
+        status: 'resolved',
+        resolution_date: '2026-07-03T10:00:00.000Z',
+        resolution_notes: 'Mediation completed',
+      } as any;
+      controller.updateIncident('i1', data, mockReq());
+      expect(mockDisciplinaryService.updateIncident).toHaveBeenCalledWith(
+        'i1',
+        'tenant-1',
+        data,
+      );
+    });
   });
 
   describe('deleteIncident', () => {

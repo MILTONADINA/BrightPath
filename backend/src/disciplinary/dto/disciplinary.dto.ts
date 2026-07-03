@@ -116,6 +116,17 @@ export class UpdateIncidentDto {
   @IsOptional()
   @IsDateString()
   notification_date?: string;
+
+  @ApiPropertyOptional({ description: 'When the incident was resolved' })
+  @IsOptional()
+  @IsDateString()
+  resolution_date?: string;
+
+  @ApiPropertyOptional({ description: 'How the incident was resolved' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  resolution_notes?: string;
 }
 
 // ============ ACTIONS ============

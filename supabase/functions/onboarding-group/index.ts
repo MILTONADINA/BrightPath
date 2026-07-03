@@ -145,17 +145,24 @@ serve(async (req) => {
           continue
         }
 
-        // Create invitation for principal
-        const { error: inviteError } = await supabaseClient.rpc('create_user_invitation', {
-          p_tenant_id: profile.tenant_id,
-          p_school_id: newSchool.id,
-          p_username: school.principal_email.split('@')[0],
-          p_display_name: 'Principal',
-          p_email: school.principal_email,
-          p_role: 'principal',
-          p_expires_in_days: 14,
-          p_note: `Invited as Principal for ${school.name}`,
-        })
+        // Create the principal invitation via a DIRECT insert into `invitations`
+        // (the canonical path used by create-invitation). The old
+        // create_user_invitation RPC does not exist anywhere → every call errored
+        // and no principal was ever invited while the portal reported success.
+        const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '')
+        const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+        const { error: inviteError } = await supabaseClient
+          .from('invitations')
+          .insert({
+            email: school.principal_email.toLowerCase(),
+            role: 'principal',
+            tenant_id: profile.tenant_id,
+            invited_by: user.id,
+            token,
+            expires_at: expiresAt.toISOString(),
+            status: 'pending',
+            metadata: { school_id: newSchool.id, display_name: 'Principal' },
+          })
 
         if (inviteError) {
           console.error(`Failed to create invitation for ${school.principal_email}:`, inviteError)

@@ -875,12 +875,14 @@ describe('HodService', () => {
       );
 
       expect(result.count).toBe(2);
+      // NOT-of-positive-membership so a NULL subject category counts as foreign
+      // (a plain notIn would let NULL-category grades slip past — fail-open).
       expect(mockPrismaService.grades.count).toHaveBeenCalledWith({
         where: {
           deleted_at: null,
           id: { in: ['g-1', 'g-2'] },
           tenant_id: 'tenant-1',
-          subjects: { is: { category: { notIn: ['Sciences'] } } },
+          NOT: { subjects: { is: { category: { in: ['Sciences'] } } } },
         },
       });
     });

@@ -80,7 +80,8 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
     }
 
     const matchesDepartment = departmentFilter === "all" ||
-      member.departments?.some(d => d.department_name === departmentFilter);
+      // SelectItem value is dept.id → compare department_id, not the name.
+      member.departments?.some(d => d.department_id === departmentFilter);
     return matchesSearch && matchesRole && matchesDepartment;
   });
 

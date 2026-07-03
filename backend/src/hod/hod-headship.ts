@@ -154,7 +154,10 @@ export async function assertCanVerifyGrades(
       deleted_at: null,
       id: { in: gradeIds },
       tenant_id: tenantId,
-      subjects: { is: { category: { notIn: deptNames } } },
+      // A NULL category makes `category NOT IN (...)` evaluate to NULL (not
+      // counted) — so negate the positive membership test instead, which
+      // treats NULL-category / no-subject grades as foreign (fail-closed).
+      NOT: { subjects: { is: { category: { in: deptNames } } } },
     },
   });
   if (foreign > 0) {

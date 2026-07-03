@@ -1,6 +1,7 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
+  IsNotEmpty,
   IsOptional,
   IsUUID,
   IsInt,
@@ -64,28 +65,31 @@ export class CreateGradeLevelDto {
   @IsUUID()
   organization_id?: string;
 
-  @ApiPropertyOptional({ description: 'Grade level name', maxLength: 100 })
-  @IsOptional()
+  // name/code/level/education_level are NOT-NULL columns on grade_levels — a
+  // missing value must 400 at the ValidationPipe, not 500 in Prisma (mirrors
+  // the canonical academic/dto CreateGradeLevelDto). PATCH stays optional below.
+  @ApiProperty({ description: 'Grade level name', maxLength: 100 })
   @IsString()
+  @IsNotEmpty()
   @MaxLength(100)
-  name?: string;
+  name!: string;
 
-  @ApiPropertyOptional({ description: 'Grade level code', maxLength: 20 })
-  @IsOptional()
+  @ApiProperty({ description: 'Grade level code', maxLength: 20 })
   @IsString()
+  @IsNotEmpty()
   @MaxLength(20)
-  code?: string;
+  code!: string;
 
-  @ApiPropertyOptional({ description: 'Numeric level' })
-  @IsOptional()
+  @ApiProperty({ description: 'Numeric level' })
   @IsInt()
-  level?: number;
+  @Min(0)
+  level!: number;
 
-  @ApiPropertyOptional({ description: 'Education level', maxLength: 50 })
-  @IsOptional()
+  @ApiProperty({ description: 'Education level', maxLength: 50 })
   @IsString()
+  @IsNotEmpty()
   @MaxLength(50)
-  education_level?: string;
+  education_level!: string;
 }
 
 export class UpdateGradeLevelDto {

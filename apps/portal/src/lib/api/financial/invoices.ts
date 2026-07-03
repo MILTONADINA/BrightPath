@@ -142,9 +142,10 @@ export async function getFeeStats(_tenantId: string): Promise<FeeStats> {
  * Cancel invoice
  */
 export async function cancelInvoice(invoiceId: string, _tenantId: string) {
-    // Send the canonical two-L spelling so it satisfies @IsIn(INVOICE_STATUSES)
-    // at the ValidationPipe edge without relying on the synonym map.
-    await backendApi.patch(`/finance/invoices/${invoiceId}`, { status: 'cancelled' });
+    // Terminal cancel goes through the dedicated endpoint (fail-closes on
+    // amount_paid). The generic PATCH deliberately rejects 'cancelled' via
+    // @IsIn(PATCHABLE_INVOICE_STATUSES), so a PATCH here would 400.
+    await backendApi.post(`/finance/invoices/${invoiceId}/cancel`);
 }
 
 /**

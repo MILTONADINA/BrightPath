@@ -49671,7 +49671,13 @@
             "description": "Education level",
             "maxLength": 50
           }
-        }
+        },
+        "required": [
+          "name",
+          "code",
+          "level",
+          "education_level"
+        ]
       },
       "UpdateGradeLevelDto": {
         "type": "object",

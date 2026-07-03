@@ -2609,3 +2609,14 @@ Session limit (reset 6:50am) killed backend-27..54 + all portal/edge/flutter; th
 - **LOW (object-level-auth IDOR):** teacher getGradeStatus omitted the assertCanImport ownership guard its grade siblings (getClassGrades/saveGrades) enforce → a plain teacher could read grade-completion counts (enrolled total + graded count) for ANY class/subject in their tenant. Fixed with a CONTROLLER-level assertCanImport guard (mirrors the siblings; facades left untouched to avoid blowing 2 at-cap facade files over the 200-line god-limit). Extracted computeGradeStatus helper — which also fixed an 8th enrollment-status-drift instance (the enrolled total was status:'enrolled' literal → now ENROLLED_STATUSES). +2 IDOR regression tests (guard-runs-before-read, 403-propagation).
 
 **Central-verify (Node 24 Docker):** 839 suites / 14,949 tests PASS; ci-gates ALL PASS; be tsc 0; lint 0; openapi regenerated (grade-status 403). Cut-off queued for backend-27..54+portal+edge+flutter. Convergence …8→1.
+
+## CUT-OFF (sweep-39 killed slices, 2026-07-03) — 5 confirmed, 5 fixed+verified; portal-10/16 transient conn-error → re-run
+
+Re-swept backend-27..54 + all portal/edge/flutter (session-limit-killed). 5 confirmed (1 HIGH/2 MED/2 LOW); portal-10/16 hit transient "connection closed" → re-run queued.
+- **HIGH (self-inflicted regression from sweep-38):** portal cancelInvoice PATCHed status:'cancelled', but sweep-38 excluded 'cancelled' from PATCHABLE_INVOICE_STATUSES → @IsIn 400 → cancel/delete-invoice always failed. Repointed to the dedicated POST /finance/invoices/:id/cancel (fail-closes on amount_paid). Exactly why the loop re-sweeps the whole platform after each change.
+- **MED:** CreateGradeLevelDto (classes) marked NOT-NULL cols name/code/level/education_level optional → Prisma 500 on admin create → made required (mirror academic/dto), PATCH stays optional.
+- **MED:** StaffDirectoryTab department filter compared department_name to a UUID (SelectItem value=dept.id) → always empty list → compare department_id.
+- **MED:** onboarding-group add-schools invited principals via non-existent RPC create_user_invitation → every call errored (only console.error'd), portal reported success → principals never invited. Replaced with canonical direct insert into `invitations`.
+- **LOW:** HOD assertCanVerifyGrades used category notIn(deptNames) → a NULL category makes NOT IN NULL, uncounted → any HOD could verify null-category subjects. Switched to NOT-of-positive-membership (NULL/no-subject = foreign, fail-closed).
+
+**Central-verify (Node 24 Docker):** 839 suites / 14,949 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; onboarding-group deno check PASS; openapi regenerated. 1 more edge fn pending deploy. hod + financial + StaffDirectoryTab specs updated. Convergence …8→1→(cut-off 5).

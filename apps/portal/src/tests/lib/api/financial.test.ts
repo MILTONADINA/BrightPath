@@ -169,12 +169,12 @@ describe('Financial API Service', () => {
   });
 
   describe('cancelInvoice', () => {
-    it('should patch invoice status to the canonical two-L cancelled', async () => {
-      mockPatch.mockResolvedValue({ data: {} });
+    it('POSTs to the dedicated cancel endpoint (generic PATCH rejects terminal states)', async () => {
+      mockPost.mockResolvedValue({ data: {} });
       await cancelInvoice('inv1', 'tenant1');
-      // Must send 'cancelled' (two L) — INVOICE_STATUSES only allows the two-L
-      // spelling, and the ValidationPipe @IsIn runs at the edge.
-      expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/inv1', { status: 'cancelled' });
+      // PATCH status:'cancelled' 400s (@IsIn(PATCHABLE_INVOICE_STATUSES) excludes
+      // terminal states) — the dedicated route performs the fail-closed cancel.
+      expect(mockPost).toHaveBeenCalledWith('/finance/invoices/inv1/cancel');
     });
   });
 

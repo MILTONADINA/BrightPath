@@ -60681,7 +60681,8 @@
           },
           "venue": {
             "type": "string",
-            "description": "Venue"
+            "description": "Venue",
+            "maxLength": 255
           }
         },
         "required": [
@@ -60795,7 +60796,8 @@
           "status": {
             "type": "string",
             "description": "Status",
-            "example": "scheduled"
+            "example": "scheduled",
+            "maxLength": 50
           }
         },
         "required": [

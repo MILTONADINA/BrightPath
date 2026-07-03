@@ -7,19 +7,23 @@ import {
   MaxLength,
   IsIn,
 } from 'class-validator';
-import { INVOICE_STATUSES, normalizeInvoiceStatus } from '../invoice-status';
+import {
+  PATCHABLE_INVOICE_STATUSES,
+  normalizeInvoiceStatus,
+} from '../invoice-status';
 
 export class UpdateInvoiceDto {
   @ApiPropertyOptional({
-    description: 'Invoice status',
+    description:
+      'Invoice status. Terminal states (cancelled, refunded) must go through the dedicated cancel/void endpoints, not this generic PATCH.',
     example: 'paid',
-    enum: INVOICE_STATUSES,
+    enum: PATCHABLE_INVOICE_STATUSES,
   })
   @IsOptional()
-  @Transform(({ value }) =>
+  @Transform(({ value }): unknown =>
     typeof value === 'string' ? normalizeInvoiceStatus(value) : value,
   )
-  @IsIn(INVOICE_STATUSES)
+  @IsIn(PATCHABLE_INVOICE_STATUSES)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Due date (ISO string)' })

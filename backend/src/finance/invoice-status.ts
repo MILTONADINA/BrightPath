@@ -47,6 +47,16 @@ export const OUTSTANDING_INVOICE_STATUSES: InvoiceStatus[] = [
 ];
 
 /**
+ * Statuses the generic PATCH /finance/invoices/:id may set directly. The
+ * terminal/voided states (cancelled, refunded) are EXCLUDED: they must go
+ * through the dedicated cancel/void endpoints, which fail-close on
+ * amount_paid=0, so the unguarded generic update can't void a paid/part-paid
+ * invoice into a negative balance / >100% collection.
+ */
+export const PATCHABLE_INVOICE_STATUSES: InvoiceStatus[] =
+  INVOICE_STATUSES.filter((s) => s !== 'cancelled' && s !== 'refunded');
+
+/**
  * Coerce any spelling to a canonical status. A genuinely unknown value passes
  * through unchanged (lower-cased) rather than being silently rewritten — the
  * DTO `@IsIn` and the DB CHECK reject invalid input at the edge, so this never

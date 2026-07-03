@@ -37,8 +37,12 @@ export async function updateEnrollmentById(id: string, _tenantId: string, update
 
 export async function completeEnrollment(id: string, _tenantId?: string): Promise<void> { await backendApi.post(`/enrollments/${id}/complete`); }
 
-export async function createTransferEnrollment(studentId: string, newClassId: string, gradeLevelId: string, academicYearId: string, _tenantId?: string): Promise<Enrollment> {
-  const { data } = await backendApi.post<Enrollment>('/enrollments/transfer-new', { studentId, newClassId, gradeLevelId, academicYearId }); return data;
+// Atomic server-side transfer via the real route POST /enrollments/:id/transfer
+// (enrollments-mutations.controller). The old /enrollments/transfer-new route
+// never existed (404). No separate completeEnrollment pre-step — the service
+// handles the old→new move atomically.
+export async function createTransferEnrollment(enrollmentId: string, newClassSectionId: string, newGradeLevelId?: string, _tenantId?: string): Promise<Enrollment> {
+  const { data } = await backendApi.post<Enrollment>(`/enrollments/${enrollmentId}/transfer`, { newClassSectionId, newGradeLevelId }); return data;
 }
 
 export async function deleteEnrollmentById(id: string, _tenantId?: string): Promise<void> { await backendApi.delete(`/enrollments/${id}`); }

@@ -13,17 +13,28 @@ describe('UpdateInvoiceDto', () => {
   // Regression: the portal cancelInvoice() sends the American 'canceled'
   // (single-l). The @Transform must coerce it to the British canonical
   // 'cancelled' BEFORE @IsIn validates, otherwise the PATCH 400s.
-  it("coerces the portal's 'canceled' to 'cancelled' and validates", async () => {
+  // Terminal states (cancelled/refunded) are NOT PATCHable via the generic
+  // update — they must go through the fail-closed cancel/void endpoints. The
+  // @Transform still coerces the synonym, but @IsIn(PATCHABLE) then rejects it.
+  it("coerces 'canceled'→'cancelled' but REJECTS it as non-PATCHable", async () => {
     const dto = plainToInstance(UpdateInvoiceDto, { status: 'canceled' });
     const errors = await validate(dto);
-    expect(errors).toHaveLength(0);
     expect(dto.status).toBe('cancelled');
+    expect(errors.find((e) => e.property === 'status')).toBeDefined();
   });
 
-  it('coerces other legacy synonyms before validation', async () => {
+  it('rejects the VOID→cancelled terminal transition on the generic PATCH', async () => {
     const dto = plainToInstance(UpdateInvoiceDto, { status: 'VOID' });
-    expect(await validate(dto)).toHaveLength(0);
     expect(dto.status).toBe('cancelled');
+    expect(
+      (await validate(dto)).find((e) => e.property === 'status'),
+    ).toBeDefined();
+  });
+
+  it('still accepts a mutable status like paid', async () => {
+    const dto = plainToInstance(UpdateInvoiceDto, { status: 'completed' });
+    expect(dto.status).toBe('paid');
+    expect(await validate(dto)).toHaveLength(0);
   });
 
   it('still rejects a genuinely unknown status', async () => {

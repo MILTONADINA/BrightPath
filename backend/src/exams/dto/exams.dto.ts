@@ -70,9 +70,14 @@ export class CreateExamSessionDto {
   @IsDateString()
   end_date!: string;
 
-  @ApiPropertyOptional({ description: 'Status', example: 'scheduled' })
+  @ApiPropertyOptional({
+    description: 'Status',
+    example: 'scheduled',
+    maxLength: 50,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 }
 
@@ -142,9 +147,10 @@ export class CreateExamTimetableEntryDto {
   @Min(1)
   duration_minutes!: number;
 
-  @ApiPropertyOptional({ description: 'Venue' })
+  @ApiPropertyOptional({ description: 'Venue', maxLength: 255 })
   @IsOptional()
   @IsString()
+  @MaxLength(255)
   venue?: string;
 }
 

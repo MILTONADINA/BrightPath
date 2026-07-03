@@ -503,7 +503,7 @@ describe('AssignmentsService', () => {
       const mockAssignment = {
         id: 'assign-1',
         tenant_id: 'tenant-1',
-        is_published: false,
+        is_published: true,
         courses: {},
         classes: {},
         users: null,
@@ -516,6 +516,36 @@ describe('AssignmentsService', () => {
       const result = await service.findOne('assign-1', 'tenant-1');
 
       expect(result!.assignment_submissions).toHaveLength(1);
+    });
+
+    // Draft-hide invariant: a non-staff caller (student/parent) must not read an
+    // unpublished assignment even by direct id — 404 (null), mirroring findAll.
+    it('returns null for a DRAFT assignment fetched by a non-staff caller', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'assign-draft',
+        tenant_id: 'tenant-1',
+        is_published: false,
+        courses: {},
+        classes: {},
+        users: null,
+        assignment_submissions: [],
+      });
+
+      const asStudent = await service.findOne(
+        'assign-draft',
+        'tenant-1',
+        'u1',
+        ['student'],
+      );
+      expect(asStudent).toBeNull();
+
+      const asTeacher = await service.findOne(
+        'assign-draft',
+        'tenant-1',
+        'u1',
+        ['teacher'],
+      );
+      expect(asTeacher).not.toBeNull();
     });
   });
 

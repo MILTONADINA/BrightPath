@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
+// Statuses excluded from a student's totalInvoiced: voided (written-off) and
+// not-yet-obligation (draft) invoices must not inflate the outstanding balance.
+const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
+
 /**
  * Finance-facing student lookups + per-student statement, in the shapes the
  * portal's fee screens consume. Tenant is resolved from the caller (userId →
@@ -146,18 +150,10 @@ export class FinanceStudentsService {
       student_id: studentId,
       deleted_at: null,
     };
-    // R9-06: totalPaid MUST count only settled money. The payments table holds
-    // 'pending'/'initiated' rows (every M-Pesa/Stripe/MoMo initiation persists a
-    // pending row before settlement) plus 'failed'/'refunded' rows; summing those
-    // into totalPaid would understate the outstanding balance staff act on. So we
-    // aggregate ONLY status:'completed' (mirroring finance-analytics.service.ts
-    // mrr/paymentAnalytics) across ALL rows — the aggregate is unbounded, so the
-    // 100-row display cap cannot silently truncate the collected total.
-    // R62: totalInvoiced MUST mirror that — derive it from an UNBOUNDED invoices
-    // aggregate (like invoices-query getStats), NOT a reduce over the 100-row
-    // display array. A student with >100 lifetime invoices (fee-types x terms x
-    // years) would otherwise sum only the 100 most-recent while totalPaid stays
-    // full, understating (and possibly negating) totalOutstanding.
+    // R9-06/R62: totalPaid sums ONLY status:'completed' payments (pending/failed/
+    // refunded rows would understate balance); totalInvoiced comes from an
+    // UNBOUNDED aggregate (not the 100-row display reduce) so a student with >100
+    // lifetime invoices isn't silently truncated. Both mirror finance-analytics.
     const [invoices, payments, invoicedAgg, paidAgg] = await Promise.all([
       this.prisma.invoices.findMany({
         where,
@@ -170,7 +166,8 @@ export class FinanceStudentsService {
         orderBy: { created_at: 'desc' },
       }),
       this.prisma.invoices.aggregate({
-        where,
+        // display findMany still shows all rows; only totalInvoiced excludes them.
+        where: { ...where, status: { notIn: NON_OWING_STATUSES } },
         _sum: { total_amount: true },
       }),
       this.prisma.payments.aggregate({

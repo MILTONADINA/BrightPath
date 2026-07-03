@@ -51,8 +51,12 @@ export async function returnSubmissionWithFeedback(_tenantId: string, submission
   return returnSubmission(submissionId, feedback);
 }
 
-export async function fetchStudentAssignmentsWithSubmissions(studentId: string): Promise<AssignmentWithDetails[]> {
-  const { data } = await backendApi.get<AssignmentWithDetails[]>(`/assignments/student/${studentId}`);
+export async function fetchStudentAssignmentsWithSubmissions(_studentId: string): Promise<AssignmentWithDetails[]> {
+  // GET /assignments/student/:id does not exist (404). GET /assignments is
+  // authorized for STUDENT, tenant-scoped, and hides drafts from non-staff
+  // (AssignmentsService.findAll forwards req.userRoles) — per-student submission
+  // state is fetched separately via fetchStudentSubmission.
+  const { data } = await backendApi.get<AssignmentWithDetails[]>('/assignments');
   return data;
 }
 

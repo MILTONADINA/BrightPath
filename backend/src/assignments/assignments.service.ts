@@ -88,8 +88,7 @@ export class AssignmentsService {
     userId?: string,
     roles?: string[],
   ) {
-    // Object-level auth: scope the embedded submissions to the caller (a STUDENT
-    // sees only their own; graders see all) so peers' scores/feedback never leak.
+    // Object-level auth: scope embedded submissions to the caller (student sees own; graders all).
     const subs = await resolveSubmissionsInclude(
       this.prisma,
       tenantId,
@@ -107,7 +106,8 @@ export class AssignmentsService {
     });
 
     if (!assignment) return null;
-
+    // Draft-hide (mirrors findAll): non-staff can't read an unpublished one by id.
+    if (!isAssignmentStaff(roles) && !assignment.is_published) return null;
     return {
       ...assignment,
       status: assignment.is_published ? 'published' : 'draft',

@@ -297,10 +297,11 @@ describe('assignments API', () => {
   });
 
   describe('fetchStudentAssignmentsWithSubmissions', () => {
-    it('should GET /assignments/student/:id', async () => {
+    it('should GET /assignments (the real STUDENT-authorized, draft-hiding route)', async () => {
       mockGet.mockResolvedValue({ data: [] });
+      // /assignments/student/:id never existed (404) — repointed to /assignments.
       await fetchStudentAssignmentsWithSubmissions('s1');
-      expect(mockGet).toHaveBeenCalledWith('/assignments/student/s1');
+      expect(mockGet).toHaveBeenCalledWith('/assignments');
     });
   });
 

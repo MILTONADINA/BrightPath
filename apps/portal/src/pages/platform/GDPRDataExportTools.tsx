@@ -43,12 +43,6 @@ interface DataRequest {
   notes?: string;
 }
 
-const DEFAULT_REQUESTS: DataRequest[] = [
-  { id: "req-1", type: "export", tenant_id: "tenant-1", tenant_name: "Springfield High", requester_email: "admin@springfield.edu", status: "completed", created_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), completed_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(), download_url: "/exports/springfield-export.zip" },
-  { id: "req-2", type: "deletion", tenant_id: "tenant-2", tenant_name: "Old Academy", requester_email: "dpo@oldacademy.com", status: "pending", created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), notes: "Tenant has cancelled subscription" },
-  { id: "req-3", type: "access", tenant_id: "tenant-3", tenant_name: "Nairobi School", requester_email: "parent@gmail.com", status: "processing", created_at: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() },
-];
-
 export default function GDPRDataExportTools() {
   const { toast } = useToast();
   const [newRequestOpen, setNewRequestOpen] = useState(false);
@@ -60,7 +54,9 @@ export default function GDPRDataExportTools() {
   const { data: requests, isLoading, error, } = usePlatformSettingsValue<DataRequest[]>("gdpr_requests");
   const saveMutation = useSavePlatformSettingsArrayItem<DataRequest>();
 
-  const requestsList = requests || DEFAULT_REQUESTS;
+  // Empty write-base, never fabricated records — seeding fake tenant GDPR
+  // requests into the platform_settings ledger would be a compliance-data lie.
+  const requestsList = requests || [];
 
   const handleCreate = () => {
     const newReq: DataRequest = {

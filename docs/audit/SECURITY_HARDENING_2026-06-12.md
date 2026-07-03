@@ -2592,3 +2592,13 @@ Sweep 37 initial run + first cut-off were FALSE ZEROS (only backend-0..17 ran; r
 - **LOW:** createCareerExplorationActivity sent blank activity_date → @IsDateString 400 → omit-blank guard (sibling of sweep-36 practical-assessment fix).
 
 **Central-verify (Node 24 Docker):** 839 suites / 14,945 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; flutter analyze clean; openapi regenerated (device-token enum). 1 edge fn (mpesa) still pending deploy. Sweep 37 full coverage. Convergence …7→4.
+
+## EXHAUSTIVE SWEEP 38 (2026-07-03) — 8 confirmed, 8 fixed+verified
+
+Full coverage (0 stillFailed). 8 (1 HIGH/2 MED/5 LOW).
+- **HIGH (dead endpoint):** fetchStudentAssignmentsWithSubmissions → GET /assignments/student/:id (404, no such route) broke 2 student pages. Repointed to GET /assignments (STUDENT-authorized, tenant-scoped, hides drafts).
+- **MED (finance integrity):** generic PATCH /finance/invoices/:id could set status=cancelled/refunded on a paid/part-paid invoice (bypassing the fail-closed cancel guard) → corrupt receivables. Added PATCHABLE_INVOICE_STATUSES (excludes terminal states) + @IsIn on the DTO; terminal transitions must use the dedicated cancel/void endpoints. Rewrote 2 DTO specs that asserted the old permissive behavior.
+- **MED (finance integrity):** per-student getStatement totalInvoiced aggregate had no status filter → counted cancelled/refunded/draft invoices as owed, inflating outstanding. Added status:{ notIn: NON_OWING_STATUSES }.
+- **LOW:** assignments findOne leaked drafts to students (mirror findAll draft-hide + regression test); CreateExamSessionDto.status + CreateExamTimetableEntryDto.venue missing @MaxLength → 500 overflow → capped; GDPRDataExportTools seeded fabricated tenant GDPR records via a DEFAULT_REQUESTS fallback → empty base + deleted the fake constant; createTransferEnrollment POSTed to non-existent /enrollments/transfer-new → repointed to atomic POST /enrollments/:id/transfer (dropped the completeEnrollment pre-step; updated 3 test call-sites).
+
+**Central-verify (Node 24 Docker):** 839 suites / 14,947 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; openapi regenerated (exams @MaxLength + invoice PATCHABLE enum). Convergence …4→8.

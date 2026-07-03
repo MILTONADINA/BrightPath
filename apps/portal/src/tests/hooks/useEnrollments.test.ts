@@ -261,8 +261,15 @@ describe('useEnrollments Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(enrollmentsApi.completeEnrollment).toHaveBeenCalledWith('enr1', 'tenant1');
-      expect(enrollmentsApi.createTransferEnrollment).toHaveBeenCalled();
+      // Atomic server transfer — no separate completeEnrollment pre-step; the
+      // transfer route is called with the enrollmentId.
+      expect(enrollmentsApi.completeEnrollment).not.toHaveBeenCalled();
+      expect(enrollmentsApi.createTransferEnrollment).toHaveBeenCalledWith(
+        'enr1',
+        'cs2',
+        expect.anything(),
+        'tenant1',
+      );
     });
 
     it('should throw if original enrollment not found', async () => {

@@ -232,12 +232,13 @@ describe('enrollments API', () => {
     expect(mockPost).toHaveBeenCalledWith('/enrollments/e1/complete');
   });
 
-  it('createTransferEnrollment posts transfer data', async () => {
+  it('createTransferEnrollment posts to the atomic /:id/transfer route', async () => {
     mockPost.mockResolvedValueOnce({ data: { id: 'e2' } } as any);
-    await createTransferEnrollment('s1', 'cs2', 'g2', 'ay2');
-    expect(mockPost).toHaveBeenCalledWith('/enrollments/transfer-new', expect.objectContaining({
-      studentId: 's1',
-      newClassId: 'cs2',
+    // (enrollmentId, newClassSectionId, newGradeLevelId) → POST /enrollments/:id/transfer
+    await createTransferEnrollment('enr1', 'cs2', 'g2');
+    expect(mockPost).toHaveBeenCalledWith('/enrollments/enr1/transfer', expect.objectContaining({
+      newClassSectionId: 'cs2',
+      newGradeLevelId: 'g2',
     }));
   });
 

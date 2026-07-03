@@ -37,15 +37,12 @@ export function useTransferStudent() {
 
       if (!oldEnrollment) throw new Error("Original enrollment not found");
 
-      // Complete old enrollment
-      await enrollmentsApi.completeEnrollment(enrollmentId, profile.tenant_id);
-
-      // Create new enrollment
+      // Atomic server-side transfer (POST /enrollments/:id/transfer) — no
+      // separate complete pre-step; the service moves old→new in one transaction.
       const newEnrollment = await enrollmentsApi.createTransferEnrollment(
-        oldEnrollment.student_id,
+        enrollmentId,
         newClassId,
         oldEnrollment.grade_level_id,
-        oldEnrollment.academic_year_id,
         profile.tenant_id
       );
 

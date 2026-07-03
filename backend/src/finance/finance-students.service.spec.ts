@@ -163,9 +163,16 @@ describe('FinanceStudentsService', () => {
       _sum: { amount: 100000 },
     });
     const res = await service.getStatement(U, 's-1');
+    // totalInvoiced aggregate excludes voided/draft invoices so a written-off
+    // one can't inflate the student's outstanding balance.
     expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, student_id: 's-1', deleted_at: null },
+        where: {
+          tenant_id: T,
+          student_id: 's-1',
+          deleted_at: null,
+          status: { notIn: ['cancelled', 'refunded', 'draft'] },
+        },
         _sum: { total_amount: true },
       }),
     );

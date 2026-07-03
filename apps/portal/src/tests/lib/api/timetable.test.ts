@@ -191,6 +191,25 @@ describe('Timetable API Service', () => {
       expect(mockPatch).toHaveBeenCalledWith('/timetables/entries/e1', expect.objectContaining({ room: 'R2' }));
       expect(result.room).toBe('R2');
     });
+
+    // Regression: only UpdateTimetableEntryDto-whitelisted keys may be sent —
+    // timetable_id/class_section_id/period_number 400 under forbidNonWhitelisted,
+    // which broke EVERY slot edit when the full form body was spread.
+    it('strips non-whitelisted fields (timetable_id/class_section_id/period_number)', async () => {
+      mockPatch.mockResolvedValueOnce({ data: { id: 'e1' } });
+      await updateTimetableEntry('e1', {
+        subject_id: 's1',
+        teacher_id: 't1',
+        timetable_id: 'tt1',
+        class_section_id: 'cs1',
+        period_number: 3,
+      } as never);
+      const body = mockPatch.mock.calls[0][1] as Record<string, unknown>;
+      expect(body).toEqual({ subject_id: 's1', teacher_id: 't1' });
+      expect(body.timetable_id).toBeUndefined();
+      expect(body.class_section_id).toBeUndefined();
+      expect(body.period_number).toBeUndefined();
+    });
   });
 
   describe('deleteTimetableEntry', () => {

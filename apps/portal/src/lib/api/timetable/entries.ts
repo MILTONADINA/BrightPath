@@ -58,8 +58,18 @@ export async function createTimetableEntry(data: Omit<TimetableEntryFormData, 'c
 }
 
 export async function updateTimetableEntry(id: string, data: Partial<TimetableEntryFormData>): Promise<TimetableEntryWithDetails> {
-  const updateData: Record<string, unknown> = { ...data };
-  if (data.day_of_week && typeof data.day_of_week === 'number') updateData.day_of_week = dayNumberToName(data.day_of_week as unknown as number);
+  // UpdateTimetableEntryDto whitelists ONLY these (an entry's timetable/section/
+  // period are immutable via PATCH). Spreading the full form body sends
+  // timetable_id/class_section_id/period_number → forbidNonWhitelisted 400 on
+  // every edit. Pick the accepted subset, each only when present (partial update).
+  const updateData: Record<string, unknown> = {};
+  if (data.subject_id !== undefined) updateData.subject_id = data.subject_id;
+  if (data.teacher_id !== undefined) updateData.teacher_id = data.teacher_id;
+  if (data.start_time !== undefined) updateData.start_time = data.start_time;
+  if (data.end_time !== undefined) updateData.end_time = data.end_time;
+  if (data.room !== undefined) updateData.room = data.room;
+  if (data.day_of_week !== undefined)
+    updateData.day_of_week = typeof data.day_of_week === 'number' ? dayNumberToName(data.day_of_week as unknown as number) : data.day_of_week;
   const { data: result } = await backendApi.patch<TimetableEntryWithDetails>(`/timetables/entries/${id}`, updateData); return result;
 }
 

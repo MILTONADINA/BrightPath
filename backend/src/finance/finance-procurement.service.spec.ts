@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -138,10 +139,24 @@ describe('FinanceProcurementService', () => {
       .mockResolvedValueOnce({ status: 'pending' })
       .mockResolvedValueOnce({ id: 'r-1', title: 'X', status: 'approved' });
     await service.updateRequisitionStatus(U, 'r-1', { status: 'approved' });
-    const data = prisma.purchase_requisitions.updateMany.mock.calls[0][0].data;
-    expect(data.status).toBe('approved');
-    expect(data.approved_by).toBe(U);
-    expect(data.approved_at).toBeInstanceOf(Date);
+    const call = prisma.purchase_requisitions.updateMany.mock.calls[0][0];
+    expect(call.data.status).toBe('approved');
+    expect(call.data.approved_by).toBe(U);
+    expect(call.data.approved_at).toBeInstanceOf(Date);
+    // Compare-and-set: the where must pin the read status so concurrent PATCHes
+    // can't both win.
+    expect(call.where.status).toBe('pending');
+  });
+
+  it('updateRequisitionStatus 409s on a concurrent status change (compare-and-set miss)', async () => {
+    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce({
+      status: 'pending',
+    });
+    // Another PATCH won the race → status no longer 'pending' → count 0.
+    prisma.purchase_requisitions.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      service.updateRequisitionStatus(U, 'r-1', { status: 'approved' }),
+    ).rejects.toThrow(ConflictException);
   });
 
   it('updateRequisitionStatus 404s when the requisition is not in the tenant', async () => {

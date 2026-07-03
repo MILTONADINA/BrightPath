@@ -1,6 +1,7 @@
 import {
   Injectable,
   ForbiddenException,
+  ConflictException,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -119,11 +120,15 @@ export class FinanceProcurementService {
       data.approved_by = userId;
       data.approved_at = new Date();
     }
+    // Compare-and-set on the read status so two concurrent PATCHes can't both
+    // pass the transition guard and clobber each other (approve vs reject) —
+    // count===0 means the status changed under us (mirror reviewTransferRequest).
     const { count } = await this.prisma.purchase_requisitions.updateMany({
-      where: { id, tenant_id: t },
+      where: { id, tenant_id: t, status: from },
       data,
     });
-    if (count === 0) throw new NotFoundException('Requisition not found');
+    if (count === 0)
+      throw new ConflictException('Requisition status changed concurrently');
     const row = await this.prisma.purchase_requisitions.findFirst({
       where: { id, tenant_id: t },
     });

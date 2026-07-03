@@ -121,17 +121,10 @@ serve(async (req: Request) => {
       });
     }
 
-    // Update request status (tenant-scoped — defense in depth).
-    await supabase
-      .from("principal_transfer_requests")
-      .update({
-        status: decision,
-        decided_by: user.id,
-        decided_at: new Date().toISOString(),
-      })
-      .eq("id", requestId)
-      .eq("tenant_id", callerTenantId);
-
+    // NOTE: the request status is flipped LAST (after the role mutations below),
+    // not here — so any mid-flow failure leaves it PENDING and re-drivable
+    // rather than orphaning the tenant with zero principals + a stuck APPROVED
+    // request the re-run guard (status='PENDING') can never re-drive.
     if (decision === "APPROVED") {
       // Get current principal — roles live in user_roles, NOT profiles.role.
       const { data: currentPrincipalRole } = await supabase
@@ -224,19 +217,37 @@ serve(async (req: Request) => {
         // Create invitation for new principal
         const token =
           crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
-        await supabase.from("invitations").insert({
-          email: request.new_email.toLowerCase(),
-          role: "principal",
-          tenant_id: request.tenant_id,
-          invited_by: user.id,
-          token,
-          status: "pending",
-          expires_at: new Date(
-            Date.now() + 7 * 24 * 60 * 60 * 1000
-          ).toISOString(),
-        });
+        const { error: inviteErr } = await supabase
+          .from("invitations")
+          .insert({
+            email: request.new_email.toLowerCase(),
+            role: "principal",
+            tenant_id: request.tenant_id,
+            invited_by: user.id,
+            token,
+            status: "pending",
+            expires_at: new Date(
+              Date.now() + 7 * 24 * 60 * 60 * 1000
+            ).toISOString(),
+          });
+        // Abort (leaving the request PENDING) if the invite didn't persist —
+        // otherwise we'd flip to APPROVED with the old principal retired and no
+        // new principal invited, and report success:true.
+        if (inviteErr) {
+          return new Response(
+            JSON.stringify({ error: "Failed to invite new principal" }),
+            {
+              status: 500,
+              headers: {
+                ...corsHeaders(req.headers.get("origin")),
+                "Content-Type": "application/json",
+              },
+            },
+          );
+        }
 
-        // Send invitation email
+        // Send invitation email (best-effort — the invite row is the source of
+        // truth; a failed email doesn't orphan state).
         await supabase.functions.invoke("send-invitation-email", {
           body: {
             email: request.new_email,
@@ -248,6 +259,18 @@ serve(async (req: Request) => {
         });
       }
     }
+
+    // Flip the request status LAST — only after retire + promote/invite have all
+    // succeeded (APPROVED) or immediately for a REJECTED decision (no mutations).
+    await supabase
+      .from("principal_transfer_requests")
+      .update({
+        status: decision,
+        decided_by: user.id,
+        decided_at: new Date().toISOString(),
+      })
+      .eq("id", requestId)
+      .eq("tenant_id", callerTenantId);
 
     return new Response(
       JSON.stringify({

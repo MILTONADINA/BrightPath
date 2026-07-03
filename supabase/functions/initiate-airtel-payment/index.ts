@@ -64,6 +64,29 @@ serve(async (req: Request) => {
 
     const userTenantId = userProfile?.tenant_id;
 
+    // Fail-closed role gate (mirrors initiate-mpesa-payment). The service_role
+    // key bypasses RLS and there is no NestJS guard, so without this ANY
+    // authenticated user could trigger a billable Airtel collection push. This
+    // fn services owner-subscription billing → finance tiers only.
+    const { data: callerRoles } = await supabaseClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("tenant_id", userTenantId ?? "");
+    const FIN_ROLES = ["owner", "admin", "finance", "bursar", "platform_admin"];
+    const hasFinanceRole = (callerRoles ?? []).some((r) =>
+      FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
+    );
+    if (!hasFinanceRole) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
     const body: AirtelRequest = await req.json();
     // A client-supplied `amount` is deliberately ignored — derived below.
     const { phone_number, invoice_id, reference } = body;

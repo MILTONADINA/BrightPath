@@ -5,6 +5,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherCaller } from './teacher-caller';
+import { computeGradeStatus } from './teacher-grade-status.helper';
 // prettier-ignore
 import { assertGradeStudentsInTenant, assertRosterAccess, CLASS_GRADES_INCLUDE, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
 
@@ -176,23 +177,10 @@ export class TeacherGradesService {
     return { success: true };
   }
 
+  // Ownership (assertCanImport) is enforced by the controller before this runs,
+  // so a plain teacher can't read grade-status for a class/subject they don't
+  // teach. Kept param-light to avoid threading a caller through the facades.
   async getGradeStatus(classId: string, subjectId: string, tenantId: string) {
-    const total = await this.prisma.student_enrollments.count({
-      where: {
-        deleted_at: null,
-        class_section_id: classId,
-        tenant_id: tenantId,
-        status: 'enrolled',
-      },
-    });
-    const graded = await this.prisma.grades.count({
-      where: {
-        deleted_at: null,
-        class_section_id: classId,
-        subject_id: subjectId,
-        tenant_id: tenantId,
-      },
-    });
-    return { graded, total };
+    return computeGradeStatus(this.prisma, classId, subjectId, tenantId);
   }
 }

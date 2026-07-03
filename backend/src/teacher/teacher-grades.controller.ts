@@ -14,6 +14,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
+import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -24,7 +25,10 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherGradesController {
-  constructor(private readonly teacherService: TeacherService) {}
+  constructor(
+    private readonly teacherService: TeacherService,
+    private readonly ownership: GradesOwnershipService,
+  ) {}
 
   @Get('cats')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
@@ -46,16 +50,27 @@ export class TeacherGradesController {
   @ApiOperation({ summary: 'Get grading status for a class subject' })
   @ApiResponse({ status: 200, description: 'Grading completion status' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Not assigned to this class/subject',
+  })
   async getGradeStatus(
     @Request() req: AuthenticatedRequest,
     @Query('classId') classId: string,
     @Query('subjectId') subjectId: string,
   ) {
-    return this.teacherService.getGradeStatus(
+    const tenantId = req.tenantId ?? '';
+    // Object-level auth (parity with getClassGrades/saveGrades): a plain teacher
+    // may only read grade-status for a (class, subject) they teach; privileged
+    // roles bypass inside assertCanImport.
+    await this.ownership.assertCanImport(
       classId,
       subjectId,
-      req.tenantId ?? '',
+      tenantId,
+      req.user.sub,
+      req.userRoles ?? [],
     );
+    return this.teacherService.getGradeStatus(classId, subjectId, tenantId);
   }
 
   @Get('classes/:classId/subjects/:subjectId/grades')

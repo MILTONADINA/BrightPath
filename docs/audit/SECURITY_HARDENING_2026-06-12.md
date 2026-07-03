@@ -2602,3 +2602,10 @@ Full coverage (0 stillFailed). 8 (1 HIGH/2 MED/5 LOW).
 - **LOW:** assignments findOne leaked drafts to students (mirror findAll draft-hide + regression test); CreateExamSessionDto.status + CreateExamTimetableEntryDto.venue missing @MaxLength → 500 overflow → capped; GDPRDataExportTools seeded fabricated tenant GDPR records via a DEFAULT_REQUESTS fallback → empty base + deleted the fake constant; createTransferEnrollment POSTed to non-existent /enrollments/transfer-new → repointed to atomic POST /enrollments/:id/transfer (dropped the completeEnrollment pre-step; updated 3 test call-sites).
 
 **Central-verify (Node 24 Docker):** 839 suites / 14,947 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; openapi regenerated (exams @MaxLength + invoice PATCHABLE enum). Convergence …4→8.
+
+## EXHAUSTIVE SWEEP 39 (2026-07-03) — 1 confirmed (backend+portal-0..26); backend-27..54+portal+edge+flutter session-limit-killed → cut-off next
+
+Session limit (reset 6:50am) killed backend-27..54 + all portal/edge/flutter; the rest ran → 1 LOW confirmed.
+- **LOW (object-level-auth IDOR):** teacher getGradeStatus omitted the assertCanImport ownership guard its grade siblings (getClassGrades/saveGrades) enforce → a plain teacher could read grade-completion counts (enrolled total + graded count) for ANY class/subject in their tenant. Fixed with a CONTROLLER-level assertCanImport guard (mirrors the siblings; facades left untouched to avoid blowing 2 at-cap facade files over the 200-line god-limit). Extracted computeGradeStatus helper — which also fixed an 8th enrollment-status-drift instance (the enrolled total was status:'enrolled' literal → now ENROLLED_STATUSES). +2 IDOR regression tests (guard-runs-before-read, 403-propagation).
+
+**Central-verify (Node 24 Docker):** 839 suites / 14,949 tests PASS; ci-gates ALL PASS; be tsc 0; lint 0; openapi regenerated (grade-status 403). Cut-off queued for backend-27..54+portal+edge+flutter. Convergence …8→1.

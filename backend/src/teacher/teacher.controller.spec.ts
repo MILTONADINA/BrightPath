@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { TeacherController } from './teacher.controller';
 import { TeacherClassesController } from './teacher-classes.controller';
 import { TeacherAssessmentsController } from './teacher-assessments.controller';
@@ -6,11 +7,14 @@ import { TeacherGradesController } from './teacher-grades.controller';
 import { TeacherAnalyticsController } from './teacher-analytics.controller';
 import { TeacherHomeworkController } from './teacher-homework.controller';
 import { TeacherService } from './teacher.service';
+import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('TeacherController', () => {
   let controller: any;
+
+  const mockOwnership = { assertCanImport: jest.fn() };
 
   const mockTeacherService = {
     getStaffRecord: jest.fn(),
@@ -67,7 +71,10 @@ describe('TeacherController', () => {
         TeacherAnalyticsController,
         TeacherHomeworkController,
       ],
-      providers: [{ provide: TeacherService, useValue: mockTeacherService }],
+      providers: [
+        { provide: TeacherService, useValue: mockTeacherService },
+        { provide: GradesOwnershipService, useValue: mockOwnership },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -644,6 +651,33 @@ describe('TeacherController', () => {
         'tenant-1',
       );
       expect(result).toEqual({ complete: true });
+    });
+
+    // IDOR guard: the ownership check runs (with the caller identity) before
+    // any grade-status read, so a plain teacher can't query completion counts
+    // for a class/subject they don't teach.
+    it('enforces assertCanImport before delegating', async () => {
+      mockOwnership.assertCanImport.mockClear();
+      mockTeacherService.getGradeStatus.mockResolvedValue({});
+      await controller.getGradeStatus(mockReq, 'class-9', 'subj-9');
+      expect(mockOwnership.assertCanImport).toHaveBeenCalledWith(
+        'class-9',
+        'subj-9',
+        'tenant-1',
+        mockReq.user.sub,
+        expect.any(Array),
+      );
+    });
+
+    it('propagates a 403 from assertCanImport and does NOT read grade-status', async () => {
+      mockOwnership.assertCanImport.mockRejectedValueOnce(
+        new ForbiddenException('Not assigned'),
+      );
+      mockTeacherService.getGradeStatus.mockClear();
+      await expect(
+        controller.getGradeStatus(mockReq, 'class-x', 'subj-x'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockTeacherService.getGradeStatus).not.toHaveBeenCalled();
     });
   });
 

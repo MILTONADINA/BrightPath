@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
+  IsBoolean,
   IsUUID,
   IsOptional,
   IsDateString,
@@ -103,6 +104,18 @@ export class UpdateIncidentDto {
   @IsString()
   @MaxLength(2000)
   witnesses?: string;
+
+  @ApiPropertyOptional({
+    description: 'Whether the parent/guardian was notified',
+  })
+  @IsOptional()
+  @IsBoolean()
+  parent_notified?: boolean;
+
+  @ApiPropertyOptional({ description: 'When the parent/guardian was notified' })
+  @IsOptional()
+  @IsDateString()
+  notification_date?: string;
 }
 
 // ============ ACTIONS ============

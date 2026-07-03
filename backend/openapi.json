@@ -56700,6 +56700,14 @@
           "witnesses": {
             "type": "string",
             "description": "Witnesses to the incident"
+          },
+          "parent_notified": {
+            "type": "boolean",
+            "description": "Whether the parent/guardian was notified"
+          },
+          "notification_date": {
+            "type": "string",
+            "description": "When the parent/guardian was notified"
           }
         }
       },

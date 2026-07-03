@@ -258,6 +258,22 @@ describe('DisciplinaryController', () => {
         data,
       );
     });
+
+    // Regression: "Mark parent notified" (parent_notified/notification_date) must
+    // flow through — the DTO now whitelists them + the columns exist, so the
+    // action persists instead of 400-ing under forbidNonWhitelisted.
+    it('forwards parent_notified + notification_date to the service', () => {
+      const data = {
+        parent_notified: true,
+        notification_date: '2026-07-03T10:00:00.000Z',
+      } as any;
+      controller.updateIncident('i1', data, mockReq());
+      expect(mockDisciplinaryService.updateIncident).toHaveBeenCalledWith(
+        'i1',
+        'tenant-1',
+        data,
+      );
+    });
   });
 
   describe('deleteIncident', () => {

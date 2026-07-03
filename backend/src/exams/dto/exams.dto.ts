@@ -93,9 +93,10 @@ export class UpdateExamSessionDto {
   @IsDateString()
   end_date?: string;
 
-  @ApiPropertyOptional({ description: 'Status' })
+  @ApiPropertyOptional({ description: 'Status', maxLength: 50 })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   status?: string;
 }
 

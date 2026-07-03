@@ -46,6 +46,25 @@ export function useStudentEnrollments(studentId: string) {
 }
 
 /**
+ * All enrollments for the caller's tenant (GET /enrollments, tenant-scoped).
+ * For admin/overview surfaces — do NOT pass profile.id to the per-student hook,
+ * which filters by students.id and returns nothing for an admin's profile id.
+ */
+export function useAllEnrollments() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["enrollments", "all", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+      const data = await enrollmentsApi.fetchEnrollments();
+      return data as unknown as EnrollmentWithDetails[];
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+/**
  * Get all enrollments for a class section
  */
 export function useClassEnrollments(classId: string) {

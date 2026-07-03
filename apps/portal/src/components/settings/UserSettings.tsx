@@ -154,6 +154,20 @@ export function UserSettings() {
         </CardContent>
       </Card>
 
+      {/* Preferences, notifications & privacy are NOT persisted by this screen's
+          save yet (only name/phone round-trip via updateUserProfile). A native
+          <fieldset disabled> makes every descendant control non-interactive so
+          the UI never falsely reports these "saved". Re-enable when their
+          persistence (notification/locale endpoints etc.) is wired here. */}
+      <Box
+        component="fieldset"
+        disabled
+        sx={{ border: 0, p: 0, m: 0, display: 'flex', flexDirection: 'column', gap: 2 }}
+      >
+        <Box component="legend" sx={{ fontSize: '0.875rem', color: 'text.secondary', px: 0 }}>
+          Preferences, notifications &amp; privacy — coming soon (not yet saved)
+        </Box>
+
       {/* Preferences */}
       <Card>
         <CardHeader sx={{ p: { md: 3 } }}>
@@ -214,6 +228,7 @@ export function UserSettings() {
         analyticsTracking={settings.analyticsTracking}
         onChange={(field, value) => handleInputChange(field as keyof UserSettingsState, value as never)}
       />
+      </Box>
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: 2, bgcolor: 'background.paper' }}>
         <Button onClick={handleSave} sx={{ width: { sm: 'auto' }, height: { md: 40 } }} disabled={saveMutation.isPending || !hasChanges}>

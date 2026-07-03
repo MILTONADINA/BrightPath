@@ -2572,3 +2572,13 @@ Full coverage (0 stillFailed). 4 (2 HIGH/2 MED).
 - **MED (404 endpoint):** fetchOrganizationInstitutions → GET /finance/organizations/:orgId/institutions had no route → platform-admin institution list always empty. Built the GET (PLATFORM_ADMIN) + FinanceOrgMgmtService.listInstitutions (joins tenant names, maps assigned_at). 2 tests.
 
 **Central-verify (Node 24 Docker):** 839 suites / 14,945 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; openapi regenerated (institutions GET). Reverted an over-broad eslint --fix (15 unrelated finance files over cap) + deno.lock/package.json churn. Convergence …5→6→(s34=6)→4. NOT zero — sweep 36 next.
+
+## EXHAUSTIVE SWEEP 36 (2026-07-02) — 7 confirmed, 7 fixed+verified
+
+Full coverage (0 stillFailed). 7 (4 MED/3 LOW).
+- **MED×2 (enrollment-status-drift #6+#7):** stats-grade-levels getGradeLevelOverview (groupBy + findMany) and enrollments-query getStats filtered status:'enrolled' only → undercounted legacy 'active' rows on headteacher dashboard + enrollment stats → status: { in: ENROLLED_STATUSES }.
+- **MED (wrong endpoint):** admin EnrollmentsDashboard called useStudentEnrollments(profile.id) — profile.id is never a students.id → always empty. Added useAllEnrollments (GET /enrollments, tenant-scoped) + repointed.
+- **MED (silent data loss):** UserSettings save only persisted full_name/phone but reported success for language/timezone/currency/dateFormat/notifications/privacy → wrapped the unpersisted block in a native <fieldset disabled> + note (finding's option b; full multi-endpoint wire disproportionate/risky for a MED).
+- **LOW:** initiate-mpesa-payment had NO role check (any authenticated user could STK-Push) → fail-closed FIN_ROLES gate; exam_sessions.status DTO @MaxLength(50) (500→400) both Create+Update; PracticalAssessment cleared date/max-score → 400 → submit-guard + mapper omit-blank-optionals (both layers).
+
+**Central-verify (Node 24 Docker):** 839 suites / 14,945 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; mpesa deno check PASS. 1 edge fn needs deploy. Convergence …6→4→7. NOT zero — sweep 37 next.

@@ -120,7 +120,13 @@ export function PracticalAssessmentCreateDialog({
           </Button>
           <Button
             onClick={onSubmit}
-            disabled={!formData.subject || !formData.assessment_name || isPending}
+            disabled={
+              !formData.subject ||
+              !formData.assessment_name ||
+              !formData.assessment_date ||
+              !(Number(formData.max_score) >= 1) ||
+              isPending
+            }
           >
             {isPending ? 'Creating...' : 'Create Assessment'}
           </Button>

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 export interface GradeLevelOverviewRow {
   gradeLevelId: string;
@@ -47,7 +48,7 @@ export class StatsGradeLevelsService {
         where: {
           tenant_id: tenantId,
           grade_level_id: { in: gradeIds },
-          status: 'enrolled',
+          status: { in: ENROLLED_STATUSES },
           deleted_at: null,
         },
         _count: { student_id: true },
@@ -65,7 +66,7 @@ export class StatsGradeLevelsService {
         where: {
           tenant_id: tenantId,
           grade_level_id: { in: gradeIds },
-          status: 'enrolled',
+          status: { in: ENROLLED_STATUSES },
           deleted_at: null,
         },
         select: { student_id: true, grade_level_id: true },

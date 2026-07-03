@@ -105,7 +105,7 @@ export class EnrollmentsQueryService {
       status?: string;
     } = { tenant_id: tenantId, deleted_at: null };
     if (academicYearId) where.academic_year_id = academicYearId;
-    const whereEnrolled = { ...where, status: 'enrolled' };
+    const whereEnrolled = { ...where, status: { in: ENROLLED_STATUSES } };
     const whereWithdrawn = { ...where, status: 'withdrawn' };
     const [total, active, withdrawn] = await Promise.all([
       this.prisma.student_enrollments.count({ where }),

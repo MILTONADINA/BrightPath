@@ -13,8 +13,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { useStudentEnrollments } from "@/hooks/useEnrollments";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAllEnrollments } from "@/hooks/useEnrollments";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
@@ -22,8 +21,10 @@ import Box from "@mui/material/Box";
 interface Enrollment { id: string; student_id: string; status?: string; enrollment_date?: string; class_sections?: { name: string; programs?: { name: string } }; academic_years?: { name: string }; students?: { admission_number?: string; profiles?: { full_name: string } } }
 
 export default function EnrollmentsDashboard() {
-  const { profile, } = useAuth();
-  const { data: enrollments, isLoading, error, } = useStudentEnrollments(profile?.id || "");
+  // Tenant-scoped list of ALL enrollments (tenant derived inside the hook) —
+  // NOT useStudentEnrollments(profile.id), which filters by students.id and
+  // returns nothing for an admin's profile id.
+  const { data: enrollments, isLoading, error, } = useAllEnrollments();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;

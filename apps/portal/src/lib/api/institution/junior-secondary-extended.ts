@@ -38,8 +38,10 @@ export async function createJSSPracticalAssessment(
       name: input.assessment_name,
       subject: input.subject,
       description: input.description,
-      max_score: input.max_score,
-      due_date: input.assessment_date,
+      // Omit optional keys when blank/invalid — the DTO's @Min(1)/@IsDateString
+      // reject 0 / "" and @IsOptional only skips null/undefined (400 otherwise).
+      ...(Number(input.max_score) >= 1 ? { max_score: input.max_score } : {}),
+      ...(input.assessment_date ? { due_date: input.assessment_date } : {}),
     }
   );
   return data;

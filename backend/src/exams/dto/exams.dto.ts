@@ -229,6 +229,9 @@ export class AssignInvigilatorDto {
   @ApiProperty({ description: 'Room assignment', example: 'Hall A' })
   @IsString()
   @IsNotEmpty()
+  // Caps at the invigilator_assignments.room VarChar(255) width so an oversized
+  // value returns a clean 400 instead of a Postgres 22001 → unhandled 500.
+  @MaxLength(255)
   room!: string;
 
   @ApiPropertyOptional({
@@ -237,6 +240,8 @@ export class AssignInvigilatorDto {
   })
   @IsOptional()
   @IsString()
+  // Column is VarChar(50); cap here so a long role 400s rather than 500s.
+  @MaxLength(50)
   role?: string;
 
   @ApiPropertyOptional({ description: 'Additional notes' })

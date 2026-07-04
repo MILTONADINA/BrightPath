@@ -134,7 +134,8 @@ export class FinanceSubscriptionsController {
   }
 
   @Post('subscription-addons')
-  @Roles(...BILLING_ROLES)
+  // Writes the GLOBAL addon catalog (no tenant_id) → cross-tenant, PLATFORM_ADMIN-only.
+  @Roles(UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'Create a subscription addon' })
   createAddon(@Body() dto: CreateSubscriptionAddonDto) {
     return this.catalog.createAddon(dto);

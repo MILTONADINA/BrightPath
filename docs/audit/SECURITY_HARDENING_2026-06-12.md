@@ -2657,3 +2657,13 @@ Full coverage (0 stillFailed). 3 (2 MED/1 LOW), all backend/edge.
 - **LOW (TOCTOU race):** finance-procurement updateRequisitionStatus read-then-write (updateMany where {id,tenant_id} omitted status) → two concurrent PATCHes both pass the transition guard + clobber (approve vs reject). Compare-and-set (where status:from) + count===0 → ConflictException(409). +regression test.
 
 **Central-verify (Node 24 Docker):** 839 suites / 14,952 tests PASS; ci-gates ALL PASS; be tsc 0; lint 0; both edge fns deno check PASS. 2 more edge fns pending deploy. Convergence …8→9→3. NOT zero — sweep 41 next.
+
+## EXHAUSTIVE SWEEP 41 (2026-07-03→04) — 5 confirmed (backend+portal-0..61); portal-62..74+edge+flutter session-limit-killed → cut-off next
+
+Session limit (reset 7:20pm) killed portal-62..74 + all edge/flutter; the rest ran → 5 confirmed (1 HIGH/3 MED/1 LOW).
+- **HIGH (financial data drift):** StudentFeesView + StudentFees.tsx + student/StudentFees.tsx read invoice.paid_amount, but fetchStudentInvoices/getStudentInvoices return the RAW backend row whose column is amount_paid (Decimal→string) — no mapper → always KES 0 paid, full balance, "Make Payment" on paid invoices (duplicate-payment risk). Fix: map amount_paid→paid_amount + Number()-coerce in both fetch fns (matching the portal-wide convention the working bursar/ChildFees mappers already use). VERIFIED PER-CASE: the finding claimed bursar Dashboard + ChildFees also buggy, but those use correct mappers (mapInvoiceRow / getChildInvoices rename amount_paid→paid_amount) → NOT touched (blind-batch would have broken them).
+- **MED×2 (truncated aggregation):** stats-trends getAttendanceTrends (take:100, order date asc → oldest ~5 days survive) + getFinancialTrends (take:100 no order → arbitrary 100-invoice sample) truncated windowed aggregations → stale/undercounted dashboards. Removed take (date window bounds it) + prisma-scan-allow-unbounded marker INSIDE the query body. +regression test (no take cap).
+- **MED (batch 400):** GradeEntryStudentRow "Remarks (Optional)" free-text mapped into SaveGradesDto.grade @MaxLength(8) → any remark >8 chars 400s the whole @ValidateNested batch. Reconciled UI to the letter-grade field (relabel "Grade (e.g. A, B+)", maxLength=8, slice).
+- **LOW:** advanced-performance getPerformanceTrends orderBy created_at asc take:100 → oldest 100 grades (stale trend once tenant >100 grades) → orderBy desc (recent sample).
+
+**Central-verify (Node 24 Docker):** 839 suites / 14,953 tests PASS; ci-gates ALL PASS (gate-5 marker in-body); be+portal tsc 0; lint 0. Cut-off queued for portal-62..74+edge+flutter. Convergence …9→3→5.

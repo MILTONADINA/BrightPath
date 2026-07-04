@@ -178,10 +178,11 @@ export const studentPortalService = {
    * Get student invoices
    */
   async getStudentInvoices(studentId: string, _tenantId: string): Promise<StudentInvoice[]> {
-    const { data } = await backendApi.get<StudentInvoice[]>(
-      `/finance/students/${studentId}/invoices`
-    );
-    return data;
+    // Raw backend column is `amount_paid` (Decimal→string), not `paid_amount` —
+    // map to the portal convention + coerce to numbers.
+    type RawRow = Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & { amount_paid?: number | string | null; total_amount?: number | string | null };
+    const { data } = await backendApi.get<RawRow[]>(`/finance/students/${studentId}/invoices`);
+    return (data ?? []).map(({ amount_paid, ...row }) => ({ ...row, total_amount: Number(row.total_amount ?? 0), paid_amount: Number(amount_paid ?? 0) }));
   },
 
   /**

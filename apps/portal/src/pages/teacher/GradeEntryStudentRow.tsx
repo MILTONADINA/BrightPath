@@ -55,12 +55,15 @@ export function GradeEntryStudentRow({ entry, maxMarks, onScoreChange, onRemarks
 
             <Box sx={{ gridColumn: { md: 'span 5' } }}>
                 <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
-                    Remarks (Optional)
+                    Grade (e.g. A, B+) — optional
                 </label>
+                {/* This maps to the backend letter-grade field (SaveGradesDto.grade,
+                    @MaxLength(8)); free-text over 8 chars 400s the whole batch. */}
                 <Input
-                    placeholder="Good work..."
+                    placeholder="A"
+                    maxLength={8}
                     value={entry.remarks}
-                    onChange={(e) => onRemarksChange(entry.student_id, e.target.value)}
+                    onChange={(e) => onRemarksChange(entry.student_id, e.target.value.slice(0, 8))}
                 />
             </Box>
         </Box>

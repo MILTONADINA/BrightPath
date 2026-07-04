@@ -36,7 +36,10 @@ export class AdvancedPerformanceService {
     const grades = await this.prisma.grades.findMany({
       where: whereClause,
       include: { assessments: { include: { courses: true } } },
-      orderBy: { created_at: 'asc' },
+      // DESC so the 100-row cap samples the MOST RECENT grades — an asc cap
+      // permanently shows the oldest 100 (stale trend) once a tenant crosses
+      // 100 grades. The month buckets are re-sorted ascending downstream.
+      orderBy: { created_at: 'desc' },
       take: 100,
     });
 

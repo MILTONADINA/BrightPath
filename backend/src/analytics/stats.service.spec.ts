@@ -337,6 +337,16 @@ describe('StatsService', () => {
       expect(result[0].rate).toBe(0);
     });
 
+    // Regression: the windowed aggregation must NOT be take-capped — a cap
+    // (asc order) silently drops the most recent days of a multi-section school.
+    it('does not cap the trend query with take (window is the bound)', async () => {
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+      await service.getAttendanceTrends('user-1', 30);
+      const args = mockPrismaService.attendance_records.findMany.mock
+        .calls[0][0] as any;
+      expect(args.take).toBeUndefined();
+    });
+
     it('anchors the @db.Date window start at UTC midnight', async () => {
       mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
 

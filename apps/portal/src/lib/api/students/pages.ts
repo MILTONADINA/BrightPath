@@ -89,10 +89,21 @@ export async function fetchStudentInvoices(
   studentId: string,
   _tenantId?: string
 ): Promise<StudentInvoice[]> {
-  const { data } = await backendApi.get<StudentInvoice[]>(
-    `/finance/students/${studentId}/invoices`
-  );
-  return data;
+  // Backend returns the raw invoices row: the paid column is `amount_paid`
+  // (Prisma Decimal → JSON string), NOT `paid_amount`. Map to the portal-wide
+  // `paid_amount` convention + coerce Decimals to numbers, or the fee view
+  // reads undefined → shows KES 0 paid + full balance on already-paid invoices.
+  const { data } = await backendApi.get<
+    Array<Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & {
+      amount_paid?: number | string | null;
+      total_amount?: number | string | null;
+    }>
+  >(`/finance/students/${studentId}/invoices`);
+  return (data ?? []).map(({ amount_paid, ...row }) => ({
+    ...row,
+    total_amount: Number(row.total_amount ?? 0),
+    paid_amount: Number(amount_paid ?? 0),
+  }));
 }
 
 /**

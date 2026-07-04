@@ -27,7 +27,9 @@ export class StatsTrendsService {
       where: { tenant_id: tenantId, date: { gte: startDate } },
       include: { attendance_entries: { select: { status: true } } },
       orderBy: { date: 'asc' },
-      take: 100,
+      // prisma-scan-allow-unbounded: bounded by date >= startDate (trailing
+      // `days` window). A take-cap silently drops the most recent days of a
+      // multi-section school (rows = sections × days), corrupting the trend.
     });
     const trends = new Map<
       string,
@@ -78,7 +80,10 @@ export class StatsTrendsService {
         status: { not: 'cancelled' },
       },
       select: { created_at: true, total_amount: true, amount_paid: true },
-      take: 100,
+      // prisma-scan-allow-unbounded: bounded by the created_at >= startDate month
+      // window. A 100-row cap over hundreds of in-window invoices returns an
+      // arbitrary subset → non-deterministic, understated monthly totals; the
+      // date window is the correct bound (select is 3 small columns).
     });
     const trends = new Map<
       string,

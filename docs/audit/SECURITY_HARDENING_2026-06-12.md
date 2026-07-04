@@ -2671,3 +2671,10 @@ Session limit (reset 7:20pm) killed portal-62..74 + all edge/flutter; the rest r
 ## SWEEP 41 cut-off (2026-07-04) — 0 confirmed, all slices ran clean
 
 Re-swept portal-62..74 + all edge/flutter (session-limit-killed). 0 confirmed, 0 stillFailed (portal-71 conn-error retried) → **sweep 41 full coverage** (5 total). Convergence …3→5. Launching sweep 42.
+
+## EXHAUSTIVE SWEEP 42 (2026-07-04) — 1 confirmed, fixed+verified
+
+Full coverage (portal-73/74/edge-0 conn-errors retried clean; 0 stillFailed). 1 MED.
+- **MED (float-precision 400):** UsageOverageManager posted storage overage quantity: storageOverage (float GB subtraction → 0.7000000000000002) + amount: storageOverageCost, but OverageInvoiceItemDto enforces @IsNumber({maxDecimalPlaces: 4/2}) → 400 whenever a tenant exceeded storage (the exact condition the button bills). Fix: round storageOverage to 4dp + storageOverageCost to 2dp at the source (totalOverage derives from the rounded cost → display == billed). Student branch already integer-safe.
+
+**Central-verify:** portal tsc 0; lint 0; ci-gates PASS; UsageOverageManager 12/12 tests. Portal-only. Convergence …3→5→1. NOT zero — sweep 43 next.

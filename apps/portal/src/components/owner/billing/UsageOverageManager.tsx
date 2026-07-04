@@ -70,8 +70,16 @@ export function UsageOverageManager() {
 
   const storageLimit = planParameters?.[STORAGE_LIMIT_KEY] ?? DEFAULT_STORAGE_LIMIT_GB;
   const currentStorage = usageSnapshot?.storage_gb || 0;
-  const storageOverage = Math.max(0, currentStorage - storageLimit);
-  const storageOverageCost = storageOverage * STORAGE_OVERAGE_PRICE;
+  // Round at the source: float GB subtraction yields long mantissas (10.7-10 =
+  // 0.7000000000000002) that fail the backend OverageInvoiceItemDto @IsNumber
+  // maxDecimalPlaces (quantity 4dp, amount 2dp) → 400. Rounding here keeps the
+  // displayed total identical to the billed amount.
+  const storageOverage = Number(
+    Math.max(0, currentStorage - storageLimit).toFixed(4),
+  );
+  const storageOverageCost = Number(
+    (storageOverage * STORAGE_OVERAGE_PRICE).toFixed(2),
+  );
 
   const totalOverage = studentOverageCost + storageOverageCost;
   const hasOverage = totalOverage > 0;

@@ -2667,3 +2667,7 @@ Session limit (reset 7:20pm) killed portal-62..74 + all edge/flutter; the rest r
 - **LOW:** advanced-performance getPerformanceTrends orderBy created_at asc take:100 → oldest 100 grades (stale trend once tenant >100 grades) → orderBy desc (recent sample).
 
 **Central-verify (Node 24 Docker):** 839 suites / 14,953 tests PASS; ci-gates ALL PASS (gate-5 marker in-body); be+portal tsc 0; lint 0. Cut-off queued for portal-62..74+edge+flutter. Convergence …9→3→5.
+
+## SWEEP 41 cut-off (2026-07-04) — 0 confirmed, all slices ran clean
+
+Re-swept portal-62..74 + all edge/flutter (session-limit-killed). 0 confirmed, 0 stillFailed (portal-71 conn-error retried) → **sweep 41 full coverage** (5 total). Convergence …3→5. Launching sweep 42.

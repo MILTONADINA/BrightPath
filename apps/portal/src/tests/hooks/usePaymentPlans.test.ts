@@ -8,12 +8,10 @@ import React from 'react';
 
 const mockFetchPaymentPlans = vi.fn();
 const mockCreatePaymentPlan = vi.fn();
-const mockUpdatePaymentPlanProgress = vi.fn();
 
 vi.mock('@/lib/api/financial', () => ({
   fetchPaymentPlans: (...args: unknown[]) => mockFetchPaymentPlans(...args),
   createPaymentPlan: (...args: unknown[]) => mockCreatePaymentPlan(...args),
-  updatePaymentPlanProgress: (...args: unknown[]) => mockUpdatePaymentPlanProgress(...args),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -188,112 +186,12 @@ describe('usePaymentPlans', () => {
     });
   });
 
-  describe('recordPayment mutation', () => {
-    it('records a payment installment and shows success toast', async () => {
-      const existingPlans = [
-        {
-          id: 'plan-1',
-          student_id: 'student-1',
-          total_amount: 30000,
-          num_installments: 3,
-          installments_paid: 1,
-          status: 'active',
-          tenant_id: 'tenant-1',
-          created_at: '2024-01-01',
-        },
-      ];
-      mockFetchPaymentPlans.mockResolvedValue(existingPlans);
-      mockUpdatePaymentPlanProgress.mockResolvedValue({
-        id: 'plan-1',
-        installments_paid: 2,
-        status: 'active',
-      });
-
-      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
-
-      await waitFor(() => expect(result.current.plans).toHaveLength(1));
-
-      await act(async () => {
-        result.current.recordPayment({ planId: 'plan-1', amount: 10000 });
-      });
-
-      await waitFor(() => expect(mockUpdatePaymentPlanProgress).toHaveBeenCalled());
-
-      expect(mockUpdatePaymentPlanProgress).toHaveBeenCalledWith('plan-1', 2, 'active');
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Payment recorded' })
-      );
-    });
-
-    it('marks plan as completed when final installment is paid', async () => {
-      const existingPlans = [
-        {
-          id: 'plan-1',
-          student_id: 'student-1',
-          total_amount: 20000,
-          num_installments: 2,
-          installments_paid: 1,
-          status: 'active',
-          tenant_id: 'tenant-1',
-          created_at: '2024-01-01',
-        },
-      ];
-      mockFetchPaymentPlans.mockResolvedValue(existingPlans);
-      mockUpdatePaymentPlanProgress.mockResolvedValue({
-        id: 'plan-1',
-        installments_paid: 2,
-        status: 'completed',
-      });
-
-      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
-
-      await waitFor(() => expect(result.current.plans).toHaveLength(1));
-
-      await act(async () => {
-        result.current.recordPayment({ planId: 'plan-1', amount: 10000 });
-      });
-
-      await waitFor(() => expect(mockUpdatePaymentPlanProgress).toHaveBeenCalled());
-
-      // When installments_paid(1) + 1 = 2 === num_installments(2) → 'completed'
-      expect(mockUpdatePaymentPlanProgress).toHaveBeenCalledWith('plan-1', 2, 'completed');
-    });
-
-    it('throws when plan is not found in cache', async () => {
-      mockFetchPaymentPlans.mockResolvedValue([]);
-
-      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
-
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-
-      await act(async () => {
-        result.current.recordPayment({ planId: 'plan-missing', amount: 5000 });
-      });
-
-      await waitFor(() =>
-        expect(mockToast).toHaveBeenCalledWith(
-          expect.objectContaining({
-            title: 'Failed to record payment',
-            variant: 'destructive',
-          })
-        )
-      );
-    });
-  });
-
   describe('loading/pending states', () => {
     it('exposes isCreating while create mutation is pending', () => {
       mockFetchPaymentPlans.mockResolvedValue([]);
       const { result } = renderHook(() => usePaymentPlans(), { wrapper });
 
       expect(result.current.isCreating).toBe(false);
-    });
-
-    it('exposes isRecording while record mutation is pending', () => {
-      mockFetchPaymentPlans.mockResolvedValue([]);
-      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
-
-      expect(result.current.isRecording).toBe(false);
     });
   });
 });

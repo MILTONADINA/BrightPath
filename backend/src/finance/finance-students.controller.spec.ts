@@ -72,11 +72,12 @@ describe('FinanceStudentsController', () => {
     );
   });
 
-  it('reportByTerm passes the termId (empty when absent)', async () => {
+  it('reportByTerm delegates the pipe-validated termId', async () => {
+    // termId is @Query('termId', ParseUUIDPipe): an absent/empty/malformed value
+    // 400s at the pipe (HTTP layer) and never reaches the handler, so the only
+    // path the handler sees is a valid UUID which it forwards verbatim.
     await controller.reportByTerm(req('u-1'), 'term-1');
     expect(invoices.getReportByTerm).toHaveBeenCalledWith('u-1', 'term-1');
-    await controller.reportByTerm(req('u-1'));
-    expect(invoices.getReportByTerm).toHaveBeenCalledWith('u-1', '');
   });
 
   it('falls back to an empty sub when the JWT has none', async () => {

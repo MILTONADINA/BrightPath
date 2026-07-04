@@ -110,7 +110,12 @@ export class FinanceStudentsController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: 'Financial report for a term' })
   @ApiQuery({ name: 'termId', required: true })
-  reportByTerm(@Req() req: Request, @Query('termId') termId?: string) {
-    return this.invoices.getReportByTerm(this.sub(req), termId ?? '');
+  reportByTerm(
+    @Req() req: Request,
+    // Validate as a UUID so a missing/empty/malformed termId 400s at the pipe
+    // instead of reaching the uuid column and 500ing in Prisma.
+    @Query('termId', ParseUUIDPipe) termId: string,
+  ) {
+    return this.invoices.getReportByTerm(this.sub(req), termId);
   }
 }

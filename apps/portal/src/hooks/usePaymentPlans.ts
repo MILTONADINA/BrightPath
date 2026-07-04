@@ -70,56 +70,16 @@ export function usePaymentPlans(studentId?: string) {
     },
   });
 
-  const recordPaymentMutation = useMutation({
-    mutationFn: async ({ planId, amount }: { planId: string; amount: number }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      // Authorization check
-      await requirePermission(profile.id, "update", "payments", planId);
-
-      const plan = plans?.find(p => p.id === planId);
-      if (!plan) throw new Error("Plan not found");
-
-      const newInstallmentsPaid = plan.installments_paid + 1;
-      const newStatus: financialApi.PaymentPlan['status'] = 
-        newInstallmentsPaid >= plan.num_installments ? 'completed' : 'active';
-
-      const result = await financialApi.updatePaymentPlanProgress(planId, newInstallmentsPaid, newStatus);
-
-      // Audit log
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: "payment_plan.payment_recorded",
-        entityType: "payment_plan",
-        entityId: planId,
-        details: { amount, installmentNumber: newInstallmentsPaid, newStatus },
-      });
-
-      return result;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["payment-plans"] });
-      toast({
-        title: "Payment recorded",
-        description: "Installment payment has been logged.",
-      });
-    },
-    onError: (error: unknown) => {
-      toast({
-        title: "Failed to record payment",
-        description: (error instanceof Error ? error.message : String(error)),
-        variant: "destructive",
-      });
-    },
-  });
+  // NOTE: per-installment payment recording lives in PaymentPlansTab's own
+  // mutation. The former recordPayment here read plan.installments_paid /
+  // plan.num_installments — fields the PaymentPlan API shape does not carry —
+  // yielding NaN and mis-ordered updatePaymentPlanProgress args. It had no UI
+  // consumer, so it is removed rather than patched.
 
   return {
     plans: plans || [],
     isLoading,
     createPlan: createMutation.mutate,
-    recordPayment: recordPaymentMutation.mutate,
     isCreating: createMutation.isPending,
-    isRecording: recordPaymentMutation.isPending,
   };
 }

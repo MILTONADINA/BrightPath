@@ -15,14 +15,9 @@ import {
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import { RecordPaymentDialog } from "./RecordPaymentDialog";
-import { Invoice } from "@/types/common";
 
 export function StudentFeesView() {
   const { profile } = useAuth();
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
 
   const { data: studentData, isLoading: studentLoading } = useQuery({
     queryKey: ["student-profile", profile?.id],
@@ -139,7 +134,6 @@ export function StudentFeesView() {
                         <Box sx={{ mt: 1 }}>
                           <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Balance</Box>
                           <Box sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'error.main' }}>KES {balance.toLocaleString()}</Box>
-                          <Button size="sm" onClick={() => setSelectedInvoice(invoice as Invoice)} sx={{ mt: 0.5 }}>Make Payment</Button>
                         </Box>
                       )}
                     </Box>
@@ -177,15 +171,6 @@ export function StudentFeesView() {
             </Box>
           </CardContent>
         </Card>
-      )}
-
-      {selectedInvoice && (
-        <RecordPaymentDialog
-          invoice={selectedInvoice}
-          balance={selectedInvoice.total_amount - (selectedInvoice.paid_amount || 0)}
-          open={!!selectedInvoice}
-          onOpenChange={(open) => !open && setSelectedInvoice(null)}
-        />
       )}
     </Box>
   );

@@ -25,6 +25,7 @@ import {
   IsUUID,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 
 // ============================================================================
@@ -36,13 +37,16 @@ import {
 // these DTOs match the real columns. `category`/`billing_frequency`/`is_mandatory`
 // are read by the service's explicit allowlist, so they are declared here too.
 export class CreateFeeStructureDto {
-  @IsNotEmpty() @IsString() name!: string;
-  @IsOptional() @IsUUID() academic_year_id?: string;
+  // name/academic_year_id/category/billing_frequency are NOT-NULL columns with
+  // no default; @IsOptional here made an omitted value a Prisma 500 instead of a
+  // clean 400. category is part of the fee natural-key so must not silently default.
+  @IsNotEmpty() @IsString() @MaxLength(255) name!: string;
+  @IsUUID() academic_year_id!: string;
   @IsOptional() @IsUUID() grade_level_id?: string;
   @IsNotEmpty() @IsNumber() @Min(0.01) @Max(10_000_000) amount!: number;
-  @IsOptional() @IsString() fee_type?: string;
-  @IsOptional() @IsString() category?: string;
-  @IsOptional() @IsString() billing_frequency?: string;
+  @IsOptional() @IsString() @MaxLength(50) fee_type?: string;
+  @IsNotEmpty() @IsString() @MaxLength(50) category!: string;
+  @IsOptional() @IsString() @MaxLength(50) billing_frequency?: string;
   @IsOptional() @IsBoolean() is_mandatory?: boolean;
 }
 

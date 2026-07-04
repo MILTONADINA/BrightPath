@@ -1,5 +1,34 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Create-path FK guard: validates the supplied asset FKs are in-tenant (as
+ * assertAssetFksInTenant) AND resolves the required organization_id. The portal
+ * AssetForm never submits organization_id, and the old create path defaulted it
+ * to a nil-UUID sentinel that references no organizations row — so every portal
+ * asset create hit a P2003 FK violation → 500. Here a missing org is resolved
+ * from the caller's own tenant; a missing (also-required) category is rejected.
+ */
+export async function assertAndResolveAssetFks(
+  prisma: PrismaService,
+  tenantId: string,
+  fks: AssetFkInput,
+): Promise<{ asset_category_id: string; organization_id: string }> {
+  await assertAssetFksInTenant(prisma, tenantId, fks);
+  if (!fks.asset_category_id)
+    throw new BadRequestException('asset_category_id is required');
+  let organization_id = fks.organization_id ?? undefined;
+  if (!organization_id) {
+    const org = await prisma.organizations.findFirst({
+      where: { tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!org)
+      throw new NotFoundException('No organization exists for this tenant');
+    organization_id = org.id;
+  }
+  return { asset_category_id: fks.asset_category_id, organization_id };
+}
 
 /**
  * R21-01: validate the client-supplied FKs on an `assets` write

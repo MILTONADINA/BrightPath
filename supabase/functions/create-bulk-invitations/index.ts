@@ -146,7 +146,7 @@ serve(async (req: Request) => {
         // `.maybeSingle()` (not `.single()`) returns null without erroring when
         // zero rows match.
         const { data: existing } = await supabase
-          .from("invitations")
+          .from("user_invitations")
           .select("id")
           .eq("email", inv.email.toLowerCase())
           .eq("tenant_id", profile.tenant_id)
@@ -172,7 +172,7 @@ serve(async (req: Request) => {
         // invite as created or emailing a token that was never persisted —
         // otherwise a failed insert is miscounted and the recipient gets a
         // billable email whose token accept-invitation cannot find.
-        const { error: insErr } = await supabase.from("invitations").insert({
+        const { error: insErr } = await supabase.from("user_invitations").insert({
           tenant_id: profile.tenant_id,
           email: inv.email.toLowerCase(),
           role: inv.role,

@@ -349,6 +349,12 @@ describe('AssetsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
       mockPrismaService.assets.create.mockResolvedValue({
         id: 'asset-new',
         asset_name: 'Dell Laptop',
@@ -365,6 +371,7 @@ describe('AssetsService', () => {
           supplier: 'Text Book Centre',
           location: 'ICT Lab',
           status: 'available',
+          asset_category_id: 'cat-1',
         } as any,
         userId,
       );
@@ -386,9 +393,18 @@ describe('AssetsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
       mockPrismaService.assets.create.mockResolvedValue({ id: 'asset-gen' });
 
-      await service.create({ asset_name: 'Chair' } as any, userId);
+      await service.create(
+        { asset_name: 'Chair', asset_category_id: 'cat-1' } as any,
+        userId,
+      );
 
       const callData = mockPrismaService.assets.create.mock.calls[0][0].data;
       expect(callData.asset_code).toMatch(/^AST-\d+$/);
@@ -398,15 +414,73 @@ describe('AssetsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-1',
+      });
       mockPrismaService.assets.create.mockResolvedValue({
         id: 'asset-defaults',
       });
 
-      await service.create({ asset_name: 'Table' } as any, userId);
+      await service.create(
+        { asset_name: 'Table', asset_category_id: 'cat-1' } as any,
+        userId,
+      );
 
       const callData = mockPrismaService.assets.create.mock.calls[0][0].data;
       expect(callData.status).toBe('available');
       expect(callData.condition).toBe('good');
+    });
+
+    it('resolves organization_id from the tenant when the client omits it', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'org-resolved',
+      });
+      mockPrismaService.assets.create.mockResolvedValue({ id: 'asset-org' });
+
+      await service.create(
+        { asset_name: 'Projector', asset_category_id: 'cat-1' } as any,
+        userId,
+      );
+
+      const callData = mockPrismaService.assets.create.mock.calls[0][0].data;
+      // Never the nil-UUID sentinel — the caller's own tenant org is used.
+      expect(callData.organization_id).toBe('org-resolved');
+    });
+
+    it('throws BadRequestException when asset_category_id is missing', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      await expect(
+        service.create({ asset_name: 'Chair' } as any, userId),
+      ).rejects.toThrow('asset_category_id is required');
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundException when the tenant has no organization', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(
+          { asset_name: 'Chair', asset_category_id: 'cat-1' } as any,
+          userId,
+        ),
+      ).rejects.toThrow('No organization exists for this tenant');
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
     });
 
     // R21-01: client-supplied FKs must be validated in-tenant before the

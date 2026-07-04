@@ -3,7 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { AssetCategoriesService } from './asset-categories.service';
 import { AssetsReadsService } from './assets-reads.service';
-import { assertAssetFksInTenant } from './asset-fk-guard';
+import {
+  assertAssetFksInTenant,
+  assertAndResolveAssetFks,
+} from './asset-fk-guard';
 import {
   loadTransferValidationMaps,
   requireTransferAsset,
@@ -71,11 +74,8 @@ export class AssetsService {
     const categoryId = assetData.asset_category_id as string | undefined;
     const orgId = assetData.organization_id as string | undefined;
 
-    // R21-01: never trust a client FK — validate the supplied asset_category_id
-    // / organization_id belong to the caller's tenant before the asset row
-    // references them (the asset_categories include-join on read would otherwise
-    // leak the foreign tenant's category label).
-    await assertAssetFksInTenant(this.prisma, tenantId, {
+    // R21-01: validate supplied FKs are in-tenant + resolve required org FK.
+    const fks = await assertAndResolveAssetFks(this.prisma, tenantId, {
       asset_category_id: categoryId,
       organization_id: orgId,
     });
@@ -95,8 +95,8 @@ export class AssetsService {
         location: data.location,
         status: data.status || 'available',
         condition: condition,
-        asset_category_id: categoryId ?? '00000000-0000-0000-0000-000000000000',
-        organization_id: orgId ?? '00000000-0000-0000-0000-000000000000',
+        asset_category_id: fks.asset_category_id,
+        organization_id: fks.organization_id,
         tenant_id: tenantId,
       },
     });

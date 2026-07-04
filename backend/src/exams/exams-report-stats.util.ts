@@ -41,7 +41,10 @@ export async function aggregateExamStats(
   ];
   if (classId)
     conditions.push(Prisma.sql`a.class_section_id = ${classId}::uuid`);
-  if (subjectId) conditions.push(Prisma.sql`a.course_id = ${subjectId}::uuid`);
+  // The Subject filter is a subjects.id (portal sources it from the subjects
+  // dropdown), and the assessment-create path stores it in assessments.subject_id
+  // (course_id is left NULL) — filter on subject_id, not course_id.
+  if (subjectId) conditions.push(Prisma.sql`a.subject_id = ${subjectId}::uuid`);
   const where = Prisma.join(conditions, ' AND ');
   const rows = await prisma.$queryRaw<ExamStatsRow[]>`
     WITH normalised AS (

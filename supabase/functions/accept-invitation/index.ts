@@ -39,7 +39,7 @@ serve(async (req: Request) => {
 
     // Find invitation
     const { data: invitation, error: inviteError } = await supabase
-      .from("invitations")
+      .from("user_invitations")
       .select("*")
       .eq("token", token)
       .eq("status", "pending")
@@ -58,7 +58,7 @@ serve(async (req: Request) => {
     // Check expiration
     if (new Date(invitation.expires_at) < new Date()) {
       await supabase
-        .from("invitations")
+        .from("user_invitations")
         .update({ status: "expired" })
         .eq("id", invitation.id);
 
@@ -228,7 +228,7 @@ serve(async (req: Request) => {
 
     // Mark invitation as accepted — only after the profile + role writes succeeded.
     const { error: acceptError } = await supabase
-      .from("invitations")
+      .from("user_invitations")
       .update({
         status: "accepted",
         accepted_at: new Date().toISOString(),

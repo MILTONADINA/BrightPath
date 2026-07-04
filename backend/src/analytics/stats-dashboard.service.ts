@@ -72,7 +72,8 @@ export class StatsDashboardService {
     const invoiceStats = await this.prisma.invoices.aggregate({
       where: {
         tenant_id: tenantId,
-        status: { not: 'canceled' },
+        // Canonical spelling is double-l; single-l 'canceled' matched no row.
+        status: { not: 'cancelled' },
         deleted_at: null,
       },
       _sum: { total_amount: true, amount_paid: true },

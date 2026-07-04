@@ -51,13 +51,15 @@ export class CreateFeeStructureDto {
 }
 
 export class UpdateFeeStructureDto {
-  @IsOptional() @IsString() name?: string;
+  // @MaxLength mirrors the Create DTO / the VarChar column widths so an
+  // over-long PATCH value 400s at the pipe instead of 500ing in Postgres (22001).
+  @IsOptional() @IsString() @MaxLength(255) name?: string;
   @IsOptional() @IsUUID() academic_year_id?: string;
   @IsOptional() @IsUUID() grade_level_id?: string;
   @IsOptional() @IsNumber() @Min(0) @Max(10_000_000) amount?: number;
-  @IsOptional() @IsString() fee_type?: string;
-  @IsOptional() @IsString() category?: string;
-  @IsOptional() @IsString() billing_frequency?: string;
+  @IsOptional() @IsString() @MaxLength(50) fee_type?: string;
+  @IsOptional() @IsString() @MaxLength(50) category?: string;
+  @IsOptional() @IsString() @MaxLength(50) billing_frequency?: string;
   @IsOptional() @IsBoolean() is_mandatory?: boolean;
   @IsOptional() @IsBoolean() is_active?: boolean;
 }

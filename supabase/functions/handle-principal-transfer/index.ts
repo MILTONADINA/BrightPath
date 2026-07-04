@@ -218,7 +218,7 @@ serve(async (req: Request) => {
         const token =
           crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
         const { error: inviteErr } = await supabase
-          .from("invitations")
+          .from("user_invitations")
           .insert({
             email: request.new_email.toLowerCase(),
             role: "principal",

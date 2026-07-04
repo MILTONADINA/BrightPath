@@ -152,7 +152,7 @@ serve(async (req) => {
         const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, '')
         const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
         const { error: inviteError } = await supabaseClient
-          .from('invitations')
+          .from('user_invitations')
           .insert({
             email: school.principal_email.toLowerCase(),
             role: 'principal',

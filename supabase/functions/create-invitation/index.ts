@@ -264,7 +264,7 @@ serve(async (req: Request) => {
 
     // Check for existing pending invitation
     const { data: existing } = await supabase
-      .from("invitations")
+      .from("user_invitations")
       .select("id")
       .eq("email", email.toLowerCase())
       .eq("tenant_id", targetTenantId)
@@ -287,7 +287,7 @@ serve(async (req: Request) => {
 
     // Create invitation
     const { data: invitation, error: inviteError } = await supabase
-      .from("invitations")
+      .from("user_invitations")
       .insert({
         email: email.toLowerCase(),
         role,

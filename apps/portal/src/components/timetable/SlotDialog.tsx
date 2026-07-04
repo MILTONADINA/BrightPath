@@ -187,8 +187,12 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                   <SelectValue placeholder="Select teacher" />
                 </SelectTrigger>
                 <SelectContent>
+                  {/* value MUST be staff.id: timetable_entries.teacher_id is a
+                      staff FK (assertTimetableEntryFksInTenant checks staff.id),
+                      and edit-mode preselect (slot.teacher_id) is a staff.id too.
+                      Sending user_id 404s "Teacher not found" and blanks edits. */}
                   {teachers.map((t) => (
-                    <SelectItem key={t.id} value={t.user_id}>
+                    <SelectItem key={t.id} value={t.id}>
                       {t.profiles?.full_name ||
                         [t.users?.first_name, t.users?.last_name].filter(Boolean).join(" ") ||
                         t.staff_number}

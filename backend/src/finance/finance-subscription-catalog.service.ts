@@ -37,14 +37,48 @@ export class FinanceSubscriptionCatalogService {
       take: 200,
       orderBy: { price_monthly: 'asc' },
     });
-    return rows.map((a) => ({
+    return rows.map((a) => this.presentAddon(a));
+  }
+
+  async createAddon(dto: {
+    name: string;
+    description?: string;
+    addon_type?: string;
+    price: number;
+  }) {
+    // `code` is NOT-NULL with no form field — derive a stable slug from the name.
+    const code = dto.name
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40);
+    const row = await this.prisma.subscription_addons.create({
+      data: {
+        name: dto.name,
+        code: code || 'ADDON',
+        description: dto.description,
+        unit_type: dto.addon_type,
+        price_monthly: dto.price,
+      },
+    });
+    return this.presentAddon(row);
+  }
+
+  private presentAddon(a: {
+    id: string;
+    name: string;
+    description: string | null;
+    unit_type: string | null;
+    price_monthly: unknown;
+  }) {
+    return {
       id: a.id,
       name: a.name,
       description: a.description ?? undefined,
       addon_type: a.unit_type ?? undefined,
       price: n(a.price_monthly),
       billing_cycle: 'monthly' as const,
-    }));
+    };
   }
 
   /** PLATFORM_ADMIN: every tenant (TenantSummary[]). */

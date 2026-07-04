@@ -2678,3 +2678,12 @@ Full coverage (portal-73/74/edge-0 conn-errors retried clean; 0 stillFailed). 1 
 - **MED (float-precision 400):** UsageOverageManager posted storage overage quantity: storageOverage (float GB subtraction → 0.7000000000000002) + amount: storageOverageCost, but OverageInvoiceItemDto enforces @IsNumber({maxDecimalPlaces: 4/2}) → 400 whenever a tenant exceeded storage (the exact condition the button bills). Fix: round storageOverage to 4dp + storageOverageCost to 2dp at the source (totalOverage derives from the rounded cost → display == billed). Student branch already integer-safe.
 
 **Central-verify:** portal tsc 0; lint 0; ci-gates PASS; UsageOverageManager 12/12 tests. Portal-only. Convergence …3→5→1. NOT zero — sweep 43 next.
+
+## EXHAUSTIVE SWEEP 43 (2026-07-04) — 4 confirmed, 4 fixed+verified (throttle-stalled twice, TaskStop+relaunch cleared it)
+
+Full coverage (0 stillFailed). 4 (3 HIGH/1 MED). [Sweep throttle-stalled twice (+4 results/44min); TaskStop+relaunch cleared it (72 results/19min).]
+- **HIGH (route shadowing):** auth-identity @Get('identity/:userId') declared BEFORE @Get('identity/by-username') → Express matches in decl order, so /identity/by-username hit getIdentityById with userId='by-username' → uuid cast error → null → username login lookup always broken. Reordered static route first.
+- **HIGH×2 (stale-arg mutations, one file):** assessment-mutations.ts called the 2-arg grades slice fns with 4 stale args — updateAssessmentStatus(id, tenant_id, status, user.id) bound status=tenant_id (UUID) → @IsIn 400 on every publish/verify; updateAssessment(id, tenant_id, data) dropped `data` → edits lost. Fixed both to 2-arg (+ deleteAssessment). Tenant is JWT-derived.
+- **MED (dead endpoint, BUILT):** createSubscriptionAddon POSTed /finance/subscription-addons (404 — GET only). subscription_addons table exists → built POST + CreateSubscriptionAddonDto + FinanceSubscriptionCatalogService.createAddon (derives NOT-NULL code from name, maps price→price_monthly/addon_type→unit_type) + aligned client+form to the real shape. 2 tests.
+
+**Central-verify (Node 24 Docker):** 839 suites / 14,955 tests PASS; ci-gates ALL PASS; be+portal tsc 0; lint 0; openapi regenerated (POST subscription-addons). Convergence …3→5→1→4. NOT zero — sweep 44 next.

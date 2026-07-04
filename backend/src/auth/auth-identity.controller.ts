@@ -40,30 +40,7 @@ export class AuthIdentityController {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  @Get('identity/:userId')
-  @ApiOperation({ summary: 'Get identity by user ID (own tenant only)' })
-  // @SkipRoles: any authed user may look up identities, but ONLY within their
-  // own tenant (the helper scopes the query to req.user.tenant_id).
-  @SkipRoles()
-  async getIdentityById(
-    @Request() req: AuthenticatedRequest,
-    @Param('userId') userId: string,
-  ) {
-    const tenantId = req.user?.tenant_id;
-    // Fail closed: without a tenant context we cannot scope the lookup, so we
-    // refuse rather than fall back to a cross-tenant query.
-    if (!tenantId) return null;
-    try {
-      return await findIdentityById(this.prisma, tenantId, userId);
-    } catch (error) {
-      this.logger.error(
-        'getIdentityById failed',
-        (error as Error)?.message || error,
-      );
-      return null;
-    }
-  }
-
+  // BEFORE @Get('identity/:userId') — else the param route swallows this path.
   @Get('identity/by-username')
   @ApiOperation({ summary: 'Get identity by username (own tenant only)' })
   @SkipRoles()
@@ -82,6 +59,29 @@ export class AuthIdentityController {
     } catch (error) {
       this.logger.error(
         'getIdentityByUsername failed',
+        (error as Error)?.message || error,
+      );
+      return null;
+    }
+  }
+
+  @Get('identity/:userId')
+  @ApiOperation({ summary: 'Get identity by user ID (own tenant only)' })
+  // @SkipRoles: own-tenant scoped (helper scopes to req.user.tenant_id).
+  @SkipRoles()
+  async getIdentityById(
+    @Request() req: AuthenticatedRequest,
+    @Param('userId') userId: string,
+  ) {
+    const tenantId = req.user?.tenant_id;
+    // Fail closed: without a tenant context we cannot scope the lookup, so we
+    // refuse rather than fall back to a cross-tenant query.
+    if (!tenantId) return null;
+    try {
+      return await findIdentityById(this.prisma, tenantId, userId);
+    } catch (error) {
+      this.logger.error(
+        'getIdentityById failed',
         (error as Error)?.message || error,
       );
       return null;

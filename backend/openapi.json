@@ -1827,35 +1827,6 @@
         ]
       }
     },
-    "/api/v1/auth/identity/{userId}": {
-      "get": {
-        "operationId": "AuthIdentityController_getIdentityById",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get identity by user ID (own tenant only)",
-        "tags": [
-          "Auth"
-        ]
-      }
-    },
     "/api/v1/auth/identity/by-username": {
       "get": {
         "operationId": "AuthIdentityController_getIdentityByUsername",
@@ -1880,6 +1851,35 @@
           }
         ],
         "summary": "Get identity by username (own tenant only)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/identity/{userId}": {
+      "get": {
+        "operationId": "AuthIdentityController_getIdentityById",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get identity by user ID (own tenant only)",
         "tags": [
           "Auth"
         ]
@@ -8656,6 +8656,34 @@
           }
         ],
         "summary": "Subscription addon catalog",
+        "tags": [
+          "Finance"
+        ]
+      },
+      "post": {
+        "operationId": "FinanceSubscriptionsController_createAddon",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSubscriptionAddonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a subscription addon",
         "tags": [
           "Finance"
         ]
@@ -50998,6 +51026,34 @@
             "type": "boolean"
           }
         }
+      },
+      "CreateSubscriptionAddonDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Add-on name",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "description": "Add-on description"
+          },
+          "addon_type": {
+            "type": "string",
+            "description": "Unit/type label",
+            "maxLength": 100
+          },
+          "price": {
+            "type": "number",
+            "description": "Monthly price",
+            "maximum": 10000000
+          }
+        },
+        "required": [
+          "name",
+          "price"
+        ]
       },
       "MarkInstallmentPaidDto": {
         "type": "object",

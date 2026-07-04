@@ -26,6 +26,7 @@ describe('FinanceSubscriptionsController', () => {
     catalog = {
       listPlans: jest.fn().mockResolvedValue([]),
       listAddons: jest.fn().mockResolvedValue([]),
+      createAddon: jest.fn().mockResolvedValue({ id: 'a1' }),
       listTenants: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<FinanceSubscriptionCatalogService>;
     pdf = {
@@ -89,6 +90,12 @@ describe('FinanceSubscriptionsController', () => {
     expect(catalog.listAddons).toHaveBeenCalled();
     await controller.tenants();
     expect(catalog.listTenants).toHaveBeenCalled();
+  });
+
+  it('createAddon delegates the DTO to the catalog service', async () => {
+    const dto = { name: 'SMS', addon_type: 'per_msg', price: 5 } as any;
+    await controller.createAddon(dto);
+    expect(catalog.createAddon).toHaveBeenCalledWith(dto);
   });
 
   it('falls back to empty sub when JWT has none', async () => {

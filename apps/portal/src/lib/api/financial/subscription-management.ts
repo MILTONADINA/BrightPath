@@ -106,9 +106,17 @@ export async function fetchSubscriptionAddons(): Promise<SubscriptionAddon[]> {
 export async function createSubscriptionAddon(
   addon: Omit<SubscriptionAddon, 'id'>
 ): Promise<SubscriptionAddon> {
+  // POST /finance/subscription-addons whitelists only { name, description,
+  // addon_type, price } (CreateSubscriptionAddonDto). Send exactly those —
+  // extra keys (billing_cycle etc.) 400 under forbidNonWhitelisted.
   const { data } = await backendApi.post<SubscriptionAddon>(
     '/finance/subscription-addons',
-    addon
+    {
+      name: addon.name,
+      description: addon.description,
+      addon_type: addon.addon_type,
+      price: addon.price,
+    }
   );
   return data;
 }

@@ -1,8 +1,10 @@
 import {
+  Body,
   Controller,
   Get,
   Param,
   ParseUUIDPipe,
+  Post,
   Query,
   Req,
   UseGuards,
@@ -16,6 +18,7 @@ import {
 import { Request } from 'express';
 import { FinanceSubscriptionsService } from './finance-subscriptions.service';
 import { FinanceSubscriptionCatalogService } from './finance-subscription-catalog.service';
+import { CreateSubscriptionAddonDto } from './dto/create-subscription-addon.dto';
 import { FinancePdfService } from './finance-pdf.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -66,10 +69,7 @@ export class FinanceSubscriptionsController {
   @ApiOperation({
     summary: 'Subscription invoice PDF (base64 data-url, current tenant)',
   })
-  invoicePdf(
-    @Req() req: Request,
-    @Param('id', new ParseUUIDPipe()) id: string,
-  ) {
+  invoicePdf(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
     return this.pdf.subscriptionInvoicePdf(this.sub(req), id);
   }
 
@@ -131,6 +131,13 @@ export class FinanceSubscriptionsController {
   @ApiOperation({ summary: 'Subscription addon catalog' })
   addons() {
     return this.catalog.listAddons();
+  }
+
+  @Post('subscription-addons')
+  @Roles(...BILLING_ROLES)
+  @ApiOperation({ summary: 'Create a subscription addon' })
+  createAddon(@Body() dto: CreateSubscriptionAddonDto) {
+    return this.catalog.createAddon(dto);
   }
 
   @Get('tenants')

@@ -136,9 +136,15 @@ export function useSubscriptionForm() {
   };
 
   const handleCreateAddon = () => {
+    // Map to the SubscriptionAddon shape the API/DTO accept (price from
+    // base_price; addon_type/description carried through). currency/billing_cycle/
+    // unit have no backing column and would 400 under forbidNonWhitelisted.
     const addon = {
-      ...addonFormData,
-      base_price: parseFloat(addonFormData.base_price),
+      name: addonFormData.name,
+      description: addonFormData.description,
+      addon_type: addonFormData.addon_type,
+      price: parseFloat(addonFormData.base_price),
+      billing_cycle: 'monthly' as const,
     };
 
     createAddon.mutate(addon, {

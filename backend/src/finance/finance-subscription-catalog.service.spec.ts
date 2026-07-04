@@ -9,7 +9,10 @@ describe('FinanceSubscriptionCatalogService', () => {
   beforeEach(async () => {
     prisma = {
       subscription_plans: { findMany: jest.fn().mockResolvedValue([]) },
-      subscription_addons: { findMany: jest.fn().mockResolvedValue([]) },
+      subscription_addons: {
+        findMany: jest.fn().mockResolvedValue([]),
+        create: jest.fn(),
+      },
       tenants: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -47,6 +50,40 @@ describe('FinanceSubscriptionCatalogService', () => {
     });
     expect(prisma.subscription_plans.findMany.mock.calls[0][0].where).toEqual({
       is_active: true,
+    });
+  });
+
+  it('createAddon derives code from name, maps price→price_monthly + presents', async () => {
+    prisma.subscription_addons.create.mockResolvedValueOnce({
+      id: 'a-new',
+      name: 'Extra SMS',
+      description: 'bundle',
+      unit_type: 'per_msg',
+      price_monthly: 5,
+    });
+    const res = await service.createAddon({
+      name: 'Extra SMS',
+      description: 'bundle',
+      addon_type: 'per_msg',
+      price: 5,
+    });
+    // NOT-NULL code derived from name; portal-facing fields (price/addon_type).
+    expect(prisma.subscription_addons.create).toHaveBeenCalledWith({
+      data: {
+        name: 'Extra SMS',
+        code: 'EXTRA_SMS',
+        description: 'bundle',
+        unit_type: 'per_msg',
+        price_monthly: 5,
+      },
+    });
+    expect(res).toEqual({
+      id: 'a-new',
+      name: 'Extra SMS',
+      description: 'bundle',
+      addon_type: 'per_msg',
+      price: 5,
+      billing_cycle: 'monthly',
     });
   });
 

@@ -59,7 +59,9 @@ export function useUpdateAssessment() {
 
             await requirePermission(profile.id, "update", "assessments", id);
 
-            const result = await updateAssessment(id, profile.tenant_id, data);
+            // 2-arg slice signature (tenant is JWT-derived server-side) — passing
+            // tenant_id shifted `data` out and PATCHed a bare UUID string body.
+            const result = await updateAssessment(id, data);
 
             await logAuditEvent({
                 userId: profile.id,
@@ -93,7 +95,9 @@ export function useUpdateAssessmentStatus() {
 
             await requirePermission(user.id, "update", "assessments", id);
 
-            const result = await updateAssessmentStatus(id, profile.tenant_id, status, user.id);
+            // 2-arg slice signature — the stale 4-arg call bound status=tenant_id
+            // (a UUID), which the backend @IsIn enum rejected → publish 400'd.
+            const result = await updateAssessmentStatus(id, status);
 
             await logAuditEvent({
                 userId: user.id,
@@ -127,7 +131,7 @@ export function useDeleteAssessment() {
 
             await requirePermission(profile.id, "delete", "assessments", id);
 
-            const result = await deleteAssessment(id, profile.tenant_id);
+            const result = await deleteAssessment(id);
 
             await logAuditEvent({
                 userId: profile.id,

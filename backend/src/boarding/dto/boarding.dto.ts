@@ -60,6 +60,7 @@ export class CreateDormitoryDto {
   @ApiProperty({ description: 'Total capacity', example: 100 })
   @IsInt()
   @Min(1)
+  @Max(100_000)
   capacity!: number;
 
   @ApiPropertyOptional({ description: 'Current occupancy count', default: 0 })
@@ -130,6 +131,7 @@ export class UpdateDormitoryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(100_000)
   capacity?: number;
 
   @ApiPropertyOptional({ description: 'Current occupancy count' })
@@ -202,6 +204,8 @@ export class CreateRoomDto {
   @ApiProperty({ description: 'Room capacity', example: 4 })
   @IsInt()
   @Min(1)
+  // Cap so an out-of-int4-range value 400s instead of overflowing the column.
+  @Max(100_000)
   capacity!: number;
 
   @ApiPropertyOptional({ description: 'Current occupancy', default: 0 })
@@ -271,6 +275,7 @@ export class UpdateRoomDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(100_000)
   capacity?: number;
 
   @ApiPropertyOptional({ description: 'Current occupancy' })
@@ -317,7 +322,11 @@ export class AllocateBedDto {
   @IsUUID()
   roomId!: string;
 
-  @ApiProperty({ description: 'Bed number/label', example: 'B2', maxLength: 50 })
+  @ApiProperty({
+    description: 'Bed number/label',
+    example: 'B2',
+    maxLength: 50,
+  })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)

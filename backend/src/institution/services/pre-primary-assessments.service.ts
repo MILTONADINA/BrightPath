@@ -1,4 +1,8 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
@@ -114,10 +118,19 @@ export class PrePrimaryAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    // A bare ?date=garbage yields an Invalid Date; passing it to the report_date
+    // filter throws RangeError in Prisma → 500. Reject it as a clean 400.
+    let reportDate: Date | undefined;
+    if (date) {
+      reportDate = new Date(date);
+      if (Number.isNaN(reportDate.getTime()))
+        throw new BadRequestException('date must be a valid date');
+    }
+
     const completed = await this.prisma.daily_activity_reports.count({
       where: {
         tenant_id: profile.tenant_id,
-        report_date: date ? new Date(date) : undefined,
+        report_date: reportDate,
       },
     });
 

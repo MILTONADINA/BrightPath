@@ -28,14 +28,25 @@ describe('GradesAssessmentReadsController', () => {
     controller = module.get(GradesAssessmentReadsController);
   });
 
-  it('splits the comma-separated assessmentIds and forwards the caller tenant', () => {
+  const U1 = '11111111-1111-4111-8111-111111111111';
+  const U2 = '22222222-2222-4222-8222-222222222222';
+  const U3 = '33333333-3333-4333-8333-333333333333';
+
+  it('splits/trims the comma-separated UUIDs and forwards the caller tenant', () => {
     mockService.gradesByAssessments.mockResolvedValue([]);
-    controller.gradesByAssessments('a1, a2 ,,a3', req);
+    controller.gradesByAssessments(`${U1}, ${U2} ,,${U3}`, req);
     expect(mockService.gradesByAssessments).toHaveBeenCalledWith('t1', [
-      'a1',
-      'a2',
-      'a3',
+      U1,
+      U2,
+      U3,
     ]);
+  });
+
+  it('rejects a non-UUID assessmentIds token with 400', () => {
+    expect(() => controller.gradesByAssessments(`${U1},not-a-uuid`, req)).toThrow(
+      'assessmentIds must be UUIDs',
+    );
+    expect(mockService.gradesByAssessments).not.toHaveBeenCalled();
   });
 
   it('treats a missing assessmentIds param as an empty list', () => {

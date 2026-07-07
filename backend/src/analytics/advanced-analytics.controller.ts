@@ -36,8 +36,11 @@ export class AdvancedAnalyticsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   async getPerformanceTrends(
     @CurrentUser() user: AuthenticatedUser,
-    @Query('studentId') studentId?: string,
-    @Query('termId') termId?: string,
+    // optional UUID pipes: a malformed id 400s instead of 500ing in Prisma;
+    // omitting either stays valid (Prisma ignores an undefined filter).
+    @Query('studentId', new ParseUUIDPipe({ optional: true }))
+    studentId?: string,
+    @Query('termId', new ParseUUIDPipe({ optional: true })) termId?: string,
   ) {
     return this.analyticsService.getPerformanceTrends(
       user.sub,

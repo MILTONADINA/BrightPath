@@ -116,7 +116,7 @@ export class ConversationsCrudService {
   }
 
   sendMessage(
-    dto: SendConversationMessageDto,
+    dto: SendConversationMessageDto & { conversation_id: string },
     senderId: string,
     tenantId: string,
   ): Promise<MessageResponseDto> {

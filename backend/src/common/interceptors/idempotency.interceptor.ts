@@ -70,7 +70,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
     // stored key with it so the same client-supplied X-Idempotency-Key from two
     // tenants resolves to two distinct rows — no cross-tenant cache hit.
     const tenantId = request.user?.tenant_id;
-    const storageKey = IdempotencyInterceptor.storageKey(tenantId, key);
+    const storageKey = IdempotencyInterceptor.storageKey(
+      tenantId,
+      method,
+      path,
+      key,
+    );
 
     return from(this.reserve(storageKey, tenantId, method, path)).pipe(
       switchMap((res) => {
@@ -100,9 +105,16 @@ export class IdempotencyInterceptor implements NestInterceptor {
    */
   private static storageKey(
     tenantId: string | undefined,
+    method: string,
+    path: string,
     clientKey: string,
   ): string {
-    return `${tenantId ?? IdempotencyInterceptor.NO_TENANT}:${clientKey}`;
+    // method+path are part of the key so a client that reuses one
+    // X-Idempotency-Key value (the doc notes 'invoice-123'-style keys are
+    // common) across two different endpoints doesn't get endpoint A's cached
+    // response short-circuited into endpoint B — which would silently skip B.
+    const ns = tenantId ?? IdempotencyInterceptor.NO_TENANT;
+    return `${ns}:${method}:${path}:${clientKey}`;
   }
 
   /**

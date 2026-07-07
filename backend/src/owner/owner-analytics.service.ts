@@ -93,16 +93,27 @@ export class OwnerAnalyticsService {
       staffCounts.map((s) => [s.organization_id, s._count.id]),
     );
 
-    return schools.map((school) => ({
-      school_id: school.id,
-      school_name: school.name,
-      student_count: studentCountMap.get(school.organization_id) ?? 0,
-      staff_count: staffCountMap.get(school.organization_id) ?? 0,
-      total_revenue: 0,
-      collection_rate: 0,
-      attendance_rate: 0,
-      avg_gpa: 0,
-      active_plan: null,
-    }));
+    // students/staff carry only organization_id (no school FK), so the counts
+    // are org-wide. Emitting one row per school would repeat the same org total
+    // on every school of a multi-school org, overstating the comparison — so
+    // collapse to one row per organization (the first school represents it).
+    const seenOrgs = new Set<string | null>();
+    return schools
+      .filter((school) => {
+        if (seenOrgs.has(school.organization_id)) return false;
+        seenOrgs.add(school.organization_id);
+        return true;
+      })
+      .map((school) => ({
+        school_id: school.id,
+        school_name: school.name,
+        student_count: studentCountMap.get(school.organization_id) ?? 0,
+        staff_count: staffCountMap.get(school.organization_id) ?? 0,
+        total_revenue: 0,
+        collection_rate: 0,
+        attendance_rate: 0,
+        avg_gpa: 0,
+        active_plan: null,
+      }));
   }
 }

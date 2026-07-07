@@ -49,9 +49,13 @@ export class CreateConversationDto {
 
 /** Body for POST /conversations/:id/messages — send a message. */
 export class SendConversationMessageDto {
-  @ApiProperty({ description: 'Conversation this message belongs to' })
+  // Optional: the only route (POST /conversations/:id/messages) always
+  // overrides this from the path :id, and the portal composer omits it — a
+  // required @IsUUID here 400'd every send under forbidNonWhitelisted.
+  @ApiPropertyOptional({ description: 'Conversation this message belongs to' })
+  @IsOptional()
   @IsUUID()
-  conversation_id!: string;
+  conversation_id?: string;
 
   @ApiProperty({ maxLength: 10000 })
   @IsString()

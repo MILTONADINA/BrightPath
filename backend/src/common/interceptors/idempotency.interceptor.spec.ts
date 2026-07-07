@@ -93,8 +93,10 @@ describe('IdempotencyInterceptor', () => {
         // Reservation insert (atomic lock) with the pending sentinel. The stored
         // key is namespaced; an anonymous caller uses the __none__ namespace.
         const reserveArg = create.mock.calls[0][0];
+        // Key namespaces tenant + method + path so one reused client key across
+        // two endpoints can't cross-return the wrong cached response.
         expect(reserveArg.data).toMatchObject({
-          key: `__none__:key-${method}`,
+          key: `__none__:${method}:/api/v1/things:key-${method}`,
           tenant_id: null,
           method,
           path: '/api/v1/things',
@@ -103,7 +105,7 @@ describe('IdempotencyInterceptor', () => {
         // Completion update stores the real response under the namespaced key.
         expect(update).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: { key: `__none__:key-${method}` },
+            where: { key: `__none__:${method}:/api/v1/things:key-${method}` },
             data: expect.objectContaining({ response: { created: true } }),
           }),
         );
@@ -221,12 +223,12 @@ describe('IdempotencyInterceptor', () => {
       await flush();
       const reserveArg = create.mock.calls[0][0];
       expect(reserveArg.data).toMatchObject({
-        key: 'tenant-a:invoice-123',
+        key: 'tenant-a:POST:/api/v1/invoices:invoice-123',
         tenant_id: 'tenant-a',
       });
       // Completion update targets the same namespaced key.
       expect(update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { key: 'tenant-a:invoice-123' } }),
+        expect.objectContaining({ where: { key: 'tenant-a:POST:/api/v1/invoices:invoice-123' } }),
       );
     });
 
@@ -292,8 +294,8 @@ describe('IdempotencyInterceptor', () => {
       expect(bHandler).toHaveBeenCalled(); // B's mutation was NOT silently skipped
       // Two distinct namespaced rows exist.
       expect([...store.keys()].sort()).toEqual([
-        'tenant-a:invoice-123',
-        'tenant-b:invoice-123',
+        'tenant-a:POST:/api/v1/invoices:invoice-123',
+        'tenant-b:POST:/api/v1/invoices:invoice-123',
       ]);
     });
 
@@ -318,7 +320,7 @@ describe('IdempotencyInterceptor', () => {
       expect(result).toEqual({ id: 'cached' });
       expect(handleSpy).not.toHaveBeenCalled();
       // The lookup/insert used the tenant-namespaced key, not the raw header.
-      expect(create.mock.calls[0][0].data.key).toBe('tenant-a:invoice-123');
+      expect(create.mock.calls[0][0].data.key).toBe('tenant-a:POST:/api/v1/invoices:invoice-123');
     });
 
     it('persists tenant_id when taking over an expired reservation', async () => {
@@ -340,7 +342,7 @@ describe('IdempotencyInterceptor', () => {
       await flush();
 
       const takeover = update.mock.calls.find(
-        (c) => c[0].where.key === 'tenant-a:invoice-123' && c[0].data.tenant_id,
+        (c) => c[0].where.key === 'tenant-a:POST:/api/v1/invoices:invoice-123' && c[0].data.tenant_id,
       );
       expect(takeover?.[0].data.tenant_id).toBe('tenant-a');
     });

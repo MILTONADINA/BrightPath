@@ -5,7 +5,9 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
+import { isUUID } from 'class-validator';
 import {
   ApiTags,
   ApiOperation,
@@ -51,6 +53,10 @@ export class GradesAssessmentReadsController {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
+    // grades.assessment_id is uuid; a non-UUID token 22P02s → 500 in the IN
+    // filter. Reject up front with a 400 (matches the counts sibling's pipe).
+    if (ids.some((id) => !isUUID(id)))
+      throw new BadRequestException('assessmentIds must be UUIDs');
     return this.service.gradesByAssessments(req.user.tenant_id || '', ids);
   }
 

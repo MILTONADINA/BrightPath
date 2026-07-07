@@ -89,6 +89,8 @@ export class PortalReadingAssessmentDto {
   @IsNumber()
   @IsOptional()
   @Min(0)
+  // Cap so an out-of-int4-range value 400s instead of overflowing the column.
+  @Max(100_000)
   fluency_wpm?: number;
 
   @ApiPropertyOptional({ description: 'Accuracy percentage' })

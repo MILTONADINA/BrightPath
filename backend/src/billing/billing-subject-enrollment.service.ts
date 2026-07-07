@@ -57,12 +57,18 @@ export class BillingSubjectEnrollmentService {
       .filter((code) => !already.has(code));
 
     if (toEnroll.length > 0) {
+      // The `already` set only dedups sequential replays; two concurrent
+      // submits both see an empty set and both insert. skipDuplicates emits
+      // ON CONFLICT DO NOTHING against the partial unique index
+      // (tenant_id, student_id, subject_code) WHERE not withdrawn/deleted —
+      // migration 20260705* — so a lost race dedups instead of double-enrolling.
       await this.prisma.student_subject_enrollments.createMany({
         data: toEnroll.map((subject_code) => ({
           tenant_id: tenantId,
           student_id: studentId,
           subject_code,
         })),
+        skipDuplicates: true,
       });
     }
 

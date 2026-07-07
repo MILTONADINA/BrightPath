@@ -1,4 +1,11 @@
-import { Controller, Get, Param, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { HodService, HodCaller } from './hod.service';
@@ -27,7 +34,7 @@ export class HodController {
   @Get('department/:id')
   @ApiOperation({ summary: 'Get department by ID' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  findDepartment(@Param('id') id: string, @Req() req: Request) {
+  findDepartment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.hodService.findDepartmentById(id, tenantId, this.caller(req));
   }
@@ -35,7 +42,7 @@ export class HodController {
   @Get('department/:id/stats')
   @ApiOperation({ summary: 'Get department statistics' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  getStats(@Param('id') id: string, @Req() req: Request) {
+  getStats(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.hodService.getStats(id, tenantId, this.caller(req));
   }
@@ -45,7 +52,10 @@ export class HodController {
   @Get('department/:id/staff')
   @ApiOperation({ summary: 'List department staff members' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  findDepartmentStaff(@Param('id') id: string, @Req() req: Request) {
+  findDepartmentStaff(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.hodService.findDepartmentStaff(id, tenantId, this.caller(req));
   }
@@ -53,7 +63,10 @@ export class HodController {
   @Get('department/:id/staff/count')
   @ApiOperation({ summary: 'Count department staff members' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  countDepartmentStaff(@Param('id') id: string, @Req() req: Request) {
+  countDepartmentStaff(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.hodService.countDepartmentStaff(id, tenantId, this.caller(req));
   }
@@ -63,7 +76,10 @@ export class HodController {
   @Get('department/:id/subjects')
   @ApiOperation({ summary: 'List department subjects' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  findDepartmentSubjects(@Param('id') id: string, @Req() req: Request) {
+  findDepartmentSubjects(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.hodService.findDepartmentSubjects(
       id,

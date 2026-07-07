@@ -66,6 +66,17 @@ export class AssetsStoresController {
     );
   }
 
+  @Get('stores/items/:id')
+  @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
+  @ApiOperation({ summary: 'Get a single store item' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  getItem(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: { user: { sub: string } },
+  ) {
+    return this.service.getItem(req.user.sub, id);
+  }
+
   @Patch('stores/items/:id')
   @Roles(UserRole.ADMIN, UserRole.STORE_KEEPER)
   @ApiOperation({ summary: 'Update a store item on-hand quantity' })

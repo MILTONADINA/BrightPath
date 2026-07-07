@@ -56,7 +56,13 @@ export class DepartmentsController {
 
   @Get()
   @ApiOperation({ summary: 'List all departments' })
-  findAll(@Query('schoolId') schoolId: string, @Req() req: Request) {
+  findAll(
+    // optional: a malformed schoolId 400s at the pipe instead of 500ing in
+    // Prisma (school_id is @db.Uuid); omitting the param stays valid.
+    @Query('schoolId', new ParseUUIDPipe({ optional: true }))
+    schoolId: string | undefined,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.departmentsService.findAll(tenantId, schoolId);
   }

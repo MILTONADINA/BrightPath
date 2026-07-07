@@ -151,6 +151,21 @@ describe('AssetsStoresService (R5-04)', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
+  it('getItem returns the tenant-scoped row', async () => {
+    queryRaw.mockResolvedValueOnce([{ id: 'item-1', name: 'Rice' }]);
+    const row = await service.getItem('user-1', 'item-1');
+    expect(row).toEqual({ id: 'item-1', name: 'Rice' });
+    // tenant resolved from the JWT profile, never the client.
+    expect(findUnique).toHaveBeenCalled();
+  });
+
+  it('getItem 404s when nothing in the tenant matched', async () => {
+    queryRaw.mockResolvedValueOnce([]);
+    await expect(service.getItem('user-1', 'item-x')).rejects.toThrow(
+      NotFoundException,
+    );
+  });
+
   it('processRequisition tenant-scopes the UPDATE', async () => {
     queryRaw
       .mockResolvedValueOnce([{ status: 'pending' }]) // status pre-read

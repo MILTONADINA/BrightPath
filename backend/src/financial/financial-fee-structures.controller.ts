@@ -5,6 +5,7 @@ import {
   Body,
   Patch,
   Param,
+  ParseUUIDPipe,
   Delete,
   UseGuards,
   Request,
@@ -105,7 +106,7 @@ export class FinancialFeeStructuresController {
   @Roles('admin', 'bursar')
   updateFeeStructure(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateFeeStructureDto,
   ) {
     return this.financialService.updateFeeStructure(
@@ -120,7 +121,7 @@ export class FinancialFeeStructuresController {
   @Roles('admin', 'bursar')
   deleteFeeStructure(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.financialService.deleteFeeStructure(
       req.user.tenant_id ?? '',

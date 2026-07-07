@@ -116,6 +116,22 @@ export class AssetsStoresService {
     `);
   }
 
+  // Single tenant-scoped store item. The portal's adjustStock() re-fetches the
+  // item after committing a stock movement; without this the GET 404'd, the
+  // mutation rejected after the movement already applied, and a retry (the
+  // transaction has no idempotency key) risked a duplicate stock movement.
+  async getItem(userId: string, itemId: string) {
+    const tenantId = await this.resolveTenant(userId);
+    const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
+      Prisma.sql`
+        SELECT * FROM public.store_items
+        WHERE id = ${itemId}::uuid AND tenant_id = ${tenantId}::uuid
+      `,
+    );
+    if (!row) throw new NotFoundException('Store item not found');
+    return row;
+  }
+
   async updateItemQuantity(userId: string, itemId: string, quantity: number) {
     const tenantId = await this.resolveTenant(userId);
     // tenant_id is in the UPDATE … WHERE so another tenant's row never matches

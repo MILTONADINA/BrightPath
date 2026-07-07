@@ -12,6 +12,7 @@ describe('AssetsStoresController', () => {
   const service = {
     getStats: jest.fn().mockResolvedValue({ totalItems: 0 }),
     listItems: jest.fn().mockResolvedValue([]),
+    getItem: jest.fn().mockResolvedValue({ id: 'i1' }),
     updateItemQuantity: jest.fn().mockResolvedValue({ id: 'i1' }),
     listTransactions: jest.fn().mockResolvedValue([]),
     createTransaction: jest.fn().mockResolvedValue({ id: 't1' }),
@@ -48,6 +49,11 @@ describe('AssetsStoresController', () => {
       undefined,
       undefined,
     );
+  });
+
+  it('getItem forwards the JWT sub + id', async () => {
+    await controller.getItem('i1', req);
+    expect(service.getItem).toHaveBeenCalledWith('user-1', 'i1');
   });
 
   it('updateItem forwards id + current_quantity', async () => {

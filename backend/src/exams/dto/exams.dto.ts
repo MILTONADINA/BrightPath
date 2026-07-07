@@ -145,6 +145,10 @@ export class CreateExamTimetableEntryDto {
   @ApiProperty({ description: 'Duration in minutes', example: 120 })
   @IsInt()
   @Min(1)
+  // 24h domain cap; without an upper bound a value above int4 (2147483647)
+  // passes @IsInt but 500s at Postgres (22003 numeric overflow). Mirrors the
+  // capped sibling Int fields (RoomDto.capacity/rows/columns, R17-05).
+  @Max(1440)
   duration_minutes!: number;
 
   @ApiPropertyOptional({ description: 'Venue', maxLength: 255 })

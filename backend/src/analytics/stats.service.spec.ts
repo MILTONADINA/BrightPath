@@ -915,15 +915,17 @@ describe('StatsService', () => {
 
   describe('getAttendanceByClass', () => {
     it('should return attendance by class with rates', async () => {
+      // Query now aggregates over classes and aliases c.id AS class_id
+      // (attendance_records has no class_section_id column).
       mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          class_section_id: 'cs-1',
+          class_id: 'cs-1',
           name: 'Class A',
           present: BigInt(80),
           total: BigInt(100),
         },
         {
-          class_section_id: 'cs-2',
+          class_id: 'cs-2',
           name: 'Class B',
           present: BigInt(0),
           total: BigInt(0),

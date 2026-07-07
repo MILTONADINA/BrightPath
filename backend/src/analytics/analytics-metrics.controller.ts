@@ -1,4 +1,13 @@
-import { Controller, Get, Put, Body, UseGuards, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Put,
+  Body,
+  UseGuards,
+  Query,
+  DefaultValuePipe,
+  ParseIntPipe,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -39,12 +48,11 @@ export class AnalyticsMetricsController {
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async getRecentSignups(
     @CurrentUser() user: { userId: string },
-    @Query('days') days?: number,
+    // DefaultValuePipe(30) covers an absent param; ParseIntPipe 400s a
+    // non-numeric value instead of letting NaN reach the date math → Prisma 500.
+    @Query('days', new DefaultValuePipe(30), ParseIntPipe) days: number,
   ) {
-    return this.statsService.getRecentSignups(
-      user.userId,
-      days ? Number(days) : 30,
-    );
+    return this.statsService.getRecentSignups(user.userId, days);
   }
 
   @Get('validation-rules')

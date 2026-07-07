@@ -15,25 +15,29 @@ export class StatsTenantAnalyticsService {
 
   async getAttendanceByClass(tenantId: string) {
     try {
+      // attendance_records.class_id FKs `classes` (there is no class_section_id
+      // column on attendance_records) — joining class_sections.id threw
+      // "column ar.class_section_id does not exist", was swallowed by the catch,
+      // and the widget was permanently empty. Aggregate over classes instead.
       const records = await this.prisma.$queryRaw<
         Array<{
-          class_section_id: string;
+          class_id: string;
           name: string;
           present: bigint;
           total: bigint;
         }>
       >`
-        SELECT cs.id as class_section_id, cs.name,
+        SELECT c.id as class_id, c.name,
           COUNT(CASE WHEN ae.status = 'present' THEN 1 END) as present,
           COUNT(ae.id) as total
-        FROM class_sections cs
-        LEFT JOIN attendance_records ar ON ar.class_section_id = cs.id
+        FROM classes c
+        LEFT JOIN attendance_records ar ON ar.class_id = c.id
         LEFT JOIN attendance_entries ae ON ae.attendance_record_id = ar.id
-        WHERE cs.tenant_id = ${tenantId}::uuid
-        GROUP BY cs.id, cs.name ORDER BY cs.name LIMIT 50
+        WHERE c.tenant_id = ${tenantId}::uuid
+        GROUP BY c.id, c.name ORDER BY c.name LIMIT 50
       `;
       return records.map((r) => ({
-        classId: r.class_section_id,
+        classId: r.class_id,
         className: r.name,
         presentCount: Number(r.present),
         totalCount: Number(r.total),

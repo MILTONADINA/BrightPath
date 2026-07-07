@@ -80,9 +80,12 @@ describe('AnalyticsMetricsController', () => {
     expect(mockStatsService.getDashboardStats).toHaveBeenCalledWith('user-1');
   });
 
-  it('getRecentSignups should default to 30 days', async () => {
+  it('getRecentSignups forwards the pipe-resolved days (default 30)', async () => {
+    // DefaultValuePipe(30) + ParseIntPipe resolve the query param at the HTTP
+    // boundary; a direct unit call receives the already-resolved number, so the
+    // handler just forwards it. Passing 30 here mirrors the absent-param default.
     mockStatsService.getRecentSignups.mockResolvedValue([]);
-    await controller.getRecentSignups(mockUser);
+    await controller.getRecentSignups(mockUser, 30);
     expect(mockStatsService.getRecentSignups).toHaveBeenCalledWith(
       'user-1',
       30,

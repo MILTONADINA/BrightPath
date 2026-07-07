@@ -57,6 +57,10 @@ export class EntitlementsQuotaController {
   }
 
   @Post('quota/increment')
+  // TEACHER must meter its own SMS/AI usage (portal useSMS calls increment
+  // after a teacher send); the sibling quota/check + quota/usage already grant
+  // TEACHER, so without this teacher activity was checked but never counted.
+  @Roles(UserRole.ADMIN, UserRole.OWNER, UserRole.TEACHER)
   @ApiOperation({ summary: 'Increment a usage counter' })
   async incrementUsage(
     @Req() req: Request,

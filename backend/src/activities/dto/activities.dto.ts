@@ -450,6 +450,8 @@ export class AwardHousePointsDto {
   })
   @IsOptional()
   @IsString()
+  // house_points.category is VarChar(50); cap so an overshoot 400s, not 500s.
+  @MaxLength(50)
   category?: string;
 }
 

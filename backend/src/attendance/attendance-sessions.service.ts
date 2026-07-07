@@ -1,15 +1,13 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertClassInTenant } from './attendance-record-fk-guard';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
 
 /**
- * Attendance "sessions" are the portal's read/write view over attendance_records
- * (one record per class+date) with its per-student attendance_entries surfaced
- * as a status array. There is no separate `attendance_sessions` table — a
- * session IS an attendance_records row. This service tenant-scopes every query
- * from the caller's profile and maps rows into the portal AttendanceSession
- * shape (class_sections/courses/profiles/attendance_records[].status).
+ * Portal read/write view over attendance_records (one row per class+date, with
+ * per-student attendance_entries as a status array; there is no separate
+ * attendance_sessions table). Every query is tenant-scoped from the caller.
  */
 export interface AttendanceSessionView {
   id: string;
@@ -80,13 +78,10 @@ export class AttendanceSessionsService {
   }
 
   /**
-   * Create a session = an attendance_records row. The portal posts a
-   * class_section_id (a class_sections id); resolve it to the underlying
-   * classes.id that attendance_records.class_id references, tenant-scoped.
-   *
-   * Idempotent: attendance_records carries @@unique([tenant_id, class_id, date])
-   * so a replay / double-submit for the same class+day returns the existing
-   * session instead of raising a raw Prisma P2002 → 500.
+   * Create a session (an attendance_records row). Resolves the posted
+   * class_section_id to the classes.id that attendance_records.class_id FKs.
+   * Idempotent under replay AND concurrent double-submit (offline-sync retry):
+   * a repeat for the same class+day returns the existing row, never a P2002 500.
    */
   async createSession(
     userId: string,
@@ -109,41 +104,55 @@ export class AttendanceSessionsService {
     const sessionDate = new Date(`${date.slice(0, 10)}T00:00:00Z`);
     const sectionView = { id: section.id, name: section.name };
 
-    const existing = await this.prisma.attendance_records.findFirst({
-      where: { tenant_id: tenantId, class_id: classId, date: sessionDate },
-      include: { attendance_entries: { select: { status: true } } },
-    });
-    if (existing) {
-      const names = await this.loadMarkerNames([existing.marked_by]);
+    const loadExisting = async (): Promise<AttendanceSessionView | null> => {
+      const rec = await this.prisma.attendance_records.findFirst({
+        where: { tenant_id: tenantId, class_id: classId, date: sessionDate },
+        include: { attendance_entries: { select: { status: true } } },
+      });
+      if (!rec) return null;
+      const names = await this.loadMarkerNames([rec.marked_by]);
       return mapAttendanceSessionView(
-        existing,
+        rec,
         sectionView,
-        names.get(existing.marked_by) ?? null,
+        names.get(rec.marked_by) ?? null,
       );
+    };
+
+    const existing = await loadExisting();
+    if (existing) return existing;
+
+    try {
+      const record = await this.prisma.attendance_records.create({
+        data: {
+          class_id: classId,
+          date: sessionDate,
+          tenant_id: tenantId,
+          marked_by: userId,
+          marked_at: new Date(),
+        },
+      });
+      const markerNames = await this.loadMarkerNames([userId]);
+      return mapAttendanceSessionView(
+        { ...record, attendance_entries: [] },
+        sectionView,
+        markerNames.get(userId) ?? null,
+      );
+    } catch (e) {
+      // Concurrent double-submit: both miss loadExisting, the unique
+      // (tenant_id,class_id,date) rejects the 2nd insert (P2002) → re-read.
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        const raced = await loadExisting();
+        if (raced) return raced;
+      }
+      throw e;
     }
-
-    const record = await this.prisma.attendance_records.create({
-      data: {
-        class_id: classId,
-        date: sessionDate,
-        tenant_id: tenantId,
-        marked_by: userId,
-        marked_at: new Date(),
-      },
-    });
-
-    const markerNames = await this.loadMarkerNames([userId]);
-    return mapAttendanceSessionView(
-      { ...record, attendance_entries: [] },
-      sectionView,
-      markerNames.get(userId) ?? null,
-    );
   }
 
   /**
-   * Weekly attendance summary across the caller's tenant for the last 7 days,
-   * shaped for the portal AttendanceSummaryCards (totalRecords/Present/Absent/
-   * Late + attendanceRate).
+   * Weekly tenant attendance summary (last 7 days) for AttendanceSummaryCards.
    */
   async weeklySummary(userId: string): Promise<{
     totalRecords: number;

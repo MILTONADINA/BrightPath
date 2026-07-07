@@ -5,6 +5,7 @@ import {
   Delete,
   UseGuards,
   Param,
+  ParseUUIDPipe,
   Body,
   Request,
 } from '@nestjs/common';
@@ -33,10 +34,7 @@ export class TeacherAssessmentsController {
   @Get('assessments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List teacher assessments' })
-  @ApiResponse({
-    status: 200,
-    description: 'List of assessments created by the teacher',
-  })
+  @ApiResponse({ status: 200, description: 'Teacher assessments' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getAssessments(@Request() req: AuthenticatedRequest) {
     return this.teacherService.getTeacherAssessments(
@@ -69,7 +67,7 @@ export class TeacherAssessmentsController {
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   async deleteAssessment(
     @Request() req: AuthenticatedRequest,
-    @Param('assessmentId') assessmentId: string,
+    @Param('assessmentId', ParseUUIDPipe) assessmentId: string,
   ) {
     const caller = { userId: req.user.sub, roles: req.userRoles };
     return this.teacherService.deleteAssessment(
@@ -88,7 +86,7 @@ export class TeacherAssessmentsController {
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   async getAssessmentDetail(
     @Request() req: AuthenticatedRequest,
-    @Param('assessmentId') assessmentId: string,
+    @Param('assessmentId', ParseUUIDPipe) assessmentId: string,
   ) {
     return this.teacherService.getAssessmentDetail(
       assessmentId,
@@ -108,7 +106,7 @@ export class TeacherAssessmentsController {
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   async getAssessmentRoster(
     @Request() req: AuthenticatedRequest,
-    @Param('assessmentId') assessmentId: string,
+    @Param('assessmentId', ParseUUIDPipe) assessmentId: string,
   ) {
     return this.teacherService.getAssessmentRoster(
       assessmentId,
@@ -127,7 +125,7 @@ export class TeacherAssessmentsController {
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   async saveGrades(
     @Request() req: AuthenticatedRequest,
-    @Param('assessmentId') assessmentId: string,
+    @Param('assessmentId', ParseUUIDPipe) assessmentId: string,
     @Body() dto: SaveGradesDto,
   ) {
     return this.teacherService.saveGrades(

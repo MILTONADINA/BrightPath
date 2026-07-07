@@ -1,4 +1,10 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Query,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -83,7 +89,10 @@ export class AdvancedAnalyticsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   async getClassPerformanceComparison(
     @CurrentUser() user: AuthenticatedUser,
-    @Query('academicYearId') academicYearId: string,
+    // optional:true keeps the "omitted → all sections" behavior while 400ing a
+    // malformed UUID instead of letting Postgres 22P02 surface as a 500.
+    @Query('academicYearId', new ParseUUIDPipe({ optional: true }))
+    academicYearId?: string,
   ) {
     return this.analyticsService.getClassPerformanceComparison(
       user.sub,

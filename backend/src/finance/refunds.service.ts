@@ -125,6 +125,15 @@ export class RefundsService {
       where: { id, tenant_id: tenantId, deleted_at: null },
     });
     if (!refund) throw new NotFoundException('Refund not found');
+    // A processed refund's cash has left and invoice.amount_paid is already
+    // decremented; soft-deleting it drops it from create()'s refundable-headroom
+    // sum (which filters deleted_at:null), re-opening room to refund the same
+    // payment twice. Only pending/rejected/approved-unprocessed refunds are safe
+    // to delete — a processed one must be reversed, never discarded.
+    if (refund.status === 'processed')
+      throw new BadRequestException(
+        'Cannot delete a processed refund; issue a reversal instead',
+      );
 
     const updated = await this.prisma.refunds.update({
       where: { id },

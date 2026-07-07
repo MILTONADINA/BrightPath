@@ -23,7 +23,7 @@ export class AdvancedAnalyticsService {
     return this.performanceService.getAdvancedAnalytics(userId);
   }
 
-  getClassPerformanceComparison(userId: string, academicYearId: string) {
+  getClassPerformanceComparison(userId: string, academicYearId?: string) {
     return this.classComparison.getClassPerformanceComparison(
       userId,
       academicYearId,

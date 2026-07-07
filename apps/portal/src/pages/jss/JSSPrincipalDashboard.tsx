@@ -72,7 +72,7 @@ const JSSPrincipalDashboard: React.FC = () => {
     { label: 'Subject Streaming', href: '/jss/streaming', icon: MenuBookIcon },
     { label: 'Practical Assessments', href: '/jss/practicals', icon: ScienceIcon },
     { label: 'Clubs & Societies', href: '/jss/clubs', icon: PersonAddIcon },
-    { label: 'Career Exploration', href: '/jss/careers', icon: WorkIcon },
+    { label: 'Career Exploration', href: '/jss/career-exploration', icon: WorkIcon },
     { label: 'BECE Preparation', href: '/jss/bece', icon: SchoolIcon },
     { label: 'View Reports', href: '/reports', icon: TrendingUpIcon }
   ];

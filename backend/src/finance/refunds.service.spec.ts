@@ -542,6 +542,20 @@ describe('RefundsService', () => {
         service.softDelete('nonexistent', tenantId, userId),
       ).rejects.toThrow(NotFoundException);
     });
+
+    it('rejects deleting a processed refund (double-refund guard)', async () => {
+      // Soft-deleting a processed refund would drop it from create()'s
+      // refundable-headroom sum and re-open room to over-refund the payment.
+      mockPrisma.refunds.findFirst.mockResolvedValue({
+        id: 'ref-1',
+        status: 'processed',
+      });
+
+      await expect(
+        service.softDelete('ref-1', tenantId, userId),
+      ).rejects.toThrow('Cannot delete a processed refund');
+      expect(mockPrisma.refunds.update).not.toHaveBeenCalled();
+    });
   });
 
   // ── Branch coverage: uncovered arms ──

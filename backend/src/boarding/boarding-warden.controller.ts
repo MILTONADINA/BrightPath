@@ -10,6 +10,8 @@ import {
   Req,
   BadRequestException,
   ParseUUIDPipe,
+  DefaultValuePipe,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -77,11 +79,13 @@ export class BoardingWardenController {
   @ApiOperation({ summary: 'List recent hostel attendance' })
   @ApiQuery({ name: 'limit', required: false })
   @ApiResponse({ status: 200, description: 'Hostel attendance records' })
-  listAttendance(@Req() req: Request, @Query('limit') limit?: string) {
-    return this.service.listAttendance(
-      req.user?.tenant_id ?? '',
-      limit ? Number(limit) : undefined,
-    );
+  listAttendance(
+    @Req() req: Request,
+    // DefaultValuePipe(20) covers an absent param; ParseIntPipe 400s a
+    // non-numeric value instead of forwarding NaN into the raw SQL LIMIT → 500.
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+  ) {
+    return this.service.listAttendance(req.user?.tenant_id ?? '', limit);
   }
 
   @Post('attendance')

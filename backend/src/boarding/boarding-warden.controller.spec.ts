@@ -78,14 +78,14 @@ describe('BoardingWardenController', () => {
     expect(service.listHouses).toHaveBeenCalledWith('tenant-1');
   });
 
-  it('listAttendance forwards numeric limit (and the undefined-limit branch)', async () => {
-    await controller.listAttendance(req, '15');
+  it('listAttendance forwards the pipe-resolved limit (default 20)', async () => {
+    // DefaultValuePipe(20)+ParseIntPipe coerce/default the query param at the
+    // HTTP boundary; a direct unit call receives the already-resolved number and
+    // the handler forwards it verbatim (20 mirrors the absent-param default).
+    await controller.listAttendance(req, 15);
     expect(service.listAttendance).toHaveBeenCalledWith('tenant-1', 15);
-    await controller.listAttendance(req);
-    expect(service.listAttendance).toHaveBeenLastCalledWith(
-      'tenant-1',
-      undefined,
-    );
+    await controller.listAttendance(req, 20);
+    expect(service.listAttendance).toHaveBeenLastCalledWith('tenant-1', 20);
   });
 
   it('markAttendance forwards the dto with the JWT tenant', async () => {

@@ -145,5 +145,8 @@ export class SubmitPracticeTestResultDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  // Cap so an out-of-int4-range value 400s instead of overflowing the
+  // time_spent_minutes int4 column → 500 (same class as exam duration_minutes).
+  @Max(100_000)
   timeSpentMinutes?: number;
 }

@@ -10,7 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export class AdvancedClassComparisonService {
   constructor(private prisma: PrismaService) {}
 
-  async getClassPerformanceComparison(userId: string, academicYearId: string) {
+  async getClassPerformanceComparison(userId: string, academicYearId?: string) {
     // Resolve the caller's tenant and scope BOTH queries to it — the route
     // takes a client-supplied academicYearId, so without this filter an admin
     // could read another tenant's class/grade aggregates (cross-tenant leak).

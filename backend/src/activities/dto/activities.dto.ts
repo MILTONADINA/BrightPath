@@ -491,6 +491,8 @@ export class CreateSportsEventDto {
   @ApiProperty({ description: 'Sport', example: 'Football' })
   @IsString()
   @IsNotEmpty()
+  // Persists to sports_events.event_type VarChar(100); cap to 400 not 500.
+  @MaxLength(100)
   sport!: string;
 
   @ApiPropertyOptional({ description: 'Opponent team/school name' })
@@ -517,6 +519,8 @@ export class UpdateSportsEventDto {
   @ApiPropertyOptional({ description: 'Result (e.g., Won, Lost, Draw)' })
   @IsOptional()
   @IsString()
+  // Persists to sports_events.result VarChar(50); cap to 400 not 500.
+  @MaxLength(50)
   result?: string;
 
   @ApiPropertyOptional({ description: 'Final score', example: '3-1' })

@@ -138,6 +138,8 @@ export class CreateStudentDto {
   @ApiPropertyOptional({ description: 'Guardian title', example: 'Mr' })
   @IsString()
   @IsOptional()
+  // → guardians.title VarChar(20); cap so an over-long value 400s not 500s.
+  @MaxLength(20)
   guardian_title?: string;
 
   @ApiPropertyOptional({ description: 'Guardian first name', example: 'James' })
@@ -156,6 +158,8 @@ export class CreateStudentDto {
   })
   @IsString()
   @IsOptional()
+  // → guardians.phone_primary VarChar(20); cap so an over-long value 400s.
+  @MaxLength(20)
   guardian_phone?: string;
 
   @ApiPropertyOptional({
@@ -164,6 +168,8 @@ export class CreateStudentDto {
   })
   @IsString()
   @IsOptional()
+  // → guardians.phone_secondary VarChar(20); cap so an over-long value 400s.
+  @MaxLength(20)
   guardian_phone_secondary?: string;
 
   @ApiPropertyOptional({

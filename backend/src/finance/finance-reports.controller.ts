@@ -44,9 +44,23 @@ export class FinanceReportsController {
     const tenantId = profile?.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant not found');
 
+    // A malformed ?start_date/?end_date yields an Invalid Date whose RangeError
+    // surfaces from the Prisma filter as a 500 — reject it as a clean 400.
+    const parseDate = (
+      v: string | undefined,
+      label: string,
+    ): Date | undefined => {
+      if (!v) return undefined;
+      const d = new Date(v);
+      if (Number.isNaN(d.getTime()))
+        throw new BadRequestException(`${label} must be a valid date`);
+      return d;
+    };
     const dateFilter: { gte?: Date; lte?: Date } = {};
-    if (startDate) dateFilter.gte = new Date(startDate);
-    if (endDate) dateFilter.lte = new Date(endDate);
+    const gte = parseDate(startDate, 'start_date');
+    const lte = parseDate(endDate, 'end_date');
+    if (gte) dateFilter.gte = gte;
+    if (lte) dateFilter.lte = lte;
 
     const [invoices, payments] = await Promise.all([
       this.prisma.invoices.findMany({

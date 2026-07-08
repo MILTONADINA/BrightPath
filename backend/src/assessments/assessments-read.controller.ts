@@ -41,9 +41,13 @@ export class AssessmentsReadController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAll(
-    @Query('classId') classId: string,
-    @Query('termId') termId: string,
-    @Query('subjectId') subjectId: string,
+    // classId/termId/subjectId map to uuid filter columns (class_section_id/
+    // term_id/subject_id); optional UUID pipes 400 a malformed value instead of
+    // 500ing in Prisma. status is a free enum string, left unvalidated here.
+    @Query('classId', new ParseUUIDPipe({ optional: true })) classId: string,
+    @Query('termId', new ParseUUIDPipe({ optional: true })) termId: string,
+    @Query('subjectId', new ParseUUIDPipe({ optional: true }))
+    subjectId: string,
     @Query('status') status: string,
     @Req() req: AuthenticatedRequest,
   ) {

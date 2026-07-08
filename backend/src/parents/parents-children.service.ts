@@ -57,7 +57,13 @@ export class ParentsChildrenService {
 
   async getParentLinkedStudents(tenantId: string, parentId: string) {
     const links = await this.prisma.student_guardians.findMany({
-      where: { guardian_id: parentId, tenant_id: tenantId },
+      // students:{deleted_at:null} drops links to soft-deleted children so a
+      // withdrawn/removed student stops appearing in the parent's list.
+      where: {
+        guardian_id: parentId,
+        tenant_id: tenantId,
+        students: { deleted_at: null },
+      },
       // PII clamp: the parent-reachable list only renders id + first/last name.
       // `include:{students:true}` would serialize national_id / date_of_birth /
       // guardian_* to the PARENT caller — project the bare identity fields.

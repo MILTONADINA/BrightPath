@@ -55,7 +55,7 @@ const statusColors: Record<string, "default" | "secondary" | "destructive" | "ou
 
 export default function ExtraCurricularActivities() {
 
-  const [category, setCategory] = useState("all"); const __probe: number = "nope";
+  const [category, setCategory] = useState("all");
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newActivity, setNewActivity] = useState({
     name: "",

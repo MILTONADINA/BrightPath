@@ -74,7 +74,8 @@ export class ExamsOperationsController {
   @ApiParam({ name: 'staffId', format: 'uuid' })
   getStaffSchedule(
     @Param('staffId', ParseUUIDPipe) staffId: string,
-    @Query('exam_session_id') examSessionId: string,
+    @Query('exam_session_id', new ParseUUIDPipe({ optional: true }))
+    examSessionId: string,
     @Req() req: Request,
   ) {
     return this.examsService.getStaffSchedule(

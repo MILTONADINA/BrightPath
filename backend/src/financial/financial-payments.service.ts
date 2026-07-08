@@ -44,6 +44,9 @@ export class FinancialPaymentsService {
             select: { amount_paid: true, total_amount: true, student_id: true },
           })
         : null;
+      // Anti-IDOR: reject a foreign/unresolved invoice_id before it is persisted.
+      if (invoiceId && !invoice)
+        throw new BadRequestException('Invoice not found');
       const studentId = await resolvePaymentStudentId(
         this.prisma,
         tenantId,
@@ -51,10 +54,9 @@ export class FinancialPaymentsService {
         data,
       );
 
-      // R72-14: UNCONDITIONAL idempotency. With a transaction_reference, reject a
-      // replay; WITHOUT one (cash), a natural-key match within a short window is a
-      // double-submit -> return the existing payment and DON'T credit the invoice
-      // twice. The old guard ran only inside `if (ref)`, so cash double-credited.
+      // R72-14: UNCONDITIONAL idempotency. A transaction_reference rejects a
+      // replay; without one (cash), a natural-key match in a short window is a
+      // double-submit → return the existing payment, don't credit twice.
       const dup = await findDuplicatePayment(tx.payments, tenantId, {
         transactionReference: ref,
         invoiceId,
@@ -69,9 +71,7 @@ export class FinancialPaymentsService {
         });
         if (existing) return existing;
       }
-      // NOTE: overpayment is no longer pre-checked off the stale start-of-tx
-      // read (a TOCTOU window two concurrent payments both passed). It is
-      // enforced race-safely on the guarded increment below.
+      // Overpayment is enforced race-safely on the guarded increment below.
 
       const payment = await tx.payments.create({
         data: {

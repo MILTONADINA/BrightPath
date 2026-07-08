@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -38,6 +39,18 @@ export class AssetCategoriesService {
     userId: string,
   ) {
     const tenantId = await this.getUserTenant(userId);
+
+    // @@unique([tenant_id, category_name]): a duplicate name (re-submit/
+    // double-click) would otherwise raise a raw Prisma P2002 → opaque 500.
+    // Pre-check and return a clean 409 (mirrors AssetInventoryService.create).
+    const existing = await this.prisma.asset_categories.findFirst({
+      where: { tenant_id: tenantId, category_name: data.category_name },
+      select: { id: true },
+    });
+    if (existing)
+      throw new ConflictException(
+        `Asset category "${data.category_name}" already exists`,
+      );
 
     return this.prisma.asset_categories.create({
       data: {

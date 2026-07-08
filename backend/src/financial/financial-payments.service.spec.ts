@@ -225,11 +225,12 @@ describe('FinancialPaymentsService', () => {
       });
     });
 
-    it('should not update invoice if invoice not found', async () => {
-      const paymentResult = { id: 'pay-4' };
+    it('rejects a provided invoice_id that does not resolve in-tenant (anti-IDOR)', async () => {
+      // A foreign/non-existent invoice_id must be rejected, not persisted —
+      // otherwise findAllPayments include:{invoices} later leaks the victim row.
       const mockTx = {
         payments: {
-          create: jest.fn().mockResolvedValue(paymentResult),
+          create: jest.fn(),
           findFirst: jest.fn().mockResolvedValue(null),
         },
         invoices: {
@@ -241,15 +242,16 @@ describe('FinancialPaymentsService', () => {
         cb(mockTx),
       );
 
-      await service.recordPayment('t1', 'user-1', {
-        student_id: 'stu-1',
-        amount: 10000,
-        payment_method: 'cash',
-        payment_date: '2026-04-01',
-        invoice_id: 'inv-missing',
-      });
-
-      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
+      await expect(
+        service.recordPayment('t1', 'user-1', {
+          student_id: 'stu-1',
+          amount: 10000,
+          payment_method: 'cash',
+          payment_date: '2026-04-01',
+          invoice_id: 'inv-foreign',
+        }),
+      ).rejects.toThrow('Invoice not found');
+      expect(mockTx.payments.create).not.toHaveBeenCalled();
     });
 
     it('should skip the status recompute if the invoice vanished after the increment', async () => {

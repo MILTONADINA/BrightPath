@@ -69,7 +69,7 @@ export default function ITSupportDashboard() {
           <Box component="p" sx={{ color: 'text.secondary' }}>Helpdesk, device management, and network monitoring</Box>
         </div>
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => setActiveTab("network")}>
             <DnsIcon sx={{ mr: 1, height: 16, width: 16 }} />
             System Status
           </Button>

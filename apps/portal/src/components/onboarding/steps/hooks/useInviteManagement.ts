@@ -160,7 +160,14 @@ export function useInviteManagement(correlationId: string) {
           // CSPRNG-backed temp password (see lib/security#generateTempPassword).
           const tempPassword = generateTempPassword();
 
-          const result = await backendApi.post('/onboarding/invitations', {
+          // backendApi is a raw axios instance whose body lives under .data;
+          // the createInvitation response ({ success, ... }) has no `data` key
+          // so the interceptor leaves it there. Reading .success off the
+          // response object (undefined) made every invite falsely "fail".
+          const { data: result } = await backendApi.post<{
+            success: boolean;
+            error?: string;
+          }>('/onboarding/invitations', {
             email: invite.email,
             role: invite.role,
             display_name: invite.full_name || invite.email.split("@")[0],

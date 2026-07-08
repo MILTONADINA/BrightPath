@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
   UseGuards,
   Request,
   ForbiddenException,
@@ -86,7 +87,7 @@ export class TeacherStatsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async getAssignmentStats(
-    @Param('teacherId') teacherId: string,
+    @Param('teacherId', ParseUUIDPipe) teacherId: string,
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.tenantId ?? req.user.tenant_id ?? '';

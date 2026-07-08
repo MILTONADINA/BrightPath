@@ -56,7 +56,9 @@ export class DisciplinaryHearingsController {
   @ApiResponse({ status: 200, description: 'List of hearings' })
   findHearings(
     @Req() req: Request,
-    @Query('incidentId') incidentId?: string,
+    // uuid filter column — 400 a malformed value instead of 500ing in Prisma.
+    @Query('incidentId', new ParseUUIDPipe({ optional: true }))
+    incidentId?: string,
     @Query('studentId') studentId?: string,
     @Query('status') status?: string,
     @Query('upcoming') upcoming?: string,

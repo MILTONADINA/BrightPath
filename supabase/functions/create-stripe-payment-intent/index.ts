@@ -6,6 +6,7 @@ import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
 import { corsHeaders } from "../_shared/cors.ts";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 import { toStripeAmount } from "../_shared/stripe-amount.ts";
+import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
 
 interface PaymentIntentRequest {
   amount: number;
@@ -92,7 +93,7 @@ serve(async (req: Request) => {
     // invoice paid for any smaller amount), and reject cross-tenant ids (404).
     const { data: invoice } = await supabase
       .from("subscription_invoices")
-      .select("total_amount, currency")
+      .select("total_amount, currency, status")
       .eq("id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .maybeSingle();
@@ -101,6 +102,18 @@ serve(async (req: Request) => {
         status: 404,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
+    }
+    // Never charge a terminal (paid/cancelled/void) invoice — a stale portal
+    // 'Pay' button or replay would otherwise fire a fresh live Stripe charge
+    // against an already-settled invoice. Mirrors initiate-mpesa-payment.
+    if (isTerminalInvoiceStatus(invoice.status)) {
+      return new Response(
+        JSON.stringify({ error: "Invoice is not payable", code: "INVOICE_NOT_PAYABLE" }),
+        {
+          status: 409,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
     }
     const amount = Number(invoice.total_amount);
     // Currency comes from the invoice too (schema default 'USD'), never the

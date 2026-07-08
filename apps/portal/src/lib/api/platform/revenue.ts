@@ -118,7 +118,10 @@ export interface TenantDirectoryItem {
 }
 
 export async function fetchTenantDirectoryList(): Promise<TenantDirectoryItem[]> {
-  const { data } = await backendApi.get<TenantDirectoryItem[]>('/platform/tenants/list');
+  // Canonical list route is GET /platform/tenants; '/platform/tenants/list'
+  // matched the :id param route (id="list") and ParseUUIDPipe 400'd it, so the
+  // whole directory failed to load.
+  const { data } = await backendApi.get<TenantDirectoryItem[]>('/platform/tenants');
   return data;
 }
 

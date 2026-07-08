@@ -22,22 +22,25 @@ export function useBillingDashboard() {
       const thisMonthStart = startOfMonth(now);
       const thisMonthEnd = endOfMonth(now);
 
+      // The subscription-invoice DTO exposes { amount, status, due_date,
+      // paid_date } — NOT total_amount/created_at/paid_amount. Using the wrong
+      // names made every revenue/pending figure compute to 0.
       const thisMonthInvoices = allInvoices.filter((inv) => {
-        const date = new Date(inv.created_at);
+        const date = new Date(inv.due_date);
         return date >= thisMonthStart && date <= thisMonthEnd;
       });
 
       const totalRevenue = allInvoices
         .filter((inv) => inv.status === "paid")
-        .reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
+        .reduce((sum, inv) => sum + (inv.amount || 0), 0);
 
       const thisMonthRevenue = thisMonthInvoices
         .filter((inv) => inv.status === "paid")
-        .reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
+        .reduce((sum, inv) => sum + (inv.amount || 0), 0);
 
       const pendingAmount = allInvoices
         .filter((inv) => inv.status === "pending" || inv.status === "overdue")
-        .reduce((sum, inv) => sum + ((inv.total_amount || 0) - (inv.paid_amount || 0)), 0);
+        .reduce((sum, inv) => sum + (inv.amount || 0), 0);
 
       const overdueInvoices = allInvoices.filter(
         (inv) => inv.status === "overdue"

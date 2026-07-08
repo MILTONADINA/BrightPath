@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentOwned } from './institution-student-guard';
 import {
@@ -45,20 +46,15 @@ export class SecondarySubjectCombinationService {
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const targetStudentId = data.student_id ?? userId;
-    // Cross-tenant FK guard: when a client supplies student_id, confirm it is the
-    // caller's before the upsert. The unique key (student_id, combination_id) is
-    // global + Prisma bypasses RLS, so an unguarded foreign id could resurrect or
-    // clobber another tenant's combination registration row.
+    // Cross-tenant FK guard: a client-supplied student_id must be the caller's
+    // before the write (Prisma bypasses RLS; unique key is student_id+year).
     if (data.student_id) {
       await assertStudentOwned(this.prisma, targetStudentId, profile.tenant_id);
     }
 
-    // Horizontal IDOR guard: @Roles includes STUDENT, and assertStudentOwned only
-    // checks tenant membership (not caller ownership). Without this a STUDENT/PARENT
-    // could POST a peer's student_id and create an 'active' subject-combination
-    // registration in that peer's name. A parent/student-only caller may register
-    // only their own / their child's combination; staff short-circuit inside the
-    // helper. Mirrors secondary-university.service.ts updateUniversityApplication.
+    // Horizontal IDOR guard (@Roles includes STUDENT; assertStudentOwned checks
+    // only tenant): a parent/student-only caller may register only their own /
+    // their child's combination — staff short-circuit inside the helper.
     const roles = await resolveRestrictedRoles(
       this.prisma,
       userId,
@@ -95,10 +91,27 @@ export class SecondarySubjectCombinationService {
       );
     }
 
-    // Cross-tenant FK guard (client-FK-on-write): combination_id is a REQUIRED
-    // not-null FK and academic_year_id an optional FK. Prisma bypasses RLS, so a
-    // foreign-tenant id supplied in the body would otherwise be written raw,
-    // stamping a tenant_id=A row that references tenant-B rows.
+    // The DB unique key is (student_id, academic_year_id) — NOT combination_id.
+    // A different combination for the same year would miss the check above and
+    // then P2002 → 500. Reject year-level dups (any status) with a clean 409.
+    if (academicYearId) {
+      const yearDup = await this.prisma.student_subject_combinations.findFirst({
+        where: {
+          tenant_id: profile.tenant_id,
+          student_id: targetStudentId,
+          academic_year_id: academicYearId,
+        },
+        select: { id: true },
+      });
+      if (yearDup) {
+        throw new ConflictException(
+          'Student already has a subject combination for this academic year; withdraw it first',
+        );
+      }
+    }
+
+    // Cross-tenant FK guard: combination_id/academic_year_id are client FKs and
+    // Prisma bypasses RLS — validate they belong to the caller's tenant.
     const combination = await this.prisma.subject_combinations.findFirst({
       where: { id: data.combination_id, tenant_id: profile.tenant_id },
       select: { id: true },
@@ -116,17 +129,31 @@ export class SecondarySubjectCombinationService {
       }
     }
 
-    return this.prisma.student_subject_combinations.create({
-      data: {
-        tenant_id: profile.tenant_id,
-        student_id: targetStudentId,
-        combination_id: data.combination_id,
-        academic_year_id: academicYearId,
-        enrolled_date: new Date(),
-        status: 'active',
-      },
-      include: { subject_combinations: true },
-    });
+    try {
+      return await this.prisma.student_subject_combinations.create({
+        data: {
+          tenant_id: profile.tenant_id,
+          student_id: targetStudentId,
+          combination_id: data.combination_id,
+          academic_year_id: academicYearId,
+          enrolled_date: new Date(),
+          status: 'active',
+        },
+        include: { subject_combinations: true },
+      });
+    } catch (e) {
+      // Race / null-year edge still hitting @@unique([student_id,
+      // academic_year_id]) → 409 instead of a raw P2002 500.
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Student already has a subject combination for this academic year',
+        );
+      }
+      throw e;
+    }
   }
 
   async withdrawSubjectCombination(
@@ -145,11 +172,9 @@ export class SecondarySubjectCombinationService {
 
     if (!registration) throw new NotFoundException('Registration not found');
 
-    // Horizontal IDOR guard: @Roles includes STUDENT and the lookup is tenant-only,
-    // so a STUDENT/PARENT could enumerate any in-tenant registration_id and withdraw
-    // a classmate's registration (academic-record tampering). A parent/student-only
-    // caller may withdraw only their own / their child's registration; staff
-    // short-circuit. Mirrors secondary-university.service.ts updateUniversityApplication.
+    // Horizontal IDOR guard: the lookup is tenant-only, so a parent/student-only
+    // caller may withdraw only their own / their child's registration (else a
+    // classmate's could be tampered); staff short-circuit inside the helper.
     const roles = await resolveRestrictedRoles(
       this.prisma,
       userId,

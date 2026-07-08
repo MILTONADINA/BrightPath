@@ -55,7 +55,9 @@ export class DisciplinaryController {
   @ApiResponse({ status: 200, description: 'List of incidents' })
   findAllIncidents(
     @Req() req: Request,
-    @Query('studentId') studentId?: string,
+    // uuid filter column — 400 a malformed value instead of 500ing in Prisma.
+    @Query('studentId', new ParseUUIDPipe({ optional: true }))
+    studentId?: string,
     @Query('severity') severity?: string,
     @Query('status') status?: string,
     @Query('incidentType') incidentType?: string,

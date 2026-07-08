@@ -5,6 +5,7 @@ import {
   Patch,
   Body,
   Param,
+  ParseUUIDPipe,
   UseGuards,
   Req,
 } from '@nestjs/common';
@@ -30,7 +31,7 @@ export class HodDelegationsController {
   @Get('department/:id/delegations')
   @ApiOperation({ summary: 'List all delegations' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  findDelegations(@Param('id') id: string, @Req() req: Request) {
+  findDelegations(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.hodService.findDelegations(id, tenantId);
   }
@@ -38,7 +39,10 @@ export class HodDelegationsController {
   @Get('department/:id/delegations/active')
   @ApiOperation({ summary: 'List active delegations' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  findActiveDelegations(@Param('id') id: string, @Req() req: Request) {
+  findActiveDelegations(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.hodService.findActiveDelegations(id, tenantId);
   }
@@ -47,7 +51,7 @@ export class HodDelegationsController {
   @ApiOperation({ summary: 'Create a delegation' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   createDelegation(
-    @Param('id') departmentId: string,
+    @Param('id', ParseUUIDPipe) departmentId: string,
     @Body() dto: CreateDelegationDto,
     @Req() req: Request,
   ) {
@@ -72,7 +76,10 @@ export class HodDelegationsController {
   @Patch('delegations/:id/revoke')
   @ApiOperation({ summary: 'Revoke a delegation' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  revokeDelegation(@Param('id') id: string, @Req() req: Request) {
+  revokeDelegation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.hodService.revokeDelegation(id, tenantId, {
       userId: req.user?.sub ?? '',
@@ -85,7 +92,10 @@ export class HodDelegationsController {
   @Get('department/:id/grades/pending')
   @ApiOperation({ summary: 'Find pending grades for department' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  findPendingGrades(@Param('id') id: string, @Req() req: Request) {
+  findPendingGrades(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.hodService.findPendingGrades(id, tenantId, {
       userId: req.user?.sub ?? '',

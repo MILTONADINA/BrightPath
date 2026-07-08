@@ -43,7 +43,7 @@ export class CreateEquipmentDto {
   })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Location', example: 'Lab A' })
@@ -108,7 +108,7 @@ export class UpdateEquipmentDto {
   @ApiPropertyOptional({ description: 'Status' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Location' })
@@ -128,7 +128,7 @@ export class UpdateEquipmentStatusDto {
   @ApiProperty({ description: 'New status', example: 'operational' })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(50)
   status!: string;
 }
 
@@ -142,7 +142,7 @@ export class CreateMaintenanceDto {
   @ApiProperty({ description: 'Maintenance type', example: 'calibration' })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxLength(50)
   type!: string;
 
   @ApiProperty({ description: 'Scheduled date' })
@@ -158,7 +158,7 @@ export class CreateMaintenanceDto {
   @ApiPropertyOptional({ description: 'Status', example: 'pending' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Performed by / technician name' })
@@ -212,7 +212,7 @@ export class CreateChemicalDto {
   @ApiPropertyOptional({ description: 'Unit of measurement', example: 'mL' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   unit?: string;
 
   @ApiPropertyOptional({
@@ -277,7 +277,7 @@ export class UpdateChemicalDto {
   @ApiPropertyOptional({ description: 'Unit of measurement' })
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   unit?: string;
 
   @ApiPropertyOptional({ description: 'Storage location' })

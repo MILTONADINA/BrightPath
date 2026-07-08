@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Param,
+  ParseUUIDPipe,
   UseGuards,
   Request,
 } from '@nestjs/common';
@@ -27,10 +28,7 @@ import {
   MaxLength,
 } from 'class-validator';
 
-// ============================================================================
-// DTOs
-// ============================================================================
-
+// ---- DTOs ----
 export class RecordPaymentDto {
   // Optional: a payment may be posted against an invoice (student_id is then
   // DERIVED from the tenant-scoped invoice, never trusted from the client) OR
@@ -62,10 +60,7 @@ export class InitiateMpesaPaymentDto {
 export class FinancialController {
   constructor(private readonly financialService: FinancialService) {}
 
-  // ============================================================================
-  // STATS
-  // ============================================================================
-
+  // ---- Stats ----
   @Get('stats')
   @ApiOperation({ summary: 'Get fee statistics' })
   @Roles('admin', 'bursar', 'principal')
@@ -104,7 +99,10 @@ export class FinancialController {
   @Get('payments/:id/receipt')
   @ApiOperation({ summary: 'Get payment receipt' })
   @Roles('admin', 'bursar', 'principal', 'parent')
-  getReceipt(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+  getReceipt(
+    @Request() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     // R55-01: :id is a PAYMENT id — resolveParentScope clamps to OWN children.
     return this.financialService.getReceipt(
       req.user.tenant_id ?? '',

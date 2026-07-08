@@ -23254,7 +23254,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "number"
             }
           }
         ],
@@ -27209,6 +27209,34 @@
       }
     },
     "/api/v1/assets/stores/items/{id}": {
+      "get": {
+        "operationId": "AssetsStoresController_getItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a single store item",
+        "tags": [
+          "Assets"
+        ]
+      },
       "patch": {
         "operationId": "AssetsStoresController_updateItem",
         "parameters": [
@@ -31318,6 +31346,35 @@
         ]
       }
     },
+    "/api/v1/platform/tenants/{id}/principal-user": {
+      "get": {
+        "operationId": "PlatformTenantsController_getTenantPrincipalUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve a tenant's principal user",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
     "/api/v1/platform/plans": {
       "get": {
         "operationId": "PlatformTenantsController_getAllPlans",
@@ -32630,7 +32687,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "List of assessments created by the teacher"
+            "description": "Teacher assessments"
           },
           "401": {
             "description": "Unauthorized"
@@ -33865,16 +33922,7 @@
       },
       "get": {
         "operationId": "DepartmentsController_findAll",
-        "parameters": [
-          {
-            "name": "schoolId",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": ""
@@ -63871,7 +63919,6 @@
           }
         },
         "required": [
-          "conversation_id",
           "content"
         ]
       },

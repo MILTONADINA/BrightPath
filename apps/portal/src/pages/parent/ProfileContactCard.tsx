@@ -12,13 +12,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";
 
+// Only full_name/phone are persisted by PATCH /users/me/profile (the profiles
+// table has no emergency-contact columns). Emergency-contact inputs were
+// removed: they saved nothing yet showed a success toast (silent data loss).
 export interface ProfileData {
   full_name: string;
   email: string;
   phone: string;
-  emergency_contact_name: string;
-  emergency_contact_phone: string;
-  emergency_contact_relationship: string;
 }
 
 interface ProfileContactCardProps {
@@ -77,43 +77,6 @@ export function ProfileContactCard({ profileData, onChange, onSave, isSaving }: 
               onChange={(e) => onChange({ ...profileData, phone: e.target.value })}
               placeholder="+254 7XX XXX XXX"
             />
-          </Box>
-        </Box>
-
-        <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
-          <Box component="h4" sx={{ fontWeight: 500, mb: 1.5 }}>Emergency Contact</Box>
-
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="emergencyName">Contact Name</Label>
-              <Input
-                id="emergencyName"
-                value={profileData.emergency_contact_name}
-                onChange={(e) => onChange({ ...profileData, emergency_contact_name: e.target.value })}
-                placeholder="Emergency contact name"
-              />
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="emergencyPhone">Contact Phone</Label>
-              <Input
-                id="emergencyPhone"
-                type="tel"
-                value={profileData.emergency_contact_phone}
-                onChange={(e) => onChange({ ...profileData, emergency_contact_phone: e.target.value })}
-                placeholder="+254 7XX XXX XXX"
-              />
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="emergencyRelationship">Relationship</Label>
-              <Input
-                id="emergencyRelationship"
-                value={profileData.emergency_contact_relationship}
-                onChange={(e) => onChange({ ...profileData, emergency_contact_relationship: e.target.value })}
-                placeholder="e.g., Spouse, Sibling"
-              />
-            </Box>
           </Box>
         </Box>
 

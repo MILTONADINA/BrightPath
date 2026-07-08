@@ -83,6 +83,13 @@ export class PlatformTenantsController {
     return this.platformService.getTenantAnalytics(id);
   }
 
+  @Get('tenants/:id/principal-user')
+  @ApiOperation({ summary: "Resolve a tenant's principal user" })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async getTenantPrincipalUser(@Param('id', ParseUUIDPipe) id: string) {
+    return this.tenantsService.getTenantPrincipalUser(id);
+  }
+
   @Get('plans')
   @ApiOperation({ summary: 'Get all subscription plans' })
   @Roles(

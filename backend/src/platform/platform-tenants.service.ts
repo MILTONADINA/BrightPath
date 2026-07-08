@@ -174,4 +174,22 @@ export class PlatformTenantsService {
       },
     });
   }
+
+  /** Resolve a tenant's principal user (for platform-admin impersonation). */
+  async getTenantPrincipalUser(
+    tenantId: string,
+  ): Promise<{ id: string; full_name: string } | null> {
+    const role = await this.prisma.user_roles.findFirst({
+      where: { tenant_id: tenantId, role: { contains: 'principal' } },
+      select: { user_id: true },
+    });
+    if (!role) return null;
+    const profile = await this.prisma.profiles.findFirst({
+      where: { id: role.user_id, tenant_id: tenantId },
+      select: { id: true, full_name: true },
+    });
+    return profile
+      ? { id: profile.id, full_name: profile.full_name ?? '' }
+      : null;
+  }
 }

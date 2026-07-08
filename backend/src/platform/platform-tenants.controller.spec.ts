@@ -24,6 +24,7 @@ describe('PlatformTenantsController', () => {
     tenants = {
       createTenant: jest.fn(),
       deleteTenant: jest.fn(),
+      getTenantPrincipalUser: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -63,6 +64,16 @@ describe('PlatformTenantsController', () => {
     const result = await controller.deleteTenant('uuid-1');
     expect(tenants.deleteTenant).toHaveBeenCalledWith('uuid-1');
     expect(result).toEqual({ success: true, id: 'uuid-1' });
+  });
+
+  it('getTenantPrincipalUser delegates to the tenants service', async () => {
+    tenants.getTenantPrincipalUser.mockResolvedValue({
+      id: 'u-1',
+      full_name: 'Jane Head',
+    });
+    const result = await controller.getTenantPrincipalUser('uuid-1');
+    expect(tenants.getTenantPrincipalUser).toHaveBeenCalledWith('uuid-1');
+    expect(result).toEqual({ id: 'u-1', full_name: 'Jane Head' });
   });
 
   it('getTenantById passes the id', async () => {

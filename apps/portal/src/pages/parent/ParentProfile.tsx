@@ -21,9 +21,6 @@ const ParentProfile = () => {
     full_name: "",
     email: "",
     phone: "",
-    emergency_contact_name: "",
-    emergency_contact_phone: "",
-    emergency_contact_relationship: "",
   });
 
   const [consentPreferences, setConsentPreferences] = useState<ConsentPreferences>({
@@ -59,9 +56,6 @@ const ParentProfile = () => {
         full_name: profileDetails.full_name || "",
         email: profileDetails.email || "",
         phone: profileDetails.phone || "",
-        emergency_contact_name: "",
-        emergency_contact_phone: "",
-        emergency_contact_relationship: "",
       });
     }
   }, [profileDetails]);

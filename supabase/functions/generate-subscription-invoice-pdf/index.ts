@@ -229,7 +229,13 @@ function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
   </table>
   
   <div class="total">
-    <p>Total: $${(invoice.amount || 0).toFixed(2)}</p>
+    <p>Subtotal: $${(invoice.amount || 0).toFixed(2)}</p>
+    ${
+      Number(invoice.tax_amount || 0) > 0
+        ? `<p>Tax: $${Number(invoice.tax_amount).toFixed(2)}</p>`
+        : ""
+    }
+    <p>Total: $${(invoice.total_amount ?? invoice.amount ?? 0).toFixed(2)}</p>
     <p style="color: ${invoice.status === "paid" ? "green" : "red"}">
       Status: ${(invoice.status || "pending").toUpperCase()}
     </p>

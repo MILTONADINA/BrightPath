@@ -116,11 +116,11 @@ export default function CourseMaterials() {
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Published</CardTitle></CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{materials?.filter((m) => m.is_published).length || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{materials?.filter((m) => m.visibility === 'public' || m.visibility === 'students_only').length || 0}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Draft</CardTitle></CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>{materials?.filter((m) => !m.is_published).length || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>{materials?.filter((m) => m.visibility === 'draft').length || 0}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>Downloads</CardTitle></CardHeader>

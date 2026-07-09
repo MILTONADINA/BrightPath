@@ -1,6 +1,7 @@
 import { Controller, Get, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
+import { Public } from '../auth/public.decorator';
 import {
   normalizePlatform,
   getVersionConfig,
@@ -55,6 +56,11 @@ export class VersionCheckResponseDto {
  */
 @ApiTags('App')
 @Controller('app')
+// The Flutter app calls /app/version-check on launch — BEFORE any subscription
+// exists and for any tenant. @Public() makes the global SubscriptionGuard
+// short-circuit; without it a lapsed/no-subscription tenant got a 402 and the
+// force-update switch was silently unreachable.
+@Public()
 export class AppVersionController {
   constructor(private readonly config: ConfigService) {}
 

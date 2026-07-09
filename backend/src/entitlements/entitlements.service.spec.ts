@@ -253,12 +253,14 @@ describe('EntitlementsService', () => {
       expect(params[2]).toBe(1); // count_value / increment default
     });
 
-    it('propagates a DB error from the atomic upsert', async () => {
+    it('swallows a DB error (best-effort metering must not 500 the operation)', async () => {
       mockPrismaService.$executeRaw.mockRejectedValue(new Error('db down'));
 
+      // Usage metering is best-effort — a counter write failure is logged and
+      // swallowed, never propagated to fail the user's actual request.
       await expect(
         service.incrementUsage('tenant-1', 'students_count'),
-      ).rejects.toThrow('db down');
+      ).resolves.toBeUndefined();
     });
   });
 

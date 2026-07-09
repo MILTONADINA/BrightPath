@@ -94,12 +94,23 @@ export class EntitlementsQuotaService {
     // counter_key, period_start) unique key is the one billing-rate-limit relies
     // on. NOTE: this writes count_value; billing writes current_value on the same
     // table — a pre-existing cross-subsystem column split, left as-is here.
-    await this.prisma.$executeRaw`
-      INSERT INTO usage_counters (tenant_id, counter_key, count_value, period_start, period_end)
-      VALUES (${tenantId}, ${counterKey}, ${incrementBy}, ${periodStart.toISOString()}, ${periodEnd.toISOString()})
-      ON CONFLICT (tenant_id, counter_key, period_start)
-      DO UPDATE SET count_value = usage_counters.count_value + ${incrementBy}
-    `;
+    // Usage metering is best-effort: a counter write must never 500 the user's
+    // actual operation (mirrors billing-rate-limit's swallow). Log + swallow.
+    // (The usage_counters table is created by the accompanying migration;
+    // before it is applied this swallow keeps the endpoint from 500ing.)
+    try {
+      await this.prisma.$executeRaw`
+        INSERT INTO usage_counters (tenant_id, counter_key, count_value, period_start, period_end)
+        VALUES (${tenantId}, ${counterKey}, ${incrementBy}, ${periodStart.toISOString()}, ${periodEnd.toISOString()})
+        ON CONFLICT (tenant_id, counter_key, period_start)
+        DO UPDATE SET count_value = usage_counters.count_value + ${incrementBy}
+      `;
+    } catch (error) {
+      this.logger.error(
+        `incrementUsage failed for ${counterKey}`,
+        (error as Error)?.message || error,
+      );
+    }
   }
 
   async getCurrentUsage(tenantId: string, counterKey: string): Promise<number> {

@@ -68,6 +68,18 @@ describe('ConversationParticipantsService', () => {
       data.every((d: { tenant_id: string }) => d.tenant_id === 't-1'),
     ).toBe(true);
     expect(res).toEqual({ success: true, added: 2 });
+    // Reactivates any previously-departed rows (clears left_at) so a member who
+    // left can rejoin — createMany(skipDuplicates) alone would skip them.
+    expect(prisma.conversation_participants.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          conversation_id: 'c-1',
+          user_id: { in: ['u-2', 'u-3'] },
+          left_at: { not: null },
+        }),
+        data: { left_at: null, role: 'member' },
+      }),
+    );
   });
 
   it('drops user ids that belong to another tenant (IDOR guard)', async () => {

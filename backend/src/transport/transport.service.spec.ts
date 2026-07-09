@@ -43,6 +43,8 @@ describe('TransportService', () => {
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
+      // addRouteStop computes stop_order server-side (max+1); default: empty.
+      aggregate: jest.fn().mockResolvedValue({ _max: { stop_order: null } }),
       deleteMany: jest.fn(),
     },
     transport_assignments: {

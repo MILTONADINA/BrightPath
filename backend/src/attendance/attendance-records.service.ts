@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
+import { toTimeOfDay } from '../common/time-of-day.helper';
 import { assertClassInTenant } from './attendance-record-fk-guard';
 import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
 
@@ -51,16 +52,19 @@ export class AttendanceRecordsService {
           data: {
             status: data.status,
             notes: data.notes,
-            arrival_time: data.arrival_time,
+            arrival_time: toTimeOfDay(data.arrival_time),
           },
         });
       }
       return tx.attendance_entries.create({
-        data: { ...data, tenant_id: tenantId },
+        data: {
+          ...data,
+          tenant_id: tenantId,
+          arrival_time: toTimeOfDay(data.arrival_time),
+        },
       });
     });
   }
-
   async findAllRecords(
     userId: string,
     classId?: string,
@@ -120,8 +124,6 @@ export class AttendanceRecordsService {
       meta: { total, page, limit: take, hasMore: page * take < total },
     };
   }
-
-  /** A single student's attendance records over an optional date range. */
   async findStudentRecords(
     userId: string,
     studentId: string,
@@ -134,8 +136,7 @@ export class AttendanceRecordsService {
     });
     if (!user?.tenant_id)
       throw new ForbiddenException('User not found or no tenant associated');
-    // Per-student daily attendance lives in `attendance` (status per student),
-    // not `attendance_records` (per-class roster header).
+    // Per-student daily rows live in `attendance`, not `attendance_records`.
     const where: Prisma.attendanceWhereInput = {
       tenant_id: user.tenant_id,
       student_id: studentId,
@@ -152,7 +153,6 @@ export class AttendanceRecordsService {
       orderBy: { date: 'desc' },
     });
   }
-
   private async assertRecordInTenant(id: string, tenantId: string) {
     const record = await this.prisma.attendance_records.findFirst({
       where: { id, tenant_id: tenantId },
@@ -165,9 +165,9 @@ export class AttendanceRecordsService {
       );
   }
 
+  // Narrow allowlist (no spread) — a phantom field can never reach Prisma.
   async updateRecord(
     id: string,
-    // Narrow allowlist (no spread) — a phantom field can never reach Prisma.
     data: { date?: string; status?: string; notes?: string },
     tenantId: string,
   ) {

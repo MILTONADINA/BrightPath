@@ -20,6 +20,9 @@ describe('TransportRoutesService', () => {
       update: jest.fn(),
       updateMany: jest.fn(),
       deleteMany: jest.fn(),
+      // addRouteStop computes stop_order server-side (max+1). Default: empty
+      // route → nextOrder 1.
+      aggregate: jest.fn().mockResolvedValue({ _max: { stop_order: null } }),
     },
     transport_assignments: {
       count: jest.fn().mockResolvedValue(0),
@@ -205,6 +208,22 @@ describe('TransportRoutesService', () => {
       const arg = mockPrismaService.route_stops.create.mock.calls[0][0];
       expect(arg.data.route_id).toBe('r1');
       expect(arg.data.tenant_id).toBe('tenant-1');
+    });
+
+    it('computes stop_order server-side (max+1) and ignores any client value', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      mockPrismaService.route_stops.aggregate.mockResolvedValue({
+        _max: { stop_order: 4 },
+      });
+      mockPrismaService.route_stops.create.mockResolvedValue({ id: 'st1' });
+      await service.addRouteStop('r1', 'tenant-1', {
+        stop_name: 'Stop B',
+        stop_order: 99, // client value must be ignored
+      } as never);
+      const arg = mockPrismaService.route_stops.create.mock.calls[0][0];
+      expect(arg.data.stop_order).toBe(5); // 4 + 1, not the client's 99
     });
 
     // R73: route_stops.pickup_time/dropoff_time are @db.Time(6). A bare "HH:mm"

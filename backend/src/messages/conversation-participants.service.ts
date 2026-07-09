@@ -38,6 +38,19 @@ export class ConversationParticipantsService {
     if (scoped.length === 0) {
       return { success: true, added: 0 };
     }
+    // A previously-departed member still has a row (with left_at set), so
+    // createMany({ skipDuplicates }) would skip them and they could never
+    // rejoin. Reactivate departed rows first (side-effect), then insert the
+    // genuinely new. `added` counts only the new inserts.
+    await this.prisma.conversation_participants.updateMany({
+      where: {
+        conversation_id: conversationId,
+        tenant_id: tenantId,
+        user_id: { in: scoped },
+        left_at: { not: null },
+      },
+      data: { left_at: null, role: 'member' },
+    });
     const result = await this.prisma.conversation_participants.createMany({
       data: scoped.map((userId) => ({
         tenant_id: tenantId,

@@ -118,12 +118,22 @@ export class TransportRoutesService {
     });
     if (!route) throw new NotFoundException('Route not found');
 
-    const { pickup_time, dropoff_time, ...rest } = data;
+    // Compute stop_order server-side (max+1) and ignore any client value —
+    // route_stops has @@unique([route_id, stop_order]), so a client-sent
+    // constant/duplicate collided and the 2nd stop on any route always failed.
+    const agg = await this.prisma.route_stops.aggregate({
+      where: { route_id: routeId },
+      _max: { stop_order: true },
+    });
+    const nextOrder = (agg._max.stop_order ?? 0) + 1;
+
+    const { pickup_time, dropoff_time, stop_order: _ignored, ...rest } = data;
     return this.prisma.route_stops.create({
       data: {
         ...rest,
         route_id: routeId,
         tenant_id: tenantId,
+        stop_order: nextOrder,
         pickup_time: TransportRoutesService.toTime(pickup_time as string),
         dropoff_time: TransportRoutesService.toTime(dropoff_time as string),
       },

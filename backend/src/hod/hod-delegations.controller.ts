@@ -26,14 +26,15 @@ import { CreateHodAnnouncementDto } from './dto/create-announcement.dto';
 export class HodDelegationsController {
   constructor(private readonly hodService: HodService) {}
 
-  // ========== DELEGATIONS ==========
-
   @Get('department/:id/delegations')
   @ApiOperation({ summary: 'List all delegations' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   findDelegations(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.hodService.findDelegations(id, tenantId);
+    return this.hodService.findDelegations(id, tenantId, {
+      userId: req.user?.sub ?? '',
+      roles: req.userRoles,
+    });
   }
 
   @Get('department/:id/delegations/active')
@@ -44,7 +45,10 @@ export class HodDelegationsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.hodService.findActiveDelegations(id, tenantId);
+    return this.hodService.findActiveDelegations(id, tenantId, {
+      userId: req.user?.sub ?? '',
+      roles: req.userRoles,
+    });
   }
 
   @Post('department/:id/delegations')
@@ -87,8 +91,6 @@ export class HodDelegationsController {
     });
   }
 
-  // ========== GRADES ==========
-
   @Get('department/:id/grades/pending')
   @ApiOperation({ summary: 'Find pending grades for department' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
@@ -116,8 +118,6 @@ export class HodDelegationsController {
       req.userRoles,
     );
   }
-
-  // ========== ANNOUNCEMENTS ==========
 
   @Get('announcements')
   @ApiOperation({ summary: 'List department announcements' })

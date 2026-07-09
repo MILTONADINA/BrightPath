@@ -154,6 +154,7 @@ describe('HodController', () => {
       expect(mockHodService.findDelegations).toHaveBeenCalledWith(
         'd-1',
         'tenant-1',
+        expect.objectContaining({ userId: 'staff-1' }),
       );
     });
   });
@@ -171,6 +172,7 @@ describe('HodController', () => {
       expect(mockHodService.findActiveDelegations).toHaveBeenCalledWith(
         'd-1',
         'tenant-1',
+        expect.objectContaining({ userId: 'staff-1' }),
       );
     });
   });
@@ -380,7 +382,11 @@ describe('HodController', () => {
     it('should fall back to empty string', async () => {
       mockHodService.findDelegations.mockResolvedValue([]);
       await delegationsController.findDelegations('d1', noTenantReq());
-      expect(mockHodService.findDelegations).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDelegations).toHaveBeenCalledWith(
+        'd1',
+        '',
+        expect.objectContaining({ userId: '' }),
+      );
     });
   });
 
@@ -391,6 +397,7 @@ describe('HodController', () => {
       expect(mockHodService.findActiveDelegations).toHaveBeenCalledWith(
         'd1',
         '',
+        expect.objectContaining({ userId: '' }),
       );
     });
   });
@@ -571,7 +578,11 @@ describe('HodController', () => {
     it('findDelegations with undefined req.user', () => {
       mockHodService.findDelegations.mockResolvedValue([]);
       delegationsController.findDelegations('d1', reqNoUser());
-      expect(mockHodService.findDelegations).toHaveBeenCalledWith('d1', '');
+      expect(mockHodService.findDelegations).toHaveBeenCalledWith(
+        'd1',
+        '',
+        expect.objectContaining({ userId: '' }),
+      );
     });
 
     it('findActiveDelegations with undefined req.user', () => {
@@ -580,6 +591,7 @@ describe('HodController', () => {
       expect(mockHodService.findActiveDelegations).toHaveBeenCalledWith(
         'd1',
         '',
+        expect.objectContaining({ userId: '' }),
       );
     });
 

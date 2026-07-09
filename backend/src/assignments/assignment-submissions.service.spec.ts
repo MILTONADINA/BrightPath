@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,6 +17,8 @@ describe('AssignmentSubmissionsService', () => {
       findMany: jest.fn(),
       update: jest.fn(),
       upsert: jest.fn(),
+      // Grade-integrity lock reads the existing status; default: none (new).
+      findUnique: jest.fn().mockResolvedValue(null),
     },
     class_subjects: {
       findFirst: jest.fn(),
@@ -119,6 +122,36 @@ describe('AssignmentSubmissionsService', () => {
       expect(arg.create.status).toBe('submitted');
       expect(arg.update.status).toBe('submitted');
       expect(arg.create.submitted_at).toBeInstanceOf(Date);
+    });
+
+    it('rejects re-submitting an already-graded submission (grade-integrity lock)', async () => {
+      arrangeHappyPath();
+      prisma.assignment_submissions.findUnique.mockResolvedValue({
+        status: 'graded',
+      });
+      await expect(
+        service.create(ASG_ID, TENANT, { text_content: 'x' }, STUDENT_USER),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.assignment_submissions.upsert).not.toHaveBeenCalled();
+    });
+
+    it('clears the stale grade when re-submitting a RETURNED submission', async () => {
+      arrangeHappyPath();
+      prisma.assignment_submissions.findUnique.mockResolvedValue({
+        status: 'returned',
+      });
+      await service.create(
+        ASG_ID,
+        TENANT,
+        { text_content: 'redo' },
+        STUDENT_USER,
+      );
+      const arg = prisma.assignment_submissions.upsert.mock.calls[0][0];
+      expect(arg.update.score).toBeNull();
+      expect(arg.update.feedback).toBeNull();
+      expect(arg.update.graded_by).toBeNull();
+      expect(arg.update.graded_at).toBeNull();
+      expect(arg.update.status).toBe('submitted');
     });
 
     it('flags status=late when past due but late submission is allowed', async () => {

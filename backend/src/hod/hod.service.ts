@@ -20,8 +20,6 @@ export class HodService {
     private readonly gradesService: HodGradesService,
   ) {}
 
-  // ========== DEPARTMENT INFO ==========
-
   async findHodDepartment(staffId: string, tenantId: string) {
     const where = { tenant_id: tenantId, head_of_department_id: staffId };
     return this.prisma.departments.findFirst({ where });
@@ -30,8 +28,6 @@ export class HodService {
   async findDepartmentById(id: string, tenantId: string, caller?: HodCaller) {
     return findHeadedDepartment(this.prisma, id, tenantId, caller);
   }
-
-  // ========== DEPARTMENT STAFF ==========
 
   async findDepartmentStaff(id: string, tenantId: string, caller?: HodCaller) {
     const department = await this.findDepartmentById(id, tenantId, caller);
@@ -58,9 +54,14 @@ export class HodService {
     });
   }
 
-  // ========== DELEGATIONS ==========
-
-  async findDelegations(departmentId: string, tenantId: string) {
+  async findDelegations(
+    departmentId: string,
+    tenantId: string,
+    caller?: HodCaller,
+  ) {
+    // Object-level auth: a HOD may only list their OWN department (privileged
+    // roles skip the check inside findHeadedDepartment).
+    await findHeadedDepartment(this.prisma, departmentId, tenantId, caller);
     return this.prisma.department_delegations.findMany({
       where: { department_id: departmentId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
@@ -68,7 +69,12 @@ export class HodService {
     });
   }
 
-  async findActiveDelegations(departmentId: string, tenantId: string) {
+  async findActiveDelegations(
+    departmentId: string,
+    tenantId: string,
+    caller?: HodCaller,
+  ) {
+    await findHeadedDepartment(this.prisma, departmentId, tenantId, caller);
     return this.prisma.department_delegations.findMany({
       where: {
         department_id: departmentId,
@@ -96,15 +102,9 @@ export class HodService {
       );
     }
 
-    // Tenant guard: department_id arrives from the URL path param and
-    // delegate_id from the request body. Prisma bypasses RLS, so each FK only
-    // needs the row to exist in SOME tenant — without this check a tenant-A HOD
-    // could create a delegation against a tenant-B department_id (and an
-    // arbitrary cross-tenant delegate), stamping tenant_id=A but referencing
-    // foreign rows and corrupting tenant-A delegation state. Confirm both
-    // referenced ids belong to the caller's tenant (404 on miss) before the
-    // create, mirroring findDepartmentById and the SameTenantUserGuard
-    // (profiles-by-tenant) user-membership pattern.
+    // Tenant guard: department_id (path) + delegate_id (body) are client FKs and
+    // Prisma bypasses RLS — confirm both belong to the caller's tenant (404 on
+    // miss) before the create, else a tenant-A HOD could reference tenant-B rows.
     if (data.department_id) {
       await this.findDepartmentById(data.department_id, data.tenant_id);
     }
@@ -148,8 +148,6 @@ export class HodService {
       data: { is_active: false, end_date: new Date() },
     });
   }
-
-  // ========== DEPARTMENT SUBJECTS ==========
 
   async findDepartmentSubjects(
     id: string,

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -7,6 +8,34 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateSubmissionDto } from './dto/create-submission.dto';
 import { SaveDraftDto } from './dto/save-draft.dto';
 import { assertStudentEnrolledInAssignmentClass } from './assignment-grade-authz';
+
+/**
+ * A GRADED submission is final — block any edit (submit or draft-save) that
+ * would silently discard the grade by overwriting the row. Returns the existing
+ * status so a 'returned' (sent-back-for-resubmission) row can clear its stale
+ * grade on the way back to 'submitted'.
+ */
+async function loadEditableStatus(
+  prisma: PrismaService,
+  assignmentId: string,
+  studentId: string,
+): Promise<string | undefined> {
+  const existing = await prisma.assignment_submissions.findUnique({
+    where: {
+      assignment_id_student_id: {
+        assignment_id: assignmentId,
+        student_id: studentId,
+      },
+    },
+    select: { status: true },
+  });
+  if (existing?.status === 'graded') {
+    throw new ConflictException(
+      'This submission has already been graded and can no longer be edited',
+    );
+  }
+  return existing?.status;
+}
 
 /**
  * Resolve the JWT-bound student + the in-tenant published assignment, asserting
@@ -92,11 +121,19 @@ export async function submitStudentAssignment(
     throw new BadRequestException('This assignment is past its due date');
   }
 
+  // Grade-integrity lock: a graded row can't be edited; a returned row clears
+  // its stale grade as it goes back to submitted for re-grading.
+  const prevStatus = await loadEditableStatus(prisma, assignmentId, studentId);
+  const clearGrade =
+    prevStatus === 'returned'
+      ? { score: null, feedback: null, graded_by: null, graded_at: null }
+      : {};
   const data = {
     submission_text: dto.text_content ?? null,
     status: isLate ? 'late' : 'submitted',
     submitted_at: now,
     updated_at: now,
+    ...clearGrade,
   };
   // Idempotent: upsert on the (assignment_id, student_id) unique key so a
   // repeated submit updates the row in place rather than 409-ing or duping.
@@ -142,6 +179,8 @@ export async function saveStudentAssignmentDraft(
     userId,
   });
 
+  // Grade-integrity lock: never let a draft-save revert a graded submission.
+  await loadEditableStatus(prisma, assignmentId, studentId);
   const data = {
     submission_text: dto.text_content ?? null,
     status: 'draft',

@@ -94,7 +94,7 @@ export class FinanceFeeRemindersController {
   @ApiQuery({ name: 'limit', required: false })
   listLogs(
     @Req() req: Request,
-    @Query('ruleId') ruleId?: string,
+    @Query('ruleId', new ParseUUIDPipe({ optional: true })) ruleId?: string,
     @Query('limit') limit?: string,
   ) {
     const n = limit ? parseInt(limit, 10) : 100;

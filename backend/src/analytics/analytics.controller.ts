@@ -1,4 +1,12 @@
-import { Controller, Get, Post, UseGuards, Query, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  UseGuards,
+  Query,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -135,7 +143,7 @@ export class AnalyticsController {
   )
   async getAcademicPerformance(
     @CurrentUser() user: { userId: string },
-    @Query('termId') termId?: string,
+    @Query('termId', new ParseUUIDPipe({ optional: true })) termId?: string,
   ) {
     return this.statsService.getAcademicPerformance(user.userId, termId);
   }

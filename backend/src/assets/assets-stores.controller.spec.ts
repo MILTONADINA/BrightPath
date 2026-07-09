@@ -64,7 +64,9 @@ describe('AssetsStoresController', () => {
   });
 
   it('listTransactions forwards numeric limit (and the undefined-limit branch)', async () => {
-    await controller.listTransactions(req, '10');
+    // ParseIntPipe converts ?limit before the handler; a unit call passes the
+    // already-parsed number.
+    await controller.listTransactions(req, 10);
     expect(service.listTransactions).toHaveBeenCalledWith('user-1', 10);
     await controller.listTransactions(req);
     expect(service.listTransactions).toHaveBeenLastCalledWith(

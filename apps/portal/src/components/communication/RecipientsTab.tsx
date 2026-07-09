@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
-import DeleteIcon from "@mui/icons-material/Delete";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
@@ -23,7 +22,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { toast } from "sonner";
 
 export function RecipientsTab() {
   const navigate = useNavigate();
@@ -71,24 +69,6 @@ export function RecipientsTab() {
       setSelectedRecipients([]);
     } else {
       setSelectedRecipients(filteredRecipients.map((r) => r.id));
-    }
-  };
-
-  const handleBulkAction = async (action: string) => {
-    if (selectedRecipients.length === 0) return;
-
-    try {
-      if (action === "add") {
-        toast.success(
-          `${selectedRecipients.length} recipients added to message`
-        );
-        setSelectedRecipients([]);
-      } else if (action === "remove") {
-        toast.success(`${selectedRecipients.length} recipients removed`);
-        setSelectedRecipients([]);
-      }
-    } catch {
-      toast.error("Failed to perform bulk action");
     }
   };
 
@@ -149,26 +129,6 @@ export function RecipientsTab() {
               </select>
             </Box>
           </Box>
-
-          {selectedRecipients.length > 0 && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
-              <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                {selectedRecipients.length} selected
-              </Box>
-              <Button size="sm" onClick={() => handleBulkAction("add")}>
-                <AddIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                Add to Message
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => handleBulkAction("remove")}
-              >
-                <DeleteIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                Remove
-              </Button>
-            </Box>
-          )}
 
           {showAdvancedFilters && (
             <Box sx={{ display: 'flex', gap: 2, p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>

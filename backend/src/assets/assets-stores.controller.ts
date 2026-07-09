@@ -98,12 +98,11 @@ export class AssetsStoresController {
   @ApiQuery({ name: 'limit', required: false })
   listTransactions(
     @Request() req: { user: { sub: string } },
-    @Query('limit') limit?: string,
+    // Mirror listItems: a non-numeric ?limit 400s instead of forwarding NaN
+    // into the raw-SQL LIMIT clause.
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
   ) {
-    return this.service.listTransactions(
-      req.user.sub,
-      limit ? Number(limit) : undefined,
-    );
+    return this.service.listTransactions(req.user.sub, limit);
   }
 
   @Post('stores/transactions')

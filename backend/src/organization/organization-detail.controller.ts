@@ -1,4 +1,11 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -64,7 +71,7 @@ export class OrganizationDetailController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   getSchoolParents(
     @CurrentUser() user: AuthUser,
-    @Param('schoolId') schoolId: string,
+    @Param('schoolId', ParseUUIDPipe) schoolId: string,
   ) {
     return this.detailService.getSchoolParents(
       user.sub,

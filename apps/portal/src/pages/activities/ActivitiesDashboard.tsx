@@ -17,7 +17,7 @@ import { useActivities } from "@/hooks/useActivities";
 
 import Box from "@mui/material/Box";
 
-interface Activity { id: string; activity_name: string; activity_type?: string; status?: string; max_participants?: number; location?: string; _count?: { activity_participation: number }; }
+interface Activity { id: string; activity_name: string; activity_type?: string; status?: string; max_members?: number; location?: string; _count?: { activity_participation: number }; }
 
 export default function ActivitiesDashboard() {
   const { data: activities, isLoading, error, } = useActivities();
@@ -93,7 +93,7 @@ export default function ActivitiesDashboard() {
                     <TableCell sx={{ fontWeight: 500 }}>{act.activity_name}</TableCell>
                     <TableCell><Badge variant={typeColors[act.activity_type || ""]}>{act.activity_type || "Other"}</Badge></TableCell>
                     <TableCell>{act.location || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{act.max_participants || "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{act.max_members || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[act.status || ""]}>{act.status || "active"}</Badge></TableCell>
                   </TableRow>
                 ))}

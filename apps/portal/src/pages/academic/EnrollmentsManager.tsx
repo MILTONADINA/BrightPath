@@ -23,8 +23,12 @@ import Box from "@mui/material/Box";
 interface Enrollment { id: string; status?: string; enrolled_at?: string; students?: { admission_number?: string; profiles?: { full_name?: string } }; class_sections?: { name?: string } }
 
 export default function EnrollmentsManager() {
-  const { classId, error } = useParams<{ classId: string }>();
-  const { data: enrollments, isLoading, } = useClassEnrollments(classId || "");
+  const { classId } = useParams<{ classId: string }>();
+  const {
+    data: enrollments,
+    isLoading,
+    error,
+  } = useClassEnrollments(classId || "");
   const deleteEnrollment = useDeleteEnrollment();
 
   if (isLoading) {
@@ -76,10 +80,10 @@ export default function EnrollmentsManager() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Capacity</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Enrolled</CardTitle>
             <ClassIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{Math.round((active.length / 30) * 100)}%</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{active.length}</Box></CardContent>
         </Card>
       </Box>
 

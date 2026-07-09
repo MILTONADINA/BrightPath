@@ -40,6 +40,7 @@ export class CalendarEventsService {
       startDate: new Date(row.start_date),
       endDate: new Date(row.end_date),
       type: row.event_type,
+      allDay: row.all_day,
       location: row.location ?? undefined,
       recurrence: row.recurrence_pattern
         ? (row.recurrence_pattern as unknown as CalendarEvent['recurrence'])

@@ -6,7 +6,6 @@ export class StatsMetricsService {
   private readonly logger = new Logger(StatsMetricsService.name);
 
   constructor(private prisma: PrismaService) {}
-
   async fetchSystemHealthMetrics() {
     try {
       const dbCheck = await this.prisma.$queryRaw<
@@ -32,11 +31,9 @@ export class StatsMetricsService {
       };
     }
   }
-
   recordSystemHealthMetric() {
     return { success: true };
   }
-
   async fetchPerformanceMetrics() {
     try {
       const dbSize = await this.prisma.$queryRaw<
@@ -54,11 +51,9 @@ export class StatsMetricsService {
       return { databaseSize: 'unknown', timestamp: new Date().toISOString() };
     }
   }
-
   recordPerformanceMetric() {
     return { success: true };
   }
-
   async fetchLatestUsageSnapshot() {
     try {
       const [students, staff, invoices] = await Promise.all([
@@ -77,7 +72,6 @@ export class StatsMetricsService {
       return null;
     }
   }
-
   async getNetworkAnalytics() {
     try {
       const [tenants, schools, totalStudents] = await Promise.all([
@@ -96,7 +90,6 @@ export class StatsMetricsService {
       return null;
     }
   }
-
   async fetchEngagementMetrics(tenantId: string) {
     try {
       const thirtyDaysAgo = new Date();
@@ -122,11 +115,9 @@ export class StatsMetricsService {
       return [];
     }
   }
-
   async getStudentEnrollmentStats(tenantId: string) {
     try {
-      // deleted_at: null excludes soft-deleted students (mirrors
-      // organization-metrics.service.ts).
+      // deleted_at: null excludes soft-deleted students.
       const countByStatus = (status: string) =>
         this.prisma.students.count({
           where: {
@@ -150,29 +141,50 @@ export class StatsMetricsService {
       return { active: 0, graduated: 0, withdrawn: 0, transferred: 0 };
     }
   }
-
   async getOnboardingFunnelData(tenantId: string) {
     try {
       const states = await this.prisma.onboarding_state.findMany({
         where: { tenant_id: tenantId },
-        select: { current_step: true, total_steps: true, completed_at: true },
+        select: {
+          current_step: true,
+          total_steps: true,
+          started_at: true,
+          completed_at: true,
+        },
         take: 100,
       });
       const total = states.length;
       const completed = states.filter((s) => s.completed_at != null).length;
+      // avg_completion_time (seconds) over states that completed.
+      const durations = states
+        .filter((s) => s.completed_at && s.started_at)
+        .map(
+          (s) => (s.completed_at!.getTime() - s.started_at!.getTime()) / 1000,
+        );
+      const avgCompletion = durations.length
+        ? durations.reduce((a, b) => a + b, 0) / durations.length
+        : 0;
       const stepCounts = new Map<number, number>();
       states.forEach((s) => {
         const step = s.current_step || 0;
         stepCounts.set(step, (stepCounts.get(step) || 0) + 1);
       });
+      // Shape mirrors the portal OnboardingFunnelData contract (the old
+      // total/completed/steps shape drifted so the page read blank).
       return {
-        total,
-        completed,
-        inProgress: total - completed,
-        steps: Array.from(stepCounts.entries()).map(([step, count]) => ({
-          step,
-          count,
-        })),
+        total_started: total,
+        overall_completion_rate: total ? (completed / total) * 100 : 0,
+        avg_completion_time: avgCompletion,
+        step_completion: [...stepCounts.entries()]
+          .sort((a, b) => a[0] - b[0])
+          .map(([step, count]) => ({
+            step_name: `Step ${step}`,
+            step_order: step,
+            completed: count,
+            abandoned: 0,
+            avg_time_spent: 0,
+            conversion_rate: total ? (count / total) * 100 : 0,
+          })),
       };
     } catch (error) {
       this.logger.error(
@@ -182,7 +194,6 @@ export class StatsMetricsService {
       return null;
     }
   }
-
   trackOnboardingEvent() {
     return { success: true };
   }

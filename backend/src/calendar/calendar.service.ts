@@ -13,6 +13,7 @@ export interface CalendarEvent {
   // types (custom/term_start/term_end/sports/cultural/assembly) than the old
   // narrow union, and the DTO enum (CALENDAR_EVENT_TYPES) now accepts them all.
   type: string;
+  allDay?: boolean;
   location?: string;
   attendees?: string[];
   recurrence?: {

@@ -22,7 +22,7 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 interface Donation { id: string; donor_name: string; amount: number; currency: string; donation_type: string; donation_date: string; thank_you_sent: boolean; }
-interface DonationStats { total: number; count: number; averageAmount: number; topDonors: { name: string; amount: number }[]; }
+interface DonationStats { totalDonations: number; totalAmount: number; byType?: Record<string, number>; }
 interface AlumniStats { totalAlumni: number; activeAlumni: number; totalDonations: number; }
 
 export default function AlumniDonations() {
@@ -48,7 +48,7 @@ export default function AlumniDonations() {
     );
   }
   const typedDonations = (donations || []) as unknown as Donation[];
-  const typedStats = (donationStats || { total: 0, count: 0, averageAmount: 0, topDonors: [] }) as DonationStats;
+  const typedStats = (donationStats || { totalDonations: 0, totalAmount: 0 }) as DonationStats;
   const typedAlumniStats = (alumniStats || { totalAlumni: 0, activeAlumni: 0, totalDonations: 0 }) as AlumniStats;
 
   const currentYear = new Date().getFullYear();
@@ -64,21 +64,21 @@ export default function AlumniDonations() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Donations</CardTitle>
             <VolunteerActivismIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${typedStats.total?.toLocaleString() || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${typedStats.totalAmount?.toLocaleString() || 0}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Donation Count</CardTitle>
             <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.count || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.totalDonations || 0}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Average Donation</CardTitle>
             <VolunteerActivismIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>${typedStats.averageAmount?.toFixed(0) || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>${typedStats.totalDonations ? Math.round((typedStats.totalAmount || 0) / typedStats.totalDonations) : 0}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

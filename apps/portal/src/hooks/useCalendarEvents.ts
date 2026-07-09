@@ -25,13 +25,13 @@ export function useCalendarEvents(startDate?: string, endDate?: string) {
 
       const response = await backendApi.get<Array<{
         id: string; tenantId: string; title: string; description?: string;
-        startDate: Date; endDate: Date; type: string;
-      }> | { data: Array<{ id: string; tenantId: string; title: string; description?: string; startDate: Date; endDate: Date; type: string; }> }>(`/calendar/events?${params.toString()}`);
+        startDate: Date; endDate: Date; type: string; allDay?: boolean; location?: string;
+      }> | { data: Array<{ id: string; tenantId: string; title: string; description?: string; startDate: Date; endDate: Date; type: string; allDay?: boolean; location?: string; }> }>(`/calendar/events?${params.toString()}`);
 
       const body = response.data as { data?: unknown } | unknown[];
       const events = (Array.isArray(body) ? body : (body?.data ?? [])) as Array<{
         id: string; tenantId: string; title: string; description?: string;
-        startDate: Date; endDate: Date; type: string;
+        startDate: Date; endDate: Date; type: string; allDay?: boolean; location?: string;
       }>;
 
       return events.map((e) => {
@@ -40,6 +40,7 @@ export function useCalendarEvents(startDate?: string, endDate?: string) {
         return {
           id: e.id, tenant_id: e.tenantId, title: e.title, description: e.description || null,
           event_type: e.type, start_date: startDate.toISOString(), end_date: endDate.toISOString(),
+          is_all_day: e.allDay ?? false, location: e.location ?? null,
           is_recurring: false, recurrence_rule: null, color: null, is_public_holiday: false,
           country_code: null, class_id: null, created_by: "", created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(), meeting_url: null, meeting_platform: null,

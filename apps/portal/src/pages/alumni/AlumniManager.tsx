@@ -19,7 +19,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Alumni { id: string; full_name: string; email?: string; graduation_year: number; current_occupation?: string; current_employer?: string; status?: string; }
+interface Alumni { id: string; full_name: string; current_email?: string; graduation_year: number; alumni_employment?: { job_title?: string }[]; current_employer?: string; status?: string; }
 interface Event { id: string; title: string; event_date: string; event_type?: string; location?: string; }
 
 export default function AlumniManager() {
@@ -99,9 +99,9 @@ export default function AlumniManager() {
                     {typedAlumni.slice(0, 30).map((alum) => (
                       <TableRow key={alum.id}>
                         <TableCell sx={{ fontWeight: 500 }}>{alum.full_name}</TableCell>
-                        <TableCell>{alum.email || "-"}</TableCell>
+                        <TableCell>{alum.current_email || "-"}</TableCell>
                         <TableCell>{alum.graduation_year}</TableCell>
-                        <TableCell>{alum.current_occupation || "-"}</TableCell>
+                        <TableCell>{alum.alumni_employment?.[0]?.job_title || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[alum.status || "active"]}>{alum.status || "active"}</Badge></TableCell>
                       </TableRow>
                     ))}

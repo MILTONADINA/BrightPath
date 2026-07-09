@@ -1,15 +1,9 @@
-/**
- * Alumni Management API Service
- *
- * Handles alumni tracking, events, employment, and donations.
- * All endpoints are authenticated via JWT - tenant context is derived from token.
- */
+// Alumni Management API — tracking, events, employment, donations. JWT-auth;
+// tenant context is derived from the token server-side.
 
 import { backendApi } from './backendApi';
 
-// ============================================
-// Types
-// ============================================
+// ---- Types ----
 
 export interface Alumni {
   id: string;
@@ -204,16 +198,22 @@ export async function fetchAlumniDonations(params: {
   isAnonymous?: boolean;
 } = {}) {
   const { data } = await backendApi.get<Record<string, unknown>[]>('/alumni/donations', { params });
-  // R54-01: the alumni_contributions columns are contribution_type/
-  // contribution_date/anonymous (NOT donation_type/donation_date/is_anonymous),
-  // so the raw rows rendered blank type/date + never masked anonymous donors.
-  // Map them to the shape the Donations table reads.
-  return (Array.isArray(data) ? data : []).map((d) => ({
-    ...d,
-    donation_type: d.contribution_type ?? d.donation_type,
-    donation_date: d.contribution_date ?? d.donation_date,
-    is_anonymous: d.anonymous ?? d.is_anonymous ?? false,
-  }));
+  // Map alumni_contributions columns (contribution_type/date, anonymous,
+  // acknowledgment_sent, nested alumni.students identity) to the shape the
+  // Donations table reads (type/date, masked donor_name, thank_you_sent).
+  return (Array.isArray(data) ? data : []).map((d) => {
+    const anon = (d.anonymous ?? d.is_anonymous) ?? false;
+    const s = (d.alumni as { students?: { first_name?: string; last_name?: string } } | null)?.students;
+    const donor_name = anon ? 'Anonymous' : [s?.first_name, s?.last_name].filter(Boolean).join(' ') || 'Unknown';
+    return {
+      ...d,
+      donation_type: d.contribution_type ?? d.donation_type,
+      donation_date: d.contribution_date ?? d.donation_date,
+      is_anonymous: anon,
+      donor_name: d.donor_name ?? donor_name,
+      thank_you_sent: (d.acknowledgment_sent ?? d.thank_you_sent) ?? false,
+    };
+  });
 }
 
 export async function getAlumniDonationStats(year?: number): Promise<{

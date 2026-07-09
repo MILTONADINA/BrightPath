@@ -1075,23 +1075,41 @@ describe('StatsService', () => {
 
   describe('getOnboardingFunnelData', () => {
     it('should return funnel data with step counts', async () => {
+      const started = new Date('2026-01-01T00:00:00Z');
+      const done = new Date('2026-01-01T00:05:00Z'); // +300s
       mockPrismaService.onboarding_state.findMany.mockResolvedValue([
-        { current_step: 1, total_steps: 5, completed_at: null },
-        { current_step: 1, total_steps: 5, completed_at: null },
-        { current_step: 5, total_steps: 5, completed_at: new Date() },
+        {
+          current_step: 1,
+          total_steps: 5,
+          started_at: started,
+          completed_at: null,
+        },
+        {
+          current_step: 1,
+          total_steps: 5,
+          started_at: started,
+          completed_at: null,
+        },
+        {
+          current_step: 5,
+          total_steps: 5,
+          started_at: started,
+          completed_at: done,
+        },
       ]);
 
       const result = await service.getOnboardingFunnelData();
 
+      // Portal OnboardingFunnelData contract shape.
       expect(result).toMatchObject({
-        total: 3,
-        completed: 1,
-        inProgress: 2,
+        total_started: 3,
+        overall_completion_rate: (1 / 3) * 100,
+        avg_completion_time: 300, // 5 min for the one completed state
       });
-      expect(result!.steps).toEqual(
+      expect(result!.step_completion).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ step: 1, count: 2 }),
-          expect.objectContaining({ step: 5, count: 1 }),
+          expect.objectContaining({ step_order: 1, completed: 2 }),
+          expect.objectContaining({ step_order: 5, completed: 1 }),
         ]),
       );
     });
@@ -1108,12 +1126,19 @@ describe('StatsService', () => {
 
     it('should treat null current_step as step 0', async () => {
       mockPrismaService.onboarding_state.findMany.mockResolvedValue([
-        { current_step: null, total_steps: 5, completed_at: null },
+        {
+          current_step: null,
+          total_steps: 5,
+          started_at: new Date(),
+          completed_at: null,
+        },
       ]);
 
       const result = await service.getOnboardingFunnelData();
 
-      expect(result!.steps).toEqual([{ step: 0, count: 1 }]);
+      expect(result!.step_completion).toEqual([
+        expect.objectContaining({ step_order: 0, completed: 1 }),
+      ]);
     });
   });
 

@@ -22,6 +22,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateAccessibilityPreferencesDto } from './dto/update-consents.dto';
 import { UpdateLocalePreferenceDto } from './dto/update-locale-preference.dto';
 import { UsersLocalePreferencesService } from './users-locale-preferences.service';
+import { UsersAccessibilityPreferencesService } from './users-accessibility-preferences.service';
 
 interface AuthenticatedUser {
   sub: string;
@@ -47,7 +48,10 @@ const ALL_ROLES = [
 @Controller('users')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UsersPreferencesController {
-  constructor(private readonly locale: UsersLocalePreferencesService) {}
+  constructor(
+    private readonly locale: UsersLocalePreferencesService,
+    private readonly accessibility: UsersAccessibilityPreferencesService,
+  ) {}
 
   // ==================== Preferences Endpoints ====================
   // NOTE: These must come BEFORE :id routes to avoid route conflicts
@@ -60,13 +64,8 @@ export class UsersPreferencesController {
     description: 'Accessibility preferences returned',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getAccessibilityPreferences(@CurrentUser() _user: AuthenticatedUser) {
-    return {
-      high_contrast: false,
-      reduce_motion: false,
-      large_text: false,
-      screen_reader_optimized: false,
-    };
+  getAccessibilityPreferences(@CurrentUser() user: AuthenticatedUser) {
+    return this.accessibility.get(user.sub);
   }
 
   @Post('accessibility')
@@ -81,12 +80,7 @@ export class UsersPreferencesController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() data: UpdateAccessibilityPreferencesDto,
   ) {
-    return {
-      high_contrast: data.high_contrast ?? false,
-      reduce_motion: data.reduce_motion ?? false,
-      large_text: data.large_text ?? false,
-      screen_reader_optimized: data.screen_reader_optimized ?? false,
-    };
+    return this.accessibility.update(user.sub, data);
   }
 
   @Get(':id/locale-preference')

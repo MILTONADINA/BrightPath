@@ -44,6 +44,17 @@ export class StaffCoreCrudService {
       deleted_at: null,
     };
 
+    // "Teaching" = has a subject_assignments row (what the writer populates),
+    // matched by teacher_user_id → staff.user_id. The old relation filter read
+    // staff_subject_assignments (never written) so teaching was always 0.
+    const assigned = await this.prisma.subject_assignments.findMany({
+      where: { tenant_id: tenantId },
+      select: { teacher_user_id: true },
+      distinct: ['teacher_user_id'],
+      take: 1000,
+    });
+    const teacherUserIds = assigned.map((a) => a.teacher_user_id);
+
     const [total, active, onLeave, teaching, fullTime, partTime, contract] =
       await Promise.all([
         this.prisma.staff.count({ where }),
@@ -54,7 +65,7 @@ export class StaffCoreCrudService {
           where: { ...where, employment_status: 'on_leave' },
         }),
         this.prisma.staff.count({
-          where: { ...where, staffSubjectAssignments: { some: {} } },
+          where: { ...where, user_id: { in: teacherUserIds } },
         }),
         this.prisma.staff.count({
           where: { ...where, employee_type: 'full_time' },

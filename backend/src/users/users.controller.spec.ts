@@ -5,6 +5,7 @@ import { UsersAdminController } from './users-admin.controller';
 import { UsersService } from './users.service';
 import { UsersRolesService } from './users-roles.service';
 import { UsersLocalePreferencesService } from './users-locale-preferences.service';
+import { UsersAccessibilityPreferencesService } from './users-accessibility-preferences.service';
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -35,6 +36,11 @@ describe('UsersController', () => {
     update: jest.fn(),
   };
 
+  const mockAccessibilityService = {
+    get: jest.fn(),
+    update: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
@@ -54,6 +60,10 @@ describe('UsersController', () => {
         {
           provide: UsersLocalePreferencesService,
           useValue: mockLocaleService,
+        },
+        {
+          provide: UsersAccessibilityPreferencesService,
+          useValue: mockAccessibilityService,
         },
         {
           provide: SecurityService,
@@ -243,24 +253,38 @@ describe('UsersController', () => {
   });
 
   describe('getAccessibilityPreferences', () => {
-    it('should return default accessibility preferences', () => {
-      const result = controller.getAccessibilityPreferences(mockUser);
-      expect(result).toEqual({
+    it('delegates to the accessibility service keyed on the caller sub', async () => {
+      const prefs = {
         high_contrast: false,
         reduce_motion: false,
         large_text: false,
         screen_reader_optimized: false,
-      });
+      };
+      mockAccessibilityService.get.mockResolvedValue(prefs);
+      const result = await controller.getAccessibilityPreferences(mockUser);
+      expect(mockAccessibilityService.get).toHaveBeenCalledWith('user-1');
+      expect(result).toEqual(prefs);
     });
   });
 
   describe('updateAccessibilityPreferences', () => {
-    it('should return submitted preferences', () => {
-      const result = controller.updateAccessibilityPreferences(mockUser, {
+    it('delegates the persist to the accessibility service (sub + dto)', async () => {
+      mockAccessibilityService.update.mockResolvedValue({
         high_contrast: true,
-      } as any);
+        reduce_motion: false,
+        large_text: false,
+        screen_reader_optimized: false,
+      });
+      const dto = { high_contrast: true } as any;
+      const result = await controller.updateAccessibilityPreferences(
+        mockUser,
+        dto,
+      );
+      expect(mockAccessibilityService.update).toHaveBeenCalledWith(
+        'user-1',
+        dto,
+      );
       expect(result.high_contrast).toBe(true);
-      expect(result.reduce_motion).toBe(false);
     });
   });
 
@@ -465,24 +489,21 @@ describe('UsersController', () => {
     });
   });
 
-  // Branch coverage: each accessibility flag's value-provided (?? left) arm
-  describe('updateAccessibility branch: all flags provided (?? left arms)', () => {
-    it('echoes every supplied flag instead of defaulting to false', () => {
-      const result = controller.updateAccessibilityPreferences(
-        { sub: 'u1' } as any,
-        {
-          high_contrast: true,
-          reduce_motion: true,
-          large_text: true,
-          screen_reader_optimized: true,
-        } as any,
-      );
-      expect(result).toEqual({
+  describe('updateAccessibility: forwards every supplied flag to the service', () => {
+    it('passes the full dto through to the persistence service', async () => {
+      const dto = {
         high_contrast: true,
         reduce_motion: true,
         large_text: true,
         screen_reader_optimized: true,
-      });
+      };
+      mockAccessibilityService.update.mockResolvedValue(dto);
+      const result = await controller.updateAccessibilityPreferences(
+        { sub: 'u1' } as any,
+        dto as any,
+      );
+      expect(mockAccessibilityService.update).toHaveBeenCalledWith('u1', dto);
+      expect(result).toEqual(dto);
     });
   });
 });

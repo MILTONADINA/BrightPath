@@ -23,6 +23,10 @@ describe('StaffCoreCrudService', () => {
               deleteMany: jest.fn(),
               delete: jest.fn(),
             },
+            // getStats derives the teaching set from subject_assignments.
+            subject_assignments: {
+              findMany: jest.fn().mockResolvedValue([]),
+            },
           },
         },
       ],

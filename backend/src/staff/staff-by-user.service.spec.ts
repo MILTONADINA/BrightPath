@@ -12,7 +12,14 @@ describe('StaffByUserService', () => {
         StaffByUserService,
         {
           provide: PrismaService,
-          useValue: { staff: { findFirst: jest.fn(), findMany: jest.fn() } },
+          useValue: {
+            staff: { findFirst: jest.fn(), findMany: jest.fn() },
+            subject_assignments: {
+              findMany: jest
+                .fn()
+                .mockResolvedValue([{ teacher_user_id: 'u-teach' }]),
+            },
+          },
         },
       ],
     }).compile();
@@ -93,16 +100,32 @@ describe('StaffByUserService', () => {
       expect(prisma.staff.findMany).not.toHaveBeenCalled();
     });
 
-    it('scopes to tenant, teaching staff only, capped + soft-delete aware', async () => {
+    it('scopes to tenant + the teaching-staff user_ids from subject_assignments', async () => {
+      prisma.subject_assignments.findMany.mockResolvedValue([
+        { teacher_user_id: 'u-teach' },
+      ]);
       prisma.staff.findMany.mockResolvedValue([]);
       await service.listTeachers('t-1');
+      // subject_assignments (the populated table) drives the teacher set.
+      expect(prisma.subject_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 't-1' },
+          distinct: ['teacher_user_id'],
+        }),
+      );
       const arg = prisma.staff.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({
         tenant_id: 't-1',
         deleted_at: null,
-        staffSubjectAssignments: { some: {} },
+        user_id: { in: ['u-teach'] },
       });
       expect(arg.take).toBe(100);
+    });
+
+    it('returns [] without a staff lookup when no subject_assignments exist', async () => {
+      prisma.subject_assignments.findMany.mockResolvedValue([]);
+      expect(await service.listTeachers('t-1')).toEqual([]);
+      expect(prisma.staff.findMany).not.toHaveBeenCalled();
     });
 
     it('maps id to the AUTH USER id (user_id), not the staff record id', async () => {

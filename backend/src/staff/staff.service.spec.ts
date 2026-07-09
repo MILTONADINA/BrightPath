@@ -24,7 +24,7 @@ describe('StaffService', () => {
       create: jest.fn(),
     },
     subject_assignments: {
-      findMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn(),
       create: jest.fn(),
       delete: jest.fn(),

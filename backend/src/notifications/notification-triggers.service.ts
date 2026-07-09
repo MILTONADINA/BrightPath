@@ -10,16 +10,14 @@ export class NotificationTriggersService {
     private readonly delivery: NotificationDeliveryService,
   ) {}
 
-  // R75: one findMany for the whole fan-out audience instead of a findUnique
-  // per recipient inside sendNotification. Returns a user_id → prefs-row map;
-  // a missing entry resolves to null (= "no prefs row" → default behaviour).
+  // R75: one findMany for the whole fan-out audience (not a per-recipient
+  // findUnique) → user_id → prefs-row map; missing entry = null (defaults).
   private async loadPrefsByUser(
     userIds: string[],
   ): Promise<Map<string, PrefsRow>> {
     if (!userIds.length) return new Map();
     const prefs = await this.prisma.notification_preferences.findMany({
-      // prisma-scan-allow-unbounded: bounded by the recipient userIds[] in-list
-      // (one row per user); the batched read that replaces the per-user N+1.
+      // prisma-scan-allow-unbounded: bounded by the recipient userIds[] in-list.
       where: { user_id: { in: userIds } },
     });
     return new Map(prefs.map((p) => [p.user_id, p as PrefsRow]));
@@ -32,14 +30,14 @@ export class NotificationTriggersService {
       title: string;
       message: string;
       type?: 'info' | 'warning' | 'error' | 'success';
+      category?: 'grade' | 'fee' | 'announcement' | 'attendance';
       metadata?: Record<string, unknown>;
     }>,
     tenantId?: string,
   ): Promise<void> {
     let items = notifications;
-    // When a tenant is supplied (authenticated bulk endpoint), force it onto
-    // every notification and drop any recipient that is not a member of this
-    // tenant — closes cross-tenant tenant_id spoofing + foreign delivery.
+    // Authenticated bulk endpoint: force the tenant onto every notification and
+    // drop non-member recipients (closes cross-tenant spoof + foreign delivery).
     if (tenantId) {
       const userIds = [...new Set(notifications.map((n) => n.user_id))];
       const members = userIds.length
@@ -65,6 +63,7 @@ export class NotificationTriggersService {
           title: n.title,
           message: n.message,
           type: n.type || 'info',
+          category: n.category,
           channels: ['push'],
           data: n.metadata,
         },
@@ -129,6 +128,7 @@ export class NotificationTriggersService {
       title: 'Grades Released',
       message: `Grades for ${assessmentName} (${courseName || ''} - ${className || ''}) have been released. View your results now.`,
       type: 'info' as const,
+      category: 'grade' as const,
       channels: ['push' as const],
       data: {
         assessment_id: assessmentId,
@@ -158,6 +158,7 @@ export class NotificationTriggersService {
       title: 'New Grade Posted',
       message: `Your grade for ${(gradeInfo.subject as string) || ''} has been posted: ${(gradeInfo.score as string) || ''}`,
       type: 'info',
+      category: 'grade',
       channels: ['push', 'email'],
       data: gradeInfo,
     });
@@ -174,6 +175,7 @@ export class NotificationTriggersService {
       title: 'Fee Payment Reminder',
       message: `Your fee payment of ${(feeInfo.amount as string) || ''} is due on ${(feeInfo.dueDate as string) || ''}`,
       type: 'warning',
+      category: 'fee',
       channels: ['push', 'email', 'sms'],
       data: feeInfo,
     });
@@ -190,6 +192,7 @@ export class NotificationTriggersService {
       title: 'Absence Notification',
       message: `Your child was marked absent on ${(attendanceInfo.date as string) || ''}`,
       type: 'warning',
+      category: 'attendance',
       channels: ['push', 'sms'],
       data: attendanceInfo,
     });

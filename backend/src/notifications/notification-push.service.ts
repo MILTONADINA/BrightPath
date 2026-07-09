@@ -11,6 +11,9 @@ export interface Notification {
   title: string;
   message: string;
   type: 'info' | 'warning' | 'error' | 'success';
+  // Content category (independent of severity) — drives per-category delivery
+  // preferences (grade_notifications, fee_notifications, …).
+  category?: 'grade' | 'fee' | 'announcement' | 'attendance';
   channels: ('push' | 'email' | 'sms')[];
   data?: Record<string, unknown>;
   read: boolean;

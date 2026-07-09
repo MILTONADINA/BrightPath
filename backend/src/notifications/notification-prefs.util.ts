@@ -7,14 +7,15 @@ import { Notification } from './notification-push.service';
 export type PrefsRow = Record<string, unknown> | null;
 export const PREFS_UNSET = Symbol('prefs-unset');
 
-// Maps a notification.type to the boolean preference column that suppresses it.
+// Maps a notification CATEGORY to the boolean preference column that suppresses
+// it. Keyed on category (content), NOT type (severity: info/warning/…) — the old
+// map keyed on type, so 'grade'/'fee'/… never matched and the category toggles
+// had no delivery effect (and a 'warning'-severity notice was wrongly gated by
+// the attendance toggle).
 const TYPE_PREF_FIELD: Record<string, string> = {
   attendance: 'attendance_notifications',
-  absence: 'attendance_notifications',
-  warning: 'attendance_notifications',
   grade: 'grade_notifications',
   fee: 'fee_notifications',
-  payment: 'fee_notifications',
   announcement: 'announcement_notifications',
 };
 
@@ -31,7 +32,7 @@ export function applyPreferences(
   p: PrefsRow,
 ): { send: boolean; skip?: string } {
   if (!p) return { send: true };
-  const prefField = TYPE_PREF_FIELD[notification.type ?? ''];
+  const prefField = TYPE_PREF_FIELD[notification.category ?? ''];
   if (prefField && p[prefField] === false) {
     return {
       send: false,

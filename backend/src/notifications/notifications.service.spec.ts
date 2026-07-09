@@ -303,7 +303,7 @@ describe('NotificationService', () => {
 
       await service.sendNotification({
         ...baseNotification,
-        type: 'warning', // maps to attendance_notifications
+        category: 'attendance', // maps to attendance_notifications
       });
 
       // Should return early without creating

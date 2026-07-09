@@ -1812,10 +1812,11 @@ describe('NotificationService', () => {
         title: 'Absence Alert',
         message: 'Absent',
         type: 'warning' as any,
+        category: 'attendance',
         channels: ['push'],
       });
 
-      // attendance_notifications is mapped from 'warning' type — should be skipped
+      // category 'attendance' → attendance_notifications (disabled) → skipped
       expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
     });
   });
@@ -2694,7 +2695,8 @@ describe('NotificationService', () => {
         userId: 'u1',
         title: 'Absence',
         message: 'Absent today',
-        type: 'warning', // maps to attendance_notifications
+        type: 'warning',
+        category: 'attendance', // → attendance_notifications (disabled)
         channels: ['push'],
       });
 

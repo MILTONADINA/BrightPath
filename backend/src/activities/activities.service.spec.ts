@@ -1036,9 +1036,15 @@ describe('ActivitiesService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('should throw if student is already enrolled', async () => {
+    it('should throw if student is already actively enrolled', async () => {
+      // Year is resolved before the dup-check now; an ACTIVE existing row throws
+      // (a withdrawn one would instead reactivate).
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
       mockPrismaService.activity_participation.findFirst.mockResolvedValue({
         id: 'p1',
+        status: 'active',
       });
 
       await expect(
@@ -1073,10 +1079,43 @@ describe('ActivitiesService', () => {
         where: {
           student_id: 's1',
           activity_id: 'a1',
+          academic_year_id: 'ay1',
           tenant_id: 'tenant-1',
-          status: 'active',
         },
       });
+    });
+
+    it('reactivates a previously-withdrawn participation instead of 500ing on the unique key', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue({
+        id: 'p-old',
+        status: 'withdrawn',
+      });
+      mockPrismaService.activity_participation.update.mockResolvedValue({
+        id: 'p-old',
+        status: 'active',
+      });
+
+      const res = await service.enrollStudent({
+        studentId: 's1',
+        activityId: 'a1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(
+        mockPrismaService.activity_participation.update,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'p-old' },
+          data: expect.objectContaining({ status: 'active' }),
+        }),
+      );
+      expect(
+        mockPrismaService.activity_participation.create,
+      ).not.toHaveBeenCalled();
+      expect(res.id).toBe('p-old');
     });
 
     it('should throw if no current academic year and none provided', async () => {

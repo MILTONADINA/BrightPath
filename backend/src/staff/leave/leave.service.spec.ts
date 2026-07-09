@@ -5,6 +5,7 @@ import { LeaveBalanceService } from './leave-balance.service';
 import { LeaveBalanceTxHelper } from './leave-balance-tx.helper';
 import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 describe('LeaveService', () => {
   let service: LeaveService;
@@ -261,6 +262,41 @@ describe('LeaveService', () => {
 
       expect(result).toEqual(created);
       expect(mockPrismaService.staff_leave_balances.create).toHaveBeenCalled();
+    });
+
+    it('recovers from a concurrent P2002 in getOrCreateBalance by re-fetching', async () => {
+      selfStaff();
+      const raceErr = new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+      });
+      // First load: absent → create races and P2002s → re-fetch resolves it.
+      mockPrismaService.staff_leave_balances.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({
+          id: 'bal-race',
+          remaining_days: 21,
+          total_days: 21,
+          used_days: 0,
+        });
+      mockPrismaService.staff_leave_balances.create.mockRejectedValue(raceErr);
+      const created = { id: 'lr-race', status: 'pending' };
+      mockPrismaService.staff_leave_requests.create.mockResolvedValue(created);
+
+      const result = await service.createRequest(
+        {
+          staff_id: 'staff-1',
+          leave_type: 'annual',
+          tenant_id: 'tenant-1',
+          total_days: 5,
+          start_date: '2025-06-01',
+          end_date: '2025-06-05',
+        } as any,
+        'u-self',
+      );
+
+      // The P2002 was swallowed and the row re-fetched, so the request still files.
+      expect(result).toEqual(created);
     });
 
     // ===================== R6-22 IDOR regression =====================

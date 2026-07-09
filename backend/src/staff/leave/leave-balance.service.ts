@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { staff_leave_balances } from '@prisma/client';
+import { staff_leave_balances, Prisma } from '@prisma/client';
 
 @Injectable()
 export class LeaveBalanceService {
@@ -53,19 +53,46 @@ export class LeaveBalanceService {
 
       const totalDays = defaultDays[leaveType] || 0;
 
-      balance = await this.prisma.staff_leave_balances.create({
-        data: {
-          staff_id: staffId,
-          leave_type: leaveType,
-          tenant_id: tenantId,
-          year,
-          total_days: totalDays,
-          used_days: 0,
-          remaining_days: totalDays,
-        },
-      });
+      try {
+        balance = await this.prisma.staff_leave_balances.create({
+          data: {
+            staff_id: staffId,
+            leave_type: leaveType,
+            tenant_id: tenantId,
+            year,
+            total_days: totalDays,
+            used_days: 0,
+            remaining_days: totalDays,
+          },
+        });
+      } catch (e) {
+        // Concurrent first-load: another request created the row between our
+        // findUnique and create → re-fetch instead of surfacing a P2002 500.
+        if (
+          e instanceof Prisma.PrismaClientKnownRequestError &&
+          e.code === 'P2002'
+        ) {
+          balance = await this.prisma.staff_leave_balances.findUnique({
+            where: {
+              tenant_id_staff_id_leave_type_year: {
+                tenant_id: tenantId,
+                staff_id: staffId,
+                leave_type: leaveType,
+                year,
+              },
+            },
+          });
+        } else {
+          throw e;
+        }
+      }
     }
 
+    if (!balance) {
+      // A P2002 re-fetch should always resolve the row a concurrent request
+      // committed; guard the type and fail loudly if the invariant breaks.
+      throw new Error('Leave balance could not be resolved');
+    }
     return balance;
   }
 

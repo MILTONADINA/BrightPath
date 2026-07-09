@@ -22,14 +22,9 @@ export class ActivitiesParticipationService {
     tenantId: string;
     academicYearId?: string;
   }) {
-    // Tenant guard: Prisma bypasses RLS and the FK only needs the row to exist
-    // in SOME tenant, so without this check a tenant-A caller could enroll a
-    // tenant-B studentId against a tenant-B activityId — the row would be
-    // stamped tenant_id=A but reference foreign rows, corrupting data and
-    // later leaking tenant-B student PII through findParticipation's
-    // include:{ students:true }. Confirm both referenced ids belong to the
-    // caller's tenant (404 on miss) before the create, mirroring the sibling
-    // assignStudentToHouse (R7) FK guard.
+    // Tenant guard: Prisma bypasses RLS, so confirm BOTH the student and
+    // activity ids belong to the caller's tenant (404 on miss) before the write
+    // — else a tenant-A row could reference tenant-B data and leak PII.
     const [student, activity] = await Promise.all([
       this.prisma.students.findFirst({
         where: {
@@ -47,31 +42,12 @@ export class ActivitiesParticipationService {
     if (!student) throw new NotFoundException('Student not found');
     if (!activity) throw new NotFoundException('Activity not found');
 
-    // R86-04: enforce the configured max_members atomically. The dup-check, the
-    // capacity recount and the create MUST share one $transaction, otherwise two
-    // concurrent enrollments for the last slot both read count < max and both
-    // insert — over-filling the activity (the @@unique on
-    // (activity_id, student_id, academic_year_id) does NOT bound the count).
-    // Serializable isolation forces one racing tx to abort, so the in-tx recount
-    // is authoritative. Mirrors boarding-allocations.allocateBed (R7-24). The
-    // dup-check stays first (preserving the prior early-out) and the academic
-    // year is resolved between it and the capacity recount.
+    // R86-04: enforce max_members atomically — the year resolve, dup-check,
+    // capacity recount and create/reactivate share one Serializable $transaction
+    // so two concurrent last-slot enrollments can't both read count<max and
+    // over-fill (the @@unique on activity/student/year doesn't bound the count).
     return this.prisma.$transaction(
       async (tx) => {
-        const existing = await tx.activity_participation.findFirst({
-          where: {
-            student_id: data.studentId,
-            activity_id: data.activityId,
-            tenant_id: data.tenantId,
-            status: 'active',
-          },
-        });
-        if (existing) {
-          throw new BadRequestException(
-            'Student already enrolled in this activity',
-          );
-        }
-
         let academicYearId = data.academicYearId;
         if (!academicYearId) {
           const currentYear = await tx.academic_years.findFirst({
@@ -86,12 +62,39 @@ export class ActivitiesParticipationService {
           academicYearId = currentYear.id;
         }
 
+        // Real unique key (activity/student/year), ANY status — a withdrawn row
+        // for the year would P2002 create() → 500 without this reactivation.
+        const existing = await tx.activity_participation.findFirst({
+          where: {
+            student_id: data.studentId,
+            activity_id: data.activityId,
+            academic_year_id: academicYearId,
+            tenant_id: data.tenantId,
+          },
+        });
+        if (existing?.status === 'active') {
+          throw new BadRequestException(
+            'Student already enrolled in this activity',
+          );
+        }
+
         await assertActivityHasCapacity(
           tx,
           data.activityId,
           data.tenantId,
           activity.max_members,
         );
+        if (existing) {
+          // Re-enroll a previously-withdrawn member.
+          return tx.activity_participation.update({
+            where: { id: existing.id },
+            data: {
+              status: 'active',
+              role: data.role || 'member',
+              joined_date: new Date(),
+            },
+          });
+        }
         return tx.activity_participation.create({
           data: {
             student_id: data.studentId,
@@ -132,8 +135,7 @@ export class ActivitiesParticipationService {
     });
     if (!participation)
       throw new NotFoundException('Participation record not found');
-    // R86-04: a real revive (inactive→active) re-runs the enroll-path capacity
-    // gate so PATCH can't over-fill; role-only / no-op updates skip the recount.
+    // R86-04: a real revive (inactive→active) re-runs the capacity gate so PATCH can't over-fill.
     if (data.status === 'active' && participation.status !== 'active')
       return reviveParticipation(
         this.prisma,
@@ -160,8 +162,7 @@ export class ActivitiesParticipationService {
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.status) where.status = filters.status;
 
-    // PII clamp: the participation list renders only the student name/admission
-    // — NEVER project date_of_birth / national_id / guardian_* / address.
+    // PII clamp: project only student name/admission — never DOB/national_id/etc.
     return this.prisma.activity_participation.findMany({
       where,
       include: {

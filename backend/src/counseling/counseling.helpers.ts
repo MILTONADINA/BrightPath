@@ -112,6 +112,26 @@ export async function assertStaffInTenant(
   if (!found) throw new NotFoundException('Staff member not found');
 }
 
+/**
+ * Assert an attending USER belongs to the caller's tenant. `attended_by`
+ * (clinic visits) is a client FK to `users` (profile.id === auth user id) —
+ * the portal sends the authenticated profile.id, NOT a staff id, so validating
+ * it against the `staff` table (a different id space) 404'd every visit.
+ * No-op when unset (optional field); tenant-scoped against foreign ids.
+ */
+export async function assertProfileInTenant(
+  prisma: PrismaService,
+  tenantId: string,
+  profileId?: string | null,
+): Promise<void> {
+  if (!profileId) return;
+  const found = await prisma.profiles.findFirst({
+    where: { id: profileId, tenant_id: tenantId },
+    select: { id: true },
+  });
+  if (!found) throw new NotFoundException('User not found');
+}
+
 /** Load a single session's student and return the normalised response shape. */
 export async function composeSession(prisma: PrismaService, row: SessionRow) {
   const map = await fetchStudentNames(prisma, row.tenant_id, [row.student_id]);

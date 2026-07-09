@@ -120,7 +120,11 @@ export class EnrollmentsQueryService {
     studentId: string,
     classSectionId: string,
     academicYearId: string,
-    status = 'enrolled',
+    // Default to BOTH currently-enrolled statuses — prod still holds legacy
+    // 'active' rows (see enrollment-status.ts), so an idempotency/duplicate
+    // guard keyed on 'enrolled' alone would miss them and let a double-enroll
+    // slip through (or 500 on the unique constraint).
+    status: string | string[] = ENROLLED_STATUSES,
   ) {
     return this.prisma.student_enrollments.findFirst({
       where: {
@@ -128,7 +132,7 @@ export class EnrollmentsQueryService {
         student_id: studentId,
         class_section_id: classSectionId,
         academic_year_id: academicYearId,
-        status,
+        status: Array.isArray(status) ? { in: status } : status,
         tenant_id: tenantId,
       },
     });

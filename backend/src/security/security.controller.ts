@@ -47,9 +47,16 @@ export class SecurityController {
     );
   }
 
+  // Self-service: executeTerminateSession clamps to WHERE user_id == callerSub,
+  // so this only ever revokes the caller's OWN session (never another user's,
+  // even for an admin). Gating it to ADMIN/PRINCIPAL/OWNER wrongly blocked every
+  // other role from revoking their own device — @SkipRoles matches the sibling
+  // self-service handlers below and stays IDOR-safe via the service clamp.
   @Delete('sessions/:sessionId')
-  @ApiOperation({ summary: 'Terminate a specific session' })
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @SkipRoles()
+  @ApiOperation({
+    summary: 'Terminate one of your own sessions (self-service)',
+  })
   async terminateSession(
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Req() req: Request,

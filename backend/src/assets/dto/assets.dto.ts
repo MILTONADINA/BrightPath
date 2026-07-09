@@ -428,9 +428,11 @@ export class UpdateInventoryItemDto {
 // ============ QUERY ============
 
 export class AssetsQueryDto {
+  // UUID FK columns (asset_category_id / assigned_to) — validate as UUID so a
+  // malformed filter returns 400 instead of 500ing in the Prisma where clause.
   @ApiPropertyOptional({ description: 'Filter by category ID', format: 'uuid' })
   @IsOptional()
-  @IsString()
+  @IsUUID()
   category_id?: string;
 
   @ApiPropertyOptional({ description: 'Filter by status' })
@@ -438,9 +440,12 @@ export class AssetsQueryDto {
   @IsString()
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Filter by assigned user' })
+  @ApiPropertyOptional({
+    description: 'Filter by assigned user',
+    format: 'uuid',
+  })
   @IsOptional()
-  @IsString()
+  @IsUUID()
   assigned_to?: string;
 
   @ApiPropertyOptional({ description: 'Search term' })

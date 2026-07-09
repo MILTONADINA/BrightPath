@@ -44,7 +44,7 @@ describe('ClinicVisitsService', () => {
       updateMany: jest.Mock;
     };
     students: { findFirst: jest.Mock };
-    staff: { findFirst: jest.Mock };
+    profiles: { findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -60,9 +60,9 @@ describe('ClinicVisitsService', () => {
       // Tenant-membership guard (assertStudentInTenant) — default to a present
       // student so happy-path create/update tests pass; overridden per-test.
       students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
-      // Tenant-membership guard for the soft-FK attended_by (assertStaffInTenant)
-      // — default to a present in-tenant clinician; overridden per-test.
-      staff: { findFirst: jest.fn().mockResolvedValue({ id: 'nurse-1' }) },
+      // Tenant-membership guard for attended_by (assertProfileInTenant — the FK
+      // is to users/profiles, NOT staff) — default present; overridden per-test.
+      profiles: { findFirst: jest.fn().mockResolvedValue({ id: 'nurse-1' }) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -186,7 +186,7 @@ describe('ClinicVisitsService', () => {
     });
 
     it('throws NotFound and never inserts when attended_by is a foreign/absent staff', async () => {
-      prisma.staff.findFirst.mockResolvedValue(null);
+      prisma.profiles.findFirst.mockResolvedValue(null);
       await expect(
         service.create(TENANT, {
           student_id: 'stu-1',
@@ -194,8 +194,8 @@ describe('ClinicVisitsService', () => {
           attended_by: 'foreign-nurse',
         }),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-nurse', tenant_id: TENANT, deleted_at: null },
+      expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-nurse', tenant_id: TENANT },
         select: { id: true },
       });
       expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
@@ -204,7 +204,7 @@ describe('ClinicVisitsService', () => {
     it('does not probe staff when attended_by is omitted', async () => {
       prisma.clinic_visits.create.mockResolvedValue(dbRow());
       await service.create(TENANT, { student_id: 'stu-1', complaint: 'x' });
-      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
     });
 
     // R9-22: the online POST carries a client-minted id for offline idempotency.
@@ -345,12 +345,12 @@ describe('ClinicVisitsService', () => {
 
     it('throws NotFound and never updates when reassigning to a foreign clinician', async () => {
       prisma.clinic_visits.findFirst.mockResolvedValue({ id: 'cv-1' });
-      prisma.staff.findFirst.mockResolvedValue(null);
+      prisma.profiles.findFirst.mockResolvedValue(null);
       await expect(
         service.update(TENANT, 'cv-1', { attended_by: 'foreign-nurse' }),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'foreign-nurse', tenant_id: TENANT, deleted_at: null },
+      expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: { id: 'foreign-nurse', tenant_id: TENANT },
         select: { id: true },
       });
       expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
@@ -362,7 +362,7 @@ describe('ClinicVisitsService', () => {
         dbRow({ status: 'discharged' }),
       );
       await service.update(TENANT, 'cv-1', { status: VisitStatus.DISCHARGED });
-      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+      expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
     });
 
     it('verifies tenant membership before reassigning student_id', async () => {

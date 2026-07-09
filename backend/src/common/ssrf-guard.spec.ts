@@ -43,7 +43,12 @@ describe('ssrf-guard', () => {
       ['fe80::1', true], // link-local
       ['fc00::1', true], // unique-local
       ['fd12::1', true], // unique-local
-      ['::ffff:169.254.169.254', true], // IPv4-mapped metadata
+      ['::ffff:169.254.169.254', true], // IPv4-mapped metadata (dotted)
+      ['::ffff:7f00:1', true], // IPv4-mapped loopback in HEX (bypass regression)
+      ['::ffff:a9fe:a9fe', true], // IPv4-mapped metadata in HEX (bypass)
+      ['0:0:0:0:0:ffff:7f00:1', true], // fully-expanded hex loopback
+      ['::7f00:1', true], // IPv4-compatible loopback (deprecated ::a.b.c.d)
+      ['::ffff:808:808', false], // IPv4-mapped 8.8.8.8 (public) — not blocked
       ['2606:4700:4700::1111', false], // public
     ])('%s -> %s', (ip, blocked) => {
       expect(isBlockedIpv6(ip as string)).toBe(blocked);

@@ -2138,14 +2138,16 @@ describe('EnrollmentsService', () => {
       );
     });
 
-    it('checkExisting uses default status="enrolled" when omitted', async () => {
+    it('checkExisting defaults to BOTH enrolled statuses (active + enrolled) when omitted', async () => {
       mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
       await querySvc.checkExisting('tenant-1', 's-1', 'cs-1', 'ay-1');
       expect(
         mockPrismaService.student_enrollments.findFirst,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ status: 'enrolled' }),
+          where: expect.objectContaining({
+            status: { in: ['active', 'enrolled'] },
+          }),
         }),
       );
     });

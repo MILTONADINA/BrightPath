@@ -1,6 +1,7 @@
 import {
   IsString,
   IsNotEmpty,
+  IsDateString,
   MaxLength,
   IsObject,
   IsOptional,
@@ -18,15 +19,28 @@ export class TrackOnboardingEventDto {
   @MaxLength(100)
   eventType!: string;
 
-  @ApiProperty({
+  // Optional: 'onboarding_completed' events carry no step name.
+  @ApiPropertyOptional({
     description: 'Name of the onboarding step',
     maxLength: 100,
     example: 'school_info',
   })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(100)
-  stepName!: string;
+  stepName?: string;
+
+  // The client sends these ISO timestamps; declared so the whitelist pipe
+  // keeps them instead of 400ing the whole request as non-whitelisted.
+  @ApiPropertyOptional({ description: 'When the step started (ISO)' })
+  @IsOptional()
+  @IsDateString()
+  startedAt?: string;
+
+  @ApiPropertyOptional({ description: 'When the step completed (ISO)' })
+  @IsOptional()
+  @IsDateString()
+  completedAt?: string;
 
   @ApiPropertyOptional({
     description: 'Additional metadata for the event',

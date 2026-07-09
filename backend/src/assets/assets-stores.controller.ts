@@ -9,6 +9,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -57,13 +58,11 @@ export class AssetsStoresController {
   listItems(
     @Request() req: { user: { sub: string } },
     @Query('search') search?: string,
-    @Query('limit') limit?: string,
+    // Validate as an int so a non-numeric ?limit 400s instead of forwarding
+    // NaN into the raw-SQL LIMIT clause.
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
   ) {
-    return this.service.listItems(
-      req.user.sub,
-      search,
-      limit ? Number(limit) : undefined,
-    );
+    return this.service.listItems(req.user.sub, search, limit);
   }
 
   @Get('stores/items/:id')

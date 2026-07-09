@@ -199,6 +199,7 @@ export class CreateDailyReportDto {
 
   @ApiPropertyOptional({ description: 'Nap summary' })
   @IsString()
+  @MaxLength(50)
   @IsOptional()
   nap_summary?: string;
 

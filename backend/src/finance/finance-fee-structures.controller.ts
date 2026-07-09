@@ -47,8 +47,10 @@ export class FinanceFeeStructuresController {
   findAllFeeStructures(
     @Request() req: AuthenticatedRequest,
     @Query() _pagination: PaginationQueryDto,
-    @Query('academic_year_id') academicYearId?: string,
-    @Query('grade_level_id') gradeLevelId?: string,
+    @Query('academic_year_id', new ParseUUIDPipe({ optional: true }))
+    academicYearId?: string,
+    @Query('grade_level_id', new ParseUUIDPipe({ optional: true }))
+    gradeLevelId?: string,
   ) {
     return this.feeService.findAll(req.user.sub, academicYearId, gradeLevelId);
   }

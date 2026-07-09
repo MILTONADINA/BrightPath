@@ -4,7 +4,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
 import { UpdateClinicVisitDto } from './dto/update-clinic-visit.dto';
 // prettier-ignore
-import { assertStaffInTenant, assertStudentInTenant } from '../counseling/counseling.helpers';
+import {
+  assertProfileInTenant,
+  assertStudentInTenant,
+} from '../counseling/counseling.helpers';
 import { upsertClinicVisitById } from './clinic-visits.helpers';
 
 export interface ClinicVisitFilters {
@@ -46,7 +49,7 @@ export class ClinicVisitsService {
 
   async create(tenantId: string, dto: CreateClinicVisitDto) {
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
-    await assertStaffInTenant(this.prisma, tenantId, dto.attended_by);
+    await assertProfileInTenant(this.prisma, tenantId, dto.attended_by);
     const data: Prisma.clinic_visitsCreateInput = {
       tenant_id: tenantId,
       student_id: dto.student_id,
@@ -123,7 +126,7 @@ export class ClinicVisitsService {
     if (dto.student_id !== undefined)
       await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     if (dto.attended_by !== undefined)
-      await assertStaffInTenant(this.prisma, tenantId, dto.attended_by);
+      await assertProfileInTenant(this.prisma, tenantId, dto.attended_by);
     const data: Prisma.clinic_visitsUpdateInput = { updated_at: new Date() };
     const assign = <K extends keyof UpdateClinicVisitDto>(k: K) => {
       if (dto[k] !== undefined) (data as Record<string, unknown>)[k] = dto[k];

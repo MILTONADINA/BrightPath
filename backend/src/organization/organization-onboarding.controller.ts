@@ -100,7 +100,8 @@ export class OrganizationOnboardingController {
     return await this.organizationService.trackOnboardingEvent(
       user.sub,
       dto.eventType,
-      dto.stepName,
+      // stepName is optional (e.g. 'onboarding_completed' carries no step).
+      dto.stepName ?? '',
       dto.metadata ?? {},
     );
   }

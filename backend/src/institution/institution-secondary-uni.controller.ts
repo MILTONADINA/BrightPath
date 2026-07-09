@@ -37,14 +37,12 @@ export class InstitutionSecondaryUniController {
   @Get('secondary/university-applications')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'List university applications' })
-  @ApiResponse({
-    status: 200,
-    description: 'University applications returned successfully',
-  })
+  @ApiResponse({ status: 200, description: 'Applications returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   getUniversityApplications(
     @Request() req: AuthenticatedRequest,
-    @Query('studentId') studentId?: string,
+    @Query('studentId', new ParseUUIDPipe({ optional: true }))
+    studentId?: string,
     @Query('status') status?: string,
   ) {
     return this.secondaryService.getUniversityApplications(

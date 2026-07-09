@@ -25,6 +25,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateIncidentDto, UpdateIncidentDto } from './dto/disciplinary.dto';
+import { toValidDate } from '../common/date-query.helper';
 
 @ApiTags('Disciplinary')
 @ApiBearerAuth('supabase-jwt')
@@ -70,8 +71,8 @@ export class DisciplinaryController {
       severity,
       status,
       incidentType,
-      fromDate: fromDate ? new Date(fromDate) : undefined,
-      toDate: toDate ? new Date(toDate) : undefined,
+      fromDate: toValidDate(fromDate, 'fromDate'),
+      toDate: toValidDate(toDate, 'toDate'),
     });
   }
 

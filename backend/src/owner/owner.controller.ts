@@ -17,6 +17,7 @@ import { OwnerOrganizationService } from './owner-organization.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { toValidDate } from '../common/date-query.helper';
 import { CreateSchoolDto } from './dto/create-school.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 
@@ -124,6 +125,10 @@ export class OwnerController {
     @Req() req?: Request,
   ) {
     const tenantId = req?.user?.tenant_id ?? '';
+    // 400 a malformed start/end instead of 500ing when it hits a Prisma date
+    // filter (validate; the service consumes the original ISO strings).
+    toValidDate(start, 'start');
+    toValidDate(end, 'end');
     const dateRange = start && end ? { start, end } : undefined;
     return this.ownerService.getAggregatedMetrics(tenantId, dateRange);
   }

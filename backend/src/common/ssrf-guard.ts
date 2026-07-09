@@ -29,17 +29,63 @@ export function isBlockedIpv4(address: string): boolean {
   return false;
 }
 
+/**
+ * Expand an IPv6 literal to its 8 hextet values (0..0xffff), or null if it
+ * cannot be parsed. Handles '::' compression and a trailing embedded IPv4
+ * dotted-quad (::ffff:1.2.3.4). Normalising to hextets lets us catch a
+ * hex-encoded loopback/metadata literal (e.g. ::ffff:7f00:1) that a
+ * dotted-decimal-only match would miss.
+ */
+function expandIpv6(addr: string): number[] | null {
+  const halves = addr.split('::');
+  if (halves.length > 2) return null;
+  const toGroups = (part: string): string[] => {
+    if (!part) return [];
+    const groups = part.split(':');
+    const last = groups[groups.length - 1];
+    // A trailing dotted-quad occupies the final two hextets.
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(last)) {
+      const q = last.split('.').map(Number);
+      if (q.some((n) => n > 255)) return groups; // invalid quad — leave as-is
+      groups.pop();
+      groups.push((((q[0] << 8) | q[1]) & 0xffff).toString(16));
+      groups.push((((q[2] << 8) | q[3]) & 0xffff).toString(16));
+    }
+    return groups;
+  };
+  const head = toGroups(halves[0]);
+  const tail = halves.length === 2 ? toGroups(halves[1]) : [];
+  const fill = halves.length === 2 ? 8 - head.length - tail.length : 0;
+  if (fill < 0) return null;
+  const groups: string[] = [...head, ...Array<string>(fill).fill('0'), ...tail];
+  if (groups.length !== 8) return null;
+  const nums = groups.map((g) => parseInt(g, 16));
+  if (nums.some((n) => Number.isNaN(n) || n < 0 || n > 0xffff)) return null;
+  return nums;
+}
+
 /** Returns true for a loopback / unique-local / link-local IPv6. */
 export function isBlockedIpv6(address: string): boolean {
   const normalized = address.toLowerCase().split('%')[0];
-  if (normalized === '::1' || normalized === '::') return true; // loopback / unspecified
-  // IPv4-mapped (::ffff:a.b.c.d) — validate the embedded IPv4.
-  const mapped = normalized.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped) return isBlockedIpv4(mapped[1]);
-  if (normalized.startsWith('fe80')) return true; // fe80::/10 link-local
-  // fc00::/7 unique-local (fc.. and fd..)
-  const firstByte = parseInt(normalized.split(':')[0].padStart(4, '0'), 16);
-  if ((firstByte & 0xfe00) === 0xfc00) return true;
+  const groups = expandIpv6(normalized);
+  if (!groups) return true; // unparseable — fail closed
+  if (groups.every((g) => g === 0)) return true; // :: unspecified
+  if (groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1) return true; // ::1
+  // IPv4-mapped (::ffff:x) / IPv4-compatible (::x): the last 32 bits are an
+  // embedded IPv4 in ANY notation (dotted OR hex) — validate it so a hex
+  // loopback/metadata literal (::ffff:7f00:1, ::ffff:a9fe:a9fe) is caught.
+  if (
+    groups.slice(0, 5).every((g) => g === 0) &&
+    (groups[5] === 0xffff || groups[5] === 0)
+  ) {
+    const a = groups[6] >> 8;
+    const b = groups[6] & 0xff;
+    const c = groups[7] >> 8;
+    const d = groups[7] & 0xff;
+    return isBlockedIpv4(`${a}.${b}.${c}.${d}`);
+  }
+  if ((groups[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  if ((groups[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 unique-local
   return false;
 }
 

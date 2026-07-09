@@ -54,7 +54,8 @@ export class BoardingMessController {
   @ApiResponse({ status: 200, description: 'List of mess bills' })
   findMessBills(
     @Req() req: Request,
-    @Query('hostelAllocationId') hostelAllocationId?: string,
+    @Query('hostelAllocationId', new ParseUUIDPipe({ optional: true }))
+    hostelAllocationId?: string,
     @Query('status') status?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';

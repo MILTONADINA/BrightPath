@@ -9,9 +9,11 @@
  * never relations, never columns we don't list — and tenant_id is ALWAYS forced
  * server-side by buildRestoreRow, never read from the row.
  *
- * `id`/timestamps are preserved so a backup round-trips. Every foreign key here
- * is re-validated by the DB against the forced tenant_id (FKs are
- * tenant-cascaded), so a row from tenant A cannot graft onto tenant B's parents.
+ * `id`/timestamps are preserved so a backup round-trips. FK columns are NOT
+ * tenant-composite at the DB level (e.g. departments.school_id → schools.id only
+ * checks the id exists in SOME tenant), so restoreData additionally runs
+ * assertRestoreFksInTenant (backup-restore-fk-guard) to reject any FK value that
+ * points at another tenant's parent row.
  */
 export const RESTORE_COLUMN_ALLOWLIST: Record<string, readonly string[]> = {
   departments: [

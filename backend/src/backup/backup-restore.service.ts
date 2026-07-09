@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BackupExportResult } from './backup.service';
 import { buildRestoreRow } from './backup-restore-allowlist';
+import { assertRestoreFksInTenant } from './backup-restore-fk-guard';
 
 /**
  * BackupRestoreService — restore logic split from BackupService.
@@ -89,17 +90,24 @@ export class BackupRestoreService {
         backup.tables.departments &&
         Array.isArray(backup.tables.departments)
       ) {
+        const departmentRows = (
+          backup.tables.departments as Record<string, unknown>[]
+        ).map(
+          (r) =>
+            buildRestoreRow(
+              'departments',
+              r,
+              tenantId,
+            ) as Prisma.departmentsCreateManyInput,
+        );
+        await assertRestoreFksInTenant(
+          tx as never,
+          'departments',
+          departmentRows,
+          tenantId,
+        );
         await tx.departments.deleteMany({ where: { tenant_id: tenantId } });
-        await tx.departments.createMany({
-          data: (backup.tables.departments as Record<string, unknown>[]).map(
-            (r) =>
-              buildRestoreRow(
-                'departments',
-                r,
-                tenantId,
-              ) as Prisma.departmentsCreateManyInput,
-          ),
-        });
+        await tx.departments.createMany({ data: departmentRows });
         restoredTables.push('departments');
         totalRecords += backup.tables.departments.length;
       }
@@ -124,17 +132,22 @@ export class BackupRestoreService {
       }
 
       if (backup.tables.terms && Array.isArray(backup.tables.terms)) {
+        const termRows = (backup.tables.terms as Record<string, unknown>[]).map(
+          (r) =>
+            buildRestoreRow(
+              'terms',
+              r,
+              tenantId,
+            ) as Prisma.termsCreateManyInput,
+        );
+        await assertRestoreFksInTenant(
+          tx as never,
+          'terms',
+          termRows,
+          tenantId,
+        );
         await tx.terms.deleteMany({ where: { tenant_id: tenantId } });
-        await tx.terms.createMany({
-          data: (backup.tables.terms as Record<string, unknown>[]).map(
-            (r) =>
-              buildRestoreRow(
-                'terms',
-                r,
-                tenantId,
-              ) as Prisma.termsCreateManyInput,
-          ),
-        });
+        await tx.terms.createMany({ data: termRows });
         restoredTables.push('terms');
         totalRecords += backup.tables.terms.length;
       }

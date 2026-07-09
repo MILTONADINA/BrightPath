@@ -70,6 +70,12 @@ export class AdminTablesService {
       grades: prisma.grades,
       exam_sessions: prisma.exam_sessions,
       exam_timetable_entries: prisma.exam_timetable_entries,
+      // Tables the portal DatabaseBrowser lists but the backend never registered
+      // → they 400'd as "not browsable". All tenant_id-scoped with created_at.
+      subscription_invoices: prisma.subscription_invoices,
+      plan_instances: prisma.plan_instances,
+      audit_logs: prisma.audit_logs,
+      announcements: prisma.announcements,
     };
     this.selfScopedTables = {
       tenants: prisma.tenants,

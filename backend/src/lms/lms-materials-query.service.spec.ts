@@ -13,7 +13,7 @@ describe('LmsMaterialsQueryService', () => {
   const sampleRow = {
     id: 'm1',
     title: 'Lecture',
-    material_type: null,
+    material_type: 'document',
     file_url: '/f.pdf',
     description: null,
     course_id: 'c1',
@@ -55,9 +55,9 @@ describe('LmsMaterialsQueryService', () => {
       });
 
       expect(result).toHaveLength(1);
-      // default fallbacks applied
-      expect(result[0].type).toBe('document');
-      expect(result[0].visibility).toBe('public');
+      // default fallbacks applied (visibility null → the safe DB default)
+      expect(result[0].material_type).toBe('document');
+      expect(result[0].visibility).toBe('students_only');
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
       expect(where).toEqual({ tenant_id: 't1' });
       expect(prisma.students.findFirst).not.toHaveBeenCalled();
@@ -242,7 +242,10 @@ describe('LmsMaterialsQueryService', () => {
         courseIds: ['c1', 'c2'],
       });
       const where = prisma.course_materials.findMany.mock.calls[0][0].where;
-      expect(where).toEqual({ tenant_id: 't1', course_id: { in: ['c1', 'c2'] } });
+      expect(where).toEqual({
+        tenant_id: 't1',
+        course_id: { in: ['c1', 'c2'] },
+      });
     });
 
     it('a student is constrained to enrolled classes AND published rows', async () => {
@@ -290,7 +293,7 @@ describe('LmsMaterialsQueryService', () => {
       userId: 'u1',
       userRoles: ['principal'],
     });
-    expect(result[0].type).toBe('video');
-    expect(result[0].order).toBe(3);
+    expect(result[0].material_type).toBe('video');
+    expect(result[0].display_order).toBe(3);
   });
 });

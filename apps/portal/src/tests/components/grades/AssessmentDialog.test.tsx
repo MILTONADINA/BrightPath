@@ -19,9 +19,14 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
+const { createSpy, updateSpy } = vi.hoisted(() => ({
+  createSpy: vi.fn(),
+  updateSpy: vi.fn(),
+}));
+
 vi.mock('@/hooks/useGrades', () => ({
-  useCreateAssessment: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useUpdateAssessment: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateAssessment: () => ({ mutateAsync: createSpy, isPending: false }),
+  useUpdateAssessment: () => ({ mutateAsync: updateSpy, isPending: false }),
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({
@@ -201,5 +206,38 @@ describe('CreateAssessmentDialog', () => {
     wrap(<CreateAssessmentDialog open={true} onOpenChange={vi.fn()} assessment={baseAssessment as any} />);
     const input = screen.getByTestId('input-name') as HTMLInputElement;
     expect(input.value).toBe('Midterm Exam');
+  });
+
+  it('omits status on edit so a published assessment is not silently reverted to draft', async () => {
+    updateSpy.mockClear();
+    const { container } = wrap(
+      <CreateAssessmentDialog open={true} onOpenChange={vi.fn()} assessment={baseAssessment as any} />,
+    );
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    await Promise.resolve();
+    expect(updateSpy).toHaveBeenCalledTimes(1);
+    const payload = updateSpy.mock.calls[0][0] as {
+      id: string;
+      data: Record<string, unknown>;
+    };
+    expect(payload.id).toBe('assess-1');
+    // The edit payload must NOT carry a status — else the backend transitions
+    // published → draft on a plain name/marks edit.
+    expect(payload.data.status).toBeUndefined();
+  });
+
+  it('stamps DRAFT status only on create', async () => {
+    createSpy.mockClear();
+    const { container } = wrap(
+      <CreateAssessmentDialog open={true} onOpenChange={vi.fn()} />,
+    );
+    const nameInput = screen.getByTestId('input-name') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: 'New Quiz' } });
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    await Promise.resolve();
+    expect(createSpy).toHaveBeenCalledTimes(1);
+    expect(
+      (createSpy.mock.calls[0][0] as { status?: string }).status,
+    ).toBe('draft');
   });
 });

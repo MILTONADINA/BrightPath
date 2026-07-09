@@ -106,7 +106,10 @@ export function CreateAssessmentDialog({
       term_id: formData.term_id || undefined,
       total_marks: formData.total_marks,
       due_date: formData.date || undefined,
-      status: ASSESSMENT_STATUS.DRAFT,
+      // Only stamp DRAFT on create. On edit, omit status so the backend leaves
+      // the current workflow state untouched — sending DRAFT would silently
+      // revert an already-published assessment back to draft (state regression).
+      status: assessment ? undefined : ASSESSMENT_STATUS.DRAFT,
     } as unknown as Parameters<typeof createMutation.mutateAsync>[0];
 
     if (assessment) {

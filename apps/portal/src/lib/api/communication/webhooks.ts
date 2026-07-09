@@ -11,6 +11,14 @@
 
 const NOT_AVAILABLE = 'This feature is not available yet.';
 
+/**
+ * Honest-degradation flag (mirrors DOCUMENTS_WRITE_AVAILABLE): the backend has
+ * no whatsapp/send route yet, so sendWhatsAppMessage always throws. Surfaces
+ * cleanly disable the send UI instead of advertising a "Ready" state that can
+ * never succeed. Flip to true once the backend ships the route.
+ */
+export const WHATSAPP_AVAILABLE = false;
+
 // ============================================================================
 // WHATSAPP
 // ============================================================================

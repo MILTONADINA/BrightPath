@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -62,5 +62,14 @@ describe('WhatsAppMessagingPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<WhatsAppMessagingPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('shows an honest "Not available yet" status (backend whatsapp route not shipped)', () => {
+    // Regression: the page previously advertised a green "Ready" badge and an
+    // enabled Send button while sendWhatsAppMessage is a hard stub that always
+    // throws — every send failed. WHATSAPP_AVAILABLE=false must degrade honestly.
+    wrap(<WhatsAppMessagingPage />);
+    expect(screen.getByText(/not available yet/i)).toBeTruthy();
+    expect(screen.queryByText('Ready')).toBeNull();
   });
 });

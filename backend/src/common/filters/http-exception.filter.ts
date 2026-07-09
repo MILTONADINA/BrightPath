@@ -10,6 +10,7 @@ import {
 import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
 import { SentryService } from '../monitoring/sentry.service';
+import { mapPrismaError } from './prisma-error.mapper';
 
 /**
  * Global exception filter — formats all errors in standard API response format.
@@ -34,6 +35,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let code: string = 'INTERNAL_SERVER_ERROR';
     let details: Record<string, unknown> | null = null;
     let validationErrors: Record<string, string[]> | null = null;
+
+    const prismaMapped = mapPrismaError(exception);
 
     if (exception instanceof DomainException) {
       // Domain-specific error — use the structured error code
@@ -71,6 +74,22 @@ export class HttpExceptionFilter implements ExceptionFilter {
       if (code === 'INTERNAL_SERVER_ERROR') {
         code = this.httpStatusToCode(status);
       }
+    } else if (prismaMapped) {
+      // Systemic safety net: an UNHANDLED Prisma input/constraint error (P2002
+      // unique, P2023 malformed uuid, P2000 value-too-long, …) would otherwise
+      // fall through to the generic 500 below. Map the client-fault codes to
+      // the correct 4xx so a bad request never masquerades as a server error.
+      // mapPrismaError returns null for genuine server faults (pool/timeout),
+      // which then take the 500 path and alert. The raw Prisma message (which
+      // leaks the failing query + tenant_id) is never sent — a clean one is.
+      status = prismaMapped.status;
+      code = prismaMapped.code;
+      message = prismaMapped.message;
+      this.logger.warn(
+        `Prisma error mapped to ${status} on ${request.method} ${request.url}: ${
+          (exception as { code?: string }).code ?? 'validation'
+        }`,
+      );
     } else if (exception instanceof Error) {
       // F-021: never surface a raw non-HttpException message to the client.
       // These carry internal detail (e.g. Prisma logs the failing query incl.

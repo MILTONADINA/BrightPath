@@ -6,6 +6,7 @@ import {
   ForbiddenException,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { HttpExceptionFilter } from './http-exception.filter';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
@@ -226,6 +227,47 @@ describe('HttpExceptionFilter', () => {
       expect(JSON.stringify(body)).not.toContain('prisma');
       expect(JSON.stringify(body)).not.toContain('secret-tenant-uuid');
       process.env.NODE_ENV = origEnv;
+    });
+
+    it('maps an unhandled Prisma P2002 to 409 (not 500) with a clean message', () => {
+      const exception = new Prisma.PrismaClientKnownRequestError(
+        'Unique constraint failed on the fields: (`tenant_id`,`code`)',
+        { code: 'P2002', clientVersion: 'test' },
+      );
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(409);
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.error.code).toBe('CONFLICT');
+      expect(body.error.message).toBe(
+        'A record with these details already exists.',
+      );
+      // Never leak the raw Prisma message (column names / tenant_id).
+      expect(JSON.stringify(body)).not.toContain('tenant_id');
+    });
+
+    it('maps an unhandled Prisma P2023 (malformed uuid) to 400', () => {
+      const exception = new Prisma.PrismaClientKnownRequestError(
+        'Inconsistent column data: Malformed UUID',
+        { code: 'P2023', clientVersion: 'test' },
+      );
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json.mock.calls[0][0].error.code).toBe('BAD_REQUEST');
+    });
+
+    it('leaves a genuine server-fault Prisma code (P2024 pool timeout) at 500', () => {
+      const exception = new Prisma.PrismaClientKnownRequestError(
+        'Timed out fetching a new connection from the pool',
+        { code: 'P2024', clientVersion: 'test' },
+      );
+
+      filter.catch(exception, mockHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
     });
 
     it('should handle non-Error thrown values', () => {

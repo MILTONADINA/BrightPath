@@ -8,10 +8,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
-/**
- * Type-safe string extraction from unknown types.
- * Returns fallback if value is null, undefined, or not a string.
- */
+// Type-safe string extraction: returns fallback if not a string.
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
   if (typeof value === 'string') return value;
@@ -34,9 +31,7 @@ export class ExportController {
     private readonly supabase: SupabaseService,
   ) {}
 
-  /**
-   * Get students data as JSON (for frontend data fetching)
-   */
+  // Get students data as JSON (for frontend data fetching)
   @Get('students/json')
   @ApiOperation({ summary: 'Get students data as JSON' })
   async getStudentsJson(@Req() req: AuthenticatedRequest) {
@@ -91,22 +86,23 @@ export class ExportController {
     });
   }
 
-  /**
-   * Get staff data as JSON (for frontend data fetching)
-   */
+  // Get staff data as JSON (for frontend data fetching)
   @Get('staff/json')
   @ApiOperation({ summary: 'Get staff data as JSON' })
   async getStaffJson(@Req() req: AuthenticatedRequest) {
     const tenantId = req.user.tenant_id || '';
-    const { data: staff, error } = await this.supabase
-      .getClient()
+    const client = this.supabase.getClient();
+    const { data: staff, error } = await client
       .from('staff')
+      // The column is staff_number (not employee_number), and user_roles is not
+      // a PostgREST relation on staff (it keys on user_id) — the old select
+      // 500'd on both. Select user_id and resolve roles separately below.
       .select(
         `
-        employee_number,
+        staff_number,
         hire_date,
-        profiles:profiles!staff_profile_id_fkey(full_name, email, phone),
-        user_roles(role)
+        user_id,
+        profiles:profiles!staff_profile_id_fkey(full_name, email, phone)
       `,
       )
       .eq('tenant_id', tenantId)
@@ -121,17 +117,33 @@ export class ExportController {
       throw error;
     }
 
-    return (staff || []).map((s: Record<string, unknown>) => {
-      const profiles = s.profiles as Record<string, unknown> | undefined;
-      const roles = s.user_roles as Array<Record<string, unknown>> | undefined;
+    // Resolve each staff member's role via user_roles (keyed on user_id).
+    const staffRows = (staff || []) as Record<string, unknown>[];
+    const userIds = staffRows
+      .map((s) => s.user_id as string | null)
+      .filter((id): id is string => !!id);
+    const roleByUser = new Map<string, string>();
+    if (userIds.length) {
+      const { data: roleRows } = await client
+        .from('user_roles')
+        .select('user_id, role')
+        .eq('tenant_id', tenantId)
+        .in('user_id', userIds);
+      for (const r of (roleRows || []) as Record<string, unknown>[]) {
+        const uid = r.user_id as string;
+        if (!roleByUser.has(uid)) roleByUser.set(uid, r.role as string);
+      }
+    }
 
+    return staffRows.map((s) => {
+      const profiles = s.profiles as Record<string, unknown> | undefined;
       return {
         full_name: profiles?.full_name || null,
         email: profiles?.email || null,
         phone: profiles?.phone || null,
-        employee_number: s.employee_number,
+        staff_number: s.staff_number,
         hire_date: s.hire_date || null,
-        role: roles?.[0]?.role || 'N/A',
+        role: roleByUser.get(s.user_id as string) || 'N/A',
       };
     });
   }

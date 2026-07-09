@@ -293,6 +293,10 @@ describe('SubscriptionService', () => {
           .fn()
           .mockResolvedValue([{ user_id: 'admin-1' }, { user_id: 'admin-2' }]),
       };
+      // Per-day dunning idempotency check: no prior notice today → send.
+      (prisma as any).notifications = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
       // Override on the LIFECYCLE service (where sendDunningNotification lives),
       // not the SubscriptionService facade.
       const lifecycle = (service as any).lifecycleService;
@@ -309,6 +313,31 @@ describe('SubscriptionService', () => {
       expect(sendNotification).toHaveBeenCalledWith(
         expect.objectContaining({ tenantId: 't1', userId: 'admin-2' }),
       );
+    });
+
+    it('skips an admin who already got today’s dunning notice (idempotent)', async () => {
+      const fourDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
+      prisma.tenant_subscription.updateMany
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 0 });
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { tenant_id: 't1', current_period_end: fourDaysAgo },
+      ]);
+      (prisma as any).user_roles = {
+        findMany: jest.fn().mockResolvedValue([{ user_id: 'admin-1' }]),
+      };
+      // A prior notice exists today → the send is skipped.
+      (prisma as any).notifications = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'prior' }),
+      };
+      const lifecycle = (service as any).lifecycleService;
+      const sendNotification = jest.fn().mockResolvedValue(undefined);
+      (lifecycle as any).notificationService = { sendNotification };
+
+      await service.handleExpiration();
+
+      expect(sendNotification).not.toHaveBeenCalled();
     });
   });
 

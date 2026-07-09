@@ -55,16 +55,18 @@ describe('ExportController', () => {
 
   const mockStaffData = [
     {
-      employee_number: 'EMP001',
+      staff_number: 'EMP001',
       hire_date: '2020-01-01',
+      user_id: 'u-jane',
       profiles: {
         full_name: 'Jane Smith',
         email: 'jane@test.com',
         phone: '456',
       },
-      user_roles: [{ role: 'teacher' }],
     },
   ];
+  // Roles are resolved via a separate user_roles query keyed on user_id.
+  const mockStaffRoles = [{ user_id: 'u-jane', role: 'teacher' }];
 
   let mockFromFn: jest.Mock;
 
@@ -168,6 +170,8 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockResolvedValue({ data: mockStaffData, error: null }),
+        // roles query terminal (from('user_roles')...in('user_id', ...))
+        in: jest.fn().mockResolvedValue({ data: mockStaffRoles, error: null }),
       };
       mockFromFn.mockReturnValue(staffChain);
 
@@ -177,7 +181,7 @@ describe('ExportController', () => {
         expect.objectContaining({
           full_name: 'Jane Smith',
           email: 'jane@test.com',
-          employee_number: 'EMP001',
+          staff_number: 'EMP001',
           role: 'teacher',
         }),
       );
@@ -209,6 +213,7 @@ describe('ExportController', () => {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
         is: jest.fn().mockResolvedValue({ data: liveStaff, error: null }),
+        in: jest.fn().mockResolvedValue({ data: mockStaffRoles, error: null }),
       };
       mockFromFn.mockReturnValue(staffChain);
 
@@ -217,7 +222,7 @@ describe('ExportController', () => {
       expect(staffChain.is).toHaveBeenCalledWith('deleted_at', null);
       // The export feed only contains the live staff member.
       expect(result).toHaveLength(1);
-      expect(result[0].employee_number).toBe('EMP001');
+      expect(result[0].staff_number).toBe('EMP001');
     });
   });
 
@@ -550,14 +555,16 @@ describe('ExportController', () => {
         is: jest.fn().mockResolvedValue({
           data: [
             {
-              employee_number: 'E001',
+              staff_number: 'E001',
               hire_date: null,
+              user_id: 'u-x',
               profiles: null,
-              user_roles: null,
             },
           ],
           error: null,
         }),
+        // no matching user_roles rows → role defaults to N/A
+        in: jest.fn().mockResolvedValue({ data: [], error: null }),
       };
       chain.select.mockReturnValue(chain);
       mockFromFn.mockReturnValue(chain);

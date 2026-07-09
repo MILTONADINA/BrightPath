@@ -165,7 +165,22 @@ export class SubscriptionLifecycleService {
       });
       const admins = adminRoles.map((r) => ({ id: r.user_id }));
 
+      // Per-recipient/per-level/per-DAY idempotency — the cron runs hourly and
+      // without this re-sent the same dunning notice every hour.
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+
       for (const admin of admins) {
+        const alreadySent = await this.prisma.notifications.findFirst({
+          where: {
+            tenant_id: tenantId,
+            recipient_id: admin.id,
+            created_at: { gte: startOfToday },
+            metadata: { path: ['dunningLevel'], equals: level },
+          },
+          select: { id: true },
+        });
+        if (alreadySent) continue;
         await this.notificationService.sendNotification({
           tenantId,
           userId: admin.id,

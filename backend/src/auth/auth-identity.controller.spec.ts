@@ -20,9 +20,15 @@ const boundValues = (call: RawCall): unknown[] => call.slice(1);
 describe('AuthIdentityController', () => {
   let controller: AuthIdentityController;
 
+  // setUsername runs inside $transaction(cb) using tx.$executeRaw; expose a
+  // per-tx executeRaw so tests can drive the UPDATE-then-INSERT branches.
+  const txExecuteRaw = jest.fn();
   const prisma = {
     $queryRaw: jest.fn(),
     $executeRaw: jest.fn(),
+    $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+      cb({ $executeRaw: txExecuteRaw }),
+    ),
   };
 
   // tenant comes from the signed JWT, never the client.
@@ -103,6 +109,42 @@ describe('AuthIdentityController', () => {
       );
       expect(missing).toBeNull();
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('setUsername', () => {
+    it('UPDATEs the caller row (own user_id) without inserting when it exists', async () => {
+      txExecuteRaw.mockResolvedValueOnce(1); // UPDATE affected 1 row
+      const res = await controller.setUsername(req, {
+        username: 'Alice',
+      } as never);
+      expect(res).toEqual({ success: true });
+      expect(txExecuteRaw).toHaveBeenCalledTimes(1); // no INSERT fallback
+      const upd = txExecuteRaw.mock.calls[0] as RawCall;
+      expect(sqlText(upd)).toContain('UPDATE user_identity');
+      // keyed on the caller (u-1); canonical is lower-cased
+      expect(boundValues(upd)).toContain('u-1');
+      expect(boundValues(upd)).toContain('alice');
+    });
+
+    it('INSERTs when no existing row (UPDATE affected 0)', async () => {
+      txExecuteRaw.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+      const res = await controller.setUsername(req, {
+        username: 'Bob',
+      } as never);
+      expect(res).toEqual({ success: true });
+      expect(txExecuteRaw).toHaveBeenCalledTimes(2);
+      const ins = txExecuteRaw.mock.calls[1] as RawCall;
+      expect(sqlText(ins)).toContain('INSERT INTO user_identity');
+      expect(boundValues(ins)).toContain('u-1');
+      expect(boundValues(ins)).toContain('t-1');
+    });
+
+    it('surfaces a DB failure as a 500', async () => {
+      prisma.$transaction.mockRejectedValueOnce(new Error('42P10'));
+      await expect(
+        controller.setUsername(req, { username: 'X' } as never),
+      ).rejects.toBeInstanceOf(InternalServerErrorException);
     });
   });
 

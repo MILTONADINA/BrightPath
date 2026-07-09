@@ -15,6 +15,12 @@ describe('AttendanceMarkService', () => {
   beforeEach(async () => {
     prisma = {
       student_enrollments: { findMany: jest.fn() },
+      // validateStudentEnrollments resolves the class's sections first (classId
+      // is a classes.id; enrollments key on class_section_id). Default: one
+      // section so the enrollment lookup runs.
+      class_sections: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+      },
       profiles: { findUnique: jest.fn() },
       attendance_records: {
         findUnique: jest.fn(),

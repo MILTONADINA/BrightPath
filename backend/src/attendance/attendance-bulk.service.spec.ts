@@ -10,6 +10,12 @@ describe('AttendanceBulkService', () => {
   beforeEach(async () => {
     prisma = {
       student_enrollments: { findMany: jest.fn() },
+      // validateStudentEnrollments resolves the class's sections first (classId
+      // is a classes.id; enrollments key on class_section_id). Default: one
+      // section so the enrollment lookup runs.
+      class_sections: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+      },
       // R16-01 FK guard: bulkUpsertEntries now asserts every referenced record
       // and student is in-tenant first. Default: all owned (echo back the ids).
       attendance_records: {
@@ -83,16 +89,27 @@ describe('AttendanceBulkService', () => {
       ).rejects.toThrow(DomainException);
     });
 
-    it('queries with tenant + class scope matching the currently-enrolled set', async () => {
+    it('resolves the class sections then scopes enrollment to those section ids', async () => {
+      prisma.class_sections.findMany.mockResolvedValue([
+        { id: 'sec-1' },
+        { id: 'sec-2' },
+      ]);
       prisma.student_enrollments.findMany.mockResolvedValue([
         { student_id: 's1' },
       ]);
       await service.validateStudentEnrollments(['s1'], 'class-1', 'tenant-1');
+      // classId resolves to sections via class_id...
+      expect(prisma.class_sections.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { class_id: 'class-1', tenant_id: 'tenant-1' },
+        }),
+      );
+      // ...then enrollment is filtered by class_section_id IN those sections.
       expect(prisma.student_enrollments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             student_id: { in: ['s1'] },
-            class_section_id: 'class-1',
+            class_section_id: { in: ['sec-1', 'sec-2'] },
             tenant_id: 'tenant-1',
             status: { in: ['active', 'enrolled'] },
             deleted_at: null,
@@ -100,6 +117,14 @@ describe('AttendanceBulkService', () => {
           take: 1,
         }),
       );
+    });
+
+    it('flags all students as unenrolled when the class has no sections', async () => {
+      prisma.class_sections.findMany.mockResolvedValue([]);
+      await expect(
+        service.validateStudentEnrollments(['s1'], 'class-1', 'tenant-1'),
+      ).rejects.toThrow();
+      expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
     });
 
     it('does not silently drop students in cohorts larger than 500', async () => {

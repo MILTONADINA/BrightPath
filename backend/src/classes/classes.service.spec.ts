@@ -123,7 +123,8 @@ describe('ClassesService', () => {
       expect(mockTx.class_sections.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            name: 'Stream A',
+            // Namespaced per class to avoid the (tenant,name,year) unique clash.
+            name: 'Grade 1 - Stream A',
             code: 'G1-A',
             class_id: 'c1',
           }),

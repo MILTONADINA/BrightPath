@@ -15,17 +15,29 @@ export class AttendanceBulkService {
     tenantId: string,
   ): Promise<void> {
     if (!studentIds.length) return;
-    const enrollments = await this.prisma.student_enrollments.findMany({
-      where: {
-        student_id: { in: studentIds },
-        class_section_id: classId,
-        tenant_id: tenantId,
-        status: { in: ENROLLED_STATUSES },
-        deleted_at: null,
-      },
-      select: { student_id: true },
-      take: studentIds.length,
+    // classId is a classes.id, but student_enrollments keys on class_section_id.
+    // Resolve the class's sections first, then match enrollment against them —
+    // filtering class_section_id BY a classes.id matched nothing, so online
+    // attendance-marking (Flutter) failed for every student.
+    const sections = await this.prisma.class_sections.findMany({
+      where: { class_id: classId, tenant_id: tenantId },
+      select: { id: true },
+      take: 200,
     });
+    const sectionIds = sections.map((s) => s.id);
+    const enrollments = sectionIds.length
+      ? await this.prisma.student_enrollments.findMany({
+          where: {
+            student_id: { in: studentIds },
+            class_section_id: { in: sectionIds },
+            tenant_id: tenantId,
+            status: { in: ENROLLED_STATUSES },
+            deleted_at: null,
+          },
+          select: { student_id: true },
+          take: studentIds.length,
+        })
+      : [];
     const enrolledIds = new Set(enrollments.map((e) => e.student_id));
     const unenrolled = studentIds.filter((id) => !enrolledIds.has(id));
     if (unenrolled.length > 0) {

@@ -23,18 +23,26 @@ describe('AuthController', () => {
   let controller: any;
   let mockPrisma: Record<string, jest.Mock>;
 
-  const createMockPrisma = () => ({
-    $queryRaw: jest.fn(),
-    $executeRaw: jest.fn(),
-    profiles: {
-      findUnique: jest.fn(),
-    },
-    // session settings now persist via the real tenant_settings model upsert
-    // (was raw SQL against non-existent key/value columns — always 500'd)
-    tenant_settings: {
-      upsert: jest.fn(),
-    },
-  });
+  const createMockPrisma = () => {
+    const $executeRaw = jest.fn();
+    return {
+      $queryRaw: jest.fn(),
+      $executeRaw,
+      // setUsername now upserts inside a transaction (UPDATE-else-INSERT); point
+      // tx.$executeRaw at the same mock so existing assertions still observe it.
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+        cb({ $executeRaw }),
+      ),
+      profiles: {
+        findUnique: jest.fn(),
+      },
+      // session settings now persist via the real tenant_settings model upsert
+      // (was raw SQL against non-existent key/value columns — always 500'd)
+      tenant_settings: {
+        upsert: jest.fn(),
+      },
+    };
+  };
 
   const mockReq = (
     overrides?: Partial<{ sub: string; tenant_id: string }>,

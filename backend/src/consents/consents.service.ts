@@ -48,7 +48,9 @@ export class ConsentsService {
     userId: string,
     tenantId: string,
     type: string,
-    version?: string,
+    // Accepted for API compatibility but not persisted — data_processing_consents
+    // has no version column (GDPR consent-versioning would need a migration).
+    _version?: string,
   ): Promise<{ success: boolean }> {
     try {
       // R72-15: idempotency guard. data_processing_consents is not a Prisma model
@@ -61,9 +63,14 @@ export class ConsentsService {
       if (opted_in) {
         return { success: true };
       }
+      // data_processing_consents columns: user_id, tenant_id, consent_type,
+      // granted (BOOLEAN NOT NULL), granted_at, revoked_at, created_at. The old
+      // INSERT targeted a non-existent `consent_version` AND omitted the NOT
+      // NULL `granted`, so every first-time grant 500'd. (The `version` param is
+      // not persisted — the table has no version column.)
       await this.prisma.$executeRaw`
-        INSERT INTO data_processing_consents (user_id, tenant_id, consent_type, consent_version, granted_at, created_at)
-        VALUES (${userId}, ${tenantId}, ${type}, ${version || '1.0'}, NOW(), NOW())
+        INSERT INTO data_processing_consents (user_id, tenant_id, consent_type, granted, granted_at, created_at)
+        VALUES (${userId}, ${tenantId}, ${type}, true, NOW(), NOW())
       `;
       return { success: true };
     } catch (error) {

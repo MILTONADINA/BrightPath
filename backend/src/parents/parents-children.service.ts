@@ -11,7 +11,11 @@ export class ParentsChildrenService {
       // R128: filter soft-deleted children via the top-level relation where
       // (students is a to-ONE include — Prisma rejects a `where` inside it).
       where: {
-        guardian_id: parentId,
+        // parentId is a user_id; student_guardians.guardian_id holds a
+        // guardians.id, so filtering guardian_id: parentId matched nothing and
+        // parents got an EMPTY children list. Filter via the guardians relation
+        // on user_id (mirrors parents-consents.service's proven join).
+        guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
         students: { deleted_at: null },
       },
@@ -60,7 +64,11 @@ export class ParentsChildrenService {
       // students:{deleted_at:null} drops links to soft-deleted children so a
       // withdrawn/removed student stops appearing in the parent's list.
       where: {
-        guardian_id: parentId,
+        // parentId is a user_id; student_guardians.guardian_id holds a
+        // guardians.id, so filtering guardian_id: parentId matched nothing and
+        // parents got an EMPTY children list. Filter via the guardians relation
+        // on user_id (mirrors parents-consents.service's proven join).
+        guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
         students: { deleted_at: null },
       },
@@ -84,7 +92,11 @@ export class ParentsChildrenService {
       // R128: filter soft-deleted children via the top-level relation where
       // (students is a to-ONE include — Prisma rejects a `where` inside it).
       where: {
-        guardian_id: parentId,
+        // parentId is a user_id; student_guardians.guardian_id holds a
+        // guardians.id, so filtering guardian_id: parentId matched nothing and
+        // parents got an EMPTY children list. Filter via the guardians relation
+        // on user_id (mirrors parents-consents.service's proven join).
+        guardians: { user_id: parentId, tenant_id: tenantId },
         tenant_id: tenantId,
         students: { deleted_at: null },
       },

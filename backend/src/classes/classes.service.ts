@@ -28,7 +28,8 @@ export class ClassesService {
       await tx.class_sections.create({
         data: {
           tenant_id: data.tenant_id,
-          name: 'Stream A',
+          // Namespace per class — a constant collided on the section unique key.
+          name: `${newClass.name} - Stream A`,
           code: data.code ? `${data.code}-A` : undefined,
           class_id: newClass.id,
           academic_year_id: data.academic_year_id,
@@ -157,9 +158,8 @@ export class ClassesService {
 
   async getStudentCount(classId: string, tenantId: string) {
     try {
-      // `classId` is the class_sections id. Mirror enrollments-query
-      // getActiveCount via the typed model so the column never drifts —
-      // student_enrollments has class_section_id (NOT class_id).
+      // `classId` is the class_sections id; student_enrollments keys on
+      // class_section_id (NOT class_id) — typed model keeps the column honest.
       return await this.prisma.student_enrollments.count({
         where: {
           class_section_id: classId,

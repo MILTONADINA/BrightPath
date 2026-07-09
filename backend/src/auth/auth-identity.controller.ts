@@ -31,16 +31,15 @@ interface AuthenticatedRequest extends Request {
 @ApiBearerAuth('supabase-jwt')
 @Controller('auth')
 @SkipSubscription()
-// SECURITY (R4-15): RolesGuard must be listed here (it is not a global
-// APP_GUARD) so the fail-closed policy applies and the identity lookups below
-// are no longer auth-only cross-tenant enumeration of user_id<->username.
+// SECURITY (R4-15): RolesGuard must be listed here (not a global APP_GUARD) so
+// the fail-closed policy applies to the identity lookups below.
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AuthIdentityController {
   private readonly logger = new Logger(AuthIdentityController.name);
 
   constructor(private readonly prisma: PrismaService) {}
 
-  // BEFORE @Get('identity/:userId') — else the param route swallows this path.
+  // Declared BEFORE @Get('identity/:userId') — else :userId swallows this path.
   @Get('identity/by-username')
   @ApiOperation({ summary: 'Get identity by username (own tenant only)' })
   @SkipRoles()
@@ -49,8 +48,7 @@ export class AuthIdentityController {
     @Query('username') username: string,
   ) {
     const tenantId = req.user?.tenant_id;
-    // Validate the raw query param and require a tenant context. An omitted
-    // username previously reached the DB; now it returns null instead.
+    // Require a tenant context + non-empty username before touching the DB.
     if (!tenantId || typeof username !== 'string' || username.length === 0) {
       return null;
     }
@@ -67,15 +65,13 @@ export class AuthIdentityController {
 
   @Get('identity/:userId')
   @ApiOperation({ summary: 'Get identity by user ID (own tenant only)' })
-  // @SkipRoles: own-tenant scoped (helper scopes to req.user.tenant_id).
   @SkipRoles()
   async getIdentityById(
     @Request() req: AuthenticatedRequest,
     @Param('userId') userId: string,
   ) {
     const tenantId = req.user?.tenant_id;
-    // Fail closed: without a tenant context we cannot scope the lookup, so we
-    // refuse rather than fall back to a cross-tenant query.
+    // Fail closed: no tenant context → refuse (never a cross-tenant query).
     if (!tenantId) return null;
     try {
       return await findIdentityById(this.prisma, tenantId, userId);
@@ -90,29 +86,34 @@ export class AuthIdentityController {
 
   @Post('identity/set-username')
   @ApiOperation({ summary: 'Set username for a user' })
-  // Self-only by construction (keys on req.user.sub); no role gate needed, but
-  // RolesGuard now requires an explicit policy decorator on every route.
+  // Self-only by construction (keys on req.user.sub); @SkipRoles is the policy.
   @SkipRoles()
   async setUsername(
     @Request() req: AuthenticatedRequest,
     @Body() data: SetUsernameDto,
   ) {
-    // SECURITY: the username is ALWAYS set for the authenticated caller. Never
-    // honor a client-supplied userId — doing so was an IDOR that let any user
-    // overwrite ANY other user's login username (the INSERT ... ON CONFLICT
-    // (user_id) DO UPDATE keys on user_id).
+    // SECURITY: always keyed on the authenticated caller (req.user.sub), never a
+    // client-supplied userId (that was an IDOR overwriting any user's username).
     const userId = req.user.sub;
     const tenantId = req.user.tenant_id || '';
     const canonicalUsername = data.username.toLowerCase();
     try {
-      await this.prisma.$executeRaw`
-        INSERT INTO user_identity (user_id, username, canonical_username, tenant_id, created_at)
-        VALUES (${userId}, ${data.username}, ${canonicalUsername}, ${tenantId}, NOW())
-        ON CONFLICT (user_id) DO UPDATE SET username = ${data.username}, canonical_username = ${canonicalUsername}
-      `;
+      // user_identity has no unique index on user_id (only on
+      // (tenant_id, canonical_username)), so `ON CONFLICT (user_id)` had no
+      // arbiter → 42P10 → 500 on EVERY call. Upsert via UPDATE-else-INSERT.
+      await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.$executeRaw`
+          UPDATE user_identity SET username = ${data.username},
+            canonical_username = ${canonicalUsername}, updated_at = NOW()
+          WHERE user_id = ${userId}`;
+        if (updated === 0) {
+          await tx.$executeRaw`
+            INSERT INTO user_identity (user_id, username, canonical_username, tenant_id, created_at)
+            VALUES (${userId}, ${data.username}, ${canonicalUsername}, ${tenantId}, NOW())`;
+        }
+      });
       return { success: true };
     } catch (error) {
-      // SG-29/BDB-12/F-035: a failed username write is a genuine 500.
       this.logger.error(
         'setUsername failed',
         (error as Error)?.message || error,
@@ -123,9 +124,8 @@ export class AuthIdentityController {
 
   @Post('identity/:userId/reauth')
   @ApiOperation({ summary: 'Record a fresh re-authentication for the caller' })
-  // SECURITY (R4-25): this MUST persist the timestamp, else the "verified for
-  // 15 min" control never holds server-side and isReauthRequired() is always
-  // true. Target is ALWAYS the caller (req.user.sub), never the path :userId.
+  // SECURITY (R4-25): MUST persist the timestamp (else the 15-min re-auth
+  // window never holds). Target is ALWAYS the caller, never the path :userId.
   @SkipRoles()
   async triggerReauth(
     @Request() req: AuthenticatedRequest,

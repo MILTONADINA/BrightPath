@@ -43,6 +43,10 @@ describe('AttendanceService', () => {
     },
     class_sections: {
       findFirst: jest.fn(),
+      // validateStudentEnrollments resolves the class's sections first (classId
+      // is a classes.id; enrollments key on class_section_id). Default: one
+      // section so enrollment validation runs.
+      findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
     },
     classes: {
       findFirst: jest.fn(),

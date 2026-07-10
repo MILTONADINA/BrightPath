@@ -65,26 +65,39 @@ describe('HodService', () => {
   });
 
   describe('findHodDepartment', () => {
-    it('should return department where staff is HOD', async () => {
+    it('resolves the caller user_id → staff.id, then queries by head_of_department_id', async () => {
       const mockDept = {
         id: 'dept-1',
         name: 'Mathematics',
         head_of_department_id: 'staff-1',
       };
+      // user 'user-1' resolves to staff 'staff-1'
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
       mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
 
-      const result = await service.findHodDepartment('staff-1', 'tenant-1');
+      const result = await service.findHodDepartment('user-1', 'tenant-1');
 
       expect(result).toEqual(mockDept);
+      // department is queried by the resolved staff.id, NOT the auth user id
       expect(mockPrismaService.departments.findFirst).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', head_of_department_id: 'staff-1' },
       });
     });
 
-    it('should return null when staff is not an HOD', async () => {
+    it('returns null (no DB dept query) when the caller is not staff', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      const result = await service.findHodDepartment('user-x', 'tenant-1');
+
+      expect(result).toBeNull();
+      expect(mockPrismaService.departments.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('returns null when the resolved staff heads no department', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-2' });
       mockPrismaService.departments.findFirst.mockResolvedValue(null);
 
-      const result = await service.findHodDepartment('staff-2', 'tenant-1');
+      const result = await service.findHodDepartment('user-2', 'tenant-1');
 
       expect(result).toBeNull();
     });

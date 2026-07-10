@@ -64,27 +64,32 @@ export class LinkGuardianToStudentDto {
     example: false,
     default: false,
   })
+  // No `= false` initializer: PartialType re-seeds field initializers onto every
+  // PATCH instance, which silently reset omitted flags. The DB column default
+  // (false) supplies the create default instead.
   @IsBoolean()
   @IsOptional()
-  is_primary_contact?: boolean = false;
+  is_primary_contact?: boolean;
 
   @ApiPropertyOptional({
     description: 'Whether this guardian is an emergency contact',
     example: true,
     default: true,
   })
+  // No initializer (see is_primary_contact) — DB default (true) supplies create.
   @IsBoolean()
   @IsOptional()
-  is_emergency_contact?: boolean = true;
+  is_emergency_contact?: boolean;
 
   @ApiPropertyOptional({
     description: 'Whether this guardian can pick up the student',
     example: true,
     default: true,
   })
+  // No initializer (see is_primary_contact) — DB default (true) supplies create.
   @IsBoolean()
   @IsOptional()
-  can_pickup?: boolean = true;
+  can_pickup?: boolean;
 
   @ApiPropertyOptional({
     description: 'Custody rights level',

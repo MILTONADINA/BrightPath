@@ -6,7 +6,6 @@ import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import type { InviteFormData } from "../InviteUserWizard";
-import { createInvitationProfile } from "@/lib/api/onboarding-reference";
 import { generateTempPassword } from "@/lib/security";
 
 const inviteSchema = z.object({
@@ -115,19 +114,13 @@ export function useInviteManagement(correlationId: string) {
     try {
       for (const invite of invites) {
         try {
-          // STEP 1: Create complete profile record. tenant_id/school_id are
-          // resolved server-side from the JWT — never sent from the client.
-          const profileId = crypto.randomUUID();
-          await createInvitationProfile({
-            id: profileId,
-            full_name: invite.full_name || invite.email.split('@')[0],
-            email: invite.email,
-            phone: invite.phone,
-            date_of_birth: invite.date_of_birth,
-            gender: invite.gender,
-          });
+          // No client-side profile pre-create: the invitee's profile is created
+          // server-side AT ACCEPTANCE keyed on their real auth user.sub
+          // (onboarding-invitation-acceptance.service). The old STEP-1
+          // createInvitationProfile passed a client-generated UUID, which the
+          // backend guard (id === callerSub) 403'd — aborting EVERY invite.
 
-          // STEP 2: Create staff record if applicable.
+          // STEP 1: Create staff record if applicable.
           // Maps to the backend CreateStaffDto contract (fullName/email/phone/
           // staffNumber/hireDate/designation). The global ValidationPipe is
           // forbidNonWhitelisted, so only DTO-recognised keys may be sent, and
@@ -149,7 +142,7 @@ export function useInviteManagement(correlationId: string) {
             });
           }
 
-          // STEP 3: Send invitation.
+          // STEP 2: Send invitation.
           // NOTE: there is intentionally no client-side pre-create of the
           // user_roles row here. The user_roles row is created server-side at
           // invitation acceptance from invitation.role, keyed on the invitee's

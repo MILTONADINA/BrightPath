@@ -7,6 +7,7 @@ import {
   assertCanRevokeDelegation,
   createDelegationIdempotent,
   findHeadedDepartment,
+  resolveCallerStaffId,
   HodCaller,
 } from './hod-headship';
 import { DEPARTMENT_STAFF_SELECT } from './department-staff-select';
@@ -20,9 +21,13 @@ export class HodService {
     private readonly gradesService: HodGradesService,
   ) {}
 
-  async findHodDepartment(staffId: string, tenantId: string) {
-    const where = { tenant_id: tenantId, head_of_department_id: staffId };
-    return this.prisma.departments.findFirst({ where });
+  async findHodDepartment(userId: string, tenantId: string) {
+    // head_of_department_id stores a staff.id, not the auth user id (was null).
+    const staffId = await resolveCallerStaffId(this.prisma, userId, tenantId);
+    if (!staffId) return null;
+    return this.prisma.departments.findFirst({
+      where: { tenant_id: tenantId, head_of_department_id: staffId },
+    });
   }
 
   async findDepartmentById(id: string, tenantId: string, caller?: HodCaller) {
@@ -102,9 +107,8 @@ export class HodService {
       );
     }
 
-    // Tenant guard: department_id (path) + delegate_id (body) are client FKs and
-    // Prisma bypasses RLS — confirm both belong to the caller's tenant (404 on
-    // miss) before the create, else a tenant-A HOD could reference tenant-B rows.
+    // Tenant guard: department_id (path) + delegate_id (body) are client FKs;
+    // Prisma bypasses RLS — confirm both belong to the caller's tenant first.
     if (data.department_id) {
       await this.findDepartmentById(data.department_id, data.tenant_id);
     }
@@ -184,7 +188,6 @@ export class HodService {
   findDepartmentAnnouncements(authorId: string, tenantId: string) {
     return this.gradesService.findDepartmentAnnouncements(authorId, tenantId);
   }
-
   createAnnouncement(data: Prisma.announcementsUncheckedCreateInput) {
     return this.gradesService.createAnnouncement(data);
   }

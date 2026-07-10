@@ -52,6 +52,19 @@ describe('UpdateGuardianLinkDto', () => {
     expect(errors[0].property).toBe('custody_rights');
   });
 
+  it('does NOT seed contact-flag defaults on a partial PATCH (no silent reset)', () => {
+    // Regression: field initializers (= false/= true) on the base DTO were
+    // re-seeded by PartialType onto every instance, so a PATCH that omitted the
+    // flags silently reset is_emergency_contact/can_pickup to their defaults.
+    // With the initializers removed, omitted flags stay undefined → preserved.
+    const dto = plainToInstance(UpdateGuardianLinkDto, {
+      relationship: GuardianRelationship.MOTHER,
+    }) as Record<string, unknown>;
+    expect(dto.is_primary_contact).toBeUndefined();
+    expect(dto.is_emergency_contact).toBeUndefined();
+    expect(dto.can_pickup).toBeUndefined();
+  });
+
   it('does not expose identity fields — link cannot be re-pointed', () => {
     // tenant_id / student_id / guardian_id are omitted from the editable DTO,
     // so with whitelist+forbidNonWhitelisted the pipe rejects/strips them.

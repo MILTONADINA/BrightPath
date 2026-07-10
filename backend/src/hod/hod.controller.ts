@@ -27,8 +27,8 @@ export class HodController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   findMyDepartment(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    const staffId = req.user?.sub ?? '';
-    return this.hodService.findHodDepartment(staffId, tenantId);
+    const userId = req.user?.sub ?? '';
+    return this.hodService.findHodDepartment(userId, tenantId);
   }
 
   @Get('department/:id')

@@ -52,20 +52,39 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('gradesProvider', () {
-    test('staff role reads the assessments feed', () async {
+    test('staff role reads real grade rows from GET /grades (not the '
+        'assessment catalog) and flattens them', () async {
+      // Real backend shape: the service returns {data, meta} and the global
+      // interceptor wraps it AGAIN, so rows live at data.data. Each row is a
+      // raw `grades` row (Decimal marks as string, own max_marks column) with
+      // nested students + subjects. The OLD staff branch fetched
+      // /grades/assessments — the assessment CATALOG, which has no score, so
+      // every staff row rendered 0% with the assessment title as the subject.
       final api = MapApiClient({
-        '/grades/assessments': {
-          'data': [
-            {'name': 'CAT 1'},
-          ],
+        '/grades': {
+          'data': {
+            'data': [
+              {
+                'marks_obtained': '42.00',
+                'max_marks': 50,
+                'subjects': {'name': 'Mathematics'},
+                'students': {'first_name': 'Ada', 'last_name': 'Mwangi'},
+              },
+            ],
+            'meta': {'total': 1, 'page': 1, 'limit': 100, 'hasMore': false},
+          },
         },
       });
       final container = _container(api, roles: ['teacher'], userId: 'u1');
 
       final grades = await container.read(gradesProvider.future);
 
-      expect(api.requestedPaths, ['/grades/assessments']);
-      expect(grades.single['name'], 'CAT 1');
+      expect(api.requestedPaths, ['/grades']);
+      final g = grades.single;
+      expect(g['score'], 42);
+      expect(g['total_marks'], 50);
+      expect(g['subject_name'], 'Mathematics');
+      expect(g['student_name'], 'Ada Mwangi');
     });
 
     test('student resolves own id then reads + flattens own grades', () async {

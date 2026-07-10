@@ -56,6 +56,17 @@ class _ApiPostRecorder {
   }
 }
 
+// Real UUIDs — _queueOffline hard-validates every FK id (and each grade's
+// student_id) with isUuid() before enqueueing, mirroring SyncPushGradeDto's
+// @IsUUID() so a non-UUID id can never become a poison replay op.
+const kStu1 = '11111111-1111-4111-8111-111111111111';
+const kStu2 = '22222222-2222-4222-8222-222222222222';
+const kSubj = '44444444-4444-4444-8444-444444444444';
+const kSec = '55555555-5555-4555-8555-555555555555';
+const kTerm = '66666666-6666-4666-8666-666666666666';
+const kAssess = '77777777-7777-4777-8777-777777777777';
+const kClass = '88888888-8888-4888-8888-888888888888';
+
 GradeSaveService _build({
   required _ApiPostRecorder api,
   required _RecordingQueue queue,
@@ -94,14 +105,14 @@ void main() {
   // ---------------------------------------------------------------------------
   List<GradeEntryModel> buildEntries() => [
         GradeEntryModel(
-          studentId: 's1',
+          studentId: kStu1,
           studentName: 'Ada',
           maxMarks: 100,
           marksObtained: 80,
           letterGrade: 'B',
         ),
         GradeEntryModel(
-          studentId: 's2',
+          studentId: kStu2,
           studentName: 'Grace',
           maxMarks: 100,
           marksObtained: 95,
@@ -111,46 +122,46 @@ void main() {
 
   Map<String, dynamic> buildSavePayload({String? tenantId = 't1'}) =>
       GradeSaveService.buildPayload(
-        assessmentId: 'a1',
-        classId: 'c1',
+        assessmentId: kAssess,
+        classId: kClass,
         tenantId: tenantId,
         filledEntries: buildEntries(),
-        subjectId: 'subj-1',
-        classSectionId: 'sec-1',
-        termId: 'term-1',
+        subjectId: kSubj,
+        classSectionId: kSec,
+        termId: kTerm,
       );
 
   group('GradeSaveService.buildPayload', () {
     test('packs assessment, class, tenant, FK ids and grades', () {
       final payload = buildSavePayload();
 
-      expect(payload['assessment_id'], 'a1');
-      expect(payload['class_id'], 'c1');
+      expect(payload['assessment_id'], kAssess);
+      expect(payload['class_id'], kClass);
       expect(payload['tenant_id'], 't1');
-      expect(payload['subject_id'], 'subj-1');
-      expect(payload['class_section_id'], 'sec-1');
-      expect(payload['term_id'], 'term-1');
+      expect(payload['subject_id'], kSubj);
+      expect(payload['class_section_id'], kSec);
+      expect(payload['term_id'], kTerm);
       final grades = payload['grades'] as List;
       expect(grades, hasLength(2));
-      expect((grades[0] as Map)['student_id'], 's1');
+      expect((grades[0] as Map)['student_id'], kStu1);
       expect((grades[0] as Map)['marks_obtained'], 80);
       expect((grades[1] as Map)['letter_grade'], 'A');
     });
 
     test('class_section_id falls back to classId when not supplied', () {
       final payload = GradeSaveService.buildPayload(
-        assessmentId: 'a1',
-        classId: 'c1',
+        assessmentId: kAssess,
+        classId: kClass,
         tenantId: 't1',
         filledEntries: const [],
       );
-      expect(payload['class_section_id'], 'c1');
+      expect(payload['class_section_id'], kClass);
     });
 
     test('preserves a null tenantId', () {
       final payload = GradeSaveService.buildPayload(
-        assessmentId: 'a1',
-        classId: 'c1',
+        assessmentId: kAssess,
+        classId: kClass,
         tenantId: null,
         filledEntries: const [],
       );
@@ -169,15 +180,15 @@ void main() {
       final service = _build(api: api, queue: queue, isOnline: true);
 
       final result = await service.save({
-        'assessment_id': 'a1',
-        'class_id': 'c1',
+        'assessment_id': kAssess,
+        'class_id': kClass,
         'tenant_id': 't1',
-        'subject_id': 'subj-1',
-        'class_section_id': 'sec-1',
-        'term_id': 'term-1',
+        'subject_id': kSubj,
+        'class_section_id': kSec,
+        'term_id': kTerm,
         'grades': const [
           {
-            'student_id': 's1',
+            'student_id': kStu1,
             'marks_obtained': 80,
             'max_marks': 100,
             'letter_grade': 'A',
@@ -194,11 +205,14 @@ void main() {
       final dto = body.single as Map<String, dynamic>;
       expect(dto, {
         'tenant_id': 't1',
-        'student_id': 's1',
-        'subject_id': 'subj-1',
-        'assessment_id': 'a1',
-        'class_id': 'c1',
-        'term_id': 'term-1',
+        'student_id': kStu1,
+        'subject_id': kSubj,
+        'assessment_id': kAssess,
+        // CreateGradeDto.class_id is persisted verbatim as
+        // grades.class_section_id, so the mapper must emit the SECTION id —
+        // classes.id here failed the class_sections FK on every upsert.
+        'class_id': kSec,
+        'term_id': kTerm,
         'marks_obtained': 80,
         'max_marks': 100,
         'letter_grade': 'A',
@@ -231,11 +245,11 @@ void main() {
       expect(op.tenantId, 'tenant-1');
       // data must match SyncPushGradeDto exactly — no bulk keys.
       expect(op.data['id'], isNotNull);
-      expect(op.data['student_id'], 's1');
-      expect(op.data['subject_id'], 'subj-1');
-      expect(op.data['assessment_id'], 'a1');
-      expect(op.data['class_section_id'], 'sec-1');
-      expect(op.data['term_id'], 'term-1');
+      expect(op.data['student_id'], kStu1);
+      expect(op.data['subject_id'], kSubj);
+      expect(op.data['assessment_id'], kAssess);
+      expect(op.data['class_section_id'], kSec);
+      expect(op.data['term_id'], kTerm);
       expect(op.data['marks_obtained'], 80);
       expect(op.data['max_marks'], 100);
       expect(op.data.containsKey('grades'), isFalse);
@@ -271,7 +285,7 @@ void main() {
       final queue = _RecordingQueue();
       final service = _build(api: api, queue: queue, isOnline: false);
 
-      final result = await service.save({'assessment_id': 'a1'});
+      final result = await service.save({'assessment_id': kAssess});
 
       expect(result.success, isTrue);
       expect(result.savedOffline, isTrue);
@@ -287,13 +301,13 @@ void main() {
       final service = _build(api: api, queue: queue, isOnline: false);
 
       final result = await service.save({
-        'assessment_id': 'a1',
-        'class_id': 'c1',
-        'class_section_id': 'sec-1',
+        'assessment_id': kAssess,
+        'class_id': kClass,
+        'class_section_id': kSec,
         'subject_id': null,
-        'term_id': 'term-1',
+        'term_id': kTerm,
         'grades': const [
-          {'student_id': 's1', 'marks_obtained': 80, 'max_marks': 100},
+          {'student_id': kStu1, 'marks_obtained': 80, 'max_marks': 100},
         ],
       });
 
@@ -313,13 +327,13 @@ void main() {
       final service = _build(api: api, queue: queue, isOnline: false);
 
       final result = await service.save({
-        'assessment_id': 'a1',
-        'class_id': 'c1',
-        'class_section_id': 'sec-1',
-        'subject_id': 'subj-1',
+        'assessment_id': kAssess,
+        'class_id': kClass,
+        'class_section_id': kSec,
+        'subject_id': kSubj,
         'term_id': '',
         'grades': const [
-          {'student_id': 's1', 'marks_obtained': 80, 'max_marks': 100},
+          {'student_id': kStu1, 'marks_obtained': 80, 'max_marks': 100},
         ],
       });
 
@@ -331,6 +345,57 @@ void main() {
       expect(queue.calls, isEmpty);
     });
 
+    test('refuses to enqueue a non-UUID FK id (poison-op guard)', () async {
+      // SyncPushGradeDto is @IsUUID() on every FK — a merely non-empty check
+      // let e.g. a legacy 'sec-1' slug through, 400ing on every replay.
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _build(api: api, queue: queue, isOnline: false);
+
+      final result = await service.save({
+        'assessment_id': kAssess,
+        'class_id': kClass,
+        'class_section_id': 'sec-1', // not a UUID
+        'subject_id': kSubj,
+        'term_id': kTerm,
+        'grades': const [
+          {'student_id': kStu1, 'marks_obtained': 80, 'max_marks': 100},
+        ],
+      });
+
+      expect(result.success, isFalse);
+      expect(queue.calls, isEmpty);
+    });
+
+    test('refuses to enqueue a non-UUID student id or out-of-range marks',
+        () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _build(api: api, queue: queue, isOnline: false);
+
+      final badStudent = await service.save({
+        ...buildSavePayload(),
+        'grades': const [
+          {'student_id': 'ADM-042', 'marks_obtained': 80, 'max_marks': 100},
+        ],
+      });
+      expect(badStudent.success, isFalse);
+      expect(badStudent.errorMessage, contains('invalid student'));
+      expect(queue.calls, isEmpty);
+
+      // marks_obtained is @Min(0) @Max(9999.99) — a negative mark would 400
+      // on every replay too.
+      final negativeMarks = await service.save({
+        ...buildSavePayload(),
+        'grades': const [
+          {'student_id': kStu1, 'marks_obtained': -5, 'max_marks': 100},
+        ],
+      });
+      expect(negativeMarks.success, isFalse);
+      expect(negativeMarks.errorMessage, contains('out-of-range'));
+      expect(queue.calls, isEmpty);
+    });
+
     test('refuses to enqueue when no real class_section_id resolves', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
@@ -338,11 +403,11 @@ void main() {
 
       // Neither class_section_id nor class_id present → no valid section FK.
       final result = await service.save({
-        'assessment_id': 'a1',
-        'subject_id': 'subj-1',
-        'term_id': 'term-1',
+        'assessment_id': kAssess,
+        'subject_id': kSubj,
+        'term_id': kTerm,
         'grades': const [
-          {'student_id': 's1', 'marks_obtained': 80, 'max_marks': 100},
+          {'student_id': kStu1, 'marks_obtained': 80, 'max_marks': 100},
         ],
       });
 

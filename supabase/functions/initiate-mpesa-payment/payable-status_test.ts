@@ -53,3 +53,55 @@ Deno.test("index.ts applies the terminal-status guard before charging", () => {
     "the guard must reject before deriving the charge amount",
   );
 });
+
+// The SAME re-charge bug applies to the sibling mobile-money initiators, which
+// also derive the amount from the invoice and gate re-charges only with a
+// 2-minute cooldown (no cooldown row exists once an invoice is terminal). Lock
+// in that airtel + mtn wire the identical terminal-status guard before deriving
+// the charge amount, so a stale 'Pay' button can never re-collect a settled
+// subscription invoice.
+for (const sibling of ["initiate-airtel-payment", "initiate-mtn-payment"]) {
+  const siblingSrc = await Deno.readTextFile(
+    new URL(`../${sibling}/index.ts`, import.meta.url),
+  );
+
+  Deno.test(`${sibling} applies the terminal-status guard before charging`, () => {
+    assert(
+      siblingSrc.includes("isTerminalInvoiceStatus(invoice.status)"),
+      "the terminal-status guard must be applied to the fetched invoice",
+    );
+    assert(
+      siblingSrc.includes("INVOICE_NOT_PAYABLE"),
+      "a rejected invoice must return the INVOICE_NOT_PAYABLE code",
+    );
+    assert(
+      siblingSrc.indexOf("isTerminalInvoiceStatus(invoice.status)") <
+        siblingSrc.indexOf("const amount = Number(invoice.total_amount)"),
+      "the guard must reject before deriving the charge amount",
+    );
+  });
+}
+
+// initiate-mtn-payment previously lacked the fail-closed finance-role gate that
+// initiate-mpesa-payment / initiate-airtel-payment already enforce, so any
+// authenticated tenant member (student/parent) could trigger a billable MTN
+// request-to-pay push. Lock in that the gate is present.
+Deno.test("initiate-mtn-payment enforces the finance-role gate", () => {
+  const mtnSrc = Deno.readTextFileSync(
+    new URL("../initiate-mtn-payment/index.ts", import.meta.url),
+  );
+  assert(
+    mtnSrc.includes('.from("user_roles")'),
+    "the caller's roles must be resolved from user_roles",
+  );
+  assert(
+    mtnSrc.includes("hasFinanceRole") && mtnSrc.includes("FIN_ROLES"),
+    "a fail-closed FIN_ROLES gate must reject non-finance callers",
+  );
+  // The gate must run before the invoice is charged.
+  assert(
+    mtnSrc.indexOf("hasFinanceRole") <
+      mtnSrc.indexOf("const amount = Number(invoice.total_amount)"),
+    "the role gate must reject before deriving the charge amount",
+  );
+});

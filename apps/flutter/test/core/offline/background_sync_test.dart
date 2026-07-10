@@ -29,12 +29,43 @@ class _RecordingApi extends ApiClient {
   @override
   Future<Response<T>> post<T>(String path, {dynamic data}) async {
     posts.add(path);
+    // POST /messages replies with the created message row (the repository
+    // parses it); other endpoints don't read the body in these tests.
+    final body = path == '/messages'
+        ? <String, dynamic>{
+            'data': {
+              'id': 'srv-msg-1',
+              'conversationId': 'conv-1',
+              'sender': {'id': 'u-1'},
+              'content': 'hello',
+              'createdAt': '2026-07-10T12:00:00.000Z',
+            },
+          }
+        : null;
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
+      data: body as T?,
     );
   }
 }
+
+/// A queued offline chat-message op, exactly as MessageOfflineQueue enqueues
+/// it (replayed via POST /messages — the backend rejects `messages` on the
+/// generic /sync/record endpoint).
+SyncOperation _messageOp() => SyncOperation(
+      id: 'msg_op_1',
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'client-msg-1',
+      tenantId: '',
+      data: {
+        'conversationId': 'conv-1',
+        'content': 'hello',
+        'clientMessageId': 'client-msg-1',
+        'contentType': 'text',
+      },
+    );
 
 void main() {
   test('runQueueFlush returns 0 and posts nothing for an empty queue',
@@ -106,6 +137,35 @@ void main() {
       isFalse,
       reason: 'file_uploads must never hit /sync/record',
     );
+  });
+
+  // The background isolate previously built SyncService WITHOUT a message
+  // replay, so a queued `messages` op hit `_messageReplay!` (null), burned a
+  // retry every 15-minute background cycle and was permanently failed even
+  // though the send would have succeeded. The flush now auto-builds a replay
+  // that re-runs the idempotent POST /messages.
+  test(
+      'runQueueFlush replays a queued messages op via POST /messages — '
+      'no null-crash, no generic /sync/record POST', () async {
+    final storage = FakeSecureStorage();
+    final seed = SyncQueueManager(storage: storage);
+    await seed.init();
+    await seed.enqueue(_messageOp());
+
+    final api = _RecordingApi();
+    final queue = SyncQueueManager(storage: storage);
+
+    final processed = await runQueueFlush(api: api, queue: queue);
+
+    expect(processed, 1);
+    expect(api.posts, contains('/messages'));
+    expect(
+      api.posts.any((p) => p.contains('/sync/record/messages')),
+      isFalse,
+      reason: 'the backend rejects messages on the generic sync endpoint',
+    );
+    expect(queue.failedCount, 0);
+    expect(queue.pendingCount, 0);
   });
 
   test('runQueueFlush honours an explicitly supplied uploadReplay', () async {

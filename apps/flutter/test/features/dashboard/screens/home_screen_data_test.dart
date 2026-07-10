@@ -96,6 +96,25 @@ void main() {
       expect(find.byType(Card), findsNWidgets(7));
     });
 
+    testWidgets(
+        'hides the Collection tile when the backend omits collectionRate '
+        '(non-finance roles)', (tester) async {
+      // GET /analytics/dashboard/stats only includes collectionRate for
+      // finance-capable roles — rendering "0%" for everyone else looked like
+      // a real (alarming) figure.
+      final stats = fullStats()..remove('collectionRate');
+      await tester.pumpWidget(
+        buildScreen(statsAsync: AsyncValue.data(stats)),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Collection'), findsNothing);
+      expect(find.byType(Card), findsNWidgets(6));
+      // The finance shape keeps showing the real value.
+      expect(find.text('Attendance'), findsOneWidget);
+    });
+
     testWidgets('shows zero values gracefully when stats are empty',
         (tester) async {
       await tester.pumpWidget(

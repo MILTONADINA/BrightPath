@@ -50,6 +50,39 @@ void main() {
     });
   });
 
+  group('bare feature prefixes canonicalize to real screens', () {
+    // '/clinic', '/security' and '/payments' are allowed prefixes but have no
+    // GoRoute of their own — resolving them verbatim navigated to an
+    // unmatched (error) route on notification tap.
+    test('/clinic → /clinic/visits', () {
+      expect(
+        NotificationRouter.resolve({'route': '/clinic'}),
+        '/clinic/visits',
+      );
+    });
+
+    test('/security → /security/log', () {
+      expect(
+        NotificationRouter.resolve({'route': '/security'}),
+        '/security/log',
+      );
+    });
+
+    test('/payments → /payments/fees/current', () {
+      expect(
+        NotificationRouter.resolve({'route': '/payments'}),
+        '/payments/fees/current',
+      );
+    });
+
+    test('deep feature routes still pass through untouched', () {
+      expect(
+        NotificationRouter.resolve({'route': '/clinic/visit/new'}),
+        '/clinic/visit/new',
+      );
+    });
+  });
+
   group('F-022 — malformed / hostile payloads are ignored', () {
     test('null payload → null', () {
       expect(NotificationRouter.resolve(null), isNull);

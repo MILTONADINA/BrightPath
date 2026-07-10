@@ -160,23 +160,33 @@ serve(async (req: Request) => {
       role: "admin",
     });
 
-    // Initialize default settings
-    await supabase.from("tenant_settings").insert({
-      tenant_id: tenant.id,
-      session_settings: { timeout_minutes: 60 },
-      notification_settings: { email_enabled: true, sms_enabled: true },
-    });
+    // Initialize default settings. tenant_settings has (setting_category NOT NULL,
+    // settings JSONB NOT NULL) — one row per category, no session_settings column.
+    const { error: settingsError } = await supabase.from("tenant_settings").insert([
+      { tenant_id: tenant.id, setting_category: "session", settings: { timeout_minutes: 60 } },
+      {
+        tenant_id: tenant.id,
+        setting_category: "notification",
+        settings: { email_enabled: true, sms_enabled: true },
+      },
+    ]);
+    if (settingsError) {
+      console.error("Failed to create default tenant settings:", settingsError.message);
+    }
 
-    // If plan specified, create subscription
+    // If plan specified, record it. tenant_plans has expires_at (not trial_ends_at).
     if (plan_id) {
-      await supabase.from("tenant_plans").insert({
+      const { error: planError } = await supabase.from("tenant_plans").insert({
         tenant_id: tenant.id,
         plan_id,
         status: "trial",
-        trial_ends_at: new Date(
+        expires_at: new Date(
           Date.now() + 14 * 24 * 60 * 60 * 1000
         ).toISOString(), // 14 day trial
       });
+      if (planError) {
+        console.error("Failed to record tenant plan:", planError.message);
+      }
     }
 
     return new Response(

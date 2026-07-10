@@ -167,13 +167,15 @@ serve(async (req: Request) => {
       }
     }
 
+    // Return the camelCase contract the portal expects (BulkImportValidateResult
+    // / ValidationResult and the wizard read totalRows/validRows/invalidRows).
+    // Emitting snake_case here rendered "undefined valid, undefined errors".
     return new Response(
       JSON.stringify({
         valid: errors.length === 0,
-        total_rows: data.length,
-        valid_rows: validRows.length,
-        error_count: errors.length,
-        warning_count: warnings.length,
+        totalRows: data.length,
+        validRows: validRows.length,
+        invalidRows: errors.length ? data.length - validRows.length : 0,
         errors: errors.slice(0, 50), // Limit to first 50
         warnings: warnings.slice(0, 20),
       }),

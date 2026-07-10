@@ -175,6 +175,25 @@ Deno.test("generate-student-report queries grades against the real schema (asses
     /const\s*\{\s*data:\s*grades,\s*error:\s*gradesError\s*\}/.test(src),
     "must surface the grades query error instead of ignoring it",
   );
+
+  // grades HAS a nullable `deleted_at` column — the read must exclude
+  // soft-deleted rows so a purged grade never skews the report averages.
+  assert(
+    /\.is\(\s*["']deleted_at["']\s*,\s*null\s*\)/.test(src),
+    "grades query must filter out soft-deleted rows via .is('deleted_at', null)",
+  );
+
+  // The student's current class comes from the real `student_enrollments`
+  // relation. The pre-fix embed target `enrollments` does not exist → PGRST200
+  // → the student SELECT 404'd for every valid student.
+  assert(
+    /class_sections:student_enrollments\(/.test(src),
+    "must embed the real `student_enrollments` relation for the current class",
+  );
+  assert(
+    !/:enrollments\(/.test(src),
+    "must not embed the non-existent `enrollments` relation (PGRST200 → 404)",
+  );
 });
 
 // The invoice MINTER is platform-billing: it must require a verified JWT AND the

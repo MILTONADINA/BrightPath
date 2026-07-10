@@ -223,6 +223,13 @@ serve(async (req: Request) => {
     // would short-circuit the success path into a 500 (and the insert would
     // never fire). Await it and check { error } instead — mirrors the fix in
     // bulk-import-execute/index.ts.
+    // The insert MUST match the real fee_reminder_logs column set
+    // (tenant_id, rule_id, invoice_id, student_id, guardian_id, channel,
+    // status, sent_at, created_at) — the table has NO `message` column, so
+    // including one made PostgREST reject the whole row (42703) and every
+    // manual reminder silently produced no audit record. Mirror the sibling
+    // process-fee-reminders insert shape.
+    const nowIso = new Date().toISOString();
     const { error: logErr } = await supabase
       .from("fee_reminder_logs")
       .insert({
@@ -231,8 +238,8 @@ serve(async (req: Request) => {
         student_id: invoice.student_id,
         channel,
         status: delivered ? "sent" : "failed",
-        message: message.substring(0, 500),
-        created_at: new Date().toISOString(),
+        sent_at: delivered ? nowIso : null,
+        created_at: nowIso,
       });
     if (logErr) {
       console.warn("fee_reminder_logs insert failed:", logErr.message);

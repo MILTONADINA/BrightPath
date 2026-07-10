@@ -57,6 +57,40 @@ Deno.test("source awaits the builder and inspects the returned { error }", async
   );
 });
 
+// Regression for the no-op delivery-tracking write.
+//
+// `user_invitations` has no top-level sms_sent / sms_sent_at / sms_message_id
+// columns (only id/tenant_id/email/role/invited_by/token/status/expires_at/
+// accepted_at/accepted_by/metadata/created_at/updated_at). Writing those
+// columns silently updated nothing, so delivery tracking was never persisted.
+// The fix merges the tracking into the existing `metadata` jsonb bag via a
+// tenant-scoped read-modify-write.
+Deno.test("source no longer writes non-existent top-level sms_* columns", async () => {
+  const src = await readSource();
+  assertFalse(
+    /\.update\(\s*\{[^}]*sms_sent\s*:/.test(src),
+    "must not .update({ sms_sent: ... }) — no such column on user_invitations",
+  );
+});
+
+Deno.test("source merges sms tracking into the metadata jsonb bag", async () => {
+  const src = await readSource();
+  assert(
+    /\.select\(\s*["']metadata["']\s*\)/.test(src),
+    "must read the existing metadata bag before writing",
+  );
+  assert(
+    /\.update\(\s*\{\s*metadata\s*\}\s*\)/.test(src),
+    "must write the merged metadata object back",
+  );
+  assert(
+    /sms_sent\s*:\s*true/.test(src) &&
+      /sms_sent_at\s*:/.test(src) &&
+      /sms_message_id\s*:\s*smsResult\.message_id/.test(src),
+    "merged metadata must carry sms_sent / sms_sent_at / sms_message_id",
+  );
+});
+
 // --- Reproduce the postgrest-js PromiseLike builder semantics ---------------
 // A builder that defines only `then` (resolves to { error }) and has no `.catch`.
 function makeBuilder(result: { error: unknown }): PromiseLike<{ error: unknown }> {

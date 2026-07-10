@@ -72,7 +72,7 @@ serve(async (req: Request) => {
         `
         *,
         profile:profiles(full_name, email),
-        class_sections:enrollments(
+        class_sections:student_enrollments(
           class_section:class_sections(name, grade_level)
         )
       `
@@ -118,8 +118,9 @@ serve(async (req: Request) => {
       }
     }
 
-    // Get grades for the student (tenant-scoped). The `grades` table has no
-    // `deleted_at` column (so no soft-delete filter), no `exams` relation, and
+    // Get grades for the student (tenant-scoped + honor soft-delete). The
+    // `grades` table HAS a nullable `deleted_at` column (mirror the sibling
+    // report-card / class-performance filter). It has no `exams` relation and
     // no `score` column — it links to `assessments` via assessment_id, carries
     // a direct `term_id` FK, and stores the mark in `marks_obtained`
     // (DECIMAL) / `percentage`. Query against the real schema.
@@ -133,7 +134,8 @@ serve(async (req: Request) => {
       `
       )
       .eq("student_id", studentId)
-      .eq("tenant_id", tenantId);
+      .eq("tenant_id", tenantId)
+      .is("deleted_at", null);
 
     if (termId) {
       gradesQuery = gradesQuery.eq("term_id", termId);

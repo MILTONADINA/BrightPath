@@ -23,6 +23,10 @@
 //   3. TENANT-SCOPED WRITE — the `user_invitations` update is scoped by BOTH
 //      `id` AND the resolved `tenant_id`, so the service-role write can only
 //      ever touch a row inside the caller's own tenant.
+//
+// Delivery tracking is persisted into the existing `metadata` jsonb column
+// (read-merge-write); the top-level whatsapp_sent/_at/_message_id columns do
+// not exist on user_invitations, so the pre-fix write was a permanent no-op.
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -95,16 +99,27 @@ serve(async (req) => {
       throw whatsappError;
     }
 
-    // Update invitation record if provided — scoped by BOTH id AND the resolved
+    // Persist WhatsApp delivery tracking into the invitation's `metadata` jsonb
+    // bag. The top-level whatsapp_sent / whatsapp_sent_at / whatsapp_message_id
+    // columns do NOT exist on user_invitations, so the pre-fix write silently
+    // updated nothing. Read-merge-write, scoped by BOTH id AND the resolved
     // tenant so the service-role write can never touch another tenant's row.
     if (invitation_id && whatsappResult?.success) {
+      const { data: inviteRow } = await supabase
+        .from("user_invitations")
+        .select("metadata")
+        .eq("id", invitation_id)
+        .eq("tenant_id", resolvedTenantId)
+        .maybeSingle();
+      const mergedMetadata = {
+        ...(inviteRow?.metadata ?? {}),
+        whatsapp_sent: true,
+        whatsapp_sent_at: new Date().toISOString(),
+        whatsapp_message_id: whatsappResult.message_ids?.[0],
+      };
       const { error: updateError } = await supabase
         .from("user_invitations")
-        .update({
-          whatsapp_sent: true,
-          whatsapp_sent_at: new Date().toISOString(),
-          whatsapp_message_id: whatsappResult.message_ids?.[0],
-        })
+        .update({ metadata: mergedMetadata })
         .eq("id", invitation_id)
         .eq("tenant_id", resolvedTenantId);
       if (updateError) {

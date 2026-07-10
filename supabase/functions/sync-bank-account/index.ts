@@ -81,14 +81,17 @@ serve(async (req: Request) => {
     const hasApiCredentials = Deno.env.get("BANK_API_KEY");
 
     if (!hasApiCredentials) {
-      // Simulation mode - update last_synced
-      await supabase
+      // Simulation mode - record sync state. Surface any write error (e.g. a
+      // schema mismatch) as a real failure instead of a silent 200 success.
+      const { error: simUpdateError } = await supabase
         .from("bank_accounts")
         .update({
           last_synced_at: new Date().toISOString(),
           sync_status: "simulated",
         })
-        .eq("id", accountId);
+        .eq("id", accountId)
+        .eq("tenant_id", tenantId);
+      if (simUpdateError) throw simUpdateError;
 
       return new Response(
         JSON.stringify({
@@ -107,13 +110,15 @@ serve(async (req: Request) => {
     // Production: Call bank API (example placeholder)
     // const bankApiResponse = await fetch(...)
 
-    await supabase
+    const { error: syncUpdateError } = await supabase
       .from("bank_accounts")
       .update({
         last_synced_at: new Date().toISOString(),
         sync_status: "success",
       })
-      .eq("id", accountId);
+      .eq("id", accountId)
+      .eq("tenant_id", tenantId);
+    if (syncUpdateError) throw syncUpdateError;
 
     return new Response(
       JSON.stringify({

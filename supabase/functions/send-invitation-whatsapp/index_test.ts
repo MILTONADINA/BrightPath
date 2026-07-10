@@ -65,3 +65,22 @@ Deno.test("scopes the user_invitations update by BOTH id AND tenant_id", () => {
     "the service-role update must be scoped by id AND the resolved tenant_id",
   );
 });
+
+Deno.test("persists delivery tracking into metadata jsonb, not phantom columns", () => {
+  // whatsapp_sent / whatsapp_sent_at / whatsapp_message_id are NOT real columns
+  // on user_invitations — writing them top-level was a permanent no-op. The fix
+  // read-merges them into the existing `metadata` jsonb column.
+  assert(
+    src.includes('.select("metadata")'),
+    "must read the existing metadata before merging (read-merge-write)",
+  );
+  assert(
+    src.includes("metadata: mergedMetadata"),
+    "the tracking write must target the metadata jsonb column",
+  );
+  assert(
+    src.includes("whatsapp_sent: true") &&
+      src.includes("whatsapp_message_id: whatsappResult.message_ids?.[0]"),
+    "the merged metadata carries the WhatsApp delivery flags",
+  );
+});

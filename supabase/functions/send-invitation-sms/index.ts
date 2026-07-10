@@ -73,29 +73,48 @@ serve(async (req) => {
     // OWN tenant so a user in tenant A can never flip tenant B's invitation
     // delivery-status flags (cross-tenant write / IDOR). Trusted service-role /
     // cron callers may update any tenant's invitation they are processing.
+    // Persist SMS delivery tracking. `user_invitations` has NO top-level
+    // sms_sent / sms_sent_at / sms_message_id columns — writing them was a
+    // permanent no-op. Merge the tracking into the existing `metadata` jsonb bag
+    // via read-modify-write. The read is tenant-scoped for user callers, so a
+    // cross-tenant invitation_id returns no row and the write is skipped (IDOR
+    // safe); trusted service-role / cron callers may update any tenant's row.
     if (invitation_id && smsResult?.success) {
-      let updateQuery = supabase
+      let readQuery = supabase
         .from("user_invitations")
-        .update({
-          sms_sent: true,
-          sms_sent_at: new Date().toISOString(),
-          sms_message_id: smsResult.message_id,
-        })
+        .select("metadata")
         .eq("id", invitation_id);
 
       if (auth.kind === "user") {
-        updateQuery = updateQuery.eq("tenant_id", auth.tenantId);
+        readQuery = readQuery.eq("tenant_id", auth.tenantId);
       }
 
-      // R: the Supabase query builder is a PromiseLike with no `.catch` (it
-      // resolves to { error }, it does not reject), so chaining `.catch(...)` on
-      // it threw `TypeError: ... is not a function` on the happy path — bubbling
-      // to the outer catch and returning 500 even though the SMS was already
-      // sent. Await the builder and inspect the returned `{ error }` instead,
-      // matching the already-applied bulk-import-execute fix.
-      const { error: updateError } = await updateQuery;
-      if (updateError) {
-        console.error("Failed to update invitation record:", updateError);
+      const { data: inviteRow, error: readError } = await readQuery.maybeSingle();
+      if (readError) {
+        console.error("Failed to read invitation record:", readError);
+      } else if (inviteRow) {
+        const metadata = {
+          ...((inviteRow.metadata as Record<string, unknown> | null) ?? {}),
+          sms_sent: true,
+          sms_sent_at: new Date().toISOString(),
+          sms_message_id: smsResult.message_id,
+        };
+
+        let updateQuery = supabase
+          .from("user_invitations")
+          .update({ metadata })
+          .eq("id", invitation_id);
+
+        if (auth.kind === "user") {
+          updateQuery = updateQuery.eq("tenant_id", auth.tenantId);
+        }
+
+        // The Supabase builder is a PromiseLike with no `.catch` (it resolves to
+        // { error }, never rejects). Await it and inspect the returned { error }.
+        const { error: updateError } = await updateQuery;
+        if (updateError) {
+          console.error("Failed to update invitation record:", updateError);
+        }
       }
     }
 

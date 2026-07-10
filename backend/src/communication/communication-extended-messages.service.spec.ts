@@ -4,6 +4,7 @@ import { CommunicationExtendedMessagesService } from './communication-extended-m
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
+import { CommunicationPolicyService } from './communication-policy.service';
 
 describe('CommunicationExtendedMessagesService', () => {
   let service: CommunicationExtendedMessagesService;
@@ -62,6 +63,15 @@ describe('CommunicationExtendedMessagesService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: NotificationService, useValue: notifications },
         { provide: CommunicationBroadcastDispatchService, useValue: dispatch },
+        // Policy enforcement is unit-tested in communication-policy(.service).spec;
+        // here it is a pass-through so the dispatch/persist behaviour is isolated.
+        {
+          provide: CommunicationPolicyService,
+          useValue: {
+            assertCanBroadcast: jest.fn().mockResolvedValue(undefined),
+            assertParentCanMessage: jest.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
     service = module.get(CommunicationExtendedMessagesService);

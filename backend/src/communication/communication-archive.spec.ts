@@ -3,6 +3,7 @@ import { CommunicationExtendedMessagesService } from './communication-extended-m
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
+import { CommunicationPolicyService } from './communication-policy.service';
 
 describe('CommunicationExtendedMessagesService.archiveMessage', () => {
   let svc: CommunicationExtendedMessagesService;
@@ -18,6 +19,13 @@ describe('CommunicationExtendedMessagesService.archiveMessage', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: NotificationService, useValue: {} },
         { provide: CommunicationBroadcastDispatchService, useValue: {} },
+        {
+          provide: CommunicationPolicyService,
+          useValue: {
+            assertCanBroadcast: jest.fn(),
+            assertParentCanMessage: jest.fn(),
+          },
+        },
       ],
     }).compile();
     svc = m.get(CommunicationExtendedMessagesService);

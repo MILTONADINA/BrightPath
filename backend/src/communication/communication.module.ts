@@ -17,6 +17,7 @@ import { CommunicationApprovalsService } from './communication-approvals.service
 import { CommunicationConfigController } from './communication-config.controller';
 import { CommunicationExtendedMessagesController } from './communication-extended-messages.controller';
 import { CommunicationExtendedMessagesService } from './communication-extended-messages.service';
+import { CommunicationPolicyService } from './communication-policy.service';
 import { CommunicationStudentThreadService } from './communication-student-thread.service';
 import { CommunicationDeliveryExtendedController } from './communication-delivery-extended.controller';
 import { CommunicationDeliveryExtendedService } from './communication-delivery-extended.service';
@@ -50,6 +51,7 @@ import { PrincipalModule } from '../principal/principal.module';
     CommunicationTemplatesReadService,
     CommunicationDeliveryService,
     CommunicationExtendedMessagesService,
+    CommunicationPolicyService,
     CommunicationStudentThreadService,
     CommunicationDeliveryExtendedService,
     CommunicationsComposeService,

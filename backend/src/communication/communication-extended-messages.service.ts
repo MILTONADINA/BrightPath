@@ -8,6 +8,7 @@ import {
   ParentToSchoolMessageDto,
 } from './dto/comm-extended-messages.dto';
 import { COMM_ADMIN_ROLES } from './comm-admin.access';
+import { CommunicationPolicyService } from './communication-policy.service';
 
 /**
  * Extended portal messaging: audience broadcasts and the parent→school inbound
@@ -42,6 +43,7 @@ export class CommunicationExtendedMessagesService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationService,
     private readonly dispatch: CommunicationBroadcastDispatchService,
+    private readonly policy: CommunicationPolicyService,
   ) {}
 
   /**
@@ -67,10 +69,9 @@ export class CommunicationExtendedMessagesService {
     dto: BroadcastMessageDto,
     senderRoles: string[] = [],
   ) {
-    // Tenant-wide / all-staff blasts are admin-only. @Roles(COMM_SENDER_ROLES)
-    // on the endpoint lets a teacher/finance/exam-officer POST here, so without
-    // this gate any of them could broadcast to the whole tenant, bypassing the
-    // ADMIN/PRINCIPAL restriction the config-side endpoints enforce.
+    // Tenant-wide / all-staff blasts are admin-only — @Roles(COMM_SENDER_ROLES)
+    // on the endpoint would otherwise let a teacher/finance/exam-officer POST
+    // here and broadcast to the whole tenant.
     if (dto.recipientType === 'all' || dto.recipientType === 'all_staff') {
       const isCommAdmin = senderRoles.some((r) =>
         (COMM_ADMIN_ROLES as string[]).includes(String(r).toLowerCase()),
@@ -81,6 +82,8 @@ export class CommunicationExtendedMessagesService {
         );
       }
     }
+    // Communications-Policy toggles (principal/HOD/teacher/mass) — 403 on denial.
+    await this.policy.assertCanBroadcast(tenantId, senderRoles, dto.recipientType);
     const mapping = CommunicationExtendedMessagesService.AUDIENCE[
       dto.recipientType
     ] ?? { recipient_type: 'role', roles: [dto.recipientType] };
@@ -103,6 +106,8 @@ export class CommunicationExtendedMessagesService {
     dto: ParentToSchoolMessageDto,
     parentRoles: string[] = ['parent'],
   ): Promise<{ success: boolean; messageId: string }> {
+    // Honor the parent-messaging policy toggles before doing any work.
+    await this.policy.assertParentCanMessage(tenantId);
     const student = await this.prisma.students.findFirst({
       where: { id: dto.studentId, tenant_id: tenantId, deleted_at: null },
       select: { id: true, first_name: true, last_name: true },
@@ -112,10 +117,8 @@ export class CommunicationExtendedMessagesService {
     }
 
     // Cross-family IDOR guard: a parent may only message the school ABOUT their
-    // OWN child. Without this a parent could compose a message naming ANY
-    // in-tenant student. Reuse the canonical guardian-linkage helper (which also
-    // short-circuits for staff and student-self), tenant-scoped; throws Forbidden
-    // when the caller is not linked to dto.studentId.
+    // OWN child (else they could name ANY in-tenant student). Reuse the canonical
+    // guardian-linkage helper (short-circuits staff/self), tenant-scoped.
     await validateParentChildAccess(
       this.prisma,
       parentId,
@@ -130,10 +133,8 @@ export class CommunicationExtendedMessagesService {
         500,
       );
 
-    // Idempotency: a double-submit would otherwise duplicate the message AND
-    // re-notify every admin. Mirror messages-send.service.ts and dedup on a
-    // recent (30s) natural match — same tenant, sender, subject and body —
-    // returning the existing message instead of creating + re-pushing.
+    // Idempotency: dedup a double-submit on a recent (30s) natural match — same
+    // tenant, sender, subject and body — instead of re-creating + re-notifying.
     const existing = await this.prisma.messages.findFirst({
       where: {
         tenant_id: tenantId,

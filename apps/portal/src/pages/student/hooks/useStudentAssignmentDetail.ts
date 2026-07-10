@@ -174,9 +174,11 @@ export function useStudentAssignmentDetail() {
         submission_notes: submissionNotes,
       });
 
-      // Then upload any new files
+      // Then upload any new files. The submit endpoint returns the
+      // assignment_submissions row whose PK is `id` (there is no submission_id),
+      // so a first-time submit dropped all attachments reading the wrong field.
       const submissionId =
-        (result as { submission_id?: string })?.submission_id || submission?.id;
+        (result as { id?: string })?.id || submission?.id;
       if (submissionId && uploadedFiles.length > 0) {
         for (const file of uploadedFiles) {
           await uploadFile.mutateAsync({

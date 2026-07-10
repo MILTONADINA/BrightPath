@@ -139,13 +139,29 @@ export async function fetchClassSections(): Promise<Array<{ id: string; name: st
 /**
  * Fetch courses with program and department info
  */
+// The backend courses row uses the raw columns (course_code/course_name/
+// credit_hours/programs); the table reads code/name/credits/program. Map at the
+// boundary, else every column rendered blank.
+function mapCourseRow(row: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...row,
+    code: row.code ?? row.course_code,
+    name: row.name ?? row.course_name,
+    credits: row.credits ?? row.credit_hours,
+    program: row.program ?? row.programs,
+  };
+}
+
 export async function fetchCoursesWithRelations(params?: {
   search?: string;
 }): Promise<Array<Record<string, unknown>>> {
   const { data } = await backendApi.get('/academic/courses', {
     params: params?.search ? { search: params.search } : undefined,
   });
-  return Array.isArray(data) ? data : ((data as { data?: Array<Record<string, unknown>> })?.data ?? []);
+  const rows = Array.isArray(data)
+    ? data
+    : ((data as { data?: Array<Record<string, unknown>> })?.data ?? []);
+  return rows.map(mapCourseRow);
 }
 
 /**
@@ -153,7 +169,7 @@ export async function fetchCoursesWithRelations(params?: {
  */
 export async function fetchCourseById(id: string): Promise<Record<string, unknown> | null> {
   const { data } = await backendApi.get(`/academic/courses/${id}`);
-  return (data as Record<string, unknown>) ?? null;
+  return data ? mapCourseRow(data as Record<string, unknown>) : null;
 }
 
 /**

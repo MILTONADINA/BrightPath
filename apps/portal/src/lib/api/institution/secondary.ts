@@ -5,9 +5,7 @@
 import { backendApi } from '../backendApi';
 import { mapDutyToDto } from './secondary-prefect-duty';
 
-// ============================================================================
 // TYPES
-// ============================================================================
 
 export interface SubjectCombination {
   id: string;
@@ -120,22 +118,25 @@ export interface PrefectDutyAssignment {
   prefect?: PrefectBoardMember;
 }
 
-// ============================================================================
 // API FUNCTIONS
-// ============================================================================
+// Normalize backend combination_name/combination_code → name/code for the page.
+function mapCombinationRows(data: unknown): SubjectCombination[] {
+  return (Array.isArray(data) ? data : []).map((r) => ({
+    ...r,
+    name: r.name ?? r.combination_name,
+    code: r.code ?? r.combination_code,
+  })) as unknown as SubjectCombination[];
+}
 
 export async function fetchSubjectCombinations(
   _tenantId?: string,
   streamType?: SubjectCombination['stream_type']
 ): Promise<SubjectCombination[]> {
-  // Backend: GET /institution/secondary/subject-combinations (scoped by principal; no
-  // server-side stream filter). First arg is the caller tenant id (ignored) so consumers
-  // can pass it without an off-by-one shift; streamType is forwarded for parity only.
-  const { data } = await backendApi.get<SubjectCombination[]>(
+  const { data } = await backendApi.get<Record<string, unknown>[]>(
     '/institution/secondary/subject-combinations',
     { params: streamType ? { streamType } : undefined }
   );
-  return data;
+  return mapCombinationRows(data);
 }
 
 export async function fetchFormStreams(
@@ -211,7 +212,6 @@ export async function getSecondaryStats(): Promise<{
   return data;
 }
 
-// Form Rankings & Tenant-aware overloads
 export async function fetchFormRankingHistory(
   _tenantId: string,
   filters?: { formLevel?: number; termId?: string }
@@ -239,14 +239,13 @@ export async function fetchSubjectCombinationsWithTenant(
   _tenantId: string,
   streamType?: SubjectCombination['stream_type']
 ): Promise<SubjectCombination[]> {
-  const { data } = await backendApi.get<SubjectCombination[]>(
+  const { data } = await backendApi.get<Record<string, unknown>[]>(
     '/institution/secondary/subject-combinations',
     { params: streamType ? { streamType } : undefined }
   );
-  return data;
+  return mapCombinationRows(data);
 }
 
-// Prefect Board
 export async function fetchPrefectBoard(
   _tenantId: string,
   academicYearId: string,

@@ -67,13 +67,23 @@ export function useFeeRemindersData() {
   };
 
   const handleCreateTemplate = () => {
-    createTemplate.mutate(newTemplate, {
-      onSuccess: () => {
-        setIsAddTemplateOpen(false);
-        setNewTemplate(INITIAL_TEMPLATE);
-        toast.success("Template created");
+    // The form state is {name, content, channel}; the mutation's
+    // CreateTemplateInput is {name, category, body}. Remap, else category/body
+    // arrive undefined and the create 400s.
+    createTemplate.mutate(
+      {
+        name: newTemplate.name,
+        category: newTemplate.channel,
+        body: newTemplate.content,
       },
-    });
+      {
+        onSuccess: () => {
+          setIsAddTemplateOpen(false);
+          setNewTemplate(INITIAL_TEMPLATE);
+          toast.success("Template created");
+        },
+      },
+    );
   };
 
   const handleToggleRule = (ruleId: string, currentStatus: boolean) => {

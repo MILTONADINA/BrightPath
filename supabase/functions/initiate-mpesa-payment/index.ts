@@ -4,6 +4,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 import { isTerminalInvoiceStatus } from "./payable-status.ts";
+import { isMpesaSupportedCurrency } from "./currency-guard.ts";
 // Centralized CORS allowlist (../_shared/cors.ts) — includes the deployed
 // portal origin https://bright-path-ten.vercel.app. A local hardcoded list
 // here previously fell back to http://localhost:5173, which broke the owner
@@ -154,6 +155,26 @@ serve(async (req: Request) => {
     }
 
     const amount = Number(invoice.total_amount);
+
+    // Fail-closed on currency mismatch — mirrors initiate-mtn-payment. M-Pesa
+    // (Safaricom Daraja) only settles in KES and no FX-conversion is wired in
+    // here. invoice.currency schema-defaults to 'USD', so charging a USD
+    // invoice's numeric amount as KES would collect the wrong value while
+    // mpesa-webhook still marks the invoice paid. Reject anything that isn't
+    // already KES and route it to card/Stripe.
+    if (!isMpesaSupportedCurrency(invoice.currency)) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "M-Pesa only supports KES-denominated invoices; use card/Stripe for this invoice.",
+          code: "CURRENCY_NOT_SUPPORTED",
+        }),
+        {
+          status: 400,
+          headers: { ...cors, "Content-Type": "application/json" },
+        },
+      );
+    }
 
     // --- Double-tap prevention ---
     // Block duplicate STK Push for the same invoice within 2 minutes.

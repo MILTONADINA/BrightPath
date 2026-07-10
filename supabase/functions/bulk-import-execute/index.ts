@@ -492,6 +492,31 @@ async function importStaff(
     throw new Error(roleError.message);
   }
 
+  // Mirror the account into public.users BEFORE the staff insert. staff.user_id
+  // is a NOT-NULL, @unique FK to public.users(id) (onDelete Cascade); that table
+  // is separate from auth.users/profiles and was never populated here, so EVERY
+  // staff insert violated the FK and the whole staff import was silently dead
+  // (created stayed 0). public.users requires NOT-NULL email/first_name/last_name
+  // — split the name (firstName falls back to the display name for the
+  // last-name-only edge case; lastName may be an empty string, which the
+  // NOT-NULL VarChar accepts). Roll this row back alongside profiles/user_roles/
+  // auth if it — or the staff insert below — fails.
+  const { firstName, lastName } = resolvePersonName(row);
+  const { error: userError } = await supabase.from("users").insert({
+    id: authUser.user.id,
+    tenant_id: tenantId,
+    email,
+    first_name: firstName ?? fullName,
+    last_name: lastName,
+    status: "active",
+  });
+  if (userError) {
+    await supabase.from("user_roles").delete().eq("user_id", authUser.user.id);
+    await supabase.from("profiles").delete().eq("id", authUser.user.id);
+    await supabase.auth.admin.deleteUser(authUser.user.id);
+    throw new Error(userError.message);
+  }
+
   // Create staff record with every NOT-NULL column supplied.
   const { error: staffError } = await supabase.from("staff").insert({
     tenant_id: tenantId,
@@ -509,6 +534,7 @@ async function importStaff(
     hire_date: str(row.hire_date) ?? todayDate(),
   });
   if (staffError) {
+    await supabase.from("users").delete().eq("id", authUser.user.id);
     await supabase.from("user_roles").delete().eq("user_id", authUser.user.id);
     await supabase.from("profiles").delete().eq("id", authUser.user.id);
     await supabase.auth.admin.deleteUser(authUser.user.id);

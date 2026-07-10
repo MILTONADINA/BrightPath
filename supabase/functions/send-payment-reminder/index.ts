@@ -212,8 +212,13 @@ serve(async (req: Request) => {
         );
       }
 
+      // send-whatsapp expects SendWhatsAppRequest { tenant_id, to, message }
+      // (send-whatsapp/index.ts:26-34). It derives the tenant from the caller
+      // for user JWTs but requires the body shape to match; passing the old
+      // { phone_number, message } left `to` undefined so the WhatsApp channel
+      // never delivered. tenant_id is already validated == userTenantId above.
       result = await supabase.functions.invoke("send-whatsapp", {
-        body: { phone_number: phone, message },
+        body: { tenant_id: invoice.tenant_id, to: phone, message },
       });
     }
 

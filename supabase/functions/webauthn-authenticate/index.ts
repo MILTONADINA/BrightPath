@@ -6,6 +6,8 @@ import { corsHeaders } from "../_shared/cors.ts";
 
 interface AuthRequest {
   email?: string;
+  // The portal client (authenticateWithPasskey) sends the caller's profile id.
+  userId?: string;
 }
 
 serve(async (req: Request) => {
@@ -19,7 +21,7 @@ serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const body: AuthRequest = await req.json().catch(() => ({}));
-    const { email } = body;
+    const { email, userId: requestedUserId } = body;
 
     // Generate authentication challenge
     const challenge = crypto.getRandomValues(new Uint8Array(32));
@@ -30,7 +32,10 @@ serve(async (req: Request) => {
       new URL(Deno.env.get("FRONTEND_URL") || "https://app.brightpath.edu")
         .hostname;
 
-    // If email provided, get credentials for that user
+    // Resolve the target profile from EITHER the login email OR the explicit
+    // userId the portal client sends. Storing the challenge under the real
+    // profile id is mandatory: webauthn-verify-auth looks it up via
+    // storedCred.user_id, so a random/temp id can never be matched.
     let allowCredentials: { id: string; type: string }[] = [];
     let userId: string | null = null;
 
@@ -40,20 +45,27 @@ serve(async (req: Request) => {
         .select("id")
         .eq("email", email.toLowerCase())
         .single();
+      if (profile) userId = profile.id;
+    } else if (requestedUserId) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", requestedUserId)
+        .single();
+      if (profile) userId = profile.id;
+    }
 
-      if (profile) {
-        userId = profile.id;
-        const { data: creds } = await supabase
-          .from("webauthn_credentials")
-          .select("credential_id")
-          .eq("user_id", profile.id);
+    if (userId) {
+      const { data: creds } = await supabase
+        .from("webauthn_credentials")
+        .select("credential_id")
+        .eq("user_id", userId);
 
-        allowCredentials =
-          creds?.map((c) => ({
-            id: c.credential_id,
-            type: "public-key",
-          })) || [];
-      }
+      allowCredentials =
+        creds?.map((c) => ({
+          id: c.credential_id,
+          type: "public-key",
+        })) || [];
     }
 
     // Store challenge

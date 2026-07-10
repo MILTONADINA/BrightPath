@@ -37,6 +37,11 @@ interface WhatsAppResponse {
   success: boolean;
   message_ids?: string[];
   error?: string;
+  // True when no WhatsApp Business credentials are configured for the tenant, so
+  // the message was logged/simulated rather than actually delivered. Consumers
+  // (e.g. send-invitation-whatsapp) surface this to the caller. Mirrors
+  // send-sms's `simulation: true`.
+  simulation?: boolean;
 }
 
 serve(async (req) => {
@@ -149,7 +154,9 @@ serve(async (req) => {
       Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
     const apiVersion = "v18.0";
 
-    if (!apiKey || !phoneNumberId) {
+    // No credentials => the loop below logs/simulates instead of delivering.
+    const simulation = !(apiKey && phoneNumberId);
+    if (simulation) {
       console.warn("WhatsApp not configured, using simulation mode");
     }
 
@@ -301,6 +308,7 @@ serve(async (req) => {
       success: errors.length === 0,
       message_ids: messageIds,
       error: errors.length > 0 ? errors.join("; ") : undefined,
+      simulation,
     };
 
     return new Response(JSON.stringify(response), {

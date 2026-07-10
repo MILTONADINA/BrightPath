@@ -157,9 +157,10 @@ serve(async (req: Request) => {
 interface SubscriptionInvoice {
   id: string;
   invoice_number?: string;
-  amount?: number;
-  tax_amount?: number;
-  total_amount?: number;
+  // DECIMAL(10,2) columns arrive from PostgREST as JSON strings, not numbers.
+  amount?: number | string;
+  tax_amount?: number | string;
+  total_amount?: number | string;
   status?: string;
   due_date?: string;
   created_at: string;
@@ -223,19 +224,19 @@ function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
       <tr>
         <td>Subscription - ${invoice.description || "Monthly Plan"}</td>
         <td>${invoice.billing_period || "Monthly"}</td>
-        <td style="text-align: right;">$${(invoice.amount || 0).toFixed(2)}</td>
+        <td style="text-align: right;">$${Number(invoice.amount || 0).toFixed(2)}</td>
       </tr>
     </tbody>
   </table>
   
   <div class="total">
-    <p>Subtotal: $${(invoice.amount || 0).toFixed(2)}</p>
+    <p>Subtotal: $${Number(invoice.amount || 0).toFixed(2)}</p>
     ${
       Number(invoice.tax_amount || 0) > 0
         ? `<p>Tax: $${Number(invoice.tax_amount).toFixed(2)}</p>`
         : ""
     }
-    <p>Total: $${(invoice.total_amount ?? invoice.amount ?? 0).toFixed(2)}</p>
+    <p>Total: $${Number(invoice.total_amount ?? invoice.amount ?? 0).toFixed(2)}</p>
     <p style="color: ${invoice.status === "paid" ? "green" : "red"}">
       Status: ${(invoice.status || "pending").toUpperCase()}
     </p>

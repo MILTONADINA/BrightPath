@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
+import { isAirtelSupportedCurrency } from "./currency-guard.ts";
 
 interface AirtelRequest {
   phone_number: string;
@@ -110,7 +111,7 @@ serve(async (req: Request) => {
     // invoice paid for any smaller amount), and reject cross-tenant ids (404).
     const { data: invoice } = await supabaseClient
       .from("subscription_invoices")
-      .select("total_amount, status")
+      .select("total_amount, currency, status")
       .eq("id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .maybeSingle();
@@ -145,6 +146,30 @@ serve(async (req: Request) => {
       );
     }
     const amount = Number(invoice.total_amount);
+
+    // Fail-closed on currency mismatch. Airtel Money (KE) only settles in KES
+    // and there is no FX-conversion service wired in here. The invoice.currency
+    // schema-defaults to 'USD', so charging the invoice's numeric amount as KES
+    // (the hardcoded X-Currency below) would collect a wildly wrong value for a
+    // USD invoice — and because airtel-webhook reconciles by numeric amount
+    // only, that invoice would still be marked paid. Reject anything that isn't
+    // already KES and route it to card/Stripe.
+    if (!isAirtelSupportedCurrency(invoice.currency)) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "Airtel Money only supports KES-denominated invoices; use card/Stripe for this invoice.",
+          code: "CURRENCY_NOT_SUPPORTED",
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     // --- 2-minute cooldown: prevent duplicate payment initiation ---
     const supabaseUrlCooldown = Deno.env.get("SUPABASE_URL")!;

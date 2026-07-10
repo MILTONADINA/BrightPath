@@ -180,21 +180,22 @@ serve(async (req: Request) => {
 
       case "financial": {
         reportTitle = "Financial Summary";
-        // Narrow projection: only the two columns the aggregate needs. The raw
-        // invoice rows are never echoed (output is the computed summary below).
-        const { data: invoices } = await supabase
+        // Narrow projection: only the two REAL columns the aggregate needs.
+        // `invoices` has no `balance_due` column — selecting it errors the whole
+        // PostgREST query (42703), leaving `invoices` null and an all-zeros
+        // summary. Use `total_amount` + `amount_paid` and Number()-coerce each
+        // decimal (PostgREST returns Decimal as string -> string concatenation).
+        // The raw invoice rows are never echoed (output is the summary below).
+        const { data: invoices, error: invoicesError } = await supabase
           .from("invoices")
-          .select("total_amount, balance_due")
+          .select("total_amount, amount_paid")
           .eq("tenant_id", profile.tenant_id);
+        if (invoicesError) throw invoicesError;
 
         const totalAmount =
-          invoices?.reduce((sum, inv) => sum + (inv.total_amount || 0), 0) || 0;
+          invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
         const totalPaid =
-          invoices?.reduce(
-            (sum, inv) =>
-              sum + ((inv.total_amount || 0) - (inv.balance_due || 0)),
-            0
-          ) || 0;
+          invoices?.reduce((sum, inv) => sum + Number(inv.amount_paid || 0), 0) || 0;
 
         reportData = {
           total_invoices: invoices?.length || 0,

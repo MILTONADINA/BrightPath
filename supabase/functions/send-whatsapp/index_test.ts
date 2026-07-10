@@ -75,6 +75,24 @@ Deno.test("R38-03: send-whatsapp rate-limits user callers", () => {
   assert(src.includes("status: 429"), "rate-limited callers get a 429");
 });
 
+Deno.test("surfaces a `simulation` flag in the response so consumers can report sim mode", () => {
+  // send-invitation-whatsapp reads `whatsappResult?.simulation`; before the fix
+  // send-whatsapp never emitted it, so the sim-mode branch was dead. The flag is
+  // derived from the absence of WhatsApp credentials and returned in the body.
+  assert(
+    src.includes("const simulation = !(apiKey && phoneNumberId)"),
+    "simulation must be derived from missing WhatsApp credentials",
+  );
+  assert(
+    /simulation\?: boolean/.test(src),
+    "WhatsAppResponse must declare an optional simulation flag",
+  );
+  assert(
+    /const response: WhatsAppResponse = \{[\s\S]*\bsimulation,[\s\S]*\};/.test(src),
+    "the response object must include the simulation flag",
+  );
+});
+
 Deno.test("meters via the canonical increment_usage_counter RPC, not the nonexistent increment_usage", () => {
   // The nonexistent `increment_usage` RPC (with p_key/p_amount) silently
   // no-op'd, so WhatsApp usage never metered. The fix uses the canonical

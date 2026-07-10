@@ -45,11 +45,30 @@ export class EntitlementsPlansService {
     });
   }
 
+  // Features are derived from plan_catalog.features (keyed by plan_catalog.id)
+  // so the ids match getActivePlans(). plan_features is keyed by
+  // subscription_plans.id and has no writers, so it never matched here.
   async getPlanFeatures(planId: string) {
-    return this.prisma.plan_features.findMany({
-      where: { plan_id: planId },
-      take: 100,
+    const plan = await this.prisma.plan_catalog.findUnique({
+      where: { id: planId },
     });
+    const features = plan?.features;
+    if (!features || typeof features !== 'object' || Array.isArray(features)) {
+      return [];
+    }
+    return Object.entries(features as Record<string, unknown>).map(
+      ([featureKey, value]) => ({
+        id: `${planId}:${featureKey}`,
+        plan_id: planId,
+        feature_key: featureKey,
+        feature_name: featureKey,
+        description: null,
+        limit_value: typeof value === 'number' ? value : null,
+        is_enabled: typeof value === 'number' ? value > 0 : Boolean(value),
+        created_at: plan.created_at ?? null,
+        updated_at: plan.updated_at ?? null,
+      }),
+    );
   }
 
   async getTenantSubscription(tenantId: string) {

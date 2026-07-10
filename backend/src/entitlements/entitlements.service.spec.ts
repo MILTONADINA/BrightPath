@@ -445,15 +445,53 @@ describe('EntitlementsService', () => {
   });
 
   describe('getPlanFeatures', () => {
-    it('should return features for a plan', async () => {
-      const features = [{ id: 'f1', plan_id: 'plan-1', feature_key: 'sms' }];
-      mockPrismaService.plan_features = {
-        findMany: jest.fn().mockResolvedValue(features),
+    it('derives features from plan_catalog.features keyed by plan_catalog.id', async () => {
+      mockPrismaService.plan_catalog = {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'plan-1',
+          features: { sms: true, storage_gb: 50, reports: false },
+          created_at: null,
+          updated_at: null,
+        }),
       };
 
       const result = await service.getPlanFeatures('plan-1');
 
-      expect(result).toEqual(features);
+      expect(mockPrismaService.plan_catalog.findUnique).toHaveBeenCalledWith({
+        where: { id: 'plan-1' },
+      });
+      expect(result).toEqual([
+        expect.objectContaining({
+          plan_id: 'plan-1',
+          feature_key: 'sms',
+          is_enabled: true,
+          limit_value: null,
+        }),
+        expect.objectContaining({
+          plan_id: 'plan-1',
+          feature_key: 'storage_gb',
+          is_enabled: true,
+          limit_value: 50,
+        }),
+        expect.objectContaining({
+          plan_id: 'plan-1',
+          feature_key: 'reports',
+          is_enabled: false,
+          limit_value: null,
+        }),
+      ]);
+    });
+
+    it('returns [] when the plan is missing or features is not an object', async () => {
+      mockPrismaService.plan_catalog = {
+        findUnique: jest.fn().mockResolvedValue(null),
+      };
+      expect(await service.getPlanFeatures('missing')).toEqual([]);
+
+      mockPrismaService.plan_catalog.findUnique = jest
+        .fn()
+        .mockResolvedValue({ id: 'p', features: [] });
+      expect(await service.getPlanFeatures('p')).toEqual([]);
     });
   });
 

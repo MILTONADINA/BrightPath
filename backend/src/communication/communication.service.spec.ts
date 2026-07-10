@@ -323,6 +323,21 @@ describe('CommunicationService', () => {
       );
     });
 
+    it('should publish the announcement (not leave it a silent draft)', async () => {
+      mockAnnouncementsService.create.mockResolvedValue({ id: 'ann-pub' });
+
+      await service.createAnnouncement({
+        tenant_id: 'tenant-1',
+        created_by: 'user-1',
+        title: 'Live',
+        content: 'Now',
+      });
+
+      const [payload] = mockAnnouncementsService.create.mock.calls.at(-1)!;
+      expect(payload.is_published).toBe(true);
+      expect(payload.publish_at).toBeInstanceOf(Date);
+    });
+
     it('should use default target_audience and priority', async () => {
       mockAnnouncementsService.create.mockResolvedValue({ id: 'ann-2' });
 

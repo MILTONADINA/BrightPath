@@ -94,6 +94,7 @@ export class ReportCardsService {
             admission_number: true,
           },
         },
+        class_sections: { select: { name: true } },
       },
       take: MAX_BULK_ROSTER,
     });
@@ -133,7 +134,10 @@ export class ReportCardsService {
     const results: { studentId: string; pdfBuffer: Buffer }[] = [];
     for (const enrollment of enrollments) {
       const studentId = enrollment.student_id;
-      const student = enrollment.students as unknown as StudentRecord;
+      const student = {
+        ...enrollment.students,
+        student_enrollments: [{ class_sections: enrollment.class_sections }],
+      } as unknown as StudentRecord;
       const pdfBuffer = await this.pdf.createPdf(
         buildCardData(
           student,

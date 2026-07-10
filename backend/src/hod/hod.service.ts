@@ -64,8 +64,7 @@ export class HodService {
     tenantId: string,
     caller?: HodCaller,
   ) {
-    // Object-level auth: a HOD may only list their OWN department (privileged
-    // roles skip the check inside findHeadedDepartment).
+    // Object-level auth: HOD may only list their OWN department (privileged roles skip inside findHeadedDepartment).
     await findHeadedDepartment(this.prisma, departmentId, tenantId, caller);
     return this.prisma.department_delegations.findMany({
       where: { department_id: departmentId, tenant_id: tenantId },
@@ -80,23 +79,27 @@ export class HodService {
     caller?: HodCaller,
   ) {
     await findHeadedDepartment(this.prisma, departmentId, tenantId, caller);
-    return this.prisma.department_delegations.findMany({
-      where: {
-        department_id: departmentId,
-        tenant_id: tenantId,
-        is_active: true,
-      },
+    const rows = await this.prisma.department_delegations.findMany({
+      where: { department_id: departmentId, tenant_id: tenantId, is_active: true },
       orderBy: { start_date: 'desc' },
       take: 100,
     });
+    // Enrich each row with the delegate identity (delegate_id → tenant-scoped profiles.id) so the UI names the staff member.
+    const ids = [...new Set(rows.map((r) => r.delegate_id))];
+    if (ids.length === 0) return rows;
+    const people = await this.prisma.profiles.findMany({
+      where: { id: { in: ids }, tenant_id: tenantId },
+      select: { id: true, full_name: true, email: true },
+    });
+    const byId = new Map(people.map((p) => [p.id, p]));
+    return rows.map((r) => ({ ...r, profiles: byId.get(r.delegate_id) ?? null }));
   }
 
   async createDelegation(
     data: Prisma.department_delegationsUncheckedCreateInput,
     caller: HodCaller,
   ) {
-    // Object-level auth: ADMIN/PRINCIPAL keep school-wide scope; a plain HOD may
-    // only create a delegation on the TARGET department (:id) they head.
+    // Object-level auth: ADMIN/PRINCIPAL school-wide; a plain HOD may only create on the TARGET department (:id) they head.
     if (data.department_id) {
       await assertHeadsDepartment(
         this.prisma,
@@ -107,8 +110,7 @@ export class HodService {
       );
     }
 
-    // Tenant guard: department_id (path) + delegate_id (body) are client FKs;
-    // Prisma bypasses RLS — confirm both belong to the caller's tenant first.
+    // Tenant guard: department_id (path) + delegate_id (body) are client FKs; Prisma bypasses RLS — confirm tenant first.
     if (data.department_id) {
       await this.findDepartmentById(data.department_id, data.tenant_id);
     }
@@ -122,8 +124,7 @@ export class HodService {
     });
     if (!delegate) throw new NotFoundException('Delegate not found');
 
-    // R85 idempotency: return any existing active delegation for the same
-    // (tenant, department, delegate) so a double-submit returns the prior row.
+    // R85 idempotency: return any existing active (tenant, department, delegate) so a double-submit returns the prior row.
     return createDelegationIdempotent(this.prisma, data);
   }
 
@@ -137,8 +138,7 @@ export class HodService {
     });
     if (!delegation) throw new NotFoundException('Delegation not found');
 
-    // Object-level auth: a plain HOD may revoke only their own delegations or
-    // one on a department they head; ADMIN/PRINCIPAL keep school-wide scope.
+    // Object-level auth: a plain HOD may revoke only own delegations or one on a headed department; ADMIN/PRINCIPAL school-wide.
     await assertCanRevokeDelegation(
       this.prisma,
       delegation,
@@ -167,7 +167,6 @@ export class HodService {
   }
 
   // ── Delegated to HodGradesService ──
-
   findPendingGrades(
     departmentId: string,
     tenantId: string,

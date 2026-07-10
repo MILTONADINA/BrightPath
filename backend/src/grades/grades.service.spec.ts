@@ -1516,7 +1516,17 @@ describe('GradesService', () => {
             : null,
         );
       mockPrismaService.subjects.findFirst.mockImplementation(ownFirst);
-      mockPrismaService.class_sections.findFirst.mockImplementation(ownFirst);
+      // class_section_id FKs to classes.id: the guard resolves the submitted
+      // class_sections.id to its parent class_id. Echo the id as class_id so the
+      // resolved value equals the input on the happy path (identity resolution).
+      mockPrismaService.class_sections.findFirst.mockImplementation(
+        (args: any) =>
+          Promise.resolve(
+            args?.where?.id && args?.where?.tenant_id != null
+              ? { class_id: args.where.id }
+              : null,
+          ),
+      );
       mockPrismaService.terms.findFirst.mockImplementation(ownFirst);
       // Idempotency dedup: no duplicate assessment in the happy path → create.
       mockPrismaService.assessments.findFirst.mockResolvedValue(null);
@@ -2404,6 +2414,17 @@ describe('GradesService', () => {
       );
 
       expect(result.status).toBe('released');
+      // workflow_status/is_published advance in lock-step so workflowStats
+      // (groups by workflow_status only) moves the row out of the pending bucket.
+      expect(mockPrismaService.assessments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: 'released',
+            workflow_status: 'released',
+            is_published: true,
+          }),
+        }),
+      );
     });
 
     it('throws 409 when released concurrently (no longer verified)', async () => {

@@ -290,25 +290,27 @@ describe('ReportCardsService', () => {
     });
 
     it('should generate report cards for all enrolled students', async () => {
+      // Real Prisma response shape: class_sections is a top-level relation on
+      // the enrollment (the students select no longer nests enrollments).
       const enrollments = [
         {
           student_id: 'stu-1',
+          class_sections: { name: '5A' },
           students: {
             id: 'stu-1',
             first_name: 'A',
             last_name: 'B',
             admission_number: 'ADM-001',
-            student_enrollments: [{ class_sections: { name: '5A' } }],
           },
         },
         {
           student_id: 'stu-2',
+          class_sections: { name: '5A' },
           students: {
             id: 'stu-2',
             first_name: 'C',
             last_name: 'D',
             admission_number: 'ADM-002',
-            student_enrollments: [{ class_sections: { name: '5A' } }],
           },
         },
       ];
@@ -316,6 +318,12 @@ describe('ReportCardsService', () => {
       (mockPrismaService as any).student_enrollments.findMany.mockResolvedValue(
         enrollments,
       );
+
+      // Capture the data handed to the PDF renderer so we can assert the real
+      // class name (not "N/A") is resolved for bulk cards.
+      const createPdfSpy = jest
+        .spyOn((service as any).pdf, 'createPdf')
+        .mockResolvedValue(Buffer.from('pdf'));
 
       mockPrismaService.terms.findFirst.mockResolvedValue({
         id: 'term-1',
@@ -410,9 +418,16 @@ describe('ReportCardsService', () => {
               admission_number: true,
             },
           },
+          class_sections: { select: { name: true } },
         },
         take: 500,
       });
+
+      // The real class ("5A") flows into each PDF — not the "N/A" fallback.
+      expect(createPdfSpy).toHaveBeenCalledTimes(2);
+      expect(createPdfSpy.mock.calls[0][0].student.class).toBe('5A');
+      expect(createPdfSpy.mock.calls[1][0].student.class).toBe('5A');
+      createPdfSpy.mockRestore();
     });
 
     it('should return empty array when no students enrolled', async () => {

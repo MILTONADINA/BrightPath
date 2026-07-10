@@ -49,7 +49,14 @@ describe('AssessmentsService', () => {
     const ownEcho = (args: any) =>
       Promise.resolve(args?.where?.id ? { id: args.where.id } : null);
     mockPrisma.subjects.findFirst.mockImplementation(ownEcho);
-    mockPrisma.class_sections.findFirst.mockImplementation(ownEcho);
+    // class_section_id FKs to classes.id: the guard resolves the submitted
+    // class_sections.id to its parent class_id. Echo the id as class_id so the
+    // resolved value equals the input on the happy path (identity resolution).
+    mockPrisma.class_sections.findFirst.mockImplementation((args: any) =>
+      Promise.resolve(
+        args?.where?.id ? { class_id: args.where.id } : null,
+      ),
+    );
     mockPrisma.terms.findFirst.mockImplementation(ownEcho);
     // Idempotency dedup: no duplicate assessment in the happy path → create.
     mockPrisma.assessments.findFirst.mockResolvedValue(null);
@@ -642,6 +649,45 @@ describe('AssessmentsService', () => {
       ),
     ).rejects.toThrow();
     expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
+  });
+
+  // The submitted class_section_id is a class_sections.id, but the column FKs to
+  // classes.id — the guard resolves the section to its PARENT class before the
+  // write so Prisma does not FK-violate (P2003).
+  it('create resolves the class_section_id to its parent classes.id before insert', async () => {
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      class_id: 'parent-class-9',
+    });
+    mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });
+    await service.create(
+      { name: 'X', class_section_id: 'section-1' } as any,
+      'u1',
+    );
+    expect(mockPrisma.class_sections.findFirst).toHaveBeenCalledWith({
+      where: { id: 'section-1', tenant_id: tenantId },
+      select: { class_id: true },
+    });
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ class_section_id: 'parent-class-9' }),
+      }),
+    );
+  });
+
+  // A section with no parent class resolves to null — persist an unlinked
+  // assessment (the column is nullable) rather than FK-violating.
+  it('create persists a null class link when the section has no parent class', async () => {
+    mockPrisma.class_sections.findFirst.mockResolvedValue({ class_id: null });
+    mockPrisma.assessments.create.mockResolvedValue({ id: 'a-new' });
+    await service.create(
+      { name: 'X', class_section_id: 'orphan-section' } as any,
+      'u1',
+    );
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ class_section_id: null }),
+      }),
+    );
   });
 
   it('create rejects a term_id outside the caller tenant', async () => {

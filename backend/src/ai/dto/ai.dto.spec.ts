@@ -3,54 +3,49 @@ import { plainToInstance } from 'class-transformer';
 import { UpdateAiSettingsDto } from './ai.dto';
 
 describe('UpdateAiSettingsDto', () => {
-  it('validates with settings provided (L28 arm=0)', async () => {
+  it('accepts the real persisted toggle keys as booleans', async () => {
     const dto = plainToInstance(UpdateAiSettingsDto, {
-      settings: { key: 'value' },
-      name: 'test',
-      tenant_id: 't1',
-    });
-    const errors = await validate(dto, { skipMissingProperties: true });
-    const propErrors = errors.filter((e) => e.property === 'settings');
-    expect(propErrors).toHaveLength(0);
-  });
-
-  it('validates without settings (L28 arm=1)', async () => {
-    const dto = plainToInstance(UpdateAiSettingsDto, {
-      name: 'test',
-      tenant_id: 't1',
-    });
-    const errors = await validate(dto, { skipMissingProperties: true });
-    const propErrors = errors.filter((e) => e.property === 'settings');
-    expect(propErrors).toHaveLength(0);
-  });
-
-  // Branch coverage: L28 arm=0/1 — settings present and absent
-  it('should accept ai dto with settings', async () => {
-    const { validate } = await import('class-validator');
-    const { plainToInstance } = await import('class-transformer');
-    const m = await import('./ai.dto');
-    const DtoClass = Object.values(m).find(
-      (v) => typeof v === 'function',
-    ) as any;
-    if (!DtoClass) return;
-    const dto = plainToInstance(DtoClass, {
-      prompt: 'test',
-      settings: { model: 'gpt' },
+      templates_enabled: false,
+      message_suggestions_enabled: true,
+      homework_generation_enabled: false,
+      translation_enabled: true,
+      daily_limit: 50,
     });
     const errors = await validate(dto);
-    expect(errors.filter((e) => e.property === 'settings')).toHaveLength(0);
+    expect(errors).toHaveLength(0);
   });
 
-  it('should accept ai dto without settings', async () => {
-    const { validate } = await import('class-validator');
-    const { plainToInstance } = await import('class-transformer');
-    const m = await import('./ai.dto');
-    const DtoClass = Object.values(m).find(
-      (v) => typeof v === 'function',
-    ) as any;
-    if (!DtoClass) return;
-    const dto = plainToInstance(DtoClass, { prompt: 'test' });
+  it('accepts a partial update (single toggle)', async () => {
+    const dto = plainToInstance(UpdateAiSettingsDto, {
+      translation_enabled: false,
+    });
     const errors = await validate(dto);
-    expect(errors.filter((e) => e.property === 'settings')).toHaveLength(0);
+    expect(errors).toHaveLength(0);
+  });
+
+  it('accepts an empty payload (all fields optional)', async () => {
+    const dto = plainToInstance(UpdateAiSettingsDto, {});
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+
+  it('rejects a non-boolean toggle value', async () => {
+    const dto = plainToInstance(UpdateAiSettingsDto, {
+      templates_enabled: 'yes',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'templates_enabled')).toBe(true);
+  });
+
+  it('rejects a non-integer daily_limit', async () => {
+    const dto = plainToInstance(UpdateAiSettingsDto, { daily_limit: 1.5 });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'daily_limit')).toBe(true);
+  });
+
+  it('rejects a daily_limit below the minimum of 1', async () => {
+    const dto = plainToInstance(UpdateAiSettingsDto, { daily_limit: 0 });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'daily_limit')).toBe(true);
   });
 });

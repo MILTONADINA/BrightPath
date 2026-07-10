@@ -4,30 +4,48 @@ import {
   IsOptional,
   IsIn,
   IsInt,
-  IsObject,
+  IsBoolean,
   Min,
   Max,
   IsNotEmpty,
   MaxLength,
 } from 'class-validator';
 
+// Fields mirror the persisted `ai_settings` keys read by AiService.getSettings
+// (templates_enabled, message_suggestions_enabled, homework_generation_enabled,
+// translation_enabled, daily_limit). The global whitelist ValidationPipe strips
+// any property not declared here, so these names MUST match the store exactly —
+// otherwise a PATCH can never actually flip a toggle.
 export class UpdateAiSettingsDto {
-  @ApiPropertyOptional({ description: 'Whether AI features are enabled' })
+  @ApiPropertyOptional({ description: 'Whether AI message templates are enabled' })
   @IsOptional()
-  enabled?: boolean;
-
-  @ApiPropertyOptional({ description: 'AI model to use', maxLength: 100 })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  model?: string;
+  @IsBoolean()
+  templates_enabled?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Additional settings as key-value pairs',
+    description: 'Whether AI message suggestions are enabled',
   })
   @IsOptional()
-  @IsObject()
-  settings?: Record<string, unknown>;
+  @IsBoolean()
+  message_suggestions_enabled?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Whether AI homework generation is enabled',
+  })
+  @IsOptional()
+  @IsBoolean()
+  homework_generation_enabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'Whether AI translation is enabled' })
+  @IsOptional()
+  @IsBoolean()
+  translation_enabled?: boolean;
+
+  @ApiPropertyOptional({ description: 'Daily AI invocation limit', minimum: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  daily_limit?: number;
 }
 
 export class SuggestMessageDto {

@@ -36,6 +36,7 @@ describe('UniversityService', () => {
     research_projects: { count: jest.fn(), findMany: jest.fn() },
     thesis_submissions: { count: jest.fn(), findMany: jest.fn() },
     academic_departments: {
+      count: jest.fn(),
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -849,9 +850,10 @@ describe('UniversityService', () => {
       mockPrismaService.students.count.mockResolvedValue(500);
       mockPrismaService.staff.count.mockResolvedValue(50);
       mockPrismaService.faculties.count.mockResolvedValue(5);
-      mockPrismaService.departments.count.mockResolvedValue(15);
-      mockPrismaService.programs.count.mockResolvedValue(20);
-      mockPrismaService.courses.count.mockResolvedValue(100);
+      // Tertiary tables the module's CRUD writes to, not the K-12 tables.
+      mockPrismaService.academic_departments.count.mockResolvedValue(15);
+      mockPrismaService.academic_programs.count.mockResolvedValue(20);
+      mockPrismaService.university_courses.count.mockResolvedValue(100);
 
       const result = await service.getVCStats(TENANT);
 
@@ -939,10 +941,10 @@ describe('UniversityService', () => {
   // =========================================================================
   describe('getDeanStats', () => {
     it('should return dean dashboard stats', async () => {
-      mockPrismaService.departments.count.mockResolvedValue(5);
+      mockPrismaService.academic_departments.count.mockResolvedValue(5);
       mockPrismaService.staff.count.mockResolvedValue(20);
       mockPrismaService.students.count.mockResolvedValue(200);
-      mockPrismaService.courses.count.mockResolvedValue(40);
+      mockPrismaService.university_courses.count.mockResolvedValue(40);
 
       const result = await service.getDeanStats(TENANT);
 
@@ -959,7 +961,7 @@ describe('UniversityService', () => {
   describe('getDeanDepartments', () => {
     it('should return department list', async () => {
       const depts = [{ id: 'd1', name: 'CS', code: 'CS', is_active: true }];
-      mockPrismaService.departments.findMany.mockResolvedValue(depts);
+      mockPrismaService.academic_departments.findMany.mockResolvedValue(depts);
 
       const result = await service.getDeanDepartments(TENANT);
 
@@ -1106,7 +1108,7 @@ describe('UniversityService', () => {
   describe('getDVCStats', () => {
     it('should return DVC stats', async () => {
       mockPrismaService.faculties.count.mockResolvedValue(5);
-      mockPrismaService.departments.count.mockResolvedValue(15);
+      mockPrismaService.academic_departments.count.mockResolvedValue(15);
       mockPrismaService.research_projects.count.mockResolvedValue(10);
       mockPrismaService.thesis_submissions.count.mockResolvedValue(20);
 
@@ -1167,13 +1169,17 @@ describe('UniversityService', () => {
   // getDVCFaculties
   // =========================================================================
   describe('getDVCFaculties', () => {
-    it('should return simplified faculty list', async () => {
+    it('should return faculty list with mapped departments', async () => {
       mockPrismaService.faculties.findMany.mockResolvedValue([
         {
           id: 'f1',
           faculty_name: 'Engineering',
           faculty_code: 'ENG',
           is_active: true,
+          academic_departments: [
+            { id: 'd1', name: 'Mechanical' },
+            { id: 'd2', name: 'Electrical' },
+          ],
         },
       ]);
 
@@ -1184,6 +1190,10 @@ describe('UniversityService', () => {
         name: 'Engineering',
         code: 'ENG',
         is_active: true,
+        university_departments: [
+          { id: 'd1', name: 'Mechanical' },
+          { id: 'd2', name: 'Electrical' },
+        ],
       });
     });
   });

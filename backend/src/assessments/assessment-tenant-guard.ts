@@ -20,9 +20,13 @@ import { clampCreateAssessmentStatus } from './assessment-status-transition';
  * Throws TENANT_NOT_FOUND (404) when the caller has no tenant context, and
  * AUTH_TENANT_MISMATCH (403) when any referenced FK is outside the tenant.
  *
- * Returns the resolved caller tenant id and the resolved class_section_id (the
- * grades DTO aliases it as `class_id`); callers MUST stamp the returned
- * tenantId rather than the client-supplied value.
+ * Returns the resolved caller tenant id and the class value to persist. NOTE:
+ * assessments.class_section_id is a (misleadingly named) FK to classes.id, but
+ * the portal dropdowns submit a class_sections.id — so the submitted section is
+ * validated in-tenant AND resolved to its parent classes.id (via
+ * class_sections.class_id) so the write satisfies the FK instead of P2003.
+ * Callers MUST stamp the returned tenantId AND classSectionId, never the
+ * client-supplied values.
  */
 export async function scopeAssessmentToCaller(
   prisma: PrismaService,
@@ -46,7 +50,7 @@ export async function scopeAssessmentToCaller(
     );
   }
   const tenantId = profile.tenant_id;
-  const classSectionId = refs.class_section_id ?? refs.class_id;
+  const selectedSectionId = refs.class_section_id ?? refs.class_id;
 
   await assertRefOwned('subject', refs.subject_id, (id) =>
     prisma.subjects.findFirst({
@@ -54,11 +58,12 @@ export async function scopeAssessmentToCaller(
       select: { id: true },
     }),
   );
-  await assertRefOwned('class section', classSectionId, (id) =>
-    prisma.class_sections.findFirst({
-      where: { id, tenant_id: tenantId },
-      select: { id: true },
-    }),
+  // Validate the submitted class_sections.id is in-tenant AND resolve it to its
+  // parent classes.id — the table assessments.class_section_id actually FKs to.
+  const classSectionId = await resolveSectionToClass(
+    prisma,
+    selectedSectionId,
+    tenantId,
   );
   await assertRefOwned('term', refs.term_id, (id) =>
     prisma.terms.findFirst({
@@ -68,6 +73,34 @@ export async function scopeAssessmentToCaller(
   );
 
   return { tenantId, classSectionId };
+}
+
+/**
+ * Resolve a submitted class_sections.id (what the portal assessment dropdowns
+ * send) to its parent classes.id — the table assessments.class_section_id FKs
+ * to. Confirms the section belongs to the caller's tenant (throws
+ * AUTH_TENANT_MISMATCH otherwise) and returns its class_id. class_id is nullable
+ * (Prisma), so a section with no parent class resolves to null, persisting an
+ * unlinked assessment rather than raising a foreign-key violation (P2003).
+ */
+async function resolveSectionToClass(
+  prisma: PrismaService,
+  sectionId: string | null | undefined,
+  tenantId: string,
+): Promise<string | null | undefined> {
+  if (!sectionId) return sectionId;
+  const section = await prisma.class_sections.findFirst({
+    where: { id: sectionId, tenant_id: tenantId },
+    select: { class_id: true },
+  });
+  if (!section) {
+    throw new DomainException(
+      ErrorCode.AUTH_TENANT_MISMATCH,
+      'The referenced class section is not in your tenant',
+      { label: 'class section', id: sectionId },
+    );
+  }
+  return section.class_id;
 }
 
 /**

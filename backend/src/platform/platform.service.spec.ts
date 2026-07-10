@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformTenantsService } from './platform-tenants.service';
@@ -109,6 +110,29 @@ describe('PlatformService', () => {
       );
 
       expect(result).toBe(0);
+    });
+
+    it('rejects a malformed startDate with a 400 instead of a 500', async () => {
+      await expect(
+        service.getPlatformRevenue('not-a-date', '2026-12-31'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.payments.aggregate).not.toHaveBeenCalled();
+    });
+
+    it('defaults to a year-to-date range when dates are absent', async () => {
+      prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 42 } });
+
+      const result = await service.getPlatformRevenue();
+
+      expect(result).toBe(42);
+      const arg = prisma.payments.aggregate.mock.calls[0][0];
+      const { gte, lte } = arg.where.payment_date;
+      expect(gte).toBeInstanceOf(Date);
+      expect(lte).toBeInstanceOf(Date);
+      expect(gte.getMonth()).toBe(0);
+      expect(gte.getDate()).toBe(1);
+      expect(gte.getFullYear()).toBe(new Date().getFullYear());
+      expect(gte.getTime()).toBeLessThanOrEqual(lte.getTime());
     });
   });
 

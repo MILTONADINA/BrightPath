@@ -63024,18 +63024,26 @@
       "UpdateAiSettingsDto": {
         "type": "object",
         "properties": {
-          "enabled": {
+          "templates_enabled": {
             "type": "boolean",
-            "description": "Whether AI features are enabled"
+            "description": "Whether AI message templates are enabled"
           },
-          "model": {
-            "type": "string",
-            "description": "AI model to use",
-            "maxLength": 100
+          "message_suggestions_enabled": {
+            "type": "boolean",
+            "description": "Whether AI message suggestions are enabled"
           },
-          "settings": {
-            "type": "object",
-            "description": "Additional settings as key-value pairs"
+          "homework_generation_enabled": {
+            "type": "boolean",
+            "description": "Whether AI homework generation is enabled"
+          },
+          "translation_enabled": {
+            "type": "boolean",
+            "description": "Whether AI translation is enabled"
+          },
+          "daily_limit": {
+            "type": "number",
+            "description": "Daily AI invocation limit",
+            "minimum": 1
           }
         }
       },

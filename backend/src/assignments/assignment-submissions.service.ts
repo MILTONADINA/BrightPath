@@ -16,21 +16,16 @@ import {
 } from './assignment-submit.helper';
 
 /**
- * AssignmentSubmissionsService — teacher/HOD/admin grading of student work.
- *
- * The Prisma DB role bypasses RLS, so every read tenant-scopes the submission
- * via its parent assignment, and a non-privileged caller must additionally own
- * the assignment (created_by) or teach its (class, subject) pair — enforced by
- * the shared assignment-grade-authz helper (also used by RubricsScoringService
- * so the two grading paths can never drift). tenant_id always comes from the JWT.
+ * AssignmentSubmissionsService — teacher/HOD/admin grading. Prisma bypasses RLS,
+ * so reads tenant-scope via the parent assignment and a non-privileged caller must
+ * own (created_by) or teach (class, subject) it — via assignment-grade-authz.
  */
 @Injectable()
 export class AssignmentSubmissionsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Load the submission (tenant-scoped via its assignment) and assert the caller
-   * may grade it. Returns the submission + assignment for downstream use.
+   * Load the submission (tenant-scoped via its assignment) + assert grade authz.
    */
   private async loadAndAuthorize(
     submissionId: string,
@@ -66,12 +61,7 @@ export class AssignmentSubmissionsService {
     return { submission, assignment };
   }
 
-  /**
-   * Student submits (or re-submits) their own work. Delegates to
-   * submitStudentAssignment (extracted to keep this service under its line
-   * limit): JWT-derived tenant + student, published+enrollment checks, late
-   * flagging, and an idempotent upsert on (assignment_id, student_id).
-   */
+  /** Student submits their own work — delegates to submitStudentAssignment. */
   async create(
     assignmentId: string,
     tenantId: string,
@@ -86,13 +76,7 @@ export class AssignmentSubmissionsService {
     });
   }
 
-  /**
-   * Student saves an in-progress draft (status 'draft'). Delegates to
-   * saveStudentAssignmentDraft: same JWT-derived student + tenant +
-   * published/enrollment checks as submit, but no due-date gate and an
-   * idempotent upsert on (assignment_id, student_id) — submit still owns the
-   * flip to 'submitted'.
-   */
+  /** Student saves a 'draft' — delegates to saveStudentAssignmentDraft. */
   async saveDraft(
     assignmentId: string,
     tenantId: string,
@@ -108,10 +92,8 @@ export class AssignmentSubmissionsService {
   }
 
   /**
-   * List every submission for an assignment (teacher grading view). The parent
-   * assignment is loaded tenant-scoped and the caller must be able to grade it
-   * (own/teach; privileged roles bypass) — the same authz as a single grade so
-   * the RLS-bypassing Prisma role can never expose another teacher's roster.
+   * List submissions for an assignment (teacher grading view), tenant-scoped with
+   * grade authz. Maps to UI shape: student_name, numeric score, assignment max_score.
    */
   async listForAssignment(
     assignmentId: string,
@@ -121,7 +103,12 @@ export class AssignmentSubmissionsService {
   ) {
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
-      select: { created_by: true, class_id: true, subject_id: true },
+      select: {
+        created_by: true,
+        class_id: true,
+        subject_id: true,
+        max_score: true,
+      },
     });
     if (!assignment) {
       throw new NotFoundException('Assignment not found');
@@ -134,11 +121,25 @@ export class AssignmentSubmissionsService {
       roles,
     });
 
-    return this.prisma.assignment_submissions.findMany({
+    const max_score =
+      assignment.max_score != null ? Number(assignment.max_score) : null;
+    const rows = await this.prisma.assignment_submissions.findMany({
       where: { assignment_id: assignmentId, tenant_id: tenantId },
       orderBy: { created_at: 'asc' },
       take: 1000,
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, preferred_name: true },
+        },
+      },
     });
+    return rows.map(({ students, score, ...rest }) => ({
+      ...rest,
+      student_name:
+        `${students.preferred_name ?? students.first_name} ${students.last_name}`.trim(),
+      score: score != null ? Number(score) : null,
+      max_score,
+    }));
   }
 
   async grade(

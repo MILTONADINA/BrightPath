@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { toValidDate } from '../common/date-query.helper';
 
 @Injectable()
 export class PlatformStatsService {
@@ -43,16 +44,23 @@ export class PlatformStatsService {
     };
   }
 
-  async getPlatformRevenue(startDate: string, endDate: string) {
+  /**
+   * Sum of completed payments in a range. Malformed startDate/endDate yield a
+   * clean 400 (via toValidDate); absent values default to a year-to-date range
+   * (Jan 1 → now) instead of flowing `new Date(undefined)` (Invalid Date) into
+   * the Prisma filter and surfacing as an opaque 500.
+   */
+  async getPlatformRevenue(startDate?: string, endDate?: string) {
+    const gte =
+      toValidDate(startDate, 'startDate') ??
+      new Date(new Date().getFullYear(), 0, 1);
+    const lte = toValidDate(endDate, 'endDate') ?? new Date();
     const result = await this.prisma.payments.aggregate({
       _sum: { amount: true },
       where: {
         status: 'completed',
         deleted_at: null,
-        payment_date: {
-          gte: new Date(startDate),
-          lte: new Date(endDate),
-        },
+        payment_date: { gte, lte },
       },
     });
     return Number(result._sum.amount || 0);
@@ -60,10 +68,7 @@ export class PlatformStatsService {
 
   async getPlatformMetrics() {
     const stats = await this.getPlatformStats();
-    const revenue = await this.getPlatformRevenue(
-      new Date(new Date().getFullYear(), 0, 1).toISOString(),
-      new Date().toISOString(),
-    );
+    const revenue = await this.getPlatformRevenue();
 
     return {
       total_tenants: stats.totalTenants,

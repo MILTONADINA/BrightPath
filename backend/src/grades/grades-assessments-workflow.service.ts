@@ -50,7 +50,16 @@ export class GradesAssessmentsWorkflowService {
   ) {
     const claimed = await this.prisma.assessments.updateMany({
       where: { id, tenant_id: tenantId, status: { in: from } },
-      data: { status: to, updated_at: new Date() },
+      // Mirror workflow_status + is_published in lock-step with status (twin:
+      // assessment-status-transition.ts / publishByAssessments). workflowStats
+      // groups by workflow_status only, so a verified/released assessment whose
+      // workflow_status stayed 'draft' never advanced out of the pending bucket.
+      data: {
+        status: to,
+        workflow_status: to,
+        is_published: to === 'published' || to === 'verified' || to === 'released',
+        updated_at: new Date(),
+      },
     });
     if (claimed.count === 0) {
       throw new ConflictException(

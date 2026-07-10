@@ -16,10 +16,8 @@ export class DisciplinaryHearingsService {
   async scheduleHearing(
     data: Prisma.disciplinary_hearingsUncheckedCreateInput,
   ) {
-    // R8-10/R8-11: the body incident_id is never trusted — confirm it belongs
-    // to the caller's tenant (the FK alone would accept a cross-tenant incident
-    // id) before creating the hearing, otherwise the later findHearings include
-    // join leaks the foreign incident's student PII.
+    // R8-10/R8-11: confirm the body incident_id belongs to the caller's tenant
+    // before create, else the findHearings include leaks the foreign student PII.
     await assertIncidentInTenant(this.prisma, data.tenant_id, data.incident_id);
     const { hearing_time, ...rest } = data;
     return this.prisma.disciplinary_hearings.create({
@@ -41,13 +39,20 @@ export class DisciplinaryHearingsService {
   ) {
     const where: Prisma.disciplinary_hearingsWhereInput = {
       tenant_id: tenantId,
-      // R6-04: behavior_incidents is soft-deleted (deleted_at) and the parent
-      // FK is required to-one, so the deleted incident can't be filtered inside
-      // the include. Drop hearings whose parent incident was soft-deleted at the
-      // top-level where instead, so the deleted record's PII never surfaces.
+      // R6-04: drop hearings whose required parent incident was soft-deleted at
+      // the top-level where (can't filter inside the include) so PII never leaks.
       behavior_incidents: { deleted_at: null },
     };
     if (filters?.incidentId) where.incident_id = filters.incidentId;
+    // Merge studentId into the parent-incident relation filter, preserving the
+    // soft-delete predicate; map the advertised status filter onto `decision`.
+    if (filters?.studentId) {
+      where.behavior_incidents = {
+        ...(where.behavior_incidents as Prisma.behavior_incidentsWhereInput),
+        student_id: filters.studentId,
+      };
+    }
+    if (filters?.status) where.decision = filters.status;
     if (filters?.upcoming) {
       where.hearing_date = { gte: new Date() };
       where.decision = 'pending';
@@ -113,9 +118,7 @@ export class DisciplinaryHearingsService {
     data: Prisma.disciplinary_sanctionsUncheckedCreateInput,
   ) {
     // R8-10: validate every client-supplied FK against the caller's tenant
-    // before the create. Without this a tenant-A admin could stamp a sanction
-    // referencing tenant-B's incident/student/hearing — findSanctions then joins
-    // by FK id and leaks tenant-B's student PII (first/last name, admission no.).
+    // before create, else findSanctions' include leaks tenant-B's student PII.
     await assertIncidentInTenant(this.prisma, data.tenant_id, data.incident_id);
     await assertStudentInTenant(this.prisma, data.tenant_id, data.student_id);
     if (data.hearing_id) {

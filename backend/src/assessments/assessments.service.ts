@@ -28,11 +28,17 @@ export class AssessmentsService {
     // R8-03: never trust body tenant_id (mass-assignment). Resolve the caller's
     // tenant server-side and confirm every referenced FK is theirs before the
     // create — the DB role bypasses RLS so isolation is code-enforced here.
-    const { tenantId } = await scopeAssessmentToCaller(this.prisma, userId, {
-      subject_id: createDto.subject_id,
-      class_section_id: createDto.class_section_id,
-      term_id: createDto.term_id,
-    });
+    // classSectionId is the submitted class_sections.id resolved to its parent
+    // classes.id (the FK target) — persist THAT, not the raw section id.
+    const { tenantId, classSectionId } = await scopeAssessmentToCaller(
+      this.prisma,
+      userId,
+      {
+        subject_id: createDto.subject_id,
+        class_section_id: createDto.class_section_id,
+        term_id: createDto.term_id,
+      },
+    );
     // Idempotency: a double-submit must not create a duplicate. Dedup on the
     // natural key (tenant_id, name, subject_id, class_section_id, term_id) and
     // return the prior row (re-queried with the list include) on a hit. Clients
@@ -42,7 +48,7 @@ export class AssessmentsService {
       tenantId,
       name: createDto.name,
       subject_id: createDto.subject_id,
-      class_section_id: createDto.class_section_id,
+      class_section_id: classSectionId,
       term_id: createDto.term_id,
     });
     if (dup) {
@@ -58,7 +64,7 @@ export class AssessmentsService {
         description: createDto.description,
         type: createDto.type,
         subject_id: createDto.subject_id,
-        class_section_id: createDto.class_section_id,
+        class_section_id: classSectionId,
         term_id: createDto.term_id,
         max_marks: createDto.total_marks || 100,
         weight: createDto.weight,

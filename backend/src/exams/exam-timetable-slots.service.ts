@@ -13,10 +13,8 @@ import {
 import * as slotTime from './exam-slot-time-guard';
 
 /**
- * ExamTimetableSlotsService — TERM-scoped exam slots (course_id + term_id +
- * invigilator), distinct from the session-scoped K-12 exam_timetable_entries.
- * Tenant is always resolved from the caller JWT subject; deletes are soft
- * (deleted_at) since the model carries that column.
+ * ExamTimetableSlotsService — TERM-scoped exam slots; tenant from caller JWT,
+ * soft deletes (deleted_at). @db.Time reads normalized to "HH:mm" at list().
  */
 @Injectable()
 export class ExamTimetableSlotsService {
@@ -40,7 +38,7 @@ export class ExamTimetableSlotsService {
 
   async list(userId: string, query: ListExamSlotsQueryDto) {
     const tenantId = await this.resolveTenant(userId);
-    return this.prisma.exam_timetable_slots.findMany({
+    const rows = await this.prisma.exam_timetable_slots.findMany({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
@@ -49,6 +47,12 @@ export class ExamTimetableSlotsService {
       orderBy: [{ exam_date: 'asc' }, { start_time: 'asc' }],
       take: 100,
     });
+    // @db.Time reads come back as 1970-01-01 Dates; clients need "HH:mm".
+    return rows.map((r) => ({
+      ...r,
+      start_time: r.start_time?.toISOString().slice(11, 16) ?? null,
+      end_time: r.end_time?.toISOString().slice(11, 16) ?? null,
+    }));
   }
 
   async create(userId: string, dto: CreateExamSlotDto) {

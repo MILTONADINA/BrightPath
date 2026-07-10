@@ -38,6 +38,7 @@ describe('HodService', () => {
     },
     profiles: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
     },
   };
 
@@ -685,15 +686,19 @@ describe('HodService', () => {
   });
 
   describe('findActiveDelegations', () => {
-    it('should return only active delegations', async () => {
-      const mockDelegations = [{ id: 'del-1', is_active: true }];
-      mockPrismaService.department_delegations.findMany.mockResolvedValue(
-        mockDelegations,
-      );
+    it('returns active delegations enriched with the delegate identity', async () => {
+      const rows = [
+        { id: 'del-1', delegate_id: 'user-2', is_active: true },
+        { id: 'del-2', delegate_id: 'user-3', is_active: true },
+      ];
+      mockPrismaService.department_delegations.findMany.mockResolvedValue(rows);
+      mockPrismaService.profiles.findMany.mockResolvedValue([
+        { id: 'user-2', full_name: 'Ms. Kone', email: 'kone@school.edu' },
+        { id: 'user-3', full_name: 'Mr. Diallo', email: 'diallo@school.edu' },
+      ]);
 
       const result = await service.findActiveDelegations('dept-1', 'tenant-1');
 
-      expect(result).toHaveLength(1);
       expect(
         mockPrismaService.department_delegations.findMany,
       ).toHaveBeenCalledWith({
@@ -705,6 +710,41 @@ describe('HodService', () => {
         orderBy: { start_date: 'desc' },
         take: 100,
       });
+      // delegate identity batch-fetched by id, scoped to the tenant
+      expect(mockPrismaService.profiles.findMany).toHaveBeenCalledWith({
+        where: { id: { in: ['user-2', 'user-3'] }, tenant_id: 'tenant-1' },
+        select: { id: true, full_name: true, email: true },
+      });
+      expect(result[0].profiles).toEqual({
+        id: 'user-2',
+        full_name: 'Ms. Kone',
+        email: 'kone@school.edu',
+      });
+      expect(result[1].profiles).toEqual({
+        id: 'user-3',
+        full_name: 'Mr. Diallo',
+        email: 'diallo@school.edu',
+      });
+    });
+
+    it('attaches profiles: null when a delegate has no profile row', async () => {
+      mockPrismaService.department_delegations.findMany.mockResolvedValue([
+        { id: 'del-1', delegate_id: 'ghost', is_active: true },
+      ]);
+      mockPrismaService.profiles.findMany.mockResolvedValue([]);
+
+      const result = await service.findActiveDelegations('dept-1', 'tenant-1');
+
+      expect(result[0].profiles).toBeNull();
+    });
+
+    it('skips the profile lookup when there are no active delegations', async () => {
+      mockPrismaService.department_delegations.findMany.mockResolvedValue([]);
+
+      const result = await service.findActiveDelegations('dept-1', 'tenant-1');
+
+      expect(result).toEqual([]);
+      expect(mockPrismaService.profiles.findMany).not.toHaveBeenCalled();
     });
   });
 

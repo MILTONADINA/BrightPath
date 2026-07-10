@@ -185,6 +185,7 @@ export class UniversityFacultyService {
         faculty_name: true,
         faculty_code: true,
         is_active: true,
+        academic_departments: { where: { is_active: true }, select: { id: true, name: true } },
       },
       take: 100,
     });
@@ -193,6 +194,7 @@ export class UniversityFacultyService {
       name: f.faculty_name,
       code: f.faculty_code,
       is_active: f.is_active,
+      university_departments: f.academic_departments.map((d) => ({ id: d.id, name: d.name })),
     }));
   }
 }

@@ -57,6 +57,29 @@ describe('ExamTimetableSlotsService', () => {
         take: 100,
       });
     });
+
+    it('normalizes @db.Time reads to "HH:mm" (fixes NaN duration + time input)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findMany.mockResolvedValue([
+        {
+          id: SLOT,
+          venue: 'Hall A',
+          start_time: new Date('1970-01-01T09:00:00Z'),
+          end_time: new Date('1970-01-01T11:30:00Z'),
+        },
+        { id: 'slot-2', venue: null, start_time: null, end_time: null },
+      ]);
+
+      const rows = await service.list(USER, {});
+
+      expect(rows[0].start_time).toBe('09:00');
+      expect(rows[0].end_time).toBe('11:30');
+      // other fields pass through untouched
+      expect(rows[0].venue).toBe('Hall A');
+      // null Time columns stay null (no crash)
+      expect(rows[1].start_time).toBeNull();
+      expect(rows[1].end_time).toBeNull();
+    });
   });
 
   describe('create', () => {

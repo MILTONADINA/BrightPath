@@ -107,13 +107,22 @@ export class CalendarAcademicService {
     endDate: Date,
     attendees: string[],
   ): Promise<CalendarEvent[]> {
+    // getEvents applies the overlap predicate (start <= endDate && end >= startDate),
+    // so every returned event already overlaps [startDate, endDate] — i.e. is a
+    // scheduling conflict for that window.
     const events = await this.eventsService.getEvents(
       tenantId,
       startDate,
       endDate,
     );
     return events.filter((event) => {
-      return event.attendees?.some((attendee) => attendees.includes(attendee));
+      // calendar_events has no per-event attendee roster, so rowToEvent leaves
+      // event.attendees undefined for real rows. A blind attendee-intersection
+      // filter therefore nullified ALL results. Treat every time-overlap as a
+      // conflict; only narrow to the intersection when an event actually exposes
+      // a roster AND attendee IDs were supplied to filter against.
+      if (!event.attendees?.length || attendees.length === 0) return true;
+      return event.attendees.some((attendee) => attendees.includes(attendee));
     });
   }
 }

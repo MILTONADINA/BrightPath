@@ -132,7 +132,25 @@ describe('CalendarAcademicService', () => {
   });
 
   describe('checkConflicts', () => {
-    it('returns events sharing an attendee', async () => {
+    it('returns every time-overlapping event when rows carry no attendee roster', async () => {
+      // Real calendar_events rows have no attendee list (rowToEvent leaves
+      // attendees undefined), so all overlapping events are conflicts.
+      eventsService.getEvents.mockResolvedValue([
+        baseEvent({ id: 'a' }),
+        baseEvent({ id: 'b' }),
+      ]);
+
+      const result = await service.checkConflicts(
+        'tenant-1',
+        new Date('2026-01-01'),
+        new Date('2026-01-31'),
+        ['user-2'],
+      );
+
+      expect(result.map((e) => e.id)).toEqual(['a', 'b']);
+    });
+
+    it('narrows to events sharing an attendee when a roster is present', async () => {
       eventsService.getEvents.mockResolvedValue([
         baseEvent({ id: 'a', attendees: ['user-1', 'user-2'] }),
         baseEvent({ id: 'b', attendees: ['user-9'] }),
@@ -147,6 +165,22 @@ describe('CalendarAcademicService', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('a');
+    });
+
+    it('returns all overlaps when no attendee IDs are supplied', async () => {
+      eventsService.getEvents.mockResolvedValue([
+        baseEvent({ id: 'a', attendees: ['user-1'] }),
+        baseEvent({ id: 'b' }),
+      ]);
+
+      const result = await service.checkConflicts(
+        'tenant-1',
+        new Date('2026-01-01'),
+        new Date('2026-01-31'),
+        [],
+      );
+
+      expect(result.map((e) => e.id)).toEqual(['a', 'b']);
     });
   });
 });

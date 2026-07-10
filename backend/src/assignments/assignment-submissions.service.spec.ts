@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { AssignmentSubmissionsService } from './assignment-submissions.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -542,14 +543,34 @@ describe('AssignmentSubmissionsService', () => {
       expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
     });
 
-    it('returns tenant-scoped submissions for an authorized owner', async () => {
+    it('maps submissions to a UI shape for an authorized owner', async () => {
       prisma.lms_assignments.findFirst.mockResolvedValue({
         created_by: 'owner-teacher',
         class_id: 'class-1',
         subject_id: 'subj-1',
+        max_score: 50,
       });
       prisma.assignment_submissions.findMany.mockResolvedValue([
-        { id: SUB_ID },
+        {
+          id: SUB_ID,
+          status: 'graded',
+          score: new Prisma.Decimal('42.50'),
+          students: {
+            first_name: 'Ada',
+            last_name: 'Lovelace',
+            preferred_name: null,
+          },
+        },
+        {
+          id: 'sub-2',
+          status: 'submitted',
+          score: null,
+          students: {
+            first_name: 'Grace',
+            last_name: 'Hopper',
+            preferred_name: 'Amazing Grace',
+          },
+        },
       ]);
 
       const result = await service.listForAssignment(
@@ -559,11 +580,36 @@ describe('AssignmentSubmissionsService', () => {
         ['teacher'],
       );
 
-      expect(result).toEqual([{ id: SUB_ID }]);
+      // Decimal score is coerced to a number and student/max_score are surfaced.
+      expect(result).toEqual([
+        {
+          id: SUB_ID,
+          status: 'graded',
+          student_name: 'Ada Lovelace',
+          score: 42.5,
+          max_score: 50,
+        },
+        {
+          id: 'sub-2',
+          status: 'submitted',
+          student_name: 'Amazing Grace Hopper',
+          score: null,
+          max_score: 50,
+        },
+      ]);
       expect(prisma.assignment_submissions.findMany).toHaveBeenCalledWith({
         where: { assignment_id: ASG_ID, tenant_id: TENANT },
         orderBy: { created_at: 'asc' },
         take: 1000,
+        include: {
+          students: {
+            select: {
+              first_name: true,
+              last_name: true,
+              preferred_name: true,
+            },
+          },
+        },
       });
     });
   });

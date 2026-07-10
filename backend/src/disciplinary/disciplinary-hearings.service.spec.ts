@@ -275,6 +275,34 @@ describe('DisciplinaryHearingsService', () => {
         incident_id: 'inc-9',
       });
     });
+
+    it('should merge the studentId filter into the parent-incident relation', async () => {
+      mockPrismaService.disciplinary_hearings.findMany.mockResolvedValue([]);
+
+      await service.findHearings('tenant-3', { studentId: 'stu-7' });
+
+      const arg =
+        mockPrismaService.disciplinary_hearings.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        tenant_id: 'tenant-3',
+        // studentId must merge in without dropping the soft-delete predicate.
+        behavior_incidents: { deleted_at: null, student_id: 'stu-7' },
+      });
+    });
+
+    it('should map the advertised status filter onto decision', async () => {
+      mockPrismaService.disciplinary_hearings.findMany.mockResolvedValue([]);
+
+      await service.findHearings('tenant-4', { status: 'resolved' });
+
+      const arg =
+        mockPrismaService.disciplinary_hearings.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        tenant_id: 'tenant-4',
+        behavior_incidents: { deleted_at: null },
+        decision: 'resolved',
+      });
+    });
   });
 
   describe('findSanctions', () => {

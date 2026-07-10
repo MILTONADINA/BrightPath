@@ -23,9 +23,15 @@ export class UniversityDashboardService {
           },
         }),
         this.prisma.faculties.count({ where: { tenant_id: tenantId } }),
-        this.prisma.departments.count({ where: { tenant_id: tenantId } }),
-        this.prisma.programs.count({ where: { tenant_id: tenantId } }),
-        this.prisma.courses.count({ where: { tenant_id: tenantId } }),
+        this.prisma.academic_departments.count({
+          where: { tenant_id: tenantId },
+        }),
+        this.prisma.academic_programs.count({
+          where: { tenant_id: tenantId },
+        }),
+        this.prisma.university_courses.count({
+          where: { tenant_id: tenantId },
+        }),
       ]);
     return { students, staff, faculties, departments, programs, courses };
   }
@@ -44,7 +50,9 @@ export class UniversityDashboardService {
   async getDeanStats(tenantId: string) {
     const [departmentsCount, lecturersCount, studentsCount, coursesCount] =
       await Promise.all([
-        this.prisma.departments.count({ where: { tenant_id: tenantId } }),
+        this.prisma.academic_departments.count({
+          where: { tenant_id: tenantId },
+        }),
         this.prisma.staff.count({
           where: {
             tenant_id: tenantId,
@@ -55,7 +63,9 @@ export class UniversityDashboardService {
         this.prisma.students.count({
           where: { tenant_id: tenantId, deleted_at: null },
         }),
-        this.prisma.courses.count({ where: { tenant_id: tenantId } }),
+        this.prisma.university_courses.count({
+          where: { tenant_id: tenantId },
+        }),
       ]);
     return {
       departments: departmentsCount,
@@ -66,7 +76,7 @@ export class UniversityDashboardService {
   }
 
   async getDeanDepartments(tenantId: string) {
-    return this.prisma.departments.findMany({
+    return this.prisma.academic_departments.findMany({
       where: { tenant_id: tenantId },
       select: { id: true, name: true, code: true, is_active: true },
       take: 100,
@@ -137,7 +147,9 @@ export class UniversityDashboardService {
   async getDVCStats(tenantId: string) {
     const [faculties, departments, research, thesis] = await Promise.all([
       this.prisma.faculties.count({ where: { tenant_id: tenantId } }),
-      this.prisma.departments.count({ where: { tenant_id: tenantId } }),
+      this.prisma.academic_departments.count({
+        where: { tenant_id: tenantId },
+      }),
       this.prisma.research_projects.count({ where: { tenant_id: tenantId } }),
       this.prisma.thesis_submissions.count({ where: { tenant_id: tenantId } }),
     ]);

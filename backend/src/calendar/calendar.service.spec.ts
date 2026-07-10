@@ -632,7 +632,7 @@ describe('CalendarService', () => {
   });
 
   describe('checkConflicts', () => {
-    it('should return empty when no events have matching attendees', async () => {
+    it('reports a time-overlapping event as a conflict even with no attendee roster', async () => {
       const mockRows = [
         {
           id: 'ev-1',
@@ -660,8 +660,9 @@ describe('CalendarService', () => {
         ['user-99'],
       );
 
-      // No attendees on the event, so no conflicts
-      expect(result).toEqual([]);
+      // Real rows carry no attendee roster, so every time-overlap is a conflict.
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('ev-1');
     });
   });
 
@@ -724,12 +725,13 @@ describe('CalendarService', () => {
     });
   });
 
-  describe('checkConflicts (line 315)', () => {
-    it('should execute attendees filter on events (line 315)', async () => {
+  describe('checkConflicts (overlap without roster)', () => {
+    it('returns the overlapping event when rowToEvent leaves attendees undefined', async () => {
       const start = new Date('2026-01-01');
       const end = new Date('2026-01-31');
-      // rowToEvent doesn't map attendees from DB, so events.attendees is always undefined
-      // Line 315 still executes: event.attendees?.some(...) => undefined => filter returns false
+      // rowToEvent doesn't map attendees from DB, so event.attendees is undefined.
+      // A time-overlap is therefore treated as a conflict (was previously a
+      // vacuous empty result because of a blind attendee-intersection filter).
       mockPrismaService.calendar_events.findMany.mockResolvedValue([
         {
           id: 'e1',
@@ -749,8 +751,8 @@ describe('CalendarService', () => {
       const conflicts = await service.checkConflicts('t1', start, end, [
         'user-a',
       ]);
-      // The filter at line 315 executes but event.attendees is undefined so no conflicts
-      expect(conflicts).toHaveLength(0);
+      expect(conflicts).toHaveLength(1);
+      expect(conflicts[0].id).toBe('e1');
     });
 
     it('should return empty when no events exist', async () => {

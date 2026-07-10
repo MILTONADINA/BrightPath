@@ -105,7 +105,6 @@ export class CommunicationService {
   ) {
     if (!userId || !tenantId)
       return { data: [], meta: { total: 0, page, limit, hasMore: false } };
-    // Non-staff (PARENT/STUDENT) see only published announcements.
     return this.announcementsService.findAll(
       userId,
       page,
@@ -134,6 +133,7 @@ export class CommunicationService {
         target_audience: target_audience || 'all',
         priority: priority || 'normal',
         publish_at: new Date(), // Required by Prisma schema
+        is_published: true, // schema default false would trap it as an unseen draft
         ...(class_id ? { target_class_id: class_id } : {}),
         ...(data.expires_at ? { expires_at: new Date(data.expires_at) } : {}),
       } as Prisma.announcementsUncheckedCreateInput,

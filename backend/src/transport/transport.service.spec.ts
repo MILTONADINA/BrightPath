@@ -470,6 +470,37 @@ describe('TransportService', () => {
       expect(result.first_name).toBe('Jane');
     });
 
+    it('should coerce a date-only license_expiry string to a Date', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
+        id: 'd-1',
+      });
+      mockPrismaService.transport_drivers.update.mockResolvedValue({ id: 'd-1' });
+
+      await service.updateDriver('d-1', 'tenant-1', {
+        license_expiry: '2028-01-15',
+      } as any);
+
+      const arg =
+        mockPrismaService.transport_drivers.update.mock.calls[0][0].data;
+      expect(arg.license_expiry).toEqual(new Date('2028-01-15'));
+      expect(arg.updated_at).toBeInstanceOf(Date);
+    });
+
+    it('should not add license_expiry when omitted', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
+        id: 'd-1',
+      });
+      mockPrismaService.transport_drivers.update.mockResolvedValue({ id: 'd-1' });
+
+      await service.updateDriver('d-1', 'tenant-1', {
+        first_name: 'Jane',
+      } as any);
+
+      const arg =
+        mockPrismaService.transport_drivers.update.mock.calls[0][0].data;
+      expect('license_expiry' in arg).toBe(false);
+    });
+
     it('should throw NotFoundException when driver not found', async () => {
       mockPrismaService.transport_drivers.findFirst.mockResolvedValue(null);
       await expect(

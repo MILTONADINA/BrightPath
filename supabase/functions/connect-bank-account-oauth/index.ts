@@ -48,9 +48,11 @@ serve(async (req: Request) => {
       });
     }
 
-    const { bankName } = await req.json();
+    // The portal's OAuth tab sends `{ tenant_id, provider }` — never `bankName`.
+    // Read `provider` (the only caller-supplied field) and validate that.
+    const { provider } = await req.json();
 
-    if (!bankName) {
+    if (!provider) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
         {
@@ -66,22 +68,25 @@ serve(async (req: Request) => {
 
     if (!plaidClientId) {
       // Simulation mode (reuse the service client created for the role gate)
-      // Create simulated bank account
+      // Create simulated bank account. Map to the REAL bank_accounts columns:
+      // `account_name` (NOT NULL) — there is no `name`/`connection_status` column.
       const { data: account, error } = await supabase
         .from("bank_accounts")
         .insert({
           tenant_id: tenantId,
-          name: `${bankName} Account (Simulated)`,
-          bank_name: bankName,
+          account_name: `${provider} Account (Simulated)`,
+          bank_name: provider,
           account_number: `****${Math.floor(1000 + Math.random() * 9000)}`,
           is_active: true,
-          connection_status: "simulated",
         })
         .select()
         .single();
 
       if (error) throw error;
 
+      // No real OAuth URL in simulation mode: omit `redirectUrl` so the portal
+      // falls through to its "connection initiated" toast and invalidates the
+      // bank-accounts query.
       return new Response(
         JSON.stringify({
           success: true,
@@ -96,11 +101,15 @@ serve(async (req: Request) => {
       );
     }
 
-    // Production: Would generate Plaid Link token
+    // Production: a real Plaid Link flow would return a `redirectUrl` here for
+    // the portal to open in the OAuth popup. Until that is wired, omit
+    // `redirectUrl` (the portal never consumed `link_token`) so the caller
+    // falls through to its "connection initiated" toast rather than silently
+    // doing nothing.
     return new Response(
       JSON.stringify({
         success: true,
-        link_token: "plaid-link-token-would-go-here",
+        provider,
       }),
       {
         status: 200,

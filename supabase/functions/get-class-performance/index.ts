@@ -113,16 +113,20 @@ serve(async (req) => {
       profileMap[p.id] = p.full_name
     }
 
-    // 3. Get grades for these students (tenant-scoped). The `grades` table has
-    //    NO `score` column (the mark is `marks_obtained` DECIMAL) and NO
-    //    `deleted_at` column — selecting/filtering either 42703'd → 500. Pull
-    //    `percentage` (the 0-100 figure the stats use) and the link columns.
+    // 3. Get grades for these students (tenant-scoped, honor soft-delete). The
+    //    `grades` table has NO `score` column (the mark is `marks_obtained`
+    //    DECIMAL) — selecting it 42703'd → 500, so pull `percentage` (the 0-100
+    //    figure the stats use) and the link columns instead. The table DOES have
+    //    a nullable `deleted_at` column (mirrors backend Prisma
+    //    `gradesWhereInput.deleted_at: null`); filter it so soft-deleted grades
+    //    are excluded from the stats and the returned/exported grade rows.
     const { data: grades, error: gradesError } = studentIds.length > 0
       ? await supabase
           .from('grades')
           .select('percentage, marks_obtained, student_id, assessment_id')
           .in('student_id', studentIds)
           .eq('tenant_id', tenantId)
+          .is('deleted_at', null)
       : { data: [], error: null }
 
     if (gradesError) throw gradesError

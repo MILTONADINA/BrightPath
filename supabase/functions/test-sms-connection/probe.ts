@@ -20,6 +20,11 @@ export interface SmsProbeEnv {
   africasTalkingUsername?: string;
   infobipKey?: string;
   infobipBaseUrl?: string;
+  // Twilio is selectable in the Settings SMS dialog (account_sid/auth_token).
+  // Probed here so choosing Twilio and entering valid creds is truthfully
+  // validated instead of always reporting a failure.
+  twilioAccountSid?: string;
+  twilioAuthToken?: string;
 }
 
 const SUCCESS = "SMS connection successful";
@@ -31,8 +36,10 @@ export async function probeSms(
   const atUsable = !!env.africasTalkingKey;
   // Infobip requires BOTH key and base url to send (mirror send-sms).
   const infobipUsable = !!(env.infobipKey && env.infobipBaseUrl);
+  // Twilio requires BOTH the account SID and the auth token.
+  const twilioUsable = !!(env.twilioAccountSid && env.twilioAuthToken);
 
-  if (!atUsable && !infobipUsable) {
+  if (!atUsable && !infobipUsable && !twilioUsable) {
     return {
       success: false,
       configured: false,
@@ -75,6 +82,35 @@ export async function probeSms(
           success: true,
           configured: true,
           provider: "infobip",
+          message: SUCCESS,
+        };
+      }
+    } catch (_e) {
+      /* ignore — fall through to the next provider / failure */
+    }
+  }
+
+  // Twilio (authenticated GET against the account resource with Basic auth —
+  // a 200 confirms the account SID + auth token are valid credentials).
+  if (twilioUsable) {
+    try {
+      const authString = btoa(
+        `${env.twilioAccountSid}:${env.twilioAuthToken}`,
+      );
+      const response = await fetchFn(
+        `https://api.twilio.com/2010-04-01/Accounts/${env.twilioAccountSid}.json`,
+        {
+          headers: {
+            Authorization: `Basic ${authString}`,
+            Accept: "application/json",
+          },
+        },
+      );
+      if (response.ok) {
+        return {
+          success: true,
+          configured: true,
+          provider: "twilio",
           message: SUCCESS,
         };
       }

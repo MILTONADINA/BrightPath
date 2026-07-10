@@ -110,12 +110,21 @@ serve(async (req: Request) => {
       );
     }
 
-    // Create tenant (school)
+    // Create tenant (school). slug and country_code are NOT NULL with no DB
+    // default, so they MUST be supplied or the insert 500s. slug is UNIQUE, so
+    // append a random suffix to avoid P2002 collisions across same-named schools.
+    const slug = `${school_name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40)}-${crypto.randomUUID().slice(0, 8)}`;
     const { data: tenant, error: tenantError } = await supabase
       .from("tenants")
       .insert({
         name: school_name,
         type: "standalone",
+        slug,
+        country_code: country.toUpperCase().slice(0, 2),
         settings: {
           school_type,
           country,

@@ -90,8 +90,7 @@ serve(async (req: Request) => {
       .select(
         `
         *,
-        tenant:tenants(name, settings),
-        subscription:tenant_subscriptions(plan_id)
+        tenant:tenants(name, settings)
       `
       )
       .eq("id", invoiceId)
@@ -159,13 +158,14 @@ interface SubscriptionInvoice {
   id: string;
   invoice_number?: string;
   amount?: number;
+  tax_amount?: number;
+  total_amount?: number;
   status?: string;
   due_date?: string;
   created_at: string;
   description?: string;
   billing_period?: string;
   tenant?: { name?: string; settings?: Record<string, unknown> } | null;
-  subscription?: { plan_id?: string } | null;
 }
 
 function generateInvoiceHtml(invoice: SubscriptionInvoice): string {

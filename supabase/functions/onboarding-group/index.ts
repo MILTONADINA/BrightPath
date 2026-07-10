@@ -59,17 +59,22 @@ serve(async (req) => {
       }
 
       // Create organization
+      // NOTE: `organizations` has no currency/region/billing_*/country_code
+      // columns — those live in the `settings` JSONB. Sending them as top-level
+      // columns returned PGRST204 (400) on every call.
       const { data: org, error: orgError } = await supabaseClient
         .from('organizations')
         .insert({
           tenant_id: profile.tenant_id,
           name: body.name || 'My Organization',
           type: 'group',
-          country_code: 'KE',
-          currency: body.currency || 'KES',
-          region: body.region,
-          billing_email: body.billing_email,
-          billing_phone: body.billing_phone,
+          settings: {
+            country_code: 'KE',
+            currency: body.currency || 'KES',
+            region: body.region,
+            billing_email: body.billing_email,
+            billing_phone: body.billing_phone,
+          },
         })
         .select()
         .single()
@@ -126,6 +131,8 @@ serve(async (req) => {
       const results = []
       for (const school of body.schools) {
         // Create school (organization record with type='school')
+        // Same as above: country_code/region/institution_level are not real
+        // columns on `organizations` — persist them under `settings` JSONB.
         const { data: newSchool, error: schoolError } = await supabaseClient
           .from('organizations')
           .insert({
@@ -133,9 +140,11 @@ serve(async (req) => {
             parent_organization_id: parentOrg.id,
             name: school.name,
             type: 'school',
-            country_code: school.country_code,
-            region: school.region,
-            institution_level: school.institution_level,
+            settings: {
+              country_code: school.country_code,
+              region: school.region,
+              institution_level: school.institution_level,
+            },
           })
           .select()
           .single()

@@ -151,15 +151,24 @@ serve(async (req) => {
 
               const errorMessage = status.errors?.[0]?.message || null;
 
-              // Update delivery status using the RPC function
-              const { error } = await supabase.rpc(
-                "update_whatsapp_delivery_status",
-                {
-                  p_external_message_id: status.id,
-                  p_status: status.status,
-                  p_error_message: errorMessage,
-                },
-              );
+              // Update the delivery status directly on `communication_logs`,
+              // mirroring the send-whatsapp writer. The former
+              // update_whatsapp_delivery_status RPC is defined NOWHERE in the
+              // repo, so every status callback errored and delivery never
+              // advanced past 'sent'. `provider_message_id` holds the WhatsApp
+              // wamid (set on send once the Cloud API responds), which is the
+              // same `status.id` Meta echoes back here. R32-08.
+              const { error } = await supabase
+                .from("communication_logs")
+                .update({
+                  status: status.status,
+                  error_message: errorMessage,
+                  delivered_at:
+                    status.status === "delivered" || status.status === "read"
+                      ? new Date(Number(status.timestamp) * 1000).toISOString()
+                      : null,
+                })
+                .eq("provider_message_id", status.id);
 
               if (error) {
                 console.error("Failed to update status:", error);
@@ -186,6 +195,20 @@ serve(async (req) => {
                 supabase,
                 value.metadata.display_phone_number,
               );
+              if (tenantId === null) {
+                // No tenant matched this WhatsApp business number. Persist the
+                // inbound message UNATTRIBUTED — `communication_logs.tenant_id`
+                // is nullable by design (baseline.sql:1218), so the row lands in
+                // a reconciliation-capable staging state instead of being lost.
+                // Log loudly so the orphaned message can be reconciled to a
+                // tenant. R32-07.
+                console.warn(
+                  `[WhatsApp Webhook] Inbound message ${message.id} from ` +
+                    `${message.from} has no matching tenant for business ` +
+                    `number ${value.metadata.display_phone_number}; storing ` +
+                    `UNATTRIBUTED (tenant_id=null) for reconciliation`,
+                );
+              }
               const { error } = await supabase.from("communication_logs")
                 .insert(
                   buildIncomingLogRow(
@@ -224,26 +247,52 @@ serve(async (req) => {
   }
 });
 
+/** Reduce a phone number to bare E.164 digits so formatting variants (spaces,
+ * dashes, a leading '+') from Meta's `display_phone_number` and the stored
+ * `settings.whatsapp.phone_number` compare equal. */
+function normalizePhone(phone: unknown): string {
+  return typeof phone === "string" ? phone.replace(/\D/g, "") : "";
+}
+
 /**
- * Find tenant by WhatsApp phone number
+ * Find tenant by WhatsApp phone number.
+ *
+ * Meta's `display_phone_number` is often formatted ("+1 555-123-4567") while a
+ * tenant may store bare digits ("15551234567") or vice-versa, so an exact JSONB
+ * containment match alone misses legitimate tenants. We try the exact match
+ * first (cheap, indexed) and fall back to comparing normalized E.164 digits.
  */
 async function findTenantByPhone(
   supabase: SupabaseClient,
   phoneNumber: string,
 ): Promise<string | null> {
-  // Try to find tenant with this WhatsApp number configured
-  const { data, error } = await supabase
+  // Fast path: exact stored-string match.
+  const exact = await supabase
     .from("tenants")
     .select("id")
     .contains("settings", { whatsapp: { phone_number: phoneNumber } })
-    .single();
+    .maybeSingle();
+  if (exact.data?.id) return exact.data.id;
 
-  if (error || !data) {
-    console.warn(
-      `[WhatsApp Webhook] No tenant found for phone: ${phoneNumber}`,
-    );
-    return null;
+  // Fallback: fetch the (small) set of WhatsApp-configured tenants and compare
+  // normalized digits, so formatting differences don't drop the match.
+  const target = normalizePhone(phoneNumber);
+  if (target) {
+    const { data: candidates } = await supabase
+      .from("tenants")
+      .select("id, settings")
+      .contains("settings", { whatsapp: {} });
+    for (const t of candidates ?? []) {
+      const stored = normalizePhone(
+        (t.settings as { whatsapp?: { phone_number?: unknown } })?.whatsapp
+          ?.phone_number,
+      );
+      if (stored && stored === target) return t.id;
+    }
   }
 
-  return data.id;
+  console.warn(
+    `[WhatsApp Webhook] No tenant found for phone: ${phoneNumber}`,
+  );
+  return null;
 }

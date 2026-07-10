@@ -83,24 +83,57 @@ serve(async (req: Request) => {
 
     const supabase = rateLimitClient;
 
-    // Store hashed OTP (not plaintext)
-    await supabase.from("email_otps").insert({
-      email: normalizedEmail,
-      otp: otpHash,
-      expires_at: expiresAt.toISOString(),
-    });
+    // Store hashed OTP (not plaintext). Capture the row id so a failed provider
+    // send can be rolled back — otherwise the orphaned row still counts against
+    // the per-recipient rate-limit budget even though no code reached the user.
+    const { data: otpRow } = await supabase
+      .from("email_otps")
+      .insert({
+        email: normalizedEmail,
+        otp: otpHash,
+        expires_at: expiresAt.toISOString(),
+      })
+      .select("id")
+      .single();
 
-    // Send email
-    const result = await supabase.functions.invoke("send-email", {
-      body: {
-        to: email,
-        subject: "Your Verification Code",
-        text:
-          `Your verification code is: ${otp}. This code expires in 10 minutes.`,
-        html:
-          `<p>Your verification code is: <strong>${otp}</strong></p><p>This code expires in 10 minutes.</p>`,
+    // Send email. supabase-js `invoke` RESOLVES (does not throw) with a non-null
+    // `error` when the invoked function returns a non-2xx status, and send-email
+    // returns { success: true } on a real (or simulated) send — so a delivered
+    // message is `error == null && data?.success === true`. Anything else is a
+    // genuine dispatch failure we must surface instead of falsely reporting
+    // "OTP sent" (the caller would then wait for a code that never arrives). The
+    // dev simulation branch also returns success:true, so it is not a failure.
+    const { data: sendData, error: sendError } = await supabase.functions.invoke(
+      "send-email",
+      {
+        body: {
+          to: email,
+          subject: "Your Verification Code",
+          text:
+            `Your verification code is: ${otp}. This code expires in 10 minutes.`,
+          html:
+            `<p>Your verification code is: <strong>${otp}</strong></p><p>This code expires in 10 minutes.</p>`,
+        },
       },
-    });
+    );
+
+    if (sendError || !(sendData as { success?: boolean } | null)?.success) {
+      // Roll back the orphaned OTP row so a failed send does not consume the
+      // recipient's rate-limit budget (id is a confirmed email_otps column).
+      if (otpRow?.id) {
+        await supabase.from("email_otps").delete().eq("id", otpRow.id);
+      }
+      return new Response(
+        JSON.stringify({ error: "Failed to send OTP" }),
+        {
+          status: 502,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     return new Response(
       JSON.stringify({ success: true, message: "OTP sent" }),

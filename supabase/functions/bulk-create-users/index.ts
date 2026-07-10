@@ -221,7 +221,12 @@ serve(async (req: Request) => {
           .insert({
             id: authData.user.id,
             email: userRecord.email,
-            username: userRecord.username,
+            // NOTE: profiles has NO `username` column (verified against
+            // schema.prisma model profiles). The username lives in the auth
+            // user_metadata (set above) — the canonical store. Inserting it
+            // here made EVERY account creation fail with an unknown-column
+            // error, triggering the rollback path. Mirror the accept-invitation
+            // sibling, which writes only real profiles columns.
             full_name: userRecord.full_name,
             phone: userRecord.phone || null,
             tenant_id: profile.tenant_id,

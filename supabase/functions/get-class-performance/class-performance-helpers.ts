@@ -3,13 +3,18 @@
 // network/serve() shell (mirrors generate-student-report/report-helpers.ts).
 
 // The `grades` table has NO `score` column (the mark lives in `marks_obtained`
-// DECIMAL) and NO `deleted_at` column. The 0-100 figure that matches the pass
-// threshold (>= 50) and the avg/highest/lowest stats is `percentage`. PostgREST
-// returns DECIMAL as a string, so coerce to Number and drop null/non-numeric.
+// DECIMAL). The 0-100 figure that matches the pass threshold (>= 50) and the
+// avg/highest/lowest stats is `percentage`. PostgREST returns DECIMAL as a
+// string, so coerce to Number and drop null/non-numeric.
+// The table DOES have a nullable `deleted_at` column (soft-delete); the caller
+// filters it at the query level, and computeClassStats also drops any row with a
+// non-null `deleted_at` as defense-in-depth so soft-deleted grades never affect
+// the stats.
 export interface GradeRow {
   percentage?: number | string | null;
   student_id?: string | null;
   assessment_id?: string | null;
+  deleted_at?: string | null;
 }
 
 export function toScore(grade: GradeRow): number | null {
@@ -34,6 +39,7 @@ export function computeClassStats(
   totalStudents: number,
 ): ClassStats {
   const scores = grades
+    .filter((g) => g.deleted_at == null)
     .map((g) => toScore(g))
     .filter((s): s is number => s != null);
 

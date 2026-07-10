@@ -90,7 +90,9 @@ serve(async (req: Request) => {
         })) || [],
     };
 
-    return new Response(JSON.stringify({ options }), {
+    // Wrap under `publicKey` so the emitted shape matches the client contract
+    // (navigator.credentials.create expects CredentialCreationOptions.publicKey).
+    return new Response(JSON.stringify({ options: { publicKey: options } }), {
       status: 200,
       headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
     });

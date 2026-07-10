@@ -49,15 +49,28 @@ void main() {
       expect(find.text('Grade 6B'), findsOneWidget);
     });
 
-    testWidgets('displays subject and student count in subtitle', (tester) async {
+    testWidgets('displays subject and capacity in subtitle', (tester) async {
       await tester.pumpWidget(_buildCard(_makeClass(
         subject: 'Science',
         students: 25,
         time: '10:00 AM',
       ),),);
       expect(find.textContaining('Science'), findsOneWidget);
-      expect(find.textContaining('25 students'), findsOneWidget);
+      // `students` carries the class capacity (GET /classes has no enrollment
+      // count) — the card labels it honestly instead of "25 students".
+      expect(find.textContaining('capacity 25'), findsOneWidget);
       expect(find.textContaining('10:00 AM'), findsOneWidget);
+    });
+
+    testWidgets('skips empty subtitle parts (no dangling separators)',
+        (tester) async {
+      await tester.pumpWidget(_buildCard(_makeClass(
+        subject: '',
+        students: 0,
+        time: '',
+      ),),);
+      expect(find.textContaining('·'), findsNothing);
+      expect(find.textContaining('capacity'), findsNothing);
     });
 
     testWidgets('shows Done badge when marked', (tester) async {

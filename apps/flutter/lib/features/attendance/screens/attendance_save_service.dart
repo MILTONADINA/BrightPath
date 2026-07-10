@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
@@ -9,7 +9,12 @@ import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
+import '../../../shared/utils/uuid_validation.dart';
 import 'attendance_models.dart';
+
+// showAttendanceSaveSnackBar lives in attendance_save_feedback.dart
+// (file-size budget); re-exported so existing imports keep working.
+export 'attendance_save_feedback.dart' show showAttendanceSaveSnackBar;
 
 /// Result of an attendance save operation.
 class AttendanceSaveResult {
@@ -146,10 +151,20 @@ class AttendanceSaveService {
     final tenantId = _tenantIdProvider() ?? '';
     // One op per (class, date) carrying every student's present/absent mark in
     // `entries`. The server upserts the parent record AND attendance_entries.
+    // Only UUID student ids are queued: SyncAttendanceEntryDto is @IsUUID()
+    // on entries[].student_id, so a malformed roster id would 400 on every
+    // replay (poison op) and silently lose the whole class's marks.
     final studentStatuses = <String, String>{
-      for (final id in presentIds) id: 'present',
-      for (final id in absentIds) id: 'absent',
+      for (final id in presentIds)
+        if (isUuid(id)) id: 'present',
+      for (final id in absentIds)
+        if (isUuid(id)) id: 'absent',
     };
+    if (studentStatuses.isEmpty) {
+      throw StateError(
+        'No valid students to save — reload the class roster and retry.',
+      );
+    }
     final op = SyncPayloads.attendanceOp(
       classId: classId,
       date: date,
@@ -164,37 +179,3 @@ class AttendanceSaveService {
   }
 }
 
-/// Shows the appropriate [SnackBar] after an attendance save operation.
-void showAttendanceSaveSnackBar(
-  BuildContext context, {
-  required AttendanceSaveResult result,
-  required int presentCount,
-  required int absentCount,
-}) {
-  if (!context.mounted) return;
-
-  if (result.success && !result.savedOffline) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Attendance saved — $presentCount present, $absentCount absent',
-        ),
-        action: SnackBarAction(label: 'Undo', onPressed: () {}),
-        duration: const Duration(seconds: 5),
-      ),
-    );
-  } else if (result.success && result.savedOffline) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Saved offline — will sync when connected'),
-        backgroundColor: Colors.orange.shade700,
-      ),
-    );
-  } else {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Failed to save attendance: ${result.errorMessage}'),
-      ),
-    );
-  }
-}

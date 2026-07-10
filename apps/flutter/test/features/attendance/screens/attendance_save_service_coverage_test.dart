@@ -82,10 +82,15 @@ class _FakeAuthNotifier extends AuthNotifier {
       );
 }
 
+// Real UUIDs — save() only queues UUID student ids (poison-op guard).
+const kS1 = '11111111-1111-4111-8111-111111111111';
+const kS2 = '22222222-2222-4222-8222-222222222222';
+const kS3 = '33333333-3333-4333-8333-333333333333';
+
 const _students = [
-  AttendanceStudent(id: 's1', name: 'Ada', admissionNumber: 'A1'),
-  AttendanceStudent(id: 's2', name: 'Grace', admissionNumber: 'A2'),
-  AttendanceStudent(id: 's3', name: 'Margaret', admissionNumber: 'A3'),
+  AttendanceStudent(id: kS1, name: 'Ada', admissionNumber: 'A1'),
+  AttendanceStudent(id: kS2, name: 'Grace', admissionNumber: 'A2'),
+  AttendanceStudent(id: kS3, name: 'Margaret', admissionNumber: 'A3'),
 ];
 
 /// Builds a [ProviderContainer] backed entirely by in-memory fakes.
@@ -155,7 +160,7 @@ void main() {
         final result = await service.save(
           classId: 'class-1',
           students: _students,
-          attendance: const {'s1': true, 's2': true, 's3': false},
+          attendance: const {kS1: true, kS2: true, kS3: false},
         );
 
         expect(result.success, isTrue);
@@ -179,7 +184,7 @@ void main() {
         final result = await service.save(
           classId: 'class-1',
           students: _students,
-          attendance: const {'s1': true, 's2': false, 's3': false},
+          attendance: const {kS1: true, kS2: false, kS3: false},
         );
 
         expect(result.success, isTrue);
@@ -207,7 +212,7 @@ void main() {
         final result = await service.save(
           classId: 'class-1',
           students: _students,
-          attendance: const {'s1': true, 's2': false, 's3': false},
+          attendance: const {kS1: true, kS2: false, kS3: false},
         );
 
         expect(result.success, isTrue);
@@ -233,7 +238,7 @@ void main() {
         await service.save(
           classId: 'class-1',
           students: _students,
-          attendance: const {'s1': true, 's2': false, 's3': false},
+          attendance: const {kS1: true, kS2: false, kS3: false},
         );
         expect(ctx.queue.pending.first.tenantId, '');
       });

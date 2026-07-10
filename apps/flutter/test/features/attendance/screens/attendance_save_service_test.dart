@@ -69,10 +69,16 @@ AttendanceSaveService _buildService({
   );
 }
 
+// Real UUIDs — save() only queues UUID student ids now, mirroring the sync
+// replay DTO's @IsUUID on entries[].student_id (non-UUID ids are poison ops).
+const kS1 = '11111111-1111-4111-8111-111111111111';
+const kS2 = '22222222-2222-4222-8222-222222222222';
+const kS3 = '33333333-3333-4333-8333-333333333333';
+
 const _students = [
-  AttendanceStudent(id: 's1', name: 'Ada', admissionNumber: 'A1'),
-  AttendanceStudent(id: 's2', name: 'Grace', admissionNumber: 'A2'),
-  AttendanceStudent(id: 's3', name: 'Margaret', admissionNumber: 'A3'),
+  AttendanceStudent(id: kS1, name: 'Ada', admissionNumber: 'A1'),
+  AttendanceStudent(id: kS2, name: 'Grace', admissionNumber: 'A2'),
+  AttendanceStudent(id: kS3, name: 'Margaret', admissionNumber: 'A3'),
 ];
 
 void main() {
@@ -114,7 +120,7 @@ void main() {
       final result = await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': true, 's3': false},
+        attendance: const {kS1: true, kS2: true, kS3: false},
       );
 
       expect(result.success, isTrue);
@@ -124,10 +130,10 @@ void main() {
       expect(api.calls, hasLength(2));
       expect(api.calls[0].path, '/attendance/records/bulk');
       expect(api.calls[0].body['status'], 'present');
-      expect(api.calls[0].body['studentIds'], ['s1', 's2']);
+      expect(api.calls[0].body['studentIds'], [kS1, kS2]);
       expect(api.calls[0].body['classId'], 'class-1');
       expect(api.calls[1].body['status'], 'absent');
-      expect(api.calls[1].body['studentIds'], ['s3']);
+      expect(api.calls[1].body['studentIds'], [kS3]);
       expect(queue.calls, isEmpty);
     });
 
@@ -139,7 +145,7 @@ void main() {
       await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': true, 's3': true},
+        attendance: const {kS1: true, kS2: true, kS3: true},
       );
 
       expect(api.calls, hasLength(1));
@@ -154,7 +160,7 @@ void main() {
       await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': false, 's2': false, 's3': false},
+        attendance: const {kS1: false, kS2: false, kS3: false},
       );
 
       expect(api.calls, hasLength(1));
@@ -169,11 +175,11 @@ void main() {
       await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true},
+        attendance: const {kS1: true},
       );
 
       // s2 and s3 have no entry → != true → absent
-      expect(api.calls.last.body['studentIds'], ['s2', 's3']);
+      expect(api.calls.last.body['studentIds'], [kS2, kS3]);
     });
 
     test("encodes today's date as ISO yyyy-MM-dd", () async {
@@ -184,7 +190,7 @@ void main() {
       await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': false, 's3': false},
+        attendance: const {kS1: true, kS2: false, kS3: false},
       );
 
       final today = DateTime.now().toIso8601String().split('T')[0];
@@ -206,7 +212,7 @@ void main() {
       final result = await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': false, 's3': false},
+        attendance: const {kS1: true, kS2: false, kS3: false},
       );
 
       expect(result.success, isTrue);
@@ -229,17 +235,59 @@ void main() {
       final entries = (op.data['entries'] as List).cast<Map<String, dynamic>>();
       expect(entries, hasLength(3));
       expect(
-        entries.firstWhere((e) => e['student_id'] == 's1')['status'],
+        entries.firstWhere((e) => e['student_id'] == kS1)['status'],
         'present',
       );
       expect(
-        entries.firstWhere((e) => e['student_id'] == 's2')['status'],
+        entries.firstWhere((e) => e['student_id'] == kS2)['status'],
         'absent',
       );
       expect(
-        entries.firstWhere((e) => e['student_id'] == 's3')['status'],
+        entries.firstWhere((e) => e['student_id'] == kS3)['status'],
         'absent',
       );
+    });
+
+    test('drops non-UUID student ids from the offline op (poison-op guard) '
+        'and fails when none remain', () async {
+      // SyncAttendanceEntryDto is @IsUUID() on entries[].student_id: a
+      // malformed roster id would 400 on EVERY replay until eviction — losing
+      // the whole class's marks after the teacher saw "Saved offline".
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: false);
+
+      const malformed = [
+        AttendanceStudent(id: kS1, name: 'Ada', admissionNumber: 'A1'),
+        AttendanceStudent(id: '', name: 'Ghost', admissionNumber: ''),
+        AttendanceStudent(id: 'stu-2', name: 'Bad Id', admissionNumber: 'A2'),
+      ];
+      final result = await service.save(
+        classId: 'class-1',
+        students: malformed,
+        attendance: const {kS1: true, '': true, 'stu-2': false},
+      );
+
+      expect(result.success, isTrue);
+      final entries =
+          (queue.calls.single.data['entries'] as List).cast<Map<String, dynamic>>();
+      expect(entries, hasLength(1));
+      expect(entries.single['student_id'], kS1);
+
+      // All-invalid roster → surfaced failure, nothing queued.
+      final queue2 = _RecordingQueue();
+      final service2 =
+          _buildService(api: api, queue: queue2, isOnline: false);
+      final result2 = await service2.save(
+        classId: 'class-1',
+        students: const [
+          AttendanceStudent(id: 'stu-9', name: 'Bad', admissionNumber: ''),
+        ],
+        attendance: const {'stu-9': true},
+      );
+      expect(result2.success, isFalse);
+      expect(result2.errorMessage, contains('No valid students'));
+      expect(queue2.calls, isEmpty);
     });
 
     test('uses empty string when tenant id is null', () async {
@@ -254,7 +302,7 @@ void main() {
       await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': false, 's3': false},
+        attendance: const {kS1: true, kS2: false, kS3: false},
       );
       expect(queue.calls.first.tenantId, '');
     });
@@ -267,7 +315,7 @@ void main() {
       await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': false, 's3': false},
+        attendance: const {kS1: true, kS2: false, kS3: false},
       );
 
       final op = queue.calls.single;
@@ -290,7 +338,7 @@ void main() {
       final result = await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': false, 's3': false},
+        attendance: const {kS1: true, kS2: false, kS3: false},
       );
 
       expect(result.success, isTrue);
@@ -310,7 +358,7 @@ void main() {
       final result = await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': false, 's3': false},
+        attendance: const {kS1: true, kS2: false, kS3: false},
       );
 
       expect(result.success, isFalse);
@@ -340,7 +388,7 @@ void main() {
       final result = await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': false, 's3': false},
+        attendance: const {kS1: true, kS2: false, kS3: false},
       );
 
       expect(result.success, isFalse);
@@ -370,7 +418,7 @@ void main() {
       final result = await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': false, 's3': false},
+        attendance: const {kS1: true, kS2: false, kS3: false},
       );
 
       expect(
@@ -400,7 +448,7 @@ void main() {
       final result = await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': false, 's3': false},
+        attendance: const {kS1: true, kS2: false, kS3: false},
       );
 
       expect(result.success, isFalse);
@@ -416,7 +464,7 @@ void main() {
       final result = await service.save(
         classId: 'class-1',
         students: _students,
-        attendance: const {'s1': true, 's2': false, 's3': false},
+        attendance: const {kS1: true, kS2: false, kS3: false},
       );
 
       expect(result.success, isFalse);

@@ -94,25 +94,21 @@ class _FakeAuthNotifier extends AuthNotifier {
 // Fixtures
 // ---------------------------------------------------------------------------
 
-/// Two enrollment rows in the shape AttendanceMarkingBody._loadStudents parses.
+/// Two flat GET /students rows (STUDENTS_LIST_SELECT projection) in the shape
+/// AttendanceMarkingBody._loadStudents parses. Ids are real UUIDs — the body
+/// drops non-UUID rows (they could never satisfy the sync replay's @IsUUID).
 List<dynamic> _twoStudents() => <dynamic>[
       <String, dynamic>{
-        'student_id': 's-1',
-        'students': <String, dynamic>{
-          'id': 's-1',
-          'first_name': 'Amara',
-          'last_name': 'Okafor',
-          'admission_number': 'ADM-001',
-        },
+        'id': 'aaaaaaaa-1111-4111-8111-111111111111',
+        'first_name': 'Amara',
+        'last_name': 'Okafor',
+        'admission_number': 'ADM-001',
       },
       <String, dynamic>{
-        'student_id': 's-2',
-        'students': <String, dynamic>{
-          'id': 's-2',
-          'first_name': 'Biko',
-          'last_name': 'Mensah',
-          'admission_number': 'ADM-002',
-        },
+        'id': 'bbbbbbbb-2222-4222-8222-222222222222',
+        'first_name': 'Biko',
+        'last_name': 'Mensah',
+        'admission_number': 'ADM-002',
       },
     ];
 

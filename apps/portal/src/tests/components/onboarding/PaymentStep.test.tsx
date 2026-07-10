@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -31,7 +31,9 @@ vi.mock('@/hooks/useToast', () => ({
 vi.mock('@/lib/services/edgeFunctionService', () => ({
   generateSubscriptionInvoice: vi.fn().mockResolvedValue({ invoice: { id: 'inv1' } }),
   initiateMpesaPayment: vi.fn().mockResolvedValue({ CheckoutRequestID: 'req1' }),
-  createStripePaymentIntent: vi.fn().mockResolvedValue({ client_secret: 'secret_123', clientSecret: 'secret_123' }),
+  // Real edge contract is snake_case only — no `clientSecret`. A mock that
+  // also returned `clientSecret` would mask the init reading the wrong key.
+  createStripePaymentIntent: vi.fn().mockResolvedValue({ client_secret: 'secret_123', payment_intent_id: 'pi_123', success: true }),
 }));
 
 vi.mock('@/lib/api/payments', () => ({
@@ -167,5 +169,14 @@ describe('PaymentStep', () => {
   it('renders with no planDetails', () => {
     wrap(<PaymentStep onNext={vi.fn()} onBack={vi.fn()} planId="plan-basic" />);
     expect(screen.getByText(/your plan/)).toBeTruthy();
+  });
+
+  it('initializes Stripe from snake_case client_secret without a "create payment intent" error', async () => {
+    wrap(<PaymentStep {...defaultProps} />);
+    // The edge function returns snake_case `client_secret`; reading `clientSecret`
+    // (the old bug) left it undefined and threw "Failed to create payment intent".
+    await waitFor(() => {
+      expect(screen.getByTestId('card-payment-form').textContent).not.toContain('Failed to create payment intent');
+    });
   });
 });

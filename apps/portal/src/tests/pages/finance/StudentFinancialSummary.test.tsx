@@ -9,6 +9,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // shape) and assert the cards render real numbers — R75 field-drift guard.
 const summaryState: { data: unknown } = { data: [] };
 
+// Mutable payments the useStudentPayments mock returns, so tests can feed the
+// real wire shape (Payment[] uses `payment_method`) and assert the Method
+// badge renders — field-drift guard for the payments table.
+const paymentsState: { data: unknown } = { data: [] };
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -21,7 +26,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/hooks/queries/useFinancial', () => ({
   useStudentFinancialSummary: () => ({ data: summaryState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useStudentInvoices: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useStudentPayments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudentPayments: () => ({ data: paymentsState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -92,5 +97,19 @@ describe('StudentFinancialSummary', () => {
     expect(getByText('$20,000')).toBeTruthy();
     // Payment rate = 30000 / 50000 = 60%.
     expect(getByText('60%')).toBeTruthy();
+  });
+
+  it('renders the payment method in the Method badge (wire field is payment_method)', () => {
+    // Payment[] wire shape exposes `payment_method`; the page previously read
+    // `pay.method` (undefined) so the Method badge was always blank.
+    summaryState.data = { totalInvoiced: 0, totalPaid: 0, totalBalance: 0, invoiceCount: 0, paymentCount: 1 };
+    paymentsState.data = [
+      { id: 'pay-1', amount: 12000, payment_date: '2026-07-01', payment_method: 'mpesa' },
+    ];
+    const { getByTestId, getByText } = wrap(<StudentFinancialSummary />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'stu-123' } });
+
+    expect(getByText('mpesa')).toBeTruthy();
+    paymentsState.data = [];
   });
 });

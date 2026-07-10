@@ -1,12 +1,7 @@
-/**
- * Institution API — Pre-Primary / Kindergarten (ECD)
- */
-
+// Institution API — Pre-Primary / Kindergarten (ECD)
 import { backendApi } from '../backendApi';
 
-// ============================================================================
-// TYPES
-// ============================================================================
+// ---- Types ----
 
 export interface DevelopmentalMilestone {
   id: string;
@@ -132,9 +127,7 @@ export interface ActiveStudent {
   enrollment_date?: string;
 }
 
-// ============================================================================
-// API FUNCTIONS
-// ============================================================================
+// ---- API functions ----
 
 export async function fetchDevelopmentalMilestones(
   domain?: string
@@ -217,11 +210,17 @@ export async function fetchToiletTrainingLogs(
   startDate?: string,
   endDate?: string
 ): Promise<ToiletTrainingLog[]> {
-  const { data } = await backendApi.get<ToiletTrainingLog[]>(
+  // Backend returns the raw toilet_training_logs row (`type`/`prompted`), not the
+  // event_type/initiated_by the UI reads — map so stats aren't zero / render won't throw.
+  const { data } = await backendApi.get<Array<ToiletTrainingLog & { type: string; prompted?: boolean }>>(
     `/institution/pre-primary/students/${studentId}/toilet-logs`,
     { params: { startDate, endDate } }
   );
-  return data;
+  return (data ?? []).map((r) => ({
+    ...r,
+    event_type: r.type as ToiletTrainingLog['event_type'],
+    initiated_by: r.prompted === false ? 'child' : 'caregiver',
+  }));
 }
 
 export async function recordToiletTrainingLog(

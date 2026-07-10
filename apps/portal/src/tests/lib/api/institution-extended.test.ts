@@ -153,12 +153,15 @@ describe('Institution API Service', () => {
 
   describe('fetchToiletTrainingLogs', () => {
     it('should fetch toilet logs with date range', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'ttl1', event_type: 'success' }] });
+      // Backend sends the raw toilet_training_logs row (`type`/`prompted`); the
+      // helper maps it onto the UI-facing event_type/initiated_by contract.
+      mockGet.mockResolvedValue({ data: [{ id: 'ttl1', type: 'success', prompted: false }] });
       const result = await fetchToiletTrainingLogs('s1', '2026-04-01', '2026-04-30');
       expect(mockGet).toHaveBeenCalledWith('/institution/pre-primary/students/s1/toilet-logs', {
         params: { startDate: '2026-04-01', endDate: '2026-04-30' },
       });
       expect(result[0].event_type).toBe('success');
+      expect(result[0].initiated_by).toBe('child');
     });
 
     it('should fetch without date range', async () => {

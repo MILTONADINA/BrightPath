@@ -4,44 +4,19 @@
  * Shows revenue, subscriptions, and growth - NO access to student/school data
  */
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import PeopleIcon from "@mui/icons-material/People";
-import PieChartIcon from "@mui/icons-material/PieChart";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { formatCurrency } from "@/lib/utils";
 import { useVendorMetrics } from "@/hooks/useVendor";
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  PieChart as RechartsPieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar
-} from "recharts";
-
-// Use theme tokens instead of hardcoded colors
-import { chartPalette } from "@/theme/muiTheme";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
-
-const PLAN_COLORS = {
-  free: chartPalette.free,
-  basic: chartPalette.basic,
-  pro: chartPalette.pro,
-  enterprise: chartPalette.enterprise
-};
 
 export default function VendorDashboard() {
   const { data: metrics, isLoading, error } = useVendorMetrics();
@@ -90,7 +65,7 @@ export default function VendorDashboard() {
             </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5, display: 'flex', alignItems: 'center' }}>
               <TrendingUpIcon sx={{ height: 12, width: 12, mr: 0.5, color: 'success.main' }} />
-              +{metrics?.growthRate}% from last month
+              +{metrics?.growthRate ?? 0}% from last month
             </Box>
           </CardContent>
         </Card>
@@ -134,97 +109,6 @@ export default function VendorDashboard() {
           </CardContent>
         </Card>
       </Box>
-
-      {/* Charts */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        {/* Revenue Trend */}
-        <Card>
-          <CardHeader>
-            <CardTitle sx={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
-              <BarChartIcon sx={{ height: 16, width: 16 }} />
-              Revenue Trend
-            </CardTitle>
-            <CardDescription>Monthly recurring revenue over time</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={metrics?.revenueByMonth || []}>
-                <XAxis dataKey="month" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
-                <Tooltip
-                  formatter={(value: number | undefined) => [`${formatCurrency(value || 0)}`, 'Revenue']}
-                  labelStyle={{ color: 'hsl(var(--foreground))' }}
-                  contentStyle={{
-                    backgroundColor: 'hsl(var(--background))',
-                    border: '1px solid hsl(var(--border))',
-                    borderRadius: '8px'
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="hsl(var(--primary))"
-                  strokeWidth={2}
-                  dot={{ fill: 'hsl(var(--primary))' }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        {/* Plan Distribution */}
-        <Card>
-          <CardHeader>
-            <CardTitle sx={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
-              <PieChartIcon sx={{ height: 16, width: 16 }} />
-              Subscription Plans
-            </CardTitle>
-            <CardDescription>Distribution by plan tier</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={200}>
-              <RechartsPieChart>
-                <Pie
-                  data={metrics?.planBreakdown || []}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={40}
-                  outerRadius={80}
-                  dataKey="count"
-                  nameKey="plan"
-                  label={({ plan, count }: { plan: string; count: number }) => `${plan}: ${count}`}
-                >
-                {metrics?.planBreakdown?.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={PLAN_COLORS[entry.plan.toLowerCase() as keyof typeof PLAN_COLORS] || chartPalette.default}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </RechartsPieChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </Box>
-
-      {/* Revenue by Plan */}
-      <Card>
-        <CardHeader>
-          <CardTitle sx={{ fontSize: '1rem' }}>Revenue by Plan</CardTitle>
-          <CardDescription>Monthly revenue contribution per plan tier</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={metrics?.planBreakdown || []} layout="vertical">
-              <XAxis type="number" tickFormatter={(v) => `$${v}`} />
-              <YAxis dataKey="plan" type="category" width={80} />
-              <Tooltip formatter={(value: number | undefined) => [formatCurrency(value || 0), 'Revenue']} />
-              <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
 
       {/* Security Notice */}
       <Card sx={{ borderColor: 'info.light', bgcolor: (t) => alpha(t.palette.info.main, 0.06) }}>

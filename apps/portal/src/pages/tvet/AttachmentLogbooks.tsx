@@ -41,9 +41,16 @@ interface LogbookEntry {
   activities_description: string;
   skills_learned?: string;
   hours_worked?: number;
-  supervisor_approved: boolean;
-  supervisor_approved_at?: string;
+  // No supervisor_approved column — approval comes via these sign-off fields.
+  supervisor_comments?: string;
+  supervisor_signature_url?: string;
 }
+
+// approveLogbookEntry writes supervisor_comments "Approved by <id>"; a signature
+// url is also a sign-off. Gate on the prefix so a plain comment isn't approved.
+const isEntryApproved = (entry: LogbookEntry): boolean =>
+  entry.supervisor_comments?.startsWith("Approved by") === true ||
+  !!entry.supervisor_signature_url;
 
 export default function AttachmentLogbooks() {
   const { t } = useTranslation('pages');
@@ -64,7 +71,7 @@ export default function AttachmentLogbooks() {
 
   // Create logbook entry mutation
   const createMutation = useMutation({
-    mutationFn: async (entry: Omit<LogbookEntry, "id" | "supervisor_approved" | "supervisor_approved_at">) => {
+    mutationFn: async (entry: Omit<LogbookEntry, "id" | "supervisor_comments" | "supervisor_signature_url">) => {
       const { data } = await backendApi.post("/tvet/logbook-entries", entry);
       return data;
     },
@@ -104,7 +111,7 @@ export default function AttachmentLogbooks() {
   };
 
   const totalHours = entries?.reduce((sum: number, entry: LogbookEntry) => sum + (entry.hours_worked || 0), 0) || 0;
-  const approvedCount = entries?.filter((e: LogbookEntry) => e.supervisor_approved).length || 0;
+  const approvedCount = entries?.filter((e: LogbookEntry) => isEntryApproved(e)).length || 0;
 
   if (isLoading) {
     return (
@@ -178,7 +185,7 @@ export default function AttachmentLogbooks() {
                   </CardTitle>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Badge variant="outline">{entry.hours_worked || 0} hrs</Badge>
-                    {entry.supervisor_approved ? (
+                    {isEntryApproved(entry) ? (
                       <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>
                         <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                         Approved

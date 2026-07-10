@@ -251,7 +251,7 @@ const PracticalAssessments: React.FC = () => {
                 <TableBody>
                   {scores?.map((score: JSSPracticalScore) => (
                     <TableRow key={score.id}>
-                      <TableCell>{score.student?.first_name} {score.student?.last_name}</TableCell>
+                      <TableCell>{score.students?.first_name} {score.students?.last_name}</TableCell>
                       <TableCell>{score.score} / {selectedAssessment?.max_score}</TableCell>
                       <TableCell>{score.teacher_comments || '-'}</TableCell>
                     </TableRow>

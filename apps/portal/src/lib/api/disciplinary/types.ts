@@ -36,6 +36,10 @@ export interface BehaviorIncident {
   student_id: string;
   severity?: string;
   status: string;
+  // Backend `behavior_incidents` exposes `incident_type`; the portal historically
+  // read `category`. `category` is backfilled from `incident_type` at the fetch/
+  // component boundary — both are optional here so normalizers can read either.
+  incident_type?: string;
   category: string;
   description: string;
   incident_date: string;
@@ -98,16 +102,25 @@ export interface DisciplinaryHearing {
   id: string;
   tenant_id: string;
   incident_id: string;
-  student_id: string;
   hearing_date: string;
   hearing_time?: string;
-  location?: string;
-  panel_members?: string;
-  status: string;
+  // Server column is `venue` (not `location`).
+  venue?: string;
+  panel_members?: unknown;
+  // Server has no `student_id`/`status`/`notes` on the hearing row: the student
+  // comes from the joined incident, and state is derived from decision/is_final.
   decision?: string;
-  notes?: string;
+  decision_rationale?: string;
+  is_final?: boolean;
   created_at: string;
   updated_at: string;
+  // `findHearings` includes the parent incident + its student for display.
+  behavior_incidents?: {
+    id: string;
+    student_id: string;
+    incident_type?: string;
+    students?: { id?: string; first_name: string; last_name: string } | null;
+  };
 }
 
 // ============================================================================

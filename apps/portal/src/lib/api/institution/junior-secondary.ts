@@ -93,7 +93,7 @@ export interface JSSPracticalScore {
   score: number;
   teacher_comments?: string;
   created_at: string;
-  student?: {
+  students?: {
     first_name: string;
     last_name: string;
   };

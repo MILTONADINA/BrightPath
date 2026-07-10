@@ -25,22 +25,22 @@ const wrap = (ui: React.ReactElement) => render(
 
 const currentSlot: TimetableSlot = {
   id: 'slot1',
-  day_of_week: 1,
+  day_of_week: 'monday',
   start_time: '08:00',
   end_time: '09:00',
-  room_number: '101',
-  courses: { id: 'c1', name: 'Mathematics', code: 'MATH101' },
-  profiles: { id: 'p1', full_name: 'Mr. Johnson' },
+  room: '101',
+  subjects: { name: 'Mathematics', code: 'MATH101' },
+  staff: { profiles: { full_name: 'Mr. Johnson' } },
 };
 
 const nextSlot: TimetableSlot = {
   id: 'slot2',
-  day_of_week: 1,
+  day_of_week: 'monday',
   start_time: '09:00',
   end_time: '10:00',
-  room_number: '202',
-  courses: { id: 'c2', name: 'English', code: 'ENG101' },
-  profiles: null,
+  room: '202',
+  subjects: { name: 'English', code: 'ENG101' },
+  staff: null,
 };
 
 describe('ClassBanner', () => {

@@ -21,7 +21,7 @@ import { useTimetableSlots } from "@/hooks/useTimetable";
 
 import Box from "@mui/material/Box";
 
-interface TimetableEntry { id: string; day_of_week: string; period_number: number; start_time: string; end_time: string; room?: string | null; subjects?: { name: string; code: string } | null; classes?: { name: string } | null; staff?: { profiles?: { full_name: string } | null } | null; }
+interface TimetableEntry { id: string; day_of_week: string; period_number: number; start_time: string; end_time: string; room?: string | null; subjects?: { name: string; code: string } | null; class_sections?: { id?: string; name?: string; grade_levels?: { name: string } | null } | null; staff?: { profiles?: { full_name: string } | null } | null; }
 
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday"];
 
@@ -140,7 +140,7 @@ export default function TimetableViewer() {
                             <TableCell>{entry.period_number}</TableCell>
                             <TableCell>{entry.start_time} - {entry.end_time}</TableCell>
                             <TableCell><Badge variant="outline">{entry.subjects?.name || "-"}</Badge></TableCell>
-                            <TableCell>{entry.classes?.name || "-"}</TableCell>
+                            <TableCell>{entry.class_sections?.name || "-"}</TableCell>
                             <TableCell>{entry.room || "-"}</TableCell>
                           </TableRow>
                         ))}

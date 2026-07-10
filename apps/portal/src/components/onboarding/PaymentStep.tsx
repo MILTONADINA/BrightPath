@@ -156,9 +156,9 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
       if (!invoiceData?.invoice?.id) throw new Error("Failed to generate invoice");
 
       const paymentIntentData = await createStripePaymentIntent({ invoiceId: invoiceData.invoice.id, amount: Math.ceil(amount * 100), currency: "kes", description: `${planDetails?.name} subscription` });
-      if (!paymentIntentData?.clientSecret) throw new Error("Failed to create payment intent");
+      if (!paymentIntentData?.client_secret) throw new Error("Failed to create payment intent");
 
-      setStripeClientSecret(paymentIntentData.clientSecret);
+      setStripeClientSecret(paymentIntentData.client_secret);
       setStripePublishableKey(platformSettings.publishable_key);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to initialize payment";

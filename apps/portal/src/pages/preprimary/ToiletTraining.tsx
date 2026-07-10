@@ -262,7 +262,7 @@ const ToiletTraining: React.FC = () => {
                           log.event_type === 'success' ? 'default' :
                           log.event_type === 'accident' ? 'destructive' : 'secondary'
                         }>
-                          {log.event_type.replace('_', ' ')}
+                          {log.event_type?.replace('_', ' ')}
                         </Badge>
                       </Box>
                       <Badge variant="outline">

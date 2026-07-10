@@ -65,13 +65,9 @@ export default function OwnerDashboard() {
       accessorKey: "name",
       header: "School Name",
       cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
-        <Box>
-          <Box component="p" sx={{ fontWeight: 500 }}>{row.original.name}</Box>
-          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{row.original.location || "No location"}</Box>
-        </Box>
+        <Box component="p" sx={{ fontWeight: 500 }}>{row.original.name}</Box>
       ),
     },
-    { accessorKey: "school_type", header: "Type" },
     {
       accessorKey: "principal_name",
       header: "Principal",

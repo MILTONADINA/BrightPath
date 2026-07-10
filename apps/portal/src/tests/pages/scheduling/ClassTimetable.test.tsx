@@ -38,8 +38,12 @@ const mockTimetable = [
   },
 ];
 
+// Per-test override so a test can inject the REAL @db.Time serialization
+// (full ISO datetimes) that Prisma returns for start_time/end_time.
+let mockTimetableOverride: unknown = null;
+
 vi.mock('@/hooks/queries/useLibraryTransport', () => ({
-  useClassTimetable: () => ({ data: mockTimetable, isLoading: false, error: null, refetch: vi.fn() })
+  useClassTimetable: () => ({ data: mockTimetableOverride ?? mockTimetable, isLoading: false, error: null, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -122,5 +126,30 @@ describe('ClassTimetable', () => {
     enterClassId(container);
     const badges = container.querySelectorAll('[data-testid="badge"]');
     expect(badges.length).toBe(1); // only Room A
+  });
+
+  // Regression: @db.Time columns serialize as full ISO datetimes
+  // ("1970-01-01T08:00:00.000Z"). The grid must render clean wall-clock
+  // HH:MM, never the raw ISO string.
+  it('formats @db.Time ISO datetimes to HH:MM in the time range', () => {
+    mockTimetableOverride = [
+      {
+        id: 'iso1',
+        day_of_week: 'monday',
+        start_time: '1970-01-01T08:00:00.000Z',
+        end_time: '1970-01-01T08:40:00.000Z',
+        room: 'Room A',
+        subjects: { name: 'Mathematics' },
+        staff: { profiles: { full_name: 'Jane Doe' } },
+      },
+    ];
+    try {
+      const { container, getByText, queryByText } = wrap(<ClassTimetable />);
+      enterClassId(container);
+      expect(getByText('08:00 - 08:40')).toBeTruthy();
+      expect(queryByText(/1970-01-01/)).toBeNull();
+    } finally {
+      mockTimetableOverride = null;
+    }
   });
 });

@@ -1,6 +1,5 @@
 /**
- * Disciplinary Management Page
- * Orchestrates incident management, hearings, and sanctions views
+ * Disciplinary Management Page — incidents, hearings, and sanctions views.
  */
 
 import { useState, useMemo } from 'react';
@@ -39,15 +38,13 @@ import { type Incident, type IncidentFormData, getDefaultFormData } from './disc
 
 export default function DisciplinaryManagement() {
 
-    // Dialog states
+    // Dialog / filter state
     const [incidentDialogOpen, setIncidentDialogOpen] = useState(false);
     const [editingIncidentId, setEditingIncidentId] = useState<string | null>(null);
     const [viewingIncidentId, setViewingIncidentId] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [severityFilter, setSeverityFilter] = useState<string>('');
     const [statusFilter, setStatusFilter] = useState<string>('');
-
-    // Form state
     const [formData, setFormData] = useState<IncidentFormData>(getDefaultFormData());
 
     // Data hooks
@@ -60,17 +57,21 @@ export default function DisciplinaryManagement() {
     const { data: stats, isLoading: statsLoading } = useDisciplinaryStats();
     const { data: students } = useStudents();
 
-    // Mutations
     const createIncidentMutation = useCreateIncident();
     const updateIncidentMutation = useUpdateIncident();
 
-    // Filter incidents by search query
-    const filteredIncidents = useMemo(() => {
-        if (!incidents) return [];
-        if (!searchQuery) return incidents;
+    // The backend column is `incident_type`; the portal reads `category`.
+    // Backfill it so search, the Category column, and dialog pre-fill resolve
+    // (and `category.toLowerCase()` in search never hits undefined).
+    const normalizedIncidents = useMemo(
+        () => (incidents ?? []).map((i) => ({ ...i, category: i.category ?? i.incident_type ?? '' })),
+        [incidents],
+    );
 
+    const filteredIncidents = useMemo(() => {
+        if (!searchQuery) return normalizedIncidents;
         const search = searchQuery.toLowerCase();
-        return incidents.filter((incident) => {
+        return normalizedIncidents.filter((incident) => {
             const studentName = incident.students
                 ? `${incident.students.first_name} ${incident.students.last_name}`.toLowerCase()
                 : '';
@@ -80,14 +81,13 @@ export default function DisciplinaryManagement() {
                 incident.description.toLowerCase().includes(search)
             );
         });
-    }, [incidents, searchQuery]);
+    }, [normalizedIncidents, searchQuery]);
 
     const viewingIncident = useMemo(
-        () => incidents?.find((i) => i.id === viewingIncidentId) ?? null,
-        [incidents, viewingIncidentId],
+        () => normalizedIncidents.find((i) => i.id === viewingIncidentId) ?? null,
+        [normalizedIncidents, viewingIncidentId],
     );
 
-    // Handlers
     const handleOpenCreateDialog = () => {
         setEditingIncidentId(null);
         setFormData(getDefaultFormData());
@@ -112,16 +112,14 @@ export default function DisciplinaryManagement() {
         e.preventDefault();
 
         if (editingIncidentId) {
-            // UpdateIncidentDto whitelists only these editable fields — student_id
-            // is immutable and reported_by is derived server-side from req.user.
+            // student_id is immutable; reported_by is derived server-side.
             const { student_id: _student_id, ...editable } = formData;
             await updateIncidentMutation.mutateAsync({
                 id: editingIncidentId,
                 ...editable,
             });
         } else {
-            // reported_by is set server-side from req.user.sub (CreateIncidentDto
-            // forbids it via forbidNonWhitelisted — sending it would 400).
+            // reported_by is set server-side from req.user.sub.
             await createIncidentMutation.mutateAsync({
                 ...formData,
                 status: 'reported',
@@ -147,14 +145,12 @@ export default function DisciplinaryManagement() {
                 }
             />
 
-            {/* Stats Cards */}
             <DisciplinaryStats
                 stats={stats}
                 pendingReviewCount={pendingReviewCount}
                 isLoading={statsLoading}
             />
 
-            {/* Main Content Tabs */}
             <Tabs defaultValue="incidents" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <TabsList>
                     <TabsTrigger value="incidents">Incidents</TabsTrigger>
@@ -162,7 +158,6 @@ export default function DisciplinaryManagement() {
                     <TabsTrigger value="sanctions">Sanctions ({sanctions?.length || 0})</TabsTrigger>
                 </TabsList>
 
-                {/* Incidents Tab */}
                 <TabsContent value="incidents">
                     <IncidentTable
                         incidents={filteredIncidents}
@@ -179,7 +174,6 @@ export default function DisciplinaryManagement() {
                     />
                 </TabsContent>
 
-                {/* Hearings Tab */}
                 <TabsContent value="hearings">
                     <Card>
                         <CardHeader>
@@ -208,9 +202,19 @@ export default function DisciplinaryManagement() {
                                                 <TableCell>
                                                     {format(new Date(hearing.hearing_date), 'MMM dd, yyyy HH:mm')}
                                                 </TableCell>
-                                                <TableCell>{hearing.student_id}</TableCell>
                                                 <TableCell>
-                                                    <Badge variant="outline">{hearing.status}</Badge>
+                                                    {hearing.behavior_incidents?.students
+                                                        ? `${hearing.behavior_incidents.students.first_name} ${hearing.behavior_incidents.students.last_name}`
+                                                        : '-'}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Badge variant="outline">
+                                                        {hearing.is_final
+                                                            ? 'Final'
+                                                            : hearing.decision && hearing.decision !== 'pending'
+                                                                ? 'Decided'
+                                                                : 'Scheduled'}
+                                                    </Badge>
                                                 </TableCell>
                                                 <TableCell>{hearing.decision || '-'}</TableCell>
                                             </TableRow>
@@ -222,7 +226,6 @@ export default function DisciplinaryManagement() {
                     </Card>
                 </TabsContent>
 
-                {/* Sanctions Tab */}
                 <TabsContent value="sanctions">
                     <Card>
                         <CardHeader>
@@ -274,7 +277,6 @@ export default function DisciplinaryManagement() {
                 </TabsContent>
             </Tabs>
 
-            {/* Report Incident Dialog */}
             <IncidentForm
                 open={incidentDialogOpen}
                 onOpenChange={setIncidentDialogOpen}
@@ -286,7 +288,6 @@ export default function DisciplinaryManagement() {
                 students={students}
             />
 
-            {/* View Incident Dialog */}
             <IncidentViewDialog
                 open={!!viewingIncidentId}
                 onOpenChange={(open) => { if (!open) setViewingIncidentId(null); }}

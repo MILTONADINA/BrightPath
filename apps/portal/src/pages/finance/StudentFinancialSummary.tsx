@@ -23,7 +23,7 @@ import Box from "@mui/material/Box";
 
 interface FinancialSummary { totalInvoiced: number; totalPaid: number; totalBalance: number; invoiceCount: number; paymentCount: number; }
 interface Invoice { id: string; invoice_number: string; amount: number; status: string; due_date: string; }
-interface Payment { id: string; amount: number; payment_date: string; method: string; reference?: string; }
+interface Payment { id: string; amount: number; payment_date: string; payment_method: string; reference?: string; }
 
 export default function StudentFinancialSummary() {
 
@@ -120,7 +120,7 @@ export default function StudentFinancialSummary() {
                         <TableRow key={pay.id}>
                           <TableCell>{format(new Date(pay.payment_date), "MMM d, yyyy")}</TableCell>
                           <TableCell sx={{ fontWeight: 500, color: 'success.main' }}>${pay.amount?.toLocaleString()}</TableCell>
-                          <TableCell><Badge variant="outline">{pay.method}</Badge></TableCell>
+                          <TableCell><Badge variant="outline">{pay.payment_method}</Badge></TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

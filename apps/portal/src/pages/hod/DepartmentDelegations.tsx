@@ -7,7 +7,7 @@ import {
   fetchHodDepartmentId,
   fetchDelegationsWithProfiles,
   revokeDelegation,
-  _type } from "@/lib/api/hod";
+} from "@/lib/api/hod";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,20 +17,20 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
-type _Delegation = {
+// GET /hod/department/:id/delegations/active returns RAW department_delegations
+// rows: no `profiles` relation is included, the permission is stored in the
+// `permission_scope` Json (e.g. { permission: "verify_grades" }), and the notes
+// live in `reason`. The prior code read delegation.profiles.full_name (crashed
+// every row on the un-included relation) and delegation.permission/.notes
+// (both undefined). This shape matches what the backend actually sends.
+type ActiveDelegation = {
   id: string;
   delegate_id: string;
-  permission: string;
-  // R57: department_delegations columns are start_date / end_date (the backend
-  // returns them raw) — the prior granted_at/expires_at were undefined, and
-  // format(new Date(undefined)) on "Granted" crashed every delegation row.
+  permission_scope: { permission?: string } | null;
   start_date: string | null;
   end_date: string | null;
-  notes: string | null;
-  profiles: {
-    full_name: string;
-    email: string;
-  };
+  reason: string | null;
+  profiles?: { full_name?: string; email?: string } | null;
 };
 
 const DepartmentDelegations = () => {
@@ -75,6 +75,11 @@ const DepartmentDelegations = () => {
     },
   });
 
+  const getPermissionKey = (scope: ActiveDelegation["permission_scope"]): string =>
+    scope && typeof scope === "object" && typeof scope.permission === "string"
+      ? scope.permission
+      : "";
+
   const getPermissionLabel = (permission: string) => {
     const labels: Record<string, string> = {
       verify_grades: "Verify Grades",
@@ -83,7 +88,7 @@ const DepartmentDelegations = () => {
       view_reports: "View Reports",
       manage_staff: "Manage Staff",
     };
-    return labels[permission] || permission;
+    return labels[permission] || permission || "Delegated permission";
   };
 
   const isExpired = (expiresAt: string | null) => {
@@ -125,19 +130,21 @@ const DepartmentDelegations = () => {
             </Box>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {delegations.map((delegation) => (
+              {(delegations as unknown as ActiveDelegation[]).map((delegation) => (
                 <Box
                   key={delegation.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
                   <Box sx={{ flex: 1 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                       <div>
-                        <Box component="p" sx={{ fontWeight: 500 }}>{delegation.profiles.full_name}</Box>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {delegation.profiles.email}
-                        </Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{delegation.profiles?.full_name ?? "Staff member"}</Box>
+                        {delegation.profiles?.email && (
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                            {delegation.profiles.email}
+                          </Box>
+                        )}
                       </div>
                       <Badge variant="secondary">
-                        {getPermissionLabel(delegation.permission)}
+                        {getPermissionLabel(getPermissionKey(delegation.permission_scope))}
                       </Badge>
                       {delegation.end_date && (
                         <Badge variant={isExpired(delegation.end_date) ? "destructive" : "outline"}>
@@ -147,9 +154,9 @@ const DepartmentDelegations = () => {
                         </Badge>
                       )}
                     </Box>
-                    {delegation.notes && (
+                    {delegation.reason && (
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
-                        {delegation.notes}
+                        {delegation.reason}
                       </Box>
                     )}
                     <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>

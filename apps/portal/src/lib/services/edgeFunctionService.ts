@@ -152,7 +152,9 @@ export interface StripePaymentIntentData {
 }
 
 export async function createStripePaymentIntent(data: StripePaymentIntentData) {
-  return invokeEdgeFunction<{ client_secret: string; clientSecret: string }>('create-stripe-payment-intent', data);
+  // Mirrors the deployed create-stripe-payment-intent contract (snake_case):
+  // { success, payment_intent_id, client_secret }. There is no `clientSecret`.
+  return invokeEdgeFunction<{ client_secret: string; payment_intent_id: string; success: boolean }>('create-stripe-payment-intent', data);
 }
 
 // ============================================================================

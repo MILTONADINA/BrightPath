@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,10 +13,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
-
 vi.mock('@/hooks/queries/useStudents', () => ({
-  useStudents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudents: () => ({ data: [{ id: 'c1', first_name: 'Ama', last_name: 'K', status: 'active' }], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/lib/api/institution', () => ({
@@ -37,15 +35,21 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+  Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>
 }));
 
+// Functional Select mock: a native <select> so tests can drive selectedChild.
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
+  Select: ({ children, value, onValueChange }: any) => (
+    <select data-testid="select" value={value || ''} onChange={(e) => onValueChange?.(e.target.value)}>
+      <option value="" />
+      {children}
+    </select>
+  ),
+  SelectContent: ({ children }: any) => <>{children}</>,
+  SelectItem: ({ children, value }: any) => <option value={value}>{children}</option>,
+  SelectTrigger: () => null,
+  SelectValue: () => null,
 }));
 
 vi.mock('@/components/ui/input', () => ({
@@ -57,15 +61,37 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 import ToiletTraining from '@/pages/preprimary/ToiletTraining';
+import { fetchToiletTrainingLogs } from '@/lib/api/institution';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const qc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={qc()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('ToiletTraining', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ToiletTraining />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders logs and stats from the mapped event_type/initiated_by shape', async () => {
+    // Shape the (now-fixed) fetch helper returns after mapping the raw row.
+    (fetchToiletTrainingLogs as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { id: 'l1', tenant_id: 't1', student_id: 'c1', log_date: '2026-07-10', log_time: '09:00', event_type: 'success', initiated_by: 'child', recorded_by: 's1', created_at: '2026-07-10T09:00:00Z' },
+      { id: 'l2', tenant_id: 't1', student_id: 'c1', log_date: '2026-07-10', log_time: '10:00', event_type: 'accident', initiated_by: 'caregiver', recorded_by: 's1', created_at: '2026-07-10T10:00:00Z' },
+      { id: 'l3', tenant_id: 't1', student_id: 'c1', log_date: '2026-07-10', log_time: '11:00', event_type: 'potty_attempt', initiated_by: 'caregiver', recorded_by: 's1', created_at: '2026-07-10T11:00:00Z' },
+    ]);
+
+    wrap(<ToiletTraining />);
+    fireEvent.change(screen.getByTestId('select'), { target: { value: 'c1' } });
+
+    // Event-type badge label must render (underscore replaced) without throwing.
+    await waitFor(() => expect(screen.getByText('potty attempt')).toBeInTheDocument());
+    expect(screen.getByText('success')).toBeInTheDocument();
+    expect(screen.getByText('accident')).toBeInTheDocument();
+
+    // initiated_by drives the caregiver/child badge (also present as button labels).
+    expect(screen.getAllByText(/Child initiated/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Caregiver prompted/).length).toBeGreaterThan(0);
   });
 });

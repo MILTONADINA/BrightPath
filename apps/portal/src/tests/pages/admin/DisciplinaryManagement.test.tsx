@@ -18,7 +18,8 @@ const INCIDENT = {
   id: 'inc-1',
   student_id: 'stu-1',
   incident_date: '2024-03-01',
-  category: 'Bullying',
+  // Backend exposes `incident_type` (no `category`); the page must backfill it.
+  incident_type: 'Bullying',
   severity: 'major',
   description: 'Pushed another student',
   location: 'Hallway',
@@ -27,11 +28,21 @@ const INCIDENT = {
   students: { first_name: 'Ada', last_name: 'Obi' },
 };
 
+// disciplinary_hearings has no student_id/status columns: the student comes from
+// the joined incident and status is derived from decision/is_final.
+const HEARING = {
+  id: 'hear-1',
+  hearing_date: '2024-04-01T10:00:00Z',
+  decision: 'pending',
+  is_final: false,
+  behavior_incidents: { id: 'inc-1', student_id: 'stu-1', students: { first_name: 'Kwame', last_name: 'Mensah' } },
+};
+
 vi.mock('@/hooks/useDisciplinary', () => ({
   useIncidents: () => ({ data: [INCIDENT], isLoading: false }),
   useCreateIncident: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateIncident: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useHearings: () => ({ data: [] }),
+  useHearings: () => ({ data: [HEARING] }),
   useSanctions: () => ({ data: [] }),
   useDisciplinaryStats: () => ({ data: null, isLoading: false }),
 }));
@@ -70,8 +81,13 @@ vi.mock('@/pages/admin/disciplinary/IncidentTable', () => ({
 }));
 vi.mock('@/pages/admin/disciplinary/IncidentForm', () => ({ IncidentForm: () => <div data-testid="incidentform" /> }));
 vi.mock('@/pages/admin/disciplinary/IncidentViewDialog', () => ({
-  IncidentViewDialog: ({ open, incident }: { open: boolean; incident: { description?: string } | null }) =>
-    open ? <div data-testid="incident-view-dialog">{incident?.description}</div> : null,
+  IncidentViewDialog: ({ open, incident }: { open: boolean; incident: { description?: string; category?: string } | null }) =>
+    open ? (
+      <div data-testid="incident-view-dialog">
+        <span>{incident?.description}</span>
+        <span data-testid="view-category">{incident?.category}</span>
+      </div>
+    ) : null,
 }));
 vi.mock('@/pages/admin/disciplinary/disciplinaryConstants', () => ({
   getDefaultFormData: () => ({ student_id: '', incident_date: '', category: '', severity: '', description: '', location: '', witnesses: '' }),
@@ -109,5 +125,25 @@ describe('DisciplinaryManagement', () => {
     const dialog = getByTestId('incident-view-dialog');
     expect(dialog).toBeTruthy();
     expect(dialog.textContent).toContain('Pushed another student');
+  });
+
+  // Regression: the Hearings table read hearing.student_id / hearing.status,
+  // neither of which exists on disciplinary_hearings, so both columns rendered
+  // blank. The student now comes from the joined incident and the status is
+  // derived from decision/is_final.
+  it('renders hearing rows with the joined student name and a derived status', () => {
+    const { getByText } = wrap(<DisciplinaryManagement />);
+    expect(getByText('Kwame Mensah')).toBeTruthy();
+    // decision 'pending' + not final -> 'Scheduled'
+    expect(getByText('Scheduled')).toBeTruthy();
+  });
+
+  // Regression for the incident_type/category mismatch: the backend returns
+  // incident_type (no category), so the page must backfill category — otherwise
+  // the view/edit dialogs are blank and searching crashes on category.toLowerCase.
+  it('backfills incident category from incident_type', () => {
+    const { getByTestId } = wrap(<DisciplinaryManagement />);
+    fireEvent.click(getByTestId('view-incident'));
+    expect(getByTestId('view-category').textContent).toBe('Bullying');
   });
 });

@@ -197,7 +197,7 @@ describe('edgeFunctionService', () => {
 
     it('createStripePaymentIntent calls correct function', async () => {
       mockInvoke.mockResolvedValue({
-        data: { client_secret: 'cs_test', clientSecret: 'cs_test' },
+        data: { client_secret: 'cs_test', payment_intent_id: 'pi_test', success: true },
         error: null,
       });
 

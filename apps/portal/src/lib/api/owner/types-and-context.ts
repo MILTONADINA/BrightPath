@@ -98,13 +98,10 @@ export type SchoolWithStats = SchoolDirectoryItem;
 export interface DashboardSchoolItem {
   id: string;
   name: string;
-  location: string | null;
-  school_type: string | null;
   principal_name: string | null;
   student_count: number;
   staff_count: number;
   status: string;
-  created_at: string;
 }
 
 export interface SchoolFormData {

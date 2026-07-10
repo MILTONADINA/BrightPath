@@ -143,9 +143,12 @@ export const teacherPortalService = {
   },
 
   /**
-   * Get LMS statistics for teacher
+   * Get LMS statistics for teacher.
+   * Backend derives the teacher from the JWT; no userId segment. The API returns
+   * { assignments, pendingSubmissions, forumPosts, materials } — map it into the
+   * LMSStats shape the dashboard consumes (graded/recentActivity not tracked yet).
    */
-  async getLMSStats(userId: string, _tenantId: string): Promise<{
+  async getLMSStats(_userId: string, _tenantId: string): Promise<{
     totalAssignments: number;
     pendingSubmissions: number;
     gradedSubmissions: number;
@@ -154,20 +157,25 @@ export const teacherPortalService = {
     recentActivity: number;
   }> {
     const { data } = await backendApi.get<{
-      totalAssignments: number;
+      assignments: number;
       pendingSubmissions: number;
-      gradedSubmissions: number;
-      totalForums: number;
-      totalMaterials: number;
-      recentActivity: number;
-    }>(`/teacher/${userId}/lms-stats`);
-    return data;
+      forumPosts: number;
+      materials: number;
+    }>('/teacher/lms/stats');
+    return {
+      totalAssignments: data.assignments ?? 0,
+      pendingSubmissions: data.pendingSubmissions ?? 0,
+      gradedSubmissions: 0,
+      totalForums: data.forumPosts ?? 0,
+      totalMaterials: data.materials ?? 0,
+      recentActivity: 0,
+    };
   },
 
   /**
-   * Get recent LMS assignments
+   * Get recent LMS assignments. Backend derives the teacher from the JWT.
    */
-  async getRecentLMSAssignments(userId: string, _tenantId: string, limit = 5): Promise<{
+  async getRecentLMSAssignments(_userId: string, _tenantId: string, limit = 5): Promise<{
     id: string;
     title: string;
     due_date: string | null;
@@ -182,26 +190,21 @@ export const teacherPortalService = {
       is_published: boolean;
       created_at: string;
       max_score: number;
-    }[]>(`/assignments/lms/recent`, { params: { createdBy: userId, limit } });
+    }[]>('/teacher/assignments/recent', { params: { limit } });
     return data;
   },
 
   /**
-   * Get forum activity
+   * Get forum activity. No forums controller exists backend-side yet, so this
+   * degrades gracefully to an empty list instead of 404-ing the dashboard.
    */
-  async getForumActivity(userId: string, _tenantId: string, limit = 5): Promise<{
+  async getForumActivity(_userId: string, _tenantId: string, _limit = 5): Promise<{
     id: string;
     title: string;
     post_count: number;
     last_activity: string;
   }[]> {
-    const { data } = await backendApi.get<{
-      id: string;
-      title: string;
-      post_count: number;
-      last_activity: string;
-    }[]>(`/communication/forums/activity`, { params: { userId, limit } });
-    return data;
+    return [];
   },
 
   /**
@@ -257,7 +260,14 @@ export const teacherPortalService = {
   },
 
   /**
-   * Get teacher's class-subject combinations
+   * Get teacher's class-subject combinations.
+   *
+   * Uses /teacher/analytics/classes, which returns real distinct (class, subject)
+   * PAIRS. The older /teacher/classes-subjects returns a {classes, subjects}
+   * object with no pairing — consumers that iterate combos (TeacherAnalytics)
+   * would crash on it. Backend derives the teacher from the JWT.
+   * (courseCode isn't carried by this endpoint yet — left blank until the
+   * backend analytics payload includes a subject code.)
    */
   async getTeacherClassSubjects(_staffId: string): Promise<{
     classId: string;
@@ -266,14 +276,18 @@ export const teacherPortalService = {
     courseName: string;
     courseCode: string;
   }[]> {
-    // Backend derives the teacher from the JWT; no staffId segment, plural path.
     const { data } = await backendApi.get<{
-      classId: string;
-      className: string;
-      courseId: string;
-      courseName: string;
-      courseCode: string;
-    }[]>('/teacher/classes-subjects');
-    return data;
+      class_id: string;
+      class_name: string | null;
+      subject_id: string;
+      subject_name: string | null;
+    }[]>('/teacher/analytics/classes');
+    return data.map((e) => ({
+      classId: e.class_id,
+      className: e.class_name ?? '',
+      courseId: e.subject_id,
+      courseName: e.subject_name ?? '',
+      courseCode: '',
+    }));
   }
 };

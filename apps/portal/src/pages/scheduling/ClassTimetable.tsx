@@ -18,6 +18,16 @@ import { useClassTimetable } from "@/hooks/queries/useLibraryTransport";
 
 import Box from "@mui/material/Box";
 
+// start_time/end_time are @db.Time values Prisma serializes as full ISO
+// datetimes (e.g. "1970-01-01T08:00:00.000Z"); extract the wall-clock HH:mm
+// without going through Date() to avoid a timezone shift. Plain "HH:MM"
+// values pass through unchanged.
+function fmtTime(t?: string | null): string {
+  if (!t) return '';
+  const m = t.match(/\d{2}:\d{2}/);
+  return m ? m[0] : t;
+}
+
 // Mirrors the backend getClassSchedule() row (timetable_entries with nested
 // includes). day_of_week is a lowercase day-NAME ('monday'..'sunday'); the
 // subject lives on subjects.name and the teacher on staff.profiles.full_name.
@@ -64,14 +74,14 @@ export default function ClassTimetable() {
                 </CardHeader>
                 <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   {dayEntries.length > 0 ? dayEntries
-                    .sort((a, b) => a.start_time.localeCompare(b.start_time))
+                    .sort((a, b) => fmtTime(a.start_time).localeCompare(fmtTime(b.start_time)))
                     .map(entry => {
                       const subjectName = entry.subjects?.name ?? '—';
                       const teacherName = entry.staff?.profiles?.full_name ?? '';
                       return (
                         <Box key={entry.id} sx={{ p: 1, bgcolor: 'action.hover', borderRadius: '8px', fontSize: '0.875rem' }}>
                           <Box sx={{ fontWeight: 500 }}>{subjectName}</Box>
-                          <Box sx={{ color: 'text.secondary' }}>{entry.start_time} - {entry.end_time}</Box>
+                          <Box sx={{ color: 'text.secondary' }}>{fmtTime(entry.start_time)} - {fmtTime(entry.end_time)}</Box>
                           {teacherName && <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{teacherName}</Box>}
                           {entry.room && <Badge variant="outline" sx={{ mt: 0.5 }}>{entry.room}</Badge>}
                         </Box>

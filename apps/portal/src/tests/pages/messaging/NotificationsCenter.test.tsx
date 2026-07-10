@@ -13,9 +13,17 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mapper emits status only as 'read' | 'pending' — mirror that in the fixture.
+const mockNotifications = [
+  { id: 'n1', subject: 'Read one', body: 'x', channel: 'email', status: 'read', created_at: '2026-01-01T00:00:00Z' },
+  { id: 'n2', subject: 'Read two', body: 'y', channel: 'push', status: 'read', created_at: '2026-01-02T00:00:00Z' },
+  { id: 'n3', subject: 'Pending one', body: 'z', channel: 'sms', status: 'pending', created_at: '2026-01-03T00:00:00Z' },
+];
+
+let mockNotificationsData: unknown[] = [];
 vi.mock('@/hooks/useNotifications', () => ({
-  useNotifications: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useUnreadNotificationsCount: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useNotifications: () => ({ data: mockNotificationsData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useUnreadNotificationsCount: () => ({ data: 1, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useMarkAllNotificationsAsRead: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDeleteNotification: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
@@ -53,7 +61,21 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('NotificationsCenter', () => {
   it('renders without crashing', () => {
+    mockNotificationsData = [];
     const { container } = wrap(<NotificationsCenter />);
     expect(container).toBeTruthy();
+  });
+
+  it('counts the Read stat from status === "read" (not the dead "sent" value)', () => {
+    mockNotificationsData = mockNotifications;
+    const { getByText } = wrap(<NotificationsCenter />);
+    // Read stat card is titled "Read" and reflects the 2 read notifications.
+    expect(getByText('Read')).toBeTruthy();
+    expect(getByText('Pending')).toBeTruthy();
+    // 2 read + 1 pending => the Read count must be non-zero (regression guard).
+    const readCard = getByText('Read').closest('[data-testid="card"]');
+    expect(readCard?.textContent).toContain('2');
+    const pendingCard = getByText('Pending').closest('[data-testid="card"]');
+    expect(pendingCard?.textContent).toContain('1');
   });
 });

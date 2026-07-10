@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useTimetable', () => ({
-  useTimetableSlots: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+const { mockSlots } = vi.hoisted(() => ({
+  mockSlots: vi.fn(() => ({ data: [] as unknown[], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }))
 }));
+
+vi.mock('@/hooks/useTimetable', () => ({ useTimetableSlots: mockSlots }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
@@ -50,7 +52,7 @@ vi.mock('@/components/ui/tabs', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: (props: any) => <input data-testid="input" {...props} />
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -65,8 +67,27 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TimetableViewer', () => {
+  beforeEach(() => {
+    mockSlots.mockReturnValue({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() });
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<TimetableViewer />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders class name from the class_sections relation in the teacher tab', () => {
+    mockSlots.mockReturnValue({
+      data: [{
+        id: 'e1', day_of_week: 'monday', period_number: 1, start_time: '08:00', end_time: '09:00',
+        room: 'R1', subjects: { name: 'Math', code: 'M' }, class_sections: { name: 'Grade 5A' }, staff: null,
+      }],
+      isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(),
+    });
+    const { getByPlaceholderText, getByText } = wrap(<TimetableViewer />);
+    // Reveal the teacher timetable table by supplying a teacher id.
+    fireEvent.change(getByPlaceholderText('Enter teacher/staff ID...'), { target: { value: 't123' } });
+    // The Class column must read from class_sections.name (backend include), not the legacy `classes` key.
+    expect(getByText('Grade 5A')).toBeTruthy();
   });
 });

@@ -127,20 +127,18 @@ describe('teacherPortalService', () => {
   // ============================================================================
 
   describe('getLMSStats', () => {
-    it('returns LMS statistics for a teacher', async () => {
-      const stats = {
-        totalAssignments: 10,
-        pendingSubmissions: 3,
-        gradedSubmissions: 7,
-        totalForums: 2,
-        totalMaterials: 15,
-        recentActivity: 5,
-      };
-      mockGet.mockResolvedValue({ data: stats });
+    it('maps the JWT-derived /teacher/lms/stats response into the LMSStats shape', async () => {
+      mockGet.mockResolvedValue({
+        data: { assignments: 10, pendingSubmissions: 3, forumPosts: 2, materials: 15 },
+      });
       const result = await teacherPortalService.getLMSStats('user-1', 'tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/teacher/user-1/lms-stats');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/lms/stats');
       expect(result.totalAssignments).toBe(10);
       expect(result.pendingSubmissions).toBe(3);
+      expect(result.totalForums).toBe(2);
+      expect(result.totalMaterials).toBe(15);
+      expect(result.gradedSubmissions).toBe(0);
+      expect(result.recentActivity).toBe(0);
     });
   });
 
@@ -171,14 +169,28 @@ describe('teacherPortalService', () => {
   // ============================================================================
 
   describe('getTeacherClassSubjects', () => {
-    it('returns class-subject combinations for a staff member', async () => {
-      const combos = [
-        { classId: 'c1', className: 'Form 1A', courseId: 'co1', courseName: 'Math', courseCode: 'MTH' },
-      ];
-      mockGet.mockResolvedValue({ data: combos });
+    it('maps analytics/classes pairs into combos', async () => {
+      // Real /teacher/analytics/classes payload: distinct (class, subject) pairs
+      // in snake_case. The service maps them to camelCase combos the page reads.
+      mockGet.mockResolvedValue({
+        data: [
+          { class_id: 'c1', class_name: 'Form 1A', subject_id: 'co1', subject_name: 'Math' },
+        ],
+      });
       const result = await teacherPortalService.getTeacherClassSubjects('staff-1');
-      expect(mockGet).toHaveBeenCalledWith('/teacher/classes-subjects');
-      expect(result[0].courseName).toBe('Math');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/analytics/classes');
+      expect(result).toEqual([
+        { classId: 'c1', className: 'Form 1A', courseId: 'co1', courseName: 'Math', courseCode: '' },
+      ]);
+    });
+
+    it('coalesces null class/subject names to empty strings', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ class_id: 'c2', class_name: null, subject_id: 'co2', subject_name: null }],
+      });
+      const result = await teacherPortalService.getTeacherClassSubjects('staff-1');
+      expect(result[0].className).toBe('');
+      expect(result[0].courseName).toBe('');
     });
   });
 
@@ -187,19 +199,19 @@ describe('teacherPortalService', () => {
   // ============================================================================
 
   describe('getRecentLMSAssignments', () => {
-    it('fetches recent LMS assignments with default limit', async () => {
+    it('fetches recent assignments from the JWT-derived endpoint with default limit', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await teacherPortalService.getRecentLMSAssignments('user-1', 'tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/assignments/lms/recent', {
-        params: { createdBy: 'user-1', limit: 5 },
+      expect(mockGet).toHaveBeenCalledWith('/teacher/assignments/recent', {
+        params: { limit: 5 },
       });
     });
 
     it('respects custom limit', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await teacherPortalService.getRecentLMSAssignments('user-1', 'tenant-1', 10);
-      expect(mockGet).toHaveBeenCalledWith('/assignments/lms/recent', {
-        params: { createdBy: 'user-1', limit: 10 },
+      expect(mockGet).toHaveBeenCalledWith('/teacher/assignments/recent', {
+        params: { limit: 10 },
       });
     });
   });
@@ -209,14 +221,10 @@ describe('teacherPortalService', () => {
   // ============================================================================
 
   describe('getForumActivity', () => {
-    it('returns forum activity for teacher', async () => {
-      const activity = [{ id: 'f1', title: 'Discussion 1', post_count: 5, last_activity: '2026-04-01' }];
-      mockGet.mockResolvedValue({ data: activity });
+    it('degrades gracefully to an empty list without hitting a non-existent endpoint', async () => {
       const result = await teacherPortalService.getForumActivity('user-1', 'tenant-1', 5);
-      expect(mockGet).toHaveBeenCalledWith('/communication/forums/activity', {
-        params: { userId: 'user-1', limit: 5 },
-      });
-      expect(result[0].post_count).toBe(5);
+      expect(mockGet).not.toHaveBeenCalled();
+      expect(result).toEqual([]);
     });
   });
 

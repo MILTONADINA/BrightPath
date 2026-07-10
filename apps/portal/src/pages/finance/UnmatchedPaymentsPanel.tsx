@@ -21,7 +21,7 @@ interface UnmatchedPayment {
   amount?: number;
   receipt_number?: string;
   payment_reference?: string;
-  students?: { profiles?: { full_name?: string }; admission_number?: string };
+  students?: { first_name?: string; last_name?: string; admission_number?: string };
   invoices?: { invoice_number?: string };
 }
 
@@ -82,7 +82,10 @@ export function UnmatchedPaymentsPanel({
             </TableHeader>
             <TableBody>
               {payments.map((payment) => {
-                const studentName = payment.students?.profiles?.full_name || "N/A";
+                const studentName =
+                  [payment.students?.first_name, payment.students?.last_name]
+                    .filter(Boolean)
+                    .join(" ") || "N/A";
                 const admissionNumber = payment.students?.admission_number || "";
                 const invoiceNumber = payment.invoices?.invoice_number || "N/A";
                 const displayRef =

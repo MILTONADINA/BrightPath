@@ -28,89 +28,61 @@ describe('Vendor API', () => {
   // ============================================================================
 
   describe('fetchVendorMetrics', () => {
-    it('returns subscription metrics from platform API', async () => {
-      const metrics = {
+    it('maps the backend snake_case response to camelCase SubscriptionMetrics', async () => {
+      // Real backend GET /platform/metrics shape (snake_case)
+      const backendResponse = {
+        total_tenants: 120,
+        active_tenants: 110,
+        total_students: 4000,
+        total_staff: 500,
+        total_revenue: 5000000,
+        mrr: 450000,
+        arr: 5400000,
+        churn_rate: 0.02,
+        growth_rate: 0.08,
+      };
+      mockGet.mockResolvedValue({ data: backendResponse });
+
+      const result = await vendorService.fetchVendorMetrics();
+      expect(mockGet).toHaveBeenCalledWith('/platform/metrics');
+      expect(result).toEqual({
         totalTenants: 120,
         activeTenants: 110,
         totalRevenue: 5000000,
         monthlyRecurringRevenue: 450000,
         churnRate: 0.02,
         growthRate: 0.08,
-        planBreakdown: [
-          { plan: 'starter', count: 50, revenue: 100000 },
-          { plan: 'professional', count: 40, revenue: 200000 },
-          { plan: 'enterprise', count: 20, revenue: 150000 },
-        ],
-        revenueByMonth: [
-          { month: '2026-01', revenue: 400000 },
-          { month: '2026-02', revenue: 420000 },
-          { month: '2026-03', revenue: 450000 },
-        ],
-      };
-      mockGet.mockResolvedValue({ data: metrics });
-
-      const result = await vendorService.fetchVendorMetrics();
-      expect(mockGet).toHaveBeenCalledWith('/platform/metrics');
-      expect(result.totalTenants).toBe(120);
-      expect(result.activeTenants).toBe(110);
-      expect(result.monthlyRecurringRevenue).toBe(450000);
+      });
     });
 
-    it('returns plan breakdown with correct structure', async () => {
-      const metrics = {
-        totalTenants: 10,
-        activeTenants: 8,
-        totalRevenue: 100000,
-        monthlyRecurringRevenue: 10000,
-        churnRate: 0.05,
-        growthRate: 0.1,
-        planBreakdown: [{ plan: 'starter', count: 10, revenue: 100000 }],
-        revenueByMonth: [],
-      };
-      mockGet.mockResolvedValue({ data: metrics });
+    it('defaults every metric to 0 when the backend omits fields', async () => {
+      mockGet.mockResolvedValue({ data: {} });
 
       const result = await vendorService.fetchVendorMetrics();
-      expect(result.planBreakdown).toHaveLength(1);
-      expect(result.planBreakdown[0].plan).toBe('starter');
-      expect(result.planBreakdown[0].revenue).toBe(100000);
+      expect(result).toEqual({
+        totalTenants: 0,
+        activeTenants: 0,
+        totalRevenue: 0,
+        monthlyRecurringRevenue: 0,
+        churnRate: 0,
+        growthRate: 0,
+      });
     });
 
-    it('returns revenue by month', async () => {
-      const metrics = {
-        totalTenants: 5,
-        activeTenants: 5,
-        totalRevenue: 50000,
-        monthlyRecurringRevenue: 5000,
-        churnRate: 0.0,
-        growthRate: 0.05,
-        planBreakdown: [],
-        revenueByMonth: [
-          { month: '2026-01', revenue: 4000 },
-          { month: '2026-02', revenue: 5000 },
-        ],
-      };
-      mockGet.mockResolvedValue({ data: metrics });
+    it('preserves an explicit zero growth rate', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          total_tenants: 50,
+          active_tenants: 45,
+          total_revenue: 200000,
+          mrr: 20000,
+          churn_rate: 0.1,
+          growth_rate: 0,
+        },
+      });
 
       const result = await vendorService.fetchVendorMetrics();
-      expect(result.revenueByMonth).toHaveLength(2);
-      expect(result.revenueByMonth[1].month).toBe('2026-02');
-    });
-
-    it('handles zero growth rate', async () => {
-      const metrics = {
-        totalTenants: 50,
-        activeTenants: 45,
-        totalRevenue: 200000,
-        monthlyRecurringRevenue: 20000,
-        churnRate: 0.1,
-        growthRate: 0.0,
-        planBreakdown: [],
-        revenueByMonth: [],
-      };
-      mockGet.mockResolvedValue({ data: metrics });
-
-      const result = await vendorService.fetchVendorMetrics();
-      expect(result.growthRate).toBe(0.0);
+      expect(result.growthRate).toBe(0);
       expect(result.churnRate).toBe(0.1);
     });
 

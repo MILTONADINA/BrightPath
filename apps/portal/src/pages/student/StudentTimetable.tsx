@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudentTimetable } from "@/hooks/useTimetable";
+import { dayNameToNumber } from "@/lib/api/timetable";
 import { studentPortalService } from "@/lib/api/student-portal";
 import Box from "@mui/material/Box";
 import { ClassBanner, SlotRow } from "./TimetableSlotCard";
@@ -61,7 +62,9 @@ const StudentTimetable = () => {
     if (!timetableSlots) return {};
     const grouped: Record<number, TimetableSlot[]> = {};
     timetableSlots.forEach((slot: TimetableSlot) => {
-      const day = slot.day_of_week;
+      // Backend returns day_of_week as a lowercase day-NAME; the tabs/lookups
+      // are keyed by numeric weekday, so normalise before grouping.
+      const day = dayNameToNumber(slot.day_of_week);
       if (!grouped[day]) grouped[day] = [];
       grouped[day].push(slot);
     });

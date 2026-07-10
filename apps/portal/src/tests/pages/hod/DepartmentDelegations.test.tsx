@@ -37,16 +37,45 @@ vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
 }));
 
+// Backend GET /delegations/active returns RAW department_delegations rows: no
+// `profiles` include, permission stored in `permission_scope` Json, notes in
+// `reason`. The page must render these without dereferencing a missing relation.
+vi.mock('@/lib/api/hod', () => ({
+  fetchHodDepartmentId: vi.fn().mockResolvedValue('dept-1'),
+  revokeDelegation: vi.fn().mockResolvedValue(undefined),
+  fetchDelegationsWithProfiles: vi.fn().mockResolvedValue([
+    {
+      id: 'del-1',
+      delegate_id: 'staff-1',
+      permission_scope: { permission: 'verify_grades' },
+      start_date: '2026-01-01T00:00:00.000Z',
+      end_date: '2026-12-31T00:00:00.000Z',
+      reason: 'While I am on leave',
+      // NOTE: no `profiles` key — mirrors the real backend payload.
+    },
+  ]),
+}));
+
 import DepartmentDelegations from '@/pages/hod/DepartmentDelegations';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter>{ui}</MemoryRouter>
+  </QueryClientProvider>
 );
 
 describe('DepartmentDelegations', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<DepartmentDelegations />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a raw active-delegation row (no profiles include) without crashing', async () => {
+    const { findByText } = wrap(<DepartmentDelegations />);
+    // Permission label derived from permission_scope, not the absent .permission.
+    expect(await findByText('Verify Grades')).toBeTruthy();
+    // Notes come from `reason`; missing profile name falls back gracefully.
+    expect(await findByText('While I am on leave')).toBeTruthy();
+    expect(await findByText('Staff member')).toBeTruthy();
   });
 });

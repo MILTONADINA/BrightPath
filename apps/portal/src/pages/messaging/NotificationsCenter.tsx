@@ -42,11 +42,13 @@ export default function NotificationsCenter() {
     );
   }
   const typedNotifications = (notifications || []) as Notification[];
-  const sent = typedNotifications.filter(n => n.status === "sent");
+  // The mapper normalizes status to only "read" | "pending", so count read
+  // (delivered/acknowledged) notifications here — a filter on "sent" is dead.
+  const read = typedNotifications.filter(n => n.status === "read");
   const pending = typedNotifications.filter(n => n.status === "pending");
   const channels = [...new Set(typedNotifications.map(n => n.channel))];
 
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { sent: "success", pending: "warning", failed: "destructive" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { read: "success", pending: "warning" };
   const channelColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { email: "secondary", sms: "secondary", push: "warning" };
 
   return (
@@ -70,10 +72,10 @@ export default function NotificationsCenter() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sent</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Read</CardTitle>
             <MarkEmailReadIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{sent.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{read.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

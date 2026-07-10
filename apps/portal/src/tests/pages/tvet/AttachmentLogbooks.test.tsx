@@ -13,8 +13,10 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+const { mockEntriesRef } = vi.hoisted(() => ({ mockEntriesRef: { current: [] as any[] } }));
+
 vi.mock('@/hooks/useTvet', () => ({
-  useLogbookEntries: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useLogbookEntries: () => ({ data: mockEntriesRef.current, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/lib/api/backendApi', () => ({
@@ -61,7 +63,25 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('AttachmentLogbooks', () => {
   it('renders without crashing', () => {
+    mockEntriesRef.current = [];
     const { container } = wrap(<AttachmentLogbooks />);
     expect(container).toBeTruthy();
+  });
+
+  it('derives approval from supervisor sign-off (no supervisor_approved column)', () => {
+    // attachment_logbooks has no supervisor_approved column: the "Approved by"
+    // comment prefix and a signature url are the sign-off; a plain comment is not.
+    mockEntriesRef.current = [
+      { id: 'a', attachment_id: 'x', entry_date: '2026-01-01', activities_description: 'A', supervisor_comments: 'Approved by u9' },
+      { id: 'b', attachment_id: 'x', entry_date: '2026-01-02', activities_description: 'B', supervisor_signature_url: 'https://sig/1.png' },
+      { id: 'c', attachment_id: 'x', entry_date: '2026-01-03', activities_description: 'C', supervisor_comments: 'Needs more detail' },
+      { id: 'd', attachment_id: 'x', entry_date: '2026-01-04', activities_description: 'D' },
+    ];
+    const { container } = wrap(<AttachmentLogbooks />);
+    const text = container.textContent || '';
+    expect(text).toContain('Approved');
+    expect(text).toContain('Pending');
+    // 2 of 4 entries are approved.
+    expect(text).toContain('2 / 4');
   });
 });

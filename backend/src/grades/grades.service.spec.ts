@@ -964,15 +964,33 @@ describe('GradesService', () => {
 
   describe('publishByAssessments', () => {
     it('verifies every grade for the given assessments (tenant-scoped)', async () => {
+      // Interactive transaction: run the callback against the mock.
+      (mockPrismaService as any).$transaction = jest.fn((cb: any) =>
+        cb(mockPrismaService),
+      );
       (mockPrismaService.grades as any).updateMany = jest
         .fn()
         .mockResolvedValue({ count: 12 });
+      (mockPrismaService.assessments as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 2 });
       const result = await service.publishByAssessments(
         ['a1', 'a2'],
         'tenant-1',
         'user-1',
       );
       expect(result).toEqual({ count: 12 });
+      // The release also flips the assessments to 'released'.
+      expect(mockPrismaService.assessments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['a1', 'a2'] }, tenant_id: 'tenant-1' },
+          data: expect.objectContaining({
+            is_published: true,
+            status: 'released',
+            workflow_status: 'released',
+          }),
+        }),
+      );
       expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {

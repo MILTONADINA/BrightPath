@@ -25,12 +25,18 @@ export class TimetableSchedulesService {
     activeTimetableId: string | null,
   ) {
     if (!activeTimetableId) return [];
+    // teacher_id is a staff.id; portal passes user_id/profile.id — resolve it.
+    const staff = await this.prisma.staff.findFirst({
+      where: { tenant_id: tenantId, deleted_at: null, OR: [{ user_id: teacherId }, { profile_id: teacherId }] },
+      select: { id: true },
+    });
+    const staffId = staff?.id ?? teacherId;
 
     return this.prisma.timetable_entries.findMany({
       where: {
         tenant_id: tenantId,
         timetable_id: activeTimetableId,
-        teacher_id: teacherId,
+        teacher_id: staffId,
       },
       take: 100,
       include: { class_sections: true, subjects: true },
@@ -52,7 +58,6 @@ export class TimetableSchedulesService {
         class_section_id: classSectionId,
       },
       take: 100,
-      // PII clamp: served to STUDENT callers — narrow staff identity only.
       include: { subjects: true, staff: { select: STAFF_IDENTITY_SELECT } },
       orderBy: [{ day_of_week: 'asc' }, { period_number: 'asc' }],
     });
@@ -79,7 +84,6 @@ export class TimetableSchedulesService {
       day_of_week: data.dayOfWeek,
       OR: [
         {
-          // @db.Time cols reject a raw 'HH:MM' string — coerce (see write paths).
           start_time: { lte: timetableTimeToDate(data.endTime) },
           end_time: { gte: timetableTimeToDate(data.startTime) },
         },
@@ -154,12 +158,9 @@ export class TimetableSchedulesService {
     },
     _activeTimetableId: string | null,
   ) {
-    // Verify the teacher is a staff member of this tenant, AND that the class
-    // section and subject belong to the caller's tenant. The upsert match key
-    // (class_section_id, subject_id) is a GLOBAL unique constraint
-    // (schema.prisma @@unique) and Prisma bypasses RLS, so without these checks
-    // a tenant-A admin who knows a tenant-B (class_section_id, subject_id) pair
-    // could overwrite that class+subject's teacher_id via the update branch.
+    // Verify teacher/class-section/subject all belong to the caller's tenant —
+    // the upsert key is a GLOBAL @@unique and Prisma bypasses RLS, so a tenant-A
+    // admin knowing a tenant-B pair could otherwise overwrite its teacher_id.
     const [staff, classSection, subject] = await Promise.all([
       this.prisma.staff.findFirst({
         where: { user_id: data.userId, tenant_id: tenantId },
@@ -178,9 +179,8 @@ export class TimetableSchedulesService {
     if (!classSection) throw new NotFoundException('Class section not found');
     if (!subject) throw new NotFoundException('Subject not found');
 
-    // Persist the teacher↔subject↔class assignment in the purpose-built
-    // class_subjects table (upsert on the unique class+subject) instead of
-    // polluting timetable_entries with a junk monday/00:00/period-0 row.
+    // Persist in the purpose-built class_subjects table (upsert on the unique
+    // class+subject), not a junk monday/00:00/period-0 timetable row.
     return this.prisma.class_subjects.upsert({
       where: {
         class_section_id_subject_id: {

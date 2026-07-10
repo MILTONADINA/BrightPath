@@ -41,13 +41,10 @@ export class GradesGradingService {
         );
       }
     }
-    // R17-02: a naive grades.createMany 500s the whole batch on any re-save
-    // (P2002 on @@unique([student_id, subject_id, assessment_id, term_id])) and
-    // collides with soft-delete tombstones. Route through the idempotent
-    // bulkUpsert, which upserts on that composite key and revives soft-deleted
-    // rows (deleted_at: null) — the same hardening the single-create and
-    // /grades/bulk-upsert paths already use. scopeGradesToCaller has forced the
-    // caller's tenant_id onto every dto, so the upsert keys are tenant-safe.
+    // R17-02: a naive grades.createMany 500s the batch on any re-save (P2002 on
+    // the composite @@unique) and collides with soft-delete tombstones. Route
+    // through the idempotent bulkUpsert (revives deleted_at rows); tenant is
+    // already forced onto every dto by scopeGradesToCaller.
     // Pass roles through: bulkUpsert applies the per-(class,subject) ownership
     // guard (assertCanImportMany) so a teacher cannot grade a class/subject
     // they are not assigned to; privileged roles bypass.
@@ -176,17 +173,28 @@ export class GradesGradingService {
     tenantId: string,
     userId: string,
   ) {
-    return this.prisma.grades.updateMany({
-      where: {
-        assessment_id: { in: assessmentIds },
-        tenant_id: tenantId,
-        deleted_at: null,
-      },
-      data: {
-        verified_by: userId,
-        verified_at: new Date(),
-        updated_at: new Date(),
-      },
+    const now = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      const graded = await tx.grades.updateMany({
+        where: {
+          assessment_id: { in: assessmentIds },
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
+        data: { verified_by: userId, verified_at: now, updated_at: now },
+      });
+      // Flip the assessments to released too — the release marked grades verified
+      // but left is_published/status/workflow_status stale (badge never advanced).
+      await tx.assessments.updateMany({
+        where: { id: { in: assessmentIds }, tenant_id: tenantId },
+        data: {
+          is_published: true,
+          status: 'released',
+          workflow_status: 'released',
+          updated_at: now,
+        },
+      });
+      return graded;
     });
   }
 }

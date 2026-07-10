@@ -136,6 +136,18 @@ export class UniversityDepartmentsService {
         name: true,
         credits: true,
         is_active: true,
+        // StaffAllocationTab renders per-course sections; without the include the
+        // Sections column was always empty.
+        course_sections: {
+          select: {
+            id: true,
+            section_number: true,
+            status: true,
+            current_enrollment: true,
+            max_enrollment: true,
+            instructor_id: true,
+          },
+        },
       },
       take: 100,
     });

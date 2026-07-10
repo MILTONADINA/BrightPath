@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,7 +26,14 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 vi.mock('@/lib/api/teacher-portal', () => ({
   teacherPortalService: {
-    getTeacherCourses: vi.fn().mockResolvedValue([]),
+    // The form now sources course+class options from getTeacherClassSubjects
+    // (the /academic/courses response has no name/code or `classes` array).
+    // Two rows for the same course prove they group into one course with two
+    // class options (deduped).
+    getTeacherClassSubjects: vi.fn().mockResolvedValue([
+      { classId: 'class-section-9', className: '9A', courseId: 'course-1', courseName: 'Algebra', courseCode: 'MATH101' },
+      { classId: 'class-section-10', className: '10B', courseId: 'course-1', courseName: 'Algebra', courseCode: 'MATH101' },
+    ]),
     getTerms: vi.fn().mockResolvedValue([]),
   },
 }));
@@ -159,5 +166,19 @@ describe('useCreateAssignmentForm.onSubmit', () => {
     const body = createMutateAsync.mock.calls[0][0];
     expect(body.allow_late_submission).toBe(false);
     expect(body.late_penalty_percent).toBe(0);
+  });
+
+  it('groups class-subject rows into one course with deduped class options', async () => {
+    const { result } = renderHook(() => useCreateAssignmentForm(), { wrapper });
+
+    await waitFor(() => expect(result.current.courses?.length).toBe(1));
+    const course = result.current.courses![0];
+    expect(course).toMatchObject({ id: 'course-1', name: 'Algebra', code: 'MATH101' });
+    // Two distinct class sections nest under the single course (the Class
+    // dropdown was permanently empty before this fix).
+    expect(course.classes.map((c: { id: string }) => c.id)).toEqual([
+      'class-section-9',
+      'class-section-10',
+    ]);
   });
 });

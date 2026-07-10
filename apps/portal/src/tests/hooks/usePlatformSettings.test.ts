@@ -162,10 +162,16 @@ describe('usePlatformSettings hooks', () => {
     expect(result.current.data).toHaveProperty('tenants');
   });
 
-  it('useTenantCRMData fetches CRM data', async () => {
+  it('useTenantCRMData reads the tenant_crm settings array', async () => {
+    // CRM now persists under the `tenant_crm` platform-settings key (the old
+    // fetchTenantCRMData existed only as a mock and errored at runtime).
+    vi.mocked(platformApi.fetchPlatformSettingsValue).mockResolvedValueOnce([
+      { id: 't1', tenant_id: 'tn1', tenant_name: 'School A', status: 'lead', tags: [], notes: [] },
+    ] as never);
     const { result } = renderHook(() => useTenantCRMData(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1);
+    expect(platformApi.fetchPlatformSettingsValue).toHaveBeenCalledWith('tenant_crm');
   });
 
   it('useAllTenantsList fetches tenants', async () => {
@@ -275,10 +281,10 @@ describe('usePlatformSettings hooks', () => {
     expect(results[0]).toHaveProperty('success', true);
   });
 
-  it('useSaveTenantCRM saves CRM data', async () => {
+  it('useSaveTenantCRM upserts into the tenant_crm settings array', async () => {
     const { result } = renderHook(() => useSaveTenantCRM(), { wrapper: createWrapper() });
-    await result.current.mutateAsync({ id: 't1', name: 'School A' } as never);
-    expect(platformApi.saveTenantCRMData).toHaveBeenCalled();
+    await result.current.mutateAsync({ id: 't1', tenant_id: 'tn1', tenant_name: 'School A', status: 'lead', tags: [], notes: [] } as never);
+    expect(platformApi.updatePlatformSettingsArray).toHaveBeenCalledWith('tenant_crm', expect.any(Array), expect.objectContaining({ id: 't1' }));
   });
 
   it('useCreateContractOverride creates override', async () => {

@@ -126,7 +126,10 @@ export class OwnerSchoolsController {
 
   @Get('dashboard/schools')
   @ApiOperation({ summary: 'Get schools for the owner dashboard' })
-  @Roles(UserRole.OWNER)
+  // OrgAdminDashboard (/org) consumes this list; org_admin/admin manage schools
+  // within their own tenant. getDashboardSchools scopes by req.user.tenant_id so
+  // tenant isolation is preserved — the grant only widens who may read the list.
+  @Roles(UserRole.OWNER, UserRole.ORG_ADMIN, UserRole.ADMIN)
   getDashboardSchools(@Query('search') search?: string, @Req() req?: Request) {
     const tenantId = req?.user?.tenant_id ?? '';
     return this.ownerService.getDashboardSchools(tenantId, search);

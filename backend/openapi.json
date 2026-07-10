@@ -3148,7 +3148,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Terminate a specific session",
+        "summary": "Terminate one of your own sessions (self-service)",
         "tags": [
           "Security"
         ]
@@ -27188,7 +27188,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "number"
             }
           }
         ],
@@ -27285,7 +27285,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "type": "string"
+              "type": "number"
             }
           }
         ],
@@ -27431,6 +27431,7 @@
             "in": "query",
             "description": "Filter by assigned user",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -29335,7 +29336,7 @@
         ],
         "responses": {
           "200": {
-            "description": "University applications returned successfully"
+            "description": "Applications returned"
           },
           "401": {
             "description": "Unauthorized"
@@ -31219,6 +31220,46 @@
           }
         ],
         "summary": "Create a new tenant (platform admin)",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/analytics-comparison": {
+      "get": {
+        "operationId": "PlatformTenantsController_getTenantAnalyticsComparison",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cross-tenant analytics comparison",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/counts-by-level": {
+      "get": {
+        "operationId": "PlatformTenantsController_getTenantCountsByLevel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Tenant counts grouped by institution level",
         "tags": [
           "Platform Admin"
         ]
@@ -51228,6 +51269,9 @@
           "webhook_secret": {
             "type": "string"
           },
+          "is_test_mode": {
+            "type": "boolean"
+          },
           "is_enabled": {
             "type": "boolean"
           }
@@ -53702,6 +53746,14 @@
             "maxLength": 100,
             "example": "school_info"
           },
+          "startedAt": {
+            "type": "string",
+            "description": "When the step started (ISO)"
+          },
+          "completedAt": {
+            "type": "string",
+            "description": "When the step completed (ISO)"
+          },
           "metadata": {
             "type": "object",
             "description": "Additional metadata for the event",
@@ -53711,8 +53763,7 @@
           }
         },
         "required": [
-          "eventType",
-          "stepName"
+          "eventType"
         ]
       },
       "ReportTemplateBodyDto": {
@@ -54736,8 +54787,9 @@
             "enum": [
               "draft",
               "published",
-              "closed",
-              "graded"
+              "submitted",
+              "verified",
+              "released"
             ]
           }
         },
@@ -61872,8 +61924,7 @@
           }
         },
         "required": [
-          "consumer_key",
-          "consumer_secret"
+          "consumer_key"
         ]
       },
       "UpsertWhatsappSettingsDto": {
@@ -63955,6 +64006,10 @@
           "totalRecords": {
             "type": "number",
             "description": "Total records across all tables"
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "Whether the export captured all rows"
           }
         },
         "required": [

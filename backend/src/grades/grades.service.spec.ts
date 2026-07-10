@@ -3017,7 +3017,7 @@ describe('GradesService', () => {
   });
 
   describe('verifyAssessmentAsHOD (compare-and-set)', () => {
-    it('should set status to verified when approved', async () => {
+    it('should set status to verified when approved, transitioning from submitted', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         status: 'verified',
@@ -3033,6 +3033,17 @@ describe('GradesService', () => {
       );
 
       expect(result.status).toBe('verified');
+      // The teacher-submit flow leaves the row at 'submitted'; HOD-verify must
+      // claim from ['submitted'] (transitioning from ['draft'] 409'd every real
+      // HOD verification since the portal only shows the button for submitted).
+      expect(mockPrismaService.assessments.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'a1',
+          tenant_id: 'tenant-1',
+          status: { in: ['submitted'] },
+        },
+        data: expect.objectContaining({ status: 'verified' }),
+      });
     });
 
     it('should set status to draft when rejected', async () => {

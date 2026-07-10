@@ -16,6 +16,7 @@ import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
+import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -34,6 +35,7 @@ export class PlatformTenantsController {
   constructor(
     private readonly platformService: PlatformService,
     private readonly tenantsService: PlatformTenantsService,
+    private readonly tenantAnalyticsService: PlatformTenantAnalyticsService,
   ) {}
 
   @Get('tenants')
@@ -41,6 +43,22 @@ export class PlatformTenantsController {
   @Roles(UserRole.PLATFORM_ADMIN)
   async getTenants() {
     return this.platformService.getTenants();
+  }
+
+  // NOTE: these two static sub-paths MUST precede @Get('tenants/:id') below —
+  // ParseUUIDPipe on :id would otherwise 400 the literal path segments.
+  @Get('tenants/analytics-comparison')
+  @ApiOperation({ summary: 'Cross-tenant analytics comparison' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async getTenantAnalyticsComparison() {
+    return this.tenantAnalyticsService.getTenantAnalyticsComparison();
+  }
+
+  @Get('tenants/counts-by-level')
+  @ApiOperation({ summary: 'Tenant counts grouped by institution level' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async getTenantCountsByLevel() {
+    return this.tenantAnalyticsService.getTenantCountsByLevel();
   }
 
   @Post('tenants')

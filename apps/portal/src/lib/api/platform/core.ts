@@ -8,6 +8,7 @@ import type {
   AuditLogEntry, ScheduledJob, TransferRequest,
   ReviewTransferRequestPayload, ReviewTransferRequestResponse,
   TenantSubscription, UpsertTenantSubscriptionPayload, RateLimitConfig,
+  TenantAnalyticsComparisonRow,
 } from './types';
 import { PlanTemplate } from "@/types/common";
 
@@ -35,6 +36,16 @@ export async function updateTenant(id: string, tenant: Partial<Tenant>) {
 export async function fetchTenantAnalytics(tenantId: string) {
     const { data } = await backendApi.get<{ studentCount: number; staffCount: number; classCount: number }>(`/platform/tenants/${tenantId}/analytics`);
     return data;
+}
+
+export async function fetchTenantAnalyticsComparison(): Promise<TenantAnalyticsComparisonRow[]> {
+    const { data } = await backendApi.get<TenantAnalyticsComparisonRow[]>('/platform/tenants/analytics-comparison');
+    return Array.isArray(data) ? data : [];
+}
+
+export async function fetchTenantCountsByLevel(): Promise<Record<string, number>> {
+    const { data } = await backendApi.get<Record<string, number>>('/platform/tenants/counts-by-level');
+    return data ?? {};
 }
 
 // Subscription & Billing

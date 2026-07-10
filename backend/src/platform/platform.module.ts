@@ -14,6 +14,7 @@ import { PlatformRevenueService } from './platform-revenue.service';
 import { PlatformRevenueSeriesService } from './platform-revenue-series.service';
 import { PlatformRevenueBillingService } from './platform-revenue-billing.service';
 import { PlatformTenantsService } from './platform-tenants.service';
+import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
 import { PlatformBillingService } from './platform-billing.service';
 import { PlatformSystemService } from './platform-system.service';
 import { PlatformAuditJobsService } from './platform-audit-jobs.service';
@@ -47,6 +48,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformRevenueSeriesService,
     PlatformRevenueBillingService,
     PlatformTenantsService,
+    PlatformTenantAnalyticsService,
     PlatformBillingService,
     PlatformSystemService,
     PlatformAuditJobsService,

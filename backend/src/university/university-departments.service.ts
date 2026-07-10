@@ -104,7 +104,9 @@ export class UniversityDepartmentsService {
 
   async getDeptChairStats(tenantId: string) {
     const [courses, sections, staff, students] = await Promise.all([
-      this.prisma.courses.count({ where: { tenant_id: tenantId } }),
+      // Chair dashboard operates on university_courses (course_sections.course_id
+      // FKs there); counting prisma.courses reported a different table's rows.
+      this.prisma.university_courses.count({ where: { tenant_id: tenantId } }),
       this.prisma.course_sections.count({ where: { tenant_id: tenantId } }),
       this.prisma.staff.count({
         where: { tenant_id: tenantId, deleted_at: null },
@@ -121,25 +123,22 @@ export class UniversityDepartmentsService {
   }
 
   async getDeptCourses(tenantId: string) {
-    const courses = await this.prisma.courses.findMany({
+    // Read university_courses so the id the UI hands back to createCourseSection
+    // resolves against the same table university-chair-sections validates against
+    // (course_sections.course_id FKs university_courses). Reading prisma.courses
+    // returned ids from a disjoint UUID space → Create Section 404'd every time.
+    return this.prisma.university_courses.findMany({
       where: { tenant_id: tenantId },
-      orderBy: { course_code: 'asc' },
+      orderBy: { code: 'asc' },
       select: {
         id: true,
-        course_code: true,
-        course_name: true,
-        credit_hours: true,
+        code: true,
+        name: true,
+        credits: true,
         is_active: true,
       },
       take: 100,
     });
-    return courses.map((c) => ({
-      id: c.id,
-      code: c.course_code,
-      name: c.course_name,
-      credits: c.credit_hours,
-      is_active: c.is_active,
-    }));
   }
 
   async getDeptStaff(tenantId: string) {

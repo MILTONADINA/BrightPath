@@ -18,7 +18,7 @@ import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
-import type { GradeStatus } from "./assessmentDetailTypes";
+import { toGradeStatus } from "./assessmentDetailTypes";
 
 export default function AssessmentDetail() {
   const { id } = useParams<{ id: string }>();
@@ -244,7 +244,10 @@ export default function AssessmentDetail() {
           <CardContent>
             <GradeWorkflowActions
               assessmentId={assessment.id}
-              currentStatus={((assessment as { grade_status?: string }).grade_status || "draft") as GradeStatus}
+              currentStatus={toGradeStatus(
+                (assessment as { grade_status?: string; status?: string }).grade_status ??
+                  (assessment as { status?: string }).status,
+              )}
               courseId={assessment.course_id || ""}
               departmentId={assessment.courses?.department_id}
               onStatusChange={() => refetch()}

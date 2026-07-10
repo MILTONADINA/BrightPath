@@ -38,14 +38,34 @@ export function useCreateAssignmentForm() {
   const { data: existingAssignment, isLoading: loadingAssignment } =
     useAssignment(assignmentId || "");
 
-  // Load courses for the teacher
+  // Load the teacher's class-subject pairings and group them into the
+  // {id,name,code,classes:[{id,name}]} shape the form's course+class selects
+  // expect. /academic/courses (the old source) returns neither name/code nor a
+  // `classes` array, so both dropdowns were permanently blank → un-submittable.
   const { data: courses, isLoading: loadingCourses } = useQuery({
-    queryKey: ["teacher-courses", profile?.tenant_id],
+    queryKey: ["teacher-class-subjects", profile?.id],
     queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      return teacherPortalService.getTeacherCourses(profile.tenant_id);
+      if (!profile?.id) return [];
+      const rows = await teacherPortalService.getTeacherClassSubjects(
+        profile.id,
+      );
+      const byCourse = new Map<
+        string,
+        { id: string; name: string; code: string; classes: { id: string; name: string }[] }
+      >();
+      for (const r of rows) {
+        let course = byCourse.get(r.courseId);
+        if (!course) {
+          course = { id: r.courseId, name: r.courseName, code: r.courseCode, classes: [] };
+          byCourse.set(r.courseId, course);
+        }
+        if (!course.classes.some((cl) => cl.id === r.classId)) {
+          course.classes.push({ id: r.classId, name: r.className });
+        }
+      }
+      return Array.from(byCourse.values());
     },
-    enabled: !!profile?.tenant_id,
+    enabled: !!profile?.id,
   });
 
   // Load terms

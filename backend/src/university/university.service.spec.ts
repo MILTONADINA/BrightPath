@@ -43,7 +43,7 @@ describe('UniversityService', () => {
       deleteMany: jest.fn(),
     },
     academic_programs: { count: jest.fn() },
-    university_courses: { count: jest.fn() },
+    university_courses: { count: jest.fn(), findMany: jest.fn() },
     profiles: { findUnique: jest.fn() },
     // R14-02: chair_id is validated against the global users table scoped by
     // tenant before a department create/update writes it.
@@ -1193,7 +1193,9 @@ describe('UniversityService', () => {
   // =========================================================================
   describe('getDeptChairStats', () => {
     it('should return department chair stats', async () => {
-      mockPrismaService.courses.count.mockResolvedValue(30);
+      // Counts university_courses (same table the chair course list + section
+      // create validate against), not the disjoint prisma.courses table.
+      mockPrismaService.university_courses.count.mockResolvedValue(30);
       mockPrismaService.course_sections.count.mockResolvedValue(12);
       mockPrismaService.staff.count.mockResolvedValue(10);
       mockPrismaService.students.count.mockResolvedValue(150);
@@ -1211,21 +1213,27 @@ describe('UniversityService', () => {
   // getDeptCourses
   // =========================================================================
   describe('getDeptCourses', () => {
-    it('should return mapped department courses', async () => {
-      mockPrismaService.courses.findMany.mockResolvedValue([
+    it('should return university_courses rows (native code/name/credits)', async () => {
+      // Reads university_courses so the returned id resolves against the same
+      // table course_sections.course_id FKs and section-create validates — the
+      // old prisma.courses.id landed in a disjoint UUID space (Create Section 404).
+      mockPrismaService.university_courses.findMany.mockResolvedValue([
         {
-          id: 'c1',
-          course_code: 'CS101',
-          course_name: 'Intro to CS',
-          credit_hours: 3,
+          id: 'uc1',
+          code: 'CS101',
+          name: 'Intro to CS',
+          credits: 3,
           is_active: true,
         },
       ]);
 
       const result = await service.getDeptCourses(TENANT);
 
+      expect(mockPrismaService.university_courses.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: TENANT } }),
+      );
       expect(result[0]).toEqual({
-        id: 'c1',
+        id: 'uc1',
         code: 'CS101',
         name: 'Intro to CS',
         credits: 3,

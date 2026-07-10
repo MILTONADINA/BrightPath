@@ -22,6 +22,39 @@ export interface Tenant {
     subscription_tier?: string;
 }
 
+/** One tenant's figures on the platform Tenant Analytics Comparison table. */
+export interface TenantAnalyticsComparisonRow {
+    id: string;
+    name: string;
+    level: string;
+    students: number;
+    staff: number;
+    revenue: number;
+    engagement: number;
+}
+
+export interface TenantCRMNote {
+    id: string;
+    content: string;
+    author: string;
+    created_at: string;
+}
+
+/**
+ * A platform-admin CRM record for one tenant, persisted as an array under the
+ * `tenant_crm` platform-settings key. `id` is the record's own key (matched by
+ * the settings-array helpers); tenant_id/tenant_name identify the subject tenant.
+ */
+export interface TenantCRM {
+    id: string;
+    tenant_id: string;
+    tenant_name: string;
+    status: "lead" | "prospect" | "customer" | "enterprise" | "churned";
+    tags: string[];
+    notes: TenantCRMNote[];
+    last_contact_at?: string;
+}
+
 export interface SupportTicket {
     id: string;
     tenant_id: string;

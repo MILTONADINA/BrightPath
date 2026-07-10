@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformTenantsController } from './platform-tenants.controller';
 import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
+import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -9,6 +10,7 @@ describe('PlatformTenantsController', () => {
   let controller: PlatformTenantsController;
   let platform: Record<string, jest.Mock>;
   let tenants: Record<string, jest.Mock>;
+  let tenantAnalytics: Record<string, jest.Mock>;
 
   beforeEach(async () => {
     platform = {
@@ -26,12 +28,20 @@ describe('PlatformTenantsController', () => {
       deleteTenant: jest.fn(),
       getTenantPrincipalUser: jest.fn(),
     };
+    tenantAnalytics = {
+      getTenantAnalyticsComparison: jest.fn(),
+      getTenantCountsByLevel: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PlatformTenantsController],
       providers: [
         { provide: PlatformService, useValue: platform },
         { provide: PlatformTenantsService, useValue: tenants },
+        {
+          provide: PlatformTenantAnalyticsService,
+          useValue: tenantAnalytics,
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -49,6 +59,19 @@ describe('PlatformTenantsController', () => {
     platform.getTenants.mockResolvedValue([{ id: 'tenant-1' }]);
     expect(await controller.getTenants()).toEqual([{ id: 'tenant-1' }]);
     expect(platform.getTenants).toHaveBeenCalledTimes(1);
+  });
+
+  it('getTenantAnalyticsComparison delegates to the analytics service', async () => {
+    const rows = [{ id: 't1', name: 'A', level: 'k12', students: 5, staff: 2, revenue: 100, engagement: 80 }];
+    tenantAnalytics.getTenantAnalyticsComparison.mockResolvedValue(rows);
+    expect(await controller.getTenantAnalyticsComparison()).toBe(rows);
+    expect(tenantAnalytics.getTenantAnalyticsComparison).toHaveBeenCalledTimes(1);
+  });
+
+  it('getTenantCountsByLevel delegates to the analytics service', async () => {
+    tenantAnalytics.getTenantCountsByLevel.mockResolvedValue({ k12: 3, university: 1 });
+    expect(await controller.getTenantCountsByLevel()).toEqual({ k12: 3, university: 1 });
+    expect(tenantAnalytics.getTenantCountsByLevel).toHaveBeenCalledTimes(1);
   });
 
   it('createTenant forwards the dto to the tenants service', async () => {

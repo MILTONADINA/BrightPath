@@ -116,11 +116,14 @@ export class GradesAssessmentsWorkflowService {
     tenantId: string,
   ) {
     await this.ensureExists(id, tenantId);
-    // HOD verification acts on a draft: approve -> verified, reject -> stays draft.
+    // HOD verification acts on a teacher-submitted assessment: approve ->
+    // verified, reject -> bounces back to draft for the teacher. The portal only
+    // shows the HOD-verify button for status='submitted' (GradeVerificationPage),
+    // so transitioning from ['draft'] made every HOD verify 409.
     return this.transition(
       id,
       tenantId,
-      ['draft'],
+      ['submitted'],
       approved ? 'verified' : 'draft',
     );
   }

@@ -31,8 +31,15 @@ export function useTenantCRMData() {
   return useQuery({
     queryKey: ["platform-tenant-crm"],
     queryFn: async () => {
-      const { fetchTenantCRMData } = await import("@/lib/api/platform");
-      return fetchTenantCRMData();
+      // Persisted under the `tenant_crm` platform-settings key (real GET/PUT
+      // /platform/settings/:key). The old fetchTenantCRMData existed only as a
+      // test mock, so this page always errored at runtime.
+      const { fetchPlatformSettingsValue } = await import("@/lib/api/platform");
+      const rows =
+        await fetchPlatformSettingsValue<
+          import("@/lib/api/platform").TenantCRM[]
+        >("tenant_crm");
+      return rows ?? [];
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -48,8 +55,13 @@ export function useSaveTenantCRM() {
 
       await requirePermission(profile.id, "manage", "crm", tenant.id);
 
-      const { saveTenantCRMData } = await import("@/lib/api/platform");
-      await saveTenantCRMData(tenant);
+      // Upsert (matched by id) into the stored `tenant_crm` array and persist.
+      const { updatePlatformSettingsArray } = await import("@/lib/api/platform");
+      const existing =
+        queryClient.getQueryData<import("@/lib/api/platform").TenantCRM[]>([
+          "platform-tenant-crm",
+        ]) ?? [];
+      await updatePlatformSettingsArray("tenant_crm", existing, tenant);
 
       await logAuditEvent({
         userId: profile.id,

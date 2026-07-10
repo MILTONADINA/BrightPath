@@ -35,6 +35,17 @@ import { CompetencyAssessmentDialog } from "./CompetencyAssessmentDialog";
 
 import Box from "@mui/material/Box";
 
+/**
+ * GET /tvet/assessments returns each row with the RAW competency_units relation,
+ * whose columns are `unit_title`/`unit_code` (schema) — not the normalized
+ * title/code the CompetencyUnit type declares. Read the raw column with a
+ * fallback so the table cell and the search filter resolve instead of "Unknown".
+ */
+const unitTitle = (a: CompetencyAssessment): string =>
+  (a.competency_units as { unit_title?: string; title?: string } | undefined)?.unit_title ??
+  a.competency_units?.title ??
+  "";
+
 export default function CompetencyAssessments() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -55,7 +66,7 @@ export default function CompetencyAssessments() {
     (assessment) =>
       assessment.students?.first_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       assessment.students?.last_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      assessment.competency_units?.title?.toLowerCase().includes(searchQuery.toLowerCase())
+      unitTitle(assessment).toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleCreate = () => {
@@ -191,7 +202,7 @@ export default function CompetencyAssessments() {
                     <TableCell sx={{ fontWeight: 500 }}>
                       {assessment.students?.first_name} {assessment.students?.last_name}
                     </TableCell>
-                    <TableCell>{assessment.competency_units?.title || "Unknown"}</TableCell>
+                    <TableCell>{unitTitle(assessment) || "Unknown"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       {assessment.theory_result === "competent" ? (
                         <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', mx: 'auto' }} />

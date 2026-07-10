@@ -67,7 +67,7 @@ export default function InstitutionLevelManager() {
   // Use hooks instead of inline Supabase calls
   const { data: settings, isLoading, error, } = usePlatformSettingsValue<Record<string, boolean>>("institution_levels_enabled");
   const saveMutation = useSavePlatformSettingsValue();
-  const { data: tenantCounts, } = useTenantCountsByLevel();
+  const { data: tenantCounts, isError: countsError, } = useTenantCountsByLevel();
 
   const enabledSettings = settings || DEFAULT_LEVELS;
 
@@ -150,9 +150,11 @@ export default function InstitutionLevelManager() {
                         <Label htmlFor={level.key} sx={{ fontSize: '1rem', fontWeight: 500 }}>
                           {level.name}
                         </Label>
-                        <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
-                          {count} active
-                        </Badge>
+                        {!countsError && (
+                          <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
+                            {count} active
+                          </Badge>
+                        )}
                         {isEnabled ? (
                           <Badge sx={{ fontSize: '0.75rem', bgcolor: 'success.light', color: 'success.main' }}>Live</Badge>
                         ) : (

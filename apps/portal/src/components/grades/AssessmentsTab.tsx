@@ -180,15 +180,15 @@ export function AssessmentsTab() {
                 {assessments.map((assessment) => (
                   <TableRow key={assessment.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{assessment.name}</TableCell>
-                    <TableCell sx={{ textTransform: 'capitalize' }}>{assessment.assessment_type}</TableCell>
-                    <TableCell>{assessment.class_sections?.name || "N/A"}</TableCell>
+                    <TableCell sx={{ textTransform: 'capitalize' }}>{assessment.type}</TableCell>
+                    <TableCell>{assessment.classes?.name || "N/A"}</TableCell>
                     <TableCell>
-                      {assessment.courses?.code || "N/A"}
+                      {assessment.subjects?.code || "N/A"}
                     </TableCell>
                     <TableCell>
-                      {assessment.date ? format(new Date(assessment.date), "MMM d, yyyy") : "N/A"}
+                      {assessment.due_date ? format(new Date(assessment.due_date), "MMM d, yyyy") : "N/A"}
                     </TableCell>
-                    <TableCell>{assessment.total_marks}</TableCell>
+                    <TableCell>{assessment.max_marks}</TableCell>
                     <TableCell>{assessment._count?.grades || 0}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusColor(assessment.status)}>

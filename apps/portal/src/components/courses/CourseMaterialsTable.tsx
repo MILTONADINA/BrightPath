@@ -55,8 +55,8 @@ export function CourseMaterialsTable({
            material.description?.toLowerCase().includes(query);
   }) || [];
 
-  const getFileIcon = (mimeType: string | null) => {
-    if (mimeType?.includes("pdf") || mimeType?.includes("application/pdf"))
+  const getFileIcon = (materialType: string | null) => {
+    if (materialType === "document")
       return <DescriptionIcon sx={{ height: 16, width: 16 }} />;
     return <InsertDriveFileIcon sx={{ height: 16, width: 16 }} />;
   };
@@ -90,7 +90,6 @@ export function CourseMaterialsTable({
             <TableHead>Category</TableHead>
             <TableHead>File</TableHead>
             <TableHead>Size</TableHead>
-            <TableHead>Uploaded By</TableHead>
             <TableHead>Status</TableHead>
             <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
           </TableRow>
@@ -112,20 +111,17 @@ export function CourseMaterialsTable({
               </TableCell>
               <TableCell>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  {getFileIcon(material.file_type)}
+                  {getFileIcon(material.material_type)}
                   <Box component="span" sx={{ fontSize: '0.875rem' }}>
-                    {material.file_name || material.title}
+                    {material.file_url?.split("/").pop() || material.title}
                   </Box>
                 </Box>
               </TableCell>
               <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                {formatFileSize(material.file_size)}
-              </TableCell>
-              <TableCell sx={{ fontSize: '0.875rem' }}>
-                {(material.profiles as { full_name: string } | null)?.full_name || '-'}
+                {material.file_size_bytes != null ? formatFileSize(material.file_size_bytes) : '-'}
               </TableCell>
               <TableCell>
-                {material.is_published ? (
+                {material.visibility !== 'draft' ? (
                   <Badge>Published</Badge>
                 ) : (
                   <Badge variant="secondary">Draft</Badge>
@@ -137,7 +133,7 @@ export function CourseMaterialsTable({
                     variant="ghost"
                     size="sm"
                     aria-label={`View ${material.title}`}
-                    onClick={() => handleView(material.id, material.file_path)}
+                    onClick={() => handleView(material.id, material.file_url ?? '')}
                   >
                     <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
@@ -149,8 +145,8 @@ export function CourseMaterialsTable({
                     onClick={() =>
                       dl.mutate({
                         id: material.id,
-                        filePath: material.file_path,
-                        fileName: material.file_name || material.title,
+                        filePath: material.file_url ?? '',
+                        fileName: material.file_url?.split("/").pop() || material.title,
                       })
                     }
                   >
@@ -163,7 +159,7 @@ export function CourseMaterialsTable({
                     disabled={del.isPending}
                     onClick={() => {
                       if (window.confirm(`Delete "${material.title}"?`)) {
-                        del.mutate({ id: material.id, filePath: material.file_path });
+                        del.mutate({ id: material.id, filePath: material.file_url ?? '' });
                       }
                     }}
                   >

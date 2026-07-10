@@ -22,7 +22,7 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 interface Enrollment { id: string; status: string; enrolled_at?: string; class_sections?: { name: string } | null; students?: { admission_number: string; profiles?: { full_name: string } | null } | null; academic_years?: { name: string; is_current: boolean } | null; }
-interface Stats { totalStudents: number; activeEnrollments: number; withdrawnEnrollments: number; averageAttendance: number; }
+interface Stats { total: number; active: number; pending: number; withdrawn: number; capacity?: number; }
 
 export default function EnrollmentManager() {
 
@@ -32,7 +32,7 @@ export default function EnrollmentManager() {
   const { data: stats, } = useClassEnrollmentStats(classId);
 
   const typedEnrollments = (enrollments || []) as Enrollment[];
-  const typedStats = (stats || { totalStudents: 0, activeEnrollments: 0, withdrawnEnrollments: 0, averageAttendance: 0 }) as Stats;
+  const typedStats = (stats || { total: 0, active: 0, pending: 0, withdrawn: 0 }) as Stats;
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", withdrawn: "destructive", pending: "warning", completed: "secondary" };
 
@@ -57,28 +57,28 @@ export default function EnrollmentManager() {
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
                 <PeopleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.totalStudents || typedEnrollments.length}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.total || typedEnrollments.length}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
                 <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.activeEnrollments || typedEnrollments.filter(e => e.status === "active").length}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.active || typedEnrollments.filter(e => e.status === "active").length}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Withdrawn</CardTitle>
                 <TransferWithinAStationIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.withdrawnEnrollments || typedEnrollments.filter(e => e.status === "withdrawn").length}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.withdrawn || typedEnrollments.filter(e => e.status === "withdrawn").length}</Box></CardContent>
             </Card>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Attendance</CardTitle>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Capacity</CardTitle>
                 <SchoolIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.averageAttendance?.toFixed(0) || 0}%</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.capacity ?? "-"}</Box></CardContent>
             </Card>
           </Box>
 

@@ -201,7 +201,7 @@ export function UploadMaterialDialog({
                       <SelectContent>
                         {courses?.map((course) => (
                           <SelectItem key={course.id} value={course.id}>
-                            {course.code} - {course.name}
+                            {course.course_code} - {course.course_name}
                           </SelectItem>
                         ))}
                       </SelectContent>

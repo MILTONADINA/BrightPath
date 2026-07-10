@@ -28,7 +28,6 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
-import type { InvoiceWithStudent } from "@/types/database";
 import { Box } from "@mui/material";
 
 export function FinancialReportCard() {
@@ -56,22 +55,56 @@ export function FinancialReportCard() {
       return;
     }
 
-    const exportData = financialData.invoices.map(
-      (inv: InvoiceWithStudent) => ({
+    const invoices = financialData.invoices;
+    const isOverdue = (inv: (typeof invoices)[number]) =>
+      inv.status === "overdue" ||
+      (!!inv.due_date &&
+        new Date(inv.due_date) < new Date() &&
+        inv.total_amount - (inv.paid_amount || 0) > 0);
+
+    // The "Report Type" selector drives what we export:
+    //  - summary  → one aggregate row of the term totals
+    //  - overdue  → only past-due invoices with an outstanding balance
+    //  - detailed → every invoice (per-invoice rows)
+    let exportData: Record<string, string | number>[];
+    let sheetName: string;
+    if (reportType === "summary") {
+      exportData = [
+        {
+          "Total Expected": financialData.totalExpected,
+          Collected: financialData.totalCollected,
+          Outstanding: financialData.totalOutstanding,
+          "Collection Rate": `${financialData.collectionRate}%`,
+          Invoices: invoices.length,
+          Pending: financialData.pendingCount,
+          Overdue: financialData.overdueCount,
+        },
+      ];
+      sheetName = "Summary";
+    } else {
+      const rows =
+        reportType === "overdue" ? invoices.filter(isOverdue) : invoices;
+      exportData = rows.map((inv) => ({
         Student: inv.students?.profiles?.full_name || "N/A",
         "Total Amount": inv.total_amount,
         "Paid Amount": inv.paid_amount || 0,
         Outstanding: inv.total_amount - (inv.paid_amount || 0),
         Status: inv.status,
         "Due Date": inv.due_date || "N/A",
-      })
-    );
+      }));
+      sheetName = reportType === "overdue" ? "Overdue Invoices" : "Financial Report";
+    }
+
+    if (exportData.length === 0) {
+      toast.error("No matching invoices to export");
+      return;
+    }
 
     try {
       await exportToExcel(
         exportData,
-        `financial_report_${Date.now()}`,
-        "Financial Report"
+        `financial_report_${reportType}_${Date.now()}`,
+        sheetName
       );
       toast.success("Financial report exported successfully");
     } catch {

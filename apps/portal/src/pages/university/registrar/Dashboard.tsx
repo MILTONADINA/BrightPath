@@ -32,8 +32,8 @@ export default function RegistrarDashboard() {
 
   const statCards = [
     { label: "Total Students", value: stats?.totalStudents || 0, icon: PeopleIcon, color: "#2563eb" },
-    { label: "Active Students", value: stats?.activeStudents || 0, icon: SchoolIcon, color: "#16a34a" },
-    { label: "Pending Admissions", value: stats?.pendingAdmissions || 0, icon: PersonAddIcon, color: "#ea580c" },
+    { label: "Active Students", value: stats?.activeEnrollments || 0, icon: SchoolIcon, color: "#16a34a" },
+    { label: "Pending Admissions", value: stats?.pendingApplications || 0, icon: PersonAddIcon, color: "#ea580c" },
     { label: "Transcript Requests", value: stats?.transcriptRequests || 0, icon: DescriptionIcon, color: "#9333ea" },
   ];
 

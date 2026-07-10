@@ -49,17 +49,17 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+// Uses the real backend field names the component now reads:
+// file_url (path is derived from it), file_size_bytes, material_type, visibility.
 const sampleMaterial = {
   id: 'm1',
   title: 'Algebra Notes',
-  file_path: 'tenant/m1.pdf',
-  file_name: 'algebra.pdf',
-  file_size: 2048,
-  file_type: 'application/pdf',
-  is_published: true,
+  file_url: 'tenant/m1.pdf',
+  file_size_bytes: 2048,
+  material_type: 'document',
+  visibility: 'published',
   category: 'notes',
   courses: { name: 'Math', code: 'MATH101' },
-  profiles: { full_name: 'Jane Teacher' },
 };
 
 beforeEach(() => {
@@ -73,14 +73,28 @@ describe('CourseMaterialsTable', () => {
     expect(container).toBeTruthy();
   });
 
+  it('renders derived file name, formatted size and status from the real fields', () => {
+    useCourseMaterialsMock.mockReturnValue({ data: [sampleMaterial], isLoading: false, error: null });
+    const { getByText, queryByText } = wrap(<CourseMaterialsTable searchQuery="" />);
+    // File name is the last segment of file_url (no separate file_name field anymore).
+    expect(getByText('m1.pdf')).toBeTruthy();
+    // Size is formatted from file_size_bytes (2048 bytes -> 2.0 KB).
+    expect(getByText('2.0 KB')).toBeTruthy();
+    // Status derives from visibility !== 'draft'.
+    expect(getByText('Published')).toBeTruthy();
+    // The "Uploaded By" column was removed (it read profiles.full_name, which was never returned).
+    expect(queryByText('Uploaded By')).toBeNull();
+  });
+
   it('wires the Download button to useDownloadCourseMaterial', () => {
     useCourseMaterialsMock.mockReturnValue({ data: [sampleMaterial], isLoading: false, error: null });
     const { getByLabelText } = wrap(<CourseMaterialsTable searchQuery="" />);
     fireEvent.click(getByLabelText('Download Algebra Notes'));
+    // filePath now comes from file_url; fileName is the last path segment of file_url.
     expect(downloadMutate).toHaveBeenCalledWith({
       id: 'm1',
       filePath: 'tenant/m1.pdf',
-      fileName: 'algebra.pdf',
+      fileName: 'm1.pdf',
     });
   });
 

@@ -32,7 +32,6 @@ const BROWSABLE_TABLES = [
   { name: "subscription_invoices", description: "Billing invoices" },
   { name: "plan_instances", description: "Active subscriptions" },
   { name: "audit_logs", description: "Activity logs" },
-  { name: "feature_flags", description: "Feature toggles" },
   { name: "announcements", description: "System announcements" },
 ] as const;
 
@@ -46,7 +45,7 @@ export default function DatabaseBrowser() {
   const pageSize = 25;
 
   // Fetch table data
-  const { data: tableData, isLoading, refetch } = useDatabaseBrowser(selectedTable, page, pageSize);
+  const { data: tableData, isLoading, isError, refetch } = useDatabaseBrowser(selectedTable, page, pageSize);
 
   // Get column names from first row
   const columns = tableData?.rows[0] ? Object.keys(tableData.rows[0]) : [];
@@ -215,9 +214,16 @@ export default function DatabaseBrowser() {
                           )}
                         </TableRow>
                       ))}
-                      {(!filteredRows || filteredRows.length === 0) && (
+                      {isError && (!filteredRows || filteredRows.length === 0) && (
                         <TableRow>
-                          <TableCell colSpan={columns.length} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                          <TableCell colSpan={columns.length || 1} sx={{ textAlign: 'center', py: 4, color: 'error.main' }}>
+                            Failed to load this table. It may not be available for browsing.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {!isError && (!filteredRows || filteredRows.length === 0) && (
+                        <TableRow>
+                          <TableCell colSpan={columns.length || 1} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                             No records found
                           </TableCell>
                         </TableRow>

@@ -3,18 +3,30 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BusinessIcon from "@mui/icons-material/Business";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { fetchNetworkDashboardStats } from "@/lib/api/owner";
+import { fetchNetworkDashboardStats, fetchOwnerInstitutions } from "@/lib/api/owner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import Box from "@mui/material/Box";
 
 export default function NetworkDashboard() {
-  const { data: stats, isLoading, error } = useQuery({
+  const { data: stats, isLoading: statsLoading, error } = useQuery({
     queryKey: ["owner-stats"],
     queryFn: () => fetchNetworkDashboardStats(),
     retry: 1,
     staleTime: 30000,
   });
+
+  // The dashboard stats object carries no per-institution list, so the
+  // Institutions card (and the "Total Institutions" count) come from the
+  // dedicated /owner/institutions endpoint.
+  const { data: institutionsData, isLoading: institutionsLoading } = useQuery({
+    queryKey: ["owner-institutions"],
+    queryFn: () => fetchOwnerInstitutions(),
+    retry: 1,
+    staleTime: 30000,
+  });
+  const institutions = institutionsData ?? [];
+  const isLoading = statsLoading || institutionsLoading;
 
   // Show header immediately even while loading to prevent test flakiness
   return (
@@ -47,7 +59,7 @@ export default function NetworkDashboard() {
             <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalInstitutions}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{institutions.length}</Box>
           </CardContent>
         </Card>
 
@@ -57,7 +69,7 @@ export default function NetworkDashboard() {
             <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalStudents}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.total_students ?? 0}</Box>
           </CardContent>
         </Card>
 
@@ -68,18 +80,18 @@ export default function NetworkDashboard() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              ${(stats?.totalRevenue || 0).toLocaleString()}
+              ${(stats?.total_revenue || 0).toLocaleString()}
             </Box>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Growth Rate</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collection Rate</CardTitle>
             <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>+12.5%</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.collection_rate ?? 0}%</Box>
           </CardContent>
         </Card>
       </Box>
@@ -90,7 +102,7 @@ export default function NetworkDashboard() {
         </CardHeader>
         <CardContent>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {(stats?.institutions ?? []).map((inst) => (
+            {institutions.map((inst) => (
               <Box
                 key={inst.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                 <Box component="span" sx={{ fontWeight: 500 }}>{inst.name}</Box>

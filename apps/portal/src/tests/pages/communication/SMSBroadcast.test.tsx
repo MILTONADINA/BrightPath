@@ -32,8 +32,12 @@ vi.mock('@/hooks/useSMS', () => ({
 }));
 
 // Class / grade-level option sources for the scoped-group target selectors.
-vi.mock('@/hooks/useClasses', () => ({
-  useClasses: () => ({ classes: [{ id: 'c1', name: 'Grade 1A' }, { id: 'c2', name: 'Grade 1B' }], isLoading: false }),
+// "By Class" now resolves recipients server-side from class_sections, so the
+// picker loads class_section { id, name } rows via useQuery(fetchClassSections)
+// (async) — NOT the old useClasses hook, which carried classes.id and reached
+// zero recipients. Grade levels still come from useGradeLevels (sync).
+vi.mock('@/lib/api/classes', () => ({
+  fetchClassSections: vi.fn(async () => [{ id: 'c1', name: 'Grade 1A' }, { id: 'c2', name: 'Grade 1B' }]),
 }));
 vi.mock('@/hooks/useGradeLevels', () => ({
   useGradeLevels: () => ({ gradeLevels: [{ id: 'g1', name: 'Primary 1' }], isLoading: false }),
@@ -123,8 +127,8 @@ describe('SMSBroadcast', () => {
     expect(mockSendBulk).not.toHaveBeenCalled();
   });
 
-  it('blocks a "By Class" broadcast until a class target is chosen, then sends filterIds', () => {
-    const { getByTestId, getAllByTestId } = wrap(<SMSBroadcast />);
+  it('blocks a "By Class" broadcast until a class target is chosen, then sends filterIds', async () => {
+    const { getByTestId, getAllByTestId, findAllByTestId } = wrap(<SMSBroadcast />);
 
     fireEvent.change(getByTestId('textarea'), { target: { value: 'Closed tomorrow' } });
     fireEvent.change(getByTestId('select'), { target: { value: 'class' } });
@@ -134,8 +138,11 @@ describe('SMSBroadcast', () => {
     fireEvent.click(sendButton);
     expect(mockSendBulk).not.toHaveBeenCalled();
 
-    // Pick a class, then send → filterIds must travel to the backend.
-    const firstClass = getAllByTestId('checkbox')[0].querySelector('input')!;
+    // class_section options load asynchronously via useQuery(fetchClassSections);
+    // wait for them, then pick a class and send → the class_section id must
+    // travel to the backend as filterIds.
+    const checkboxes = await findAllByTestId('checkbox');
+    const firstClass = checkboxes[0].querySelector('input')!;
     fireEvent.click(firstClass);
     fireEvent.click(sendButton);
 

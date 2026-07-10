@@ -9,14 +9,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCreateStaff, useUpdateStaff, useDepartments } from "@/hooks/queries/useStaff";
-import { useAvailableCourses, useAvailableClasses } from "@/hooks/useTeacherCourses";
 import { prodConsole } from "@/lib/production-logger";
 import type { StaffMember } from "@/types/common";
 import { Box } from "@mui/material";
 
 import { StaffPersonalInfoSection } from "./StaffPersonalInfoSection";
 import { StaffEmploymentSection } from "./StaffEmploymentSection";
-import { StaffTeachingAssignmentSection } from "./StaffTeachingAssignmentSection";
 
 interface CreateStaffDialogProps {
   open: boolean;
@@ -28,8 +26,6 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
   const createMutation = useCreateStaff();
   const updateMutation = useUpdateStaff();
   const { data: departments } = useDepartments();
-  const { data: availableCourses } = useAvailableCourses();
-  const { data: availableClasses } = useAvailableClasses();
 
   const [formData, setFormData] = useState({
     employee_id: "",
@@ -48,9 +44,6 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
     emergency_contact_name: "",
     emergency_contact_phone: "",
   });
-
-  const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
-  const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
 
   useEffect(() => {
     if (staff) {
@@ -158,14 +151,13 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
             <StaffEmploymentSection formData={formData} onChange={updateFormData} departments={departments} />
 
             {formData.role === "teacher" && (
-              <StaffTeachingAssignmentSection
-                availableCourses={availableCourses}
-                availableClasses={availableClasses}
-                selectedCourses={selectedCourses}
-                setSelectedCourses={setSelectedCourses}
-                selectedClasses={selectedClasses}
-                setSelectedClasses={setSelectedClasses}
-              />
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Teaching Assignment</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                  Subjects and classes are assigned from the Timetable, where each assignment
+                  is tied to a schedule slot. Teaching assignments are not saved from this form.
+                </Box>
+              </Box>
             )}
           </Box>
           <DialogFooter>

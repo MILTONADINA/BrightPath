@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchDepartmentCoursesDetailed, fetchDepartmentStaffAssignments } from "@/lib/api/hod";
+import { fetchDepartmentCourses, fetchDepartmentStaff } from "@/lib/api/hod";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
 
 import Box from "@mui/material/Box";
@@ -32,7 +32,7 @@ const DepartmentCourses = () => {
     queryKey: ["department-courses", department?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!department?.id || !profile?.tenant_id) return [];
-      return fetchDepartmentCoursesDetailed(department.id);
+      return fetchDepartmentCourses(department.id);
     },
     enabled: !!department?.id && !!profile?.tenant_id,
   });
@@ -41,10 +41,10 @@ const DepartmentCourses = () => {
   const { data: staff, isLoading: staffLoading } = useQuery({
     queryKey: ["department-staff", department?.id, profile?.tenant_id],
     queryFn: async () => {
-      if (!department?.id || !profile?.tenant_id || !courses) return [];
-      return fetchDepartmentStaffAssignments(department.id);
+      if (!department?.id || !profile?.tenant_id) return [];
+      return fetchDepartmentStaff(department.id);
     },
-    enabled: !!department?.id && !!profile?.tenant_id && !!courses,
+    enabled: !!department?.id && !!profile?.tenant_id,
   });
 
   if (deptLoading) {
@@ -133,7 +133,7 @@ const DepartmentCourses = () => {
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{staff?.length || 0}</Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-              Teaching department courses
+              In this department
             </Box>
           </CardContent>
         </Card>
@@ -168,30 +168,19 @@ const DepartmentCourses = () => {
                 <TableRow>
                   <TableHead>Code</TableHead>
                   <TableHead>Course Name</TableHead>
-                  <TableHead>Level</TableHead>
-                  <TableHead>Credits</TableHead>
+                  <TableHead>Category</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {courses.map((course) => (
                   <TableRow key={course.id}>
-                    <TableCell sx={{ fontFamily: 'monospace', fontWeight: 500 }}>{course.code}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontWeight: 500 }}>{course.code || "—"}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{course.name}</TableCell>
+                    <TableCell>{course.category || "—"}</TableCell>
                     <TableCell>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                        <Box sx={{ fontWeight: 500 }}>{course.name}</Box>
-                        {course.description && (
-                          <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            {course.description}
-                          </Box>
-                        )}
-                      </Box>
-                    </TableCell>
-                    <TableCell>{course.level || "—"}</TableCell>
-                    <TableCell>{course.credits || "—"}</TableCell>
-                    <TableCell>
-                      <Badge variant={course.status === "active" ? "default" : "secondary"}>
-                        {course.status || "active"}
+                      <Badge variant={course.is_active === false ? "secondary" : "default"}>
+                        {course.is_active === false ? "inactive" : "active"}
                       </Badge>
                     </TableCell>
                   </TableRow>
@@ -207,9 +196,9 @@ const DepartmentCourses = () => {
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <PeopleIcon sx={{ height: 20, width: 20 }} />
-            Staff Assignments
+            Department Staff
           </CardTitle>
-          <CardDescription>Teachers assigned to department courses</CardDescription>
+          <CardDescription>Teaching staff in {department.name}</CardDescription>
         </CardHeader>
         <CardContent>
           {staffLoading ? (
@@ -221,7 +210,7 @@ const DepartmentCourses = () => {
             <Alert>
               <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
-                No staff assignments found. Staff will appear here once they are assigned courses in the timetable.
+                No staff members are assigned to this department yet.
               </AlertDescription>
             </Alert>
           ) : (
@@ -230,38 +219,27 @@ const DepartmentCourses = () => {
                 <TableRow>
                   <TableHead>Teacher</TableHead>
                   <TableHead>Email</TableHead>
-                  <TableHead>Assigned Courses</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Course Count</TableHead>
+                  <TableHead>Designation</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {staff.map((teacher: { id: string; name: string; email: string; courses: Set<string> }) => (
+                {staff.map((teacher) => (
                   <TableRow key={teacher.id}>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Box sx={{ height: '32px', width: '32px', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light', opacity: 0.1 }}>
                           <PersonIcon sx={{ height: 16, width: 16 }} />
                         </Box>
-                        <Box sx={{ fontWeight: 500 }}>{teacher.name}</Box>
+                        <Box sx={{ fontWeight: 500 }}>{teacher.profiles?.full_name || "—"}</Box>
                       </Box>
                     </TableCell>
-                    <TableCell sx={{ color: 'text.secondary' }}>{teacher.email}</TableCell>
+                    <TableCell sx={{ color: 'text.secondary' }}>{teacher.profiles?.email || "—"}</TableCell>
+                    <TableCell>{teacher.designation || "—"}</TableCell>
                     <TableCell>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                        {teacher.courses.slice(0, 3).map((course: string, idx: number) => (
-                          <Badge key={idx} variant="outline" sx={{ fontSize: '0.75rem' }}>
-                            {course}
-                          </Badge>
-                        ))}
-                        {teacher.courses.length > 3 && (
-                          <Badge variant="secondary" sx={{ fontSize: '0.75rem' }}>
-                            +{teacher.courses.length - 3} more
-                          </Badge>
-                        )}
-                      </Box>
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                      {teacher.courses.length}
+                      <Badge variant={teacher.employment_status === "active" ? "default" : "secondary"}>
+                        {teacher.employment_status || "—"}
+                      </Badge>
                     </TableCell>
                   </TableRow>
                 ))}

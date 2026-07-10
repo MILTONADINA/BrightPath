@@ -58,9 +58,11 @@ const defaultFormData = {
   emergency_medical_contact: '',
 };
 
+// GET /students returns flat identity scalars (first_name/last_name), not a
+// nested profiles.full_name — mirror the real backend STUDENTS_LIST_SELECT shape.
 const mockStudents = [
-  { id: 's1', admission_number: 'A001', profiles: { full_name: 'Alice Kamau' } },
-  { id: 's2', admission_number: 'A002', profiles: { full_name: 'Bob Ochieng' } },
+  { id: 's1', admission_number: 'A001', first_name: 'Alice', last_name: 'Kamau' },
+  { id: 's2', admission_number: 'A002', first_name: 'Bob', last_name: 'Ochieng' },
 ];
 
 describe('MedicalRecordFormDialog', () => {

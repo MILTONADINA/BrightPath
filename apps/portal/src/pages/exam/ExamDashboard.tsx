@@ -19,6 +19,14 @@ import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import Box from "@mui/material/Box";
 
+// GET /assessments (assessments.service.ts findAll) returns the `subjects`
+// and `classes` relations — not `courses`/`class_sections`. Read the subject
+// name via a typed view so the label and coverage matrix show real data.
+const subjectName = (
+  a: { subjects?: { name?: string } | null },
+  fallback: string
+) => a.subjects?.name || fallback;
+
 export default function ExamDashboard() {
   const { data: assessments, isLoading, error } = useAssessments();
 
@@ -153,8 +161,8 @@ export default function ExamDashboard() {
                   <div>
                     <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {assessment.courses?.name || 'Unknown Course'} • 
-                      {assessment.class_sections?.name || 'Unknown Class'}
+                      {subjectName(assessment, 'Unknown Subject')} •
+                      {assessment.classes?.name || 'Unknown Class'}
                     </Box>
                   </div>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -194,7 +202,7 @@ export default function ExamDashboard() {
               {/* Group by course */}
               {Object.entries(
                 assessments.reduce((acc: Record<string, number>, a) => {
-                  const courseName = a.courses?.name || 'Uncategorized';
+                  const courseName = subjectName(a, 'Uncategorized');
                   acc[courseName] = (acc[courseName] || 0) + 1;
                   return acc;
                 }, {})

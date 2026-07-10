@@ -32,11 +32,11 @@ interface TransportRoute {
   estimated_duration?: number; 
 }
 
-interface TransportVehicle { 
-  id: string; 
-  registration_number: string; 
-  capacity: number; 
-  status: string; 
+interface TransportVehicle {
+  id: string;
+  vehicle_registration: string;
+  capacity: number;
+  status: string;
 }
 
 interface CreateRoutePayload { 
@@ -47,7 +47,7 @@ interface CreateRoutePayload {
 
 export default function TransportRouteManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [newRoute, setNewRoute] = useState({ name: "", description: "", distance_km: 0 });
+  const [newRoute, setNewRoute] = useState({ name: "", description: "" });
 
   const { data: routes, isLoading: routesLoading, error: routeError } = useTransportRoutes();
   const { data: vehicles, isLoading: vehiclesLoading, error: vehicleError } = useTransportVehicles();
@@ -61,8 +61,8 @@ export default function TransportRouteManagement() {
     };
     createRoute.mutate(payload as Parameters<typeof createRoute.mutate>[0], { 
       onSuccess: () => { 
-        setShowCreateDialog(false); 
-        setNewRoute({ name: "", description: "", distance_km: 0 }); 
+        setShowCreateDialog(false);
+        setNewRoute({ name: "", description: "" });
       },
     });
   };
@@ -193,7 +193,7 @@ export default function TransportRouteManagement() {
               <TableBody>
                 {typedVehicles.map((v) => (
                   <TableRow key={v.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{v.registration_number}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{v.vehicle_registration}</TableCell>
                     <TableCell><PersonIcon sx={{ height: 16, width: 16, display: 'inline', mr: 0.5 }} />{v.capacity}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={v.status === "active" ? "default" : "secondary"}>
@@ -230,14 +230,6 @@ export default function TransportRouteManagement() {
               <Input 
                 value={newRoute.description} 
                 onChange={(e) => setNewRoute({ ...newRoute, description: e.target.value })} 
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Distance (km)</Label>
-              <Input 
-                type="number" 
-                value={newRoute.distance_km} 
-                onChange={(e) => setNewRoute({ ...newRoute, distance_km: parseFloat(e.target.value) || 0 })} 
               />
             </Box>
           </Box>

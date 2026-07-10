@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useSendSms, useSendBulkSms } from "@/hooks/useSMS";
+import { useSMS } from "@/hooks/useSMS";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClasses } from "@/hooks/useClasses";
 import { useGradeLevels } from "@/hooks/useGradeLevels";
@@ -38,8 +38,10 @@ export default function SMSMessagingCenter() {
   // Comma / newline separated phone list for an ad-hoc 'custom' broadcast.
   const [customRecipients, setCustomRecipients] = useState("");
 
-  const { sendSMS, isLoading } = useSendSms();
-  const { sendBulk, isBulkLoading } = useSendBulkSms();
+  // Single source of truth: one useSMS instance so the pending flags below
+  // reflect the actual mutation invoked (a custom-list bulk send routes through
+  // sendSMS, so its isLoading — not isBulkLoading — must gate the bulk button).
+  const { sendSMS, isLoading, sendBulk, isBulkLoading } = useSMS();
   const { classes } = useClasses();
   const { gradeLevels } = useGradeLevels();
 
@@ -70,15 +72,23 @@ export default function SMSMessagingCenter() {
     // which accepts an array of recipients.
     if (recipientType === "custom") {
       if (profile?.tenant_id) {
-        sendSMS({ tenant_id: profile.tenant_id, to: customPhones, message: bulkMessage });
+        sendSMS(
+          { tenant_id: profile.tenant_id, to: customPhones, message: bulkMessage },
+          { onSuccess: () => { setBulkMessage(""); setCustomRecipients(""); } },
+        );
       }
       return;
     }
-    sendBulk({
-      recipientType,
-      message: bulkMessage,
-      ...(needsGroupId ? { filterIds: [groupId] } : {}),
-    });
+    sendBulk(
+      {
+        recipientType,
+        message: bulkMessage,
+        ...(needsGroupId ? { filterIds: [groupId] } : {}),
+      },
+      // Clear the composed message so a repeat click can't re-broadcast the
+      // same batch after a successful send.
+      { onSuccess: () => setBulkMessage("") },
+    );
   };
 
   return (
@@ -190,8 +200,8 @@ export default function SMSMessagingCenter() {
                 <Label>Message</Label>
                 <Textarea value={bulkMessage} onChange={(e) => setBulkMessage(e.target.value)} placeholder="Enter your message..." rows={4} />
               </Box>
-              <Button onClick={handleSendBulk} disabled={!bulkReady || isBulkLoading}>
-                {isBulkLoading ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />}
+              <Button onClick={handleSendBulk} disabled={!bulkReady || isLoading || isBulkLoading}>
+                {isLoading || isBulkLoading ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Send Bulk SMS
               </Button>
             </CardContent>

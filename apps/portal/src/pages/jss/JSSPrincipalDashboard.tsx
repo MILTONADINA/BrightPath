@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
@@ -11,6 +11,8 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WorkIcon from "@mui/icons-material/Work";
 import { useAuth } from '@/contexts/AuthContext';
 import { useSchoolStats } from '@/hooks/useSchoolStats';
+import { useSubjectPathways } from '@/hooks/jss/useSubjectPathways';
+import { useStudentClubs } from '@/hooks/jss/useStudentClubs';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,49 +24,44 @@ import { format } from 'date-fns';
 import Box from "@mui/material/Box";
 const JSSPrincipalDashboard: React.FC = () => {
   const { profile } = useAuth();
-  const _tenantId = profile?.tenant_id;
+  const tenantId = profile?.tenant_id;
 
-  // Use existing hook instead of inline queries
+  // Use existing hooks instead of inline queries — all values are real,
+  // tenant-scoped backend data (no fabricated figures or student names).
   const { data: schoolStats } = useSchoolStats();
+  const { data: pathways, isLoading: pathwaysLoading } = useSubjectPathways(tenantId);
+  const { data: clubs, isLoading: clubsLoading } = useStudentClubs(tenantId);
 
   // Stats cards
   const statsCards = [
-    { 
-      title: 'Total Students', 
+    {
+      title: 'Total Students',
       value: schoolStats?.totalStudents || 0,
       icon: PeopleIcon,
       color: 'text-blue-500',
       bgColor: 'bg-blue-50'
     },
-    { 
-      title: 'Teaching Staff', 
+    {
+      title: 'Teaching Staff',
       value: schoolStats?.totalStaff || 0,
       icon: SchoolIcon,
       color: 'text-green-500',
       bgColor: 'bg-green-50'
     },
-    { 
-      title: 'Classes', 
+    {
+      title: 'Classes',
       value: schoolStats?.totalClasses || 0,
       icon: MenuBookIcon,
       color: 'text-purple-500',
       bgColor: 'bg-purple-50'
     },
-    { 
-      title: 'Attendance', 
+    {
+      title: 'Attendance',
       value: `${schoolStats?.attendanceRate || 0}%`,
       icon: AssignmentTurnedInIcon,
       color: 'text-orange-500',
       bgColor: 'bg-orange-50'
     }
-  ];
-
-  // Subject pathways for Junior Secondary
-  const pathways = [
-    { name: 'Sciences Track', students: 85, percentage: 35 },
-    { name: 'Arts & Humanities', students: 72, percentage: 30 },
-    { name: 'Business Studies', students: 48, percentage: 20 },
-    { name: 'Technical Track', students: 36, percentage: 15 }
   ];
 
   // Quick actions
@@ -77,12 +74,8 @@ const JSSPrincipalDashboard: React.FC = () => {
     { label: 'View Reports', href: '/reports', icon: TrendingUpIcon }
   ];
 
-  // Form performance
-  const formPerformance = [
-    { form: 'JSS 1', students: 95, avgScore: 68, topStudent: 'Kwame Asante' },
-    { form: 'JSS 2', students: 88, avgScore: 72, topStudent: 'Amara Okonkwo' },
-    { form: 'JSS 3', students: 82, avgScore: 75, topStudent: 'Fatima Musa' }
-  ];
+  const activePathways = pathways?.filter((p) => p.is_active) ?? [];
+  const activeClubs = clubs?.filter((c) => c.is_active) ?? [];
 
   return (
     <>
@@ -128,118 +121,98 @@ const JSSPrincipalDashboard: React.FC = () => {
           ))}
         </Box>
 
-        {/* Main Content */}
-        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
-          {/* Form Performance */}
-          <Card sx={{ gridColumn: { lg: 'span 2' } }}>
-            <CardHeader>
-              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <TrendingUpIcon sx={{ height: 20, width: 20 }} />
-                Form Performance
-              </CardTitle>
-              <CardDescription>Academic overview by form</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {formPerformance.map((form) => (
-                  <Box key={form.form} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'gray.50', borderRadius: '8px' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                      <Box sx={{ width: '64px', fontWeight: 700, fontSize: '1.125rem' }}>{form.form}</Box>
-                      <div>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{form.students} students</Box>
-                        <Box component="p" sx={{ fontSize: '0.875rem' }}>Top: {form.topStudent}</Box>
-                      </div>
-                    </Box>
-                    <Box sx={{ textAlign: 'right' }}>
-                      <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{form.avgScore}%</Box>
-                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Avg. Score</Box>
-                    </Box>
-                  </Box>
-                ))}
-              </Box>
-            </CardContent>
-          </Card>
-
-          {/* Quick Actions */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
-                {quickActions.map((action) => (
-                  <Button 
-                    key={action.label} 
-                    variant="outline" 
-                    sx={{ height: 'auto', py: 2, display: 'flex', flexDirection: 'column', gap: 1 }}
-                    asChild
-                  >
-                    <Link to={action.href}>
-                      <action.icon sx={{ height: 20, width: 20 }} />
-                      <Box component="span" sx={{ fontSize: '0.75rem', textAlign: 'center' }}>{action.label}</Box>
-                    </Link>
-                  </Button>
-                ))}
-              </Box>
-            </CardContent>
-          </Card>
-        </Box>
-
-        {/* Subject Pathways */}
+        {/* Quick Actions */}
         <Card>
           <CardHeader>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <MenuBookIcon sx={{ height: 20, width: 20 }} />
-              Subject Pathway Distribution
-            </CardTitle>
-            <CardDescription>Student distribution across academic tracks</CardDescription>
+            <CardTitle>Quick Actions</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
-              {pathways.map((pathway) => (
-                <Box 
-                  key={pathway.name} sx={{ transition: 'color 150ms, background-color 150ms', p: 2, borderRadius: '8px', border: 2, borderColor: 'grey.100', '&:hover': { borderColor: 'primary.light' } }}>
-                  <Box component="h4" sx={{ fontWeight: 500 }}>{pathway.name}</Box>
-                  <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, mt: 1 }}>{pathway.students}</Box>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{pathway.percentage}% of students</Box>
-                  <Box sx={{ mt: 1, height: '8px', bgcolor: 'gray.200', borderRadius: '9999px' }}>
-                    <Box
-                      sx={{ height: 8, bgcolor: 'primary.main', borderRadius: '50%', width: `${pathway.percentage}%` }}
-                    />
-                  </Box>
-                </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(6, 1fr)' }, gap: 1.5 }}>
+              {quickActions.map((action) => (
+                <Button
+                  key={action.label}
+                  variant="outline"
+                  sx={{ height: 'auto', py: 2, display: 'flex', flexDirection: 'column', gap: 1 }}
+                  asChild
+                >
+                  <Link to={action.href}>
+                    <action.icon sx={{ height: 20, width: 20 }} />
+                    <Box component="span" sx={{ fontSize: '0.75rem', textAlign: 'center' }}>{action.label}</Box>
+                  </Link>
+                </Button>
               ))}
             </Box>
           </CardContent>
         </Card>
 
-        {/* Clubs & Activities */}
+        {/* Subject Pathways — real tenant-configured pathways */}
+        <Card>
+          <CardHeader>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <MenuBookIcon sx={{ height: 20, width: 20 }} />
+              Subject Pathways
+            </CardTitle>
+            <CardDescription>Academic tracks configured for your school</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {pathwaysLoading ? (
+              <Box component="p" sx={{ color: 'text.secondary' }}>Loading pathways…</Box>
+            ) : activePathways.length === 0 ? (
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <Box component="p" sx={{ fontWeight: 500 }}>No pathways configured yet</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                  Set up subject pathways in <Box component={Link} to="/jss/streaming" sx={{ color: 'primary.main' }}>Subject Streaming</Box>.
+                </Box>
+              </Box>
+            ) : (
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+                {activePathways.map((pathway) => (
+                  <Box
+                    key={pathway.id} sx={{ transition: 'color 150ms, background-color 150ms', p: 2, borderRadius: '8px', border: 2, borderColor: 'grey.100', '&:hover': { borderColor: 'primary.light' } }}>
+                    <Box component="h4" sx={{ fontWeight: 500 }}>{pathway.name}</Box>
+                    <Badge variant="outline" sx={{ mt: 1 }}>{pathway.code}</Badge>
+                    {pathway.description && (
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>{pathway.description}</Box>
+                    )}
+                  </Box>
+                ))}
+              </Box>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Clubs & Societies — real tenant clubs */}
         <Card>
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PersonAddIcon sx={{ height: 20, width: 20 }} />
-              Popular Clubs & Societies
+              Clubs & Societies
             </CardTitle>
+            <CardDescription>Active extracurricular clubs at your school</CardDescription>
           </CardHeader>
           <CardContent>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
-              {[
-                { name: 'Science Club', members: 45, category: 'academic' },
-                { name: 'Debate Society', members: 38, category: 'academic' },
-                { name: 'Drama Club', members: 42, category: 'arts' },
-                { name: 'Environmental Club', members: 32, category: 'service' },
-                { name: 'Music Choir', members: 55, category: 'arts' },
-                { name: 'Computer Club', members: 28, category: 'tech' },
-                { name: 'Sports Council', members: 24, category: 'sports' },
-                { name: 'Young Entrepreneurs', members: 35, category: 'service' }
-              ].map((club) => (
-                <Box key={club.name} sx={{ p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
-                  <Box component="p" sx={{ fontWeight: 500 }}>{club.name}</Box>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{club.members} members</Box>
-                  <Badge variant="outline" sx={{ mt: 1 }}>{club.category}</Badge>
+            {clubsLoading ? (
+              <Box component="p" sx={{ color: 'text.secondary' }}>Loading clubs…</Box>
+            ) : activeClubs.length === 0 ? (
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <Box component="p" sx={{ fontWeight: 500 }}>No clubs yet</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                  Create clubs in <Box component={Link} to="/jss/clubs" sx={{ color: 'primary.main' }}>Clubs & Societies</Box>.
                 </Box>
-              ))}
-            </Box>
+              </Box>
+            ) : (
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+                {activeClubs.map((club) => (
+                  <Box key={club.id} sx={{ p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{club.name}</Box>
+                    {club.meeting_schedule && (
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{club.meeting_schedule}</Box>
+                    )}
+                    <Badge variant="outline" sx={{ mt: 1 }}>{club.category}</Badge>
+                  </Box>
+                ))}
+              </Box>
+            )}
           </CardContent>
         </Card>
       </Box>

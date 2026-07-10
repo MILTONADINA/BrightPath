@@ -20,9 +20,9 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Vehicle { id: string; registration_number: string; make?: string; model?: string; capacity: number; status: string; insurance_expiry?: string; }
+interface Vehicle { id: string; vehicle_registration: string; make?: string; model?: string; capacity: number; status: string; insurance_expiry?: string; }
 interface Driver { id: string; name: string; phone?: string; license_number?: string; license_expiry?: string; status: string; }
-interface Route { id: string; name: string; description?: string; is_active: boolean; distance_km?: number; transport_vehicles?: { registration_number: string }; }
+interface Route { id: string; route_name: string; description?: string; is_active: boolean; vehicle_registration?: string | null; }
 interface TransportStats { totalVehicles: number; activeVehicles: number; totalDrivers: number; activeDrivers: number; totalRoutes: number; activeRoutes: number; studentsUsingTransport: number; }
 
 export default function TransportFleet() {
@@ -102,7 +102,7 @@ export default function TransportFleet() {
                   <TableBody>
                     {typedVehicles.map((v) => (
                       <TableRow key={v.id}>
-                        <TableCell sx={{ fontFamily: 'monospace', fontWeight: 500 }}>{v.registration_number}</TableCell>
+                        <TableCell sx={{ fontFamily: 'monospace', fontWeight: 500 }}>{v.vehicle_registration}</TableCell>
                         <TableCell>{v.make} {v.model}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{v.capacity}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[v.status] || "outline"}>{v.status}</Badge></TableCell>
@@ -158,14 +158,13 @@ export default function TransportFleet() {
             <CardContent>
               {typedRoutes.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Route Name</TableHead><TableHead>Description</TableHead><TableHead>Vehicle</TableHead><TableHead sx={{ textAlign: 'center' }}>Distance</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Route Name</TableHead><TableHead>Description</TableHead><TableHead>Vehicle</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedRoutes.map((r) => (
                       <TableRow key={r.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{r.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{r.route_name}</TableCell>
                         <TableCell>{r.description || "-"}</TableCell>
-                        <TableCell>{r.transport_vehicles?.registration_number || "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{r.distance_km ? `${r.distance_km} km` : "-"}</TableCell>
+                        <TableCell>{r.vehicle_registration || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{r.is_active ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', display: 'inline' }} /> : <Box component="span" sx={{ color: 'text.disabled' }}>-</Box>}</TableCell>
                       </TableRow>
                     ))}

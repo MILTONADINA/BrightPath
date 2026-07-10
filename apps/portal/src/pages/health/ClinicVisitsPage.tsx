@@ -13,14 +13,25 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useClinicVisits } from "@/hooks/useClinicVisits";
+import { useQuery } from "@tanstack/react-query";
+import { fetchStudentsBasicList } from "@/lib/api/students";
 import { format } from "date-fns";
+import { useMemo } from "react";
 
 import Box from "@mui/material/Box";
 
-interface ClinicVisit { id: string; student_id: string; visit_date: string; visit_time: string; reason: string; treatment?: string; status: string; notes?: string; student?: { first_name: string; last_name: string; admission_number: string }; created_at: string; }
+// clinic_visits has no Prisma student relation (deliberate — the nurse UI joins
+// student data client-side). The list endpoint returns `complaint`, not `reason`.
+interface ClinicVisit { id: string; student_id: string; visit_date: string; visit_time: string; complaint: string; treatment?: string; status: string; notes?: string; created_at: string; }
 
 export default function ClinicVisitsPage() {
   const { data: visits, isLoading, error, } = useClinicVisits();
+  const { data: students = [] } = useQuery({ queryKey: ["students-basic-list"], queryFn: fetchStudentsBasicList });
+  const studentNames = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const s of students) m.set(s.id, s.full_name);
+    return m;
+  }, [students]);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -89,8 +100,8 @@ export default function ClinicVisitsPage() {
                   <TableRow key={visit.id}>
                     <TableCell>{format(new Date(visit.visit_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>{visit.visit_time}</TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>{visit.student ? `${visit.student.first_name} ${visit.student.last_name}` : visit.student_id.slice(0, 8)}</TableCell>
-                    <TableCell>{visit.reason}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{studentNames.get(visit.student_id) || visit.student_id.slice(0, 8)}</TableCell>
+                    <TableCell>{visit.complaint}</TableCell>
                     <TableCell>{visit.treatment || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[visit.status] || "outline"}>{visit.status}</Badge></TableCell>
                   </TableRow>

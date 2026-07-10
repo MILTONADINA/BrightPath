@@ -12,16 +12,23 @@
 import { useExport } from "@/hooks/useExport";
 import { useDeleteStudent } from "@/hooks/useStudents";
 
+// Mirrors the GET /students list projection (backend STUDENTS_LIST_SELECT):
+// `current_status`, the class name nested under enrollment → class_sections →
+// classes, and a primary-guardian phone. The list has NO student-level
+// email/phone, so those are not declared here.
 export interface BatchActionStudentRow {
   id: string;
   admission_number?: string;
   first_name?: string;
   last_name?: string;
-  email?: string | null;
-  phone?: string | null;
-  status?: string | null;
+  current_status?: string | null;
   student_enrollments?: Array<{
-    classes?: { name?: string | null } | null;
+    class_sections?: {
+      classes?: { name?: string | null } | null;
+    } | null;
+  }> | null;
+  student_guardians?: Array<{
+    guardians?: { phone_primary?: string | null } | null;
   }> | null;
 }
 
@@ -40,10 +47,11 @@ export function useStudentBatchActions(
         admission_number: s.admission_number ?? "",
         first_name: s.first_name ?? "",
         last_name: s.last_name ?? "",
-        email: s.email ?? "",
-        phone: s.phone ?? "",
-        class: s.student_enrollments?.[0]?.classes?.name ?? "",
-        status: s.status ?? "active",
+        // Phone comes from the primary guardian (list has no student-level
+        // email/phone); class + status use the real list field names.
+        phone: s.student_guardians?.[0]?.guardians?.phone_primary ?? "",
+        class: s.student_enrollments?.[0]?.class_sections?.classes?.name ?? "",
+        status: s.current_status ?? "active",
       }));
     void exportToCSV(rows, "students");
   };

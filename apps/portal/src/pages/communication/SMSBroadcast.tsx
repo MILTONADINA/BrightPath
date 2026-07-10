@@ -15,8 +15,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useQuery } from "@tanstack/react-query";
 import { useSendBulkSms } from "@/hooks/useSMS";
-import { useClasses } from "@/hooks/useClasses";
+import { fetchClassSections } from "@/lib/api/classes";
 import { useGradeLevels } from "@/hooks/useGradeLevels";
 
 import Box from "@mui/material/Box";
@@ -35,13 +36,21 @@ export default function SMSBroadcast() {
   const [sentCount, setSentCount] = useState<{ sent: number; failed: number } | null>(null);
 
   const { sendBulk, isBulkLoading } = useSendBulkSms();
-  const { classes } = useClasses();
+  // "By Class" resolves recipients server-side from class_sections
+  // (SmsRecipientsService.getClassParentPhones filters student_enrollments by
+  // class_section_id), so the picker MUST carry class_section ids — NOT
+  // classes.id, which would match nothing and reach zero recipients. GET
+  // /classes/sections returns the tenant's { id, name } sections.
+  const { data: classSections = [] } = useQuery({
+    queryKey: ["class-sections"],
+    queryFn: () => fetchClassSections(),
+  });
   const { gradeLevels } = useGradeLevels();
 
   // Scoped groups MUST carry target ids — without them the backend resolves an
   // empty recipient set and the broadcast silently reaches nobody.
   const needsTargets = recipientType === "class" || recipientType === "grade_level";
-  const targetOptions = recipientType === "class" ? classes : gradeLevels;
+  const targetOptions = recipientType === "class" ? classSections : gradeLevels;
   const missingTargets = needsTargets && filterIds.length === 0;
 
   const onRecipientTypeChange = (value: RecipientType) => {

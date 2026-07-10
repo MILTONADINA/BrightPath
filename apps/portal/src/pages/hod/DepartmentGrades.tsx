@@ -84,30 +84,37 @@ const DepartmentGrades = () => {
     verifyMutation.mutate(Array.from(selectedGrades));
   };
 
-  // Interfaces for grade data structures
-  interface GradeAssessment {
+  // The pending-grades endpoint returns raw `grades` rows (all scalar columns)
+  // with only `students` + `subjects` included — no `assessments` relation.
+  // Type the extra scalars the endpoint actually sends so reads stay honest.
+  interface GradeRow {
     id: string;
-    name?: string | null;
-    total_marks?: number | null;
+    assessment_id?: string | null;
+    marks_obtained?: number | null;
+    max_marks?: number | null;
+    percentage?: number | null;
+    letter_grade?: string | null;
+    remarks?: string | null;
+    entered_at?: string | null;
+    students?: { admission_number?: string; profiles?: { full_name?: string } };
+    subjects?: { name?: string; code?: string };
   }
 
-  interface GradeData {
-    assessments?: GradeAssessment | null;
-    [key: string]: unknown;
-  }
+  type GradeSubject = GradeRow["subjects"];
 
-  // Group grades by assessment
-  const gradesByAssessment = pendingGrades?.reduce((acc, grade: GradeData) => {
-    const assessmentId = grade.assessments?.id || "unknown";
-    if (!acc[assessmentId]) {
-      acc[assessmentId] = {
-        assessment: grade.assessments,
-        grades: [],
-      };
-    }
-    acc[assessmentId].grades.push(grade);
-    return acc;
-  }, {} as Record<string, { assessment: GradeAssessment | null | undefined; grades: GradeData[] }>);
+  // Group grades by assessment_id; carry the subject for the card header since
+  // the endpoint returns the subject (name/code) but not the assessment.
+  const gradesByAssessment = (pendingGrades as GradeRow[] | undefined)?.reduce(
+    (acc, grade) => {
+      const assessmentId = grade.assessment_id || "unknown";
+      if (!acc[assessmentId]) {
+        acc[assessmentId] = { subject: grade.subjects, grades: [] };
+      }
+      acc[assessmentId].grades.push(grade);
+      return acc;
+    },
+    {} as Record<string, { subject: GradeSubject; grades: GradeRow[] }>,
+  );
 
   if (deptLoading) {
     return (
@@ -182,22 +189,18 @@ const DepartmentGrades = () => {
         </Alert>
       ) : (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {Object.entries(gradesByAssessment || {}).map(([assessmentId, { assessment, grades }]) => (
+          {Object.entries(gradesByAssessment || {}).map(([assessmentId, { subject, grades }]) => (
             <Card key={assessmentId}>
               <CardHeader>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
                     <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <DescriptionIcon sx={{ height: 20, width: 20 }} />
-                      {assessment?.name || "Unknown Assessment"}
+                      {subject?.name || "Pending Grades"}
                     </CardTitle>
-                    <CardDescription>
-                      {assessment?.courses?.code} - {assessment?.courses?.name}
-                      {assessment?.date && ` • ${format(new Date(assessment.date), "MMM d, yyyy")}`}
-                      <Badge variant="outline" sx={{ ml: 1 }}>
-                        {assessment?.assessment_type}
-                      </Badge>
-                    </CardDescription>
+                    {subject?.code && (
+                      <CardDescription>{subject.code}</CardDescription>
+                    )}
                   </div>
                   <Badge variant="secondary">
                     {grades.length} grade{grades.length !== 1 ? "s" : ""}
@@ -210,9 +213,9 @@ const DepartmentGrades = () => {
                     <TableRow>
                       <TableHead sx={{ width: 48 }}>
                         <Checkbox
-                          checked={grades.every((g: GradeData) => selectedGrades.has(g.id as string))}
+                          checked={grades.every((g) => selectedGrades.has(g.id))}
                           onCheckedChange={(checked) => {
-                            grades.forEach((g: GradeData) => handleSelectGrade(g.id as string, checked as boolean));
+                            grades.forEach((g) => handleSelectGrade(g.id, checked as boolean));
                           }}
                         />
                       </TableHead>
@@ -225,10 +228,12 @@ const DepartmentGrades = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {grades.map((grade: GradeData) => {
-                      const score = Number(grade.score || 0);
-                      const total = Number(assessment?.total_marks || 100);
-                      const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+                    {grades.map((grade) => {
+                      const score = Number(grade.marks_obtained || 0);
+                      const total = Number(grade.max_marks || 100);
+                      const percentage = grade.percentage != null
+                        ? Math.round(Number(grade.percentage))
+                        : total > 0 ? Math.round((score / total) * 100) : 0;
 
                       return (
                         <TableRow key={grade.id}>
@@ -252,15 +257,15 @@ const DepartmentGrades = () => {
                           </TableCell>
                           <TableCell>
                             <Badge variant={percentage >= 70 ? "default" : percentage >= 50 ? "secondary" : "destructive"}>
-                              {grade.grade || "—"}
+                              {grade.letter_grade || "—"}
                             </Badge>
                           </TableCell>
                           <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {grade.remarks || "—"}
                           </TableCell>
                           <TableCell sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            {grade.submitted_at
-                              ? format(new Date(grade.submitted_at), "MMM d, HH:mm")
+                            {grade.entered_at
+                              ? format(new Date(grade.entered_at), "MMM d, HH:mm")
                               : "—"}
                           </TableCell>
                         </TableRow>

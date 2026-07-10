@@ -20,14 +20,22 @@ export interface TranscriptRequest {
   notes?: string;
 }
 
+// No /grades transcript-request resource exists (live one: /university/
+// registrar/transcripts); a 404 → [] so the page shows Coming-soon, not ErrorState.
 export async function fetchTranscriptRequests(
   studentId?: string
 ): Promise<TranscriptRequest[]> {
-  const { data } = await backendApi.get<TranscriptRequest[]>(
-    '/grades/transcripts/requests',
-    { params: studentId ? { studentId } : undefined }
-  );
-  return data;
+  try {
+    const { data } = await backendApi.get<TranscriptRequest[]>(
+      '/grades/transcripts/requests',
+      { params: studentId ? { studentId } : undefined }
+    );
+    return data;
+  } catch (err) {
+    if ((err as { response?: { status?: number } })?.response?.status === 404)
+      return [];
+    throw err;
+  }
 }
 
 export interface CreateTranscriptRequestPayload {
@@ -40,10 +48,8 @@ export interface CreateTranscriptRequestPayload {
   copies_requested?: number;
 }
 
-// NOTE: there is no backend transcript-request resource yet (no
-// /grades/transcripts/requests route exists), so this is intentionally not
-// wired to a live control — the page guards the create with a Coming-soon
-// notice. tenant_id is server-derived and never sent.
+// No live /grades transcript-request resource yet; the page guards create with a
+// Coming-soon notice. tenant_id is server-derived and never sent.
 export async function createTranscriptRequest(
   request: CreateTranscriptRequestPayload
 ): Promise<TranscriptRequest> {
@@ -105,8 +111,7 @@ export interface StudentStatsResult {
   recentAssessments: { id: string; name: string; courseName: string; date: string; grade: string; score: number; totalMarks: number }[];
 }
 
-// Aggregate dashboard stats via GET /grades/student/:id/stats (ParentChildGuard,
-// tenant-from-JWT). classSectionId kept for call-site stability; only termId filters.
+// Aggregate stats via GET /grades/student/:id/stats (ParentChildGuard, tenant-from-JWT).
 export async function fetchStudentStats(
   studentId: string,
   _classSectionId?: string,
@@ -172,13 +177,11 @@ export async function fetchAssessmentCoverage(
 }
 
 // ============================================================================
-// GRADE SCALE (read + persist) — routes to the real tenant grade-scale API.
-// Tenant is derived server-side from the JWT, never sent from the client.
+// GRADE SCALE (read + persist) — tenant derived server-side from the JWT.
 // ============================================================================
 
 // Persist the tenant grade scale via POST /grades/scale-settings
-// (SaveScaleSettingsDto { settings }). termId is accepted for call-site
-// compatibility but is not part of the tenant-wide scale payload.
+// (SaveScaleSettingsDto { settings }). termId is call-site-compat only.
 export async function createGradeScaleSnapshot(
   _termId: string,
   gradeScale: GradeScaleItem[]
@@ -249,8 +252,7 @@ export async function saveGradeScaleSettings(
 // ============================================================================
 
 // Delegates to the canonical role/tenant/parent-child-scoped resolver
-// (GET /students/by-profile/:id/id); the /grades namespace never served this.
-// 404 → null (no linked student); other errors propagate, not swallowed.
+// (GET /students/by-profile/:id/id). 404 → null; other errors propagate.
 export async function fetchStudentByProfileId(
   profileId: string
 ): Promise<{ id: string } | null> {
@@ -263,8 +265,7 @@ export async function fetchStudentByProfileId(
   }
 }
 
-// STUDENT GRADE RESULTS — canonical singular route GET /grades/student/:studentId
-// (ParentChildGuard); returns enriched grade rows {subjects, assessments{terms}}.
+// GET /grades/student/:studentId (ParentChildGuard); enriched grade rows.
 export async function fetchStudentGradeResults(
   studentId: string
 ): Promise<Record<string, unknown>[]> {

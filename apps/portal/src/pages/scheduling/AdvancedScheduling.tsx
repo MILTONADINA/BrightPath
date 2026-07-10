@@ -5,20 +5,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchAllTimetableEntries, type ScheduleCreatorEntry } from "@/lib/api/scheduling";
+import { TIME_SLOTS } from "./ScheduleEntryDialog";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const dayNames = ["monday", "tuesday", "wednesday", "thursday", "friday"];
-const timeSlots = [
-  "08:00-09:00",
-  "09:00-10:00",
-  "10:00-11:00",
-  "11:00-12:00",
-  "12:00-13:00",
-  "14:00-15:00",
-  "15:00-16:00",
-];
+// Derived from the entry-creation dialog's TIME_SLOTS so the grid rows and the
+// slots users can actually create are always a single source of truth.
+const timeSlots = TIME_SLOTS.map((s) => `${s.start}-${s.end}`);
 
 export default function AdvancedScheduling() {
   useAuth();

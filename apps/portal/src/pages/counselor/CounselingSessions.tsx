@@ -22,7 +22,8 @@ type SessionType = 'academic' | 'behavioral' | 'career' | 'personal';
 interface SessionWithStudent {
     id: string;
     date: string;
-    type: string;
+    // session_type is a nullable column (Prisma String?), so the API may return null.
+    type: string | null;
     status: string;
     student?: { first_name?: string; last_name?: string };
 }
@@ -85,7 +86,7 @@ export default function CounselingSessions() {
     const filteredSessions = sessions.filter(s => {
         const studentName = getStudentName(s).toLowerCase();
         return studentName.includes(searchTerm.toLowerCase()) ||
-            s.type.includes(searchTerm.toLowerCase());
+            (s.type ?? "").toLowerCase().includes(searchTerm.toLowerCase());
     });
 
     return (

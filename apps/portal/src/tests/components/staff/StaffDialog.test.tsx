@@ -29,11 +29,6 @@ vi.mock('@/hooks/queries/useStaff', () => ({
   useStaff: () => ({ data: [], isLoading: false }),
 }));
 
-vi.mock('@/hooks/useTeacherCourses', () => ({
-  useAvailableCourses: () => ({ data: [] }),
-  useAvailableClasses: () => ({ data: [] }),
-}));
-
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) => open ? <div data-testid="dialog">{children}</div> : null,
   DialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -55,10 +50,6 @@ vi.mock('@/components/staff/StaffPersonalInfoSection', () => ({
 
 vi.mock('@/components/staff/StaffEmploymentSection', () => ({
   StaffEmploymentSection: () => <div data-testid="employment-section" />,
-}));
-
-vi.mock('@/components/staff/StaffTeachingAssignmentSection', () => ({
-  StaffTeachingAssignmentSection: () => <div data-testid="teaching-section" />,
 }));
 
 import { CreateStaffDialog } from '@/components/staff/StaffDialog';
@@ -124,10 +115,17 @@ describe('CreateStaffDialog (StaffDialog)', () => {
     expect(screen.getByTestId('employment-section')).toBeTruthy();
   });
 
-  it('renders teaching assignment section for teacher role', () => {
+  it('renders the Teaching Assignment info block for teacher role (assignments moved to Timetable)', () => {
     wrap(<CreateStaffDialog open={true} onOpenChange={vi.fn()} />);
-    // Default role is "teacher"
-    expect(screen.getByTestId('teaching-section')).toBeTruthy();
+    // Default role is "teacher". The old editable subjects/classes picker was
+    // removed because those selections were silently discarded on save — teaching
+    // assignments are now tied to Timetable schedule slots, not this form. The
+    // dialog now shows a read-only explanatory block instead of the picker.
+    expect(screen.getByText('Teaching Assignment')).toBeTruthy();
+    expect(screen.getByText(/assigned from the Timetable/i)).toBeTruthy();
+    expect(screen.getByText(/not saved from this form/i)).toBeTruthy();
+    // the old editable teaching-assignment picker must be gone
+    expect(screen.queryByTestId('teaching-section')).toBeNull();
   });
 
   it('renders Cancel button', () => {

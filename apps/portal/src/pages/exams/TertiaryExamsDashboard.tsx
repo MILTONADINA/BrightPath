@@ -20,7 +20,7 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 interface ExamPeriod { id: string; name: string; semester_id?: string; start_date?: string; end_date?: string; status?: string }
-interface ExamVenue { id: string; name: string; code?: string; capacity?: number; is_active?: boolean }
+interface ExamVenue { id: string; venue_name: string; location?: string; capacity?: number; is_active?: boolean }
 
 export default function TertiaryExamsDashboard() {
   const { data: periods, isLoading: periodsLoading, } = useExamPeriods();
@@ -118,12 +118,12 @@ export default function TertiaryExamsDashboard() {
             <CardContent>
               {typedVenues.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Location</TableHead><TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedVenues.slice(0, 15).map((v) => (
                       <TableRow key={v.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{v.name}</TableCell>
-                        <TableCell>{v.code || "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{v.venue_name}</TableCell>
+                        <TableCell>{v.location || "-"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{v.capacity || 0}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={v.is_active ? "success" : "outline"}>{v.is_active ? "Yes" : "No"}</Badge></TableCell>
                       </TableRow>

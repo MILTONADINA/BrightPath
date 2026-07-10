@@ -135,10 +135,10 @@ sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875re
                       <Box sx={{ flex: 1 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                           <Box component="h3" sx={{ fontWeight: 600 }}>
-                            {gradeRecord.assessments?.courses?.name}
+                            {gradeRecord.subjects?.name}
                           </Box>
                           <Badge variant="outline">
-                            {gradeRecord.assessments?.assessment_type}
+                            {gradeRecord.assessments?.type}
                           </Badge>
                         </Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
@@ -149,9 +149,9 @@ sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875re
                         )}
                       </Box>
                       <Box sx={{ textAlign: 'right' }}>
-                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{gradeRecord.grade}</Box>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{gradeRecord.letter_grade}</Box>
                         <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {gradeRecord.score}/{gradeRecord.assessments?.total_marks}
+                          {gradeRecord.marks_obtained}/{gradeRecord.max_marks}
                         </Box>
                       </Box>
                     </Box>

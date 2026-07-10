@@ -7,8 +7,6 @@ import BusinessIcon from "@mui/icons-material/Business";
 import DescriptionIcon from "@mui/icons-material/Description";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import PeopleIcon from "@mui/icons-material/People";
-import SchoolIcon from "@mui/icons-material/School";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -56,9 +54,16 @@ export default function DVCDashboard() {
   const statCards = [
     { label: "Faculties", value: stats?.faculties || 0, icon: BusinessIcon, color: "#2563eb" },
     { label: "Departments", value: stats?.departments || 0, icon: MenuBookIcon, color: "#16a34a" },
-    { label: "Programs", value: stats?.programs || 0, icon: SchoolIcon, color: "#9333ea" },
-    { label: "Students", value: stats?.students || 0, icon: PeopleIcon, color: "#ea580c" },
+    { label: "Research Projects", value: stats?.researchProjects || 0, icon: EmojiEventsIcon, color: "#9333ea" },
+    { label: "Thesis Submissions", value: stats?.thesisSubmissions || 0, icon: DescriptionIcon, color: "#ea580c" },
   ];
+
+  // getDVCStats returns no pendingApprovals field; derive it from the research
+  // and thesis lists already loaded, using the same "awaiting review" statuses.
+  const PENDING_STATUSES = ["pending", "submitted", "under_review"];
+  const pendingApprovals =
+    (researchProjects?.filter((p: ResearchProject) => PENDING_STATUSES.includes(p.status ?? "")).length ?? 0) +
+    (thesisSubmissions?.filter((t: ThesisSubmission) => PENDING_STATUSES.includes(t.status ?? "")).length ?? 0);
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -83,12 +88,12 @@ export default function DVCDashboard() {
       </Box>
 
       {/* Pending Approvals Alert */}
-      {stats?.pendingApprovals && stats.pendingApprovals > 0 && (
+      {pendingApprovals > 0 && (
         <Card sx={{ bgcolor: 'warning.light', borderColor: 'warning.light' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
               <AssignmentTurnedInIcon sx={{ height: 20, width: 20 }} />
-              {stats.pendingApprovals} Items Pending Approval
+              {pendingApprovals} Items Pending Approval
             </CardTitle>
           </CardHeader>
           <CardContent>

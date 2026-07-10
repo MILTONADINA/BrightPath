@@ -14,7 +14,7 @@ import {
     useLeaveRequests,
     useStaffLeaveBalance,
 } from '@/hooks/queries/useStaff';
-import { useAuth } from '@/contexts/AuthContext';
+import { useTeacherStaffId } from '@/hooks/useTeacherPortal';
 import Box from "@mui/material/Box";
 import {
     LeaveRequestsList,
@@ -25,11 +25,14 @@ import {
 export function StaffLeaveManagementPage() {
     const [requestDialogOpen, setRequestDialogOpen] = useState(false);
     const [selectedRequest, setSelectedRequest] = useState<LeaveRequest | null>(null);
-    const { user } = useAuth();
+    // Resolve the CALLER's own staff PK (staff.id) from their auth user id via
+    // GET /staff/by-user/:userId. The Supabase `user` has no `staff_id`, so the
+    // "My Requests" tab must scope by this resolved id, not a non-existent field.
+    const { data: staffId } = useTeacherStaffId();
 
     const { data: allRequests } = useLeaveRequests({});
-    const { data: myRequests } = useLeaveRequests({ staffId: user?.staff_id });
-    const { data: leaveBalance } = useStaffLeaveBalance(user?.staff_id || '', new Date().getFullYear());
+    const { data: myRequests } = useLeaveRequests({ staffId: staffId ?? undefined });
+    const { data: leaveBalance } = useStaffLeaveBalance(staffId || '', new Date().getFullYear());
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
@@ -126,7 +129,7 @@ export function StaffLeaveManagementPage() {
 
                 <TabsContent value="my-requests">
                     <LeaveRequestsList
-                        requests={myRequests || []}
+                        requests={staffId ? (myRequests || []) : []}
                         showActions={false}
                         onSelect={setSelectedRequest}
                     />

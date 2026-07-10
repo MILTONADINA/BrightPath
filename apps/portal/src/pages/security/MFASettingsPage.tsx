@@ -36,10 +36,18 @@ export default function MFASettingsPage() {
   const { settings, isLoading, setupMFA, enableMFA, disableMFA } = useMFASettings();
   const { isVerifying, pendingAction, requireVerification, handleVerified, handleCancel } = useStepUpVerification();
   const [code, setCode] = useState("");
+  // Enrollment secret/QR/backup codes returned by /enable — shown once so the
+  // user can add the account to their authenticator and save recovery codes.
+  const [enrollment, setEnrollment] = useState<{ secret?: string; qrCode?: string; backupCodes?: string[] } | null>(null);
+
+  const handleSetup = (method: "totp" | "sms" | "email") => {
+    setupMFA({ method }, { onSuccess: (data) => setEnrollment(data) });
+  };
 
   const handleDisableMFA = () => {
     requireVerification("Disable MFA", () => {
       disableMFA();
+      setEnrollment(null);
     });
   };
 
@@ -101,7 +109,7 @@ export default function MFASettingsPage() {
             <CardDescription>Use Google Authenticator or similar</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => setupMFA({ method: "totp" })} disabled={settings?.method === "totp"} sx={{ width: '100%' }}>
+            <Button onClick={() => handleSetup("totp")} disabled={settings?.method === "totp"} sx={{ width: '100%' }}>
               {settings?.method === "totp" ? "Currently Active" : "Setup TOTP"}
             </Button>
           </CardContent>
@@ -116,7 +124,7 @@ export default function MFASettingsPage() {
             <CardDescription>Receive codes via text message</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => setupMFA({ method: "sms" })} disabled={settings?.method === "sms"} sx={{ width: '100%' }}>
+            <Button onClick={() => handleSetup("sms")} disabled={settings?.method === "sms"} sx={{ width: '100%' }}>
               {settings?.method === "sms" ? "Currently Active" : "Setup SMS"}
             </Button>
           </CardContent>
@@ -131,12 +139,40 @@ export default function MFASettingsPage() {
             <CardDescription>Receive codes via email</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => setupMFA({ method: "email" })} disabled={settings?.method === "email"} sx={{ width: '100%' }}>
+            <Button onClick={() => handleSetup("email")} disabled={settings?.method === "email"} sx={{ width: '100%' }}>
               {settings?.method === "email" ? "Currently Active" : "Setup Email"}
             </Button>
           </CardContent>
         </Card>
       </Box>
+
+      {enrollment && !settings?.verified && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Finish Setup</CardTitle>
+            <CardDescription>Add this account to your authenticator app, then enter a code below to activate MFA.</CardDescription>
+          </CardHeader>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {enrollment.qrCode && (
+              <Box component="img" src={enrollment.qrCode} alt="MFA QR code" sx={{ width: 180, height: 180, alignSelf: 'center' }} />
+            )}
+            {enrollment.secret && (
+              <Box>
+                <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>Secret key</Box>
+                <Box sx={{ fontFamily: 'monospace', fontSize: '0.875rem', p: 1, mt: 0.5, bgcolor: 'action.hover', borderRadius: 1, wordBreak: 'break-all' }}>{enrollment.secret}</Box>
+              </Box>
+            )}
+            {enrollment.backupCodes && enrollment.backupCodes.length > 0 && (
+              <Box>
+                <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>Backup codes — save these; each works once</Box>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 0.5, fontFamily: 'monospace', fontSize: '0.875rem', p: 1, mt: 0.5, bgcolor: 'action.hover', borderRadius: 1 }}>
+                  {enrollment.backupCodes.map((c) => (<Box component="span" key={c}>{c}</Box>))}
+                </Box>
+              </Box>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {settings && (
         <Card>

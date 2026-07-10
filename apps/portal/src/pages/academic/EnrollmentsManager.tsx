@@ -47,7 +47,7 @@ export default function EnrollmentsManager() {
     );
   }
   const typedEnrollments = (enrollments || []) as Enrollment[];
-  const active = typedEnrollments.filter(e => e.status === "active" || !e.status);
+  const active = typedEnrollments.filter(e => e.status === "active" || e.status === "enrolled" || !e.status);
   const withdrawn = typedEnrollments.filter(e => e.status === "withdrawn");
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", withdrawn: "destructive", pending: "warning" };

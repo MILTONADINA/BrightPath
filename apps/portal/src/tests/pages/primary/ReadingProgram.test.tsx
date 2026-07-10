@@ -18,9 +18,10 @@ vi.mock('@/hooks/useClasses', () => ({
 }));
 
 vi.mock('@/hooks/usePrimary', () => ({
+  // Raw reading_levels rows: student identity is nested under `students`.
   useReadingLevelsWithStudents: () => ({
     data: [
-      { id: 's1', first_name: 'Ada', last_name: 'Lovelace', reading_level: 'Fluent', fluency_wpm: 120, accuracy_percent: 98, classes: { name: 'Grade 3' } },
+      { id: 's1', student_id: 'stu1', reading_level: 'Fluent', fluency_wpm: 120, accuracy_percent: 98, students: { first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM-001' } },
     ],
     isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(),
   })
@@ -68,7 +69,9 @@ describe('ReadingProgram', () => {
 
   it('renders the student row (PersonIcon path) without an invalid-element crash', () => {
     const { getByText } = wrap(<ReadingProgram />);
+    // Name is flattened from the nested `students` relation.
     expect(getByText('Ada Lovelace')).toBeTruthy();
-    expect(getByText('Grade 3')).toBeTruthy();
+    // The class column was replaced by the student admission number.
+    expect(getByText('ADM-001')).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import BusinessIcon from "@mui/icons-material/Business";
 import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -8,48 +8,81 @@ import { supabase } from "@/integrations/supabase/client";
 import { onActivate } from "@/lib/a11y/activate";
 import Box from "@mui/material/Box";
 
+type Choice = "group" | "standalone";
+
+function ChoiceCard({ icon, title, description, onSelect }: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  onSelect: () => void;
+}) {
+  return (
+    <Card sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', border: 2, borderColor: 'primary.light', '&:hover': { borderColor: 'primary.main' } }} role="button" tabIndex={0} onClick={onSelect} onKeyDown={onActivate(onSelect)}>
+      <CardHeader>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light', opacity: 0.1 }}>
+            {icon}
+          </Box>
+          <div>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </div>
+        </Box>
+      </CardHeader>
+      <CardContent>
+        <Button sx={{ width: '100%' }} size="lg">
+          Continue Setup
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function OnboardingWelcome() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [choice, setChoice] = useState<"group" | "standalone" | null>(null);
+  const [choice, setChoice] = useState<Choice | null>(null);
   const [fullName, setFullName] = useState("");
 
   useEffect(() => {
-    // Get choice from URL or user metadata
-    const choiceParam = searchParams.get("choice") as "group" | "standalone";
-    if (choiceParam) {
+    // Pre-select a card only when the surface deep-links via ?choice=; otherwise
+    // the page shows both cards as a live chooser (no onboarding_choice metadata
+    // is ever written, so there is nothing to fall back to).
+    const choiceParam = searchParams.get("choice");
+    if (choiceParam === "group" || choiceParam === "standalone") {
       setChoice(choiceParam);
     }
 
-    // Get user info
+    // Greet the signed-in user by name when available.
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         setFullName(data.user.user_metadata.full_name || "");
-        if (!choiceParam) {
-          setChoice(data.user.user_metadata.onboarding_choice);
-        }
       }
     });
   }, [searchParams]);
 
-  const handleChoice = (selectedChoice: "group" | "standalone") => {
-    if (selectedChoice === "standalone") {
-      navigate("/onboarding/standalone/school");
-    } else {
-      navigate("/onboarding/group/organization");
-    }
+  const handleChoice = (selectedChoice: Choice) => {
+    navigate(selectedChoice === "standalone"
+      ? "/onboarding/standalone/school"
+      : "/onboarding/group/organization");
   };
 
-  if (!choice) {
-    return (
-      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default', p: 2 }}>
-        <Box sx={{ textAlign: 'center' }}>
-          <Box sx={{ animation: 'spin 1s linear infinite', borderRadius: '9999px', height: '32px', width: '32px', borderColor: 'primary.main', borderBottom: 2, mx: 'auto' }}></Box>
-          <Box component="p" sx={{ mt: 2, color: 'text.secondary' }}>Loading...</Box>
-        </Box>
-      </Box>
-    );
-  }
+  const standaloneCard = (
+    <ChoiceCard
+      icon={<SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />}
+      title="Set up your school"
+      description="Configure your school's basic information"
+      onSelect={() => handleChoice("standalone")}
+    />
+  );
+  const groupCard = (
+    <ChoiceCard
+      icon={<BusinessIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />}
+      title="Create your organization"
+      description="Set up your group and add schools"
+      onSelect={() => handleChoice("group")}
+    />
+  );
 
   return (
     <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default', p: 2 }}>
@@ -60,46 +93,13 @@ export default function OnboardingWelcome() {
         </Box>
 
         {choice === "standalone" ? (
-          <Box sx={{ maxWidth: '42rem', mx: 'auto' }}>
-            <Card sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', border: 2, borderColor: 'primary.light', '&:hover': { borderColor: 'primary.main' } }} role="button" tabIndex={0} onClick={() => handleChoice("standalone")} onKeyDown={onActivate(() => handleChoice("standalone"))}>
-              <CardHeader>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light', opacity: 0.1 }}>
-                    <SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
-                  </Box>
-                  <div>
-                    <CardTitle>Set up your school</CardTitle>
-                    <CardDescription>Configure your school's basic information</CardDescription>
-                  </div>
-                </Box>
-              </CardHeader>
-              <CardContent>
-                <Button sx={{ width: '100%' }} size="lg">
-                  Continue Setup
-                </Button>
-              </CardContent>
-            </Card>
-          </Box>
+          <Box sx={{ maxWidth: '42rem', mx: 'auto' }}>{standaloneCard}</Box>
+        ) : choice === "group" ? (
+          <Box sx={{ maxWidth: '42rem', mx: 'auto' }}>{groupCard}</Box>
         ) : (
-          <Box sx={{ maxWidth: '42rem', mx: 'auto' }}>
-            <Card sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', border: 2, borderColor: 'primary.light', '&:hover': { borderColor: 'primary.main' } }} role="button" tabIndex={0} onClick={() => handleChoice("group")} onKeyDown={onActivate(() => handleChoice("group"))}>
-              <CardHeader>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light', opacity: 0.1 }}>
-                    <BusinessIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
-                  </Box>
-                  <div>
-                    <CardTitle>Create your organization</CardTitle>
-                    <CardDescription>Set up your group and add schools</CardDescription>
-                  </div>
-                </Box>
-              </CardHeader>
-              <CardContent>
-                <Button sx={{ width: '100%' }} size="lg">
-                  Continue Setup
-                </Button>
-              </CardContent>
-            </Card>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' }, display: 'grid', gap: 3 }}>
+            {standaloneCard}
+            {groupCard}
           </Box>
         )}
       </Box>

@@ -19,8 +19,6 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface ImpersonationLog { id: string; impersonator?: { first_name?: string; last_name?: string }; impersonated?: { first_name?: string; last_name?: string }; reason?: string; started_at: string; ended_at?: string }
-
 export default function ImpersonationAuditDashboard() {
   const { data: logs, isLoading, error, } = useImpersonationAudit({ limit: 50 });
   const { data: stats, } = useImpersonationStats("30d");
@@ -41,7 +39,7 @@ export default function ImpersonationAuditDashboard() {
       />
     );
   }
-  const typedLogs = (logs || []) as ImpersonationLog[];
+  const typedLogs = logs || [];
   const activeLogs = typedLogs.filter(l => !l.ended_at);
 
   return (
@@ -54,28 +52,28 @@ export default function ImpersonationAuditDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sessions</CardTitle>
             <SecurityIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalSessions || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.total_sessions || 0}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
             <PersonSearchIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.activeSessions || activeLogs.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.active_sessions ?? activeLogs.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Unique Impersonators</CardTitle>
             <PersonSearchIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.uniqueImpersonators || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.unique_impersonators || 0}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Duration</CardTitle>
             <AccessTimeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.averageDuration || 0} min</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.avg_session_duration_minutes || 0} min</Box></CardContent>
         </Card>
       </Box>
 
@@ -89,8 +87,8 @@ export default function ImpersonationAuditDashboard() {
                 {typedLogs.slice(0, 20).map((l) => (
                   <TableRow key={l.id}>
                     <TableCell>{format(new Date(l.started_at), "MMM d, h:mm a")}</TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>{l.impersonator?.first_name} {l.impersonator?.last_name}</TableCell>
-                    <TableCell>{l.impersonated?.first_name} {l.impersonated?.last_name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{l.impersonator_name || "-"}</TableCell>
+                    <TableCell>{l.target_user_name || "-"}</TableCell>
                     <TableCell sx={{ maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.reason || "-"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Badge className={l.ended_at ? "bg-green-100 text-green-800" : "bg-orange-100 text-orange-800"}>

@@ -21,12 +21,15 @@ interface Organization { id: string; role: string; organization_id: string; orga
 interface Tenant { id: string; name: string; institution_level?: string; plan_instances?: { status: string }[] }
 
 export default function NetworkAnalyticsDashboard() {
-  const { data: orgsData, isLoading: orgsLoading } = useOrganizations();
+  const { data: orgsData, isLoading: orgsLoading, error: orgsError } = useOrganizations();
   const orgId = (orgsData as Organization[] | undefined)?.[0]?.organization_id;
-  const { data: analytics, isLoading: analyticsLoading, } = useNetworkAnalytics(orgId);
-  const { data: tenants, isLoading: tenantsLoading, error, } = useOrganizationTenants(orgId);
+  const { data: analytics, isLoading: analyticsLoading, error: analyticsError } = useNetworkAnalytics(orgId);
+  const { data: tenants, isLoading: tenantsLoading, error: tenantsError } = useOrganizationTenants(orgId);
 
   const isLoading = orgsLoading || analyticsLoading || tenantsLoading;
+  // Surface ANY of the three query failures (incl. authz/API errors) as an
+  // honest error state instead of a fake all-zero dashboard.
+  const error = orgsError || analyticsError || tenantsError;
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;

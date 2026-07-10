@@ -105,30 +105,30 @@ export function PaymentsTab() {
                     {payment.invoices?.invoice_number || "N/A"}
                   </TableCell>
                   <TableCell>
-                    {payment.invoices?.students?.id ? (
+                    {payment.students?.id ? (
                       <Button
                         variant="text"
-                        onClick={() => navigate(`/students/${payment.invoices.students.id}/details`)}
+                        onClick={() => navigate(`/students/${payment.students.id}/details`)}
                         sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                       >
-                        {payment.invoices.students.profiles?.full_name || "N/A"}
+                        {[payment.students.first_name, payment.students.last_name].filter(Boolean).join(" ") || "N/A"}
                       </Button>
                     ) : (
-                      payment.invoices?.students?.profiles?.full_name || "N/A"
+                      "N/A"
                     )}
                   </TableCell>
                   <TableCell sx={{ color: 'success.main', fontWeight: 500 }}>
                     KES {payment.amount.toLocaleString()}
                   </TableCell>
-                  <TableCell>{getMethodLabel(payment.method)}</TableCell>
+                  <TableCell>{getMethodLabel(payment.payment_method)}</TableCell>
                   <TableCell>
                     <Badge variant={getStatusColor(payment.status)}>
                       {payment.status}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {payment.paid_at
-                      ? format(new Date(payment.paid_at), "MMM d, yyyy HH:mm")
+                    {payment.payment_date
+                      ? format(new Date(payment.payment_date), "MMM d, yyyy HH:mm")
                       : format(new Date(payment.created_at), "MMM d, yyyy HH:mm")}
                   </TableCell>
                 </TableRow>

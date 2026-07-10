@@ -13,9 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-// Mirror the REAL useSMS return shape: a custom object exposing sendSMS (single,
+// Mirror the REAL useSMS return shape: a single hook exposing sendSMS (single,
 // edge) + sendBulk (group) and isLoading/isBulkLoading. There is NO react-query
-// .mutate/.isPending — both aliases share one underlying object.
+// .mutate/.isPending. useSMS / useSendSms / useSendBulkSms are the SAME hook —
+// the component now imports useSMS and destructures all four off one instance.
 const mockSendSMS = vi.fn();
 const mockSendBulk = vi.fn();
 const realShape = () => ({
@@ -31,6 +32,7 @@ const realShape = () => ({
   bulkError: null,
 });
 vi.mock('@/hooks/useSMS', () => ({
+  useSMS: () => realShape(),
   useSendSms: () => realShape(),
   useSendBulkSms: () => realShape(),
 }));
@@ -138,10 +140,15 @@ describe('SMSMessagingCenter', () => {
     fireEvent.click(getAllByTestId('button')[1]);
 
     expect(mockSendBulk).toHaveBeenCalledTimes(1);
-    expect(mockSendBulk).toHaveBeenCalledWith({
-      recipientType: 'all_parents',
-      message: 'Closure notice',
-    });
+    // Second arg is the mutation options carrying an onSuccess that clears the
+    // composed message so a repeat click can't re-broadcast the same batch.
+    expect(mockSendBulk).toHaveBeenCalledWith(
+      {
+        recipientType: 'all_parents',
+        message: 'Closure notice',
+      },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
     expect(mockSendSMS).not.toHaveBeenCalled();
   });
 
@@ -180,11 +187,14 @@ describe('SMSMessagingCenter', () => {
     fireEvent.click(buttons[buttons.length - 1]);
 
     expect(mockSendBulk).toHaveBeenCalledTimes(1);
-    expect(mockSendBulk).toHaveBeenCalledWith({
-      recipientType: 'class',
-      message: 'Trip reminder',
-      filterIds: ['class-uuid-1'],
-    });
+    expect(mockSendBulk).toHaveBeenCalledWith(
+      {
+        recipientType: 'class',
+        message: 'Trip reminder',
+        filterIds: ['class-uuid-1'],
+      },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
   });
 
   it('custom list dispatches the explicit phone list via single-send (sendSMS)', () => {
@@ -204,11 +214,16 @@ describe('SMSMessagingCenter', () => {
     fireEvent.click(buttons[buttons.length - 1]);
 
     expect(mockSendSMS).toHaveBeenCalledTimes(1);
-    expect(mockSendSMS).toHaveBeenCalledWith({
-      tenant_id: 't1',
-      to: ['+254700111222', '+254700333444'],
-      message: 'Custom blast',
-    });
+    // Custom-list bulk routes through the single-send path with an onSuccess
+    // that clears both the message and the phone list after a successful blast.
+    expect(mockSendSMS).toHaveBeenCalledWith(
+      {
+        tenant_id: 't1',
+        to: ['+254700111222', '+254700333444'],
+        message: 'Custom blast',
+      },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
     expect(mockSendBulk).not.toHaveBeenCalled();
   });
 });

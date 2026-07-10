@@ -18,7 +18,8 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface BankAccount { id: string; name: string; bank_name: string; account_number: string; account_type?: string; current_balance?: number; currency?: string; last_synced_at?: string; }
+// BankAccount shape is inferred from useBankAccounts() (canonical @/lib/api/financial
+// type: account_name / balance / bank_name / account_number / last_synced_at).
 interface Transaction { id: string; amount: number; transaction_type: string; description?: string; transaction_date: string; bank_accounts?: { name: string }; }
 
 export default function BankAccountsPage() {
@@ -41,9 +42,9 @@ export default function BankAccountsPage() {
       />
     );
   }
-  const typedAccounts = (accounts || []) as unknown as BankAccount[];
+  const typedAccounts = accounts || [];
   const typedTransactions = (transactions || []) as unknown as Transaction[];
-  const totalBalance = typedAccounts.reduce((sum, a) => sum + (a.current_balance || 0), 0);
+  const totalBalance = typedAccounts.reduce((sum, a) => sum + (a.balance || 0), 0);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -82,10 +83,10 @@ export default function BankAccountsPage() {
               <TableBody>
                 {typedAccounts.map((acc) => (
                   <TableRow key={acc.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{acc.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{acc.account_name}</TableCell>
                     <TableCell>{acc.bank_name}</TableCell>
                     <TableCell sx={{ fontFamily: 'monospace' }}>****{acc.account_number?.slice(-4)}</TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{acc.currency || "$"}{(acc.current_balance || 0).toLocaleString()}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>${(acc.balance || 0).toLocaleString()}</TableCell>
                     <TableCell>{acc.last_synced_at ? format(new Date(acc.last_synced_at), "MMM d, HH:mm") : "Never"}</TableCell>
                     <TableCell sx={{ textAlign: 'right' }}><Button size="sm" variant="ghost" onClick={() => syncAccount.mutate(acc.id)} disabled={syncAccount.isPending}><SyncIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Sync</Button></TableCell>
                   </TableRow>

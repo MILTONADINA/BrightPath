@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 
 import GpsFixedIcon from "@mui/icons-material/GpsFixed";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
@@ -19,6 +19,32 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 import Box from "@mui/material/Box";
+
+// The reading-levels endpoint returns raw reading_levels rows: student identity
+// is nested under `students` (not flat) and there is no class relation. These
+// shapes flatten it to what this page renders.
+interface RawReadingRow {
+  id: string;
+  student_id: string;
+  reading_level: string;
+  fluency_wpm: number | null;
+  accuracy_percent: number | null;
+  students?: {
+    first_name?: string | null;
+    last_name?: string | null;
+    admission_number?: string | null;
+    profiles?: { full_name?: string | null } | null;
+  } | null;
+}
+
+interface ReadingStudent {
+  id: string;
+  full_name: string;
+  admission_number: string;
+  reading_level: string;
+  fluency_wpm: number | null;
+  accuracy_percent: number | null;
+}
 
 const ReadingProgram: React.FC = () => {
   const { getCurrentTenantId } = useAuth();
@@ -42,9 +68,34 @@ const ReadingProgram: React.FC = () => {
     { level: 'Advanced', color: '#dbeafe', description: 'Complex texts', min: 5 }
   ];
 
-  // Filter students
-  const filteredStudents = readingData?.filter(s =>
-    `${s.first_name} ${s.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
+  // Flatten the nested API rows and dedup to the latest assessment per student
+  // (rows arrive newest-first) so counts reflect students, not assessments.
+  const students = useMemo<ReadingStudent[]>(() => {
+    const rows = (readingData as unknown as RawReadingRow[] | undefined) ?? [];
+    const seen = new Set<string>();
+    const out: ReadingStudent[] = [];
+    for (const r of rows) {
+      if (seen.has(r.student_id)) continue;
+      seen.add(r.student_id);
+      const s = r.students;
+      const name =
+        `${s?.first_name ?? ''} ${s?.last_name ?? ''}`.trim() ||
+        (s?.profiles?.full_name ?? '');
+      out.push({
+        id: r.id,
+        full_name: name || 'Unknown Student',
+        admission_number: s?.admission_number ?? '',
+        reading_level: r.reading_level,
+        fluency_wpm: r.fluency_wpm,
+        accuracy_percent: r.accuracy_percent,
+      });
+    }
+    return out;
+  }, [readingData]);
+
+  // Filter students by name
+  const filteredStudents = students.filter((s) =>
+    s.full_name.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   // Calculate stats
@@ -192,9 +243,9 @@ const ReadingProgram: React.FC = () => {
                         <PersonIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
                       </Box>
                       <div>
-                        <Box component="p" sx={{ fontWeight: 500 }}>{student.first_name} {student.last_name}</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.full_name}</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {student.classes?.name || 'No Class'}
+                          {student.admission_number || 'No admission number'}
                         </Box>
                       </div>
                     </Box>

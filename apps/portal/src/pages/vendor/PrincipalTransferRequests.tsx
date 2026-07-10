@@ -59,7 +59,6 @@ export default function PrincipalTransferRequests() {
       decideRequest.mutate({
         requestId: decisionDialog.requestId,
         decision: decisionDialog.decision,
-        retirePrevious: true,
       });
       setDecisionDialog(null);
     }
@@ -148,28 +147,20 @@ export default function PrincipalTransferRequests() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {requests.map((request: {
-                  id: string;
-                  tenant?: { name: string } | null;
-                  requester?: { full_name: string; email: string } | null;
-                  new_email: string;
-                  reason: string | null;
-                  created_at: string;
-                  status: string;
-                }) => (
+                {requests.map((request) => (
                   <TableRow key={request.id}>
                     <TableCell sx={{ fontWeight: 500 }}>
-                      {request.tenant?.name || "Unknown School"}
+                      {request.tenant_name || "Unknown School"}
                     </TableCell>
                     <TableCell>
                       <div>
-                        <Box sx={{ fontWeight: 500 }}>{request.requester?.full_name || "Unknown"}</Box>
+                        <Box sx={{ fontWeight: 500 }}>{request.from_principal?.full_name || "Unknown"}</Box>
                         <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          {request.requester?.email}
+                          {request.from_principal?.email}
                         </Box>
                       </div>
                     </TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{request.new_email}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{request.to_principal?.email}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary' }}>
                       {request.reason || "-"}
                     </TableCell>
@@ -190,8 +181,8 @@ export default function PrincipalTransferRequests() {
                           setDecisionDialog({
                             requestId: request.id,
                             decision: "APPROVED",
-                            tenantName: request.tenant?.name || "Unknown School",
-                            newEmail: request.new_email,
+                            tenantName: request.tenant_name || "Unknown School",
+                            newEmail: request.to_principal?.email || "",
                           })
                         }
                       >
@@ -206,8 +197,8 @@ export default function PrincipalTransferRequests() {
                           setDecisionDialog({
                             requestId: request.id,
                             decision: "REJECTED",
-                            tenantName: request.tenant?.name || "Unknown School",
-                            newEmail: request.new_email,
+                            tenantName: request.tenant_name || "Unknown School",
+                            newEmail: request.to_principal?.email || "",
                           })
                         }
                       >

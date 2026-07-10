@@ -112,7 +112,7 @@ export default function MedicalRecords() {
         const student = students?.find(s => s.id === record.student_id);
         const searchLower = searchTerm.toLowerCase();
         return (
-            student?.profiles?.full_name?.toLowerCase().includes(searchLower) ||
+            `${student?.first_name ?? ""} ${student?.last_name ?? ""}`.toLowerCase().includes(searchLower) ||
             record.medical_conditions?.toLowerCase().includes(searchLower) ||
             record.known_allergies?.toLowerCase().includes(searchLower)
         );
@@ -179,7 +179,7 @@ export default function MedicalRecords() {
                                     return (
                                         <TableRow key={record.id}>
                                             <TableCell sx={{ fontWeight: 500 }}>
-                                                {student?.profiles?.full_name || "Unknown"}
+                                                {student ? `${student.first_name} ${student.last_name}` : "Unknown"}
                                                 <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{student?.admission_number}</Box>
                                             </TableCell>
                                             <TableCell>
@@ -202,7 +202,7 @@ export default function MedicalRecords() {
                                             <TableCell>
                                                 <Box sx={{ display: 'flex', gap: 1 }}>
                                                     <Button
-                                                        aria-label={`Edit ${student?.profiles?.full_name || "record"}`}
+                                                        aria-label={`Edit ${student ? `${student.first_name} ${student.last_name}` : "record"}`}
                                                         variant="ghost"
                                                         size="icon"
                                                         onClick={() => {
@@ -222,7 +222,7 @@ export default function MedicalRecords() {
                                                         <EditIcon sx={{ height: 16, width: 16 }} />
                                                     </Button>
                                                     <Button
-                                                        aria-label={`Delete ${student?.profiles?.full_name || "record"}`}
+                                                        aria-label={`Delete ${student ? `${student.first_name} ${student.last_name}` : "record"}`}
                                                         variant="ghost"
                                                         size="icon"
                                                         onClick={() => handleDelete(record.student_id)}

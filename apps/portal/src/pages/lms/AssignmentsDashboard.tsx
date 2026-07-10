@@ -5,7 +5,6 @@
 
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import { ErrorState } from "@/components/shared/ErrorState";
-import GradingIcon from "@mui/icons-material/Grading";
 import PendingActionsIcon from "@mui/icons-material/PendingActions";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -18,7 +17,10 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Assignment { id: string; title: string; status?: string; due_date?: string; assignment_type?: string; course?: { name: string }; class?: { name: string }; submission_count?: number; graded_count?: number; }
+// Shapes GET /assignments actually returns: the Prisma relations `courses`
+// (name column is `course_name`) and `classes` (`name`). The endpoint does not
+// return submission/graded counts, so those columns/cards are omitted.
+interface Assignment { id: string; title: string; status?: string; due_date?: string; assignment_type?: string; courses?: { course_name?: string } | null; classes?: { name?: string } | null; }
 
 export default function AssignmentsDashboard() {
   const { data: assignments, isLoading, error, } = useTeacherAssignments();
@@ -42,7 +44,6 @@ export default function AssignmentsDashboard() {
   const published = typedAssignments.filter(a => a.status === "published");
   const draft = typedAssignments.filter(a => a.status === "draft");
   const _closed = typedAssignments.filter(a => a.status === "closed");
-  const totalSubmissions = typedAssignments.reduce((s, a) => s + (a.submission_count || 0), 0);
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { published: "success", draft: "outline", closed: "secondary" };
 
@@ -50,7 +51,7 @@ export default function AssignmentsDashboard() {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Assignments Dashboard" description="View and manage assignments and submissions" />
 
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Assignments</CardTitle>
@@ -72,13 +73,6 @@ export default function AssignmentsDashboard() {
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{draft.length}</Box></CardContent>
         </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Submissions</CardTitle>
-            <GradingIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
-          </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{totalSubmissions}</Box></CardContent>
-        </Card>
       </Box>
 
       <Card>
@@ -86,15 +80,14 @@ export default function AssignmentsDashboard() {
         <CardContent>
           {typedAssignments.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Course</TableHead><TableHead>Class</TableHead><TableHead>Due Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Submissions</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Course</TableHead><TableHead>Class</TableHead><TableHead>Due Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedAssignments.slice(0, 20).map((a) => (
                   <TableRow key={a.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{a.title}</TableCell>
-                    <TableCell>{a.course?.name || "-"}</TableCell>
-                    <TableCell>{a.class?.name || "-"}</TableCell>
+                    <TableCell>{a.courses?.course_name || "-"}</TableCell>
+                    <TableCell>{a.classes?.name || "-"}</TableCell>
                     <TableCell>{a.due_date ? format(new Date(a.due_date), "MMM d, yyyy") : "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{a.submission_count || 0} / {a.graded_count || 0} graded</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[a.status || ""] || "outline"}>{a.status || "draft"}</Badge></TableCell>
                   </TableRow>
                 ))}

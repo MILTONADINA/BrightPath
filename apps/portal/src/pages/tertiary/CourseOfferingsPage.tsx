@@ -21,6 +21,30 @@ import Box from "@mui/material/Box";
 
 interface CourseOffering { id: string; course_code: string; course_name: string; credits: number; semester: number; instructor_name?: string; capacity?: number; enrolled?: number; schedule?: string; }
 
+/**
+ * GET /university/course-offerings returns course_offerings rows with a nested
+ * `courses` relation and flat max_enrollment/current_enrollment/schedule_details
+ * — NOT the flat shape the table reads. Bridge the two here (mirrors
+ * toCatalogProgram in lib/api/tertiary) so rows aren't blank. credits/instructor
+ * populate only once the backend include adds courses.credit_hours + a staff join.
+ */
+interface RawOffering { id: string; semester?: number; credit_hours?: number | null; max_enrollment?: number | null; current_enrollment?: number | null; venue?: string | null; schedule_details?: string | null; courses?: { course_code?: string; course_name?: string; credit_hours?: number | null } | null; staff?: { first_name?: string | null; last_name?: string | null } | null; }
+
+function toOffering(row: RawOffering): CourseOffering {
+  const name = `${row.staff?.first_name ?? ''} ${row.staff?.last_name ?? ''}`.trim();
+  return {
+    id: row.id,
+    course_code: row.courses?.course_code ?? '',
+    course_name: row.courses?.course_name ?? '',
+    credits: row.courses?.credit_hours ?? row.credit_hours ?? 0,
+    semester: row.semester ?? 0,
+    instructor_name: name || undefined,
+    capacity: row.max_enrollment ?? undefined,
+    enrolled: row.current_enrollment ?? 0,
+    schedule: row.schedule_details ?? row.venue ?? undefined,
+  };
+}
+
 export default function CourseOfferingsPage() {
   const [semester, setSemester] = useState<number | undefined>(1);
 
@@ -42,7 +66,7 @@ export default function CourseOfferingsPage() {
       />
     );
   }
-  const typedOfferings = (offerings || []) as unknown as CourseOffering[];
+  const typedOfferings = ((offerings as RawOffering[] | undefined) || []).map(toOffering);
   const typedPrograms = (programs || []) as unknown as { id: string; name: string }[];
   const totalCredits = typedOfferings.reduce((sum, o) => sum + (o.credits || 0), 0);
   const totalEnrolled = typedOfferings.reduce((sum, o) => sum + (o.enrolled || 0), 0);

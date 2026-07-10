@@ -22,7 +22,7 @@ import Box from "@mui/material/Box";
 interface Year { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
 interface Term { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
 interface Program { id: string; name: string; code?: string; duration?: string; }
-interface Course { id: string; name: string; code?: string; credits?: number; }
+interface Course { id: string; course_name: string; course_code?: string; credit_hours?: number; }
 
 export default function AcademicDataManager() {
   const { data: years, isLoading: yearsLoading, } = useAcademicYears();
@@ -168,9 +168,9 @@ export default function AcademicDataManager() {
                   <TableBody>
                     {typedCourses.slice(0, 20).map((c) => (
                       <TableRow key={c.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{c.name}</TableCell>
-                        <TableCell><Badge variant="outline">{c.code || "-"}</Badge></TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{c.credits || "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{c.course_name}</TableCell>
+                        <TableCell><Badge variant="outline">{c.course_code || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{c.credit_hours || "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

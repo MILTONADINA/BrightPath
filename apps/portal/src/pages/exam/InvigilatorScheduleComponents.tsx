@@ -25,7 +25,8 @@ export interface ExamTimetableEntry {
     duration_minutes?: number;
     subjects?: { name: string };
     grade_levels?: { name: string };
-    invigilator_assignments?: InvigilatorAssignment[];
+    // Backend getTimetable returns an aggregate `{ count }` (Prisma _count), not the array.
+    invigilator_assignments?: { count: number };
 }
 
 export interface InvigilatorAssignment {
@@ -155,7 +156,7 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
 
 export function UnassignedExams({ timetable, onAssign }: { timetable: ExamTimetableEntry[]; onAssign: (entry: ExamTimetableEntry) => void }) {
     const unassigned = timetable.filter(entry =>
-        !entry.invigilator_assignments || entry.invigilator_assignments.length === 0
+        (entry.invigilator_assignments?.count ?? 0) === 0
     );
 
     if (unassigned.length === 0) {

@@ -34,10 +34,6 @@ vi.mock('@/components/ui/card', () => ({
   CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>
 }));
 
-vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ children, ...props }: any) => <div data-testid="progress" {...props}>{children}</div>
-}));
-
 vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
 }));
@@ -76,22 +72,40 @@ describe('CompetencySummaryPage', () => {
     expect(container).toBeTruthy();
   });
 
-  it('counts completed and pending as mutually exclusive buckets that sum to total', () => {
+  it('splits units into core/elective buckets and sums total hours from the real catalogue fields', () => {
+    // Rows match the real GET /tvet/competency-units shape (competency_units table):
+    // unit_code, unit_title, level, is_core, total_hours. No assessment/completion state.
     competencyData.current = [
-      { id: '1', unit_code: 'A1', unit_name: 'Unit A', status: 'completed' },
-      { id: '2', unit_code: 'A2', unit_name: 'Unit B', status: 'competent' },
-      { id: '3', unit_code: 'A3', unit_name: 'Unit C', status: 'pending' },
-      { id: '4', unit_code: 'A4', unit_name: 'Unit D', status: 'in-progress' },
+      { id: '1', unit_code: 'A1', unit_title: 'Unit A', level: 4, is_core: true, total_hours: 40 },
+      { id: '2', unit_code: 'A2', unit_title: 'Unit B', level: 4, is_core: true, total_hours: 30 },
+      { id: '3', unit_code: 'A3', unit_title: 'Unit C', level: 5, is_core: false, total_hours: 20 },
+      { id: '4', unit_code: 'A4', unit_title: 'Unit D', level: 5, is_core: false, total_hours: 10 },
     ];
     const { container } = wrap(<CompetencySummaryPage />);
     // Enter a program id so the stat cards render.
     fireEvent.change(container.querySelector('[data-testid="input"]')!, { target: { value: 'prog-1' } });
 
-    // 2 completed (completed + competent), 2 pending (pending + in-progress), 0 overlap.
+    // 2 core (is_core true), 2 elective, hours summed 40+30+20+10 = 100.
     expect(statValue(container, 'Total Units')).toBe('4');
-    expect(statValue(container, 'Completed')).toBe('2');
-    expect(statValue(container, 'Pending')).toBe('2');
-    // The previous bug double-counted 'competent' into pending (would have been 3).
-    expect(statValue(container, 'Completion')).toBe('50%');
+    expect(statValue(container, 'Core Units')).toBe('2');
+    expect(statValue(container, 'Electives')).toBe('2');
+    expect(statValue(container, 'Total Hours')).toBe('100');
+
+    // The catalogue carries no completion data, so the fabricated completion
+    // stat card and progress overview must be gone.
+    const cardTitles = Array.from(container.querySelectorAll('[data-testid="cardtitle"]'))
+      .map((c) => c.textContent);
+    expect(cardTitles).not.toContain('Completion');
+    expect(cardTitles).not.toContain('Progress Overview');
+    expect(container.querySelector('[data-testid="progress"]')).toBeNull();
+
+    // Each unit row renders its real fields: title, level · hours, and core/elective label.
+    expect(container.textContent).toContain('Unit A');
+    expect(container.textContent).toContain('Level 4');
+    expect(container.textContent).toContain('40 hrs');
+    const badgeTexts = Array.from(container.querySelectorAll('[data-testid="badge"]'))
+      .map((b) => b.textContent);
+    expect(badgeTexts).toContain('Core');
+    expect(badgeTexts).toContain('Elective');
   });
 });

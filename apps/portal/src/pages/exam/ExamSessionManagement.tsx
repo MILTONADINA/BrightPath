@@ -29,7 +29,9 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface ExamSession { id: string; name: string; academic_year_id?: string; start_date: string; end_date: string; is_published: boolean; status?: string; }
+// exam_sessions has no is_published column — publish/draft is driven off `status`
+// ('draft' | 'published' | 'ongoing' | 'completed' | 'canceled').
+interface ExamSession { id: string; name: string; academic_year_id?: string; start_date: string; end_date: string; status?: string; }
 
 export default function ExamSessionManagement() {
   const { data: sessions, isLoading, error, } = useExamSessions();
@@ -83,8 +85,8 @@ export default function ExamSessionManagement() {
     );
   }
   const typedSessions = (sessions || []) as unknown as ExamSession[];
-  const publishedCount = typedSessions.filter(s => s.is_published).length;
-  const activeCount = typedSessions.filter(s => s.status === "active").length;
+  const publishedCount = typedSessions.filter(s => s.status === "published").length;
+  const activeCount = typedSessions.filter(s => s.status === "ongoing").length;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -178,9 +180,9 @@ export default function ExamSessionManagement() {
                     <TableCell sx={{ fontWeight: 500 }}>{session.name}</TableCell>
                     <TableCell>{format(new Date(session.start_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>{format(new Date(session.end_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={session.is_published ? "default" : "secondary"}>{session.is_published ? "Published" : "Draft"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={session.status === "published" ? "default" : "secondary"}>{session.status === "published" ? "Published" : "Draft"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      {!session.is_published && (
+                      {session.status !== "published" && (
                         <Button size="sm" variant="ghost" onClick={() => publishSession.mutate(session.id)}>
                           <PublishIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Publish
                         </Button>

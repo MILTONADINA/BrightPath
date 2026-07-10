@@ -236,7 +236,7 @@ export default function PrincipalDashboard() {
 
       {/* Grade Release Workflow */}
       {assessments &&
-        assessments.filter((a) => a.workflow_status === "exam_verified" && !a.released_at).length > 0 && (
+        assessments.filter((a) => a.status === "verified").length > 0 && (
           <Card>
             <CardHeader>
               <CardTitle>Grade Release Workflow</CardTitle>
@@ -245,19 +245,27 @@ export default function PrincipalDashboard() {
             <CardContent>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {assessments
-                  .filter((a) => a.workflow_status === "exam_verified" && !a.released_at)
+                  .filter((a) => a.status === "verified")
                   .slice(0, 5)
-                  .map((assessment) => (
-                    <Box key={assessment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                      <div>
-                        <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {assessment.class_sections?.name} • {assessment.courses?.name}
-                        </Box>
-                      </div>
-                      <Button size="sm" onClick={() => navigate(`/grades/assessment/${assessment.id}`)}>Review & Release</Button>
-                    </Box>
-                  ))}
+                  .map((assessment) => {
+                    // GET /assessments includes `classes` + `subjects` relations
+                    // (not `courses`); read the subject name off the raw row.
+                    const subjectName = (
+                      assessment as { subjects?: { name?: string } | null }
+                    ).subjects?.name;
+                    const meta = [assessment.classes?.name, subjectName]
+                      .filter(Boolean)
+                      .join(" • ");
+                    return (
+                      <Box key={assessment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                        <div>
+                          <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{meta}</Box>
+                        </div>
+                        <Button size="sm" onClick={() => navigate(`/grades/assessment/${assessment.id}`)}>Review & Release</Button>
+                      </Box>
+                    );
+                  })}
               </Box>
               <Button variant="outline" sx={{ width: '100%', mt: 2 }} onClick={() => navigate("/principal/grade-release")}>
                 View All Pending Releases

@@ -159,7 +159,7 @@ export function StudentFeesView() {
                   <Box>
                     <Typography sx={{ fontWeight: 500 }}>{payment.payment_reference}</Typography>
                     <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {payment.method} - {payment.paid_at ? new Date(payment.paid_at).toLocaleDateString() : 'No date'}
+                      {payment.payment_method} - {payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : 'No date'}
                     </Typography>
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>

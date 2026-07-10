@@ -14,10 +14,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useGrades } from "@/hooks/useGrades";
+import type { Assessment } from "@/lib/api/grades";
 
 import Box from "@mui/material/Box";
-
-interface Grade { id: string; assessment_name: string; assessment_type?: string; score: number; max_score: number; status?: string; date_assessed?: string; grade_letter?: string; }
 
 export default function GradesManager() {
   const { data: grades, isLoading, error: gradesError } = useGrades();
@@ -37,13 +36,15 @@ export default function GradesManager() {
       />
     );
   }
-  const typedGrades = (grades || []) as Grade[];
+  // GET /assessments returns assessment rows (name/type/max_marks/weight/status);
+  // per-student scores live in the `grades` table, not on an assessment row.
+  const typedGrades = (grades || []) as Assessment[];
   const published = typedGrades.filter(g => g.status === "published");
   const drafts = typedGrades.filter(g => g.status === "draft");
-  const avgScore = typedGrades.length > 0 ? (typedGrades.reduce((s, g) => s + (g.score / g.max_score) * 100, 0) / typedGrades.length).toFixed(1) : "0";
+  const released = typedGrades.filter(g => g.status === "released");
 
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { draft: "warning", published: "success", verified: "secondary" };
-  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { exam: "destructive", test: "secondary", quiz: "secondary", homework: "success", project: "warning" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { draft: "warning", published: "success", submitted: "secondary", verified: "secondary", released: "success" };
+  const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { cat: "secondary", exam: "destructive", quiz: "secondary", assignment: "success", project: "warning", practical: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -52,7 +53,7 @@ export default function GradesManager() {
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Grades</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Assessments</CardTitle>
             <GradeIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedGrades.length}</Box></CardContent>
@@ -73,10 +74,10 @@ export default function GradesManager() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Score</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Released</CardTitle>
             <AssignmentIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{avgScore}%</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{released.length}</Box></CardContent>
         </Card>
       </Box>
 
@@ -85,15 +86,15 @@ export default function GradesManager() {
         <CardContent>
           {typedGrades.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Assessment</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Score</TableHead><TableHead>Grade</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Assessment</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Max Marks</TableHead><TableHead sx={{ textAlign: 'center' }}>Weight</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedGrades.slice(0, 30).map((grade) => (
-                  <TableRow key={grade.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{grade.assessment_name}</TableCell>
-                    <TableCell><Badge variant={typeColors[grade.assessment_type || ""] || "outline"}>{grade.assessment_type || "N/A"}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{grade.score}/{grade.max_score}</TableCell>
-                    <TableCell>{grade.grade_letter || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[grade.status || ""] || "outline"}>{grade.status || "draft"}</Badge></TableCell>
+                {typedGrades.slice(0, 30).map((a) => (
+                  <TableRow key={a.id}>
+                    <TableCell sx={{ fontWeight: 500 }}>{a.name}</TableCell>
+                    <TableCell><Badge variant={typeColors[a.type] || "outline"}>{a.type}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{a.max_marks}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{a.weight}%</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[a.status] || "outline"}>{a.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

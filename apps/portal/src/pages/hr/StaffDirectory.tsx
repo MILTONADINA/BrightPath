@@ -32,7 +32,8 @@ interface StaffMember {
   employment_status?: string | null;
   profiles?: { full_name?: string | null; email?: string | null; phone?: string | null } | null;
 }
-interface StaffStats { total: number; activeCount: number; teacherCount: number; adminCount: number; }
+/** Mirrors the real GET /staff/stats DTO (tenant-wide counts). No activeCount/teacherCount. */
+interface StaffStats { total: number; active: number; onLeave: number; teaching: number; nonTeaching: number; }
 
 /** Derive up-to-2-char initials from a full name, guarding empty/missing names. */
 function getInitials(name?: string | null): string {
@@ -61,9 +62,7 @@ export default function StaffDirectory() {
     );
   }
   const typedStaff = (Array.isArray(staff) ? staff : []) as StaffMember[];
-  const typedStats = (stats || { total: 0, activeCount: 0, teacherCount: 0, adminCount: 0 }) as StaffStats;
-  const activeStaff = typedStaff.filter(s => s.employment_status === "active");
-  const teachers = typedStaff.filter(s => s.employee_type === "teaching");
+  const typedStats = (stats || { total: 0, active: 0, onLeave: 0, teaching: 0, nonTeaching: 0 }) as StaffStats;
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", inactive: "outline", on_leave: "warning", probation: "warning", terminated: "destructive" };
 
@@ -84,14 +83,14 @@ export default function StaffDirectory() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
             <WorkIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.activeCount || activeStaff.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.active}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Teachers</CardTitle>
             <SchoolIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.teacherCount || teachers.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.teaching}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>

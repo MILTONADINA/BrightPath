@@ -164,7 +164,7 @@ describe('ClassTimetableTab', () => {
         end_time: '08:40',
         room: 'R1',
         teacher_id: 't1',
-        courses: { name: 'Mathematics' },
+        subjects: { name: 'Mathematics' },
       },
     ];
 

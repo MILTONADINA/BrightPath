@@ -41,9 +41,34 @@ export interface Department {
   updated_at: string;
 }
 
+/** Raw row shape from GET /departments (unaliased Prisma `departments`). */
+interface DepartmentApiRow {
+  id: string;
+  name: string;
+  code: string | null;
+  description: string | null;
+  school_id: string | null;
+  organization_id?: string | null;
+  head_of_department_id: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
 export async function fetchDepartments(_tenantId?: string, schoolId?: string): Promise<Department[]> {
-  const { data } = await backendApi.get<Department[]>('/departments', { params: { schoolId } });
-  return data;
+  // Backend returns raw Prisma rows: the HOD column is `head_of_department_id`,
+  // not `head_id`. Normalize at the boundary so the Assigned/Vacant indicator
+  // (DepartmentsTab / DepartmentsManager) reads a populated field.
+  const { data } = await backendApi.get<DepartmentApiRow[]>('/departments', { params: { schoolId } });
+  return (data ?? []).map((d) => ({
+    id: d.id,
+    name: d.name,
+    code: d.code ?? '',
+    description: d.description ?? null,
+    school_id: d.school_id ?? d.organization_id ?? '',
+    head_id: d.head_of_department_id ?? null,
+    created_at: d.created_at ?? '',
+    updated_at: d.updated_at ?? '',
+  }));
 }
 
 // ============================================

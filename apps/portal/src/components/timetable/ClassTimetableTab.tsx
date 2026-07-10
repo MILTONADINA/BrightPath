@@ -241,7 +241,7 @@ export function ClassTimetableTab() {
                                 {slot ? (
                                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                     <Box sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
-                                      {slot.courses?.name || "N/A"}
+                                      {slot.subjects?.name || "N/A"}
                                     </Box>
                                     <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                       Teacher: {slot.teacher_id != null ? "Assigned" : "No teacher"}

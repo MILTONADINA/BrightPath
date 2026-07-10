@@ -24,6 +24,12 @@ interface TenantSubscriptionManagerProps {
   onClose?: () => void;
 }
 
+// plan_catalog (the tenant-subscription embed) exposes integer `monthly_price_cents`,
+// not a dollar `price`. Prefer cents when present; fall back to a plain price otherwise.
+type PlanPricing = { price?: number; monthly_price_cents?: number | null };
+const planPriceUsd = (plan?: PlanPricing | null): number =>
+  plan?.monthly_price_cents != null ? plan.monthly_price_cents / 100 : (plan?.price ?? 0);
+
 export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManagerProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -96,7 +102,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
               <div>
                 <Box component="p" sx={{ color: 'text.secondary' }}>Price</Box>
                 <Box component="p" sx={{ fontWeight: 500 }}>
-                  ${currentPlan.price}/mo
+                  ${planPriceUsd(currentPlan)}/mo
                 </Box>
               </div>
               {subscription.current_period_end && (
@@ -128,7 +134,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
             <SelectContent>
               {plans?.map((plan) => (
                 <SelectItem key={plan.id} value={plan.id}>
-                  {plan.name} - ${plan.price}/mo
+                  {plan.name} - ${planPriceUsd(plan)}/mo
                 </SelectItem>
               ))}
             </SelectContent>
@@ -167,7 +173,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
                   )}
                 </div>
                 <Box sx={{ textAlign: 'right' }}>
-                  <Box component="p" sx={{ fontWeight: 500 }}>${plan.price}/mo</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>${planPriceUsd(plan)}/mo</Box>
                 </Box>
               </Box>
             </Box>

@@ -19,7 +19,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface CourseMaterial { id: string; title: string; description?: string; file_name: string; file_path: string; file_size: number; file_type: string; category?: string; is_published?: boolean; download_count?: number; created_at: string }
+interface CourseMaterial { id: string; title: string; description?: string | null; material_type?: string; file_url?: string | null; file_size_bytes?: number | null; category?: string; visibility?: 'public' | 'students_only' | 'draft'; download_count?: number; created_at: string }
 
 export default function CourseMaterialsPage() {
   const { data: materials, isLoading, error, } = useCourseMaterials();
@@ -41,9 +41,13 @@ export default function CourseMaterialsPage() {
     );
   }
   const typedMaterials = (materials || []) as CourseMaterial[];
-  const published = typedMaterials.filter(m => m.is_published);
+  // The /lms/materials/detailed DTO exposes `visibility`, not an is_published flag:
+  // anything not left as a draft is considered published.
+  const published = typedMaterials.filter(m => m.visibility === 'students_only' || m.visibility === 'public');
   const totalDownloads = typedMaterials.reduce((s, m) => s + (m.download_count || 0), 0);
-  const totalSize = typedMaterials.reduce((s, m) => s + (m.file_size || 0), 0);
+  const totalSize = typedMaterials.reduce((s, m) => s + (m.file_size_bytes || 0), 0);
+  // The wire shape carries file_url, not file_name; derive a display/download name.
+  const fileNameOf = (m: CourseMaterial) => (m.file_url ? m.file_url.split('/').pop() || m.title : m.title);
 
   const formatBytes = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;
@@ -98,13 +102,13 @@ export default function CourseMaterialsPage() {
                 {typedMaterials.slice(0, 15).map((m) => (
                   <TableRow key={m.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{m.title}</TableCell>
-                    <TableCell sx={{ maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.file_name}</TableCell>
+                    <TableCell sx={{ maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fileNameOf(m)}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={categoryColors[m.category || "other"] || "outline"}>{m.category || "other"}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{formatBytes(m.file_size)}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{formatBytes(m.file_size_bytes || 0)}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{m.download_count || 0}</TableCell>
                     <TableCell>{format(new Date(m.created_at), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      <Button size="sm" variant="outline" onClick={() => downloadMaterial.mutate({ id: m.id, filePath: m.file_path, fileName: m.file_name })}>
+                      <Button size="sm" variant="outline" onClick={() => downloadMaterial.mutate({ id: m.id, filePath: m.file_url || '', fileName: fileNameOf(m) })}>
                         <DownloadIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </TableCell>

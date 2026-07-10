@@ -30,10 +30,15 @@ interface Invoice {
 interface Payment {
   id: string;
   amount: number;
-  method: string;
+  // Backend (prisma `payments`) returns snake_case payment_method/payment_date.
+  // `method`/`paid_at` are kept as optional legacy aliases so the caller's
+  // inline cast (StudentFeeSearch) stays structurally compatible.
+  payment_method?: string;
+  method?: string;
   status: string;
   payment_reference: string;
-  paid_at: string;
+  payment_date?: string;
+  paid_at?: string;
   created_at: string;
 }
 
@@ -154,15 +159,15 @@ export function FeeRecentPaymentsTable({ payments }: FeeRecentPaymentsTableProps
                 <TableCell sx={{ color: 'success.main', fontWeight: 500 }}>
                   KES {Number(payment.amount).toLocaleString()}
                 </TableCell>
-                <TableCell sx={{ textTransform: 'capitalize' }}>{payment.method}</TableCell>
+                <TableCell sx={{ textTransform: 'capitalize' }}>{payment.payment_method ?? payment.method}</TableCell>
                 <TableCell>
                   <Badge variant={getStatusColor(payment.status)}>
                     {payment.status}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {payment.paid_at
-                    ? format(new Date(payment.paid_at), "MMM d, yyyy")
+                  {(payment.payment_date ?? payment.paid_at)
+                    ? format(new Date((payment.payment_date ?? payment.paid_at)!), "MMM d, yyyy")
                     : format(new Date(payment.created_at), "MMM d, yyyy")}
                 </TableCell>
               </TableRow>

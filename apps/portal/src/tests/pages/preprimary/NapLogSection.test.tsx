@@ -55,8 +55,17 @@ const mockNapForm = {
   notes: '',
 };
 
+// nap_start/nap_end are @db.Time(6) values Prisma serializes as full ISO
+// datetimes; the component extracts the wall-clock HH:mm from them.
 const mockNapLogs = [
-  { id: 'n1', start_time: '1:00 PM', end_time: '2:30 PM', quality: 'deep_sleep' },
+  {
+    id: 'n1',
+    student_id: 's1',
+    log_date: '2026-07-10',
+    nap_start: '1970-01-01T13:00:00.000Z',
+    nap_end: '1970-01-01T14:30:00.000Z',
+    quality: 'deep_sleep',
+  },
 ];
 
 describe('NapLogSection', () => {
@@ -85,7 +94,7 @@ describe('NapLogSection', () => {
     const { getByText } = wrap(
       <NapLogSection napLogs={mockNapLogs} napForm={mockNapForm} setNapForm={vi.fn()} onLogNap={vi.fn()} />
     );
-    expect(getByText('1:00 PM - 2:30 PM')).toBeTruthy();
+    expect(getByText('13:00 - 14:30')).toBeTruthy();
   });
 
   it('renders nap quality badge', () => {

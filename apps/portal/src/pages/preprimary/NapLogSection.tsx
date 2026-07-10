@@ -9,12 +9,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import Box from "@mui/material/Box";
 import type { NapFormData } from '@/hooks/useMealsNaps';
+import type { NapLog } from '@/lib/api/preprimary';
 
-interface NapLog {
-  id: string;
-  start_time: string;
-  end_time?: string;
-  quality: string;
+// nap_start/nap_end are @db.Time(6) values Prisma serializes as full ISO
+// datetimes (e.g. "1970-01-01T14:30:00.000Z"); extract the wall-clock HH:mm
+// without going through Date() to avoid a timezone shift.
+function fmtTime(t?: string): string {
+  if (!t) return '';
+  const m = t.match(/\d{2}:\d{2}/);
+  return m ? m[0] : t;
 }
 
 const napQualities = [
@@ -49,10 +52,10 @@ export function NapLogSection({ napLogs, napForm, setNapForm, onLogNap }: NapLog
                     <DarkModeIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
                     <div>
                       <Box component="p" sx={{ fontWeight: 500 }}>
-                        {nap.start_time} - {nap.end_time || 'ongoing'}
+                        {fmtTime(nap.nap_start)} - {nap.nap_end ? fmtTime(nap.nap_end) : 'ongoing'}
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {nap.start_time ? 'Recorded' : 'In progress'}
+                        {nap.nap_start ? 'Recorded' : 'In progress'}
                       </Box>
                     </div>
                   </Box>

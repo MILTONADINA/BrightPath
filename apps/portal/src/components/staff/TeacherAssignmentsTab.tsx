@@ -13,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -40,15 +39,15 @@ export function TeacherAssignmentsTab() {
   const { data: teachers } = useStaff();
   const deleteMutation = useRemoveSubjectAssignment();
 
-  // The /staff/:id/assignments backend route returns subject_assignments with
-  // include:{subjects,classes} ONLY — there is NO `staff` relation on the row,
-  // so the old `assignment.staff?.users?.profiles?.full_name` was always
-  // undefined and the Teacher column rendered "—" for every row. The staff name
-  // lives on the already-loaded teachers list (include:{users,profiles}, name at
-  // staff.profiles.full_name — a sibling of users). Resolve it by staff_id.
-  const teacherNameById = new Map<string, string>(
-    (teachers ?? []).map((t: { id: string; profiles?: { full_name?: string }; staff_number?: string }) => [
-      t.id,
+  // The /staff/:id/assignments backend route returns subject_assignments rows
+  // with include:{subjects,classes} ONLY — there is NO `staff`/`courses`/
+  // `class_sections` relation and no is_primary column. The teacher is
+  // identified by teacher_user_id (matches staff.user_id, not staff.id), so
+  // resolve the name from the already-loaded teachers list keyed by user_id;
+  // the name lives at staff.profiles.full_name.
+  const teacherNameByUserId = new Map<string, string>(
+    (teachers ?? []).map((t: { user_id: string; profiles?: { full_name?: string }; staff_number?: string }) => [
+      t.user_id,
       t.profiles?.full_name || t.staff_number || "—",
     ]),
   );
@@ -114,7 +113,6 @@ export function TeacherAssignmentsTab() {
                   <TableHead>Teacher</TableHead>
                   <TableHead>Course</TableHead>
                   <TableHead>Class</TableHead>
-                  <TableHead>Primary</TableHead>
                   <TableHead>Assigned</TableHead>
                   <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
@@ -125,23 +123,18 @@ export function TeacherAssignmentsTab() {
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                        {teacherNameById.get(assignment.staff_id) || assignment.staff?.profiles?.full_name || "—"}
+                        {teacherNameByUserId.get(assignment.teacher_user_id) || "—"}
                       </Box>
                     </TableCell>
                     <TableCell>
                       <div>
-                        <Box component="p" sx={{ fontWeight: 500 }}>{assignment.courses?.name || "N/A"}</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{assignment.subjects?.name || "N/A"}</Box>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {assignment.courses?.code || "N/A"}
+                          {assignment.subjects?.code || "N/A"}
                         </Box>
                       </div>
                     </TableCell>
-                    <TableCell>{assignment.class_sections?.name || "N/A"}</TableCell>
-                    <TableCell>
-                      <Badge variant={assignment.is_primary ? "default" : "outline"}>
-                        {assignment.is_primary ? "Primary" : "Secondary"}
-                      </Badge>
-                    </TableCell>
+                    <TableCell>{assignment.classes?.name || "N/A"}</TableCell>
                     <TableCell>
                       {new Date(assignment.created_at).toLocaleDateString()}
                     </TableCell>

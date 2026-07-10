@@ -300,10 +300,80 @@ describe('Staff API Service', () => {
 
   describe('fetchDepartments', () => {
     it('calls GET /departments with optional schoolId', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'd1', name: 'Math' }] });
-      const result = await fetchDepartments('t1', 'school1');
+      mockGet.mockResolvedValueOnce({ data: [] });
+      await fetchDepartments('t1', 'school1');
       expect(mockGet).toHaveBeenCalledWith('/departments', { params: { schoolId: 'school1' } });
-      expect(result).toEqual([{ id: 'd1', name: 'Math' }]);
+    });
+
+    it('normalizes the raw Prisma HOD column head_of_department_id → head_id', async () => {
+      // Backend returns unaliased Prisma rows. The Assigned/Vacant indicator reads
+      // `head_id`, so fetchDepartments must map `head_of_department_id` onto it.
+      mockGet.mockResolvedValueOnce({
+        data: [
+          {
+            id: 'd1',
+            name: 'Math',
+            code: 'MATH',
+            description: 'Mathematics',
+            school_id: 'school1',
+            head_of_department_id: 'staff-9',
+            created_at: '2025-01-01T00:00:00Z',
+            updated_at: '2025-01-02T00:00:00Z',
+          },
+        ],
+      });
+      const result = await fetchDepartments('t1', 'school1');
+      expect(result).toEqual([
+        {
+          id: 'd1',
+          name: 'Math',
+          code: 'MATH',
+          description: 'Mathematics',
+          school_id: 'school1',
+          head_id: 'staff-9',
+          created_at: '2025-01-01T00:00:00Z',
+          updated_at: '2025-01-02T00:00:00Z',
+        },
+      ]);
+    });
+
+    it('falls back to organization_id for school_id and defaults nullable fields', async () => {
+      // A department with no HOD (Vacant) and only organization_id set: head_id must be
+      // null, school_id must fall back to organization_id, and absent scalars default.
+      mockGet.mockResolvedValueOnce({
+        data: [
+          {
+            id: 'd2',
+            name: 'Science',
+            code: null,
+            description: null,
+            school_id: null,
+            organization_id: 'org-7',
+            head_of_department_id: null,
+            created_at: null,
+            updated_at: null,
+          },
+        ],
+      });
+      const result = await fetchDepartments('t1');
+      expect(result).toEqual([
+        {
+          id: 'd2',
+          name: 'Science',
+          code: '',
+          description: null,
+          school_id: 'org-7',
+          head_id: null,
+          created_at: '',
+          updated_at: '',
+        },
+      ]);
+    });
+
+    it('returns an empty array when the backend sends no body', async () => {
+      mockGet.mockResolvedValueOnce({ data: undefined });
+      const result = await fetchDepartments('t1', 'school1');
+      expect(result).toEqual([]);
     });
   });
 

@@ -43,8 +43,12 @@ export function LibraryManagementTab() {
     const issuedBooks = totalBooks - availableBooks;
     
     const now = new Date();
-    const overdueBooks = transactions?.filter(t => 
-      t.status === 'issued' && new Date(t.due_date) < now
+    // Mirror the backend overdue derivation: a row is overdue when it is still
+    // out (returned_date null) and past due. The row's `status` stays "borrowed"
+    // even after return, so filtering on status would never match — use the
+    // returned_date/due_date fields the backend actually populates.
+    const overdueBooks = transactions?.filter(t =>
+      !t.returned_date && t.due_date && new Date(t.due_date) < now
     ).length || 0;
     
     return { totalBooks, availableBooks, issuedBooks, overdueBooks };

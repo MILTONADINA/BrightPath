@@ -6,7 +6,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as reportsApi from "@/lib/api/reports";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
-import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
@@ -30,8 +29,10 @@ export function useReportTemplates() {
     mutationFn: async (templateData: Omit<reportsApi.ReportTemplate, 'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'created_by'>) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      await requirePermission(profile.id, "create", "report_templates");
-
+      // Authz is enforced by the backend RolesGuard (TPL_ROLES: admin,
+      // principal, school_admin, finance). No client-side pre-gate — the
+      // /auth/permissions/check allow-list omits school_admin/finance and
+      // would wrongly block them; a 403 surfaces through onError instead.
       const result = await reportsApi.createReportTemplate(templateData, profile.tenant_id, profile.id);
 
       await logAuditEvent({
@@ -55,8 +56,6 @@ export function useReportTemplates() {
     mutationFn: async ({ id, ...updates }: Partial<reportsApi.ReportTemplate> & { id: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      await requirePermission(profile.id, "update", "report_templates", id);
-
       const result = await reportsApi.updateReportTemplate(id, updates);
 
       await logAuditEvent({
@@ -79,8 +78,6 @@ export function useReportTemplates() {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "delete", "report_templates", id);
 
       await reportsApi.deleteReportTemplate(id);
 

@@ -20,8 +20,17 @@ import { useClassGrades, useGradeStatistics } from "@/hooks/queries/useGrades";
 
 import Box from "@mui/material/Box";
 
-interface GradeEntry { id: string; student_id: string; student_name?: string; score: number; max_score: number; grade_letter?: string; }
+// Shape of a row from GET /grades (backend grades-reads.service.ts): marks_obtained/
+// max_marks/letter_grade plus the nested `students` object. The portal previously read
+// score/max_score/grade_letter/student_name, which the backend never sends.
+interface GradeRow { id: string; student_id: string; students?: { first_name?: string; last_name?: string; admission_number?: string }; marks_obtained: number; max_marks: number; letter_grade?: string | null; }
 interface GradeStats { average: number; highest: number; lowest: number; passRate: number; }
+
+function studentLabel(entry: GradeRow): string {
+  const s = entry.students;
+  const full = `${s?.first_name ?? ""} ${s?.last_name ?? ""}`.trim();
+  return full || s?.admission_number || entry.student_id;
+}
 
 export default function GradeEntry() {
 
@@ -32,7 +41,7 @@ export default function GradeEntry() {
   const { data: grades, isLoading, error } = useClassGrades(classId, subjectId, assessmentId);
   const { data: stats, } = useGradeStatistics(classId, subjectId, assessmentId);
 
-  const typedGrades = (grades || []) as unknown as GradeEntry[];
+  const typedGrades = (grades || []) as unknown as GradeRow[];
   const typedStats = (stats || { average: 0, highest: 0, lowest: 0, passRate: 0 }) as unknown as GradeStats;
 
   return (
@@ -100,11 +109,11 @@ export default function GradeEntry() {
                   <TableBody>
                     {typedGrades.map((entry) => (
                       <TableRow key={entry.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{entry.student_name || entry.student_id}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{entry.score}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{entry.max_score}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{((entry.score / entry.max_score) * 100).toFixed(0)}%</TableCell>
-                        <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{entry.grade_letter || "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{studentLabel(entry)}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{entry.marks_obtained}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{entry.max_marks}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{entry.max_marks > 0 ? Math.round((entry.marks_obtained / entry.max_marks) * 100) : 0}%</TableCell>
+                        <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{entry.letter_grade || "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

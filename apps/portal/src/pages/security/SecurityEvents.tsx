@@ -66,6 +66,14 @@ export default function SecurityEvents() {
     resolved: events?.filter((e) => e.resolved).length || 0,
   };
 
+  // The list endpoint returns all recent events; severity/tab filtering is applied here.
+  const filteredEvents = (events || []).filter((e) => {
+    if (severityFilter && e.severity !== severityFilter) return false;
+    if (activeTab === "resolved" && !e.resolved) return false;
+    if (activeTab === "unresolved" && e.resolved) return false;
+    return true;
+  });
+
   const handleResolve = (id: string) => {
     resolveEvent(id);
   };
@@ -180,7 +188,7 @@ export default function SecurityEvents() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {events && events.length > 0 ? (
+              {filteredEvents.length > 0 ? (
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -194,7 +202,7 @@ export default function SecurityEvents() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {events.map((event) => {
+                    {filteredEvents.map((event) => {
                       const SeverityIcon = severityIcons[event.severity] || InfoIcon;
                       return (
                         <TableRow key={event.id}>

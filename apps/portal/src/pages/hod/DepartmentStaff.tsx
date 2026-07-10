@@ -8,7 +8,7 @@ import HowToRegIcon from "@mui/icons-material/HowToReg";
 import MailIcon from "@mui/icons-material/Mail";
 import PhoneIcon from "@mui/icons-material/Phone";
 import { useQuery } from "@tanstack/react-query";
-import { fetchDepartmentStaffMembers } from "@/lib/api/hod";
+import { fetchDepartmentStaff } from "@/lib/api/hod";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -46,9 +46,23 @@ export default function DepartmentStaff() {
     refetch: refetchStaff,
   } = useQuery({
     queryKey: ["department-staff", department?.id],
-    queryFn: async () => {
+    queryFn: async (): Promise<DepartmentStaffMember[]> => {
       if (!department?.id) return [];
-      return fetchDepartmentStaffMembers(department.id);
+      // Backend serves GET /hod/department/:id/staff (flat staff rows). There is
+      // no /staff/members route — adapt the flat rows into the card shape here.
+      const rows = await fetchDepartmentStaff(department.id);
+      return rows.map((r) => ({
+        is_primary: false,
+        staff: {
+          id: r.id,
+          employee_number:
+            (r as { staff_number?: string | null }).staff_number ?? null,
+          profile: {
+            full_name: r.profiles?.full_name ?? null,
+            email: r.profiles?.email ?? null,
+          },
+        },
+      }));
     },
     enabled: !!department?.id,
   });

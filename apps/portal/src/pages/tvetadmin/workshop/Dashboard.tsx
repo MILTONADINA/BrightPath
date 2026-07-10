@@ -11,11 +11,10 @@ import { useTVETWorkshopStats, useTVETEquipment, useLogEquipmentMaintenance, typ
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
 
 import { EquipmentTab } from "./EquipmentTab";
-import { MaintenanceTab, UsageTab, SafetyTab, MaintenanceDialog } from "./WorkshopTabs";
+import { UsageTab, SafetyTab, MaintenanceDialog } from "./WorkshopTabs";
 
 export default function WorkshopSupervisorDashboard() {
   const { tenantId } = useAuth();
@@ -27,11 +26,6 @@ export default function WorkshopSupervisorDashboard() {
 
   const { data: stats, isLoading } = useTVETWorkshopStats(tenantId);
   const { data: equipment, isLoading: equipmentLoading } = useTVETEquipment(tenantId);
-
-  const today = new Date().toISOString().split("T")[0];
-  const maintenanceDue = equipment?.filter(item =>
-    item.next_maintenance_date && item.next_maintenance_date <= today
-  );
 
   const logMaintenanceMutation = useLogEquipmentMaintenance();
 
@@ -82,29 +76,6 @@ export default function WorkshopSupervisorDashboard() {
         ))}
       </Box>
 
-      {maintenanceDue && maintenanceDue.length > 0 && (
-        <Card sx={{ bgcolor: 'warning.light', border: 1, borderColor: 'warning.light' }}>
-          <CardHeader>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
-              <WarningIcon sx={{ height: 20, width: 20 }} />
-              {maintenanceDue.length} Equipment Due for Maintenance
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              {maintenanceDue.slice(0, 5).map((item: Equipment) => (
-                <Badge key={item.id} variant="outline" sx={{ bgcolor: 'background.paper' }}>
-                  {item.name} - Due: {item.next_maintenance_date}
-                </Badge>
-              ))}
-              {maintenanceDue.length > 5 && (
-                <Badge variant="outline" sx={{ bgcolor: 'background.paper' }}>+{maintenanceDue.length - 5} more</Badge>
-              )}
-            </Box>
-          </CardContent>
-        </Card>
-      )}
-
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="equipment">Equipment Inventory</TabsTrigger>
@@ -122,10 +93,28 @@ export default function WorkshopSupervisorDashboard() {
           />
         </TabsContent>
         <TabsContent value="maintenance">
-          <MaintenanceTab
-            maintenanceDue={maintenanceDue}
-            onLogMaintenance={(item) => { setSelectedEquipment(item); setIsMaintenanceDialogOpen(true); }}
-          />
+          {/* No maintenance-schedule / next-due data exists on the backend
+              (tvet_equipment has no due-date column and the maintenance table
+              is a past-event log), so show an honest placeholder instead of a
+              false "all up to date" assertion. Completed maintenance is logged
+              per-equipment from the Equipment Inventory tab. */}
+          <Card>
+            <CardHeader>
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <BuildIcon sx={{ height: 20, width: 20 }} />
+                Maintenance Schedule
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <BuildIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                <p>Maintenance scheduling is coming soon</p>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                  Record completed maintenance from the Equipment Inventory tab.
+                </Box>
+              </Box>
+            </CardContent>
+          </Card>
         </TabsContent>
         <TabsContent value="usage"><UsageTab /></TabsContent>
         <TabsContent value="safety"><SafetyTab /></TabsContent>

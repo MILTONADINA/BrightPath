@@ -63,9 +63,8 @@ export default function ClinicVisits() {
     const filteredVisits = visits?.filter(visit => {
         const student = students?.find(s => s.id === visit.student_id);
         const searchLower = searchTerm.toLowerCase();
-        // Since we don't have joined profiles easily on the visits object yet (types issue in hook), relies on students hook mapping
-        // In useClinicVisits we tried to join, but here we can robustly look up from students list
-        const studentName = student?.profiles?.full_name || "Unknown";
+        // Student objects are flat ({first_name,last_name,...}) — no joined `profiles`.
+        const studentName = `${student?.first_name ?? ''} ${student?.last_name ?? ''}`.trim() || "Unknown";
 
         return (
             studentName.toLowerCase().includes(searchLower) ||
@@ -106,7 +105,7 @@ export default function ClinicVisits() {
                                         <option value="">Select Student</option>
                                         {students?.map(s => (
                                             <option key={s.id} value={s.id}>
-                                                {s.profiles?.full_name} ({s.admission_number})
+                                                {`${s.first_name ?? ''} ${s.last_name ?? ''}`.trim()} ({s.admission_number})
                                             </option>
                                         ))}
                                     </select>
@@ -183,7 +182,7 @@ export default function ClinicVisits() {
                                                 </Box>
                                             </TableCell>
                                             <TableCell sx={{ fontWeight: 500 }}>
-                                                {student ? student.profiles?.full_name : "Unknown Student"}
+                                                {student ? `${student.first_name ?? ''} ${student.last_name ?? ''}`.trim() : "Unknown Student"}
                                             </TableCell>
                                             <TableCell>{visit.complaint}</TableCell>
                                             <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={visit.treatment}>

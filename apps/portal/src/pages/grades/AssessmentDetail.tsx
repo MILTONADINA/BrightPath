@@ -88,7 +88,7 @@ export default function AssessmentDetail() {
     );
   }
 
-  const gradeCount = (assessment.grades as Array<{ count: number }>)?.[0]?.count || 0;
+  const gradeCount = (assessment.grade_count as number) || 0;
 
   return (
     <DashboardLayout>
@@ -126,7 +126,7 @@ export default function AssessmentDetail() {
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Assessment Type</Box>
                   <Box component="p" sx={{ fontWeight: 500, textTransform: 'capitalize' }}>
-                    {assessment.assessment_type}
+                    {assessment.type}
                   </Box>
                 </Box>
 
@@ -143,11 +143,11 @@ export default function AssessmentDetail() {
                 </Box>
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Course</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Subject</Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <MenuBookIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     <Box component="p" sx={{ fontWeight: 500 }}>
-                      {assessment.courses?.name} ({assessment.courses?.code})
+                      {assessment.subject_name}
                     </Box>
                   </Box>
                 </Box>
@@ -156,13 +156,13 @@ export default function AssessmentDetail() {
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class</Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                    <Box component="p" sx={{ fontWeight: 500 }}>{assessment.class_sections?.name}</Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{assessment.class_name}</Box>
                   </Box>
                 </Box>
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Marks</Box>
-                  <Box component="p" sx={{ fontWeight: 500 }}>{assessment.total_marks}</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{assessment.max_marks}</Box>
                 </Box>
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -172,7 +172,7 @@ export default function AssessmentDetail() {
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Term</Box>
-                  <Box component="p" sx={{ fontWeight: 500 }}>{assessment.terms?.name}</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{assessment.term_name}</Box>
                 </Box>
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -207,7 +207,7 @@ export default function AssessmentDetail() {
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Average Score</Box>
                     <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                       {gradeStats
-                        ? `${gradeStats.average}/${assessment.total_marks}`
+                        ? `${gradeStats.average}/${assessment.max_marks}`
                         : "N/A"}
                     </Box>
                     {gradeStats && gradeStats.totalGrades > 0 && (
@@ -245,11 +245,10 @@ export default function AssessmentDetail() {
             <GradeWorkflowActions
               assessmentId={assessment.id}
               currentStatus={toGradeStatus(
-                (assessment as { grade_status?: string; status?: string }).grade_status ??
-                  (assessment as { status?: string }).status,
+                (assessment as { status?: string }).status,
               )}
-              courseId={assessment.course_id || ""}
-              departmentId={assessment.courses?.department_id}
+              courseId={(assessment.course_id as string) || ""}
+              departmentId={undefined}
               onStatusChange={() => refetch()}
             />
           </CardContent>

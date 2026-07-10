@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { useWardenStats, useBoardingHouses, usePendingAllocations, useHostelAttendance, useApproveAllocation, useCreateAllocation, BoardingHouse, BoardingAllocation, AttendanceRecord, CreateAllocationInput } from "@/hooks/useWarden";
+import { useStudents } from "@/hooks/queries/useStudents";
 
 import Box from "@mui/material/Box";
 
@@ -32,6 +33,10 @@ export default function WardenDashboard() {
   const { data: hostels, isLoading: hostelsLoading, error: hostelError } = useBoardingHouses();
   const { data: pendingAllocations, error: pendingError } = usePendingAllocations();
   const { data: attendanceRecords, error: attendanceError } = useHostelAttendance();
+  // Student picker source — studentId must hold a real student UUID (the backend
+  // CreateBoardingAllocationDto declares studentId as @IsUUID, so warden-typed
+  // free text would always 400). See form-field-mapping finding.
+  const { data: students } = useStudents();
 
   const approveMutation = useApproveAllocation();
   const createMutation = useCreateAllocation();
@@ -95,7 +100,7 @@ export default function WardenDashboard() {
       <Dialog open={isAllocationDialogOpen} onOpenChange={setIsAllocationDialogOpen}>
         <DialogContent><DialogHeader><DialogTitle>Allocate Student to Hostel</DialogTitle><DialogDescription>Assign a student to a hostel room</DialogDescription></DialogHeader>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student ID</label><Input value={newAllocation.studentId} onChange={(e) => setNewAllocation({ ...newAllocation, studentId: e.target.value })} placeholder="Enter student ID" sx={{ mt: 0.5 }} /></div>
+            <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student</label><Select value={newAllocation.studentId} onValueChange={(value) => setNewAllocation({ ...newAllocation, studentId: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select student" /></SelectTrigger><SelectContent>{students?.map((student) => (<SelectItem key={student.id} value={student.id}>{student.first_name} {student.last_name}{student.admission_number ? ` - ${student.admission_number}` : ""}</SelectItem>))}</SelectContent></Select></div>
             <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Hostel</label><Select value={newAllocation.hostelId} onValueChange={(value) => setNewAllocation({ ...newAllocation, hostelId: value })}><SelectTrigger sx={{ mt: 0.5 }}><SelectValue placeholder="Select hostel" /></SelectTrigger><SelectContent>{hostels?.map((hostel: BoardingHouse) => (<SelectItem key={hostel.id} value={hostel.id}>{hostel.name} ({hostel.gender})</SelectItem>))}</SelectContent></Select></div>
             <div><label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Room Number</label><Input value={newAllocation.roomNumber} onChange={(e) => setNewAllocation({ ...newAllocation, roomNumber: e.target.value })} placeholder="e.g., 101" sx={{ mt: 0.5 }} /></div>
           </Box>

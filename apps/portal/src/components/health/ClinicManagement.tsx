@@ -4,7 +4,7 @@
  * Student health management and clinic visit recording
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import VaccinesIcon from "@mui/icons-material/Vaccines";
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useClinicVisits } from '@/hooks/queries/useAdvancedFeatures';
+import { useStudents } from '@/hooks/useStudents';
 import { format } from 'date-fns';
 import { Box } from "@mui/material";
 import { RecordClinicVisitDialog } from './RecordClinicVisitDialog';
@@ -22,6 +23,17 @@ export function ClinicManagementPage() {
     const [immunizationDialogOpen, setImmunizationDialogOpen] = useState(false);
 
     const { data: visits } = useClinicVisits({});
+    // GET /clinic-visits does not include the students relation, so resolve
+    // each visit's display name from the tenant's student list by student_id
+    // (same source the record dialog uses) instead of the absent visit.students.
+    const { data: studentsData } = useStudents();
+    const studentNames = useMemo(() => {
+        const map = new Map<string, string>();
+        (Array.isArray(studentsData) ? studentsData : []).forEach((s) => {
+            map.set(s.id, `${s.first_name ?? ''} ${s.last_name ?? ''}`.trim());
+        });
+        return map;
+    }, [studentsData]);
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
@@ -99,7 +111,7 @@ export function ClinicManagementPage() {
                                 <Box sx={{ flex: 1 }}>
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                                         <Box component="h4" sx={{ fontWeight: 600 }}>
-                                            {visit.students?.first_name} {visit.students?.last_name}
+                                            {studentNames.get(visit.student_id) || 'Unknown student'}
                                         </Box>
                                         <Badge variant={visit.return_to_class ? 'default' : 'destructive'}>
                                             {visit.return_to_class ? 'Returned to Class' : 'Stayed in Clinic'}

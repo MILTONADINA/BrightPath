@@ -36,10 +36,13 @@ export interface MedicalFormData {
     emergency_medical_contact: string;
 }
 
+// GET /students (STUDENTS_LIST_SELECT) returns flat identity scalars — there is
+// no nested `profiles.full_name`. Match the real backend shape.
 interface StudentOption {
     id: string;
     admission_number?: string;
-    profiles?: { full_name?: string };
+    first_name?: string;
+    last_name?: string;
 }
 
 interface MedicalRecordFormDialogProps {
@@ -89,7 +92,7 @@ export function MedicalRecordFormDialog({
                             <option value="">Select a student...</option>
                             {students?.map(student => (
                                 <option key={student.id} value={student.id}>
-                                    {student.profiles?.full_name} ({student.admission_number})
+                                    {`${student.first_name ?? ''} ${student.last_name ?? ''}`.trim() || 'Unknown'} ({student.admission_number ?? ''})
                                 </option>
                             ))}
                         </select>

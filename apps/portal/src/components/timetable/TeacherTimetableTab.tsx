@@ -176,7 +176,10 @@ export function TeacherTimetableTab() {
                                     {slot.subjects?.name || "N/A"}
                                   </Box>
                                   <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                    {slot.classes?.name}
+                                    {/* Backend includes the relation as `class_sections`
+                                        (getTeacherSchedule → include { class_sections }); the
+                                        legacy `classes` key is never present. */}
+                                    {(slot as { class_sections?: { name?: string } | null }).class_sections?.name}
                                   </Box>
                                   {slot.room && (
                                     <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
@@ -217,7 +220,7 @@ export function TeacherTimetableTab() {
               <Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Classes</Box>
                 <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                  {new Set(timetable.map((s) => s.class_id)).size}
+                  {new Set(timetable.map((s) => s.class_section_id)).size}
                 </Box>
               </Box>
               <Box>

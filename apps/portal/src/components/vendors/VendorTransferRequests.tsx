@@ -30,6 +30,7 @@ import {
   usePendingTransferRequests,
   useDecideTransferRequest,
 } from "@/hooks/usePrincipalTransfer";
+import type { TransferRequest } from "@/lib/api/platform";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
 
@@ -37,16 +38,7 @@ export function VendorTransferRequests() {
   const { data: requests, isLoading } = usePendingTransferRequests();
   const decideMutation = useDecideTransferRequest();
 
-  type RequestRow = {
-    id: string;
-    new_email: string;
-    reason: string | null;
-    created_at: string;
-    tenant?: { name: string } | null;
-    requester?: { full_name?: string | null; email?: string | null } | null;
-  };
-
-  const [selectedRequest, setSelectedRequest] = useState<RequestRow | null>(null);
+  const [selectedRequest, setSelectedRequest] = useState<TransferRequest | null>(null);
   const [decision, setDecision] = useState<"APPROVED" | "REJECTED" | null>(null);
   const [retirePrevious, setRetirePrevious] = useState(false);
 
@@ -64,7 +56,7 @@ export function VendorTransferRequests() {
     setRetirePrevious(false);
   };
 
-  const openDecisionDialog = (request: RequestRow, dec: "APPROVED" | "REJECTED") => {
+  const openDecisionDialog = (request: TransferRequest, dec: "APPROVED" | "REJECTED") => {
     setSelectedRequest(request);
     setDecision(dec);
   };
@@ -113,21 +105,21 @@ export function VendorTransferRequests() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {requests.map((request: RequestRow) => (
+                  {requests.map((request: TransferRequest) => (
                     <TableRow key={request.id}>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                          <Box component="span" sx={{ fontWeight: 500 }}>{request.tenant?.name}</Box>
+                          <Box component="span" sx={{ fontWeight: 500 }}>{request.tenant_name}</Box>
                         </Box>
                       </TableCell>
                       <TableCell>
-                        <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{request.new_email}</Box>
+                        <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{request.to_principal?.email}</Box>
                       </TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{request.requester?.full_name}</Box>
-                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{request.requester?.email}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{request.from_principal?.full_name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{request.from_principal?.email}</Box>
                         </Box>
                       </TableCell>
                       <TableCell sx={{ maxWidth: 'xs' }}>
@@ -197,11 +189,11 @@ export function VendorTransferRequests() {
               <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <div>
                   <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Tenant</Label>
-                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{selectedRequest.tenant?.name}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{selectedRequest.tenant_name}</Box>
                 </div>
                 <div>
                   <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>New Principal</Label>
-                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{selectedRequest.new_email}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{selectedRequest.to_principal?.email}</Box>
                 </div>
                 {selectedRequest.reason && (
                   <div>

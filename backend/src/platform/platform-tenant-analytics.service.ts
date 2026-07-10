@@ -75,6 +75,26 @@ export class PlatformTenantAnalyticsService {
     });
   }
 
+  /**
+   * Assignable subscription plans from plan_catalog — the ONLY ids the
+   * tenant_subscription.plan_id FK accepts. The /platform/plans templates come
+   * from plan_definitions, whose ids P2003 on assign and carry no price.
+   */
+  async getSubscriptionPlanCatalog() {
+    const plans = await this.prisma.plan_catalog.findMany({
+      where: { is_active: true },
+      orderBy: { monthly_price_cents: 'asc' },
+      take: 100,
+    });
+    return plans.map((p) => ({
+      id: p.id,
+      name: p.display_name || p.name,
+      price: (p.monthly_price_cents ?? 0) / 100,
+      billing_period: 'monthly',
+      is_active: p.is_active ?? true,
+    }));
+  }
+
   /** Tenant count keyed by institution level (tenants.type). */
   async getTenantCountsByLevel(): Promise<Record<string, number>> {
     const groups = await this.prisma.tenants.groupBy({

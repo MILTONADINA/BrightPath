@@ -31,6 +31,7 @@ describe('PlatformTenantsController', () => {
     tenantAnalytics = {
       getTenantAnalyticsComparison: jest.fn(),
       getTenantCountsByLevel: jest.fn(),
+      getSubscriptionPlanCatalog: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -72,6 +73,13 @@ describe('PlatformTenantsController', () => {
     tenantAnalytics.getTenantCountsByLevel.mockResolvedValue({ k12: 3, university: 1 });
     expect(await controller.getTenantCountsByLevel()).toEqual({ k12: 3, university: 1 });
     expect(tenantAnalytics.getTenantCountsByLevel).toHaveBeenCalledTimes(1);
+  });
+
+  it('getSubscriptionPlans returns the assignable plan_catalog', async () => {
+    const plans = [{ id: 'pc1', name: 'Basic', price: 10, billing_period: 'monthly', is_active: true }];
+    tenantAnalytics.getSubscriptionPlanCatalog.mockResolvedValue(plans);
+    expect(await controller.getSubscriptionPlans()).toBe(plans);
+    expect(tenantAnalytics.getSubscriptionPlanCatalog).toHaveBeenCalledTimes(1);
   });
 
   it('createTenant forwards the dto to the tenants service', async () => {

@@ -45,8 +45,7 @@ export class PlatformTenantsController {
     return this.platformService.getTenants();
   }
 
-  // NOTE: these two static sub-paths MUST precede @Get('tenants/:id') below —
-  // ParseUUIDPipe on :id would otherwise 400 the literal path segments.
+  // These static sub-paths MUST precede @Get('tenants/:id') (ParseUUIDPipe 400s literals).
   @Get('tenants/analytics-comparison')
   @ApiOperation({ summary: 'Cross-tenant analytics comparison' })
   @Roles(UserRole.PLATFORM_ADMIN)
@@ -110,23 +109,24 @@ export class PlatformTenantsController {
 
   @Get('plans')
   @ApiOperation({ summary: 'Get all subscription plans' })
-  @Roles(
-    UserRole.SCHOOL_ADMIN,
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.PLATFORM_ADMIN,
-  )
+  @Roles(UserRole.SCHOOL_ADMIN, UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async getAllPlans() {
     return this.platformService.getAllPlans();
+  }
+
+  // Assignable plan_catalog rows (valid FK ids) — @Get('plans') templates P2003.
+  @Get('subscription-plans')
+  @ApiOperation({ summary: 'Get assignable subscription plans (plan_catalog)' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  getSubscriptionPlans() {
+    return this.tenantAnalyticsService.getSubscriptionPlanCatalog();
   }
 
   @Post('subscription-plans')
   @ApiOperation({ summary: 'Create or update a subscription plan' })
   @Roles(UserRole.PLATFORM_ADMIN)
   upsertSubscriptionPlan(@Body() plan: UpsertSubscriptionPlanDto) {
-    return this.platformService.upsertSubscriptionPlan(
-      plan as unknown as Record<string, unknown>,
-    );
+    return this.platformService.upsertSubscriptionPlan(plan as unknown as Record<string, unknown>);
   }
 
   @Get('tenants/:tenantId/subscription')

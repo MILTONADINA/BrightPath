@@ -31453,6 +31453,24 @@
       }
     },
     "/api/v1/platform/subscription-plans": {
+      "get": {
+        "operationId": "PlatformTenantsController_getSubscriptionPlans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get assignable subscription plans (plan_catalog)",
+        "tags": [
+          "Platform Admin"
+        ]
+      },
       "post": {
         "operationId": "PlatformTenantsController_upsertSubscriptionPlan",
         "parameters": [],

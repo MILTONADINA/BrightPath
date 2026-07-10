@@ -9,6 +9,7 @@ describe('PlatformTenantAnalyticsService', () => {
     students: { groupBy: jest.Mock };
     staff: { groupBy: jest.Mock };
     payments: { groupBy: jest.Mock };
+    plan_catalog: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -17,6 +18,7 @@ describe('PlatformTenantAnalyticsService', () => {
       students: { groupBy: jest.fn() },
       staff: { groupBy: jest.fn() },
       payments: { groupBy: jest.fn() },
+      plan_catalog: { findMany: jest.fn() },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -113,6 +115,26 @@ describe('PlatformTenantAnalyticsService', () => {
       const result = await service.getTenantCountsByLevel();
 
       expect(result).toEqual({ k12: 4, university: 2 });
+    });
+  });
+
+  describe('getSubscriptionPlanCatalog', () => {
+    it('maps active plan_catalog rows to the assignable-plan shape (price in units)', async () => {
+      prisma.plan_catalog.findMany.mockResolvedValue([
+        { id: 'pc1', name: 'basic', display_name: 'Basic', monthly_price_cents: 1500, is_active: true },
+        { id: 'pc2', name: 'pro', display_name: '', monthly_price_cents: null, is_active: null },
+      ]);
+
+      const result = await service.getSubscriptionPlanCatalog();
+
+      expect(prisma.plan_catalog.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { is_active: true } }),
+      );
+      expect(result).toEqual([
+        { id: 'pc1', name: 'Basic', price: 15, billing_period: 'monthly', is_active: true },
+        // display_name '' falls back to name; null price → 0; null is_active → true
+        { id: 'pc2', name: 'pro', price: 0, billing_period: 'monthly', is_active: true },
+      ]);
     });
   });
 });

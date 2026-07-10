@@ -193,6 +193,8 @@ describe('Institution API — Career Exploration', () => {
         name: 'Engineering Careers',
         category: 'engineering',
         description: 'Guest speaker',
+        activity_type: 'career_talk',
+        facilitator: undefined,
         activity_date: '2026-05-01',
       }
     );

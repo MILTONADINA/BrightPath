@@ -42,6 +42,7 @@ export async function createJSSPracticalAssessment(
       // reject 0 / "" and @IsOptional only skips null/undefined (400 otherwise).
       ...(Number(input.max_score) >= 1 ? { max_score: input.max_score } : {}),
       ...(input.assessment_date ? { due_date: input.assessment_date } : {}),
+      ...(input.skills_assessed?.length ? { skills_assessed: input.skills_assessed } : {}),
     }
   );
   return data;
@@ -101,17 +102,19 @@ export async function createCareerExplorationActivity(
   _tenantId: string,
   input: Omit<CareerExplorationActivity, 'id' | 'tenant_id' | 'created_at'>
 ): Promise<CareerExplorationActivity> {
-  // Backend route: POST /institution/jss/career-exploration.
-  // CreateCareerActivityDto expects { name, category?, description?, activity_date? };
-  // map the portal's title/career_cluster/date onto the DTO shape.
+  // Backend route: POST /institution/jss/career-exploration. Map title→name and
+  // forward the real fields (were dropped: activity_type overloaded, facilitator/
+  // max_participants lost). category carries the career cluster.
   const { data } = await backendApi.post<CareerExplorationActivity>(
     '/institution/jss/career-exploration',
     {
       name: input.title,
       category: input.career_cluster,
       description: input.description,
-      // Omit blank date — @IsDateString rejects "" (@IsOptional only skips
-      // null/undefined), same guard as createJSSPracticalAssessment.
+      activity_type: input.activity_type,
+      facilitator: input.facilitator,
+      ...(Number(input.max_participants) >= 1 ? { max_participants: input.max_participants } : {}),
+      // Omit blank date — @IsDateString rejects "" (@IsOptional only skips null).
       ...(input.date ? { activity_date: input.date } : {}),
     }
   );

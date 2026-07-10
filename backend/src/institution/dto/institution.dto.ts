@@ -9,6 +9,7 @@ import {
   IsDateString,
   IsUUID,
   IsNumber,
+  IsInt,
   IsBoolean,
   IsArray,
   IsIn,
@@ -448,6 +449,12 @@ export class CreatePracticalAssessmentDto {
   @IsDateString()
   @IsOptional()
   due_date?: string;
+
+  @ApiPropertyOptional({ description: 'Skills assessed', type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  skills_assessed?: string[];
 }
 
 export class RecordPracticalScoreDto {
@@ -492,6 +499,22 @@ export class CreateCareerActivityDto {
   @IsDateString()
   @IsOptional()
   activity_date?: string;
+
+  @ApiPropertyOptional({ description: 'Activity type (career_exploration_activities.activity_type)' })
+  @IsString()
+  @IsOptional()
+  activity_type?: string;
+
+  @ApiPropertyOptional({ description: 'Facilitator name' })
+  @IsString()
+  @IsOptional()
+  facilitator?: string;
+
+  @ApiPropertyOptional({ description: 'Maximum participants' })
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  max_participants?: number;
 }
 
 export class RecordCareerInterestDto {

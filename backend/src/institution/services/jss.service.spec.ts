@@ -997,6 +997,9 @@ describe('JssService', () => {
         name: 'Career Day',
         category: 'event',
         description: 'Annual career day',
+        activity_type: 'career_talk',
+        facilitator: 'Ms Otieno',
+        max_participants: 40,
         activity_date: '2026-05-01',
       } as any);
 
@@ -1006,7 +1009,11 @@ describe('JssService', () => {
         data: expect.objectContaining({
           tenant_id: tenantId,
           title: 'Career Day',
-          activity_type: 'event',
+          // activity_type is its own field now; category maps to career_cluster.
+          activity_type: 'career_talk',
+          career_cluster: 'event',
+          facilitator: 'Ms Otieno',
+          max_participants: 40,
           description: 'Annual career day',
           created_by: userId,
         }),

@@ -25,8 +25,7 @@ export class JssAssessmentsService {
     };
     if (subject && subject !== 'All Subjects') where.subject = subject;
 
-    // Metadata only — do NOT nest jss_practical_scores (a STUDENT reaches this
-    // route); scores are served by the guarded getScores path.
+    // Metadata only — no nested jss_practical_scores (a STUDENT reaches this).
     return this.prisma.jss_practical_assessments.findMany({
       where,
       orderBy: { created_at: 'desc' },
@@ -40,7 +39,6 @@ export class JssAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // Idempotency: dedup on the existing natural key, return prior on hit.
     const existing = await this.prisma.jss_practical_assessments.findFirst({
       where: duplicateAssessmentWhere(profile.tenant_id, data),
     });
@@ -53,6 +51,7 @@ export class JssAssessmentsService {
         subject: data.subject,
         description: data.description,
         max_score: data.max_score ?? 100,
+        skills_assessed: data.skills_assessed ?? [],
         assessment_date: data.due_date ? new Date(data.due_date) : new Date(),
         created_by: userId,
       },
@@ -76,8 +75,7 @@ export class JssAssessmentsService {
       include: {
         jss_practical_assessments: true,
         students: { select: { id: true, first_name: true, last_name: true } },
-        // PII clamp: STUDENT/PARENT callers reach this. The grader profile must
-        // expose ONLY id + full_name — NEVER email / phone / consents.
+        // PII clamp (STUDENT/PARENT callers): grader profile = id + full_name only.
         profiles: { select: { id: true, full_name: true } },
       },
       take: 100,
@@ -137,7 +135,11 @@ export class JssAssessmentsService {
       data: {
         tenant_id: profile.tenant_id,
         title: data.name,
-        activity_type: data.category ?? 'general',
+        // activity_type is its own field; the portal's category → career_cluster.
+        activity_type: data.activity_type ?? 'general',
+        career_cluster: data.category,
+        facilitator: data.facilitator,
+        max_participants: data.max_participants,
         date: data.activity_date ? new Date(data.activity_date) : new Date(),
         description: data.description,
         created_by: userId,
@@ -167,7 +169,6 @@ export class JssAssessmentsService {
             LIMIT 200`;
       return rows;
     } catch {
-      // Graceful degradation: portal treats empty list as "no data", not 500.
       return [] as unknown[];
     }
   }
@@ -190,7 +191,6 @@ export class JssAssessmentsService {
       `;
       return { success: true };
     } catch {
-      // Intentional 200: soft-fail when the optional table is absent.
       return {
         success: false,
         message: 'Career interests table not available',

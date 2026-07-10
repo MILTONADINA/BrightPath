@@ -58875,6 +58875,13 @@
           "due_date": {
             "type": "string",
             "description": "Due date in ISO 8601 format"
+          },
+          "skills_assessed": {
+            "description": "Skills assessed",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -58928,6 +58935,18 @@
           "activity_date": {
             "type": "string",
             "description": "Activity date in ISO 8601 format"
+          },
+          "activity_type": {
+            "type": "string",
+            "description": "Activity type (career_exploration_activities.activity_type)"
+          },
+          "facilitator": {
+            "type": "string",
+            "description": "Facilitator name"
+          },
+          "max_participants": {
+            "type": "number",
+            "description": "Maximum participants"
           }
         },
         "required": [
@@ -59133,6 +59152,27 @@
           "appointment_date": {
             "type": "string",
             "description": "Appointment date in ISO 8601 format"
+          },
+          "category": {
+            "type": "string",
+            "description": "Board category",
+            "enum": [
+              "school",
+              "house",
+              "class",
+              "department"
+            ]
+          },
+          "house_name": {
+            "type": "string",
+            "description": "House name (for house prefects)"
+          },
+          "responsibilities": {
+            "description": "Duties/responsibilities",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "term": {
             "type": "string",

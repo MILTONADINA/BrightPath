@@ -1,8 +1,10 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsObject,
   IsString,
   IsNumber,
+  IsBoolean,
+  IsOptional,
   IsDateString,
   MaxLength,
   ValidateNested,
@@ -57,6 +59,13 @@ class BackupMetadataDto {
   @IsNumber()
   @Min(0)
   totalRecords!: number;
+
+  // The export unconditionally emits metadata.complete; without this the
+  // whitelist pipe 400'd a restore of a freshly-exported backup.
+  @ApiPropertyOptional({ description: 'Whether the export captured all rows' })
+  @IsOptional()
+  @IsBoolean()
+  complete?: boolean;
 }
 
 export class RestoreBackupDto {

@@ -98,7 +98,7 @@ export class OwnerAggregatedReportService {
     }
 
     const enrollmentTrend: { month: string; count: number }[] = [];
-    const revenueTrend: { month: string; revenue: number }[] = [];
+    const revenueTrend: { month: string; amount: number }[] = [];
     for (let i = 5; i >= 0; i--) {
       const monthStart = new Date();
       monthStart.setMonth(monthStart.getMonth() - i, 1);
@@ -109,19 +109,24 @@ export class OwnerAggregatedReportService {
         count: enrollmentsByMonth.get(monthKey) ?? 0,
       });
       revenueTrend.push({
+        // Portal AggregatedReportData.revenue_trend keys on `amount`, not `revenue`.
         month: monthKey,
-        revenue: revenueByMonth.get(monthKey) ?? 0,
+        amount: revenueByMonth.get(monthKey) ?? 0,
       });
     }
 
+    // Flat shape matching the portal AggregatedReportData contract (the old
+    // nested {totals,...} left the whole page unable to read any field).
+    // attendance/gpa are not computed at this aggregate level → 0 (not faked).
     return {
-      totals: {
-        students: totalStudents,
-        staff: totalStaff,
-        schools: totalSchools,
-        revenue: totalRevenue,
-        invoiced: totalInvoiced,
-      },
+      total_schools: totalSchools,
+      total_students: totalStudents,
+      total_staff: totalStaff,
+      total_revenue: totalRevenue,
+      avg_collection_rate:
+        totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0,
+      avg_attendance_rate: 0,
+      avg_gpa: 0,
       enrollment_trend: enrollmentTrend,
       revenue_trend: revenueTrend,
     };

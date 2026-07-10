@@ -100,7 +100,9 @@ export class LibraryBooksService {
       totalBorrowed,
       overdueBorrowings,
       pendingFinesCount: pendingFines._count,
-      pendingFinesAmount: pendingFines._sum.amount ?? 0,
+      // Prisma Decimal serializes to a JSON string; coerce so the stats
+      // contract stays numeric (matches the finance-service convention).
+      pendingFinesAmount: Number(pendingFines._sum.amount ?? 0),
     };
   }
 }

@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
+import { timetableTimeToDate } from './timetable-time-coerce';
 
 const STANDARD_SLOTS = [
   { periodNumber: 1, start: '08:00', end: '08:40', name: 'Period 1' },
@@ -78,8 +79,9 @@ export class TimetableSchedulesService {
       day_of_week: data.dayOfWeek,
       OR: [
         {
-          start_time: { lte: data.endTime },
-          end_time: { gte: data.startTime },
+          // @db.Time cols reject a raw 'HH:MM' string — coerce (see write paths).
+          start_time: { lte: timetableTimeToDate(data.endTime) },
+          end_time: { gte: timetableTimeToDate(data.startTime) },
         },
       ],
     };

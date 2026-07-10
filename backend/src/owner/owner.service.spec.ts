@@ -925,12 +925,13 @@ describe('OwnerService', () => {
 
       const result = await service.getAggregatedReport(mockTenantId);
 
-      expect(result.totals).toMatchObject({
-        students: 100,
-        staff: 20,
-        schools: 3,
-        revenue: 3000,
-        invoiced: 5000,
+      // Flat AggregatedReportData contract (was a nested {totals} shape).
+      expect(result).toMatchObject({
+        total_students: 100,
+        total_staff: 20,
+        total_schools: 3,
+        total_revenue: 3000,
+        avg_collection_rate: (3000 / 5000) * 100,
       });
       expect(result.enrollment_trend).toHaveLength(6);
       expect(result.revenue_trend).toHaveLength(6);
@@ -939,7 +940,7 @@ describe('OwnerService', () => {
         result.enrollment_trend.find((t) => t.month === thisMonth)?.count,
       ).toBe(4);
       expect(
-        result.revenue_trend.find((t) => t.month === thisMonth)?.revenue,
+        result.revenue_trend.find((t) => t.month === thisMonth)?.amount,
       ).toBe(3000);
     });
 
@@ -967,8 +968,8 @@ describe('OwnerService', () => {
           _sum: { amount_paid: true, total_amount: true },
         }),
       );
-      expect(result.totals.revenue).toBe(999999);
-      expect(result.totals.invoiced).toBe(1500000);
+      expect(result.total_revenue).toBe(999999);
+      expect(result.avg_collection_rate).toBe((999999 / 1500000) * 100);
     });
 
     it('should use custom date range', async () => {
@@ -984,7 +985,7 @@ describe('OwnerService', () => {
         end: '2026-06-30',
       });
 
-      expect(result.totals.revenue).toBe(0);
+      expect(result.total_revenue).toBe(0);
     });
 
     it('should handle empty trend buckets', async () => {
@@ -1000,7 +1001,7 @@ describe('OwnerService', () => {
 
       // Should not crash; every trend bucket defaults to 0.
       expect(result.enrollment_trend.every((t) => t.count === 0)).toBe(true);
-      expect(result.revenue_trend.every((t) => t.revenue === 0)).toBe(true);
+      expect(result.revenue_trend.every((t) => t.amount === 0)).toBe(true);
     });
   });
 
@@ -1460,7 +1461,7 @@ describe('OwnerService', () => {
         ]);
       const result = await service.getAggregatedReport('t1');
       expect(result).toBeDefined();
-      expect(result.totals.students).toBe(10);
+      expect(result.total_students).toBe(10);
     });
   });
 });

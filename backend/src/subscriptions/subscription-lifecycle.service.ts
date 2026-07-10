@@ -4,6 +4,7 @@ import { NotificationService } from '../notifications/notification.service';
 import { SubscriptionStatus } from './subscription.service';
 import { SubscriptionStatusService } from './subscription-status.service';
 import { OrganizationDunningService } from '../organization/organization-dunning.service';
+import { resolveDunningStep, DunningLevel } from './dunning-ladder';
 
 @Injectable()
 export class SubscriptionLifecycleService {
@@ -101,7 +102,11 @@ export class SubscriptionLifecycleService {
           (1000 * 60 * 60 * 24),
       );
 
-      if (daysPastDue >= cfg.autoSuspendDays) {
+      // Ladder (incl. the previously-dead second-reminder tier) resolved in one
+      // pure place so each tier gets its own idempotency level.
+      const step = resolveDunningStep(daysPastDue, cfg);
+      if (!step) continue;
+      if (step.kind === 'suspend') {
         await this.prisma.tenant_subscription.update({
           where: { tenant_id: sub.tenant_id },
           data: { status: SubscriptionStatus.SUSPENDED, updated_at: now },
@@ -109,29 +114,17 @@ export class SubscriptionLifecycleService {
         this.logger.warn(
           `SUSPENDED tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
         );
-      } else if (daysPastDue >= cfg.finalNoticeDays) {
-        this.logger.warn(
-          `DUNNING WARNING: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
-        );
-        await this.sendDunningNotification(
-          sub.tenant_id,
-          daysPastDue,
-          'warning',
-          cfg,
-          'Payment Overdue — Action Required',
-          `Your subscription payment is ${daysPastDue} days overdue. Please update your payment method to avoid service suspension.`,
-        );
-      } else if (daysPastDue >= cfg.firstReminderDays) {
+      } else {
         this.logger.log(
-          `DUNNING REMINDER: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
+          `DUNNING ${step.level}: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
         );
         await this.sendDunningNotification(
           sub.tenant_id,
           daysPastDue,
-          'reminder',
+          step.level,
           cfg,
-          'Payment Reminder',
-          `Your subscription payment is ${daysPastDue} days overdue. Please make a payment to keep your account active.`,
+          step.title,
+          step.message,
         );
       }
     }
@@ -140,7 +133,7 @@ export class SubscriptionLifecycleService {
   private async sendDunningNotification(
     tenantId: string,
     daysPastDue: number,
-    level: 'reminder' | 'warning',
+    level: DunningLevel,
     cfg: {
       emailEnabled: boolean;
       smsEnabled: boolean;

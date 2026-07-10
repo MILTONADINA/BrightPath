@@ -35,11 +35,15 @@ export default function AdvancedScheduling() {
       }
 
       const entryDay = entry.day_of_week.toLowerCase();
+      // start_time/end_time are @db.Time values Prisma serializes as full ISO
+      // datetimes (e.g. "1970-01-01T08:00:00.000Z"); extract the wall-clock
+      // HH:mm so the comparison against slotStart/slotEnd succeeds. Mirrors
+      // ClassTimetable's fmtTime().
       const startTime = typeof entry.start_time === 'string'
-        ? entry.start_time.slice(0, 5)
+        ? (entry.start_time.match(/\d{2}:\d{2}/)?.[0] ?? '')
         : '';
       const endTime = typeof entry.end_time === 'string'
-        ? entry.end_time.slice(0, 5)
+        ? (entry.end_time.match(/\d{2}:\d{2}/)?.[0] ?? '')
         : '';
 
       return entryDay === dayName && startTime === slotStart && endTime === slotEnd;

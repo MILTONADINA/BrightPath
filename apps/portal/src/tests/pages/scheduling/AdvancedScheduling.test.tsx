@@ -32,15 +32,41 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import AdvancedScheduling from '@/pages/scheduling/AdvancedScheduling';
+import { fetchAllTimetableEntries } from '@/lib/api/scheduling';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  );
+};
 
 describe('AdvancedScheduling', () => {
   it('renders without crashing', () => {
+    vi.mocked(fetchAllTimetableEntries).mockResolvedValue([]);
     const { container } = wrap(<AdvancedScheduling />);
     expect(container).toBeTruthy();
+  });
+
+  it('places entries whose @db.Time comes as an ISO datetime into the matching slot', async () => {
+    // Prisma serializes @db.Time as "1970-01-01T08:00:00.000Z"; the grid must
+    // extract the wall-clock HH:mm so it matches the 08:00-09:00 slot. The old
+    // slice(0,5) yielded "1970-" and left the grid permanently empty.
+    vi.mocked(fetchAllTimetableEntries).mockResolvedValue([
+      {
+        id: 'e1',
+        day_of_week: 'monday',
+        period_number: 1,
+        start_time: '1970-01-01T08:00:00.000Z',
+        end_time: '1970-01-01T09:00:00.000Z',
+        subjects: { code: 'MATH101', name: 'Math' },
+        class_sections: { name: 'Grade 5A' },
+        room: 'Room 12',
+      },
+    ]);
+    const { findByText } = wrap(<AdvancedScheduling />);
+    expect(await findByText('MATH101')).toBeTruthy();
+    expect(await findByText('Grade 5A')).toBeTruthy();
+    expect(await findByText('Room 12')).toBeTruthy();
   });
 });

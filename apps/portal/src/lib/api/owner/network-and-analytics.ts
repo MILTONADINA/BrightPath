@@ -54,19 +54,47 @@ export async function fetchNetworkMetrics(dateRange?: {
 // SCHOOLS DIRECTORY (with stats)
 // ============================================================================
 
+/** Raw school row shape returned by GET /owner/schools (Prisma columns). */
+type RawOwnerSchool = OrganizationSchool & {
+  type?: string | null;
+  is_active?: boolean | null;
+  principal_id?: string | null;
+};
+
 /**
  * Fetch schools directory list with stats (student_count, staff_count, principal).
  * This is the primary function for SchoolsDirectory.tsx and OwnerDashboard.tsx.
- * Backend endpoint: GET /owner/schools (exists, needs enhancement to include stats)
+ *
+ * GET /owner/schools returns the raw school rows (address/phone/email/type the
+ * edit dialog prefills from) but no stats, so we merge those with the already
+ * enriched GET /owner/dashboard/schools (student/staff counts, principal_name,
+ * status). Raw columns are normalized to what the UI reads: type -> school_type,
+ * is_active/`inactive` -> `active`|`suspended` (aligned with the suspend action).
  */
 export async function fetchSchoolsDirectoryList(
   search?: string
 ): Promise<SchoolDirectoryItem[]> {
-  const { data } = await backendApi.get<SchoolDirectoryItem[]>(
-    '/owner/schools',
-    { params: { search, include: 'stats' } }
-  );
-  return data;
+  const [rawRes, stats] = await Promise.all([
+    backendApi.get<RawOwnerSchool[]>('/owner/schools', {
+      params: search ? { search } : undefined,
+    }),
+    fetchDashboardSchools(search),
+  ]);
+  const statsById = new Map(stats.map((s) => [s.id, s]));
+  return rawRes.data.map((school) => {
+    const stat = statsById.get(school.id);
+    const status =
+      stat?.status ?? (school.is_active === false ? 'suspended' : 'active');
+    return {
+      ...school,
+      school_type: school.school_type ?? school.type ?? null,
+      status: status === 'inactive' ? 'suspended' : status,
+      principal_name: stat?.principal_name ?? null,
+      principal_id: school.principal_id ?? null,
+      student_count: stat?.student_count ?? 0,
+      staff_count: stat?.staff_count ?? 0,
+    };
+  });
 }
 
 /**

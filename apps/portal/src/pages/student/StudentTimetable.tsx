@@ -31,6 +31,14 @@ const DAYS_OF_WEEK = [
   { value: 7, label: "Sunday", short: "Sun" },
 ];
 
+// start_time/end_time are Prisma @db.Time(6) columns; they arrive as ISO
+// datetimes (e.g. '1970-01-01T08:00:00.000Z'), so split(':').map(Number) yields
+// NaN and displays render the raw ISO. Extract the leading HH:mm once.
+const fmtTime = (t?: string) => {
+  const m = /(\d{2}):(\d{2})/.exec(t ?? "");
+  return m ? `${m[1]}:${m[2]}` : t ?? "";
+};
+
 const StudentTimetable = () => {
   const { profile } = useAuth();
   const [selectedDay, setSelectedDay] = useState<number>(() => {
@@ -63,10 +71,12 @@ const StudentTimetable = () => {
     const grouped: Record<number, TimetableSlot[]> = {};
     timetableSlots.forEach((slot: TimetableSlot) => {
       // Backend returns day_of_week as a lowercase day-NAME; the tabs/lookups
-      // are keyed by numeric weekday, so normalise before grouping.
+      // are keyed by numeric weekday, so normalise before grouping. Also
+      // normalise the @db.Time values to 'HH:mm' so sorting, current/next
+      // detection, and SlotRow/ClassBanner all see real clock times.
       const day = dayNameToNumber(slot.day_of_week);
       if (!grouped[day]) grouped[day] = [];
-      grouped[day].push(slot);
+      grouped[day].push({ ...slot, start_time: fmtTime(slot.start_time), end_time: fmtTime(slot.end_time) });
     });
     Object.keys(grouped).forEach((day) => {
       grouped[Number(day)].sort((a, b) => {

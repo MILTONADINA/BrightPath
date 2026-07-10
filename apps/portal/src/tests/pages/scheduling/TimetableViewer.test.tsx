@@ -76,6 +76,22 @@ describe('TimetableViewer', () => {
     expect(container).toBeTruthy();
   });
 
+  it('coerces a raw ISO @db.Time value to HH:mm in the class tab time column', () => {
+    mockSlots.mockReturnValue({
+      data: [{
+        id: 'e1', day_of_week: 'monday', period_number: 1,
+        start_time: '1970-01-01T08:30:00.000Z', end_time: '1970-01-01T09:15:00.000Z',
+        room: 'R1', subjects: { name: 'Math', code: 'M' }, class_sections: { name: 'Grade 5A' }, staff: null,
+      }],
+      isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(),
+    });
+    const { getByPlaceholderText, getByText, queryByText } = wrap(<TimetableViewer />);
+    fireEvent.change(getByPlaceholderText('Enter class ID...'), { target: { value: 'c123' } });
+    // The time column must show HH:mm, never the raw ISO datetime.
+    expect(getByText('08:30 - 09:15')).toBeTruthy();
+    expect(queryByText(/1970-01-01T08:30/)).toBeNull();
+  });
+
   it('renders class name from the class_sections relation in the teacher tab', () => {
     mockSlots.mockReturnValue({
       data: [{

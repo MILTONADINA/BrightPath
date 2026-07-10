@@ -132,6 +132,10 @@ export interface Partner {
   country?: string | null;
   is_active: boolean;
   max_attachment_slots?: number | null;
+  current_attachments?: number | null;
+  partnership_type?: string | null;
+  website?: string | null;
+  rating?: number | null;
   created_at?: string;
   updated_at?: string;
 }

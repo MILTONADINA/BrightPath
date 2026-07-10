@@ -25,6 +25,13 @@ interface TimetableEntry { id: string; day_of_week: string; period_number: numbe
 
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday"];
 
+// @db.Time values may arrive as a raw ISO datetime; extract HH:mm for display.
+function fmtTime(t?: string | null): string {
+  if (!t) return '';
+  const m = t.match(/\d{2}:\d{2}/);
+  return m ? m[0] : t;
+}
+
 export default function TimetableViewer() {
   const [classId, setClassId] = useState("");
   const [teacherId, setTeacherId] = useState("");
@@ -102,7 +109,7 @@ export default function TimetableViewer() {
                           <TableRow key={entry.id}>
                             <TableCell sx={{ textTransform: 'capitalize' }}>{entry.day_of_week}</TableCell>
                             <TableCell>{entry.period_number}</TableCell>
-                            <TableCell>{entry.start_time} - {entry.end_time}</TableCell>
+                            <TableCell>{fmtTime(entry.start_time)} - {fmtTime(entry.end_time)}</TableCell>
                             <TableCell><Badge variant="outline">{entry.subjects?.name || "-"}</Badge></TableCell>
                             <TableCell>{entry.staff?.profiles?.full_name || "-"}</TableCell>
                             <TableCell>{entry.room || "-"}</TableCell>
@@ -138,7 +145,7 @@ export default function TimetableViewer() {
                           <TableRow key={entry.id}>
                             <TableCell sx={{ textTransform: 'capitalize' }}>{entry.day_of_week}</TableCell>
                             <TableCell>{entry.period_number}</TableCell>
-                            <TableCell>{entry.start_time} - {entry.end_time}</TableCell>
+                            <TableCell>{fmtTime(entry.start_time)} - {fmtTime(entry.end_time)}</TableCell>
                             <TableCell><Badge variant="outline">{entry.subjects?.name || "-"}</Badge></TableCell>
                             <TableCell>{entry.class_sections?.name || "-"}</TableCell>
                             <TableCell>{entry.room || "-"}</TableCell>

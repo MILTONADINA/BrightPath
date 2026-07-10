@@ -1,10 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
+// Mutable state shared with hoisted mock factories so individual tests can
+// inject the student profile / timetable rows and capture TimetableCard props.
+const state = vi.hoisted(() => ({
+  profile: [] as unknown,
+  timetable: [] as unknown[],
+  timetableProps: null as any,
+}));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -16,7 +22,7 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
 vi.mock('@/hooks/useTimetable', () => ({
-  useStudentTimetable: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudentTimetable: () => ({ data: state.timetable, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/hooks/useGrades', () => ({
@@ -36,7 +42,7 @@ vi.mock('@/hooks/useAttendanceStats', () => ({
 }));
 
 vi.mock('@/hooks/useStudentPortal', () => ({
-  useStudentProfile: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useStudentProfile: () => ({ data: state.profile, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useStudentCoursesCount: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useStudentRecentGrades: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
@@ -47,7 +53,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" data-description={props.description}>{children}</div>
 }));
 
 vi.mock('@/components/shared/LoadingSpinner', () => ({
@@ -59,7 +65,7 @@ vi.mock('@/components/shared/ErrorState', () => ({
 }));
 
 vi.mock('@/pages/student/StudentTimetableCard', () => ({
-  TimetableCard: (props: any) => <div data-testid="TimetableCard">{props.children || 'TimetableCard'}</div>,
+  TimetableCard: (props: any) => { state.timetableProps = props; return <div data-testid="TimetableCard">TimetableCard</div>; },
   StudentStatsCards: (props: any) => <div data-testid="StudentStatsCards">{props.children || 'StudentStatsCards'}</div>
 }));
 
@@ -76,9 +82,67 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+// Reproduce the component's own weekday resolution so the injected slot always
+// matches "today" regardless of the day the test runs.
+function todayDayName(): string {
+  const dow = new Date().getDay() === 0 ? 7 : new Date().getDay();
+  const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  return dayNames[dow === 7 ? 0 : dow];
+}
+
 describe('StudentHome', () => {
+  beforeEach(() => {
+    state.profile = [];
+    state.timetable = [];
+    state.timetableProps = null;
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<StudentHome />);
     expect(container).toBeTruthy();
+  });
+
+  it('normalizes @db.Time ISO strings and resolves the current period', () => {
+    state.profile = { id: 's1' };
+    // Full-day slot with ISO @db.Time serialization; always covers "now".
+    state.timetable = [{
+      id: 'slot1',
+      day_of_week: todayDayName(),
+      start_time: '1970-01-01T00:00:00.000Z',
+      end_time: '1970-01-01T23:59:00.000Z',
+      subjects: { name: 'Mathematics' },
+      room: '12A',
+    }];
+
+    wrap(<StudentHome />);
+
+    const props = state.timetableProps;
+    expect(props).toBeTruthy();
+    // Without normalization split(':').map(Number) yields NaN and this stays undefined.
+    expect(props.currentPeriod).toBeTruthy();
+    expect(props.currentPeriod.start_time).toBe('00:00');
+    expect(props.currentPeriod.end_time).toBe('23:59');
+    // Rendered slot times are wall-clock, not raw ISO.
+    expect(props.todaySlots[0].start_time).toBe('00:00');
+    expect(props.todaySlots[0].end_time).toBe('23:59');
+  });
+
+  it('passes plain HH:MM values through unchanged', () => {
+    state.profile = { id: 's2' };
+    state.timetable = [{
+      id: 'slot2',
+      day_of_week: todayDayName(),
+      start_time: '00:00',
+      end_time: '23:59',
+      subjects: { name: 'History' },
+      room: '3B',
+    }];
+
+    wrap(<StudentHome />);
+
+    const props = state.timetableProps;
+    expect(props.currentPeriod).toBeTruthy();
+    expect(props.currentPeriod.start_time).toBe('00:00');
+    expect(props.todaySlots[0].end_time).toBe('23:59');
   });
 });

@@ -20,6 +20,15 @@ import Box from "@mui/material/Box";
 import { TimetableCard, StudentStatsCards } from "./StudentTimetableCard";
 import { GradesCard, AttendanceCard, AssignmentsAnnouncementsCards } from "./StudentGradesAttendanceCards";
 
+// @db.Time columns serialize as ISO date-times (e.g. "1970-01-01T08:00:00.000Z");
+// extract the wall-clock "HH:MM" so split()/map(Number) and rendering work. Plain
+// "HH:MM" values pass through unchanged. Mirrors ClassTimetable.tsx.
+function fmtTime(t?: string | null): string {
+  if (!t) return '';
+  const m = t.match(/\d{2}:\d{2}/);
+  return m ? m[0] : t;
+}
+
 export default function StudentHome() {
   const { profile } = useAuth();
 
@@ -40,9 +49,13 @@ export default function StudentHome() {
     id?: string; day_of_week?: string; start_time?: string; end_time?: string;
     subjects?: { name?: string } | null; room?: string | null; [key: string]: unknown;
   };
-  const todaySlots = (studentTimetable || []).filter((slot: TimetableSlot) =>
-    slot.day_of_week?.toLowerCase() === todayDayName
-  ) as TimetableSlot[];
+  const todaySlots = (studentTimetable || [])
+    .filter((slot: TimetableSlot) => slot.day_of_week?.toLowerCase() === todayDayName)
+    .map((slot: TimetableSlot) => ({
+      ...slot,
+      start_time: fmtTime(slot.start_time),
+      end_time: fmtTime(slot.end_time),
+    })) as TimetableSlot[];
 
   const currentTime = today.getHours() * 60 + today.getMinutes();
   const currentPeriod = todaySlots.find((slot: TimetableSlot) => {

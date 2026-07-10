@@ -20,6 +20,16 @@ import {
   type ScheduleCreatorEntry,
 } from "@/lib/api/scheduling";
 
+// start_time/end_time are @db.Time values Prisma serializes as full ISO
+// datetimes (e.g. "1970-01-01T08:00:00.000Z"); extract the wall-clock HH:mm
+// without going through Date() to avoid a timezone shift. Mirrors
+// ClassTimetable's fmtTime(). Plain "HH:MM" values pass through unchanged.
+function fmtTime(t?: string | null): string {
+  if (!t) return '';
+  const m = t.match(/\d{2}:\d{2}/);
+  return m ? m[0] : t;
+}
+
 const ScheduleCreator = () => {
   useAuth();
   const queryClient = useQueryClient();
@@ -215,7 +225,7 @@ const ScheduleCreator = () => {
                             </Badge>
                           )}
                           <Badge variant="outline">
-                            P{entry.period_number}: {entry.start_time?.slice(0, 5)} - {entry.end_time?.slice(0, 5)}
+                            P{entry.period_number}: {fmtTime(entry.start_time)} - {fmtTime(entry.end_time)}
                           </Badge>
                         </Box>
                       </Box>

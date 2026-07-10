@@ -188,13 +188,51 @@ describe('Owner API', () => {
   // ============================================================================
 
   describe('fetchSchoolsDirectoryList', () => {
-    it('should get schools with search', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 's1' }] });
-      const res = await fetchSchoolsDirectoryList('test');
-      expect(mockGet).toHaveBeenCalledWith('/owner/schools', {
-        params: { search: 'test', include: 'stats' },
+    it('merges raw school rows with dashboard stats', async () => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/owner/schools') {
+          return Promise.resolve({
+            data: [
+              { id: 's1', name: 'A', type: 'primary', is_active: false, principal_id: 'p1', address: 'x' },
+            ],
+          });
+        }
+        return Promise.resolve({
+          data: [
+            { id: 's1', name: 'A', principal_name: 'Jane', student_count: 5, staff_count: 2, status: 'inactive' },
+          ],
+        });
       });
-      expect(res).toEqual([{ id: 's1' }]);
+      const res = await fetchSchoolsDirectoryList('test');
+      expect(mockGet).toHaveBeenCalledWith('/owner/schools', { params: { search: 'test' } });
+      expect(mockGet).toHaveBeenCalledWith('/owner/dashboard/schools', { params: { search: 'test' } });
+      expect(res[0]).toMatchObject({
+        id: 's1',
+        school_type: 'primary',
+        status: 'suspended',
+        principal_name: 'Jane',
+        principal_id: 'p1',
+        student_count: 5,
+        staff_count: 2,
+      });
+    });
+
+    it('falls back to is_active when a school has no dashboard stats', async () => {
+      mockGet.mockImplementation((url: string) => {
+        if (url === '/owner/schools') {
+          return Promise.resolve({ data: [{ id: 's9', name: 'Z', type: 'tvet', is_active: true }] });
+        }
+        return Promise.resolve({ data: [] });
+      });
+      const res = await fetchSchoolsDirectoryList();
+      expect(res[0]).toMatchObject({
+        id: 's9',
+        school_type: 'tvet',
+        status: 'active',
+        principal_name: null,
+        student_count: 0,
+        staff_count: 0,
+      });
     });
   });
 
@@ -202,9 +240,8 @@ describe('Owner API', () => {
     it('should delegate to fetchSchoolsDirectoryList', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchSchoolsListWithStats('o1', 'query');
-      expect(mockGet).toHaveBeenCalledWith('/owner/schools', {
-        params: { search: 'query', include: 'stats' },
-      });
+      expect(mockGet).toHaveBeenCalledWith('/owner/schools', { params: { search: 'query' } });
+      expect(mockGet).toHaveBeenCalledWith('/owner/dashboard/schools', { params: { search: 'query' } });
     });
   });
 

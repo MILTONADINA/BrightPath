@@ -54,9 +54,16 @@ serve(async (req: Request) => {
       },
     };
 
-    // Store snapshot (best-effort — ignore insert failures).
+    // Persist the snapshot to the real time-series table (best-effort — ignore
+    // insert failures). Column shape must match public.tenant_usage_snapshots;
+    // the richer `snapshot` object (users/limits) is returned to the caller only.
     try {
-      await supabase.from("usage_snapshots").insert(snapshot);
+      await supabase.from("tenant_usage_snapshots").insert({
+        tenant_id: tenantId,
+        snapshot_date: new Date().toISOString().slice(0, 10),
+        active_students: students || 0,
+        active_staff: staff || 0,
+      });
     } catch {
       // ignore
     }

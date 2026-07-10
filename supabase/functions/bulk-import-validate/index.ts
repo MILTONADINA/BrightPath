@@ -200,7 +200,10 @@ function getRequiredFields(type: string): string[] {
   // Mirror the portal field mapping (importTypes.ts REQUIRED_FIELDS), which
   // emits a single `full_name` rather than first_name/last_name.
   const fields: Record<string, string[]> = {
-    students: ["full_name", "admission_number"],
+    // date_of_birth/gender are NOT-NULL on `students` (bulk-import-execute throws
+    // when either is blank), so enforce them here — otherwise validation
+    // green-lights rows that execute silently rejects.
+    students: ["full_name", "admission_number", "date_of_birth", "gender"],
     staff: ["full_name", "role"],
     parents: ["full_name", "email"],
   };

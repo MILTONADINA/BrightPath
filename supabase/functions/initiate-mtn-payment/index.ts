@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
 import { isMtnSupportedCurrency } from "./currency-guard.ts";
+import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
 
 interface MtnRequest {
   phone_number: string;
@@ -65,6 +66,30 @@ serve(async (req: Request) => {
 
     const userTenantId = userProfile?.tenant_id;
 
+    // Fail-closed role gate (mirrors initiate-mpesa-payment / initiate-airtel-
+    // payment). The service_role key bypasses RLS and there is no NestJS guard,
+    // so without this ANY authenticated tenant member (student/parent) could
+    // trigger a billable MTN request-to-pay push against an invoice. This fn
+    // services owner-subscription billing → finance tiers only.
+    const { data: callerRoles } = await supabaseClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("tenant_id", userTenantId ?? "");
+    const FIN_ROLES = ["owner", "admin", "finance", "bursar", "platform_admin"];
+    const hasFinanceRole = (callerRoles ?? []).some((r) =>
+      FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
+    );
+    if (!hasFinanceRole) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
     const body: MtnRequest = await req.json();
     // A client-supplied `amount` is deliberately ignored — derived below.
     const { phone_number, invoice_id, reference } = body;
@@ -87,7 +112,7 @@ serve(async (req: Request) => {
     // invoice paid for any smaller amount), and reject cross-tenant ids (404).
     const { data: invoice } = await supabaseClient
       .from("subscription_invoices")
-      .select("total_amount, currency")
+      .select("total_amount, currency, status")
       .eq("id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .maybeSingle();
@@ -99,6 +124,27 @@ serve(async (req: Request) => {
           "Content-Type": "application/json",
         },
       });
+    }
+    // Reject terminal (already-settled / voided) invoices BEFORE the double-tap
+    // cooldown. Once an invoice is 'paid'/'cancelled'/'void' no pending row
+    // exists, so the 2-minute window below would wave a re-charge through and
+    // collect money against a settled invoice with nothing to reconcile it —
+    // the same re-charge bug fixed in initiate-mpesa-payment / stripe. Mirrors
+    // that 409 INVOICE_NOT_PAYABLE guard. 'partial'/'draft'/'sent' stay payable.
+    if (isTerminalInvoiceStatus(invoice.status)) {
+      return new Response(
+        JSON.stringify({
+          error: "Invoice is not payable",
+          code: "INVOICE_NOT_PAYABLE",
+        }),
+        {
+          status: 409,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     }
     const amount = Number(invoice.total_amount);
 

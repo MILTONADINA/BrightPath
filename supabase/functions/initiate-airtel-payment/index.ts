@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { interpretPendingInsert } from "../_shared/pending-payment-result.ts";
+import { isTerminalInvoiceStatus } from "../initiate-mpesa-payment/payable-status.ts";
 
 interface AirtelRequest {
   phone_number: string;
@@ -109,7 +110,7 @@ serve(async (req: Request) => {
     // invoice paid for any smaller amount), and reject cross-tenant ids (404).
     const { data: invoice } = await supabaseClient
       .from("subscription_invoices")
-      .select("total_amount")
+      .select("total_amount, status")
       .eq("id", invoice_id)
       .eq("tenant_id", userTenantId ?? "")
       .maybeSingle();
@@ -121,6 +122,27 @@ serve(async (req: Request) => {
           "Content-Type": "application/json",
         },
       });
+    }
+    // Reject terminal (already-settled / voided) invoices BEFORE the double-tap
+    // cooldown. Once an invoice is 'paid'/'cancelled'/'void' no pending row
+    // exists, so the 2-minute window below would wave a re-charge through and
+    // collect money against a settled invoice with nothing to reconcile it —
+    // the same re-charge bug fixed in initiate-mpesa-payment / stripe. Mirrors
+    // that 409 INVOICE_NOT_PAYABLE guard. 'partial'/'draft'/'sent' stay payable.
+    if (isTerminalInvoiceStatus(invoice.status)) {
+      return new Response(
+        JSON.stringify({
+          error: "Invoice is not payable",
+          code: "INVOICE_NOT_PAYABLE",
+        }),
+        {
+          status: 409,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     }
     const amount = Number(invoice.total_amount);
 

@@ -241,11 +241,17 @@ export class UpsertMpesaSettingsDto {
   @MaxLength(255)
   consumer_key!: string;
 
-  @ApiProperty({ description: 'M-Pesa consumer secret', maxLength: 255 })
+  // Optional so the documented preserve-on-empty edit flow works: the service
+  // only writes the secret when present, and GET strips it — so a re-config with
+  // a blank secret must NOT 400 (mirrors api_key in SMS/WhatsApp DTOs).
+  @ApiPropertyOptional({
+    description: 'M-Pesa consumer secret',
+    maxLength: 255,
+  })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(255)
-  consumer_secret!: string;
+  consumer_secret?: string;
 
   @ApiPropertyOptional({ description: 'M-Pesa passkey', maxLength: 255 })
   @IsOptional()

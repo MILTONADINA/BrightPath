@@ -52,7 +52,16 @@ export async function fetchStripeSettings(): Promise<StripeSettings | null> {
 }
 
 export async function upsertMpesaSettings(settings: MpesaSettings): Promise<void> {
-  await backendApi.post('/finance/settings/mpesa', settings);
+  // The backend MpesaSettingsDto whitelists `business_shortcode`; the UI state
+  // calls it `shortcode`. Remap at the boundary so the forbidNonWhitelisted
+  // pipe doesn't 400 the whole save on the unknown `shortcode` key.
+  const { shortcode, ...rest } = settings as MpesaSettings & {
+    shortcode?: string;
+  };
+  await backendApi.post('/finance/settings/mpesa', {
+    ...rest,
+    ...(shortcode !== undefined && { business_shortcode: shortcode }),
+  });
 }
 
 export async function upsertStripeSettings(settings: StripeSettings): Promise<void> {

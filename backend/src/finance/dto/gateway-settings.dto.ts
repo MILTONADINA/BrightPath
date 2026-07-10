@@ -53,6 +53,13 @@ export class StripeSettingsDto {
   @IsString()
   webhook_secret?: string;
 
+  // The portal's gateway card round-trips a test/live toggle; without this the
+  // whitelist pipe 400'd every Stripe settings save.
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  is_test_mode?: boolean;
+
   @ApiProperty()
   @IsBoolean()
   is_enabled!: boolean;

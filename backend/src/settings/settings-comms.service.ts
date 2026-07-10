@@ -93,7 +93,7 @@ export class SettingsCommsService {
     tenantId: string,
     data: {
       consumer_key: string;
-      consumer_secret: string;
+      consumer_secret?: string;
       passkey?: string;
       environment?: string;
       shortcode?: string;

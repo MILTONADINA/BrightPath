@@ -2,12 +2,45 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:brightpath/features/clinic/data/student_lookup_service.dart';
 import 'package:brightpath/features/clinic/screens/clinic_visit_form_screen.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+
+/// A real students.id UUID the fake lookup resolves to.
+const kStudentUuid = '22222222-2222-4222-8222-222222222222';
+
+/// Canned student lookup: any query resolves to one student with a real UUID,
+/// so tests can drive the picker without network or a Drift database.
+StudentLookupService _fakeLookup() => StudentLookupService.withDeps(
+      searchApi: (query) async => {
+        'success': true,
+        'data': [
+          {
+            'id': kStudentUuid,
+            'first_name': 'Ada',
+            'last_name': 'Mwangi',
+            'admission_number': 'ADM-001',
+          },
+        ],
+      },
+      isOnline: () => true,
+      tenantId: () => 'tenant-1',
+      cacheSearch: (_, __) async => const [],
+      cacheWrite: (_, __) async {},
+    );
+
+/// Types a query into the student picker and selects the canned option,
+/// binding the student UUID the save path requires.
+Future<void> selectStudent(WidgetTester tester) async {
+  await tester.enterText(find.byType(TextFormField).at(0), 'Ada');
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Ada Mwangi (ADM-001)').last);
+  await tester.pumpAndSettle();
+}
 
 /// Wraps the form in a GoRouter so context.pop()/context.go() resolve, and a
 /// ProviderScope with the providers the save path reads.
@@ -30,6 +63,7 @@ Widget _buildForm() {
     overrides: [
       apiClientProvider.overrideWithValue(ApiClient(storage: fakeStorage)),
       isOnlineProvider.overrideWithValue(false),
+      studentLookupProvider.overrideWithValue(_fakeLookup()),
       syncStateProvider.overrideWithValue(
         const SyncState(pendingCount: 0, failedCount: 0),
       ),
@@ -54,7 +88,7 @@ void main() {
       await _pumpTallForm(tester);
 
       expect(find.text('Log Clinic Visit'), findsOneWidget);
-      expect(find.text('Student ID *'), findsOneWidget);
+      expect(find.text('Student *'), findsOneWidget);
       expect(find.text('Complaint *'), findsOneWidget);
       expect(find.text('Status'), findsOneWidget);
       expect(find.text('Return to class'), findsOneWidget);
@@ -68,8 +102,58 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Save Visit'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Student ID is required'), findsOneWidget);
+      expect(
+        find.text('Search and select a student from the list'),
+        findsOneWidget,
+      );
       expect(find.text('Complaint is required'), findsOneWidget);
+    });
+
+    testWidgets(
+        'free text in the student field without selecting an option '
+        'blocks save (no UUID bound)', (tester) async {
+      // Typing a name or admission number is NOT enough — only an actual
+      // selection binds the student UUID the backend requires. Free text
+      // previously produced a poison offline op that was silently evicted.
+      await _pumpTallForm(tester);
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'Ada Mwangi');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Complaint *'),
+        'Headache',
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Visit'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Search and select a student from the list'),
+        findsOneWidget,
+      );
+      // Save was blocked — still on the form.
+      expect(find.text('Log Clinic Visit'), findsOneWidget);
+    });
+
+    testWidgets('editing the field after selecting unbinds the student',
+        (tester) async {
+      await _pumpTallForm(tester);
+
+      await selectStudent(tester);
+      // Now corrupt the bound text — the selection must be dropped.
+      await tester.enterText(find.byType(TextFormField).at(0), 'Someone else');
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Complaint *'),
+        'Headache',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Save Visit'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Search and select a student from the list'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('status dropdown defaults to "Under observation"',
@@ -88,10 +172,7 @@ void main() {
         'fields are valid', (tester) async {
       await _pumpTallForm(tester);
 
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Student ID *'),
-        'stu-123',
-      );
+      await selectStudent(tester);
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Complaint *'),
         'Headache',
@@ -106,7 +187,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // The required-field validators pass, but the temperature guard fires.
-      expect(find.text('Student ID is required'), findsNothing);
+      expect(
+        find.text('Search and select a student from the list'),
+        findsNothing,
+      );
       expect(find.text('Complaint is required'), findsNothing);
       expect(find.textContaining('between 25 and 45 °C'), findsOneWidget);
       // Save was blocked: we did not navigate away to the visits list.
@@ -116,10 +200,7 @@ void main() {
     testWidgets('rejects non-numeric temperature', (tester) async {
       await _pumpTallForm(tester);
 
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Student ID *'),
-        'stu-123',
-      );
+      await selectStudent(tester);
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Complaint *'),
         'Headache',

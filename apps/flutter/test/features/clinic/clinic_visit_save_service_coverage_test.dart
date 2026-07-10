@@ -31,6 +31,9 @@ import '../../helpers/fake_api_clients.dart';
 import '../../helpers/fake_auth_notifier.dart';
 import '../../helpers/fake_secure_storage.dart';
 
+/// A real students.id UUID — save() refuses non-UUID student ids.
+const kStudentUuid = '11111111-1111-4111-8111-111111111111';
+
 /// Builds a [ProviderContainer] backed entirely by in-memory fakes.
 Future<
     ({
@@ -93,7 +96,7 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          studentId: 'stu-1',
+          studentId: kStudentUuid,
           complaint: 'Headache',
           temperature: 37.2,
           status: 'observation',
@@ -105,7 +108,7 @@ void main() {
         expect(ctx.api.posts, hasLength(1));
         expect(ctx.api.posts.single.path, '/clinic-visits');
         final body = ctx.api.posts.single.data as Map<String, dynamic>;
-        expect(body['student_id'], 'stu-1');
+        expect(body['student_id'], kStudentUuid);
         expect(body['complaint'], 'Headache');
         // tenant_id + attended_by are server-derived — never sent.
         expect(body.containsKey('tenant_id'), isFalse);
@@ -123,7 +126,7 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          studentId: 'stu-1',
+          studentId: kStudentUuid,
           complaint: 'Fever',
           status: 'referred',
           returnToClass: false,
@@ -140,7 +143,7 @@ void main() {
         expect(op.type, SyncOperationType.create);
         // tenantIdProvider closure read ref.read(authProvider).tenantId.
         expect(op.tenantId, 'tenant-1');
-        expect(op.data['student_id'], 'stu-1');
+        expect(op.data['student_id'], kStudentUuid);
         expect(op.data['complaint'], 'Fever');
         expect(op.data['status'], 'referred');
         expect(op.data['return_to_class'], false);
@@ -170,7 +173,7 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(
-          studentId: 'stu-1',
+          studentId: kStudentUuid,
           complaint: 'Headache',
         );
 
@@ -195,7 +198,7 @@ void main() {
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
-        await service.save(studentId: 'stu-1', complaint: 'Cough');
+        await service.save(studentId: kStudentUuid, complaint: 'Cough');
         expect(ctx.queue.pending.first.tenantId, '');
       });
     });

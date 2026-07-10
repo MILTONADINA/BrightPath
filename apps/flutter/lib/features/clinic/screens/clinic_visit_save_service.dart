@@ -10,6 +10,7 @@ import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
+import '../../../shared/utils/uuid_validation.dart';
 
 /// Result of a clinic-visit save operation.
 class ClinicVisitSaveResult {
@@ -87,6 +88,17 @@ class ClinicVisitSaveService {
     bool? returnToClass,
     String? status,
   }) async {
+    // Backend @IsUUID() rejects any non-UUID student_id — online with a 400,
+    // and offline on EVERY sync replay until the op is silently evicted
+    // (medical-record loss). The picker binds a real UUID before save; this
+    // guard keeps any other call site from ever enqueueing a poison op.
+    if (!isUuid(studentId)) {
+      return const ClinicVisitSaveResult(
+        success: false,
+        errorMessage:
+            'Select a student from the search results before saving.',
+      );
+    }
     final visitId = _uuid.v4();
     final body = <String, dynamic>{
       'id': visitId,

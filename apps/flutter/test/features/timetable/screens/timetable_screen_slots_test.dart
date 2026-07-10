@@ -83,6 +83,56 @@ void main() {
       expect(find.text('08:45'), findsOneWidget);
     });
 
+    testWidgets(
+        'renders the real ISO datetime start_time as UTC HH:mm, not "1970-"',
+        (tester) async {
+      // The backend's Postgres time(6) column serializes as a full ISO
+      // datetime anchored to 1970-01-01 UTC. The old substring(0, 5) render
+      // put "1970-" in the time column.
+      final slots = [
+        {
+          'day_of_week': 'monday',
+          'start_time': '1970-01-01T08:00:00.000Z',
+          'subjects': {'name': 'Mathematics'},
+        },
+      ];
+
+      await tester.pumpWidget(buildScreenData(slots));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mon'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('08:00'), findsOneWidget);
+      expect(find.textContaining('1970'), findsNothing);
+    });
+
+    testWidgets('sorts ISO datetime start_times chronologically',
+        (tester) async {
+      final slots = [
+        {
+          'day_of_week': 'monday',
+          'start_time': '1970-01-01T10:00:00.000Z',
+          'subjects': {'name': 'SecondLesson'},
+        },
+        {
+          'day_of_week': 'monday',
+          'start_time': '1970-01-01T08:00:00.000Z',
+          'subjects': {'name': 'FirstLesson'},
+        },
+      ];
+
+      await tester.pumpWidget(buildScreenData(slots));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mon'));
+      await tester.pumpAndSettle();
+
+      final first = tester.getTopLeft(find.text('FirstLesson'));
+      final second = tester.getTopLeft(find.text('SecondLesson'));
+      expect(first.dy, lessThan(second.dy));
+    });
+
     testWidgets('can switch to Tuesday tab to view Tuesday slots', (tester) async {
       final slots = [
         {

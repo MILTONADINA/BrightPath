@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/timetable_view_provider.dart';
+import '../timetable_time.dart';
 
 export '../providers/timetable_view_provider.dart' show timetableProvider;
 
@@ -92,9 +93,12 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> with SingleTi
             if (day == null) continue;
             (byDay[day] ??= []).add(entry);
           }
-          // Sort each day by start_time
+          // Sort each day by start_time, normalised to HH:mm first so ISO
+          // datetime strings and bare "HH:MM" values order consistently.
           for (final list in byDay.values) {
-            list.sort((a, b) => (a['start_time'] as String? ?? '').compareTo(b['start_time'] as String? ?? ''));
+            list.sort((a, b) =>
+                formatTimetableTime(a['start_time'] as String?)
+                    .compareTo(formatTimetableTime(b['start_time'] as String?)),);
           }
 
           return TabBarView(
@@ -128,7 +132,9 @@ class _TimeSlotCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final startTime = slot['start_time'] as String? ?? '';
+    // start_time arrives as an ISO datetime string ("1970-01-01T08:00:00.000Z")
+    // from the raw Prisma time(6) column — format it to HH:mm for display.
+    final startTime = formatTimetableTime(slot['start_time'] as String?);
     // The backend nests the subject (subjects.name) and the teacher
     // (staff.profiles.full_name) — there is NO flat subject_name/teacher_name.
     // Fall back to any legacy flat keys, then to a sensible default.
@@ -151,7 +157,7 @@ class _TimeSlotCard extends StatelessWidget {
         children: [
           SizedBox(
             width: 50,
-            child: Text(startTime.length >= 5 ? startTime.substring(0, 5) : startTime,
+            child: Text(startTime,
                 style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),),
           ),
           Expanded(

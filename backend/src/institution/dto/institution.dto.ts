@@ -648,6 +648,22 @@ export class AppointPrefectDto {
   @IsOptional()
   appointment_date?: string;
 
+  @ApiPropertyOptional({ description: 'Board category', enum: ['school', 'house', 'class', 'department'] })
+  @IsString()
+  @IsOptional()
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'House name (for house prefects)' })
+  @IsString()
+  @IsOptional()
+  house_name?: string;
+
+  @ApiPropertyOptional({ description: 'Duties/responsibilities', type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  responsibilities?: string[];
+
   @ApiPropertyOptional({ description: 'Academic term' })
   @IsString()
   @IsOptional()

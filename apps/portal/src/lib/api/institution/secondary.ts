@@ -3,7 +3,6 @@
  */
 
 import { backendApi } from '../backendApi';
-import { mapDutyToDto } from './secondary-prefect-duty';
 
 // TYPES
 
@@ -246,54 +245,6 @@ export async function fetchSubjectCombinationsWithTenant(
   return mapCombinationRows(data);
 }
 
-export async function fetchPrefectBoard(
-  _tenantId: string,
-  academicYearId: string,
-  category?: PrefectBoardMember['category']
-): Promise<PrefectBoardMember[]> {
-  const { data } = await backendApi.get<PrefectBoardMember[]>(
-    '/institution/secondary/prefect-board',
-    { params: { academicYearId, category } }
-  );
-  return data;
-}
 
-export async function appointPrefectBoardMember(
-  _tenantId: string,
-  input: Omit<PrefectBoardMember, 'id' | 'tenant_id' | 'created_at' | 'student'>
-): Promise<PrefectBoardMember> {
-  // Map to AppointPrefectDto (whitelist: student_id, position, appointment_date, term);
-  // full object tripped forbidNonWhitelisted → 400. appointed_date → appointment_date.
-  const body = { student_id: input.student_id, position: input.position, appointment_date: input.appointed_date };
-  const { data } = await backendApi.post<PrefectBoardMember>('/institution/secondary/prefect-board', body);
-  return data;
-}
-
-export async function removePrefectBoardMember(
-  prefectId: string
-): Promise<void> {
-  await backendApi.delete(`/institution/secondary/prefect-board/${prefectId}`);
-}
-
-export async function fetchPrefectDutyRoster(
-  _tenantId: string,
-  filters?: { startDate?: string; endDate?: string }
-): Promise<PrefectDutyAssignment[]> {
-  const { data } = await backendApi.get<PrefectDutyAssignment[]>(
-    '/institution/secondary/prefect-duty-roster',
-    { params: filters }
-  );
-  return data;
-}
-
-export async function createPrefectDutyAssignment(
-  _tenantId: string,
-  input: Omit<PrefectDutyAssignment, 'id' | 'tenant_id' | 'created_at' | 'prefect'>
-): Promise<PrefectDutyAssignment> {
-  // Backend: POST /institution/secondary/prefect-duty-roster (AssignPrefectDutyDto).
-  const { data } = await backendApi.post<PrefectDutyAssignment>(
-    '/institution/secondary/prefect-duty-roster',
-    mapDutyToDto(input)
-  );
-  return data;
-}
+// Prefect Board + Duty Roster moved to a focused module (size limit).
+export * from './secondary-prefect-api';

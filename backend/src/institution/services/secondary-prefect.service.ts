@@ -138,6 +138,10 @@ export class SecondaryPrefectService {
         position: data.position,
         academic_year_id: activeYear.id,
         is_active: true,
+        appointed_by: userId,
+        category: data.category ?? null,
+        house_name: data.house_name ?? null,
+        responsibilities: data.responsibilities ?? [],
         appointed_date: data.appointment_date
           ? new Date(data.appointment_date)
           : new Date(),
@@ -171,6 +175,8 @@ export class SecondaryPrefectService {
 
     return this.prisma.prefect_duty_roster.findMany({
       where: { tenant_id: profile.tenant_id },
+      // Include the prefect so the roster's prefect column renders (was empty).
+      include: { prefect_board: { select: PREFECT_BOARD_SELECT } },
       orderBy: { duty_date: 'desc' },
       take: 100,
     });
@@ -188,8 +194,7 @@ export class SecondaryPrefectService {
       data.prefect_id,
     );
 
-    // R85 idempotency: dedup on (tenant, prefect, duty date, duty type) — a
-    // double-submit returns the prior roster row instead of a duplicate.
+    // R85 idempotency: dedup on (tenant, prefect, duty date, duty type).
     return assignPrefectDutyIdempotent(this.prisma, profile.tenant_id, data);
   }
 }

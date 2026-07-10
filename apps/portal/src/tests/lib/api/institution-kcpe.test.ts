@@ -309,13 +309,16 @@ describe('Institution API — Prefect Board', () => {
     };
     mockPost.mockResolvedValue({ data: { id: 'pb2', ...input } });
     const result = await appointPrefectBoardMember('t1', input);
-    // Only the DTO-whitelisted keys are posted; appointed_date → appointment_date.
-    // The full object (academic_year_id/category/is_active) would trip
-    // forbidNonWhitelisted → 400, so it must NOT be forwarded.
+    // Only DTO-whitelisted keys are posted (appointed_date → appointment_date).
+    // category/house_name/responsibilities are now whitelisted + forwarded; the
+    // non-whitelisted academic_year_id/is_active must NOT be (forbidNonWhitelisted).
     expect(mockPost).toHaveBeenCalledWith('/institution/secondary/prefect-board', {
       student_id: 's1',
       position: 'Head Prefect',
       appointment_date: '2026-01-15',
+      category: 'school',
+      house_name: undefined,
+      responsibilities: undefined,
     });
     expect(result.id).toBe('pb2');
   });

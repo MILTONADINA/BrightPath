@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -11,6 +11,10 @@ import '../../../core/offline/sync_payloads_field_ops.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
 import '../../../shared/utils/uuid_validation.dart';
+
+// showClinicVisitSaveSnackBar lives in clinic_visit_save_feedback.dart
+// (file-size budget); re-exported so existing imports keep working.
+export 'clinic_visit_save_feedback.dart' show showClinicVisitSaveSnackBar;
 
 /// Result of a clinic-visit save operation.
 class ClinicVisitSaveResult {
@@ -38,9 +42,8 @@ typedef TenantIdProvider = String? Function();
 typedef EnqueueSync = Future<void> Function(SyncOperation operation);
 
 /// Handles saving a clinic visit to the API or the offline sync queue.
-/// Mirrors [AttendanceSaveService] exactly: collaborators are injected as plain
-/// function typedefs so the service is unit-testable without a Riverpod
-/// ProviderScope, secure storage, or platform channels.
+/// Mirrors [AttendanceSaveService]: collaborators are injected as plain
+/// function typedefs so the service is unit-testable without Riverpod.
 class ClinicVisitSaveService {
   static const _uuid = Uuid();
 
@@ -88,10 +91,9 @@ class ClinicVisitSaveService {
     bool? returnToClass,
     String? status,
   }) async {
-    // Backend @IsUUID() rejects any non-UUID student_id — online with a 400,
-    // and offline on EVERY sync replay until the op is silently evicted
-    // (medical-record loss). The picker binds a real UUID before save; this
-    // guard keeps any other call site from ever enqueueing a poison op.
+    // Backend @IsUUID() rejects a non-UUID student_id — online with a 400,
+    // offline on EVERY replay until silent eviction (medical-record loss).
+    // The picker binds a real UUID; this keeps any call site poison-op-safe.
     if (!isUuid(studentId)) {
       return const ClinicVisitSaveResult(
         success: false,
@@ -142,10 +144,9 @@ class ClinicVisitSaveService {
       return const ClinicVisitSaveResult(success: true);
     } catch (e) {
       // R9-22: ONLY a genuine connectivity drop falls to the offline queue.
-      // A server HTTP response (e.g. a 400 from the validation pipe) means the
-      // visit was REJECTED, not "saved offline" — queueing it would create a
-      // poison op that 400s forever and loses the record while the nurse thinks
-      // it saved. Surface the real error so the form can correct it.
+      // A server HTTP response (e.g. a validation 400) means the visit was
+      // REJECTED, not "saved offline" — queueing it would create a poison op
+      // that 400s forever. Surface the real error so the form can correct it.
       if (e is DioException && SyncRetryPolicy.isConnectivityError(e)) {
         return queueOffline(e);
       }
@@ -182,30 +183,5 @@ class ClinicVisitSaveService {
       status: status,
     );
     await _enqueueSync(op);
-  }
-}
-
-/// Shows the appropriate [SnackBar] after a clinic-visit save operation.
-void showClinicVisitSaveSnackBar(
-  BuildContext context, {
-  required ClinicVisitSaveResult result,
-}) {
-  if (!context.mounted) return;
-
-  if (result.success && !result.savedOffline) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Clinic visit saved')),
-    );
-  } else if (result.success && result.savedOffline) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Saved offline — will sync when connected'),
-        backgroundColor: Colors.orange.shade700,
-      ),
-    );
-  } else {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Failed to save visit: ${result.errorMessage}')),
-    );
   }
 }

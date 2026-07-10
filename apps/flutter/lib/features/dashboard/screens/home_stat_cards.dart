@@ -48,12 +48,16 @@ List<HomeStat> buildHomeStats(Map<String, dynamic> stats) {
       icon: Icons.event_available,
       color: const Color(0xFF6A1B9A),
     ),
-    HomeStat(
-      title: 'Collection',
-      value: '${stats['collectionRate'] ?? 0}%',
-      icon: Icons.payments,
-      color: const Color(0xFF00695C),
-    ),
+    // The backend omits collectionRate for callers without a finance-capable
+    // role — rendering "0%" for them looked like a real (alarming) figure.
+    // Only show the tile when the value is actually present.
+    if (stats['collectionRate'] != null)
+      HomeStat(
+        title: 'Collection',
+        value: '${stats['collectionRate']}%',
+        icon: Icons.payments,
+        color: const Color(0xFF00695C),
+      ),
     HomeStat(
       title: 'Invites',
       value: '${stats['pendingInvites'] ?? 0}',

@@ -81,12 +81,9 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
         amount: amount,
       );
 
-      // The backend answers HTTP 200 with status:'failed' (and an empty
-      // checkoutRequestId) when the charge could not be started at all — no
-      // M-Pesa gateway configured for the tenant, invalid amount, provider
-      // outage. No STK prompt was raised, so entering the poll loop showed a
-      // fake "check your phone" wait and a misleading 90s timeout. Surface a
-      // real error immediately instead.
+      // HTTP 200 + status:'failed' (empty checkoutRequestId) = the charge
+      // never started (no tenant M-Pesa gateway / bad amount). No STK prompt
+      // exists, so polling would just fake a 90s "check your phone" timeout.
       if (result.isFailed) {
         state = state.copyWith(
           status: MpesaFlowStatus.failed,
@@ -102,8 +99,6 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
         checkoutRequestId: result.checkoutRequestId,
         paymentId: result.paymentId,
       );
-
-      // Start polling for payment status
       _startPolling();
     } catch (e) {
       state = state.copyWith(
@@ -153,13 +148,10 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
           receiptNumber: status.receiptNumber,
         );
       } else if (status.status == 'failed' || status.status == 'cancelled') {
-        // The M-Pesa webhook marks the payment 'cancelled' when the payer
-        // dismisses the STK prompt on their phone (Daraja ResultCode
-        // 1032/1037), and GET /finance/mpesa/status returns that status
-        // verbatim. Treating it as still-pending left the flow spinning for the
-        // full 90s poll budget and then surfaced a misleading "timed out"
-        // message. Resolve it immediately as a terminal failure with an
-        // accurate reason so the payer can retry.
+        // The webhook marks the payment 'cancelled' when the payer dismisses
+        // the STK prompt (Daraja ResultCode 1032/1037). Treating it as
+        // still-pending spun the full 90s poll budget into a misleading
+        // "timed out" — resolve it immediately as a terminal failure.
         _pollingTimer?.cancel();
         state = state.copyWith(
           status: MpesaFlowStatus.failed,

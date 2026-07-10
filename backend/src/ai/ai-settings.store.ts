@@ -1,5 +1,26 @@
-import { NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+
+// One paid AI invocation is recorded as a resource_usage_logs row with this
+// action; the daily-limit counter reads back today's rows for the tenant.
+const AI_USAGE_ACTION = 'ai_invocation';
+
+export type AiFeatureToggle =
+  | 'message_suggestions_enabled'
+  | 'homework_generation_enabled'
+  | 'translation_enabled';
+
+// Start of the current UTC calendar day — the daily_limit window boundary.
+function startOfUtcDay(): Date {
+  const n = new Date();
+  return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()));
+}
 
 export interface AISettings {
   id: string;
@@ -20,7 +41,79 @@ export interface AISettings {
  * (404 on update of missing settings) are unchanged.
  */
 export class AiSettingsStore {
+  private readonly logger = new Logger(AiSettingsStore.name);
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Gate a paid AI invocation before it is made:
+   *  (1) 403 AI_FEATURE_DISABLED when the tenant explicitly disabled this
+   *      feature (absent settings default to enabled), and
+   *  (2) 429 AI_DAILY_LIMIT_REACHED once the tenant has used its configured
+   *      daily_limit (default 100; <=0 means uncapped) of invocations today.
+   * The usage read fails OPEN — a counter-store error must never break a
+   * feature that is otherwise enabled and under budget.
+   */
+  async assertAllowed(
+    tenantId: string,
+    feature: AiFeatureToggle,
+  ): Promise<void> {
+    if (!tenantId) return;
+    const settings = await this.getSettings(tenantId);
+    if (settings && settings[feature] === false) {
+      throw new ForbiddenException({
+        code: 'AI_FEATURE_DISABLED',
+        message: 'This AI feature is disabled for your organization.',
+      });
+    }
+    const limit = settings?.daily_limit ?? 100;
+    if (limit <= 0) return;
+    let used: number;
+    try {
+      used = await this.prisma.resource_usage_logs.count({
+        where: {
+          tenant_id: tenantId,
+          action: AI_USAGE_ACTION,
+          created_at: { gte: startOfUtcDay() },
+        },
+      });
+    } catch (e) {
+      this.logger.warn(`AI daily-limit count failed (fail-open): ${String(e)}`);
+      return;
+    }
+    if (used >= limit) {
+      throw new HttpException(
+        {
+          code: 'AI_DAILY_LIMIT_REACHED',
+          message: `Your organization's daily AI limit (${limit}) has been reached. Try again tomorrow.`,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  /**
+   * Record one paid AI invocation for the tenant's daily counter. Best-effort:
+   * a write failure must never fail the already-served response, and the row
+   * carries no user_id (the cap is tenant-scoped, not per-user).
+   */
+  async recordInvocation(
+    tenantId: string,
+    feature: AiFeatureToggle,
+  ): Promise<void> {
+    if (!tenantId) return;
+    try {
+      await this.prisma.resource_usage_logs.create({
+        data: {
+          tenant_id: tenantId,
+          resource_id: tenantId,
+          action: AI_USAGE_ACTION,
+          metadata: { feature },
+        },
+      });
+    } catch (e) {
+      this.logger.warn(`AI usage record failed (ignored): ${String(e)}`);
+    }
+  }
 
   async getSettings(tenantId: string): Promise<AISettings | null> {
     const record = await this.prisma.tenant_settings.findFirst({

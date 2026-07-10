@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
+  HttpStatus,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -34,6 +35,11 @@ describe('AiService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    // Daily-limit counter home (assertAllowed reads, recordInvocation writes).
+    resource_usage_logs: {
+      count: jest.fn(),
+      create: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -42,6 +48,9 @@ describe('AiService', () => {
     }).compile();
     service = module.get<AiService>(AiService);
     jest.clearAllMocks();
+    // Default: under the daily limit, writes succeed (happy path proceeds).
+    mockPrisma.resource_usage_logs.count.mockResolvedValue(0);
+    mockPrisma.resource_usage_logs.create.mockResolvedValue({ id: 'u1' });
   });
 
   it('should be defined', () => {
@@ -260,6 +269,99 @@ describe('AiService', () => {
       await service.suggestMessage('', 'event', 'parent', 'announcement');
       expect(mockPrisma.tenant_settings.findFirst).not.toHaveBeenCalled();
       expect(mockCreate).toHaveBeenCalled();
+    });
+  });
+
+  // ── Per-tenant daily_limit is enforced server-side ──
+  describe('AI daily_limit enforcement', () => {
+    beforeEach(() => {
+      process.env.ANTHROPIC_API_KEY = 'sk-test-key';
+      mockCreate.mockReset();
+      mockCreate.mockResolvedValue({ content: [{ type: 'text', text: 'ok' }] });
+    });
+
+    it('throws 429 AI_DAILY_LIMIT_REACHED once today’s usage hits daily_limit', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue({
+        id: 's1',
+        settings: { daily_limit: 50 },
+        created_at: null,
+        updated_at: null,
+      });
+      mockPrisma.resource_usage_logs.count.mockResolvedValue(50);
+      await expect(
+        service.translate(tenantId, 'Hello', 'en', 'sw'),
+      ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
+      expect(mockCreate).not.toHaveBeenCalled();
+      // the counter query scoped the count to this tenant + the ai action
+      expect(mockPrisma.resource_usage_logs.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: tenantId,
+            action: 'ai_invocation',
+          }),
+        }),
+      );
+    });
+
+    it('proceeds and records the invocation when under the daily limit', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue({
+        id: 's1',
+        settings: { daily_limit: 100 },
+        created_at: null,
+        updated_at: null,
+      });
+      mockPrisma.resource_usage_logs.count.mockResolvedValue(3);
+      await service.translate(tenantId, 'Hello', 'en', 'sw');
+      expect(mockCreate).toHaveBeenCalled();
+      expect(mockPrisma.resource_usage_logs.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: tenantId,
+            action: 'ai_invocation',
+          }),
+        }),
+      );
+    });
+
+    it('fails OPEN when the usage counter query throws (never breaks a live feature)', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue({
+        id: 's1',
+        settings: { daily_limit: 10 },
+        created_at: null,
+        updated_at: null,
+      });
+      mockPrisma.resource_usage_logs.count.mockRejectedValue(
+        new Error('relation does not exist'),
+      );
+      await service.translate(tenantId, 'Hello', 'en', 'sw');
+      expect(mockCreate).toHaveBeenCalled();
+    });
+
+    it('treats daily_limit <= 0 as uncapped (never counts)', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue({
+        id: 's1',
+        settings: { daily_limit: 0 },
+        created_at: null,
+        updated_at: null,
+      });
+      await service.translate(tenantId, 'Hello', 'en', 'sw');
+      expect(mockPrisma.resource_usage_logs.count).not.toHaveBeenCalled();
+      expect(mockCreate).toHaveBeenCalled();
+    });
+
+    it('a usage-record write failure never fails the served response', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue({
+        id: 's1',
+        settings: { daily_limit: 100 },
+        created_at: null,
+        updated_at: null,
+      });
+      mockPrisma.resource_usage_logs.count.mockResolvedValue(1);
+      mockPrisma.resource_usage_logs.create.mockRejectedValue(
+        new Error('write failed'),
+      );
+      const result = await service.translate(tenantId, 'Hello', 'en', 'sw');
+      expect(result.translatedText).toBe('ok');
     });
   });
 

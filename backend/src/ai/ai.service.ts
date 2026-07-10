@@ -1,5 +1,4 @@
 import {
-  ForbiddenException,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -40,29 +39,9 @@ export class AiService {
 
   // ============================================
   // AI Invocations — real Anthropic Claude calls
+  // Each gates on the tenant's *_enabled toggle + daily_limit (assertAllowed)
+  // before the paid call, and records the invocation for the daily counter.
   // ============================================
-
-  /**
-   * Enforce the persisted per-tenant `*_enabled` toggle before spending a paid
-   * provider call. Absent settings default to enabled (matches getSettings
-   * defaults); an explicit `false` blocks the feature with 403 AI_FEATURE_DISABLED.
-   */
-  private async assertFeatureEnabled(
-    tenantId: string,
-    feature:
-      | 'message_suggestions_enabled'
-      | 'homework_generation_enabled'
-      | 'translation_enabled',
-  ): Promise<void> {
-    if (!tenantId) return;
-    const settings = await this.settings.getSettings(tenantId);
-    if (settings && settings[feature] === false) {
-      throw new ForbiddenException({
-        code: 'AI_FEATURE_DISABLED',
-        message: 'This AI feature is disabled for your organization.',
-      });
-    }
-  }
 
   /**
    * Draft a school communication message via Claude. Throws 503
@@ -74,7 +53,7 @@ export class AiService {
     recipientType: string,
     messageType: string,
   ): Promise<{ text: string }> {
-    await this.assertFeatureEnabled(tenantId, 'message_suggestions_enabled');
+    await this.settings.assertAllowed(tenantId, 'message_suggestions_enabled');
     const audience =
       recipientType === 'parent' ? 'parents/guardians' : recipientType;
     const message = await this.client.invoke({
@@ -93,6 +72,7 @@ export class AiService {
         },
       ],
     });
+    await this.settings.recordInvocation(tenantId, 'message_suggestions_enabled');
     return { text: AiClient.extractText(message) };
   }
 
@@ -115,7 +95,7 @@ export class AiService {
     questions: unknown[];
     totalPoints: number;
   }> {
-    await this.assertFeatureEnabled(tenantId, 'homework_generation_enabled');
+    await this.settings.assertAllowed(tenantId, 'homework_generation_enabled');
     const count = input.questionCount ?? 5;
     const message = await this.client.invoke({
       model: AI_MODEL,
@@ -137,6 +117,7 @@ export class AiService {
         },
       ],
     });
+    await this.settings.recordInvocation(tenantId, 'homework_generation_enabled');
     const raw = AiClient.extractText(message);
     let parsed: {
       title?: string;
@@ -176,7 +157,7 @@ export class AiService {
     from: string,
     to: string,
   ): Promise<{ translatedText: string; from: string; to: string }> {
-    await this.assertFeatureEnabled(tenantId, 'translation_enabled');
+    await this.settings.assertAllowed(tenantId, 'translation_enabled');
     const message = await this.client.invoke({
       model: AI_MODEL,
       max_tokens: AI_MAX_TOKENS,
@@ -191,6 +172,7 @@ export class AiService {
         },
       ],
     });
+    await this.settings.recordInvocation(tenantId, 'translation_enabled');
     return { translatedText: AiClient.extractText(message), from, to };
   }
 }

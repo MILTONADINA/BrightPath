@@ -48,7 +48,7 @@ Deno.test("R38-03: send-whatsapp binds the tenant to the caller, not the body", 
   // For a user caller the tenant MUST be the caller's own tenant; the body
   // tenant_id is honored only for the trusted service caller.
   assert(
-    src.includes('auth.kind === "user" ? auth.tenantId'),
+    /auth\.kind === "user"\s*\?\s*auth\.tenantId/.test(src),
     "user callers must use their OWN tenant, never a body-supplied tenant_id",
   );
   // The privileged reads/writes (config load, log row, usage increment) must
@@ -73,4 +73,32 @@ Deno.test("R38-03: send-whatsapp rate-limits user callers", () => {
     "user-initiated sends must be rate-limited",
   );
   assert(src.includes("status: 429"), "rate-limited callers get a 429");
+});
+
+Deno.test("meters via the canonical increment_usage_counter RPC, not the nonexistent increment_usage", () => {
+  // The nonexistent `increment_usage` RPC (with p_key/p_amount) silently
+  // no-op'd, so WhatsApp usage never metered. The fix uses the canonical
+  // atomic RPC with calendar-month period + p_increment: recipients.length.
+  assert(
+    !src.includes('rpc("increment_usage"') &&
+      !src.includes("p_amount:") &&
+      !src.includes('p_key: "whatsapp_messages"'),
+    "the broken increment_usage(p_key/p_amount) call must be removed",
+  );
+  assert(
+    src.includes('rpc(\n      "increment_usage_counter"') ||
+      src.includes('rpc("increment_usage_counter"'),
+    "usage must be metered via increment_usage_counter",
+  );
+  assert(
+    src.includes('p_counter_key: "whatsapp_messages"') &&
+      src.includes("p_increment: recipients.length") &&
+      src.includes("p_period_start: periodStart.toISOString()"),
+    "the RPC must pass the counter key, per-send increment, and period bounds",
+  );
+  assert(
+    src.includes("const { error: usageError }") &&
+      src.includes("if (usageError)"),
+    "the usage RPC error must be handled, not discarded",
+  );
 });

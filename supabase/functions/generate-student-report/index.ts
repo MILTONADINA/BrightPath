@@ -73,7 +73,7 @@ serve(async (req: Request) => {
         *,
         profile:profiles(full_name, email),
         class_sections:student_enrollments(
-          class_section:class_sections(name, grade_level)
+          class_section:class_sections(name, grade_levels(name))
         )
       `
       )
@@ -220,7 +220,7 @@ serve(async (req: Request) => {
         admission_number: student.admission_number,
         current_class:
           student.class_sections?.[0]?.class_section?.name || "Not Enrolled",
-        grade_level: student.class_sections?.[0]?.class_section?.grade_level,
+        grade_level: student.class_sections?.[0]?.class_section?.grade_levels?.name,
       },
       period: termId ? { term_id: termId } : { type: "cumulative" },
       academics: {

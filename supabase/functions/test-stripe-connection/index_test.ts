@@ -41,7 +41,11 @@ const SERVICE_KEY = "service-stub-key";
 type Scenario = {
   /** null => getUser() returns no user (invalid/expired token). */
   user: { id: string } | null;
-  /** the profile row returned for the user, or null when there is none. */
+  /**
+   * The caller's role, used to seed the user_roles authZ probe. A role of
+   * "platform_admin" yields a count of 1 (admin); any other role, or null,
+   * yields a count of 0 (isPlatformAdmin fails closed).
+   */
   profile: { role: string } | null;
 };
 
@@ -71,25 +75,18 @@ function installFetchStub(s: Scenario) {
       );
     }
 
-    if (url.includes("/rest/v1/profiles")) {
-      // isPlatformAdmin uses .single() (Accept: application/vnd.pgrst.object+json),
-      // so PostgREST returns the row as a single OBJECT (not an array); a missing
-      // row is a 406 PGRST116 error (which makes isPlatformAdmin fail closed).
-      if (!s.profile) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({ code: "PGRST116", message: "0 rows" }),
-            {
-              status: 406,
-              headers: { "Content-Type": "application/json" },
-            },
-          ),
-        );
-      }
+    if (url.includes("/rest/v1/user_roles")) {
+      // isPlatformAdmin uses a head+exact count query; supabase-js reads the
+      // count from the `content-range` response header (`*/N`). A count of 0
+      // (no matching platform_admin row) makes isPlatformAdmin fail closed.
+      const count = s.profile?.role === "platform_admin" ? 1 : 0;
       return Promise.resolve(
-        new Response(JSON.stringify(s.profile), {
+        new Response(null, {
           status: 200,
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "content-range": `*/${count}`,
+          },
         }),
       );
     }

@@ -1,0 +1,72 @@
+// Regression test for the platform-admin role gate shared by the provider
+// connection-test edge functions (test-stripe/mpesa/sms/email/whatsapp).
+//
+// These functions run under the service-role key (RLS bypassed), so the in-code
+// role check in isPlatformAdmin() is the ONLY authZ backstop. The pre-fix code
+// gated on `profiles.role`, but the profiles table has NO `role` column (the
+// canonical role source is the user_roles table). PostgREST returns error 42703
+// with data=null for the unknown column, so the profile was always null and
+// isPlatformAdmin() was permanently false — real platform_admins got 403 from
+// test-email/stripe/whatsapp and the mpesa/sms platform-credential path was dead.
+//
+// The fix resolves the caller's role from user_roles (count, fails closed),
+// mirroring get-platform-stripe-settings. These tests statically assert the
+// corrected source so a regression that reintroduces the profiles.role gate is
+// caught.
+//
+// Run: deno test --allow-read supabase/functions/_shared/test-connection-auth_test.ts
+import { assert } from "https://deno.land/std@0.220.0/assert/mod.ts";
+
+const authFile = new URL("./test-connection-auth.ts", import.meta.url);
+
+async function readAuth(): Promise<string> {
+  return await Deno.readTextFile(authFile);
+}
+
+Deno.test("isPlatformAdmin gates on user_roles, not the non-existent profiles.role", async () => {
+  const src = await readAuth();
+  assert(
+    /\.from\(\s*['"]user_roles['"]\s*\)/.test(src),
+    "must resolve the caller's role from the user_roles table",
+  );
+  assert(
+    /\.eq\(\s*['"]role['"]\s*,\s*['"]platform_admin['"]\s*\)/.test(src),
+    "must filter user_roles by role = platform_admin",
+  );
+  assert(
+    /\.eq\(\s*['"]user_id['"]\s*,\s*userId\s*\)/.test(src),
+    "must scope the user_roles probe to the authenticated user",
+  );
+});
+
+Deno.test("isPlatformAdmin no longer reads the phantom profiles.role column", async () => {
+  const src = await readAuth();
+  assert(
+    !/\.from\(\s*['"]profiles['"]\s*\)[\s\S]*?\.select\(\s*['"][^'"]*\brole\b[^'"]*['"]\s*\)/
+      .test(src),
+    "must NOT select `role` from profiles (no such column — always false)",
+  );
+  assert(
+    !/profile\.role/.test(src),
+    "must NOT branch on profile.role (the column does not exist)",
+  );
+});
+
+Deno.test("isPlatformAdmin fails closed on a null/zero admin count", async () => {
+  const src = await readAuth();
+  // count is null/0 on error or no matching role -> (count ?? 0) > 0 is false.
+  assert(
+    /count:\s*['"]?exact['"]?/.test(src) && /\(\s*count\s*\?\?\s*0\s*\)\s*>\s*0/.test(src),
+    "must derive the boolean from an exact count and fail closed when falsy",
+  );
+});
+
+Deno.test("verifyUser rejects the anon/publishable key explicitly", async () => {
+  const src = await readAuth();
+  // The public anon key is a structurally valid JWT that identifies no user;
+  // it must be rejected via constant-time compare before getUser is trusted.
+  assert(
+    /timingSafeEqual\(\s*token\s*,\s*anonKey\s*\)/.test(src),
+    "must constant-time compare the token against the anon key and reject it",
+  );
+});

@@ -14,8 +14,9 @@
 // using the platform provider credentials.
 //
 // This mirrors the hardened pattern used by get-platform-stripe-settings
-// (getUser -> profiles.role === 'platform_admin') and _shared/send-auth.ts
-// (reject the anon key explicitly via constant-time compare). It fails CLOSED:
+// (getUser -> user_roles count of role = 'platform_admin'; the profiles table
+// has NO `role` column) and _shared/send-auth.ts (reject the anon key
+// explicitly via constant-time compare). It fails CLOSED:
 // no header / the anon key / an invalid token are all rejected, and the
 // platform-credential disclosure / fallback paths additionally require
 // platform_admin.
@@ -72,7 +73,7 @@ export async function verifyUser(req: Request): Promise<VerifyUserResult> {
 
 /**
  * Build a SERVICE-ROLE client used only to read the caller's role from the
- * profiles table (RLS-bypassing read for the role check). Mirrors
+ * canonical user_roles table (RLS-bypassing read for the role check). Mirrors
  * get-platform-stripe-settings.
  */
 export function serviceClient(): SupabaseClient {
@@ -83,21 +84,21 @@ export function serviceClient(): SupabaseClient {
 }
 
 /**
- * @returns true when the user's profile role is exactly `platform_admin`.
- *          Any other role, a missing profile, or a query error -> false
- *          (fail-closed).
+ * @returns true when the caller holds the `platform_admin` role. The role
+ *          lives in the canonical `user_roles` table (the profiles table has
+ *          NO `role` column). Any missing row, a null count, or a query error
+ *          -> false (fail-closed).
  */
 export async function isPlatformAdmin(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<boolean> {
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", userId)
-    .single();
-  if (error || !profile) return false;
-  return profile.role === "platform_admin";
+  const { count } = await supabase
+    .from("user_roles")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("role", "platform_admin");
+  return (count ?? 0) > 0;
 }
 
 /** Constant-time string comparison to avoid leaking the anon key via timing. */

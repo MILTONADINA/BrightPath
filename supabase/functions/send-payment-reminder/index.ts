@@ -104,6 +104,20 @@ serve(async (req: Request) => {
       });
     }
 
+    // Validate `channel` against the allowed set. `req.json()` is untyped at
+    // runtime, so a client can pass e.g. `channel: "push"`. If it fell through
+    // every if/else-if branch below, `result` stayed undefined and
+    // deliveryOutcomeFromInvoke({ data: null, error: null }) returns "delivered"
+    // — fabricating a "sent" fee_reminder_logs record and `success: true`
+    // without sending anything. Fail closed with 400.
+    const ALLOWED_CHANNELS = ["sms", "email", "whatsapp"];
+    if (!ALLOWED_CHANNELS.includes(channel)) {
+      return new Response(JSON.stringify({ error: "Invalid channel" }), {
+        status: 400,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
     // Get invoice with student and parent info
     const { data: invoice, error: invoiceError } = await supabase
       .from("invoices")

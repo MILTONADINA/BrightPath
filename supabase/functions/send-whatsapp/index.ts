@@ -270,12 +270,32 @@ serve(async (req) => {
       }
     }
 
-    // Track usage
-    await supabase.rpc("increment_usage", {
-      p_tenant_id: tenantId,
-      p_key: "whatsapp_messages",
-      p_amount: recipients.length,
-    });
+    // Track usage via the canonical atomic RPC (increment_usage does not exist;
+    // the old call silently no-op'd and left WhatsApp metering broken). Mirror
+    // ai-translate's calendar-month period + increment_usage_counter contract.
+    const now = new Date();
+    const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const periodEnd = new Date(
+      now.getFullYear(),
+      now.getMonth() + 1,
+      0,
+      23,
+      59,
+      59,
+    );
+    const { error: usageError } = await supabase.rpc(
+      "increment_usage_counter",
+      {
+        p_tenant_id: tenantId,
+        p_counter_key: "whatsapp_messages",
+        p_period_start: periodStart.toISOString(),
+        p_period_end: periodEnd.toISOString(),
+        p_increment: recipients.length,
+      },
+    );
+    if (usageError) {
+      console.error("Failed to increment WhatsApp usage counter:", usageError);
+    }
 
     const response: WhatsAppResponse = {
       success: errors.length === 0,

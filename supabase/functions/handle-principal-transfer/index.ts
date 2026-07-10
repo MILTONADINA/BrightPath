@@ -91,14 +91,19 @@ serve(async (req: Request) => {
     const body: TransferRequest = await req.json();
     const { requestId, decision, retirePrevious } = body;
 
+    // The table stores lowercase status values ('pending'/'approved'/'rejected',
+    // baseline default 'pending'). Map the API decision to the persisted casing.
+    const status = String(decision).toUpperCase() === "APPROVED" ? "approved" : "rejected";
+
     // Get the transfer request — scoped to the caller's tenant so a tenant-A
-    // user can never act on (or even probe) a tenant-B request id.
+    // user can never act on (or even probe) a tenant-B request id. Match the
+    // real 'pending' status so the lookup can actually find open requests.
     const { data: request, error: reqError } = await supabase
       .from("principal_transfer_requests")
       .select("*")
       .eq("id", requestId)
       .eq("tenant_id", callerTenantId)
-      .eq("status", "PENDING")
+      .eq("status", "pending")
       .single();
 
     if (reqError || !request) {
@@ -125,23 +130,15 @@ serve(async (req: Request) => {
     // not here — so any mid-flow failure leaves it PENDING and re-drivable
     // rather than orphaning the tenant with zero principals + a stuck APPROVED
     // request the re-run guard (status='PENDING') can never re-drive.
-    if (decision === "APPROVED") {
-      // Get current principal — roles live in user_roles, NOT profiles.role.
-      const { data: currentPrincipalRole } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("tenant_id", request.tenant_id)
-        .eq("role", "principal")
-        .maybeSingle();
-
-      // Retire current principal if requested (tenant-scoped — the id was
-      // already resolved within request.tenant_id, this re-affirms it).
-      // Demotion = swap the principal user_roles row to teacher AND flag the
-      // profile inactive (profiles uses `status`, there is no `is_active`).
-      // Every write's error is checked so a failed demotion ABORTS the
-      // transfer rather than silently leaving two active principals.
-      if (retirePrevious && currentPrincipalRole) {
-        const prevId = currentPrincipalRole.user_id;
+    if (status === "approved") {
+      // The outgoing principal is recorded on the request itself
+      // (from_principal_id) — no need to guess "the" current principal.
+      // Retire them if requested: demote their principal user_roles row to
+      // teacher AND flag the profile inactive (profiles uses `status`, there is
+      // no `is_active`). Every write's error is checked so a failed demotion
+      // ABORTS the transfer rather than leaving two active principals.
+      if (retirePrevious) {
+        const prevId = request.from_principal_id;
 
         const { error: roleErr } = await supabase
           .from("user_roles")
@@ -170,37 +167,30 @@ serve(async (req: Request) => {
         }
       }
 
-      // Find or create new principal user
-      let newPrincipalId: string | null = null;
+      // Promote the incoming principal. to_principal_id is already an existing
+      // in-tenant user id (FK to auth.users, request created in-tenant), so we
+      // grant them the principal role directly — no invite-by-email flow.
+      // Idempotent: only insert the principal role if they don't already hold
+      // it in this tenant (user_roles has no organization_id; its unique key is
+      // user_id+tenant_id+school_id+role, and school_id is null here).
+      const newPrincipalId = request.to_principal_id;
 
-      // R8-13: only promote an account that ALREADY belongs to this tenant.
-      // Scoping the lookup to request.tenant_id (== callerTenantId) prevents
-      // re-homing a pre-existing account from another tenant into this one
-      // (the same cross-tenant takeover pattern as R8-22). A brand-new email
-      // is handled by the invitation branch below.
-      const { data: existingUser } = await supabase
-        .from("profiles")
+      const { data: existingPrincipalRole } = await supabase
+        .from("user_roles")
         .select("id")
-        .eq("email", request.new_email.toLowerCase())
+        .eq("user_id", newPrincipalId)
         .eq("tenant_id", request.tenant_id)
+        .eq("role", "principal")
         .maybeSingle();
 
-      if (existingUser) {
-        newPrincipalId = existingUser.id;
-        // Promote to principal role (tenant unchanged — already in-tenant).
-        // Roles live in user_roles, NOT profiles.role; upsert keyed by the
-        // table's unique (user_id, tenant_id, organization_id, role) so a
-        // re-run is idempotent. Errors abort the transfer.
+      if (!existingPrincipalRole) {
         const { error: promoteErr } = await supabase
           .from("user_roles")
-          .upsert(
-            {
-              user_id: newPrincipalId,
-              tenant_id: request.tenant_id,
-              role: "principal",
-            },
-            { onConflict: "user_id,tenant_id,organization_id,role" },
-          );
+          .insert({
+            user_id: newPrincipalId,
+            tenant_id: request.tenant_id,
+            role: "principal",
+          });
         if (promoteErr) {
           return new Response(
             JSON.stringify({ error: "Failed to promote new principal" }),
@@ -213,70 +203,39 @@ serve(async (req: Request) => {
             },
           );
         }
-      } else {
-        // Create invitation for new principal
-        const token =
-          crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
-        const { error: inviteErr } = await supabase
-          .from("user_invitations")
-          .insert({
-            email: request.new_email.toLowerCase(),
-            role: "principal",
-            tenant_id: request.tenant_id,
-            invited_by: user.id,
-            token,
-            status: "pending",
-            expires_at: new Date(
-              Date.now() + 7 * 24 * 60 * 60 * 1000
-            ).toISOString(),
-          });
-        // Abort (leaving the request PENDING) if the invite didn't persist —
-        // otherwise we'd flip to APPROVED with the old principal retired and no
-        // new principal invited, and report success:true.
-        if (inviteErr) {
-          return new Response(
-            JSON.stringify({ error: "Failed to invite new principal" }),
-            {
-              status: 500,
-              headers: {
-                ...corsHeaders(req.headers.get("origin")),
-                "Content-Type": "application/json",
-              },
-            },
-          );
-        }
-
-        // Send invitation email (best-effort — the invite row is the source of
-        // truth; a failed email doesn't orphan state).
-        await supabase.functions.invoke("send-invitation-email", {
-          body: {
-            email: request.new_email,
-            invitation_url: `${Deno.env.get(
-              "FRONTEND_URL"
-            )}/accept-invitation?token=${token}`,
-            role: "principal",
-          },
-        });
       }
     }
 
-    // Flip the request status LAST — only after retire + promote/invite have all
-    // succeeded (APPROVED) or immediately for a REJECTED decision (no mutations).
-    await supabase
+    // Flip the request status LAST — only after retire + promote have all
+    // succeeded (approved) or immediately for a rejected decision (no mutations).
+    // The schema records the decider via approved_by/approved_at (there is no
+    // decided_by/decided_at); we capture the error so a failed finalize surfaces
+    // rather than reporting success:true over an unpersisted decision.
+    const { error: finalizeErr } = await supabase
       .from("principal_transfer_requests")
       .update({
-        status: decision,
-        decided_by: user.id,
-        decided_at: new Date().toISOString(),
+        status,
+        approved_by: user.id,
+        approved_at: new Date().toISOString(),
       })
       .eq("id", requestId)
       .eq("tenant_id", callerTenantId);
 
+    if (finalizeErr) {
+      return new Response(
+        JSON.stringify({ error: "Failed to finalize transfer request" }),
+        {
+          status: 500,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        },
+      );
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
-        decision,
-        message: `Transfer request ${decision.toLowerCase()}`,
+        decision: status,
+        message: `Transfer request ${status}`,
       }),
       {
         status: 200,

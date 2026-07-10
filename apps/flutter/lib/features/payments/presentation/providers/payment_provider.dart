@@ -81,6 +81,22 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
         amount: amount,
       );
 
+      // The backend answers HTTP 200 with status:'failed' (and an empty
+      // checkoutRequestId) when the charge could not be started at all — no
+      // M-Pesa gateway configured for the tenant, invalid amount, provider
+      // outage. No STK prompt was raised, so entering the poll loop showed a
+      // fake "check your phone" wait and a misleading 90s timeout. Surface a
+      // real error immediately instead.
+      if (result.isFailed) {
+        state = state.copyWith(
+          status: MpesaFlowStatus.failed,
+          error: 'M-Pesa payment could not be started. The school may not '
+              'have M-Pesa enabled — please try another payment method or '
+              'contact the school office.',
+        );
+        return;
+      }
+
       state = state.copyWith(
         status: MpesaFlowStatus.waitingForCallback,
         checkoutRequestId: result.checkoutRequestId,

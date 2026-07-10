@@ -78,5 +78,39 @@ void main() {
       expect(resp.checkoutRequestId, '');
       expect(resp.paymentId, '');
     });
+
+    test('fromJson parses status and defaults it to pending', () {
+      expect(
+        MpesaInitiateResponse.fromJson(
+          {'CheckoutRequestID': 'ws_CO_1', 'paymentId': 'p1'},
+        ).status,
+        'pending',
+      );
+      expect(
+        MpesaInitiateResponse.fromJson(
+          {'CheckoutRequestID': 'ws_CO_1', 'paymentId': 'p1', 'status': 'pending'},
+        ).isFailed,
+        isFalse,
+      );
+    });
+
+    test(
+        'fromJson flags the backend "could not start" shape as failed '
+        '(status failed, empty ids)', () {
+      // POST /finance/mpesa/initiate answers HTTP 200 with this body when the
+      // tenant has no M-Pesa gateway / the amount is invalid — no STK prompt
+      // was ever raised, so the flow must NOT enter the poll loop.
+      final resp = MpesaInitiateResponse.fromJson(
+        {'paymentId': '', 'checkoutRequestId': '', 'status': 'failed'},
+      );
+      expect(resp.status, 'failed');
+      expect(resp.isFailed, isTrue);
+    });
+
+    test('an empty checkoutRequestId is failed even without a status', () {
+      // Defensive: with no checkout id the status poll URL can never resolve.
+      final resp = MpesaInitiateResponse.fromJson({'paymentId': 'p1'});
+      expect(resp.isFailed, isTrue);
+    });
   });
 }

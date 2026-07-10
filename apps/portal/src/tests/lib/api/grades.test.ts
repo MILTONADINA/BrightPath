@@ -75,7 +75,6 @@ import {
   updateAssessmentWorkflow,
   fetchStudentByProfileId,
   fetchStudentGradeResults,
-  fetchStudentRankings,
   rejectAssessmentWithNotification,
   gradeToPoints,
 } from '@/lib/api/grades';
@@ -905,19 +904,6 @@ describe('grades API', () => {
       const result = await fetchStudentGradeResults('s1');
       expect(mockGet).toHaveBeenCalledWith('/grades/student/s1');
       expect(result).toHaveLength(1);
-    });
-  });
-
-  // ============================
-  // STUDENT RANKINGS
-  // ============================
-
-  describe('fetchStudentRankings', () => {
-    it('should GET /grades/rankings with optional params', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-
-      await fetchStudentRankings('c1', 'sub1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/rankings', { params: { classId: 'c1', subjectId: 'sub1' } });
     });
   });
 

@@ -17,7 +17,7 @@ vi.mock('@/hooks/useStudentPortal', () => ({
       {
         id: 'g1',
         marks_obtained: 80,
-        grade: 'A',
+        letter_grade: 'A',
         remarks: 'Well done',
         assessments: { id: 'as1', name: 'Mid Term', type: 'exam', max_marks: 100, due_date: '2025-03-01', subjects: { id: 's1', name: 'Mathematics', code: 'MATH101' }, terms: { name: 'Term 1' } },
       }
@@ -80,6 +80,7 @@ vi.mock('@/pages/student/gradeUtils', () => ({
     letterGrade: 'A',
   }] : [],
   computeOverallStats: (subjects: any[], totalGrades: number) => ({ average: 80, grade: 'A', totalGrades }),
+  calculateGrade: (pct: number) => (pct >= 50 ? 'C-' : 'E'),
 }));
 
 import StudentGrades from '@/pages/student/StudentGrades';
@@ -118,5 +119,11 @@ describe('StudentGrades', () => {
   it('renders subject name', () => {
     const { getByText } = wrap(<StudentGrades />);
     expect(getByText(/Mathematics/)).toBeTruthy();
+  });
+
+  it('renders the stored per-assessment letter grade badge', () => {
+    const { getByText } = wrap(<StudentGrades />);
+    // Badge shows the backend `letter_grade` ("A"), not a blank — with its %.
+    expect(getByText(/A \(80%\)/)).toBeTruthy();
   });
 });

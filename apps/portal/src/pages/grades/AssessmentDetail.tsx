@@ -183,15 +183,6 @@ export default function AssessmentDetail() {
                   </Box>
                 </Box>
               </Box>
-
-              {assessment.created_by_profile && (
-                <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Created By</Box>
-                  <Box component="p" sx={{ fontWeight: 500 }}>
-                    {assessment.created_by_profile.full_name}
-                  </Box>
-                </Box>
-              )}
             </CardContent>
           </Card>
 
@@ -253,43 +244,6 @@ export default function AssessmentDetail() {
             />
           </CardContent>
         </Card>
-
-        {/* Workflow Comments */}
-        {(assessment.hod_comments ||
-          assessment.exam_comments ||
-          assessment.release_comments) && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Workflow Comments</CardTitle>
-            </CardHeader>
-            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {assessment.hod_comments && (
-                <div>
-                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
-                    HOD Comments
-                  </Box>
-                  <Box component="p" sx={{ mt: 0.5 }}>{assessment.hod_comments}</Box>
-                </div>
-              )}
-              {assessment.exam_comments && (
-                <div>
-                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
-                    Exam Officer Comments
-                  </Box>
-                  <Box component="p" sx={{ mt: 0.5 }}>{assessment.exam_comments}</Box>
-                </div>
-              )}
-              {assessment.release_comments && (
-                <div>
-                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
-                    Release Comments
-                  </Box>
-                  <Box component="p" sx={{ mt: 0.5 }}>{assessment.release_comments}</Box>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
       </Box>
     </DashboardLayout>
   );

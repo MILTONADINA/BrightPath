@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/select";
 import { useStudentProfile, useStudentGrades, useStudentTerms } from "@/hooks/useStudentPortal";
 import Box from "@mui/material/Box";
-import { computeSubjectPerformance, computeOverallStats } from "./gradeUtils";
+import { computeSubjectPerformance, computeOverallStats, calculateGrade } from "./gradeUtils";
 import { GradesSummaryCards } from "./GradesSummaryCards";
 
 const StudentGrades = () => {
@@ -171,7 +171,7 @@ const StudentGrades = () => {
                             variant={isPass ? "default" : "destructive"}
                             sx={{ fontSize: '0.75rem' }}
                           >
-                            {grade.grade} ({Math.round(percentage)}%)
+                            {grade.letter_grade ?? calculateGrade(percentage)} ({Math.round(percentage)}%)
                           </Badge>
                         </Box>
                       </Box>

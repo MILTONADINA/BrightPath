@@ -15,9 +15,11 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
+const mockEnrollments = { current: [] as Array<{ id: string; student_id: string; status?: string }> };
+
 vi.mock('@/hooks/useEnrollments', () => ({
   useStudentEnrollments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAllEnrollments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAllEnrollments: () => ({ data: mockEnrollments.current, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -58,7 +60,24 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('EnrollmentsDashboard', () => {
   it('renders without crashing', () => {
+    mockEnrollments.current = [];
     const { container } = wrap(<EnrollmentsDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('counts canonical "enrolled" AND legacy "active" rows in the Active KPI', () => {
+    mockEnrollments.current = [
+      { id: 'e1', student_id: 's1', status: 'enrolled' },
+      { id: 'e2', student_id: 's2', status: 'active' },
+      { id: 'e3', student_id: 's3', status: 'withdrawn' },
+    ];
+    const { getAllByText } = wrap(<EnrollmentsDashboard />);
+    // The "Active" KPI must render "2" (both enrolled + active), not 0.
+    expect(getAllByText('2').length).toBeGreaterThan(0);
+    // The "enrolled" row badge renders a success variant (not outline fallback).
+    const enrolledBadge = getAllByText('enrolled').find(
+      (el) => el.getAttribute('data-testid') === 'badge',
+    );
+    expect(enrolledBadge?.getAttribute('variant')).toBe('success');
   });
 });

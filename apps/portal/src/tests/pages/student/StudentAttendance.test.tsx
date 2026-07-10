@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,8 +15,13 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1' }) }));
 
+const getStudentProfile = vi.fn();
+const getAttendanceRecords = vi.fn();
 vi.mock('@/lib/api/student-portal', () => ({
-  studentPortalService: vi.fn()
+  studentPortalService: {
+    getStudentProfile: (...a: unknown[]) => getStudentProfile(...a),
+    getAttendanceRecords: (...a: unknown[]) => getAttendanceRecords(...a),
+  },
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -60,5 +65,21 @@ describe('StudentAttendance', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<StudentAttendance />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders detailed records from the { status, date } endpoint shape (no check-in/notes UI)', async () => {
+    getStudentProfile.mockResolvedValue({ id: 's1' });
+    getAttendanceRecords.mockResolvedValue([
+      { status: 'present', date: '2026-07-06' },
+      { status: 'absent', date: '2026-07-07' },
+    ]);
+    wrap(<StudentAttendance />);
+    await waitFor(() =>
+      expect(screen.getByText(/Monday, July 6, 2026/)).toBeInTheDocument(),
+    );
+    // Status badge renders; the removed check-in UI must not appear.
+    expect(screen.getAllByTestId('badge').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Check-in:/)).not.toBeInTheDocument();
+    expect(screen.getByText('Day-by-day attendance status')).toBeInTheDocument();
   });
 });

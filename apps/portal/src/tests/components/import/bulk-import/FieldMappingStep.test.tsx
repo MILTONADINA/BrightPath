@@ -108,9 +108,12 @@ describe('FieldMappingStep (bulk-import)', () => {
         <FieldMappingStep {...DEFAULT_PROPS} />
       </Wrapper>
     );
-    // students requires: full_name, admission_number
+    // students requires: full_name, admission_number, date_of_birth, gender
+    // (date_of_birth/gender are NOT-NULL on the students table)
     expect(screen.getByText(/full_name \*/i)).toBeDefined();
     expect(screen.getByText(/admission_number \*/i)).toBeDefined();
+    expect(screen.getByText(/date_of_birth \*/i)).toBeDefined();
+    expect(screen.getByText(/gender \*/i)).toBeDefined();
   });
 
   it('renders preview section', async () => {

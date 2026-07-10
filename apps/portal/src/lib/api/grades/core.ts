@@ -190,8 +190,10 @@ export async function deleteGrade(gradeId: string): Promise<void> {
 
 export async function fetchStudentGrades(
   studentId: string,
-  termId: string
+  termId?: string
 ): Promise<GradeWithSubject[]> {
+  // termId is optional: when undefined, axios drops the param and the backend
+  // returns ALL of the student's grades (parent grades view aggregates terms).
   const { data } = await backendApi.get<RawGradeWithSubject[]>(
     `/grades/student/${studentId}`,
     { params: { termId } }

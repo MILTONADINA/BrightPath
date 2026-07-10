@@ -225,34 +225,19 @@ const StudentAttendance = () => {
             <BarChartIcon sx={{ height: 20, width: 20 }} />
             Detailed Records
           </CardTitle>
-          <CardDescription>Check-in times and notes</CardDescription>
+          <CardDescription>Day-by-day attendance status</CardDescription>
         </CardHeader>
         <CardContent>
           {attendanceRecords && attendanceRecords.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              {attendanceRecords.map((record) => (
+              {attendanceRecords.map((record, idx) => (
                 <Box
-                  key={record.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  key={`${record.date}-${idx}`} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     {getStatusIcon(record.status)}
-                    <div>
-                      <Box component="p" sx={{ fontWeight: 500 }}>
-                        {format(new Date(record.date), "EEEE, MMMM d, yyyy")}
-                      </Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {record.check_in_time && (
-                          <span>Check-in: {record.check_in_time}</span>
-                        )}
-                        {record.check_out_time && (
-                          <span>• Check-out: {record.check_out_time}</span>
-                        )}
-                      </Box>
-                      {record.notes && (
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, fontStyle: 'italic' }}>
-                          Note: {record.notes}
-                        </Box>
-                      )}
-                    </div>
+                    <Box component="p" sx={{ fontWeight: 500 }}>
+                      {format(new Date(record.date), "EEEE, MMMM d, yyyy")}
+                    </Box>
                   </Box>
                   <Badge
                     variant={

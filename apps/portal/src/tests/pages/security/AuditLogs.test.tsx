@@ -57,4 +57,29 @@ describe('AuditLogs', () => {
     wrap(<AuditLogs />);
     expect(mockGet).toHaveBeenCalledWith('/security/audit-logs', { params: { limit: 100 } });
   });
+
+  it('renders the security_audit_events shape (event_type/severity/description), not action/entity_type', async () => {
+    mockGet.mockClear();
+    mockGet.mockResolvedValueOnce({
+      data: [
+        {
+          id: 'e1',
+          event_type: 'login_failed',
+          severity: 'high',
+          description: 'Invalid password',
+          user_id: 'u9',
+          ip_address: '10.0.0.1',
+          created_at: '2026-07-10T00:00:00.000Z',
+        },
+      ],
+    });
+    const freshQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findByText } = render(
+      <QueryClientProvider client={freshQc}><MemoryRouter><AuditLogs /></MemoryRouter></QueryClientProvider>
+    );
+    // Action column shows event_type, plus severity + description columns.
+    expect(await findByText('login_failed')).toBeTruthy();
+    expect(await findByText('high')).toBeTruthy();
+    expect(await findByText('Invalid password')).toBeTruthy();
+  });
 });

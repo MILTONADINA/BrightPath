@@ -27,8 +27,11 @@ export interface StudentProfileData {
 
 export interface StudentGrade {
   id: string;
-  score: number | null;
-  grade?: string;
+  // Raw grades row: marks_obtained/percentage are Prisma Decimals (string on the wire).
+  marks_obtained: number | string | null;
+  max_marks: number | null;
+  percentage?: number | string | null;
+  letter_grade?: string | null;
   subjects: {
     id: string;
     name: string;
@@ -37,15 +40,15 @@ export interface StudentGrade {
   assessments: {
     id: string;
     name: string;
-    total_marks: number;
-    date?: string;
+    max_marks?: number;
+    date?: string | null;
   } | null;
 }
 
 export interface DetailedGrade {
   id: string;
   marks_obtained: number;
-  grade: string;
+  letter_grade: string | null; // grades.letter_grade (nullable); no `grade` column exists
   remarks: string | null;
   created_at: string;
   subjects: {
@@ -118,13 +121,11 @@ export interface LibraryTransaction {
 
 export type AttendanceStatus = "present" | "absent" | "late" | "excused" | "holiday";
 
+// Shape returned by GET /attendance/student/:studentId/records — the backend
+// projects only { status, date } from attendance_entries; no id/check-in/notes.
 export interface AttendanceRecord {
-  id: string;
   date: string;
   status: AttendanceStatus;
-  check_in_time?: string;
-  check_out_time?: string;
-  notes?: string;
 }
 
 // ============= BACKEND-FIRST SERVICE =============
@@ -144,8 +145,7 @@ export const studentPortalService = {
    * Get courses count for a student
    */
   async getCoursesCount(studentId: string, _tenantId: string): Promise<number> {
-    // R62-05: the backend route is `:id/courses-count` (hyphen), not
-    // `/courses/count` — the old path 404'd so the dashboard stat was always 0.
+    // R62-05: backend route is `:id/courses-count` (hyphen); old `/courses/count` 404'd.
     const { data } = await backendApi.get<{ count: number }>(
       `/students/${studentId}/courses-count`
     );
@@ -178,8 +178,7 @@ export const studentPortalService = {
    * Get student invoices
    */
   async getStudentInvoices(studentId: string, _tenantId: string): Promise<StudentInvoice[]> {
-    // Raw backend column is `amount_paid` (Decimal→string), not `paid_amount` —
-    // map to the portal convention + coerce to numbers.
+    // Raw backend column is `amount_paid` (Decimal→string); map to `paid_amount` + coerce.
     type RawRow = Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & { amount_paid?: number | string | null; total_amount?: number | string | null };
     const { data } = await backendApi.get<RawRow[]>(`/finance/students/${studentId}/invoices`);
     return (data ?? []).map(({ amount_paid, ...row }) => ({ ...row, total_amount: Number(row.total_amount ?? 0), paid_amount: Number(amount_paid ?? 0) }));

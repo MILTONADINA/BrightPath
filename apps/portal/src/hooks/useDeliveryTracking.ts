@@ -12,7 +12,7 @@ export function useDeliveryTracking(messageId?: string) {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: deliveryStatus, isLoading } = useQuery({
+  const { data: deliveryStatus, isLoading, error } = useQuery({
     queryKey: ["delivery-status", messageId],
     queryFn: async () => { if (!messageId) throw new Error("Message ID is required"); return communicationApi.getDeliveryStatus(messageId); },
     enabled: !!messageId,
@@ -30,5 +30,5 @@ export function useDeliveryTracking(messageId?: string) {
     onError: (error: Error) => { toast({ title: "Tracking Failed", description: error.message, variant: "destructive" }); },
   });
 
-  return { deliveryStatus, isLoading, trackDelivery: trackDelivery.mutate };
+  return { deliveryStatus, isLoading, error, trackDelivery: trackDelivery.mutate };
 }

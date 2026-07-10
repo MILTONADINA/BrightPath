@@ -15,8 +15,11 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/queries/useDocumentsAlumni', () => ({
   useAlumniDonations: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAlumniDonationStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAlumniStatistics: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAlumniDonationStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/hooks/useAlumni', () => ({
+  useAlumniStats: () => ({ data: { totalAlumni: 12, activeAlumni: 7 }, isLoading: false, error: null, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -71,5 +74,11 @@ describe('AlumniDonations', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AlumniDonations />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the real activeAlumni value from useAlumniStats (not a permanent 0)', () => {
+    const { container } = wrap(<AlumniDonations />);
+    expect(container.textContent).toContain('Active Alumni');
+    expect(container.textContent).toContain('7');
   });
 });

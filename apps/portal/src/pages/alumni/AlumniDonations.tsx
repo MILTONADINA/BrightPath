@@ -16,21 +16,22 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { useAlumniDonations, useAlumniDonationStats, useAlumniStatistics } from "@/hooks/queries/useDocumentsAlumni";
+import { useAlumniDonations, useAlumniDonationStats } from "@/hooks/queries/useDocumentsAlumni";
+import { useAlumniStats } from "@/hooks/useAlumni";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
 interface Donation { id: string; donor_name: string; amount: number; currency: string; donation_type: string; donation_date: string; thank_you_sent: boolean; }
 interface DonationStats { totalDonations: number; totalAmount: number; byType?: Record<string, number>; }
-interface AlumniStats { totalAlumni: number; activeAlumni: number; totalDonations: number; }
 
 export default function AlumniDonations() {
   const [year, setYear] = useState<number | undefined>(new Date().getFullYear());
-  
+
   const { data: donations, isLoading, error, } = useAlumniDonations({});
   const { data: donationStats, } = useAlumniDonationStats(year);
-  const { data: alumniStats, } = useAlumniStatistics();
+  // GET /alumni/stats/overview returns activeAlumni; /alumni/statistics does not.
+  const { data: alumniStats, } = useAlumniStats();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -49,7 +50,7 @@ export default function AlumniDonations() {
   }
   const typedDonations = (donations || []) as unknown as Donation[];
   const typedStats = (donationStats || { totalDonations: 0, totalAmount: 0 }) as DonationStats;
-  const typedAlumniStats = (alumniStats || { totalAlumni: 0, activeAlumni: 0, totalDonations: 0 }) as AlumniStats;
+  const activeAlumni = alumniStats?.activeAlumni ?? 0;
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
@@ -85,7 +86,7 @@ export default function AlumniDonations() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Alumni</CardTitle>
             <GroupIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedAlumniStats.activeAlumni || 0}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{activeAlumni}</Box></CardContent>
         </Card>
       </Box>
 

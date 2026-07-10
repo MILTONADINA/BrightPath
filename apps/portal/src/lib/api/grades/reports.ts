@@ -274,27 +274,3 @@ export async function fetchStudentGradeResults(
   );
   return data;
 }
-
-// ============================================================================
-// STUDENT RANKINGS
-// ============================================================================
-
-export interface StudentRanking {
-  rank: number;
-  studentId: string;
-  studentName: string;
-  admissionNumber: string;
-  meanScore: number;
-  grade: string;
-  classSection: string;
-}
-
-export async function fetchStudentRankings(
-  classId?: string,
-  subjectId?: string
-): Promise<StudentRanking[]> {
-  const { data } = await backendApi.get<StudentRanking[]>('/grades/rankings', {
-    params: { classId, subjectId },
-  });
-  return data;
-}

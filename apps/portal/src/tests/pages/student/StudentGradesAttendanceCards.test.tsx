@@ -42,6 +42,24 @@ describe('GradesCard', () => {
     expect(container).toBeTruthy();
   });
 
+  it('renders the precomputed percentage and letter_grade from the real grade shape', () => {
+    const grades = [
+      { id: 'g1', marks_obtained: '85.00', max_marks: 100, percentage: '85.00', letter_grade: 'A', subjects: { name: 'Math' }, assessments: { name: 'Midterm' } },
+    ];
+    const { getByText } = wrap(<GradesCard recentGrades={grades as any} />);
+    expect(getByText('85%')).toBeTruthy();
+    expect(getByText('A')).toBeTruthy();
+  });
+
+  it('falls back to marks_obtained/max_marks when percentage is absent', () => {
+    const grades = [
+      { id: 'g2', marks_obtained: '9', max_marks: 20, letter_grade: 'C', subjects: { name: 'Bio' }, assessments: { name: 'Quiz' } },
+    ];
+    const { getByText } = wrap(<GradesCard recentGrades={grades as any} />);
+    expect(getByText('45%')).toBeTruthy();
+    expect(getByText('C')).toBeTruthy();
+  });
+
   it('renders AttendanceCard without crashing', () => {
     const { container } = wrap(<AttendanceCard attendanceSummary={undefined as any} />);
     expect(container).toBeTruthy();

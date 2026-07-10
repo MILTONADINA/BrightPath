@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import DescriptionIcon from "@mui/icons-material/Description";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -11,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
-import { useStudentGrades } from "@/hooks/useGrades";
+import { fetchStudentGrades } from "@/lib/api/grades";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
@@ -52,8 +53,14 @@ const ChildGrades = () => {
     setSelectedChildId(children[0].id);
   }
 
-  // Get selected child's grades
-  const { data: grades, isLoading: gradesLoading } = useStudentGrades(selectedChildId || "");
+  // Get selected child's grades across ALL terms (grouped client-side by
+  // gradesByTerm). Fire without a termId — the shared term-scoped
+  // useStudentGrades gate would keep this query permanently disabled here.
+  const { data: grades, isLoading: gradesLoading } = useQuery({
+    queryKey: ["child-grades", selectedChildId],
+    queryFn: () => fetchStudentGrades(selectedChildId),
+    enabled: !!selectedChildId,
+  });
 
   const selectedChild = children.find(c => c.id === selectedChildId);
 

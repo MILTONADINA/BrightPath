@@ -42,11 +42,14 @@ export default function EnrollmentsDashboard() {
     );
   }
   const typedEnrollments = (enrollments || []) as Enrollment[];
-  const active = typedEnrollments.filter(e => e.status === "active");
+  // Backend writes canonical "enrolled" (schema @default), but legacy PROD rows
+  // still hold "active" for the same currently-enrolled state — match both.
+  const ACTIVE_ENROLLMENT_STATUSES = ["active", "enrolled"];
+  const active = typedEnrollments.filter(e => ACTIVE_ENROLLMENT_STATUSES.includes(e.status || ""));
   const completed = typedEnrollments.filter(e => e.status === "completed");
   const withdrawn = typedEnrollments.filter(e => e.status === "withdrawn");
 
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", pending: "warning", completed: "secondary", withdrawn: "destructive", transferred: "secondary" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "success", enrolled: "success", pending: "warning", completed: "secondary", withdrawn: "destructive", transferred: "secondary" };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

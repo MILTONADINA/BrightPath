@@ -4,14 +4,29 @@ import { backendApi } from "@/lib/api/backendApi";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import type { AuditLogEntry } from "@/types/database";
 import Box from "@mui/material/Box";
+
+/**
+ * Actual shape returned by GET /security/audit-logs — rows from the
+ * security_audit_events table (event_type/severity/description), NOT the
+ * audit_logs table (action/entity_type). Kept local so the shared
+ * AuditLogEntry type used by the platform audit pages is untouched.
+ */
+interface SecurityAuditEvent {
+  id: string;
+  event_type: string;
+  severity: string | null;
+  description: string | null;
+  user_id?: string | null;
+  ip_address?: string | null;
+  created_at?: string | null;
+}
 
 export default function AuditLogs() {
   const { data: logs, isLoading, error, refetch } = useQuery({
     queryKey: ["audit-logs"],
     queryFn: async () => {
-      const { data } = await backendApi.get<AuditLogEntry[]>("/security/audit-logs", {
+      const { data } = await backendApi.get<SecurityAuditEvent[]>("/security/audit-logs", {
         params: { limit: 100 },
       });
       return data || [];
@@ -39,7 +54,8 @@ export default function AuditLogs() {
               <TableRow>
                 <TableHead>Timestamp</TableHead>
                 <TableHead>Action</TableHead>
-                <TableHead>Entity Type</TableHead>
+                <TableHead>Severity</TableHead>
+                <TableHead>Description</TableHead>
                 <TableHead>User</TableHead>
                 <TableHead>IP Address</TableHead>
               </TableRow>
@@ -47,11 +63,11 @@ export default function AuditLogs() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} sx={{ textAlign: 'center' }}>Loading...</TableCell>
+                  <TableCell colSpan={6} sx={{ textAlign: 'center' }}>Loading...</TableCell>
                 </TableRow>
               ) : error ? (
                 <TableRow>
-                  <TableCell colSpan={5} sx={{ textAlign: 'center', color: 'error.main' }}>
+                  <TableCell colSpan={6} sx={{ textAlign: 'center', color: 'error.main' }}>
                     Couldn't load audit logs. {(error as Error)?.message || "Please try again."}{" "}
                     <Box component="button" type="button" onClick={() => refetch()} sx={{ ml: 1, color: 'primary.main', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>
                       Retry
@@ -60,12 +76,12 @@ export default function AuditLogs() {
                 </TableRow>
               ) : logs?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} sx={{ textAlign: 'center' }}>No audit logs found</TableCell>
+                  <TableCell colSpan={6} sx={{ textAlign: 'center' }}>No audit logs found</TableCell>
                 </TableRow>
               ) : (
                 logs?.map((log) => {
                   if (!log || typeof log !== "object") return null;
-                  const logEntry = log as AuditLogEntry;
+                  const logEntry = log as SecurityAuditEvent;
                   return (
                     <TableRow key={logEntry.id || Math.random()}>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
@@ -74,9 +90,10 @@ export default function AuditLogs() {
                           : "N/A"}
                       </TableCell>
                       <TableCell>
-                        <Badge>{logEntry.action || "N/A"}</Badge>
+                        <Badge>{logEntry.event_type || "N/A"}</Badge>
                       </TableCell>
-                      <TableCell>{logEntry.entity_type || "N/A"}</TableCell>
+                      <TableCell>{logEntry.severity || "N/A"}</TableCell>
+                      <TableCell>{logEntry.description || "N/A"}</TableCell>
                       <TableCell>{logEntry.user_id || "System"}</TableCell>
                       <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                         {logEntry.ip_address || "N/A"}

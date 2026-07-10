@@ -16,10 +16,12 @@ import Box from "@mui/material/Box";
 
 interface GradeEntry {
   id: string;
-  score?: number | string | null;
-  grade?: string;
+  marks_obtained?: number | string | null;
+  max_marks?: number | string | null;
+  percentage?: number | string | null;
+  letter_grade?: string | null;
   subjects?: { name?: string } | null;
-  assessments?: { name?: string; total_marks?: number | string | null; date?: string | null } | null;
+  assessments?: { name?: string; date?: string | null } | null;
 }
 
 interface GradesCardProps {
@@ -46,9 +48,12 @@ export function GradesCard({ recentGrades }: GradesCardProps) {
         {recentGrades && recentGrades.length > 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {recentGrades.slice(0, 5).map((grade) => {
-              const percentage = grade.assessments?.total_marks && grade.score
-                ? Math.round((Number(grade.score) / Number(grade.assessments.total_marks)) * 100)
-                : 0;
+              // Prefer the precomputed `percentage`; fall back to marks_obtained/max_marks.
+              const percentage = grade.percentage != null && grade.percentage !== ""
+                ? Math.round(Number(grade.percentage))
+                : grade.max_marks && grade.marks_obtained != null
+                  ? Math.round((Number(grade.marks_obtained) / Number(grade.max_marks)) * 100)
+                  : 0;
               return (
                 <Box key={grade.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <div>
@@ -59,7 +64,7 @@ export function GradesCard({ recentGrades }: GradesCardProps) {
                   </div>
                   <Box sx={{ textAlign: 'right' }}>
                     <Box component="p" sx={{ fontWeight: 700, fontSize: '1.125rem' }}>{percentage}%</Box>
-                    <Badge variant="outline">{grade.grade || "N/A"}</Badge>
+                    <Badge variant="outline">{grade.letter_grade || "N/A"}</Badge>
                   </Box>
                 </Box>
               );

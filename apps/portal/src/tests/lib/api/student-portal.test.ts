@@ -57,12 +57,13 @@ describe('api/student-portal - studentPortalService', () => {
 
   // ---- Grades ----
 
-  it('getRecentGrades calls GET /grades/student/:id with limit=5', async () => {
-    const grades = [{ id: 'g1', score: 85 }];
+  it('getRecentGrades calls GET /grades/student/:id with limit=5 and returns the raw grade shape', async () => {
+    const grades = [{ id: 'g1', marks_obtained: '85.00', max_marks: 100, percentage: '85.00', letter_grade: 'A' }];
     mockGet.mockResolvedValue({ data: grades });
     const result = await studentPortalService.getRecentGrades('s1');
     expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { limit: 5 } });
-    expect(result[0].score).toBe(85);
+    expect(result[0].marks_obtained).toBe('85.00');
+    expect(result[0].letter_grade).toBe('A');
   });
 
   it('getStudentGrades calls GET /grades/student/:id with termId param when provided', async () => {

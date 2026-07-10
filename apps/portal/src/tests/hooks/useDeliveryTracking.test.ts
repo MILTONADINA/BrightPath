@@ -59,6 +59,13 @@ describe('useDeliveryTracking', () => {
     expect(typeof result.current.trackDelivery).toBe('function');
   });
 
+  it('exposes error from the query (null when successful)', async () => {
+    const { result } = renderHook(() => useDeliveryTracking('msg1'), { wrapper });
+    expect('error' in result.current).toBe(true);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBeNull();
+  });
+
   it('does not fetch when messageId is undefined', () => {
     const { result } = renderHook(() => useDeliveryTracking(undefined), { wrapper });
     expect(result.current.deliveryStatus).toBeUndefined();

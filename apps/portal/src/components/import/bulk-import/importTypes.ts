@@ -23,7 +23,9 @@ export interface ValidationResult {
 }
 
 export const REQUIRED_FIELDS: Record<EntityType, string[]> = {
-  students: ["full_name", "admission_number"],
+  // date_of_birth/gender are NOT-NULL on the students table (bulk-import-execute
+  // rejects rows missing either), so they must be mapped, not optional.
+  students: ["full_name", "admission_number", "date_of_birth", "gender"],
   staff: ["full_name", "role"],
 };
 
@@ -31,8 +33,6 @@ export const OPTIONAL_FIELDS: Record<EntityType, string[]> = {
   students: [
     "email",
     "phone",
-    "date_of_birth",
-    "gender",
     "guardian_name",
     "guardian_phone",
     "guardian_email",

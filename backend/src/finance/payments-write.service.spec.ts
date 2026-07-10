@@ -16,6 +16,9 @@ describe('PaymentsWriteService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    // reconcile() stamps payment_date via resolveTenantLocalDate, which reads
+    // organizations/tenants.timezone. Default to a real IANA tz.
+    tenants: { findUnique: jest.fn() },
     // R17-01: create() asserts the client-supplied student_id belongs to the
     // caller's tenant before the write (assertStudentInTenant). Default to
     // "found"; individual tests return null to exercise the cross-tenant reject.
@@ -55,6 +58,10 @@ describe('PaymentsWriteService', () => {
     mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
     // creditInvoice's atomic {increment} updateMany — default to a claimed row.
     mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
+    // Tenant timezone lookup for resolveTenantLocalDate (EAT, UTC+3).
+    mockPrisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
   });
 
   it('should be defined', () => {
@@ -351,6 +358,11 @@ describe('PaymentsWriteService', () => {
           data: expect.objectContaining({ status: 'completed' }),
         }),
       );
+      // payment_date is @db.Date: stamp the tenant-local YYYY-MM-DD string, NOT
+      // a raw UTC Date (which Postgres truncates a day early for UTC+ tenants).
+      const claimData = mockPrisma.payments.updateMany.mock.calls[0][0].data;
+      expect(typeof claimData.payment_date).toBe('string');
+      expect(claimData.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       // Atomic increment, then status from the post-increment re-read (partial).
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: tenantId },

@@ -37,6 +37,11 @@ describe('FinancialPaymentsService', () => {
     student_guardians: {
       findMany: jest.fn(),
     },
+    // resolveTenantLocalDate() reads tenants.timezone to default an omitted
+    // payment_date to the tenant-LOCAL @db.Date (UTC fallback when unset).
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
   };
 
   beforeEach(async () => {
@@ -452,7 +457,13 @@ describe('FinancialPaymentsService', () => {
       expect(mockTx.payments.create).not.toHaveBeenCalled();
     });
 
-    it('defaults payment_date to now() when the DTO omits it', async () => {
+    it('defaults payment_date to the tenant-local calendar date when the DTO omits it', async () => {
+      // Africa/Nairobi (UTC+3): resolveTenantLocalDate yields a YYYY-MM-DD string,
+      // NOT new Date() (which truncates to the UTC calendar date on @db.Date and
+      // can store the day early for an early-morning create in a UTC+ tenant).
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
       const created = jest.fn().mockResolvedValue({ id: 'pay-now' });
       const mockTx = {
         payments: { create: created, findFirst: jest.fn() },
@@ -461,7 +472,6 @@ describe('FinancialPaymentsService', () => {
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
         cb(mockTx),
       );
-      const before = Date.now();
 
       await service.recordPayment('t1', 'user-1', {
         amount: 500,
@@ -470,9 +480,15 @@ describe('FinancialPaymentsService', () => {
       });
 
       const arg = created.mock.calls[0][0].data;
-      expect(arg.payment_date).toBeInstanceOf(Date);
-      expect(Number.isNaN(arg.payment_date.getTime())).toBe(false);
-      expect(arg.payment_date.getTime()).toBeGreaterThanOrEqual(before);
+      const expected = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Nairobi',
+      }).format(new Date());
+      expect(arg.payment_date).toBe(expected);
+      expect(arg.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(mockPrismaService.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        select: { timezone: true },
+      });
     });
 
     it('derives student_id FROM the tenant-scoped invoice, ignoring a forged body student_id (anti-IDOR)', async () => {

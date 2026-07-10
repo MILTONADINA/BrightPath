@@ -1176,6 +1176,12 @@ describe('FinancialService', () => {
           },
           students: { findFirst: jest.fn() },
           guardians: { findFirst: jest.fn() },
+          // resolveTenantLocalDate reads the tenant tz for the @db.Date column.
+          tenants: {
+            findUnique: jest
+              .fn()
+              .mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+          },
         };
 
         const module: TestingModule = await Test.createTestingModule({
@@ -1257,6 +1263,9 @@ describe('FinancialService', () => {
               student_id: 'stu-1',
               invoice_id: 'inv-1',
               tenant_id: 't1',
+              // payment_date is the tenant-local YYYY-MM-DD (not a full UTC
+              // timestamp) so the @db.Date column isn't truncated a day early.
+              payment_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
             }),
           }),
         );

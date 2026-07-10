@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 import { TvetController } from './tvet.controller';
 import { TvetAssessmentsController } from './tvet-assessments.controller';
 import { TvetAttachmentsController } from './tvet-attachments.controller';
@@ -74,6 +75,12 @@ describe('TvetController', () => {
     deletePartner: jest.fn(),
   };
 
+  // competency_assessments.assessor_id FKs staff.id, so the assessments
+  // controller resolves the caller's staff row from req.user.sub before write.
+  const mockPrisma = {
+    staff: { findFirst: jest.fn() },
+  };
+
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
@@ -93,6 +100,7 @@ describe('TvetController', () => {
       providers: [
         { provide: TvetService, useValue: mockTvetService },
         { provide: TvetIndustryFacade, useValue: mockIndustryFacade },
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -129,6 +137,8 @@ describe('TvetController', () => {
         }
       }
     }
+    // Default: the caller has a live staff profile → assessor_id resolves to it.
+    mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
   });
 
   afterEach(() => {
@@ -206,23 +216,36 @@ describe('TvetController', () => {
 
   // ========== COMPETENCY ASSESSMENTS ==========
   describe('createAssessment', () => {
-    it('should call service with tenant_id and assessor_id merged', () => {
+    it('should resolve the caller staff.id and merge tenant_id + assessor_id', async () => {
       const dto = { student_id: 's1', unit_id: 'cu1' } as any;
-      controller.createAssessment(dto, mockReq());
+      await controller.createAssessment(dto, mockReq());
+      // assessor_id is the resolved staff.id (FK target), NOT req.user.sub.
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
       expect(mockTvetService.createCompetencyAssessment).toHaveBeenCalledWith(
         expect.objectContaining({
           student_id: 's1',
           tenant_id: 'tenant-1',
-          assessor_id: 'user-1',
+          assessor_id: 'staff-1',
         }),
       );
     });
 
-    it('should throw BadRequestException when tenant_id is empty', () => {
+    it('should throw BadRequestException when tenant_id is empty', async () => {
       const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createAssessment({} as any, req)).toThrow(
+      await expect(controller.createAssessment({} as any, req)).rejects.toThrow(
         BadRequestException,
       );
+    });
+
+    it('should throw NotFoundException when the caller has no staff profile', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        controller.createAssessment({ student_id: 's1' } as any, mockReq()),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockTvetService.createCompetencyAssessment).not.toHaveBeenCalled();
     });
   });
 
@@ -258,10 +281,21 @@ describe('TvetController', () => {
   });
 
   describe('updateAssessment', () => {
-    it('should call service with id, dto, and tenant_id', () => {
+    it('should forward the resolved staff.id as the object-level caller id', async () => {
       const dto = { theory_result: 'competent' } as any;
-      controller.updateAssessment('a1', dto, mockReq());
-      // R87: the caller (sub + roles) is forwarded for object-level assessor auth.
+      await controller.updateAssessment('a1', dto, mockReq());
+      // Object-level assessor auth keys on staff.id (the assessor_id space).
+      expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
+        'a1',
+        expect.anything(),
+        'tenant-1',
+        { userId: 'staff-1', roles: undefined },
+      );
+    });
+
+    it('falls back to the auth user id when no staff row (privileged callers bypass)', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValueOnce(null);
+      await controller.updateAssessment('a1', {} as any, mockReq());
       expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
         'a1',
         expect.anything(),
@@ -750,19 +784,23 @@ describe('TvetController', () => {
       );
     });
 
-    // createAssessment — tenant_id ?? '' AND sub ?? '' → throws BadRequestException
-    it('createAssessment with missing tenant_id should throw', () => {
-      expect(() =>
+    // createAssessment — tenant_id ?? '' → throws BadRequestException
+    it('createAssessment with missing tenant_id should throw', async () => {
+      await expect(
         controller.createAssessment({} as any, reqNoTenant()),
-      ).toThrow(BadRequestException);
+      ).rejects.toThrow(BadRequestException);
     });
 
-    // createAssessment — sub ?? '' (has tenant but no sub)
-    it('createAssessment with missing sub', () => {
+    // createAssessment — sub ?? '' (has tenant but no sub) still resolves staff.
+    it('createAssessment with missing sub', async () => {
       mockTvetService.createCompetencyAssessment.mockReturnValue({});
-      controller.createAssessment({} as any, reqNoSub());
+      await controller.createAssessment({} as any, reqNoSub());
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: '', tenant_id: 't1', deleted_at: null },
+        select: { id: true },
+      });
       expect(mockTvetService.createCompetencyAssessment).toHaveBeenCalledWith(
-        expect.objectContaining({ tenant_id: 't1', assessor_id: '' }),
+        expect.objectContaining({ tenant_id: 't1', assessor_id: 'staff-1' }),
       );
     });
 
@@ -789,14 +827,14 @@ describe('TvetController', () => {
       );
     });
 
-    // updateAssessment — tenant_id ?? ''
-    it('updateAssessment with missing tenant_id', () => {
-      controller.updateAssessment('id1', {} as any, reqNoTenant());
+    // updateAssessment — tenant_id ?? '' (staff resolves to the default row)
+    it('updateAssessment with missing tenant_id', async () => {
+      await controller.updateAssessment('id1', {} as any, reqNoTenant());
       expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
         'id1',
         expect.anything(),
         '',
-        { userId: 'u1', roles: undefined },
+        { userId: 'staff-1', roles: undefined },
       );
     });
 
@@ -1060,13 +1098,13 @@ describe('TvetController', () => {
       ({ user: { tenant_id: 't1' } }) as unknown as Request;
 
     // ── createAssessment: sub present (truthy path of ?? for sub) ──
-    it('createAssessment passes sub when present', () => {
+    it('createAssessment resolves staff.id when sub present', async () => {
       const req = mockReq();
-      controller.createAssessment({} as any, req);
+      await controller.createAssessment({} as any, req);
       expect(mockTvetService.createCompetencyAssessment).toHaveBeenCalledWith(
         expect.objectContaining({
           tenant_id: 'tenant-1',
-          assessor_id: 'user-1',
+          assessor_id: 'staff-1',
         }),
       );
     });
@@ -1299,13 +1337,13 @@ describe('TvetController', () => {
     });
 
     // ── updateAssessment: tenant present ──
-    it('updateAssessment with tenant present', () => {
-      controller.updateAssessment('a1', {} as any, mockReq());
+    it('updateAssessment with tenant present', async () => {
+      await controller.updateAssessment('a1', {} as any, mockReq());
       expect(mockTvetService.updateCompetencyAssessment).toHaveBeenCalledWith(
         'a1',
         expect.anything(),
         'tenant-1',
-        { userId: 'user-1', roles: undefined },
+        { userId: 'staff-1', roles: undefined },
       );
     });
 

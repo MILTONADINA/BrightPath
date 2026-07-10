@@ -107,6 +107,7 @@ export class StaffCoreCrudService {
       employmentType,
       employmentStatus,
       department,
+      isTeachingStaff,
       search,
       page = 1,
       limit = 50,
@@ -120,6 +121,19 @@ export class StaffCoreCrudService {
     if (employmentType) where.employee_type = employmentType;
     if (employmentStatus) where.employment_status = employmentStatus;
     if (department) where.department = department;
+    // "Teaching" = has a subject_assignments row (teacher_user_id → staff.user_id), mirroring getStats.
+    if (isTeachingStaff !== undefined) {
+      const assigned = await this.prisma.subject_assignments.findMany({
+        where: { tenant_id: tenantId },
+        select: { teacher_user_id: true },
+        distinct: ['teacher_user_id'],
+        take: 1000,
+      });
+      const teacherUserIds = assigned.map((a) => a.teacher_user_id);
+      where.user_id = isTeachingStaff
+        ? { in: teacherUserIds }
+        : { notIn: teacherUserIds };
+    }
     if (search) {
       where.OR = [
         { staff_number: { contains: search, mode: 'insensitive' } },

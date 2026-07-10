@@ -12,10 +12,8 @@ import {
 } from './dto/exam-timetable-slots.dto';
 import * as slotTime from './exam-slot-time-guard';
 
-/**
- * ExamTimetableSlotsService — TERM-scoped exam slots; tenant from caller JWT,
- * soft deletes (deleted_at). @db.Time reads normalized to "HH:mm" at list().
- */
+/** TERM-scoped exam slots; tenant from JWT, soft deletes. course_id references
+ * `subjects` (portal dropdown), so FK checks + list enrichment use subjects. */
 @Injectable()
 export class ExamTimetableSlotsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -36,6 +34,13 @@ export class ExamTimetableSlotsService {
     return new Date(`1970-01-01T${full}Z`);
   }
 
+  private loadSubject(tenantId: string, subjectId: string) {
+    return this.prisma.subjects.findFirst({
+      where: { id: subjectId, tenant_id: tenantId },
+      select: { id: true },
+    });
+  }
+
   async list(userId: string, query: ListExamSlotsQueryDto) {
     const tenantId = await this.resolveTenant(userId);
     const rows = await this.prisma.exam_timetable_slots.findMany({
@@ -47,17 +52,30 @@ export class ExamTimetableSlotsService {
       orderBy: [{ exam_date: 'asc' }, { start_time: 'asc' }],
       take: 100,
     });
+    // course_id references subjects; batch-fetch to fill the "Course" column.
+    const ids = [...new Set(rows.map((r) => r.course_id))].filter(
+      (id): id is string => !!id,
+    );
+    const subjects = ids.length
+      ? await this.prisma.subjects.findMany({
+          where: { id: { in: ids }, tenant_id: tenantId },
+          select: { id: true, code: true, name: true },
+        })
+      : [];
+    const byId = new Map(
+      subjects.map((s) => [s.id, { code: s.code, name: s.name }]),
+    );
     // @db.Time reads come back as 1970-01-01 Dates; clients need "HH:mm".
     return rows.map((r) => ({
       ...r,
       start_time: r.start_time?.toISOString().slice(11, 16) ?? null,
       end_time: r.end_time?.toISOString().slice(11, 16) ?? null,
+      courses: r.course_id ? (byId.get(r.course_id) ?? null) : null,
     }));
   }
 
   async create(userId: string, dto: CreateExamSlotDto) {
     const tenantId = await this.resolveTenant(userId);
-
     const term = await this.prisma.terms.findFirst({
       where: { id: dto.term_id, tenant_id: tenantId },
       select: { id: true },
@@ -65,12 +83,8 @@ export class ExamTimetableSlotsService {
     if (!term) {
       throw new NotFoundException('Term not found for this tenant');
     }
-    const course = await this.prisma.courses.findFirst({
-      where: { id: dto.course_id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!course) {
-      throw new NotFoundException('Course not found for this tenant');
+    if (!(await this.loadSubject(tenantId, dto.course_id))) {
+      throw new NotFoundException('Subject not found for this tenant');
     }
     if (dto.invigilator_id) {
       const invigilator = await this.prisma.staff.findFirst({
@@ -88,10 +102,7 @@ export class ExamTimetableSlotsService {
     slotTime.assertSlotTimes(startTime, endTime);
     const venue = dto.venue?.trim() ?? null;
 
-    // Idempotency: a double-submit must not create a duplicate slot. Dedup on
-    // the FULL natural identity (tenant + term + course + exam_date + start_time
-    // + venue) so two legitimately distinct sittings (different date/time/room)
-    // are still allowed; only a byte-identical re-submit is collapsed.
+    // Idempotency: dedup a byte-identical re-submit on the full natural key.
     const existing = await this.prisma.exam_timetable_slots.findFirst({
       where: {
         tenant_id: tenantId,
@@ -121,10 +132,8 @@ export class ExamTimetableSlotsService {
 
   async update(userId: string, slotId: string, dto: UpdateExamSlotDto) {
     const tenantId = await this.resolveTenant(userId);
-
-    // Tenant-scope the slot before mutating (guards IDOR). Also pull the stored
-    // times so a partial PATCH can be merged + re-validated against the same
-    // create-path invariant.
+    // Tenant-scope the slot before mutating (guards IDOR); pull stored times so
+    // a partial PATCH can be merged + re-validated against the create invariant.
     const existing = await this.prisma.exam_timetable_slots.findFirst({
       where: { id: slotId, tenant_id: tenantId, deleted_at: null },
       select: { id: true, start_time: true, end_time: true },
@@ -139,14 +148,8 @@ export class ExamTimetableSlotsService {
       });
       if (!term) throw new NotFoundException('Term not found for this tenant');
     }
-    if (dto.course_id) {
-      const course = await this.prisma.courses.findFirst({
-        where: { id: dto.course_id, tenant_id: tenantId },
-        select: { id: true },
-      });
-      if (!course) {
-        throw new NotFoundException('Course not found for this tenant');
-      }
+    if (dto.course_id && !(await this.loadSubject(tenantId, dto.course_id))) {
+      throw new NotFoundException('Subject not found for this tenant');
     }
     if (dto.invigilator_id) {
       const invigilator = await this.prisma.staff.findFirst({
@@ -170,10 +173,8 @@ export class ExamTimetableSlotsService {
       data.invigilator_id = dto.invigilator_id ?? null;
     }
 
-    // Re-run the create-path time invariant over the MERGED times: a PATCH that
-    // touches only one time must still respect the other (existing) one.
+    // Re-run the create-path time invariant over the MERGED times.
     slotTime.assertSlotTimesForUpdate(existing, dto, toTime);
-
     return this.prisma.exam_timetable_slots.update({
       where: { id: slotId },
       data,
@@ -182,7 +183,6 @@ export class ExamTimetableSlotsService {
 
   async remove(userId: string, slotId: string) {
     const tenantId = await this.resolveTenant(userId);
-
     const existing = await this.prisma.exam_timetable_slots.findFirst({
       where: { id: slotId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },

@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { creditInvoice } from './credit-invoice';
 import { AuditService } from '../audit/audit.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
@@ -166,7 +167,8 @@ export class PaymentsWriteService {
         data: {
           payment_reference: receiptNumber,
           status: 'completed',
-          payment_date: new Date(),
+          // @db.Date: stamp tenant-local date (new Date() UTC-truncates a day early).
+          payment_date: await resolveTenantLocalDate(this.prisma, tenantId),
         },
       });
       if (claimed.count === 0)

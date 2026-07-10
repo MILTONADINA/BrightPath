@@ -46,6 +46,10 @@ describe('PaymentsService', () => {
     payment_installments: { create: jest.fn(), createMany: jest.fn() },
     students: { findMany: jest.fn(), findFirst: jest.fn() },
     guardians: { findMany: jest.fn() },
+    // reconcile() now stamps payment_date as the tenant-local calendar date
+    // (resolveTenantLocalDate → tenants.findUnique for the timezone), fixing a
+    // UTC off-by-one for UTC+ tenants near midnight.
+    tenants: { findUnique: jest.fn() },
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
   };
 
@@ -77,6 +81,8 @@ describe('PaymentsService', () => {
     // R79 idempotency: default to no existing plan so happy-path createPaymentPlan
     // specs proceed to the create; the dedup test overrides this.
     mockPrisma.payment_plans.findFirst.mockResolvedValue(null);
+    // reconcile()'s tenant-local payment_date resolution needs a timezone row.
+    mockPrisma.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
   });
 
   it('should be defined', () => {

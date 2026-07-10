@@ -155,12 +155,32 @@ export class BoardingAllocationsService {
 
   async findBedAllocations(
     tenantId: string,
-    filters?: { roomId?: string; studentId?: string; status?: string },
+    filters?: {
+      roomId?: string;
+      studentId?: string;
+      status?: string;
+      search?: string;
+      limit?: number;
+    },
   ) {
     const where: Prisma.bed_allocationsWhereInput = { tenant_id: tenantId };
     if (filters?.roomId) where.dormitory_room_id = filters.roomId;
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.status) where.status = filters.status;
+
+    // Matron "Boarding Students" search: filter on the students relation so the
+    // take cap does not truncate matches before client-side filtering. The
+    // idx_students_search index (first_name,last_name,admission_number) backs it.
+    const search = filters?.search?.trim();
+    if (search) {
+      where.students = {
+        OR: [
+          { first_name: { contains: search, mode: 'insensitive' } },
+          { last_name: { contains: search, mode: 'insensitive' } },
+          { admission_number: { contains: search, mode: 'insensitive' } },
+        ],
+      };
+    }
 
     return this.prisma.bed_allocations.findMany({
       where,
@@ -173,7 +193,7 @@ export class BoardingAllocationsService {
         dormitory_rooms: { include: { dormitories: true } },
       },
       orderBy: { created_at: 'desc' },
-      take: 100,
+      take: Math.min(filters?.limit ?? 20, 100),
     });
   }
 }

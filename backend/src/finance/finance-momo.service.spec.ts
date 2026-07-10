@@ -109,10 +109,13 @@ describe('FinanceMomoService', () => {
       data: { transactionId: 'tx-9' },
     } as any);
     const res = await service.initiate(U, 'mtn', dto);
+    // paymentId echoes the created pending row id so the portal MTN/Airtel
+    // status pages can poll GET /payments/:id (dead before this was returned).
     expect(res).toEqual({
       success: true,
       status: 'pending',
       transaction_id: 'tx-9',
+      paymentId: 'pay-1',
     });
     expect(mockedAxios.post.mock.calls[0][0]).toBe('https://momo.example/pay');
     expect(
@@ -120,6 +123,26 @@ describe('FinanceMomoService', () => {
         'Ocp-Apim-Subscription-Key'
       ],
     ).toBe('sub');
+  });
+
+  it('R77-02: short-circuits a double-click to the in-flight pending row and echoes its id as paymentId (no 2nd request-to-pay / row)', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    // A recent still-pending row for this (tenant, invoice, amount, gateway).
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      id: 'pay-existing',
+      payment_reference: 'ref-existing',
+    });
+    const res = await service.initiate(U, 'mtn', dto);
+    // paymentId must carry the existing row id so the portal keeps polling the
+    // ORIGINAL request-to-pay instead of losing track of a dead paymentId.
+    expect(res).toEqual({
+      success: true,
+      status: 'pending',
+      transaction_id: 'ref-existing',
+      paymentId: 'pay-existing',
+    });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
   it('R7-02: reads collection_url/api_key from the DECRYPTED getForCharge() config (not the redacted get())', async () => {

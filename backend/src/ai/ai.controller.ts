@@ -93,8 +93,12 @@ export class AiController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
-  suggestMessage(@Body() body: SuggestMessageDto) {
+  suggestMessage(
+    @Body() body: SuggestMessageDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
     return this.aiService.suggestMessage(
+      req.user?.tenant_id ?? '',
       body.context,
       body.recipientType,
       body.messageType,
@@ -110,8 +114,11 @@ export class AiController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
-  generateHomework(@Body() body: GenerateHomeworkDto) {
-    return this.aiService.generateHomework(body);
+  generateHomework(
+    @Body() body: GenerateHomeworkDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.aiService.generateHomework(req.user?.tenant_id ?? '', body);
   }
 
   @Post('translate')
@@ -123,7 +130,15 @@ export class AiController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
-  translate(@Body() body: TranslateTextDto) {
-    return this.aiService.translate(body.text, body.from, body.to);
+  translate(
+    @Body() body: TranslateTextDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.aiService.translate(
+      req.user?.tenant_id ?? '',
+      body.text,
+      body.from,
+      body.to,
+    );
   }
 }

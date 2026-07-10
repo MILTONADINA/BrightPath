@@ -7,6 +7,7 @@ import { findDuplicatePayment } from './financial-payment-dedup.helper';
 import { OUTSTANDING_INVOICE_STATUSES } from '../finance/invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class FinancialPaymentsService {
@@ -23,15 +24,14 @@ export class FinancialPaymentsService {
   ) {
     const amount = Math.round(Number(data.amount) * 100) / 100;
     const invoiceId = data.invoice_id as string | undefined;
-    // Read the DTO's declared field (transaction_reference). The old
-    // `data.payment_reference` never matched the whitelisted DTO, so the dedup
-    // was dead and a null reference was always persisted.
+    // DTO's declared field (transaction_reference); the old data.payment_reference
+    // never matched the whitelisted DTO, so the dedup was dead + a null ref persisted.
     const ref = data.transaction_reference as string | undefined;
-    // NOT-NULL @db.Date column; default to now() so an omitted value can't
-    // become new Date(undefined) = Invalid Date -> Prisma 500.
-    const paymentDate = data.payment_date
+    // NOT-NULL @db.Date column. Default to the tenant-LOCAL calendar date (new
+    // Date() truncates to UTC -> off-by-one; matches other finance writers).
+    const paymentDate: Date | string = data.payment_date
       ? new Date(data.payment_date as string)
-      : new Date();
+      : await resolveTenantLocalDate(this.prisma, tenantId);
 
     return this.prisma.$transaction(async (tx) => {
       // Tenant-scoped read for the overpayment guard and status recompute. The

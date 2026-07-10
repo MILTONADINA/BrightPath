@@ -137,10 +137,16 @@ describe('BoardingAllocationsController', () => {
 
   describe('findAllocations', () => {
     it('should call service with tenant_id and all filters', () => {
-      controller.findAllocations(mockReq(), 'r1', 's1', 'active');
+      controller.findAllocations(mockReq(), 'r1', 's1', 'active', 'ada', 50);
       expect(mockBoardingService.findBedAllocations).toHaveBeenCalledWith(
         'tenant-1',
-        { roomId: 'r1', studentId: 's1', status: 'active' },
+        {
+          roomId: 'r1',
+          studentId: 's1',
+          status: 'active',
+          search: 'ada',
+          limit: 50,
+        },
       );
     });
 
@@ -148,7 +154,13 @@ describe('BoardingAllocationsController', () => {
       controller.findAllocations(mockReq());
       expect(mockBoardingService.findBedAllocations).toHaveBeenCalledWith(
         'tenant-1',
-        { roomId: undefined, studentId: undefined, status: undefined },
+        {
+          roomId: undefined,
+          studentId: undefined,
+          status: undefined,
+          search: undefined,
+          limit: undefined,
+        },
       );
     });
 
@@ -158,6 +170,8 @@ describe('BoardingAllocationsController', () => {
         roomId: undefined,
         studentId: undefined,
         status: undefined,
+        search: undefined,
+        limit: undefined,
       });
     });
   });

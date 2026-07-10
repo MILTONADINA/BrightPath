@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 export interface PendingMpesaPayment {
   tenantId: string;
@@ -44,7 +45,10 @@ export async function persistPendingMpesaPayment(
         student_id: p.studentId,
         amount: p.amount,
         payment_method: 'mpesa',
-        payment_date: new Date(),
+        // payment_date is @db.Date; resolveTenantLocalDate anchors it to the
+        // tenant-local calendar date so an early-morning UTC+ create isn't
+        // truncated one day early by Postgres.
+        payment_date: await resolveTenantLocalDate(prisma, p.tenantId),
         receipt_number: `MPE-${randomUUID().split('-')[0].toUpperCase()}`,
         status: 'pending',
         payment_reference: p.checkoutRequestId,

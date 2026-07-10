@@ -1,4 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import type { PrismaService } from '../prisma/prisma.service';
 
 /**
  * Object-level authorization for TVET competency-assessment writes (update).
@@ -7,11 +8,11 @@ import { ForbiddenException } from '@nestjs/common';
  * bind a teacher to the assessments they authored, so without this check any
  * teacher could override a peer's competency result. Unlike a regular
  * (class/subject) assessment, a competency assessment has no teaching-assignment
- * dimension — ownership is the assessor themselves. The create path stamps
- * `assessor_id = req.user.sub`, so a plain teacher may only mutate a row whose
- * `assessor_id` equals their own user id. Privileged roles
- * (admin/principal/HOD/exam_officer/…) bypass. Mirrors the regular-assessments
- * `assessment-ownership` precedent, keyed on assessor_id instead.
+ * dimension — ownership is the assessor themselves. `assessor_id` FKs staff.id,
+ * so the create path stamps the caller's staff.id (resolved below) and a plain
+ * teacher may only mutate a row whose `assessor_id` equals their own staff.id.
+ * Privileged roles (admin/principal/HOD/exam_officer/…) bypass. Mirrors the
+ * regular-assessments `assessment-ownership` precedent, keyed on assessor_id.
  */
 
 const PRIVILEGED_ASSESSMENT_ROLES = [
@@ -53,4 +54,36 @@ export function assertCallerCanMutateCompetencyAssessment(
       'You can only modify a competency assessment you assessed',
     );
   }
+}
+
+/**
+ * Resolve the caller's staff.id from their auth user id (req.user.sub ===
+ * staff.user_id). competency_assessments.assessor_id FKs staff.id — NOT
+ * users.id — so both attribution (create) and the ownership compare (update)
+ * must key on staff.id. Returns null when the user has no live staff profile in
+ * the tenant. Tenant-scoped so a foreign staff row can never be resolved.
+ */
+export async function resolveAssessorStaffId(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+): Promise<string | null> {
+  const staff = await prisma.staff.findFirst({
+    where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
+    select: { id: true },
+  });
+  return staff?.id ?? null;
+}
+
+/** As `resolveAssessorStaffId` but throws when the caller has no staff row —
+ * used by the create path where assessor_id is a required FK to staff.id. */
+export async function requireAssessorStaffId(
+  prisma: PrismaService,
+  userId: string,
+  tenantId: string,
+): Promise<string> {
+  const id = await resolveAssessorStaffId(prisma, userId, tenantId);
+  if (!id)
+    throw new NotFoundException('No staff profile found for the current user');
+  return id;
 }

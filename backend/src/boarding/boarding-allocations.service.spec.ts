@@ -345,13 +345,41 @@ describe('BoardingAllocationsService', () => {
   });
 
   describe('findBedAllocations', () => {
-    it('scopes by tenant and bounds the result set', async () => {
+    it('scopes by tenant and bounds the result set to the default page size', async () => {
       mockPrismaService.bed_allocations.findMany.mockResolvedValue([]);
       await service.findBedAllocations('tenant-1', { roomId: 'r1' });
       const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
       expect(arg.where.tenant_id).toBe('tenant-1');
       expect(arg.where.dormitory_room_id).toBe('r1');
+      expect(arg.take).toBe(20);
+    });
+
+    it('caps the requested limit at 100', async () => {
+      mockPrismaService.bed_allocations.findMany.mockResolvedValue([]);
+      await service.findBedAllocations('tenant-1', { limit: 500 });
+      const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
       expect(arg.take).toBe(100);
+    });
+
+    it('applies a case-insensitive students relation filter when search is provided', async () => {
+      mockPrismaService.bed_allocations.findMany.mockResolvedValue([]);
+      await service.findBedAllocations('tenant-1', { search: 'ada', limit: 50 });
+      const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
+      expect(arg.take).toBe(50);
+      expect(arg.where.students).toEqual({
+        OR: [
+          { first_name: { contains: 'ada', mode: 'insensitive' } },
+          { last_name: { contains: 'ada', mode: 'insensitive' } },
+          { admission_number: { contains: 'ada', mode: 'insensitive' } },
+        ],
+      });
+    });
+
+    it('ignores a blank/whitespace-only search term', async () => {
+      mockPrismaService.bed_allocations.findMany.mockResolvedValue([]);
+      await service.findBedAllocations('tenant-1', { search: '   ' });
+      const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
+      expect(arg.where.students).toBeUndefined();
     });
 
     it('PII clamp: projects identity fields only, never banned student columns', async () => {

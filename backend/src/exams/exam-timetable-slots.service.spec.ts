@@ -9,7 +9,7 @@ describe('ExamTimetableSlotsService', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     terms: { findFirst: jest.fn() },
-    courses: { findFirst: jest.fn() },
+    subjects: { findFirst: jest.fn(), findMany: jest.fn() },
     staff: { findFirst: jest.fn() },
     exam_timetable_slots: {
       create: jest.fn(),
@@ -80,13 +80,35 @@ describe('ExamTimetableSlotsService', () => {
       expect(rows[1].start_time).toBeNull();
       expect(rows[1].end_time).toBeNull();
     });
+
+    it('enriches each slot with its subject {code,name} under `courses`', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+      prisma.exam_timetable_slots.findMany.mockResolvedValue([
+        { id: SLOT, course_id: 'subj-1', start_time: null, end_time: null },
+        { id: 'slot-2', course_id: null, start_time: null, end_time: null },
+      ]);
+      prisma.subjects.findMany.mockResolvedValue([
+        { id: 'subj-1', code: 'MATH', name: 'Mathematics' },
+      ]);
+
+      const rows = await service.list(USER, {});
+
+      // course_id references subjects — batch-fetch by distinct non-null ids only.
+      expect(prisma.subjects.findMany).toHaveBeenCalledWith({
+        where: { id: { in: ['subj-1'] }, tenant_id: TENANT },
+        select: { id: true, code: true, name: true },
+      });
+      expect(rows[0].courses).toEqual({ code: 'MATH', name: 'Mathematics' });
+      // a slot with no (or unmatched) course_id resolves to null, not undefined.
+      expect(rows[1].courses).toBeNull();
+    });
   });
 
   describe('create', () => {
     it('creates a slot for the caller tenant after FK checks', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.subjects.findFirst.mockResolvedValue({ id: createDto.course_id });
       prisma.exam_timetable_slots.findFirst.mockResolvedValue(null);
       prisma.exam_timetable_slots.create.mockResolvedValue({ id: 'slot-1' });
 
@@ -110,7 +132,7 @@ describe('ExamTimetableSlotsService', () => {
     it('throws NotFound when the course is in another tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.courses.findFirst.mockResolvedValue(null);
+      prisma.subjects.findFirst.mockResolvedValue(null);
       await expect(service.create(USER, createDto)).rejects.toBeInstanceOf(
         NotFoundException,
       );
@@ -123,14 +145,14 @@ describe('ExamTimetableSlotsService', () => {
       await expect(service.create(USER, createDto)).rejects.toBeInstanceOf(
         NotFoundException,
       );
-      expect(prisma.courses.findFirst).not.toHaveBeenCalled();
+      expect(prisma.subjects.findFirst).not.toHaveBeenCalled();
       expect(prisma.exam_timetable_slots.create).not.toHaveBeenCalled();
     });
 
     it('throws NotFound when the invigilator is in another tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.subjects.findFirst.mockResolvedValue({ id: createDto.course_id });
       prisma.staff.findFirst.mockResolvedValue(null);
 
       await expect(
@@ -142,7 +164,7 @@ describe('ExamTimetableSlotsService', () => {
     it('dedups a double-submit on the full natural key and skips create', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.subjects.findFirst.mockResolvedValue({ id: createDto.course_id });
       const prior = { id: 'slot-existing' };
       prisma.exam_timetable_slots.findFirst.mockResolvedValue(prior);
 
@@ -166,7 +188,7 @@ describe('ExamTimetableSlotsService', () => {
     it('R-update-invariant: rejects end_time <= start_time on create (4xx, no write)', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.subjects.findFirst.mockResolvedValue({ id: createDto.course_id });
 
       await expect(
         service.create(USER, {
@@ -181,7 +203,7 @@ describe('ExamTimetableSlotsService', () => {
     it('defaults venue/invigilator to null when omitted', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.terms.findFirst.mockResolvedValue({ id: createDto.term_id });
-      prisma.courses.findFirst.mockResolvedValue({ id: createDto.course_id });
+      prisma.subjects.findFirst.mockResolvedValue({ id: createDto.course_id });
       prisma.exam_timetable_slots.findFirst.mockResolvedValue(null);
       prisma.exam_timetable_slots.create.mockResolvedValue({ id: 'slot-2' });
 
@@ -235,7 +257,7 @@ describe('ExamTimetableSlotsService', () => {
     it('re-validates a changed course and rejects a cross-tenant course', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
-      prisma.courses.findFirst.mockResolvedValue(null);
+      prisma.subjects.findFirst.mockResolvedValue(null);
 
       await expect(
         service.update(USER, SLOT, { course_id: 'new-course' }),
@@ -247,7 +269,7 @@ describe('ExamTimetableSlotsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
       prisma.exam_timetable_slots.findFirst.mockResolvedValue({ id: SLOT });
       prisma.terms.findFirst.mockResolvedValue({ id: 'new-term' });
-      prisma.courses.findFirst.mockResolvedValue({ id: 'new-course' });
+      prisma.subjects.findFirst.mockResolvedValue({ id: 'new-course' });
       prisma.staff.findFirst.mockResolvedValue({ id: 'inv-1' });
       prisma.exam_timetable_slots.update.mockResolvedValue({ id: SLOT });
 

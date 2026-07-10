@@ -15,6 +15,9 @@ import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 type MoMoResult = {
   success: boolean;
   transaction_id?: string;
+  // The pending payments row id — the portal MTN/Airtel status pages poll
+  // GET /payments/:id with this to track pending -> completed (mirrors M-Pesa).
+  paymentId?: string;
   error_message?: string;
   status: 'pending' | 'completed' | 'failed';
 };
@@ -99,6 +102,7 @@ export class FinanceMomoService {
         success: true,
         status: 'pending',
         transaction_id: dup.payment_reference ?? dto.reference,
+        paymentId: dup.id,
       };
     }
     // Phase 1: POST the request-to-pay. A network/auth/timeout failure here
@@ -152,7 +156,7 @@ export class FinanceMomoService {
     // PAYMENT_GATEWAY_ERROR) + log the orphaned reference so an operator can
     // reconcile, rather than reporting a recoverable-looking initiation failure.
     try {
-      await this.prisma.payments.create({
+      const created = await this.prisma.payments.create({
         data: {
           tenant_id: t,
           invoice_id: dto.invoiceId,
@@ -170,6 +174,14 @@ export class FinanceMomoService {
         },
         select: { id: true },
       });
+      // Echo the pending row id back as paymentId so the portal can poll
+      // GET /payments/:id for pending -> completed (mirrors initiateMpesa()).
+      return {
+        success: true,
+        status: 'pending',
+        transaction_id: data.transactionId ?? data.reference ?? dto.reference,
+        paymentId: created.id,
+      };
     } catch (e) {
       this.logger.error(
         `${gateway} MoMo request-to-pay raised for invoice ${dto.invoiceId} (tenant ${t}, ref ${dto.reference}) but the pending payments row failed to persist — manual reconciliation required: ${(e as { message?: string })?.message ?? String(e)}`,
@@ -180,10 +192,5 @@ export class FinanceMomoService {
         { reference: dto.reference, invoiceId: dto.invoiceId },
       );
     }
-    return {
-      success: true,
-      status: 'pending',
-      transaction_id: data.transactionId ?? data.reference ?? dto.reference,
-    };
   }
 }

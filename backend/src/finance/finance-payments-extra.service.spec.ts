@@ -12,6 +12,7 @@ describe('FinancePaymentsExtraService', () => {
     profiles: { findUnique: jest.Mock };
     payments: { findFirst: jest.Mock; findMany: jest.Mock; create: jest.Mock };
     invoices: { findFirst: jest.Mock; findMany: jest.Mock };
+    tenants: { findUnique: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -25,6 +26,10 @@ describe('FinancePaymentsExtraService', () => {
       invoices: {
         findFirst: jest.fn().mockResolvedValue({ student_id: 's-1' }),
         findMany: jest.fn().mockResolvedValue([]),
+      },
+      // payment_date is @db.Date; resolveTenantLocalDate reads the tenant tz.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -83,7 +88,8 @@ describe('FinancePaymentsExtraService', () => {
       amount: 5000,
       paymentIntentId: 'pi_1',
     });
-    expect(prisma.payments.create.mock.calls[0][0].data).toMatchObject({
+    const data = prisma.payments.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({
       tenant_id: T,
       invoice_id: 'inv-1',
       student_id: 's-1',
@@ -92,6 +98,14 @@ describe('FinancePaymentsExtraService', () => {
       payment_reference: 'pi_1',
       receipt_number: 'pi_1',
     });
+    // payment_date is written as the tenant-local calendar date (YYYY-MM-DD),
+    // not a raw UTC `new Date()` — guards the @db.Date off-by-one.
+    expect(data.payment_date).toBe(
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(
+        new Date(),
+      ),
+    );
+    expect(prisma.tenants.findUnique).toHaveBeenCalled();
     expect(res).toEqual({ paymentId: 'pay-new' });
   });
 

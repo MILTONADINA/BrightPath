@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { TvetIndustryFacade } from './tvet-industry.facade';
 import { TvetIndustryService } from './tvet-industry.service';
 import { TvetTradesService } from './tvet-trades.service';
@@ -654,6 +655,37 @@ describe('TvetIndustryFacade', () => {
       const result = await facade.getPartners('t1');
 
       expect(result).toHaveLength(1);
+    });
+
+    it('passes dashboard fields through and normalizes rating to a number', async () => {
+      mockPrismaService.industry_partners.findMany.mockResolvedValue([
+        {
+          id: 'ip1',
+          company_name: 'Acme Corp',
+          current_attachments: 3,
+          partnership_type: 'attachment',
+          website: 'https://acme.example',
+          rating: new Prisma.Decimal('4.5'),
+        },
+      ]);
+
+      const [p] = await facade.getPartners('t1');
+
+      expect(p.current_attachments).toBe(3);
+      expect(p.partnership_type).toBe('attachment');
+      expect(p.website).toBe('https://acme.example');
+      expect(p.rating).toBe(4.5);
+      expect(typeof p.rating).toBe('number');
+    });
+
+    it('keeps a null rating null', async () => {
+      mockPrismaService.industry_partners.findMany.mockResolvedValue([
+        { id: 'ip1', company_name: 'Acme Corp', rating: null },
+      ]);
+
+      const [p] = await facade.getPartners('t1');
+
+      expect(p.rating).toBeNull();
     });
   });
 

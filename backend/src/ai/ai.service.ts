@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -42,14 +43,38 @@ export class AiService {
   // ============================================
 
   /**
+   * Enforce the persisted per-tenant `*_enabled` toggle before spending a paid
+   * provider call. Absent settings default to enabled (matches getSettings
+   * defaults); an explicit `false` blocks the feature with 403 AI_FEATURE_DISABLED.
+   */
+  private async assertFeatureEnabled(
+    tenantId: string,
+    feature:
+      | 'message_suggestions_enabled'
+      | 'homework_generation_enabled'
+      | 'translation_enabled',
+  ): Promise<void> {
+    if (!tenantId) return;
+    const settings = await this.settings.getSettings(tenantId);
+    if (settings && settings[feature] === false) {
+      throw new ForbiddenException({
+        code: 'AI_FEATURE_DISABLED',
+        message: 'This AI feature is disabled for your organization.',
+      });
+    }
+  }
+
+  /**
    * Draft a school communication message via Claude. Throws 503
    * AI_NOT_CONFIGURED when no provider key is set (never canned templates).
    */
   async suggestMessage(
+    tenantId: string,
     context: string,
     recipientType: string,
     messageType: string,
   ): Promise<{ text: string }> {
+    await this.assertFeatureEnabled(tenantId, 'message_suggestions_enabled');
     const audience =
       recipientType === 'parent' ? 'parents/guardians' : recipientType;
     const message = await this.client.invoke({
@@ -75,18 +100,22 @@ export class AiService {
    * Generate a homework assignment as structured JSON via Claude. Throws 503
    * AI_NOT_CONFIGURED when no provider key is set (never fabricated questions).
    */
-  async generateHomework(input: {
-    subject: string;
-    topic: string;
-    gradeLevel: string;
-    difficulty: string;
-    questionCount?: number;
-  }): Promise<{
+  async generateHomework(
+    tenantId: string,
+    input: {
+      subject: string;
+      topic: string;
+      gradeLevel: string;
+      difficulty: string;
+      questionCount?: number;
+    },
+  ): Promise<{
     title: string;
     instructions: string;
     questions: unknown[];
     totalPoints: number;
   }> {
+    await this.assertFeatureEnabled(tenantId, 'homework_generation_enabled');
     const count = input.questionCount ?? 5;
     const message = await this.client.invoke({
       model: AI_MODEL,
@@ -142,10 +171,12 @@ export class AiService {
    * key is set — NEVER echoes untranslated text labelled as a translation.
    */
   async translate(
+    tenantId: string,
     text: string,
     from: string,
     to: string,
   ): Promise<{ translatedText: string; from: string; to: string }> {
+    await this.assertFeatureEnabled(tenantId, 'translation_enabled');
     const message = await this.client.invoke({
       model: AI_MODEL,
       max_tokens: AI_MAX_TOKENS,

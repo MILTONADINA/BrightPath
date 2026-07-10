@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { AiService } from './ai.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -153,18 +157,25 @@ describe('AiService', () => {
     beforeEach(() => {
       delete process.env.ANTHROPIC_API_KEY;
       mockCreate.mockReset();
+      // No persisted settings → feature toggles default to enabled.
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);
     });
 
     it('suggestMessage throws 503 AI_NOT_CONFIGURED (no canned template)', async () => {
       await expect(
-        service.suggestMessage('school event', 'parent', 'announcement'),
+        service.suggestMessage(
+          tenantId,
+          'school event',
+          'parent',
+          'announcement',
+        ),
       ).rejects.toThrow(ServiceUnavailableException);
       expect(mockCreate).not.toHaveBeenCalled();
     });
 
     it('generateHomework throws 503 AI_NOT_CONFIGURED (no fabricated questions)', async () => {
       await expect(
-        service.generateHomework({
+        service.generateHomework(tenantId, {
           subject: 'Math',
           topic: 'Algebra',
           gradeLevel: 'Grade 8',
@@ -174,9 +185,81 @@ describe('AiService', () => {
     });
 
     it('translate throws 503 AI_NOT_CONFIGURED (never echoes untranslated text)', async () => {
-      await expect(service.translate('Hello', 'en', 'sw')).rejects.toThrow(
-        ServiceUnavailableException,
-      );
+      await expect(
+        service.translate(tenantId, 'Hello', 'en', 'sw'),
+      ).rejects.toThrow(ServiceUnavailableException);
+    });
+  });
+
+  // ── Per-tenant feature toggles are enforced server-side ──
+  describe('AI feature toggle enforcement', () => {
+    beforeEach(() => {
+      process.env.ANTHROPIC_API_KEY = 'sk-test-key';
+      mockCreate.mockReset();
+      mockCreate.mockResolvedValue({
+        content: [{ type: 'text', text: 'ok' }],
+      });
+    });
+
+    it('suggestMessage throws 403 AI_FEATURE_DISABLED when the toggle is off', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue({
+        id: 's1',
+        settings: { message_suggestions_enabled: false },
+        created_at: null,
+        updated_at: null,
+      });
+      await expect(
+        service.suggestMessage(tenantId, 'event', 'parent', 'announcement'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
+    it('generateHomework throws 403 when homework_generation_enabled is false', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue({
+        id: 's1',
+        settings: { homework_generation_enabled: false },
+        created_at: null,
+        updated_at: null,
+      });
+      await expect(
+        service.generateHomework(tenantId, {
+          subject: 'Math',
+          topic: 'Algebra',
+          gradeLevel: 'Grade 8',
+          difficulty: 'medium',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
+    it('translate throws 403 when translation_enabled is false', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue({
+        id: 's1',
+        settings: { translation_enabled: false },
+        created_at: null,
+        updated_at: null,
+      });
+      await expect(
+        service.translate(tenantId, 'Hello', 'en', 'sw'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
+    it('proceeds when the toggle is enabled', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue({
+        id: 's1',
+        settings: { translation_enabled: true },
+        created_at: null,
+        updated_at: null,
+      });
+      await service.translate(tenantId, 'Hello', 'en', 'sw');
+      expect(mockCreate).toHaveBeenCalled();
+    });
+
+    it('skips the toggle check when tenantId is empty (no tenant context)', async () => {
+      await service.suggestMessage('', 'event', 'parent', 'announcement');
+      expect(mockPrisma.tenant_settings.findFirst).not.toHaveBeenCalled();
+      expect(mockCreate).toHaveBeenCalled();
     });
   });
 
@@ -185,6 +268,8 @@ describe('AiService', () => {
     beforeEach(() => {
       process.env.ANTHROPIC_API_KEY = 'sk-test-key';
       mockCreate.mockReset();
+      // No persisted settings → feature toggles default to enabled.
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);
     });
 
     it('suggestMessage returns the model text (no confidence literal)', async () => {
@@ -192,6 +277,7 @@ describe('AiService', () => {
         content: [{ type: 'text', text: 'Dear Parents, the event is on...' }],
       });
       const result = await service.suggestMessage(
+        tenantId,
         'school event',
         'parent',
         'announcement',
@@ -220,7 +306,7 @@ describe('AiService', () => {
           },
         ],
       });
-      const result = await service.generateHomework({
+      const result = await service.generateHomework(tenantId, {
         subject: 'Math',
         topic: 'Algebra',
         gradeLevel: 'Grade 8',
@@ -237,7 +323,7 @@ describe('AiService', () => {
         content: [{ type: 'text', text: 'not json at all' }],
       });
       await expect(
-        service.generateHomework({
+        service.generateHomework(tenantId, {
           subject: 'Math',
           topic: 'Algebra',
           gradeLevel: 'Grade 8',
@@ -250,7 +336,7 @@ describe('AiService', () => {
       mockCreate.mockResolvedValue({
         content: [{ type: 'text', text: 'Habari' }],
       });
-      const result = await service.translate('Hello', 'en', 'sw');
+      const result = await service.translate(tenantId, 'Hello', 'en', 'sw');
       expect(result).toEqual({
         translatedText: 'Habari',
         from: 'en',
@@ -264,12 +350,19 @@ describe('AiService', () => {
     beforeEach(() => {
       process.env.ANTHROPIC_API_KEY = 'sk-test-key';
       mockCreate.mockReset();
+      // No persisted settings → feature toggles default to enabled.
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);
     });
 
     it('maps a provider rate-limit/network Error to 503 AI_UNAVAILABLE (never a 500)', async () => {
       mockCreate.mockRejectedValue(new Error('429 rate_limit_error'));
       await expect(
-        service.suggestMessage('school event', 'parent', 'announcement'),
+        service.suggestMessage(
+          tenantId,
+          'school event',
+          'parent',
+          'announcement',
+        ),
       ).rejects.toMatchObject({
         response: expect.objectContaining({ code: 'AI_UNAVAILABLE' }),
       });
@@ -277,15 +370,15 @@ describe('AiService', () => {
 
     it('maps a non-Error provider rejection to 503 AI_UNAVAILABLE', async () => {
       mockCreate.mockRejectedValue('socket hang up');
-      await expect(service.translate('Hello', 'en', 'fr')).rejects.toThrow(
-        ServiceUnavailableException,
-      );
+      await expect(
+        service.translate(tenantId, 'Hello', 'en', 'fr'),
+      ).rejects.toThrow(ServiceUnavailableException);
     });
 
     it('generateHomework maps a provider failure to 503 AI_UNAVAILABLE', async () => {
       mockCreate.mockRejectedValue(new Error('credit balance too low'));
       await expect(
-        service.generateHomework({
+        service.generateHomework(tenantId, {
           subject: 'Math',
           topic: 'Algebra',
           gradeLevel: 'Grade 8',
@@ -298,7 +391,7 @@ describe('AiService', () => {
       mockCreate.mockResolvedValue({
         content: [{ type: 'text', text: 'Dear Staff...' }],
       });
-      await service.suggestMessage('staff meeting', 'staff', 'memo');
+      await service.suggestMessage(tenantId, 'staff meeting', 'staff', 'memo');
       const sentPrompt = (mockCreate.mock.calls[0][0] as any).messages[0]
         .content as string;
       expect(sentPrompt).toContain('addressed to staff');
@@ -314,7 +407,7 @@ describe('AiService', () => {
           },
         ],
       });
-      const result = await service.generateHomework({
+      const result = await service.generateHomework(tenantId, {
         subject: 'Science',
         topic: 'Cells',
         gradeLevel: 'Grade 7',

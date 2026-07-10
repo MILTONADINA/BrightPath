@@ -70,28 +70,50 @@ describe('AiController', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('suggestMessage should delegate to service', () => {
-      ctrl.suggestMessage({
-        context: 'ctx',
-        recipientType: 'parent',
-        messageType: 'reminder',
-      } as any);
+    it('suggestMessage should delegate with tenant_id from request', () => {
+      ctrl.suggestMessage(
+        {
+          context: 'ctx',
+          recipientType: 'parent',
+          messageType: 'reminder',
+        } as any,
+        req,
+      );
       expect(mockService.suggestMessage).toHaveBeenCalledWith(
+        't1',
         'ctx',
         'parent',
         'reminder',
       );
     });
 
-    it('generateHomework should delegate to service', () => {
+    it('generateHomework should delegate with tenant_id from request', () => {
       const dto = { subject: 'Math', level: 'Grade 5' } as any;
-      ctrl.generateHomework(dto);
-      expect(mockService.generateHomework).toHaveBeenCalledWith(dto);
+      ctrl.generateHomework(dto, req);
+      expect(mockService.generateHomework).toHaveBeenCalledWith('t1', dto);
     });
 
-    it('translate should delegate with text, from, to', () => {
-      ctrl.translate({ text: 'Hello', from: 'en', to: 'fr' } as any);
-      expect(mockService.translate).toHaveBeenCalledWith('Hello', 'en', 'fr');
+    it('translate should delegate with tenant_id, text, from, to', () => {
+      ctrl.translate({ text: 'Hello', from: 'en', to: 'fr' } as any, req);
+      expect(mockService.translate).toHaveBeenCalledWith(
+        't1',
+        'Hello',
+        'en',
+        'fr',
+      );
+    });
+
+    it('suggestMessage defaults tenant_id to empty string when missing', () => {
+      ctrl.suggestMessage(
+        { context: 'ctx', recipientType: 'parent', messageType: 'reminder' } as any,
+        { user: {} } as any,
+      );
+      expect(mockService.suggestMessage).toHaveBeenCalledWith(
+        '',
+        'ctx',
+        'parent',
+        'reminder',
+      );
     });
 
     it('getSettings should default tenant_id to empty string when missing', async () => {

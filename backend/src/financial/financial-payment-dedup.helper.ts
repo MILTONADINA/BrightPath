@@ -46,7 +46,9 @@ export async function findDuplicatePayment(
     studentId: string;
     amount: number;
     paymentMethod?: string;
-    paymentDate: Date;
+    // Date | string: resolveTenantLocalDate yields a YYYY-MM-DD string for the
+    // @db.Date column; Prisma accepts a date-only string in the filter below.
+    paymentDate: Date | string;
   },
 ): Promise<{ id: string } | null> {
   if (args.transactionReference) {

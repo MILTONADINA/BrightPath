@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { toValidDate } from '../common/date-query.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -35,24 +36,34 @@ import {
 @Controller('disciplinary')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DisciplinaryCounselingController {
-  constructor(private readonly disciplinaryService: DisciplinaryService) {}
+  constructor(
+    private readonly disciplinaryService: DisciplinaryService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   // ========== COUNSELING ==========
   @Post('counseling')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Create a counseling session' })
   @ApiResponse({ status: 201, description: 'Counseling session created' })
-  createCounselingSession(
+  async createCounselingSession(
     @Body() data: CreateCounselingSessionDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    const counselorId = req.user?.sub ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    // counselor_id is an FK to staff.id (nullable), NOT the auth-user id. Resolve
+    // the caller's staff row from their JWT sub; stamping sub directly violated
+    // the FK and 409'd every create. Falls back to null when the caller has no
+    // staff row (e.g. platform admin).
+    const staff = await this.prisma.staff.findFirst({
+      where: { user_id: req.user?.sub ?? '', tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
     return this.disciplinaryService.createCounselingSession({
       ...data,
       tenant_id: tenantId,
-      counselor_id: counselorId,
+      counselor_id: staff?.id ?? null,
     });
   }
 

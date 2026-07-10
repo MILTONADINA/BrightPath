@@ -7,6 +7,7 @@ import { DisciplinaryHearingsController } from './disciplinary-hearings.controll
 import { DisciplinarySanctionsController } from './disciplinary-sanctions.controller';
 import { DisciplinaryCounselingController } from './disciplinary-counseling.controller';
 import { DisciplinaryService } from './disciplinary.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
@@ -45,6 +46,10 @@ describe('DisciplinaryController', () => {
     getDisciplinaryStats: jest.fn(),
   };
 
+  const mockPrisma = {
+    staff: { findFirst: jest.fn() },
+  };
+
   const mockReq = (
     overrides: Partial<{ tenant_id: string; sub: string }> = {},
   ) =>
@@ -63,6 +68,7 @@ describe('DisciplinaryController', () => {
       ],
       providers: [
         { provide: DisciplinaryService, useValue: mockDisciplinaryService },
+        { provide: PrismaService, useValue: mockPrisma },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -513,23 +519,39 @@ describe('DisciplinaryController', () => {
 
   // ========== COUNSELING ==========
   describe('createCounselingSession', () => {
-    it('should call service with tenant_id and counselor_id merged', () => {
+    it('resolves the caller staff row and stamps its id as counselor_id', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValueOnce({ id: 'staff-9' });
       const data = { student_id: 's1', session_type: 'individual' } as any;
-      controller.createCounselingSession(data, mockReq());
+      await controller.createCounselingSession(data, mockReq());
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
       expect(
         mockDisciplinaryService.createCounselingSession,
       ).toHaveBeenCalledWith({
         ...data,
         tenant_id: 'tenant-1',
-        counselor_id: 'user-1',
+        counselor_id: 'staff-9',
       });
     });
 
-    it('should throw BadRequestException when tenant_id is empty', () => {
-      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
-      expect(() => controller.createCounselingSession({} as any, req)).toThrow(
-        BadRequestException,
+    it('stamps counselor_id null when the caller has no staff row', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValueOnce(null);
+      await controller.createCounselingSession({} as any, mockReq());
+      expect(
+        mockDisciplinaryService.createCounselingSession,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({ counselor_id: null, tenant_id: 'tenant-1' }),
       );
+    });
+
+    it('should throw BadRequestException when tenant_id is empty', async () => {
+      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
+      await expect(
+        controller.createCounselingSession({} as any, req),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
     });
   });
 
@@ -854,11 +876,11 @@ describe('DisciplinaryController', () => {
       );
     });
 
-    // createCounselingSession — tenant_id ?? '' AND sub ?? '' → throws
-    it('createCounselingSession with missing tenant_id should throw', () => {
-      expect(() =>
+    // createCounselingSession — tenant_id ?? '' → throws before any staff lookup
+    it('createCounselingSession with missing tenant_id should throw', async () => {
+      await expect(
         controller.createCounselingSession({} as any, reqNoTenant()),
-      ).toThrow(BadRequestException);
+      ).rejects.toThrow(BadRequestException);
     });
 
     // findCounselingSessions — tenant_id ?? '' + ternaries on fromDate/toDate
@@ -986,27 +1008,33 @@ describe('DisciplinaryController', () => {
       );
     });
 
-    // ── createCounselingSession: sub present ──
-    it('createCounselingSession uses sub when present', () => {
-      controller.createCounselingSession({} as any, mockReq());
+    // ── createCounselingSession: staff resolved from sub ──
+    it('createCounselingSession stamps the resolved staff id', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValueOnce({ id: 'staff-7' });
+      await controller.createCounselingSession({} as any, mockReq());
       expect(
         mockDisciplinaryService.createCounselingSession,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          counselor_id: 'user-1',
+          counselor_id: 'staff-7',
           tenant_id: 'tenant-1',
         }),
       );
     });
 
-    // ── createCounselingSession: sub missing ──
-    it('createCounselingSession with missing sub falls back to empty string', () => {
+    // ── createCounselingSession: sub missing → user_id '' finds no staff ──
+    it('createCounselingSession with missing sub resolves to null counselor', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValueOnce(null);
       const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
-      controller.createCounselingSession({} as any, req);
+      await controller.createCounselingSession({} as any, req);
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: '', tenant_id: 'tenant-1', deleted_at: null },
+        select: { id: true },
+      });
       expect(
         mockDisciplinaryService.createCounselingSession,
       ).toHaveBeenCalledWith(
-        expect.objectContaining({ counselor_id: '', tenant_id: 'tenant-1' }),
+        expect.objectContaining({ counselor_id: null, tenant_id: 'tenant-1' }),
       );
     });
 

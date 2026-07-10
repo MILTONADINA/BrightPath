@@ -4,11 +4,14 @@ import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Re
 import { ApiTags, ApiOperation, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetService } from './tvet.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { TvetIndustryFacade } from './tvet-industry.facade';
+// prettier-ignore
+import { resolveAssessorStaffId, requireAssessorStaffId } from './tvet-assessment-ownership';
 // prettier-ignore
 import { CreateCompetencyAssessmentDto, UpdateCompetencyAssessmentDto, AssessmentsQueryDto } from './dto/tvet.dto';
 
@@ -20,19 +23,21 @@ export class TvetAssessmentsController {
   constructor(
     private readonly tvetService: TvetService,
     private readonly industry: TvetIndustryFacade,
+    private readonly prisma: PrismaService,
   ) {}
 
-  // ========== COMPETENCY ASSESSMENTS ==========
   @Post('assessments')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a competency assessment' })
-  createAssessment(
+  async createAssessment(
     @Body() dto: CreateCompetencyAssessmentDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    const assessorId = req.user?.sub ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    // assessor_id FKs staff.id, not the auth user id (req.user.sub).
+    // prettier-ignore
+    const assessorId = await requireAssessorStaffId(this.prisma, req.user?.sub ?? '', tenantId);
     return this.tvetService.createCompetencyAssessment({
       ...dto,
       tenant_id: tenantId,
@@ -58,14 +63,15 @@ export class TvetAssessmentsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Update a competency assessment' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  updateAssessment(
+  async updateAssessment(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCompetencyAssessmentDto,
     @Req() req: Request,
   ) {
-    // Object-level auth: a plain teacher may only edit a result they assessed.
     // prettier-ignore
-    return this.tvetService.updateCompetencyAssessment(id, dto, req.user?.tenant_id ?? '', { userId: req.user?.sub ?? '', roles: req.userRoles });
+    const staffId = await resolveAssessorStaffId(this.prisma, req.user?.sub ?? '', req.user?.tenant_id ?? '');
+    // prettier-ignore
+    return this.tvetService.updateCompetencyAssessment(id, dto, req.user?.tenant_id ?? '', { userId: staffId ?? req.user?.sub ?? '', roles: req.userRoles });
   }
 
   @Delete('assessments/:id')
@@ -82,10 +88,9 @@ export class TvetAssessmentsController {
     );
   }
 
-  // ========== STUDENT PROGRESS ==========
+  // ParentChildGuard: STUDENT may only read own progress (cross-family IDOR).
   @Get('students/:studentId/progress')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
-  // ParentChildGuard: STUDENT may only read own progress (cross-family IDOR guard)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get student competency progress for a program' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
@@ -101,7 +106,6 @@ export class TvetAssessmentsController {
     );
   }
 
-  // ========== STATS ==========
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get TVET statistics overview' })

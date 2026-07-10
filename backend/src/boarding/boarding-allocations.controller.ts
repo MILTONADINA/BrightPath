@@ -9,6 +9,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ParseIntPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -93,18 +94,24 @@ export class BoardingAllocationsController {
   @ApiQuery({ name: 'roomId', required: false })
   @ApiQuery({ name: 'studentId', required: false })
   @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiResponse({ status: 200, description: 'List of bed allocations' })
   findAllocations(
     @Req() req: Request,
     @Query('roomId') roomId?: string,
     @Query('studentId') studentId?: string,
     @Query('status') status?: string,
+    @Query('search') search?: string,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.findBedAllocations(tenantId, {
       roomId,
       studentId,
       status,
+      search,
+      limit,
     });
   }
 }

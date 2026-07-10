@@ -9,26 +9,20 @@ import { PrismaService } from '../prisma/prisma.service';
 export class TvetIndustryService {
   constructor(private prisma: PrismaService) {}
 
+  // Pass all scalar columns through (so the principal/liaison dashboards get
+  // current_attachments, partnership_type, website, rating) and normalize the
+  // Decimal rating to a JSON number instead of a Prisma.Decimal string.
+  private serialize<T extends { rating: unknown }>(p: T) {
+    return { ...p, rating: p.rating != null ? Number(p.rating) : null };
+  }
+
   async getPartners(tenantId: string) {
     const partners = await this.prisma.industry_partners.findMany({
       where: { tenant_id: tenantId, is_active: true },
       orderBy: { company_name: 'asc' },
       take: 100,
     });
-    return partners.map((p) => ({
-      id: p.id,
-      company_name: p.company_name,
-      industry_sector: p.industry_sector,
-      contact_person: p.contact_person,
-      contact_email: p.contact_email,
-      contact_phone: p.contact_phone,
-      city: p.city,
-      country: p.country,
-      is_active: p.is_active,
-      max_attachment_slots: p.max_attachment_slots,
-      created_at: p.created_at,
-      updated_at: p.updated_at,
-    }));
+    return partners.map((p) => this.serialize(p));
   }
 
   // Liaison dashboard "Placements" tab. Tenant comes from the JWT; the portal
@@ -60,20 +54,7 @@ export class TvetIndustryService {
     });
     if (!partner)
       throw new NotFoundException(`Partner with ID ${id} not found`);
-    return {
-      id: partner.id,
-      company_name: partner.company_name,
-      industry_sector: partner.industry_sector,
-      contact_person: partner.contact_person,
-      contact_email: partner.contact_email,
-      contact_phone: partner.contact_phone,
-      city: partner.city,
-      country: partner.country,
-      is_active: partner.is_active,
-      max_attachment_slots: partner.max_attachment_slots,
-      created_at: partner.created_at,
-      updated_at: partner.updated_at,
-    };
+    return this.serialize(partner);
   }
 
   async createPartner(
@@ -101,20 +82,7 @@ export class TvetIndustryService {
         is_active: true,
       },
     });
-    return {
-      id: partner.id,
-      company_name: partner.company_name,
-      industry_sector: partner.industry_sector,
-      contact_person: partner.contact_person,
-      contact_email: partner.contact_email,
-      contact_phone: partner.contact_phone,
-      city: partner.city,
-      country: partner.country,
-      is_active: partner.is_active,
-      max_attachment_slots: partner.max_attachment_slots,
-      created_at: partner.created_at,
-      updated_at: partner.updated_at,
-    };
+    return this.serialize(partner);
   }
 
   async updatePartner(
@@ -160,20 +128,7 @@ export class TvetIndustryService {
         updated_at: new Date(),
       },
     });
-    return {
-      id: updated.id,
-      company_name: updated.company_name,
-      industry_sector: updated.industry_sector,
-      contact_person: updated.contact_person,
-      contact_email: updated.contact_email,
-      contact_phone: updated.contact_phone,
-      city: updated.city,
-      country: updated.country,
-      is_active: updated.is_active,
-      max_attachment_slots: updated.max_attachment_slots,
-      created_at: updated.created_at,
-      updated_at: updated.updated_at,
-    };
+    return this.serialize(updated);
   }
 
   async deletePartner(id: string, tenantId: string) {

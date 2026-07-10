@@ -271,6 +271,43 @@ describe('StaffCoreCrudService', () => {
       ]);
     });
 
+    it('filters user_id to the subject-assignment teachers when isTeachingStaff=true', async () => {
+      prisma.subject_assignments.findMany.mockResolvedValueOnce([
+        { teacher_user_id: 'u-1' },
+        { teacher_user_id: 'u-2' },
+      ]);
+
+      await service.findAll({ tenantId: 't-1', isTeachingStaff: true });
+
+      expect(prisma.subject_assignments.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't-1' },
+        select: { teacher_user_id: true },
+        distinct: ['teacher_user_id'],
+        take: 1000,
+      });
+      const where = prisma.staff.findMany.mock.calls[0][0].where;
+      expect(where.user_id).toEqual({ in: ['u-1', 'u-2'] });
+    });
+
+    it('excludes the subject-assignment teachers when isTeachingStaff=false', async () => {
+      prisma.subject_assignments.findMany.mockResolvedValueOnce([
+        { teacher_user_id: 'u-1' },
+      ]);
+
+      await service.findAll({ tenantId: 't-1', isTeachingStaff: false });
+
+      const where = prisma.staff.findMany.mock.calls[0][0].where;
+      expect(where.user_id).toEqual({ notIn: ['u-1'] });
+    });
+
+    it('leaves user_id unconstrained when isTeachingStaff is undefined', async () => {
+      await service.findAll({ tenantId: 't-1' });
+
+      expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
+      const where = prisma.staff.findMany.mock.calls[0][0].where;
+      expect(where.user_id).toBeUndefined();
+    });
+
     it('paginates using the supplied page/limit (skip = (page-1)*limit)', async () => {
       await service.findAll({ tenantId: 't-1', page: 3, limit: 20 });
 

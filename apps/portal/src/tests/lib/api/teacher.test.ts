@@ -771,13 +771,21 @@ describe('Teacher API', () => {
   // ============================================================================
 
   describe('fetchExamSlots', () => {
-    it('should get exam slots by term', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'es1' }] });
+    it('should get exam slots by term and normalize @db.Time ISO to HH:mm', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ id: 'es1', start_time: '1970-01-01T09:00:00.000Z', end_time: '1970-01-01T11:30:00.000Z' }],
+      });
       const res = await fetchExamSlots('t1');
       expect(mockGet).toHaveBeenCalledWith('/exams/timetable/slots', {
         params: { term_id: 't1' },
       });
-      expect(res).toEqual([{ id: 'es1' }]);
+      expect(res).toEqual([{ id: 'es1', start_time: '09:00', end_time: '11:30' }]);
+    });
+
+    it('should pass through values already in HH:mm form', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'es2', start_time: '08:00', end_time: '10:00' }] });
+      const res = await fetchExamSlots('t1');
+      expect(res).toEqual([{ id: 'es2', start_time: '08:00', end_time: '10:00' }]);
     });
   });
 

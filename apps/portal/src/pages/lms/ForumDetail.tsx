@@ -34,13 +34,18 @@ export default function ForumDetail() {
   const { data: forums } = useDiscussionForums({});
   const forum = forums?.find((f) => f.id === forumId);
 
-  const { data: posts, isLoading, error } = useForumPosts(forumId ?? "");
-  const createPost = useCreateForumPost();
-
   // Forums are not yet built on the backend (no forum tables / controllers —
   // needs an owner-gated DB migration). Keep the thread UI visible but block the
   // reply mutation so a click can never fire the 404 post-reply request.
   const forumsUnavailable = true;
+
+  // Gate the posts read while forums are unavailable: passing an empty id
+  // disables the query (enabled: !!forumId), so it never 404s and the
+  // "Coming soon" thread UI renders instead of the error state.
+  const { data: posts, isLoading, error } = useForumPosts(
+    forumsUnavailable ? "" : forumId ?? ""
+  );
+  const createPost = useCreateForumPost();
 
   const handlePost = () => {
     if (forumsUnavailable || !forumId || !content.trim()) return;
@@ -67,7 +72,7 @@ export default function ForumDetail() {
     );
   }
 
-  if (error) {
+  if (error && !forumsUnavailable) {
     return (
       <ErrorState
         error={error}

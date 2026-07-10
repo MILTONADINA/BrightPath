@@ -201,16 +201,17 @@ export async function deletePartner(id: string): Promise<{ success: boolean; mes
 // EQUIPMENT (type only — functions in equipment-and-workload.ts)
 // ============================================================================
 
+// Mirrors the real tvet_equipment row returned by GET /tvet/equipment
+// (findMany, no select): id, tenant_id, workshop_id, name, asset_code, status,
+// created_at, updated_at. Columns like code/quantity/brand/category/condition/
+// location do NOT exist on the table — do not add them back without a migration.
 export interface Equipment {
   id: string;
+  tenant_id: string;
   name: string;
-  code: string;
-  description?: string;
+  asset_code: string;
   status: 'available' | 'in_use' | 'maintenance' | 'needs_repair' | 'retired';
-  trade_id?: string;
-  workshop_id?: string;
-  quantity: number;
-  available_quantity: number;
+  workshop_id?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -17,9 +17,11 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
+const mockState = vi.hoisted(() => ({ recentStudents: [] as any[] }));
+
 vi.mock('@/hooks/useUniversity', () => ({
   useRegistrarStats: () => ({ data: { totalStudents: 1500, activeStudents: 1200, pendingAdmissions: 50, transcriptRequests: 10 }, isLoading: false }),
-  useRecentStudents: () => ({ data: [] }),
+  useRecentStudents: () => ({ data: mockState.recentStudents }),
   useTranscriptRequests: () => ({ data: [] }),
 }));
 
@@ -62,6 +64,8 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('RegistrarDashboard', () => {
+  afterEach(() => { mockState.recentStudents = []; });
+
   it('renders without crashing', () => {
     const { container } = wrap(<RegistrarDashboard />);
     expect(container).toBeTruthy();
@@ -91,6 +95,19 @@ describe('RegistrarDashboard', () => {
   it('shows no transcript requests empty state', () => {
     const { getByText } = wrap(<RegistrarDashboard />);
     expect(getByText('No pending transcript requests')).toBeTruthy();
+  });
+
+  it('recent-students table renders real columns and omits the always-blank Email column', () => {
+    // The backend recent-students payload has no student email (students have no
+    // email column), so the former Email column always rendered blank and was removed.
+    mockState.recentStudents = [
+      { id: 's1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-001', status: 'active', created_at: '2026-01-01' },
+    ];
+    const { getByText, queryByText } = wrap(<RegistrarDashboard />);
+    expect(getByText('Ada Obi')).toBeTruthy();
+    expect(getByText('ADM-001')).toBeTruthy();
+    // No "Email" table header remains.
+    expect(queryByText('Email')).toBeNull();
   });
 
   it('marks not-yet-wired action buttons as disabled with a coming-soon title (no silent no-op clicks)', () => {

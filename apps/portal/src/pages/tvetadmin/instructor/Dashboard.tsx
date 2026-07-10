@@ -97,21 +97,21 @@ export default function InstructorDashboard() {
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div>
                         <CardTitle sx={{ fontSize: '1.125rem' }}>
-                          {assignment.unit?.name || "Unit"}
+                          {assignment.unit_title || "Unit"}
                         </CardTitle>
                         <CardDescription>
-                          {assignment.unit?.code || "N/A"}
+                          {assignment.unit_code || "N/A"}
                         </CardDescription>
                       </div>
-                      {assignment.is_primary && (
-                        <Badge>Primary</Badge>
+                      {assignment.is_core && (
+                        <Badge>Core</Badge>
                       )}
                     </Box>
                   </CardHeader>
                   <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <div>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
-                        {assignment.unit?.description?.substring(0, 100) || "No description"}...
+                        {assignment.description?.substring(0, 100) || "No description"}...
                       </Box>
                     </div>
 

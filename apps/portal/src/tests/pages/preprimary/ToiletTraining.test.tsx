@@ -94,4 +94,18 @@ describe('ToiletTraining', () => {
     expect(screen.getAllByText(/Child initiated/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Caregiver prompted/).length).toBeGreaterThan(0);
   });
+
+  it('formats a raw @db.Time ISO log_time to wall-clock HH:mm', async () => {
+    // Prisma serializes @db.Time as a full ISO datetime; the UI must show HH:mm.
+    (fetchToiletTrainingLogs as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { id: 'l1', tenant_id: 't1', student_id: 'c1', log_date: '2026-07-10', log_time: '1970-01-01T14:30:00.000Z', event_type: 'success', initiated_by: 'child', recorded_by: 's1', created_at: '2026-07-10T14:30:00Z' },
+    ]);
+
+    wrap(<ToiletTraining />);
+    fireEvent.change(screen.getByTestId('select'), { target: { value: 'c1' } });
+
+    await waitFor(() => expect(screen.getByText('14:30')).toBeInTheDocument());
+    // The raw ISO string must never leak into the rendered output.
+    expect(screen.queryByText('1970-01-01T14:30:00.000Z')).not.toBeInTheDocument();
+  });
 });

@@ -126,6 +126,18 @@ describe('AllInvigilationAssignments', () => {
     const { getByText } = wrap(<AllInvigilationAssignments timetable={[mockEntry as any]} />);
     expect(getByText('John Doe')).toBeTruthy();
   });
+
+  // Regression: @db.Time start/end serialize as ISO strings; the UI must render
+  // HH:mm, not the raw `1970-01-01T09:00:00.000Z`. formatDbTime slices the time
+  // out without a `new Date` reparse (which would timezone-shift a time-of-day).
+  it('formats @db.Time ISO start/end to HH:mm and never leaks raw ISO', () => {
+    const isoEntry = { ...mockEntry, start_time: '1970-01-01T09:00:00.000Z', end_time: '1970-01-01T11:30:00.000Z' };
+    const { container } = wrap(<AllInvigilationAssignments timetable={[isoEntry as any]} />);
+    expect(container.textContent).toContain('09:00');
+    expect(container.textContent).toContain('11:30');
+    expect(container.textContent).not.toContain('1970');
+    expect(container.textContent).not.toContain('.000Z');
+  });
 });
 
 describe('UnassignedExams', () => {

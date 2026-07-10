@@ -262,15 +262,15 @@ export interface ExamSlot {
   profiles?: { full_name: string };
 }
 
+// @db.Time cols serialize as ISO ("1970-01-01T09:00:00.000Z"); slice to HH:mm for <input type="time"> + ExamSlotsTable ":"-split display.
+const toHhMm = (v?: string | null): string => (v ? (v.includes('T') ? v.slice(11, 16) : v.slice(0, 5)) : '');
 export async function fetchExamSlots(termId: string): Promise<ExamSlot[]> {
   try {
-    // NOTE: no backend route exists for term-scoped exam slots yet
-    // (backend exam timetable is session-scoped at /exams/sessions/:id/timetable).
-    // Degrade to an empty timetable rather than crashing the page.
     const { data } = await backendApi.get<ExamSlot[] | { data: ExamSlot[] }>('/exams/timetable/slots', {
       params: { term_id: termId },
     });
-    return Array.isArray(data) ? data : (data?.data ?? []);
+    const slots = Array.isArray(data) ? data : (data?.data ?? []);
+    return slots.map((s) => ({ ...s, start_time: toHhMm(s.start_time), end_time: toHhMm(s.end_time) }));
   } catch {
     return [];
   }

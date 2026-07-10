@@ -17,6 +17,7 @@ import {
   useTVETInstructorWorkload,
   useTVETCompetencyPassRates,
 } from "@/hooks/useTvet";
+import type { CompetencyUnitWithAssignments } from "@/lib/api/tvet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -26,9 +27,6 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/useToast";
 
 import Box from "@mui/material/Box";
-
-interface InstructorAssignment { id: string; instructor_id: string; is_primary?: boolean; }
-interface CompetencyUnit { id: string; name: string; code?: string; description?: string; duration_hours?: number; instructor_unit_assignments?: InstructorAssignment[]; }
 
 export default function HODTVETDashboard() {
 
@@ -111,7 +109,7 @@ export default function HODTVETDashboard() {
                 <p>Loading units...</p>
               ) : units && units.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                  {units.map((unit: CompetencyUnit) => {
+                  {units.map((unit: CompetencyUnitWithAssignments) => {
                     const rates = passRates?.[unit.id];
                     const passRate = rates ? Math.round((rates.passed / rates.total) * 100) : null;
 
@@ -119,15 +117,17 @@ export default function HODTVETDashboard() {
                       <Box key={unit.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                           <div>
-                            <Box component="h4" sx={{ fontWeight: 500 }}>{unit.name}</Box>
+                            <Box component="h4" sx={{ fontWeight: 500 }}>{unit.unit_title}</Box>
                             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                              {unit.code} • {unit.duration_hours} hours
+                              {unit.unit_code} • {unit.total_hours} hours
                             </Box>
                           </div>
                           <Box sx={{ display: 'flex', gap: 1 }}>
-                            <Badge variant="outline">
-                              {unit.instructor_unit_assignments?.length || 0} instructors
-                            </Badge>
+                            {typeof unit.instructor_count === 'number' && (
+                              <Badge variant="outline">
+                                {unit.instructor_count} instructors
+                              </Badge>
+                            )}
                             {passRate !== null && (
                               <Badge
                                 variant={passRate >= 80 ? "default" : passRate >= 60 ? "secondary" : "destructive"}

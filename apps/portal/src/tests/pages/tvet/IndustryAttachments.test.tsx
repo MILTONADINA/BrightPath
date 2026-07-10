@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -15,8 +15,9 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+let attachmentsData: any[] = [];
 vi.mock('@/hooks/useTvet', () => ({
-  useIndustryAttachments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useIndustryAttachments: () => ({ data: attachmentsData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useCreateIndustryAttachment: () => ({ data: [], isLoading: false, error: null, mutate: mutateMock, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -68,9 +69,36 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('IndustryAttachments', () => {
+  beforeEach(() => {
+    attachmentsData = [];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<IndustryAttachments />);
     expect(container).toBeTruthy();
+  });
+
+  it('counts backend "ongoing" status toward the In-Progress KPI and renders the days-remaining badge', () => {
+    const future = new Date();
+    future.setDate(future.getDate() + 10);
+    attachmentsData = [
+      {
+        id: 'a1',
+        company_name: 'Acme Co',
+        status: 'ongoing',
+        start_date: '2026-01-01',
+        end_date: future.toISOString().slice(0, 10),
+        students: { first_name: 'Ada', last_name: 'Lovelace' },
+      },
+    ];
+
+    const { container } = wrap(<IndustryAttachments />);
+    const text = container.textContent || '';
+    // Days-remaining badge only renders for the real backend status "ongoing".
+    expect(text).toContain('days remaining');
+    // The status badge shows the raw backend status, not "in_progress".
+    expect(text).toContain('ongoing');
+    expect(text).not.toContain('in_progress');
   });
 
   it('drops blank optional fields to undefined so empty supervisor_email never hits @IsEmail', () => {

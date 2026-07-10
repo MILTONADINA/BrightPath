@@ -28,8 +28,9 @@ import Box from "@mui/material/Box";
 const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   pending: "warning",
   approved: "secondary",
-  in_progress: "success",
+  ongoing: "success",
   completed: "outline",
+  rejected: "destructive",
   cancelled: "destructive",
 };
 
@@ -61,7 +62,7 @@ export default function IndustryAttachments() {
   const stats = {
     total: attachments?.length || 0,
     pending: attachments?.filter((a) => a.status === "pending").length || 0,
-    inProgress: attachments?.filter((a) => a.status === "in_progress").length || 0,
+    inProgress: attachments?.filter((a) => a.status === "ongoing").length || 0,
     completed: attachments?.filter((a) => a.status === "completed").length || 0,
   };
 
@@ -219,7 +220,7 @@ export default function IndustryAttachments() {
                     </span>
                   </Box>
 
-                  {attachment.status === "in_progress" && daysRemaining > 0 && (
+                  {attachment.status === "ongoing" && daysRemaining > 0 && (
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {daysRemaining} days remaining
                     </Box>

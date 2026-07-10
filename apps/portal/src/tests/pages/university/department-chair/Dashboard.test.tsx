@@ -127,4 +127,26 @@ describe('DepartmentChairDashboard', () => {
       expect(assignInstructorToSection).toHaveBeenCalledWith('sec-1', 'lect-1'),
     );
   });
+
+  it('invalidates the real dept-chair query keys after a successful assignment', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
+    const { getByTestId } = render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <DepartmentChairDashboard />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(getByTestId('staffallocationtab'));
+    await waitFor(() =>
+      expect(assignInstructorToSection).toHaveBeenCalledWith('sec-1', 'lect-1'),
+    );
+    await waitFor(() => {
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['dept-chair-courses'] });
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['dept-chair-stats'] });
+    });
+    // The stale/non-existent key must never be used again.
+    expect(invalidateSpy).not.toHaveBeenCalledWith({ queryKey: ['dept-courses'] });
+  });
 });

@@ -25,17 +25,13 @@ export interface ExamTimetableEntry {
     duration_minutes?: number;
     subjects?: { name: string };
     grade_levels?: { name: string };
-    // Backend getTimetable returns an aggregate `{ count }` (Prisma _count), not the array.
     invigilator_assignments?: { count: number };
 }
 
 export interface InvigilatorAssignment {
     id: string;
     exam_timetable_entry?: ExamTimetableEntry;
-    // Backend getInvigilatorAssignments returns staff:{ users:{ first_name,
-    // last_name } } — staff has NO flat name and NO `profiles` nested under
-    // `users`. The previous `users.profiles.full_name` shape was fabricated, so
-    // the invigilator name always rendered blank.
+    // Real shape: staff.users.first_name/last_name (no flat name, no `profiles`).
     staff?: { users?: { first_name?: string | null; last_name?: string | null } | null } | null;
     role: InvigilatorRole;
     room: string;
@@ -43,6 +39,11 @@ export interface InvigilatorAssignment {
 }
 
 export type InvigilatorRole = 'invigilator' | 'chief_invigilator' | 'relief';
+// @db.Time serializes to an ISO string (`...T09:00:00Z`) or bare `HH:mm[:ss]`; slice out HH:mm — never `new Date`, which TZ-shifts a bare time-of-day.
+function formatDbTime(t?: string | null): string {
+    const s = String(t ?? ''), i = s.indexOf('T');
+    return i === -1 ? s.slice(0, 5) : s.slice(i + 1, i + 6);
+}
 
 export function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssignment[] }) {
     if (schedule.length === 0) {
@@ -74,7 +75,7 @@ export function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssi
                                 </div>
                                 <Box sx={{ textAlign: 'right', fontSize: '0.875rem', color: 'text.secondary' }}>
                                     <div>{format(new Date(assignment.exam_timetable_entry?.exam_date), 'MMM dd, yyyy')}</div>
-                                    <div>{assignment.exam_timetable_entry?.start_time} - {assignment.exam_timetable_entry?.end_time}</div>
+                                    <div>{formatDbTime(assignment.exam_timetable_entry?.start_time)} - {formatDbTime(assignment.exam_timetable_entry?.end_time)}</div>
                                 </Box>
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
@@ -116,7 +117,7 @@ export function AllInvigilationAssignments({ timetable }: { timetable: ExamTimet
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <AccessTimeIcon sx={{ height: 16, width: 16 }} />
-                                {entry.start_time} - {entry.end_time}
+                                {formatDbTime(entry.start_time)} - {formatDbTime(entry.end_time)}
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <PlaceIcon sx={{ height: 16, width: 16 }} />
@@ -186,7 +187,7 @@ export function UnassignedExams({ timetable, onAssign }: { timetable: ExamTimeta
                                     </Box>
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                         <AccessTimeIcon sx={{ height: 16, width: 16 }} />
-                                        {entry.start_time} - {entry.end_time}
+                                        {formatDbTime(entry.start_time)} - {formatDbTime(entry.end_time)}
                                     </Box>
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                         <PlaceIcon sx={{ height: 16, width: 16 }} />

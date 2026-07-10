@@ -105,7 +105,7 @@ export default function AssignmentSubmissions() {
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Average Score</CardTitle>
                 <GradeIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{graded.length > 0 ? (graded.reduce((sum, s) => sum + (s.score || 0), 0) / graded.length).toFixed(1) : 0}%</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{graded.length > 0 ? (graded.reduce((sum, s) => sum + (Number(s.score) || 0), 0) / graded.length).toFixed(1) : 0}%</Box></CardContent>
             </Card>
           </Box>
 

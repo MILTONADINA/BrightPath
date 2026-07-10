@@ -4,6 +4,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const unitsData: any[] = [];
 const navigateMock = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -19,7 +20,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 vi.mock('@/hooks/useTvet', () => ({
-  useTVETInstructorUnits: () => ({ data: [] }),
+  useTVETInstructorUnits: () => ({ data: unitsData }),
   useTVETPendingAssessments: () => ({ data: 0 }),
   useInstructorPendingLogbooks: () => ({ data: 0 }),
   useInstructorTraineeCount: () => ({ data: 0 }),
@@ -104,5 +105,43 @@ describe('InstructorDashboard', () => {
     fireEvent.click(getByText('Failed').closest('button')!);
     expect(navigateMock).toHaveBeenCalledTimes(2);
     expect(navigateMock).toHaveBeenCalledWith('/tvet/assessments');
+  });
+
+  it('renders flat competency_units fields (unit_title/unit_code/description) and a Core badge', () => {
+    unitsData.length = 0;
+    unitsData.push({
+      id: 'unit-1',
+      unit_title: 'Basic Welding',
+      unit_code: 'WLD-101',
+      description: 'Introduction to arc welding fundamentals',
+      is_core: true,
+    });
+    try {
+      const { getByText } = wrap(<InstructorDashboard />);
+      expect(getByText('Basic Welding')).toBeTruthy();
+      expect(getByText('WLD-101')).toBeTruthy();
+      expect(getByText('Introduction to arc welding fundamentals...')).toBeTruthy();
+      expect(getByText('Core')).toBeTruthy();
+    } finally {
+      unitsData.length = 0;
+    }
+  });
+
+  it('omits the Core badge when is_core is false', () => {
+    unitsData.length = 0;
+    unitsData.push({
+      id: 'unit-2',
+      unit_title: 'Optional Module',
+      unit_code: 'OPT-200',
+      description: 'Elective content',
+      is_core: false,
+    });
+    try {
+      const { queryByText } = wrap(<InstructorDashboard />);
+      expect(queryByText('Optional Module')).toBeTruthy();
+      expect(queryByText('Core')).toBeNull();
+    } finally {
+      unitsData.length = 0;
+    }
   });
 });

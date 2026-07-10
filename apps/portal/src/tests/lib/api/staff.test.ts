@@ -247,7 +247,7 @@ describe('Staff API Service', () => {
       });
       const result = await fetchLeaveRequests({ staffId: 's1', status: 'pending' });
       expect(mockGet).toHaveBeenCalledWith('/staff/leave/requests/staff/s1');
-      expect(result).toEqual([{ id: 'lr1', status: 'pending' }]);
+      expect(result).toEqual([{ id: 'lr1', status: 'pending', days_count: 0 }]);
     });
 
     it('fetches all leave requests without staffId', async () => {
@@ -256,14 +256,23 @@ describe('Staff API Service', () => {
       expect(mockGet).toHaveBeenCalledWith('/staff/leave/requests', {
         params: { status: 'approved' },
       });
-      expect(result).toEqual([{ id: 'lr1' }]);
+      expect(result).toEqual([{ id: 'lr1', days_count: 0 }]);
     });
 
     it('returns all when staffId provided but no status filter', async () => {
       const items = [{ id: 'lr1', status: 'pending' }, { id: 'lr2', status: 'approved' }];
       mockGet.mockResolvedValueOnce({ data: items });
       const result = await fetchLeaveRequests({ staffId: 's1' });
-      expect(result).toEqual(items);
+      expect(result).toEqual([
+        { id: 'lr1', status: 'pending', days_count: 0 },
+        { id: 'lr2', status: 'approved', days_count: 0 },
+      ]);
+    });
+
+    it('remaps the backend total_days column onto the rendered days_count field', async () => {
+      mockGet.mockResolvedValueOnce({ data: [{ id: 'lr1', status: 'pending', total_days: 5 }] });
+      const result = await fetchLeaveRequests({ status: 'approved' });
+      expect(result).toEqual([{ id: 'lr1', status: 'pending', total_days: 5, days_count: 5 }]);
     });
   });
 

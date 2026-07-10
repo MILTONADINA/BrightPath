@@ -17,9 +17,11 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() }
 }));
 
+const mockUnits = vi.hoisted(() => ({ current: [] as any[] }));
+
 vi.mock('@/hooks/useTvet', () => ({
   useTVETHODStats: () => ({ data: { units: 5, instructors: 3, trainees: 20, completedAssessments: 10 }, isLoading: false }),
-  useTVETCompetencyUnits: () => ({ data: [], isLoading: false }),
+  useTVETCompetencyUnits: () => ({ data: mockUnits.current, isLoading: false }),
   useTVETInstructorWorkload: () => ({ data: {} }),
   useTVETCompetencyPassRates: () => ({ data: {} }),
 }));
@@ -82,6 +84,61 @@ describe('HODTVETDashboard', () => {
   it('renders tabs', () => {
     const { getByTestId } = wrap(<HODTVETDashboard />);
     expect(getByTestId('tabs')).toBeTruthy();
+  });
+
+  it('renders competency units using the real backend field shape (unit_title/unit_code/total_hours/instructor_count)', () => {
+    mockUnits.current = [
+      {
+        id: 'cu1',
+        tenant_id: 't1',
+        program_id: 'p1',
+        unit_code: 'WLD-101',
+        unit_title: 'Welding Fundamentals',
+        description: 'Introduction to arc and gas welding techniques.',
+        theory_hours: 40,
+        practical_hours: 80,
+        total_hours: 120,
+        level: 4,
+        is_core: true,
+        created_at: '2026-01-01',
+        updated_at: '2026-01-01',
+        instructor_count: 2,
+      },
+    ];
+    const { getByText, queryByText } = wrap(<HODTVETDashboard />);
+    // Real snake_case fields from GET /tvet/competency-units are rendered.
+    expect(getByText('Welding Fundamentals')).toBeTruthy();
+    expect(getByText(/WLD-101/)).toBeTruthy();
+    expect(getByText(/120 hours/)).toBeTruthy();
+    // Instructor badge derives from the real backend field, not the phantom relation.
+    expect(getByText('2 instructors')).toBeTruthy();
+    // The pre-fix code showed a hardcoded "0 instructors" from a field the API never returns.
+    expect(queryByText('0 instructors')).toBeNull();
+    mockUnits.current = [];
+  });
+
+  it('omits the instructor badge when the backend returns no instructor_count', () => {
+    mockUnits.current = [
+      {
+        id: 'cu2',
+        tenant_id: 't1',
+        program_id: 'p1',
+        unit_code: 'ELC-201',
+        unit_title: 'Electrical Installation',
+        description: 'Wiring and circuit protection.',
+        theory_hours: 30,
+        practical_hours: 60,
+        total_hours: 90,
+        level: 5,
+        is_core: false,
+        created_at: '2026-01-01',
+        updated_at: '2026-01-01',
+      },
+    ];
+    const { getByText, queryByText } = wrap(<HODTVETDashboard />);
+    expect(getByText('Electrical Installation')).toBeTruthy();
+    expect(queryByText(/instructors$/)).toBeNull();
+    mockUnits.current = [];
   });
 
   it('does not render fully-enabled handler-less buttons: unfinished actions are disabled coming-soon, Trade Reports is wired', () => {

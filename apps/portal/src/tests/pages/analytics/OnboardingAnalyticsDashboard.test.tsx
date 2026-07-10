@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,10 +13,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mocks = vi.hoisted(() => ({
+  useOnboardingFunnelData: vi.fn(),
+  useActiveUserMetrics: vi.fn(),
+  useEngagementMetrics: vi.fn(),
+}));
+
 vi.mock('@/hooks/useOnboardingAnalytics', () => ({
-  useOnboardingFunnelData: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useActiveUserMetrics: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useEngagementMetrics: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useOnboardingFunnelData: mocks.useOnboardingFunnelData,
+  useActiveUserMetrics: mocks.useActiveUserMetrics,
+  useEngagementMetrics: mocks.useEngagementMetrics,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -36,7 +42,7 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ children, ...props }: any) => <div data-testid="progress" {...props}>{children}</div>
+  Progress: ({ value }: any) => <div data-testid="progress" data-value={value} />
 }));
 
 import OnboardingAnalyticsDashboard from '@/pages/analytics/OnboardingAnalyticsDashboard';
@@ -47,8 +53,43 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('OnboardingAnalyticsDashboard', () => {
+  beforeEach(() => {
+    // Default: loading spinner path.
+    mocks.useOnboardingFunnelData.mockReturnValue({ data: null, isLoading: true });
+    mocks.useActiveUserMetrics.mockReturnValue({ dau: 0, wau: 0, mau: 0, error: null });
+    mocks.useEngagementMetrics.mockReturnValue({ isLoading: true });
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<OnboardingAnalyticsDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders backend rates as-is (percent) and avg time in minutes without scaling ×100', () => {
+    // Backend already returns rates as percentages (0-100) and avg time in seconds.
+    mocks.useOnboardingFunnelData.mockReturnValue({
+      data: {
+        total_started: 200,
+        overall_completion_rate: 42, // percent, must render 42.0% (not 4200.0%)
+        avg_completion_time: 180, // seconds → 3 min
+        step_completion: [
+          { step_name: 'Step 1', step_order: 1, completed: 50, abandoned: 0, avg_time_spent: 0, conversion_rate: 25 },
+        ],
+      },
+      isLoading: false,
+    });
+    mocks.useActiveUserMetrics.mockReturnValue({ dau: 10, wau: 50, mau: 100, error: null });
+    mocks.useEngagementMetrics.mockReturnValue({ isLoading: false });
+
+    wrap(<OnboardingAnalyticsDashboard />);
+
+    // Overall completion: 42.0% (backend value used directly, no ×100).
+    expect(screen.getByText('42.0%')).toBeTruthy();
+    // Avg time: 180s → 3 min.
+    expect(screen.getByText('3 min')).toBeTruthy();
+    // Step conversion rate: 25.0% (no ×100).
+    expect(screen.getByText('25.0%')).toBeTruthy();
+    // Progress bar bound to the raw percent value (0-100 scale).
+    expect(screen.getByTestId('progress').getAttribute('data-value')).toBe('25');
   });
 });

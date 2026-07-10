@@ -123,7 +123,6 @@ export default function RegistrarDashboard() {
                       <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
                         <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Name</th>
                         <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Admission No.</th>
-                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Email</th>
                         <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
                         <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Registered</th>
                         <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</th>
@@ -136,7 +135,6 @@ export default function RegistrarDashboard() {
                             {student.first_name} {student.last_name}
                           </td>
                           <td sx={{ py: 1, px: 2 }}>{student.admission_number}</td>
-                          <td sx={{ py: 1, px: 2 }}>{student.email}</td>
                           <td sx={{ py: 1, px: 2 }}>
                             <Badge
                               variant={

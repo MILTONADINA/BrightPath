@@ -122,6 +122,12 @@ describe('useLMS hooks', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.data).toEqual([{ id: 'forum1', title: 'Forum 1' }]);
     });
+
+    it('is disabled (no fetch) when enabled is false', () => {
+      const { result } = renderHook(() => useDiscussionForums({}, { enabled: false }), { wrapper });
+      expect(result.current.fetchStatus).toBe('idle');
+      expect(lmsApi.fetchDiscussionForums).not.toHaveBeenCalled();
+    });
   });
 
   describe('useForumPosts', () => {

@@ -22,6 +22,15 @@ import { fetchToiletTrainingLogs, recordToiletTrainingLog } from '@/lib/api/inst
 
 import Box from "@mui/material/Box";
 
+// log_time is a @db.Time value Prisma serializes as a full ISO datetime
+// (e.g. "1970-01-01T14:30:00.000Z"); extract the wall-clock HH:mm without
+// going through Date() to avoid a timezone shift. Mirrors NapLogSection.fmtTime.
+function fmtTime(t?: string | null): string {
+  if (!t) return '';
+  const m = t.match(/\d{2}:\d{2}/);
+  return m ? m[0] : t;
+}
+
 const ToiletTraining: React.FC = () => {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
@@ -257,7 +266,7 @@ const ToiletTraining: React.FC = () => {
                       }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{log.log_time}</Box>
+                        <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{fmtTime(log.log_time)}</Box>
                         <Badge variant={
                           log.event_type === 'success' ? 'default' :
                           log.event_type === 'accident' ? 'destructive' : 'secondary'

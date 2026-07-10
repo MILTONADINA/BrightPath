@@ -55,14 +55,14 @@ export default function OnboardingAnalyticsDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completion Rate</CardTitle>
             <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{((funnel?.overall_completion_rate || 0) * 100).toFixed(1)}%</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{(funnel?.overall_completion_rate || 0).toFixed(1)}%</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Time</CardTitle>
             <AccessTimeIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{funnel?.avg_completion_time || 0} min</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{funnel?.avg_completion_time ? Math.round(funnel.avg_completion_time / 60) : 0} min</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -96,9 +96,9 @@ export default function OnboardingAnalyticsDashboard() {
               <Box key={step.step_name} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Box component="span" sx={{ fontWeight: 500 }}>{step.step_name}</Box>
-                  <span>{(step.conversion_rate * 100).toFixed(1)}%</span>
+                  <span>{step.conversion_rate.toFixed(1)}%</span>
                 </Box>
-                <Progress value={step.conversion_rate * 100} sx={{ height: 8 }} />
+                <Progress value={step.conversion_rate} sx={{ height: 8 }} />
               </Box>
             ))}
           </CardContent>

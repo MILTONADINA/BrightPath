@@ -53,7 +53,14 @@ export default function DiscussionForums() {
     is_locked: false,
   });
 
-  const { data: forums, isLoading, error, } = useDiscussionForums({});
+  // Discussion forums are not yet built on the backend (no forum tables /
+  // controllers — needs an owner-gated DB migration). Keep the UI visible but
+  // inert so a click can never fire the 404 create-forum mutation.
+  const forumsUnavailable = true;
+
+  // Skip the read while forums are unbuilt: GET /lms/forums 404s, which would
+  // otherwise trip the `error` guard and hide the intended 'Coming soon' UI.
+  const { data: forums, isLoading, error } = useDiscussionForums({}, { enabled: !forumsUnavailable });
   const createMutation = useCreateForum();
 
   const filteredForums = forums?.filter(
@@ -61,11 +68,6 @@ export default function DiscussionForums() {
       forum.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       forum.description?.toLowerCase().includes(searchQuery.toLowerCase())
   );
-
-  // Discussion forums are not yet built on the backend (no forum tables /
-  // controllers — needs an owner-gated DB migration). Keep the UI visible but
-  // inert so a click can never fire the 404 create-forum mutation.
-  const forumsUnavailable = true;
 
   const handleCreate = () => {
     if (forumsUnavailable || !formData.title) {

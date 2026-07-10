@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockGet = vi.fn().mockResolvedValue({ data: [] });
 vi.mock('@/lib/api/backendApi', () => ({
-  backendApi: vi.fn()
+  backendApi: { get: (...args: unknown[]) => mockGet(...args) }
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -49,5 +50,11 @@ describe('AuditLogs', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<AuditLogs />);
     expect(container).toBeTruthy();
+  });
+
+  it('queries the real /security/audit-logs route (not the POST-only /audit-logs)', () => {
+    mockGet.mockClear();
+    wrap(<AuditLogs />);
+    expect(mockGet).toHaveBeenCalledWith('/security/audit-logs', { params: { limit: 100 } });
   });
 });

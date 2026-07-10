@@ -99,23 +99,22 @@ describe('EquipmentTab', () => {
     expect(getByTestId('input')).toBeTruthy();
   });
 
-  it('renders equipment rows when equipment provided', () => {
+  it('renders equipment rows using the real backend row shape (name + asset_code)', () => {
+    // Shape mirrors the tvet_equipment table: id, name, asset_code, status,
+    // workshop_id, timestamps. No category/condition/location/brand/model.
     const equipment = [
       {
         id: 'eq1',
+        tenant_id: 't1',
         name: 'Lathe Machine',
-        equipment_code: 'LM-001',
-        category: 'Heavy Machinery',
+        asset_code: 'LM-001',
         status: 'available',
-        condition: 'good',
-        location: 'Workshop A',
-        brand: 'Siemens',
-        model: 'SX-100',
-        next_maintenance_date: null,
-        last_maintenance_date: null,
+        workshop_id: null,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
       }
     ];
-    const { getByText } = wrap(
+    const { getByText, queryByText } = wrap(
       <EquipmentTab
         equipment={equipment as any}
         equipmentLoading={false}
@@ -125,5 +124,11 @@ describe('EquipmentTab', () => {
       />
     );
     expect(getByText('Lathe Machine')).toBeTruthy();
+    // Code column renders asset_code from the backend row
+    expect(getByText('LM-001')).toBeTruthy();
+    // Columns with no backing data must not be rendered
+    expect(queryByText('Category')).toBeNull();
+    expect(queryByText('Condition')).toBeNull();
+    expect(queryByText('Location')).toBeNull();
   });
 });

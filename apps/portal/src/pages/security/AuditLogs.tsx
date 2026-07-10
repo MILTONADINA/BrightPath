@@ -11,7 +11,7 @@ export default function AuditLogs() {
   const { data: logs, isLoading, error, refetch } = useQuery({
     queryKey: ["audit-logs"],
     queryFn: async () => {
-      const { data } = await backendApi.get<AuditLogEntry[]>("/audit-logs", {
+      const { data } = await backendApi.get<AuditLogEntry[]>("/security/audit-logs", {
         params: { limit: 100 },
       });
       return data || [];

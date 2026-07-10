@@ -30,7 +30,7 @@ export const lmsKeys = {
 export function useCourseMaterials(params: { courseId?: string; subjectId?: string; classId?: string }) { return useQuery({ queryKey: lmsKeys.materials(params), queryFn: () => fetchCourseMaterials(params), enabled: !!(params.courseId || params.subjectId || params.classId) }); }
 export function useLMSAssignments(params: { courseId?: string; classId?: string; isPublished?: boolean }) { return useQuery({ queryKey: lmsKeys.assignments(params), queryFn: () => fetchLMSAssignments(params) }); }
 export function useAssignmentSubmissions(assignmentId: string) { return useQuery({ queryKey: lmsKeys.submissions(assignmentId), queryFn: () => fetchAssignmentSubmissions(assignmentId), enabled: !!assignmentId }); }
-export function useDiscussionForums(params: { courseId?: string; classId?: string }) { return useQuery({ queryKey: lmsKeys.forums(params), queryFn: () => fetchDiscussionForums(params) }); }
+export function useDiscussionForums(params: { courseId?: string; classId?: string }, options?: { enabled?: boolean }) { return useQuery({ queryKey: lmsKeys.forums(params), queryFn: () => fetchDiscussionForums(params), enabled: options?.enabled ?? true }); }
 export function useForumPosts(forumId: string) { return useQuery({ queryKey: lmsKeys.posts(forumId), queryFn: () => fetchForumPosts(forumId), enabled: !!forumId }); }
 
 // Mutations

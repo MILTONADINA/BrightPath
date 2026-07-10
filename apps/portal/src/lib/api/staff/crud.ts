@@ -67,7 +67,11 @@ export interface LeaveRequest {
   leave_type: 'annual' | 'sick' | 'maternity' | 'paternity' | 'bereavement' | 'study' | 'unpaid' | 'other';
   start_date: string;
   end_date: string;
+  // R58: the backend `staff_leave_requests` row's day-count column is
+  // `total_days`; the leave pages render `days_count`. fetchLeaveRequests remaps
+  // total_days -> days_count at the boundary so both read fields stay populated.
   days_count: number;
+  total_days?: number;
   reason: string;
   status: 'pending' | 'approved' | 'rejected' | 'cancelled';
   approved_by?: string;
@@ -214,17 +218,25 @@ export async function rejectLeaveRequest(requestId: string, _approvedBy: string,
   return data;
 }
 
-export async function fetchLeaveRequests(params: { staffId?: string; status?: LeaveRequest['status']; year?: number }) {
+// R58: map the raw backend row (day count column `total_days`) to `days_count`,
+// the field every leave page renders. Single-sourced here so both render sites
+// (LeaveManagementComponents + LeaveManagement) stay in lockstep.
+function mapLeaveDays(r: LeaveRequest): LeaveRequest {
+  return { ...r, days_count: r.days_count ?? r.total_days ?? 0 };
+}
+
+export async function fetchLeaveRequests(params: { staffId?: string; status?: LeaveRequest['status']; year?: number }): Promise<LeaveRequest[]> {
   // Defence-in-depth: 'all' is a UI sentinel for "no filter"; never forward it as
   // a literal status or the backend matches zero rows.
   const status = params.status && (params.status as string) !== 'all' ? params.status : undefined;
   if (params.staffId) {
     const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests/staff/${params.staffId}`);
-    if (status) return data.filter((r) => r.status === status);
-    return data;
+    const rows = data.map(mapLeaveDays);
+    if (status) return rows.filter((r) => r.status === status);
+    return rows;
   } else {
-    const { data } = await backendApi.get('/staff/leave/requests', { params: { status } });
-    return data;
+    const { data } = await backendApi.get<LeaveRequest[]>('/staff/leave/requests', { params: { status } });
+    return data.map(mapLeaveDays);
   }
 }
 

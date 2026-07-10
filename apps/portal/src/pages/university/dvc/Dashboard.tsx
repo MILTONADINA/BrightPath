@@ -144,7 +144,7 @@ export default function DVCDashboard() {
                 <p>Loading faculties...</p>
               ) : faculties && faculties.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  {faculties.map((faculty: Faculty) => (
+                  {faculties.map((faculty: Faculty & { university_departments?: Department[] }) => (
                     <Box key={faculty.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                         <div>

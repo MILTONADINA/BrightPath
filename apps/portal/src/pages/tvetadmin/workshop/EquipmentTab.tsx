@@ -23,17 +23,6 @@ const getStatusColor = (status: string): "default" | "secondary" | "destructive"
   }
 };
 
-const getConditionColor = (condition: string) => {
-  switch (condition) {
-    case "excellent": return "success.main";
-    case "good": return "info.main";
-    case "fair": return "warning.main";
-    case "poor": return "warning.dark";
-    case "non_functional": return "error.main";
-    default: return "text.secondary";
-  }
-};
-
 interface EquipmentTabProps {
   equipment: Equipment[] | undefined;
   equipmentLoading: boolean;
@@ -74,38 +63,22 @@ export function EquipmentTab({ equipment, equipmentLoading, searchTerm, onSearch
                 <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
                   <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Equipment</th>
                   <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Code</th>
-                  <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Category</th>
                   <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
-                  <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Condition</th>
-                  <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Location</th>
                   <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {equipment.map((item: Equipment) => (
                   <tr key={item.id} sx={{ borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
-                    {/* eslint-disable-next-line jsx-a11y/control-has-associated-label -- td element, not a control */}
                     <td sx={{ py: 1.5, px: 2 }}>
-                      <div>
-                        <Box component="p" sx={{ fontWeight: 500 }}>{item.name}</Box>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {item.brand} {item.model}
-                        </Box>
-                      </div>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{item.name}</Box>
                     </td>
-                    <td sx={{ py: 1.5, px: 2 }}>{item.equipment_code}</td>
-                    <td sx={{ py: 1.5, px: 2 }}>{item.category}</td>
+                    <td sx={{ py: 1.5, px: 2 }}>{item.asset_code}</td>
                     <td sx={{ py: 1.5, px: 2 }}>
                       <Badge variant={getStatusColor(item.status)}>
                         {item.status?.replace("_", " ")}
                       </Badge>
                     </td>
-                    <td sx={{ py: 1.5, px: 2 }}>
-                      <Box component="span" sx={{ fontWeight: 500, color: getConditionColor(item.condition) }}>
-                        {item.condition}
-                      </Box>
-                    </td>
-                    <td sx={{ py: 1.5, px: 2 }}>{item.location}</td>
                     <td sx={{ py: 1.5, px: 2 }}>
                       <Box sx={{ display: 'flex', gap: 0.5 }}>
                         <Button

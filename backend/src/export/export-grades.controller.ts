@@ -103,8 +103,10 @@ export class ExportGradesController {
       return {
         subject_name: asString(subjects?.name, 'N/A'),
         score: Number(g.marks_obtained) || 0,
-        grade: (g.grade as string) || 'N/A',
-        teacher_name: (g.teacher_name as string) || 'N/A',
+        // Real column is letter_grade; `grade`/`teacher_name` don't exist on the
+        // grades row, so both were permanently 'N/A'. Teacher column dropped
+        // (below + export.service) rather than emit a dead column.
+        grade: (g.letter_grade as string) || 'N/A',
         comments: (g.remarks as string) || '',
       };
     });

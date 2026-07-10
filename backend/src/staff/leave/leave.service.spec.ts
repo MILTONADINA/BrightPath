@@ -847,7 +847,8 @@ describe('LeaveService', () => {
 
       const result = await service.getBalance('staff-1', 'tenant-1');
 
-      expect(result).toHaveLength(5); // annual, sick, maternity, paternity, unpaid
+      // annual, sick, maternity, paternity, unpaid, bereavement, study, other
+      expect(result).toHaveLength(8);
     });
 
     it('should create missing balances with default days', async () => {
@@ -859,10 +860,10 @@ describe('LeaveService', () => {
 
       const result = await service.getBalance('staff-1', 'tenant-1');
 
-      expect(result).toHaveLength(5);
+      expect(result).toHaveLength(8);
       expect(
         mockPrismaService.staff_leave_balances.create,
-      ).toHaveBeenCalledTimes(5);
+      ).toHaveBeenCalledTimes(8);
     });
   });
 

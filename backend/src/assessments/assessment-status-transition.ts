@@ -101,6 +101,11 @@ export async function transitionAssessmentStatus(
   const data: Prisma.assessmentsUpdateInput = {
     status,
     updated_at: new Date(),
+    // Keep the is_published flag in lock-step with status (workflowList surfaces
+    // it): publishing left the badge stuck on 'Draft' because it was never set.
+    // False on a published→draft unpublish.
+    is_published:
+      status === 'published' || status === 'verified' || status === 'released',
   };
   if (status === 'verified' || status === 'released') {
     data.workflow_status = status;

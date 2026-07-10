@@ -116,6 +116,7 @@ export class AssessmentsGradesService {
     await assertAssessmentRefsInTenant(this.prisma, tenantId, {
       subject_id: updateDto.subject_id,
       class_section_id: updateDto.class_section_id,
+      term_id: updateDto.term_id,
     });
 
     // Refuse to lower max_marks below an already-recorded grade.
@@ -147,6 +148,7 @@ export class AssessmentsGradesService {
         type: updateDto.type,
         subject_id: updateDto.subject_id,
         class_section_id: updateDto.class_section_id,
+        term_id: updateDto.term_id, // was omitted → term edit silently dropped
         max_marks: updateDto.total_marks,
         weight: updateDto.weight,
         due_date: updateDto.due_date ? new Date(updateDto.due_date) : undefined,

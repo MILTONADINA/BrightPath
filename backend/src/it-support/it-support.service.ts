@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone, tenantDayStartUtc } from '../common/tenant-timezone.util'; // prettier-ignore
 
@@ -10,9 +11,7 @@ import { resolveTenantTimezone, tenantDayStartUtc } from '../common/tenant-timez
 export class ItSupportService {
   constructor(private prisma: PrismaService) {}
 
-  // ============================================
   // Stats (using tenant_settings to track IT tickets)
-  // ============================================
 
   async getStats(tenantId: string) {
     // Use tenant_settings to store IT support data
@@ -103,7 +102,8 @@ export class ItSupportService {
       priority: string;
     },
   ) {
-    const ticketId = `it_ticket_${Date.now()}`;
+    // UUID key — Date.now() collided on concurrent creates (@@unique → P2002).
+    const ticketId = `it_ticket_${randomUUID()}`;
 
     const record = await this.prisma.tenant_settings.create({
       data: {

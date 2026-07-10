@@ -194,6 +194,7 @@ export async function dedupeOrCreateAssessment(
       // teacher cannot create directly into verified/released and bypass the
       // role-gated HOD/exam-officer approval chain.
       status: clampCreateAssessmentStatus(data.status),
+      is_published: clampCreateAssessmentStatus(data.status) === 'published',
       subject_id: data.subject_id,
       class_section_id: classSectionId,
       term_id: data.term_id,

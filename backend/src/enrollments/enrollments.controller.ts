@@ -77,9 +77,9 @@ export class EnrollmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async checkExisting(
     @Req() req: Request,
-    @Query('studentId') studentId: string,
-    @Query('classSectionId') classSectionId: string,
-    @Query('academicYearId') academicYearId: string,
+    @Query('studentId', ParseUUIDPipe) studentId: string,
+    @Query('classSectionId', ParseUUIDPipe) classSectionId: string,
+    @Query('academicYearId', ParseUUIDPipe) academicYearId: string,
     @Query('status') status?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';

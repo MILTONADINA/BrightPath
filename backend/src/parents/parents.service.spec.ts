@@ -373,7 +373,11 @@ describe('ParentsService', () => {
       ];
       mockPrismaService.parental_consents.findMany.mockResolvedValue(records);
       const result = await service.getConsentRecords('tenant-1', 'parent-1');
-      expect(result).toEqual(records);
+      // Service re-keys the Prisma `students` embed to `student` (singular) to
+      // match the Consent History page contract.
+      expect(result).toEqual([
+        { id: 'c-1', student: { first_name: 'Alice', last_name: 'Doe' } },
+      ]);
     });
   });
 

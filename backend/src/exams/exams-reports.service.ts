@@ -82,10 +82,13 @@ export class ExamsReportsService {
       term_id: string;
       tenant_id: string;
       class_section_id?: string;
-      course_id?: string;
+      subject_id?: string;
     } = { term_id: termId, tenant_id: tenantId };
     if (classId) whereClause.class_section_id = classId;
-    if (courseId) whereClause.course_id = courseId;
+    // Assessments store the subject in subject_id (there is no course_id column);
+    // filtering course_id matched nothing → "No assessments found" whenever a
+    // subject was selected. Mirrors aggregateExamStats' subject_id filter.
+    if (courseId) whereClause.subject_id = courseId;
     const assessments = await this.prisma.assessments.findMany({
       // prisma-scan-allow-unbounded: bounded by term_id+tenant_id (a single
       // term's assessments); the report must aggregate over the FULL set — a

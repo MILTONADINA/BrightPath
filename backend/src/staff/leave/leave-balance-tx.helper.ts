@@ -17,6 +17,9 @@ export class LeaveBalanceTxHelper {
     maternity: 90,
     paternity: 14,
     unpaid: 30,
+    bereavement: 5,
+    study: 10,
+    other: 5,
   };
 
   /**

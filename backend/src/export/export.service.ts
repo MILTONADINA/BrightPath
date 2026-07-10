@@ -129,12 +129,6 @@ export class DataExportService {
       },
       { header: 'Score', key: 'score', dataKey: 'score', width: 10 },
       { header: 'Grade', key: 'grade', dataKey: 'grade', width: 10 },
-      {
-        header: 'Teacher',
-        key: 'teacher_name',
-        dataKey: 'teacher_name',
-        width: 20,
-      },
       { header: 'Comments', key: 'comments', dataKey: 'comments', width: 40 },
     ];
 

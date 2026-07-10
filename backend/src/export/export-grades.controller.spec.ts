@@ -81,8 +81,7 @@ describe('ExportGradesController', () => {
         data: [
           {
             marks_obtained: 85,
-            grade: 'A',
-            teacher_name: 'Mr. T',
+            letter_grade: 'A',
             remarks: 'Great work',
             subjects: { name: 'Math' },
           },
@@ -110,7 +109,6 @@ describe('ExportGradesController', () => {
           subject_name: 'Math',
           score: 85,
           grade: 'A',
-          teacher_name: 'Mr. T',
           comments: 'Great work',
         },
       ],
@@ -191,7 +189,8 @@ describe('ExportGradesController', () => {
     expect(flat.subject_name).toBe('N/A');
     expect(flat.score).toBe(0);
     expect(flat.grade).toBe('N/A');
-    expect(flat.teacher_name).toBe('N/A');
+    // teacher_name column dropped (grades row has no such field → was always N/A)
+    expect(flat.teacher_name).toBeUndefined();
     expect(flat.comments).toBe('');
   });
 

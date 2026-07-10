@@ -4,6 +4,7 @@ import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
+import { toTimeOfDay } from '../common/time-of-day.helper';
 
 @Injectable()
 export class AttendanceBulkService {
@@ -139,7 +140,12 @@ export class AttendanceBulkService {
             arrival_time: entry.arrival_time,
           });
         } else {
-          toCreate.push({ ...entry, tenant_id: tenantId });
+          // Coerce 'HH:mm' → Date for the @db.Time column (raw string 500s it).
+          toCreate.push({
+            ...entry,
+            tenant_id: tenantId,
+            arrival_time: toTimeOfDay(entry.arrival_time),
+          });
         }
       }
       if (toUpdate.length > 0) {
@@ -150,7 +156,7 @@ export class AttendanceBulkService {
               data: {
                 status: u.status,
                 notes: u.notes as string | undefined,
-                arrival_time: u.arrival_time as string | undefined,
+                arrival_time: toTimeOfDay(u.arrival_time),
               },
             }),
           ),
@@ -175,7 +181,7 @@ export class AttendanceBulkService {
               update: {
                 status: entry.status,
                 notes: entry.notes as string | undefined,
-                arrival_time: entry.arrival_time as string | undefined,
+                arrival_time: toTimeOfDay(entry.arrival_time),
               },
             }),
           ),

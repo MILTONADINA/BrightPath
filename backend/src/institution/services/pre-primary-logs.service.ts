@@ -2,6 +2,7 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
+import { toValidDate } from '../../common/date-query.helper';
 import {
   CreateDailyReportDto,
   RecordFeedingLogDto,
@@ -29,8 +30,7 @@ export class PrePrimaryLogsService {
     return profile.tenant_id;
   }
 
-  // Resolve the recording staff row id, falling back to the user id when the
-  // caller has no staff row (e.g. an admin acting directly).
+  // Resolve the recording staff row id, falling back to the user id (admins).
   private async resolveStaffId(userId: string): Promise<string> {
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
@@ -45,7 +45,8 @@ export class PrePrimaryLogsService {
       where: {
         tenant_id: tenantId,
         student_id: studentId || undefined,
-        report_date: date ? new Date(date) : undefined,
+        // toValidDate → clean 400 on a malformed ?date (was an opaque Prisma 500).
+        report_date: toValidDate(date, 'date'),
       },
       orderBy: { created_at: 'desc' },
       take: 100,
@@ -97,21 +98,30 @@ export class PrePrimaryLogsService {
     });
   }
 
-  async getFeedingLogs(userId: string, studentId: string) {
+  async getFeedingLogs(userId: string, studentId: string, date?: string) {
     const tenantId = await this.resolveTenantId(userId);
 
     return this.prisma.feeding_logs.findMany({
-      where: { tenant_id: tenantId, student_id: studentId },
+      // Per-day filter (@db.Date equality) so "Today's Meals" shows only today.
+      where: {
+        tenant_id: tenantId,
+        student_id: studentId,
+        log_date: toValidDate(date, 'date'),
+      },
       orderBy: { log_date: 'desc' },
       take: 100,
     });
   }
 
-  async getNapLogs(userId: string, studentId: string) {
+  async getNapLogs(userId: string, studentId: string, date?: string) {
     const tenantId = await this.resolveTenantId(userId);
 
     return this.prisma.nap_logs.findMany({
-      where: { tenant_id: tenantId, student_id: studentId },
+      where: {
+        tenant_id: tenantId,
+        student_id: studentId,
+        log_date: toValidDate(date, 'date'),
+      },
       orderBy: { log_date: 'desc' },
       take: 100,
     });
@@ -136,6 +146,7 @@ export class PrePrimaryLogsService {
         duration_minutes: data.duration_minutes
           ? Number(data.duration_minutes)
           : null,
+        quality: data.quality ?? null,
         notes: data.notes,
         recorded_by: staffId,
       },

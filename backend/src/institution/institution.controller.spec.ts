@@ -297,6 +297,7 @@ describe('InstitutionController', () => {
       expect(mockPrePrimaryService.getFeedingLogs).toHaveBeenCalledWith(
         'user-1',
         's1',
+        undefined,
       );
     });
   });

@@ -50,10 +50,8 @@ export class InstitutionPrePrimaryLogsController {
     @Query('studentId') studentId?: string,
     @Query('date') date?: string,
   ) {
-    // ParentChildGuard only constrains a studentId that IS supplied; when a
-    // parent/student-only caller omits it the service drops the student filter
-    // and would return EVERY child's reports tenant-wide. Require a studentId
-    // for non-staff callers so that whole-tenant leak is closed.
+    // ParentChildGuard only constrains a supplied studentId; a non-staff caller
+    // that omits it would get EVERY child's reports tenant-wide. Close that leak.
     this.requireStudentIdForNonStaff(req, studentId);
     return this.prePrimaryService.getDailyReports(
       req.user.sub,
@@ -118,8 +116,9 @@ export class InstitutionPrePrimaryLogsController {
   getFeedingLogs(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query('date') date?: string,
   ) {
-    return this.prePrimaryService.getFeedingLogs(req.user.sub, studentId);
+    return this.prePrimaryService.getFeedingLogs(req.user.sub, studentId, date);
   }
 
   @Get('pre-primary/students/:studentId/nap-logs')
@@ -131,8 +130,9 @@ export class InstitutionPrePrimaryLogsController {
   getNapLogs(
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query('date') date?: string,
   ) {
-    return this.prePrimaryService.getNapLogs(req.user.sub, studentId);
+    return this.prePrimaryService.getNapLogs(req.user.sub, studentId, date);
   }
 
   @Post('pre-primary/nap-logs')

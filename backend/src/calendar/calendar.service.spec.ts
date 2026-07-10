@@ -88,8 +88,9 @@ describe('CalendarService', () => {
       expect(mockPrismaService.calendar_events.findMany).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
-          start_date: { gte: new Date('2025-01-01') },
-          end_date: { lte: new Date('2025-01-31') },
+          // Overlap predicate: starts on/before window end, ends on/after start.
+          start_date: { lte: new Date('2025-01-31') },
+          end_date: { gte: new Date('2025-01-01') },
         },
         orderBy: { start_date: 'asc' },
         take: 200,

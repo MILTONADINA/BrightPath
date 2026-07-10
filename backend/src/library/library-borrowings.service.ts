@@ -99,7 +99,7 @@ export class LibraryBorrowingsService {
     // failure rolls back the return rather than losing collectible revenue.
     // returned_date is @db.Date — persist the tenant-local calendar date so a
     // return near tenant-local midnight is not truncated to the wrong UTC day.
-    // `returnedAt` (a full instant) is kept only for the overdue-days math.
+    // The overdue math compares this calendar date against the due @db.Date.
     const returnedDate = await resolveTenantLocalDate(this.prisma, tenantId);
     const { updatedBorrowing, fineAmount } = await this.prisma.$transaction(
       async (tx) => {
@@ -113,14 +113,14 @@ export class LibraryBorrowingsService {
         if (borrowing.returned_date)
           throw new BadRequestException('Book already returned');
 
-        const returnedAt = new Date();
-        const isOverdue = returnedAt > (borrowing.due_date ?? new Date());
+        // Compare calendar dates (@db.Date due_date vs tenant-local returnedDate),
+        // not instant-vs-midnight — else an on-time same-day return over-charged.
+        const dueCal = borrowing.due_date?.toISOString().slice(0, 10) ?? null;
+        const isOverdue = dueCal !== null && returnedDate > dueCal;
         let fine = 0;
-
-        if (isOverdue && borrowing.due_date) {
-          const daysOverdue = Math.ceil(
-            (returnedAt.getTime() - borrowing.due_date.getTime()) /
-              (1000 * 60 * 60 * 24),
+        if (isOverdue && dueCal) {
+          const daysOverdue = Math.round(
+            (Date.parse(returnedDate + 'T00:00:00Z') - Date.parse(dueCal + 'T00:00:00Z')) / 86_400_000,
           );
           fine = daysOverdue * 50;
         }

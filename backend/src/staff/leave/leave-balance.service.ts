@@ -10,7 +10,16 @@ export class LeaveBalanceService {
     staffId: string,
     tenantId: string,
   ): Promise<staff_leave_balances[]> {
-    const leaveTypes = ['annual', 'sick', 'maternity', 'paternity', 'unpaid'];
+    const leaveTypes = [
+      'annual',
+      'sick',
+      'maternity',
+      'paternity',
+      'unpaid',
+      'bereavement',
+      'study',
+      'other',
+    ];
     const balances: staff_leave_balances[] = [];
 
     for (const leaveType of leaveTypes) {
@@ -49,6 +58,11 @@ export class LeaveBalanceService {
         maternity: 90,
         paternity: 14,
         unpaid: 30,
+        // Previously absent → these offered types materialized with 0 balance
+        // and every request 'Insufficient leave balance'. Give real allocations.
+        bereavement: 5,
+        study: 10,
+        other: 5,
       };
 
       const totalDays = defaultDays[leaveType] || 0;

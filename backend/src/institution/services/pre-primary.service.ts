@@ -54,11 +54,11 @@ export class PrePrimaryService {
   recordFeedingLog(userId: string, data: RecordFeedingLogDto) {
     return this.logs.recordFeedingLog(userId, data);
   }
-  getFeedingLogs(userId: string, studentId: string) {
-    return this.logs.getFeedingLogs(userId, studentId);
+  getFeedingLogs(userId: string, studentId: string, date?: string) {
+    return this.logs.getFeedingLogs(userId, studentId, date);
   }
-  getNapLogs(userId: string, studentId: string) {
-    return this.logs.getNapLogs(userId, studentId);
+  getNapLogs(userId: string, studentId: string, date?: string) {
+    return this.logs.getNapLogs(userId, studentId, date);
   }
   recordNapLog(userId: string, data: RecordNapLogDto) {
     return this.logs.recordNapLog(userId, data);

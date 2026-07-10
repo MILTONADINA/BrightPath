@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { DisciplinaryService } from './disciplinary.service';
+import { toValidDate } from '../common/date-query.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -72,8 +73,8 @@ export class DisciplinaryCounselingController {
       studentId,
       counselorId,
       type,
-      fromDate: fromDate ? new Date(fromDate) : undefined,
-      toDate: toDate ? new Date(toDate) : undefined,
+      fromDate: toValidDate(fromDate, 'fromDate'),
+      toDate: toValidDate(toDate, 'toDate'),
     });
   }
 
@@ -118,10 +119,9 @@ export class DisciplinaryCounselingController {
     @Query('toDate') toDate?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    const dateRange =
-      fromDate && toDate
-        ? { from: new Date(fromDate), to: new Date(toDate) }
-        : undefined;
+    const from = toValidDate(fromDate, 'fromDate');
+    const to = toValidDate(toDate, 'toDate');
+    const dateRange = from && to ? { from, to } : undefined;
     return this.disciplinaryService.getDisciplinaryStats(tenantId, dateRange);
   }
 }

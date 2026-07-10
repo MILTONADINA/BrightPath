@@ -1576,7 +1576,7 @@ describe('ExamsService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             class_section_id: 'class-1',
-            course_id: 'course-1',
+            subject_id: 'course-1',
           }),
         }),
       );

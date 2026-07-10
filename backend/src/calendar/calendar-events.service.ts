@@ -97,8 +97,9 @@ export class CalendarEventsService {
     const rows = await this.prisma.calendar_events.findMany({
       where: {
         tenant_id: tenantId,
-        start_date: { gte: startDate },
-        end_date: { lte: endDate },
+        // Overlap not containment — else multi-day events vanished from views.
+        start_date: { lte: endDate },
+        end_date: { gte: startDate },
         ...(filters?.type ? { event_type: filters.type } : {}),
       },
       orderBy: { start_date: 'asc' },
@@ -148,8 +149,7 @@ export class CalendarEventsService {
     if (updates.startDate !== undefined)
       updateData.start_date = updates.startDate;
     if (updates.endDate !== undefined) updateData.end_date = updates.endDate;
-    // R91: merge the patched start/end over the stored dates and re-validate
-    // ordering — a PATCH touching only one bound must not produce end < start.
+    // R91: re-validate ordering — a PATCH touching only one bound must not produce end < start.
     if (updates.startDate !== undefined || updates.endDate !== undefined) {
       const existing = await this.getEventById(eventId, tenantId);
       if (!existing) {

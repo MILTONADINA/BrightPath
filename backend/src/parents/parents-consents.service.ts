@@ -34,11 +34,14 @@ export class ParentsConsentsService {
   }
 
   async getConsentRecords(tenantId: string, parentId: string) {
-    return this.prisma.parental_consents.findMany({
+    const rows = await this.prisma.parental_consents.findMany({
       where: { parent_id: parentId, tenant_id: tenantId },
       include: { students: { select: { first_name: true, last_name: true } } },
       take: 100,
     });
+    // The Consent History page reads `student` (singular); Prisma embeds the
+    // relation as `students`. Re-key so child names render instead of blank.
+    return rows.map(({ students, ...r }) => ({ ...r, student: students }));
   }
 
   async grantConsent(

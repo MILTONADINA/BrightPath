@@ -136,14 +136,24 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
           status: MpesaFlowStatus.completed,
           receiptNumber: status.receiptNumber,
         );
-      } else if (status.status == 'failed') {
+      } else if (status.status == 'failed' || status.status == 'cancelled') {
+        // The M-Pesa webhook marks the payment 'cancelled' when the payer
+        // dismisses the STK prompt on their phone (Daraja ResultCode
+        // 1032/1037), and GET /finance/mpesa/status returns that status
+        // verbatim. Treating it as still-pending left the flow spinning for the
+        // full 90s poll budget and then surfaced a misleading "timed out"
+        // message. Resolve it immediately as a terminal failure with an
+        // accurate reason so the payer can retry.
         _pollingTimer?.cancel();
         state = state.copyWith(
           status: MpesaFlowStatus.failed,
-          error: status.failureReason ?? 'Payment failed',
+          error: status.failureReason ??
+              (status.status == 'cancelled'
+                  ? 'Payment was cancelled on your phone.'
+                  : 'Payment failed'),
         );
       }
-      // If still pending, continue polling
+      // Any other status (e.g. still 'pending') keeps polling.
     } catch (_) {
       // Network error during poll — continue, don't fail the flow
     }

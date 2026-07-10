@@ -487,6 +487,33 @@ void main() {
       expect(state.error, 'Insufficient funds');
     });
 
+    test('resolves to failed when the backend reports a cancelled status',
+        () async {
+      // The M-Pesa webhook marks the payment 'cancelled' when the payer
+      // dismisses the STK prompt (Daraja ResultCode 1032/1037). Before the fix
+      // the flow treated 'cancelled' as still-pending and spun for the full 90s
+      // poll budget before surfacing a misleading "timed out" — it must resolve
+      // immediately as a terminal failure with an accurate reason.
+      final fakeApi = _FakePaymentApi(
+        initiateResult: const MpesaInitiateResponse(
+          checkoutRequestId: 'ws_CO_cancel',
+          paymentId: 'pay-cancel',
+        ),
+        statusResult: const PaymentStatus(
+          id: 'pay-cancel',
+          status: 'cancelled',
+        ),
+      );
+      final container = await waiting(fakeApi);
+      final notifier = container.read(mpesaFlowProvider.notifier);
+
+      await notifier.forceCheck();
+
+      final state = container.read(mpesaFlowProvider);
+      expect(state.status, MpesaFlowStatus.failed);
+      expect(state.error, 'Payment was cancelled on your phone.');
+    });
+
     test('is a no-op (no API call) when there is no in-flight checkout',
         () async {
       // idle flow — forceCheck must short-circuit, not query the backend.

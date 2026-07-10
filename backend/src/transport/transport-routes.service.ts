@@ -12,9 +12,8 @@ import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identit
 export class TransportRoutesService {
   constructor(private prisma: PrismaService) {}
 
-  // route_stops.pickup_time/dropoff_time are @db.Time(6). The portal sends a
-  // bare "HH:mm" string which Prisma's query engine rejects at runtime (opaque
-  // 500). Convert to a full datetime first, mirroring ClinicVisitsService.
+  // pickup_time/dropoff_time are @db.Time(6); a bare "HH:mm" 500s at runtime.
+  // Convert to a full datetime first, mirroring ClinicVisitsService.
   private static toTime(t?: string | null): Date | undefined {
     if (!t) return undefined;
     const full = /^\d{2}:\d{2}$/.test(t) ? `${t}:00` : t;
@@ -80,13 +79,10 @@ export class TransportRoutesService {
 
   async deleteRoute(id: string, tenantId: string) {
     await this.findRouteById(id, tenantId);
-    // R28-02: transport_assignments.route_id is onDelete: Cascade and
-    // transport_assignments has no deleted_at — deleting a route would
-    // permanently hard-wipe every student's transport assignment (which student
-    // rides which route/stop, start/end dates, academic year). That data is
-    // orthogonal to the route's existence (students still need transport when a
-    // route is replaced), so block the delete when active assignments exist.
-    // route_stops are pure children of the route, so they are NOT a blocker.
+    // R28-02: transport_assignments.route_id is onDelete: Cascade with no
+    // deleted_at — deleting a route would hard-wipe every student's transport
+    // assignment. Block the delete when active assignments exist. (route_stops
+    // are pure children of the route, so they are NOT a blocker.)
     const assignments = await this.prisma.transport_assignments.count({
       where: { route_id: id, tenant_id: tenantId },
     });
@@ -109,18 +105,16 @@ export class TransportRoutesService {
       'route_id' | 'tenant_id'
     >,
   ) {
-    // Ownership: the route must belong to the caller's tenant before we
-    // attach a stop. Prisma bypasses RLS, so without this an ADMIN of tenant
-    // A could inject stops onto tenant B's route. Mirror updateRouteStop.
+    // Ownership: the route must belong to the caller's tenant before we attach
+    // a stop (Prisma bypasses RLS). Mirror updateRouteStop.
     const route = await this.prisma.transport_routes.findFirst({
       where: { id: routeId, tenant_id: tenantId },
       select: { id: true },
     });
     if (!route) throw new NotFoundException('Route not found');
 
-    // Compute stop_order server-side (max+1) and ignore any client value —
-    // route_stops has @@unique([route_id, stop_order]), so a client-sent
-    // constant/duplicate collided and the 2nd stop on any route always failed.
+    // Compute stop_order server-side (max+1); a client-sent value collided on
+    // @@unique([route_id, stop_order]) so the 2nd stop on a route always failed.
     const agg = await this.prisma.route_stops.aggregate({
       where: { route_id: routeId },
       _max: { stop_order: true },
@@ -184,14 +178,23 @@ export class TransportRoutesService {
     });
     if (!route) throw new NotFoundException('Route not found');
 
-    // Scope each stop update to the (validated) route — updateMany accepts a
-    // non-unique filter, so a stopId from another route/tenant won't be touched.
-    const updates = stopOrders.map(({ stopId, order }) =>
-      this.prisma.route_stops.updateMany({
-        where: { id: stopId, route_id: routeId },
-        data: { stop_order: order },
-      }),
-    );
-    return this.prisma.$transaction(updates);
+    // Two-pass to survive the non-deferrable @@unique([route_id, stop_order]):
+    // pass 1 parks each stop in a disjoint temp range, pass 2 assigns finals —
+    // a direct swap (A:1→2 while B holds 2) would violate it mid-statement.
+    const OFFSET = 1_000_000;
+    return this.prisma.$transaction(async (tx) => {
+      for (const { stopId, order } of stopOrders) {
+        await tx.route_stops.updateMany({
+          where: { id: stopId, route_id: routeId },
+          data: { stop_order: order + OFFSET },
+        });
+      }
+      for (const { stopId, order } of stopOrders) {
+        await tx.route_stops.updateMany({
+          where: { id: stopId, route_id: routeId },
+          data: { stop_order: order },
+        });
+      }
+    });
   }
 }

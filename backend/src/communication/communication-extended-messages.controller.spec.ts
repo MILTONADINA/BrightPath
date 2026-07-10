@@ -48,7 +48,7 @@ describe('CommunicationExtendedMessagesController', () => {
     const req = { user: { tenant_id: 't-1', sub: 'u-1' } } as never;
     const dto = { audience: 'all', body: 'hi' } as never;
     expect(controller.broadcast(dto, req)).toEqual({ dispatched: 5 });
-    expect(service.broadcast).toHaveBeenCalledWith('t-1', 'u-1', dto);
+    expect(service.broadcast).toHaveBeenCalledWith('t-1', 'u-1', dto, []);
   });
 
   it('broadcast falls back to empty sender id when sub absent', () => {
@@ -56,7 +56,7 @@ describe('CommunicationExtendedMessagesController', () => {
     const req = { user: { tenant_id: 't-2' } } as never;
     const dto = { audience: 'staff', body: 'x' } as never;
     controller.broadcast(dto, req);
-    expect(service.broadcast).toHaveBeenCalledWith('t-2', '', dto);
+    expect(service.broadcast).toHaveBeenCalledWith('t-2', '', dto, []);
   });
 
   it('parentToSchool forwards tenant, parent, dto and caller roles', () => {

@@ -71,7 +71,8 @@ export class CommunicationExtendedMessagesController {
   broadcast(@Body() dto: BroadcastMessageDto, @Req() req: Request) {
     const tenantId = commTenantOrThrow(req);
     const senderId = req.user?.sub ?? '';
-    return this.service.broadcast(tenantId, senderId, dto);
+    const roles = (req as Request & { userRoles?: string[] }).userRoles ?? [];
+    return this.service.broadcast(tenantId, senderId, dto, roles);
   }
 
   @Post('parent-to-school')

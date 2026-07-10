@@ -7,6 +7,7 @@ import {
   BroadcastMessageDto,
   ParentToSchoolMessageDto,
 } from './dto/comm-extended-messages.dto';
+import { COMM_ADMIN_ROLES } from './comm-admin.access';
 
 /**
  * Extended portal messaging: audience broadcasts and the parent→school inbound
@@ -64,7 +65,22 @@ export class CommunicationExtendedMessagesService {
     tenantId: string,
     senderId: string,
     dto: BroadcastMessageDto,
+    senderRoles: string[] = [],
   ) {
+    // Tenant-wide / all-staff blasts are admin-only. @Roles(COMM_SENDER_ROLES)
+    // on the endpoint lets a teacher/finance/exam-officer POST here, so without
+    // this gate any of them could broadcast to the whole tenant, bypassing the
+    // ADMIN/PRINCIPAL restriction the config-side endpoints enforce.
+    if (dto.recipientType === 'all' || dto.recipientType === 'all_staff') {
+      const isCommAdmin = senderRoles.some((r) =>
+        (COMM_ADMIN_ROLES as string[]).includes(String(r).toLowerCase()),
+      );
+      if (!isCommAdmin) {
+        throw new ForbiddenException(
+          'Only admins may broadcast to the whole tenant or all staff',
+        );
+      }
+    }
     const mapping = CommunicationExtendedMessagesService.AUDIENCE[
       dto.recipientType
     ] ?? { recipient_type: 'role', roles: [dto.recipientType] };

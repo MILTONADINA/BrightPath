@@ -70,6 +70,41 @@ describe('CommunicationExtendedMessagesService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('broadcast', () => {
+    it('403s a non-admin broadcasting to the whole tenant (all)', async () => {
+      await expect(
+        service.broadcast(
+          't-1',
+          'u-1',
+          { body: 'hi', recipientType: 'all' },
+          ['teacher'],
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(dispatch.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('403s a non-admin broadcasting to all_staff', async () => {
+      await expect(
+        service.broadcast(
+          't-1',
+          'u-1',
+          { body: 'hi', recipientType: 'all_staff' },
+          ['finance'],
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('lets an admin broadcast to the whole tenant', async () => {
+      await service.broadcast(
+        't-1',
+        'u-1',
+        { body: 'Snow day', recipientType: 'all' },
+        ['principal'],
+      );
+      expect(dispatch.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({ recipient_type: 'all', tenant_id: 't-1' }),
+      );
+    });
+
     it('maps all_parents to a role-filtered dispatch with the caller tenant', async () => {
       const res = await service.broadcast('t-1', 'u-1', {
         body: 'School closed',

@@ -355,7 +355,7 @@ describe('TransportRoutesService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('issues a scoped updateMany per stop inside a transaction', async () => {
+    it('two-pass reorders each stop inside a transaction (temp range then final)', async () => {
       mockPrismaService.transport_routes.findFirst.mockResolvedValue({
         id: 'r1',
       });
@@ -368,7 +368,17 @@ describe('TransportRoutesService', () => {
         ],
         'tenant-1',
       );
-      expect(mockPrismaService.route_stops.updateMany).toHaveBeenCalledTimes(2);
+      // Two passes × two stops = 4 scoped updateMany calls. Pass 1 parks the
+      // stop in the +1_000_000 temp range to avoid the unique-constraint swap.
+      expect(mockPrismaService.route_stops.updateMany).toHaveBeenCalledTimes(4);
+      expect(mockPrismaService.route_stops.updateMany).toHaveBeenCalledWith({
+        where: { id: 'st1', route_id: 'r1' },
+        data: { stop_order: 1_000_002 },
+      });
+      expect(mockPrismaService.route_stops.updateMany).toHaveBeenCalledWith({
+        where: { id: 'st1', route_id: 'r1' },
+        data: { stop_order: 2 },
+      });
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
     });
   });

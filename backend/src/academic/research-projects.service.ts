@@ -12,12 +12,10 @@ import {
 /**
  * Research Projects Service
  *
- * Backs the postgraduate research-project register surfaced on the academic
- * settings page. `tenant_id` is always derived from the caller's JWT (never the
- * request body); the parent enrollment AND both the supervisor and
- * co-supervisor are tenant-scoped (see `assertStaffInTenant`) so a caller
- * cannot attach a project to — or a foreign staff member onto — another
- * tenant's records.
+ * Backs the postgraduate research-project register. `tenant_id` is always from
+ * the caller's JWT (never the body); the parent enrollment AND both supervisors
+ * are tenant-scoped (see `assertStaffInTenant`) so a caller cannot attach a
+ * project to — or a foreign staff member onto — another tenant's records.
  */
 @Injectable()
 export class ResearchProjectsService {
@@ -57,13 +55,44 @@ export class ResearchProjectsService {
     }
   }
 
+  // Shape a raw research_projects row into the {supervisor, co_supervisor,
+  // student_program_enrollments} contract the portal renders (Student +
+  // Supervisor columns were blank/"N/A" because the relations weren't included).
+  private static readonly RELATIONS = {
+    staff_research_projects_supervisor_idTostaff: {
+      select: { id: true, profiles: { select: { full_name: true } } },
+    },
+    staff_research_projects_co_supervisor_idTostaff: {
+      select: { id: true, profiles: { select: { full_name: true } } },
+    },
+    student_program_enrollments: {
+      select: {
+        id: true,
+        registration_number: true,
+        students: { select: { profiles: { select: { full_name: true } } } },
+        programs: { select: { program_name: true } },
+      },
+    },
+  };
+
+  private shape(row: Record<string, unknown>) {
+    const {
+      staff_research_projects_supervisor_idTostaff: supervisor,
+      staff_research_projects_co_supervisor_idTostaff: co_supervisor,
+      ...rest
+    } = row;
+    return { ...rest, supervisor, co_supervisor };
+  }
+
   async findAll(userId: string) {
     const tenantId = await this.resolveTenant(userId);
-    return this.prisma.research_projects.findMany({
+    const rows = await this.prisma.research_projects.findMany({
       where: { tenant_id: tenantId },
+      include: ResearchProjectsService.RELATIONS,
       orderBy: { created_at: 'desc' },
       take: 200,
     });
+    return rows.map((r) => this.shape(r));
   }
 
   async create(userId: string, dto: CreateResearchProjectDto) {

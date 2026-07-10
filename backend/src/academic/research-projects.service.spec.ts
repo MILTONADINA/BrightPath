@@ -92,13 +92,32 @@ describe('ResearchProjectsService', () => {
     await expect(service.findAll('user-1')).rejects.toThrow(ForbiddenException);
   });
 
-  it('lists projects scoped to the caller tenant', async () => {
+  it('lists projects scoped to the caller tenant, shaping relations', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.research_projects.findMany.mockResolvedValue([{ id: 'rp-1' }]);
+    mockPrisma.research_projects.findMany.mockResolvedValue([
+      {
+        id: 'rp-1',
+        staff_research_projects_supervisor_idTostaff: {
+          id: 'sup-1',
+          profiles: { full_name: 'Dr Ada' },
+        },
+        staff_research_projects_co_supervisor_idTostaff: null,
+        student_program_enrollments: { id: 'enr-1', registration_number: 'R1' },
+      },
+    ]);
     const res = await service.findAll('user-1');
-    expect(res).toEqual([{ id: 'rp-1' }]);
+    // Raw relation keys are remapped to supervisor/co_supervisor for the portal.
+    expect(res[0]).toEqual({
+      id: 'rp-1',
+      supervisor: { id: 'sup-1', profiles: { full_name: 'Dr Ada' } },
+      co_supervisor: null,
+      student_program_enrollments: { id: 'enr-1', registration_number: 'R1' },
+    });
     expect(mockPrisma.research_projects.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tenant_id: 't-1' } }),
+      expect.objectContaining({
+        where: { tenant_id: 't-1' },
+        include: expect.any(Object),
+      }),
     );
   });
 

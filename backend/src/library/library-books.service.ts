@@ -75,26 +75,45 @@ export class LibraryBooksService {
   }
 
   async getLibraryStats(tenantId: string) {
-    const [totalBooks, totalBorrowed, overdueBorrowings, pendingFines] =
-      await Promise.all([
-        this.prisma.library_books.count({ where: { tenant_id: tenantId } }),
-        this.prisma.library_borrowings.count({
-          where: { tenant_id: tenantId, returned_date: null },
-        }),
-        this.prisma.library_borrowings.count({
-          where: {
-            tenant_id: tenantId,
-            returned_date: null,
-            due_date: { lt: new Date() },
-          },
-        }),
-        this.prisma.library_fines.aggregate({
-          where: { tenant_id: tenantId, status: 'pending' },
-          _sum: { amount: true },
-          _count: true,
-        }),
-      ]);
+    const [
+      totalBooks,
+      totalBorrowed,
+      overdueBorrowings,
+      pendingFines,
+      copiesAgg,
+      totalTransactions,
+      borrowerGroups,
+    ] = await Promise.all([
+      this.prisma.library_books.count({ where: { tenant_id: tenantId } }),
+      this.prisma.library_borrowings.count({
+        where: { tenant_id: tenantId, returned_date: null },
+      }),
+      this.prisma.library_borrowings.count({
+        where: {
+          tenant_id: tenantId,
+          returned_date: null,
+          due_date: { lt: new Date() },
+        },
+      }),
+      this.prisma.library_fines.aggregate({
+        where: { tenant_id: tenantId, status: 'pending' },
+        _sum: { amount: true },
+        _count: true,
+      }),
+      this.prisma.library_books.aggregate({
+        where: { tenant_id: tenantId },
+        _sum: { available_copies: true },
+      }),
+      this.prisma.library_borrowings.count({ where: { tenant_id: tenantId } }),
+      this.prisma.library_borrowings.groupBy({
+        by: ['borrower_id'],
+        where: { tenant_id: tenantId },
+      }),
+    ]);
 
+    const availableBooks = copiesAgg._sum.available_copies ?? 0;
+    // The Library Statistics tab reads these aliases; without them every extra
+    // tile rendered blank. Keep the original keys for existing consumers.
     return {
       totalBooks,
       totalBorrowed,
@@ -103,6 +122,16 @@ export class LibraryBooksService {
       // Prisma Decimal serializes to a JSON string; coerce so the stats
       // contract stays numeric (matches the finance-service convention).
       pendingFinesAmount: Number(pendingFines._sum.amount ?? 0),
+      availableBooks,
+      issuedBooks: totalBorrowed,
+      activeIssues: totalBorrowed,
+      overdueBooks: overdueBorrowings,
+      totalTransactions,
+      uniqueBorrowers: borrowerGroups.length,
+      circulationRate:
+        totalBooks > 0
+          ? `${((totalBorrowed / totalBooks) * 100).toFixed(1)}%`
+          : '0%',
     };
   }
 }

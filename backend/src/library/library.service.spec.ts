@@ -29,6 +29,7 @@ describe('LibraryService', () => {
       delete: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn(),
+      aggregate: jest.fn(),
     },
     library_borrowings: {
       findMany: jest.fn(),
@@ -36,6 +37,7 @@ describe('LibraryService', () => {
       create: jest.fn(),
       update: jest.fn(),
       count: jest.fn(),
+      groupBy: jest.fn(),
     },
     library_reservations: {
       findMany: jest.fn(),
@@ -173,12 +175,20 @@ describe('LibraryService', () => {
     it('should return library statistics', async () => {
       mockPrismaService.library_books.count.mockResolvedValue(100);
       mockPrismaService.library_borrowings.count
-        .mockResolvedValueOnce(25)
-        .mockResolvedValueOnce(5);
+        .mockResolvedValueOnce(25) // active (returned_date null)
+        .mockResolvedValueOnce(5) // overdue
+        .mockResolvedValueOnce(300); // total transactions
       mockPrismaService.library_fines.aggregate.mockResolvedValue({
         _sum: { amount: 1500 },
         _count: 10,
       });
+      mockPrismaService.library_books.aggregate.mockResolvedValue({
+        _sum: { available_copies: 70 },
+      });
+      mockPrismaService.library_borrowings.groupBy.mockResolvedValue([
+        { borrower_id: 'a' },
+        { borrower_id: 'b' },
+      ]);
 
       const result = await service.getLibraryStats('tenant-1');
 
@@ -186,6 +196,14 @@ describe('LibraryService', () => {
       expect(result.totalBorrowed).toBe(25);
       expect(result.overdueBorrowings).toBe(5);
       expect(result.pendingFinesCount).toBe(10);
+      // Library Statistics tab aliases.
+      expect(result.availableBooks).toBe(70);
+      expect(result.issuedBooks).toBe(25);
+      expect(result.activeIssues).toBe(25);
+      expect(result.overdueBooks).toBe(5);
+      expect(result.totalTransactions).toBe(300);
+      expect(result.uniqueBorrowers).toBe(2);
+      expect(result.circulationRate).toBe('25.0%');
     });
   });
 
@@ -1296,6 +1314,9 @@ describe('LibraryService', () => {
         delete: jest.fn(),
         deleteMany: jest.fn(),
         count: jest.fn().mockResolvedValue(100),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _sum: { available_copies: 0 } }),
       };
       (mockPrismaService as any).library_fines = {
         findMany: jest.fn(),
@@ -1311,7 +1332,12 @@ describe('LibraryService', () => {
         findFirst: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
-        count: jest.fn().mockResolvedValueOnce(10).mockResolvedValueOnce(2),
+        count: jest
+          .fn()
+          .mockResolvedValueOnce(10)
+          .mockResolvedValueOnce(2)
+          .mockResolvedValueOnce(12),
+        groupBy: jest.fn().mockResolvedValue([]),
       };
       const result = await service.getLibraryStats('t1');
       expect(result.pendingFinesAmount).toBe(0);

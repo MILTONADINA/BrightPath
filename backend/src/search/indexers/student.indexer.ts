@@ -54,20 +54,16 @@ export class StudentIndexer {
 
   /**
    * Transform student record for indexing
-   * Uses type assertion to handle dynamic Prisma fields
    */
   private transformStudent(student: students) {
-    // Cast to any for flexible field access since Prisma types may vary
-    const studentAny = student as Record<string, unknown>;
-
     return {
       id: student.id,
       tenant_id: student.tenant_id,
       first_name: student.first_name,
       last_name: student.last_name,
       admission_number: student.admission_number,
-      email: (studentAny.email as string) || '',
-      current_status: (studentAny.status as string) || 'active',
+      email: student.guardian_email || '',
+      current_status: student.current_status || 'active',
       // Searchable combined field
       full_name: `${student.first_name} ${student.last_name}`,
     };

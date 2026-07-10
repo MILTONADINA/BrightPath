@@ -341,6 +341,39 @@ describe('CommunicationService', () => {
         'user-1',
       );
     });
+
+    it('should map class_id to target_class_id and parse expires_at', async () => {
+      mockAnnouncementsService.create.mockResolvedValue({ id: 'ann-3' });
+
+      await service.createAnnouncement({
+        tenant_id: 'tenant-1',
+        created_by: 'user-1',
+        title: 'T',
+        content: 'C',
+        class_id: 'class-9',
+        expires_at: '2026-04-30',
+      });
+
+      const [payload] = mockAnnouncementsService.create.mock.calls.at(-1)!;
+      expect(payload.target_class_id).toBe('class-9');
+      expect(payload.expires_at).toBeInstanceOf(Date);
+      expect((payload.expires_at as Date).toISOString()).toContain('2026-04-30');
+    });
+
+    it('should omit target_class_id/expires_at when not provided', async () => {
+      mockAnnouncementsService.create.mockResolvedValue({ id: 'ann-4' });
+
+      await service.createAnnouncement({
+        tenant_id: 'tenant-1',
+        created_by: 'user-1',
+        title: 'T',
+        content: 'C',
+      });
+
+      const [payload] = mockAnnouncementsService.create.mock.calls.at(-1)!;
+      expect(payload).not.toHaveProperty('target_class_id');
+      expect(payload).not.toHaveProperty('expires_at');
+    });
   });
 
   // =========================================================================

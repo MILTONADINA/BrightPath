@@ -55,8 +55,12 @@ export class SecurityOnpremService {
         }),
         this.prisma.security_incidents.count({
           where: {
+            // Count active incidents. The writer creates them with status
+            // 'open', so a whitelist of ['reported','investigating'] never
+            // matched — exclude terminal states instead to catch every active
+            // status (open/reported/investigating).
             tenant_id: tenantId,
-            status: { in: ['reported', 'investigating'] },
+            status: { notIn: ['resolved', 'closed'] },
           },
         }),
       ],

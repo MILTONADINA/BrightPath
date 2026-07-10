@@ -35,12 +35,14 @@ describe('ExportController', () => {
       admission_number: 'ADM001',
       first_name: 'John',
       last_name: 'Doe',
+      // date_of_birth lives on the students root, NOT on profiles (profiles has
+      // no such column — embedding it there 500'd the query).
+      date_of_birth: '2010-01-01',
       current_status: 'active',
       profiles: {
         full_name: 'John Doe',
         email: 'john@test.com',
         phone: '123',
-        date_of_birth: '2010-01-01',
         gender: 'male',
       },
       student_enrollments: [
@@ -136,6 +138,8 @@ describe('ExportController', () => {
           admission_number: 'ADM001',
           full_name: 'John Doe',
           email: 'john@test.com',
+          // Sourced from the students root column, not the profiles embed.
+          date_of_birth: '2010-01-01',
           status: 'active',
           grade_level: 'Grade 5',
         }),

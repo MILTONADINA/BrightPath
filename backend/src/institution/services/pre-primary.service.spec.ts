@@ -721,7 +721,9 @@ describe('PrePrimaryService', () => {
       const result = await service.recordFeedingLog('user-1', {
         student_id: 's-1',
         log_date: '2024-06-15',
+        feeding_time: '2024-06-15T12:30:00.000Z',
         meal_type: 'lunch',
+        food_items: 'rice and beans',
         amount_eaten: 'all',
       } as any);
 
@@ -731,7 +733,10 @@ describe('PrePrimaryService', () => {
           tenant_id: 'tenant-1',
           student_id: 's-1',
           meal_type: 'lunch',
+          // R2-sweep: meal_time + food_items were silently dropped on write.
+          meal_time: new Date('2024-06-15T12:30:00.000Z'),
           ate_amount: 'all',
+          food_items: 'rice and beans',
           recorded_by: 'staff-1',
         }),
       });
@@ -1193,6 +1198,7 @@ describe('PrePrimaryService', () => {
       await service.recordFeedingLog('u1', {
         student_id: 's1',
         log_date: '2026-04-01',
+        feeding_time: '2026-04-01T08:00:00.000Z',
         meal_type: 'lunch',
         amount_eaten: 'all',
       } as any);
@@ -1200,6 +1206,8 @@ describe('PrePrimaryService', () => {
       expect(mockPrismaService.feeding_logs.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           recorded_by: 'u1',
+          // food_items omitted → null fallback arm.
+          food_items: null,
         }),
       });
     });

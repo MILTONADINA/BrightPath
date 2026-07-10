@@ -1720,7 +1720,9 @@ describe('EnrollmentsService', () => {
         expect.objectContaining({
           where: {
             class_section_id: 'cs-1',
-            status: 'enrolled',
+            // Default roster matches BOTH canonical + legacy enrolled values so
+            // no currently-enrolled student is silently dropped.
+            status: { in: ['active', 'enrolled'] },
             tenant_id: 'tenant-1',
             deleted_at: null,
           },
@@ -2114,26 +2116,68 @@ describe('EnrollmentsService', () => {
       listsSvc = m.get<EnrollmentsListsService>(EnrollmentsListsService);
     });
 
-    it('findByClass uses default status="enrolled" when omitted', async () => {
+    it('findByClass default roster matches BOTH enrolled statuses (active + enrolled)', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       await listsSvc.findByClass('tenant-1', 'cs-1');
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ status: 'enrolled' }),
+          where: expect.objectContaining({
+            status: { in: ['active', 'enrolled'] },
+          }),
         }),
       );
     });
 
-    it('findByClassDetailed uses default status="enrolled" when omitted', async () => {
+    it('findByClass maps the legacy "active" alias to BOTH enrolled statuses', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      await listsSvc.findByClass('tenant-1', 'cs-1', 'active');
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { in: ['active', 'enrolled'] },
+          }),
+        }),
+      );
+    });
+
+    it('findByClass keeps an explicit non-enrolled status as an exact filter', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      await listsSvc.findByClass('tenant-1', 'cs-1', 'withdrawn');
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'withdrawn' }),
+        }),
+      );
+    });
+
+    it('findByClassDetailed default roster matches BOTH enrolled statuses', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
       await listsSvc.findByClassDetailed('tenant-1', 'cs-1');
       expect(
         mockPrismaService.student_enrollments.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ status: 'enrolled' }),
+          where: expect.objectContaining({
+            status: { in: ['active', 'enrolled'] },
+          }),
+        }),
+      );
+    });
+
+    it('findByClassDetailed keeps an explicit non-enrolled status as an exact filter', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
+      await listsSvc.findByClassDetailed('tenant-1', 'cs-1', 'transferred');
+      expect(
+        mockPrismaService.student_enrollments.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'transferred' }),
         }),
       );
     });

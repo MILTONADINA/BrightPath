@@ -23,7 +23,9 @@ export class SubjectsEnrollmentsService {
    *   courses model has no deleted_at column, so no soft-delete filter.
    * - R73-10: idempotent on the natural key (student_id + course_id +
    *   tenant_id) — a retry or double-click must not insert a duplicate row.
-   *   The withdraw path hard-deletes, so any existing row is active; return it.
+   *   The soft-withdraw path flips status to 'withdrawn' instead of deleting, so
+   *   an existing row may be inactive; re-enrolling must reactivate it, not
+   *   silently return the withdrawn row.
    */
   async enroll(tenantId: string, data: EnrollStudentCourseDto) {
     const student = await this.prisma.students.findFirst({
@@ -45,7 +47,15 @@ export class SubjectsEnrollmentsService {
         tenant_id: tenantId,
       },
     });
-    if (existing) return existing;
+    if (existing) {
+      if (existing.status !== 'enrolled') {
+        return this.prisma.student_course_enrollments.update({
+          where: { id: existing.id },
+          data: { status: 'enrolled', updated_at: new Date() },
+        });
+      }
+      return existing;
+    }
 
     return this.prisma.student_course_enrollments.create({
       data: {

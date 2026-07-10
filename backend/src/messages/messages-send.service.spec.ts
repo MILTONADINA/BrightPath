@@ -263,6 +263,30 @@ describe('MessagesSendService', () => {
       );
     });
 
+    it('excludes departed/removed participants from the notification fan-out', async () => {
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+      await service.notifyConversationParticipants(
+        'conv-1',
+        senderId,
+        tenantId,
+        'hi',
+      );
+
+      expect(
+        mockPrismaService.conversation_participants.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            conversation_id: 'conv-1',
+            tenant_id: tenantId,
+            left_at: null,
+          }),
+        }),
+      );
+    });
+
     it('uses the sender full name and short preview verbatim', async () => {
       mockPrismaService.conversation_participants.findMany.mockResolvedValue([
         { user_id: 'user-2' },

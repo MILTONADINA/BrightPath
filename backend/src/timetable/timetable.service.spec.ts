@@ -145,6 +145,59 @@ describe('TimetableService', () => {
       );
     });
 
+    // effective_from/to are @db.Date columns; the DTO delivers them as date-only
+    // strings. Prisma's DateTime input rejects a bare date-only string, so the
+    // create helper must coerce to Date first (creation-impossible regression).
+    it('coerces effective_from/to date-only strings to Date before create', async () => {
+      mockPrismaService.timetables.create.mockResolvedValue({
+        id: 'tt-2',
+        academic_years: {},
+        terms: {},
+      });
+
+      await service.create(
+        {
+          name: 'Term 1 2026',
+          academic_year_id: 'year-1',
+          effective_from: '2026-01-06',
+          effective_to: '2026-04-10',
+        } as any,
+        'tenant-1',
+      );
+
+      const arg = mockPrismaService.timetables.create.mock.calls[0][0];
+      expect(arg.data.effective_from).toBeInstanceOf(Date);
+      expect((arg.data.effective_from as Date).toISOString()).toContain(
+        '2026-01-06',
+      );
+      expect(arg.data.effective_to).toBeInstanceOf(Date);
+      expect((arg.data.effective_to as Date).toISOString()).toContain(
+        '2026-04-10',
+      );
+    });
+
+    // effective_to is optional; an omitted value must land as null (not an
+    // Invalid Date from new Date(undefined)).
+    it('writes null effective_to when the DTO omits it', async () => {
+      mockPrismaService.timetables.create.mockResolvedValue({
+        id: 'tt-3',
+        academic_years: {},
+        terms: {},
+      });
+
+      await service.create(
+        {
+          name: 'Term 2 2026',
+          academic_year_id: 'year-1',
+          effective_from: '2026-05-01',
+        } as any,
+        'tenant-1',
+      );
+
+      const arg = mockPrismaService.timetables.create.mock.calls[0][0];
+      expect(arg.data.effective_to).toBeNull();
+    });
+
     // R9-01-sib regression: academic_year_id is a client-supplied FK. A foreign
     // year must 404 BEFORE the create — otherwise the include:{academic_years}
     // join below leaks the other tenant's academic-year name.

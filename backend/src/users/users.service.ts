@@ -137,6 +137,21 @@ export class UsersService {
     return this.profileService.markOnboardingComplete(userId);
   }
 
+  async getMustChangePassword(userId: string): Promise<boolean> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { must_change_password: true },
+    });
+    return profile?.must_change_password ?? false;
+  }
+
+  async clearMustChangePassword(userId: string) {
+    await this.prisma.profiles.updateMany({
+      where: { id: userId },
+      data: { must_change_password: false },
+    });
+  }
+
   getProfilesWithRoles(tenantId: string) {
     return this.profileService.getProfilesWithRoles(tenantId);
   }

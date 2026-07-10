@@ -116,7 +116,11 @@ export class MessagesSendService {
     content: string,
   ) {
     const participants = await this.prisma.conversation_participants.findMany({
-      where: { conversation_id: conversationId, tenant_id: tenantId },
+      where: {
+        conversation_id: conversationId,
+        tenant_id: tenantId,
+        left_at: null,
+      },
       select: { user_id: true },
       take: 100,
     });

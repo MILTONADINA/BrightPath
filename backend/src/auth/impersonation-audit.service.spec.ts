@@ -62,6 +62,29 @@ describe('ImpersonationAuditService', () => {
       expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
     });
 
+    it('coerces the bigint actions_performed count (from audit_logs) to a JS number', async () => {
+      // actions_performed is now a correlated COUNT(*) over audit_logs
+      // (resource_type='impersonation'), which Prisma returns as a bigint.
+      mockPrisma.$queryRaw.mockResolvedValue([
+        {
+          id: 'log-3',
+          impersonator_id: 'admin-3',
+          impersonator_name: 'Admin Three',
+          target_user_id: 'target-3',
+          target_user_name: 'Target Three',
+          tenant_id: 'tenant-1',
+          reason: 'audit',
+          started_at: null,
+          ended_at: null,
+          actions_performed: BigInt(4),
+        },
+      ]);
+
+      const rows = await service.fetchLogs('tenant-1');
+
+      expect(rows[0].actions_performed).toBe(4);
+    });
+
     it('coerces null/active rows and missing names to undefined', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
         {

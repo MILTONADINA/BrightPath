@@ -1669,9 +1669,13 @@ describe('StudentsService', () => {
     });
   });
 
-  // Branch coverage: section.grade_level_id is null -> sentinel fallback.
+  // Branch coverage: section.grade_level_id is null -> clean rejection.
+  // grade_level_id is a NOT-NULL FK on student_enrollments; the old sentinel
+  // fallback ('00000000-...') guaranteed an FK violation that rolled back the
+  // whole student create with a raw 500. The service must now reject up front
+  // with a clean 400 DomainException and never attempt the enrollment write.
   describe('create branch: no grade_level_id on class_sections row', () => {
-    it('uses the nil-UUID fallback when the validated section has no grade_level_id', async () => {
+    it('rejects with VALIDATION_FIELD_INVALID and skips the enrollment write when the section has no grade_level_id', async () => {
       const mockUser = { id: 'user-1', tenant_id: 'tenant-1' };
       const mockOrg = { id: 'org-1' };
       const mockStudent = { id: 'student-3' };
@@ -1706,25 +1710,26 @@ describe('StudentsService', () => {
           }),
         );
 
-      await service.create(
-        {
-          first_name: 'Test',
-          last_name: 'Student',
-          admission_number: 'ADM-102',
-          date_of_birth: '2010-01-01',
-          gender: 'male',
-          enrollment_date: '2025-01-01',
-          class_section_id: 'cs1',
-          academic_year_id: 'ay1',
-        } as any,
-        'user-1',
-      );
-
-      expect(enrollmentCreate).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          grade_level_id: '00000000-0000-0000-0000-000000000000',
-        }),
+      await expect(
+        service.create(
+          {
+            first_name: 'Test',
+            last_name: 'Student',
+            admission_number: 'ADM-102',
+            date_of_birth: '2010-01-01',
+            gender: 'male',
+            enrollment_date: '2025-01-01',
+            class_section_id: 'cs1',
+            academic_year_id: 'ay1',
+          } as any,
+          'user-1',
+        ),
+      ).rejects.toMatchObject({
+        code: ErrorCode.VALIDATION_FIELD_INVALID,
       });
+
+      // The nil-UUID sentinel is never written — no enrollment row is created.
+      expect(enrollmentCreate).not.toHaveBeenCalled();
     });
   });
 });

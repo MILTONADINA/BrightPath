@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 interface EnrollmentFilters {
   classSectionId?: string;
@@ -18,6 +19,17 @@ interface EnrollmentFilters {
 @Injectable()
 export class EnrollmentsListsService {
   constructor(private prisma: PrismaService) {}
+
+  // A "currently enrolled" roster must match BOTH the canonical 'enrolled' and
+  // the legacy 'active' value (see enrollment-status.ts) — an exact single
+  // literal silently drops rows written by the other path and empties the
+  // roster (breaking report-card generation). Explicit non-enrolled statuses
+  // ('withdrawn'|'transferred'|'completed') keep their exact filter.
+  private statusWhere(status: string): { in: string[] } | string {
+    return ENROLLED_STATUSES.includes(status)
+      ? { in: ENROLLED_STATUSES }
+      : status;
+  }
 
   async findAll(tenantId: string, filters?: EnrollmentFilters) {
     const page = Math.max(filters?.page ?? 1, 1);
@@ -125,7 +137,7 @@ export class EnrollmentsListsService {
       where: {
         deleted_at: null,
         class_section_id: classSectionId,
-        status,
+        status: this.statusWhere(status),
         tenant_id: tenantId,
       },
       include: {
@@ -152,7 +164,7 @@ export class EnrollmentsListsService {
       where: {
         deleted_at: null,
         class_section_id: classSectionId,
-        status,
+        status: this.statusWhere(status),
         tenant_id: tenantId,
       },
       include: {

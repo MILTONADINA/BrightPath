@@ -24,6 +24,8 @@ describe('UsersController', () => {
     remove: jest.fn(),
     getProfile: jest.fn(),
     updateProfile: jest.fn(),
+    getMustChangePassword: jest.fn(),
+    clearMustChangePassword: jest.fn(),
   };
 
   const mockUsersRolesService = {
@@ -170,8 +172,18 @@ describe('UsersController', () => {
   });
 
   describe('getPasswordStatus', () => {
-    it('should return must_change_password false', () => {
-      const result = controller.getPasswordStatus(mockUser);
+    it('returns the persisted must_change_password flag for the caller', async () => {
+      mockUsersService.getMustChangePassword.mockResolvedValue(true);
+      const result = await controller.getPasswordStatus(mockUser);
+      expect(mockUsersService.getMustChangePassword).toHaveBeenCalledWith(
+        'user-1',
+      );
+      expect(result).toEqual({ must_change_password: true });
+    });
+
+    it('defaults to false when the caller has no forced-change flag', async () => {
+      mockUsersService.getMustChangePassword.mockResolvedValue(false);
+      const result = await controller.getPasswordStatus(mockUser);
       expect(result).toEqual({ must_change_password: false });
     });
   });
@@ -186,13 +198,17 @@ describe('UsersController', () => {
       expect(
         mockSecurity.executeTerminateAllOtherSessions,
       ).toHaveBeenCalledWith('user-1', 'sess-1');
+      expect(mockUsersService.clearMustChangePassword).toHaveBeenCalledWith(
+        'user-1',
+      );
       expect(result).toEqual({ success: true });
     });
 
-    it('should throw BadRequestException for weak password', async () => {
+    it('should throw BadRequestException for weak password without clearing the flag', async () => {
       await expect(
         controller.markPasswordChanged(mockUser, { newPassword: 'short' }),
       ).rejects.toThrow('Password does not meet policy requirements');
+      expect(mockUsersService.clearMustChangePassword).not.toHaveBeenCalled();
     });
 
     it('should terminate all sessions when no currentSessionId', async () => {

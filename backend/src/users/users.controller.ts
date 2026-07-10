@@ -54,8 +54,6 @@ export class UsersController {
     private readonly securityService: SecurityService,
   ) {}
 
-  // ==================== Profile Endpoints ====================
-
   @Get('me/profile')
   @Roles(...ALL_ROLES)
   @ApiOperation({ summary: 'Get current user profile' })
@@ -107,8 +105,10 @@ export class UsersController {
   @ApiOperation({ summary: 'Check if user must change their password' })
   @ApiResponse({ status: 200, description: 'Password status returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  getPasswordStatus(@CurrentUser() _user: AuthenticatedUser) {
-    return { must_change_password: false };
+  async getPasswordStatus(@CurrentUser() user: AuthenticatedUser) {
+    const must_change_password =
+      await this.usersService.getMustChangePassword(user.sub);
+    return { must_change_password };
   }
 
   @Post('me/password-changed')
@@ -143,6 +143,7 @@ export class UsersController {
       await this.securityService.terminateAllSessions(user.sub);
     }
 
+    await this.usersService.clearMustChangePassword(user.sub);
     return { success: true };
   }
 }

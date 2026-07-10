@@ -17,8 +17,8 @@ describe('StudentIndexer', () => {
       first_name: 'Amina',
       last_name: 'Okafor',
       admission_number: 'ADM-001',
-      email: 'amina@example.com',
-      status: 'active',
+      guardian_email: 'amina@example.com',
+      current_status: 'active',
       ...overrides,
     }) as any;
 
@@ -63,8 +63,8 @@ describe('StudentIndexer', () => {
       ]);
     });
 
-    it('should default email to empty string when missing', async () => {
-      const student = mockStudent({ email: undefined });
+    it('should default email to empty string when guardian_email missing', async () => {
+      const student = mockStudent({ guardian_email: undefined });
 
       await indexer.indexStudent(student);
 
@@ -72,8 +72,8 @@ describe('StudentIndexer', () => {
       expect(indexedDoc.email).toBe('');
     });
 
-    it('should default current_status to "active" when status is missing', async () => {
-      const student = mockStudent({ status: undefined });
+    it('should default current_status to "active" when missing', async () => {
+      const student = mockStudent({ current_status: undefined });
 
       await indexer.indexStudent(student);
 

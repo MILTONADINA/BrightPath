@@ -19,8 +19,7 @@ function asString(value: unknown, fallback = ''): string {
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
-// Exports are heavy (full-table reads + file generation) — tighter than the
-// global tier so a single client cannot monopolize the worker (audit BDB).
+// Exports are heavy (full-table reads) — tighter than global so one client can't monopolize the worker (audit BDB).
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
 @Controller('export')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -44,8 +43,9 @@ export class ExportController {
         admission_number,
         first_name,
         last_name,
+        date_of_birth,
         current_status,
-        profiles:profiles!students_profile_id_fkey(full_name, email, phone, date_of_birth, gender),
+        profiles:profiles!students_profile_id_fkey(full_name, email, phone, gender),
         student_enrollments(
           status,
           enrollment_date,
@@ -77,7 +77,7 @@ export class ExportController {
           `${asString(s.first_name)} ${asString(s.last_name)}`.trim(),
         email: profiles?.email || null,
         phone: profiles?.phone || null,
-        date_of_birth: profiles?.date_of_birth || null,
+        date_of_birth: s.date_of_birth || null,
         gender: profiles?.gender || null,
         status: s.current_status,
         grade_level: gradeLevels?.name || 'N/A',

@@ -92,7 +92,10 @@ export class PrePrimaryLogsService {
         student_id: data.student_id,
         log_date: new Date(data.log_date),
         meal_type: data.meal_type,
+        // feeding_time (required ISO) → Prisma maps the time portion to @db.Time(6).
+        meal_time: new Date(data.feeding_time),
         ate_amount: data.amount_eaten,
+        food_items: data.food_items ?? null,
         recorded_by: staffId,
       },
     });
@@ -137,10 +140,7 @@ export class PrePrimaryLogsService {
         tenant_id: tenantId,
         student_id: data.student_id,
         log_date: new Date(data.log_date),
-        // R70-08: start_time/end_time are full @IsDateString ISO datetimes (per
-        // the DTO), so use them directly. The old `${log_date}T${start_time}`
-        // concat produced "…T…T…" = Invalid Date for the validated ISO input,
-        // silently nulling the nap times. log_date stays the separate UTC date.
+        // R70-08: start/end are full ISO datetimes; use directly (old concat = Invalid Date).
         nap_start: new Date(data.start_time),
         nap_end: data.end_time ? new Date(data.end_time) : null,
         duration_minutes: data.duration_minutes

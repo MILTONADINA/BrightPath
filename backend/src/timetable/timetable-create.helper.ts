@@ -33,8 +33,13 @@ export async function createTimetableForTenant(
     term_id: dto.term_id,
     name: dto.name,
     type: dto.type,
-    effective_from: dto.effective_from,
-    effective_to: dto.effective_to,
+    // effective_from/to are @db.Date columns. The DTO carries them as
+    // @IsDateString date-only strings ('2026-01-06'); Prisma's DateTime input
+    // rejects a bare date-only string with a PrismaClientValidationError, so
+    // creation was impossible with the documented format. Coerce to Date first,
+    // mirroring the sibling terms/misc-contract date-column writers.
+    effective_from: new Date(dto.effective_from),
+    effective_to: dto.effective_to ? new Date(dto.effective_to) : null,
     is_active: dto.is_active,
   };
   return prisma.timetables.create({

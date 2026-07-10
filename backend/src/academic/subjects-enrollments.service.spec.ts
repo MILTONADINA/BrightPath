@@ -12,6 +12,7 @@ describe('SubjectsEnrollmentsService', () => {
     student_course_enrollments: {
       findFirst: jest.fn(),
       create: jest.fn(),
+      update: jest.fn(),
     },
   };
   const dto = { studentId: 's-1', courseId: 'c-1' } as never;
@@ -96,11 +97,12 @@ describe('SubjectsEnrollmentsService', () => {
     );
   });
 
-  it('returns the existing row and does NOT create a duplicate on retry', async () => {
+  it('returns the existing active row and does NOT create a duplicate on retry', async () => {
     const existing = {
       id: 'enr-existing',
       student_id: 's-1',
       course_id: 'c-1',
+      status: 'enrolled',
     };
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
     mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
@@ -109,6 +111,33 @@ describe('SubjectsEnrollmentsService', () => {
     const result = await service.enroll('t-1', dto);
 
     expect(result).toBe(existing);
+    expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();
+    expect(mockPrisma.student_course_enrollments.update).not.toHaveBeenCalled();
+  });
+
+  // ---- re-enrolling a soft-withdrawn student reactivates the row ----
+  it('reactivates a withdrawn enrollment instead of silently no-opping', async () => {
+    const existing = {
+      id: 'enr-existing',
+      student_id: 's-1',
+      course_id: 'c-1',
+      status: 'withdrawn',
+    };
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
+    mockPrisma.student_course_enrollments.findFirst.mockResolvedValue(existing);
+    mockPrisma.student_course_enrollments.update.mockResolvedValue({
+      ...existing,
+      status: 'enrolled',
+    });
+
+    const result = await service.enroll('t-1', dto);
+
+    expect(result).toEqual({ ...existing, status: 'enrolled' });
+    expect(mockPrisma.student_course_enrollments.update).toHaveBeenCalledWith({
+      where: { id: 'enr-existing' },
+      data: { status: 'enrolled', updated_at: expect.any(Date) },
+    });
     expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();
   });
 });

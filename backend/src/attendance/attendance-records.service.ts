@@ -136,22 +136,21 @@ export class AttendanceRecordsService {
     });
     if (!user?.tenant_id)
       throw new ForbiddenException('User not found or no tenant associated');
-    // Per-student daily rows live in `attendance`, not `attendance_records`.
-    const where: Prisma.attendanceWhereInput = {
-      tenant_id: user.tenant_id,
-      student_id: studentId,
-    };
-    if (fromDate || toDate) {
-      where.date = {
-        ...(fromDate ? { gte: fromDate } : {}),
-        ...(toDate ? { lte: toDate } : {}),
-      };
-    }
-    return this.prisma.attendance.findMany({
-      where,
+    // Daily rows are attendance_entries under the class record; the standalone
+    // `attendance` table is never written, so it always returned empty.
+    const records: Prisma.attendance_recordsWhereInput = { tenant_id: user.tenant_id };
+    if (fromDate || toDate)
+      records.date = { ...(fromDate ? { gte: fromDate } : {}), ...(toDate ? { lte: toDate } : {}) };
+    const entries = await this.prisma.attendance_entries.findMany({
+      where: { student_id: studentId, attendance_records: records },
       take: 366,
-      orderBy: { date: 'desc' },
+      select: { status: true, attendance_records: { select: { date: true } } },
+      orderBy: { attendance_records: { date: 'desc' } },
     });
+    return entries.map((e) => ({
+      status: e.status,
+      date: e.attendance_records.date.toISOString().slice(0, 10),
+    }));
   }
   private async assertRecordInTenant(id: string, tenantId: string) {
     const record = await this.prisma.attendance_records.findFirst({

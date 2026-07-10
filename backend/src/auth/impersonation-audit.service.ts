@@ -70,7 +70,7 @@ export class ImpersonationAuditService {
           reason: string | null;
           started_at: Date | null;
           ended_at: Date | null;
-          actions_performed: number;
+          actions_performed: bigint | number;
         }>
       >`
         SELECT il.id,
@@ -82,7 +82,9 @@ export class ImpersonationAuditService {
                il.reason,
                il.started_at,
                il.ended_at,
-               COALESCE(jsonb_array_length(il.actions_taken), 0) AS actions_performed
+               (SELECT COUNT(*) FROM audit_logs a
+                  WHERE a.resource_type = 'impersonation'
+                    AND a.resource_id = il.id) AS actions_performed
         FROM impersonation_logs il
         LEFT JOIN profiles ap ON ap.id = il.admin_id
         LEFT JOIN profiles tp ON tp.id = il.target_user_id

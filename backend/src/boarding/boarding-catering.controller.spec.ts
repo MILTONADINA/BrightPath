@@ -36,14 +36,12 @@ describe('BoardingCateringController', () => {
     expect(service.getStats).toHaveBeenLastCalledWith('');
   });
 
-  it('listMealPlans forwards numeric limit (and the undefined-limit branch)', async () => {
-    await controller.listMealPlans(req, '7');
+  it('listMealPlans forwards the pipe-resolved numeric limit', async () => {
+    await controller.listMealPlans(req, 7);
     expect(service.listMealPlans).toHaveBeenCalledWith('tenant-1', 7);
-    await controller.listMealPlans(req);
-    expect(service.listMealPlans).toHaveBeenLastCalledWith(
-      'tenant-1',
-      undefined,
-    );
+    // DefaultValuePipe(14) supplies 14 when the param is absent.
+    await controller.listMealPlans(req, 14);
+    expect(service.listMealPlans).toHaveBeenLastCalledWith('tenant-1', 14);
   });
 
   it('createMealPlan forwards the dto with the JWT tenant', async () => {

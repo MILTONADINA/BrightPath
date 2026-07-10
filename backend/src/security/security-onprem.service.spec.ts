@@ -91,6 +91,23 @@ describe('SecurityOnpremService', () => {
       });
     });
 
+    // The incident writer creates rows with status 'open'; the KPI must count
+    // active incidents by excluding terminal states, not by whitelisting
+    // statuses the writer never produces (which read 0).
+    it('counts active incidents by excluding terminal states', async () => {
+      withTenant();
+      prisma.visitor_logs.count.mockResolvedValue(0);
+      prisma.gate_passes.count.mockResolvedValue(0);
+      prisma.security_incidents.count.mockResolvedValue(2);
+      await service.getStats('u-1');
+      expect(prisma.security_incidents.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't-1',
+          status: { notIn: ['resolved', 'closed'] },
+        },
+      });
+    });
+
     // R75: today's check-in boundary must be the tenant-LOCAL midnight as a UTC
     // instant. For an EAT (UTC+3) tenant just after local midnight, that is
     // 21:00 UTC the previous day, NOT server-UTC midnight.

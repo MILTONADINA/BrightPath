@@ -14,7 +14,16 @@ export class TransportFleetService {
       data.tenant_id,
       data.organization_id,
     );
-    return this.prisma.transport_vehicles.create({ data });
+    // insurance_expiry is a date-only (@db.Date) column; coerce the raw
+    // client string to a Date so Prisma does not reject it.
+    return this.prisma.transport_vehicles.create({
+      data: {
+        ...data,
+        insurance_expiry: data.insurance_expiry
+          ? new Date(data.insurance_expiry as string)
+          : undefined,
+      },
+    });
   }
 
   async findAllVehicles(
@@ -93,7 +102,13 @@ export class TransportFleetService {
     await this.findVehicleById(id, tenantId);
     return this.prisma.transport_vehicles.update({
       where: { id },
-      data: { ...data, updated_at: new Date() },
+      data: {
+        ...data,
+        insurance_expiry: data.insurance_expiry
+          ? new Date(data.insurance_expiry as string)
+          : undefined,
+        updated_at: new Date(),
+      },
     });
   }
 
@@ -111,7 +126,11 @@ export class TransportFleetService {
       data.tenant_id,
       data.organization_id,
     );
-    return this.prisma.transport_drivers.create({ data });
+    // license_expiry is a required date-only (@db.Date) column; coerce the raw
+    // client string to a Date so Prisma does not reject it.
+    return this.prisma.transport_drivers.create({
+      data: { ...data, license_expiry: new Date(data.license_expiry) },
+    });
   }
 
   async findAllDrivers(

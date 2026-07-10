@@ -156,6 +156,24 @@ describe('TransportService', () => {
       });
     });
 
+    it('should coerce the date-only insurance_expiry to a Date on create', async () => {
+      const data = {
+        vehicle_registration: 'KAA 123A',
+        insurance_expiry: '2027-01-15',
+        tenant_id: 'tenant-1',
+      };
+      mockPrismaService.transport_vehicles.create.mockResolvedValue({
+        id: 'v-1',
+        ...data,
+      });
+
+      await service.createVehicle(data as any);
+
+      expect(mockPrismaService.transport_vehicles.create).toHaveBeenCalledWith({
+        data: { ...data, insurance_expiry: new Date('2027-01-15') },
+      });
+    });
+
     // R42-02 REGRESSION: a foreign-tenant organization_id (in-tenant lookup
     // returns null) must 404 and must never create the vehicle.
     it('should reject a foreign-tenant organization_id and not create', async () => {
@@ -345,12 +363,13 @@ describe('TransportService', () => {
 
   // ========== DRIVERS ==========
   describe('createDriver', () => {
-    it('should create a driver', async () => {
+    it('should create a driver and coerce the date-only license_expiry to a Date', async () => {
       const data = {
         first_name: 'John',
         last_name: 'Doe',
         phone: '+254700000000',
         license_number: 'DL-001',
+        license_expiry: '2027-06-30',
         tenant_id: 'tenant-1',
       };
       const expected = { id: 'd-1', ...data };
@@ -360,7 +379,7 @@ describe('TransportService', () => {
 
       expect(result).toEqual(expected);
       expect(mockPrismaService.transport_drivers.create).toHaveBeenCalledWith({
-        data,
+        data: { ...data, license_expiry: new Date('2027-06-30') },
       });
     });
 

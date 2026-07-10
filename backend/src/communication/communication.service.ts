@@ -70,13 +70,11 @@ export class CommunicationService {
     tenantId: string,
     userId: string,
   ) {
-    // Verify the message is in the caller's tenant and was sent by them.
     const message = await this.prisma.messages.findFirst({
       where: { id, tenant_id: tenantId, sender_id: userId },
     });
     if (!message)
       throw new ForbiddenException('Message not found or access denied');
-
     return this.prisma.messages.update({
       where: { id },
       data: {
@@ -87,13 +85,11 @@ export class CommunicationService {
   }
 
   async deleteMessage(id: string, tenantId: string, userId: string) {
-    // Verify the message is in the caller's tenant and was sent by them.
     const message = await this.prisma.messages.findFirst({
       where: { id, tenant_id: tenantId, sender_id: userId },
     });
     if (!message)
       throw new ForbiddenException('Message not found or access denied');
-
     return this.prisma.messages.deleteMany({
       where: { id, tenant_id: tenantId },
     });
@@ -109,7 +105,7 @@ export class CommunicationService {
   ) {
     if (!userId || !tenantId)
       return { data: [], meta: { total: 0, page, limit, hasMore: false } };
-    // Non-staff (PARENT/STUDENT) only ever see published announcements.
+    // Non-staff (PARENT/STUDENT) see only published announcements.
     return this.announcementsService.findAll(
       userId,
       page,
@@ -125,9 +121,12 @@ export class CommunicationService {
     title: string;
     content: string;
     target_audience?: string;
+    class_id?: string;
     priority?: string;
+    expires_at?: string;
   }) {
-    const { created_by, title, content, target_audience, priority } = data;
+    const { created_by, title, content, target_audience, class_id, priority } =
+      data;
     return this.announcementsService.create(
       {
         title,
@@ -135,6 +134,8 @@ export class CommunicationService {
         target_audience: target_audience || 'all',
         priority: priority || 'normal',
         publish_at: new Date(), // Required by Prisma schema
+        ...(class_id ? { target_class_id: class_id } : {}),
+        ...(data.expires_at ? { expires_at: new Date(data.expires_at) } : {}),
       } as Prisma.announcementsUncheckedCreateInput,
       created_by,
     );
@@ -169,7 +170,7 @@ export class CommunicationService {
   }
 
   async markNotificationsRead(ids: string[], userId: string, tenantId: string) {
-    // R68-05: ONE scoped updateMany (no per-id N+1); cap the batch at 500.
+    // R68-05: ONE scoped updateMany (no per-id N+1); batch capped at 500.
     const capped = ids.slice(0, 500);
     const count = await this.notificationService.markManyAsRead(
       capped,
@@ -186,7 +187,6 @@ export class CommunicationService {
     recipient_type: string;
     filter_ids?: string[];
   }) {
-    // Real, tenant-safe delivery via the dedicated dispatch service.
     return this.broadcastDispatch.dispatch(data);
   }
 

@@ -501,10 +501,10 @@ describe('AttendanceService', () => {
 
   // ===== findStudentRecords =====
   describe('findStudentRecords', () => {
-    it("returns a student's daily attendance scoped to tenant + date range", async () => {
+    it("returns a student's daily attendance from attendance_entries scoped to tenant + date range", async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance.findMany.mockResolvedValue([
-        { id: 'att-1', status: 'present' },
+      mockPrismaService.attendance_entries.findMany.mockResolvedValue([
+        { status: 'present', attendance_records: { date: new Date('2026-04-15T00:00:00.000Z') } },
       ]);
       const from = new Date('2026-04-01');
       const to = new Date('2026-04-30');
@@ -514,13 +514,16 @@ describe('AttendanceService', () => {
         from,
         to,
       );
-      expect(result).toHaveLength(1);
-      expect(mockPrismaService.attendance.findMany).toHaveBeenCalledWith(
+      // Mapped to per-day { status, date } (date-only string) for the calendar.
+      expect(result).toEqual([{ status: 'present', date: '2026-04-15' }]);
+      expect(mockPrismaService.attendance_entries.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
-            tenant_id: 'tenant-1',
             student_id: 'stu-1',
-            date: { gte: from, lte: to },
+            attendance_records: {
+              tenant_id: 'tenant-1',
+              date: { gte: from, lte: to },
+            },
           },
         }),
       );

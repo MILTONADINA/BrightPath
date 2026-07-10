@@ -527,6 +527,9 @@ describe('LeaveService', () => {
       staff_id: 'staff-1',
       leave_type: 'annual',
       total_days: 3,
+      // B19: the debit year is derived from start_date; use a current-year date
+      // so it matches `new Date().getFullYear()` in the assertion below.
+      start_date: `${new Date().getFullYear()}-06-15`,
     };
 
     it('should approve a pending request atomically and debit balance via a guarded updateMany (R6-06)', async () => {
@@ -757,6 +760,8 @@ describe('LeaveService', () => {
         staff_id: 'staff-1',
         leave_type: 'annual',
         total_days: 3,
+        // B19: refund year is derived from the request's start_date.
+        start_date: `${new Date().getFullYear()}-06-15`,
       };
       mockPrismaService.staff_leave_requests.findFirst
         .mockResolvedValueOnce(request)

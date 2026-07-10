@@ -38,8 +38,8 @@ export class LeaveBalanceTxHelper {
     leaveType: string,
     days: number,
     tenantId: string,
+    year: number = new Date().getFullYear(),
   ) {
-    const year = new Date().getFullYear();
     const debited = await tx.staff_leave_balances.updateMany({
       where: {
         tenant_id: tenantId,
@@ -68,8 +68,8 @@ export class LeaveBalanceTxHelper {
     days: number,
     tenantId: string,
     sign: 1 | -1,
+    year: number = new Date().getFullYear(),
   ) {
-    const year = new Date().getFullYear();
     const base = LeaveBalanceTxHelper.DEFAULT_DAYS[leaveType] || 0;
     const debit = sign === -1 ? days : 0;
 

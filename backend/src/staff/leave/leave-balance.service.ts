@@ -38,8 +38,11 @@ export class LeaveBalanceService {
     staffId: string,
     leaveType: string,
     tenantId: string,
+    // Transactional callers pass the leave request's start_date year so the
+    // check/debit/refund all target the same balance row; display defaults to
+    // the current year.
+    year: number = new Date().getFullYear(),
   ): Promise<staff_leave_balances> {
-    const year = new Date().getFullYear();
     let balance = await this.prisma.staff_leave_balances.findUnique({
       where: {
         tenant_id_staff_id_leave_type_year: {

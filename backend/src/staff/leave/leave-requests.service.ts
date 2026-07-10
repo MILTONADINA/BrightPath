@@ -37,15 +37,15 @@ export class LeaveRequestsService {
       callerUserId,
     );
 
-    // R92: untrusted client total_days is decoupled from start→end (could send
-    // 1 for a 30-day span to dodge the balance check); reject an inverted window
-    // and DERIVE it server-side for the balance check AND the persisted row.
+    // R92: derive total_days server-side (untrusted client value could send 1
+    // for a 30-day span to dodge the balance check) + reject an inverted window.
     createDto.total_days = deriveLeaveDays(createDto.start_date, createDto.end_date); // prettier-ignore
 
     const balance = await this.balanceService.getOrCreateBalance(
       createDto.staff_id,
       createDto.leave_type,
       createDto.tenant_id,
+      new Date(createDto.start_date).getUTCFullYear(),
     );
 
     const remainingDays = balance.remaining_days ?? 0;
@@ -79,11 +79,10 @@ export class LeaveRequestsService {
   }
 
   async approve(id: string, tenantId: string, approverId: string) {
-    // R6-06: the status guard, balance debit and status flip must be ONE atomic
-    // unit. A conditional updateMany keyed on `status: pending` compare-and-sets
-    // the row; only the winner (count===1) debits the balance, so two concurrent
-    // approve() calls can never double-debit and a debit can never be orphaned
-    // from its status transition.
+    // R6-06: status guard, balance debit and status flip are ONE atomic unit. A
+    // conditional updateMany keyed on `status: pending` compare-and-sets the row;
+    // only the winner (count===1) debits, so concurrent approve()s can't double-
+    // debit and a debit can't be orphaned from its transition.
     return this.prisma.$transaction(async (tx) => {
       const request = await tx.staff_leave_requests.findFirst({
         where: { id, tenant_id: tenantId },
@@ -105,16 +104,16 @@ export class LeaveRequestsService {
         throw new BadRequestException('Only pending requests can be approved');
       }
 
-      // R-LOW: enforce the balance ATOMICALLY at approve time. The create-time
-      // check is a TOCTOU window (two PENDING requests can both pass it). This
-      // guarded conditional debit throws if `remaining_days < total_days`,
-      // rolling back the status flip above so we never over-draw.
+      // R-LOW: enforce the balance ATOMICALLY at approve (create-time check is a
+      // TOCTOU window). The guarded debit throws on `remaining_days < total_days`,
+      // rolling back the status flip so we never over-draw.
       await this.balanceTx.debitForApproval(
         tx,
         request.staff_id,
         request.leave_type,
         request.total_days,
         tenantId,
+        new Date(request.start_date).getUTCFullYear(),
       );
 
       return tx.staff_leave_requests.findFirst({
@@ -189,6 +188,7 @@ export class LeaveRequestsService {
           request.total_days,
           tenantId,
           1,
+          new Date(request.start_date).getUTCFullYear(),
         );
       }
 

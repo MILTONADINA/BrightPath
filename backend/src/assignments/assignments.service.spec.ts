@@ -613,7 +613,7 @@ describe('AssignmentsService', () => {
       ).resolves.toBeDefined();
     });
 
-    it('should map class_section_id to class_id and total_points to max_score', async () => {
+    it('maps course_id/subject_id/class_section_id and total_points into the write', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
         id: 'a-1',
         tenant_id: 'tenant-1',
@@ -621,13 +621,18 @@ describe('AssignmentsService', () => {
       mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a-1' });
 
       await service.update('a-1', 'tenant-1', {
+        course_id: 'course-99',
+        subject_id: 'subject-99',
         class_section_id: 'class-99',
         total_points: 200,
       } as any);
 
+      // Editing course/subject must no longer be silently dropped.
       expect(mockPrismaService.lms_assignments.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
+            course_id: 'course-99',
+            subject_id: 'subject-99',
             class_id: 'class-99',
             max_score: 200,
           }),
@@ -725,6 +730,36 @@ describe('AssignmentsService', () => {
       await expect(
         service.update('a-1', 'tenant-1', {
           class_section_id: 'foreign-class',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.update).not.toHaveBeenCalled();
+    });
+
+    // R10-06: re-pointing course_id at a foreign tenant is the same FK hole.
+    it('rejects re-pointing course_id at a cross-tenant course', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.courses.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update('a-1', 'tenant-1', {
+          course_id: 'foreign-course',
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.update).not.toHaveBeenCalled();
+    });
+
+    // R10-06: re-pointing subject_id at a foreign tenant is the same FK hole.
+    it('rejects re-pointing subject_id at a cross-tenant subject', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update('a-1', 'tenant-1', {
+          subject_id: 'foreign-subject',
         } as any),
       ).rejects.toThrow(ForbiddenException);
       expect(mockPrismaService.lms_assignments.update).not.toHaveBeenCalled();

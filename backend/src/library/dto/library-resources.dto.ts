@@ -10,11 +10,29 @@ import {
   IsArray,
   IsBoolean,
   IsInt,
+  IsIn,
   Min,
   Max,
   MaxLength,
   ArrayMaxSize,
 } from 'class-validator';
+
+/**
+ * Allow-list of telemetry actions the library usage endpoint may record.
+ * MUST NOT include the reserved AI-ledger action ('ai_invocation'): those rows
+ * feed the per-tenant paid-AI daily-limit counter, so a client-writable library
+ * action colliding with it would let a caller poison that counter (paid-feature
+ * DoS). Keeps library telemetry and the AI ledger disjoint at the boundary.
+ */
+export const RESOURCE_USAGE_ACTIONS = [
+  'view',
+  'download',
+  'preview',
+  'open',
+  'print',
+  'share',
+  'copy',
+] as const;
 
 /**
  * Access levels a tenant/school may be granted on a shared resource.
@@ -47,13 +65,10 @@ export class GrantResourcePermissionDto {
   @IsUUID()
   user_id?: string;
 
-  @ApiPropertyOptional({
-    description: 'Restrict the grant to a school',
-    format: 'uuid',
-  })
-  @IsOptional()
-  @IsUUID()
-  school_id?: string;
+  // NOTE: no school_id — resource_permissions has no such column and the
+  // service discards it, so advertising a school-scoped grant here would imply
+  // an authorization scope that does nothing. Add a real column + persistence
+  // before reintroducing it.
 
   @ApiPropertyOptional({ description: 'Expiry timestamp (ISO 8601)' })
   @IsOptional()
@@ -140,10 +155,11 @@ export class ListSharedResourcesQueryDto {
 
 export class LogResourceUsageDto {
   @ApiPropertyOptional({
-    description: 'Action performed (e.g. view, download)',
+    description: 'Action performed',
+    enum: RESOURCE_USAGE_ACTIONS,
   })
   @IsOptional()
-  @IsString()
+  @IsIn(RESOURCE_USAGE_ACTIONS)
   action?: string;
 
   @ApiPropertyOptional({ description: 'Free-form telemetry metadata' })

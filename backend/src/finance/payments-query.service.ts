@@ -172,10 +172,12 @@ export class PaymentsQueryService {
     });
     if (!user?.tenant_id) return [];
 
+    // Unmatched = settled, unlinked money (completed + invoice_id null); Match sets invoice_id → row leaves list, enters getHistory.
     return this.prisma.payments.findMany({
       where: {
         tenant_id: user.tenant_id,
-        status: { not: 'completed' },
+        status: 'completed',
+        invoice_id: null,
         deleted_at: null,
       },
       take: 100,

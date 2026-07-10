@@ -142,9 +142,11 @@ export class AssignmentsService {
     roles?: string[],
   ) {
     const existing = await this.verifyOwnership(id, tenantId, userId, roles);
-    // R10-06: re-pointing class_id at a foreign tenant is the same FK hole.
+    // R10-06: re-pointing any FK at a foreign tenant is the same hole as create.
     await assertAssignmentRefsInTenant(this.prisma, tenantId, {
+      course_id: updateAssignmentDto.course_id,
       class_id: updateAssignmentDto.class_section_id,
+      subject_id: updateAssignmentDto.subject_id,
     });
     // Refuse to lower max_score below an already-graded submission.
     await assertMaxScoreNotBelowGradedSubmissions(
@@ -189,9 +191,7 @@ export class AssignmentsService {
     roles?: string[],
   ) {
     await this.verifyOwnership(id, tenantId, userId, roles);
-    // R20-02: lms_assignments hard-deletes and cascade-wipes
-    // assignment_submissions (onDelete: Cascade, no deleted_at). Block the
-    // delete when submitted/graded student work would be destroyed.
+    // R20-02: delete cascade-wipes assignment_submissions — block if student work exists.
     await assertAssignmentHasNoSubmissions(this.prisma, id, tenantId);
     return this.prisma.lms_assignments.deleteMany({
       where: { id, tenant_id: tenantId },

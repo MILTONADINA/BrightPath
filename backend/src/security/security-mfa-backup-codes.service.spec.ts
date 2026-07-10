@@ -175,7 +175,13 @@ describe('SecurityMfaBackupCodesService', () => {
     it('accepts a valid TOTP code (method=totp), never touching backup codes', async () => {
       (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
       (mfa.getMFASecret as jest.Mock).mockResolvedValue('SECRET');
-      (otplib.verify as jest.Mock).mockResolvedValue(true);
+      // verify() resolves a VerifyResult object, NOT a boolean.
+      (otplib.verify as jest.Mock).mockResolvedValue({
+        valid: true,
+        delta: 0,
+        epoch: 0,
+        timeStep: 0,
+      });
 
       const r = await service.verifyMfa('u1', '123456');
       expect(r).toEqual({ valid: true, method: 'totp' });
@@ -188,7 +194,7 @@ describe('SecurityMfaBackupCodesService', () => {
     it('falls back to a backup code when TOTP fails, returning remaining count', async () => {
       (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
       (mfa.getMFASecret as jest.Mock).mockResolvedValue('SECRET');
-      (otplib.verify as jest.Mock).mockResolvedValue(false);
+      (otplib.verify as jest.Mock).mockResolvedValue({ valid: false });
       // 1st queryRaw = consume (returns a row), 2nd = remaining count.
       queryRaw
         .mockResolvedValueOnce([{ id: 'bc-1' }])
@@ -202,10 +208,24 @@ describe('SecurityMfaBackupCodesService', () => {
       });
     });
 
+    it('does NOT treat an invalid { valid: false } result as a TOTP pass (2FA bypass regression)', async () => {
+      (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
+      (mfa.getMFASecret as jest.Mock).mockResolvedValue('SECRET');
+      // verify() returns a truthy object even on failure; reading `.valid` is
+      // mandatory or every forged code would pass and fully bypass 2FA.
+      (otplib.verify as jest.Mock).mockResolvedValue({ valid: false });
+      queryRaw.mockResolvedValueOnce([]); // consume: no matching backup code
+
+      const r = await service.verifyMfa('u1', '000000');
+      expect(r).toEqual({ valid: false });
+      expect(r.method).toBeUndefined();
+      expect(mfa.markVerified).not.toHaveBeenCalled();
+    });
+
     it('rejects when both TOTP and backup code fail', async () => {
       (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
       (mfa.getMFASecret as jest.Mock).mockResolvedValue('SECRET');
-      (otplib.verify as jest.Mock).mockResolvedValue(false);
+      (otplib.verify as jest.Mock).mockResolvedValue({ valid: false });
       queryRaw.mockResolvedValueOnce([]); // consume: no match
 
       const r = await service.verifyMfa('u1', 'badcode0');
@@ -215,7 +235,7 @@ describe('SecurityMfaBackupCodesService', () => {
     it('enforces single-use: a consumed backup code cannot be reused', async () => {
       (mfa.getMFAStatus as jest.Mock).mockResolvedValue({ enabled: true });
       (mfa.getMFASecret as jest.Mock).mockResolvedValue('SECRET');
-      (otplib.verify as jest.Mock).mockResolvedValue(false);
+      (otplib.verify as jest.Mock).mockResolvedValue({ valid: false });
 
       // First use: consume matches, then remaining count.
       queryRaw

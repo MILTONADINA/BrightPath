@@ -317,6 +317,26 @@ describe('AssessmentsService', () => {
     expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
   });
 
+  // assessments.class_section_id FKs to classes.id, but the portal submits a
+  // class_sections.id — update() must persist the resolved parent class_id (as
+  // create() does), else the raw section id causes a P2003 FK violation (409).
+  it('update persists the resolved parent class_id, not the raw class_section_id', async () => {
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    // Submitted section 'section-1' has parent class 'parent-class-9'.
+    mockPrisma.class_sections.findFirst.mockResolvedValue({
+      class_id: 'parent-class-9',
+    });
+    mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
+    await service.update('a1', tenantId, {
+      class_section_id: 'section-1',
+    } as any);
+    const updateData = mockPrisma.assessments.update.mock.calls[0][0].data;
+    expect(updateData.class_section_id).toBe('parent-class-9');
+  });
+
   // R85: lowering max_marks below an already-recorded grade would leave those
   // grades retroactively out-of-range (marks_obtained > max_marks) — refuse it.
   it('update rejects lowering max_marks below an existing recorded grade', async () => {

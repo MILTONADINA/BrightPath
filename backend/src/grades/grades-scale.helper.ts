@@ -1,11 +1,20 @@
 import { PrismaService } from '../prisma/prisma.service';
 
-// Grade range entry from the grading_systems.grade_ranges JSON field
+// Grade range entry from the grading_systems.grade_ranges JSON field.
+// Persisted by saveScaleSettings/upsertBand in snake_case (min_score/max_score/grade);
+// the camelCase aliases are accepted for legacy/alternate producers.
 export interface GradeRange {
   letter?: string;
   grade?: string;
   minScore?: number;
   maxScore?: number;
+  min_score?: number;
+  max_score?: number;
+}
+
+/** Lower bound of a range, tolerating both camelCase and persisted snake_case. */
+function rangeMin(range: GradeRange): number {
+  return range.minScore ?? range.min_score ?? 0;
 }
 
 /**
@@ -19,11 +28,9 @@ export function calculateLetterGrade(
   gradeRanges?: GradeRange[] | null,
 ): string {
   if (gradeRanges && Array.isArray(gradeRanges) && gradeRanges.length > 0) {
-    const sorted = [...gradeRanges].sort(
-      (a, b) => (b.minScore ?? 0) - (a.minScore ?? 0),
-    );
+    const sorted = [...gradeRanges].sort((a, b) => rangeMin(b) - rangeMin(a));
     for (const range of sorted) {
-      if (percentage >= (range.minScore ?? 0))
+      if (percentage >= rangeMin(range))
         return range.letter ?? range.grade ?? 'N/A';
     }
     const lowest = sorted[sorted.length - 1];

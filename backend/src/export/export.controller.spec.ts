@@ -326,8 +326,8 @@ describe('ExportController', () => {
 
       await gradesController.exportGrades(
         'pdf',
-        'student-1',
-        'term-1',
+        '11111111-1111-4111-8111-111111111111',
+        '22222222-2222-4222-8222-222222222222',
         { user: { tenant_id: 'tenant-1' } } as any,
         mockRes,
       );
@@ -361,8 +361,8 @@ describe('ExportController', () => {
       await expect(
         gradesController.exportGrades(
           'csv',
-          'student-1',
-          'term-1',
+          '11111111-1111-4111-8111-111111111111',
+          '22222222-2222-4222-8222-222222222222',
           { user: { tenant_id: 'tenant-1' } } as any,
           mockRes,
         ),
@@ -641,8 +641,8 @@ describe('ExportController', () => {
       });
       await gradesController.exportGrades(
         'csv',
-        's1',
-        't1',
+        '11111111-1111-4111-8111-111111111111',
+        '22222222-2222-4222-8222-222222222222',
         { user: { tenant_id: 'tenant-1' } } as any,
         res2,
       );
@@ -857,7 +857,12 @@ describe('ExportController', () => {
         extension: 'csv',
       });
       try {
-        await gradesController.exportGrades('csv', 's1', 't1', mockRes);
+        await gradesController.exportGrades(
+          'csv',
+          '11111111-1111-4111-8111-111111111111',
+          '22222222-2222-4222-8222-222222222222',
+          mockRes,
+        );
       } catch (_) {}
     });
 
@@ -892,7 +897,12 @@ describe('ExportController', () => {
         extension: 'csv',
       });
       try {
-        await gradesController.exportGrades('csv', 's1', 't1', mockRes);
+        await gradesController.exportGrades(
+          'csv',
+          '11111111-1111-4111-8111-111111111111',
+          '22222222-2222-4222-8222-222222222222',
+          mockRes,
+        );
         const arg = mockExportService.exportGrades.mock.calls[0][0];
         expect(arg[0].score).toBe(0);
         expect(arg[0].grade).toBe('N/A');

@@ -183,7 +183,13 @@ export function buildAssignmentUpdateData(
     description: dto.description,
     instructions: dto.instructions,
     due_date: dto.due_date,
+    // Re-pointable FKs: an undefined value is a no-op in Prisma, so a partial
+    // PATCH that omits these leaves them untouched. Previously course_id and
+    // subject_id were dropped, so editing an assignment's course/subject was
+    // silently ignored. Both are tenant-validated in update() before write.
+    course_id: dto.course_id,
     class_id: dto.class_section_id,
+    subject_id: dto.subject_id,
     max_score: dto.total_points,
     ...(dto.allow_late_submission !== undefined
       ? { allow_late_submission: dto.allow_late_submission }

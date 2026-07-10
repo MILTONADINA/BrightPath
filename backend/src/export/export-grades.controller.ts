@@ -8,9 +8,11 @@ import {
   Req,
   UseGuards,
   ForbiddenException,
+  BadRequestException,
   Logger,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { isUUID } from 'class-validator';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -59,6 +61,16 @@ export class ExportGradesController {
     const tenantId = req.user.tenant_id || '';
     if (!tenantId) {
       throw new ForbiddenException('Missing tenant context');
+    }
+
+    // grades.student_id / term_id are uuid columns; a malformed token 22P02s
+    // deep in the PostgREST filter and surfaces as an opaque 500. Reject up
+    // front with a 400 (matches grades-assessment-reads.controller.ts).
+    if (studentId && !isUUID(studentId)) {
+      throw new BadRequestException('Invalid studentId');
+    }
+    if (termId && !isUUID(termId)) {
+      throw new BadRequestException('Invalid termId');
     }
 
     let query = this.supabase

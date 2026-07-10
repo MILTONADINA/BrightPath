@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
   InternalServerErrorException,
+  BadRequestException,
 } from '@nestjs/common';
 import { ExportGradesController } from './export-grades.controller';
 import { DataExportService } from './export.service';
@@ -9,6 +10,9 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+
+const STUDENT_ID = '11111111-1111-4111-8111-111111111111';
+const TERM_ID = '22222222-2222-4222-9222-222222222222';
 
 describe('ExportGradesController', () => {
   let controller: ExportGradesController;
@@ -91,16 +95,16 @@ describe('ExportGradesController', () => {
 
     await controller.exportGrades(
       'csv',
-      'student-1',
-      'term-1',
+      STUDENT_ID,
+      TERM_ID,
       buildReq(),
       res as any,
     );
 
     // Mandatory tenant scope is always applied first.
     expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
-    expect(chain.eq).toHaveBeenCalledWith('student_id', 'student-1');
-    expect(chain.eq).toHaveBeenCalledWith('term_id', 'term-1');
+    expect(chain.eq).toHaveBeenCalledWith('student_id', STUDENT_ID);
+    expect(chain.eq).toHaveBeenCalledWith('term_id', TERM_ID);
     // R19-03: tombstoned grades must never reach an official export.
     expect(chain.is).toHaveBeenCalledWith('deleted_at', null);
     expect(exportService.exportGrades).toHaveBeenCalledWith(
@@ -126,14 +130,45 @@ describe('ExportGradesController', () => {
     await expect(
       controller.exportGrades(
         'csv',
-        'student-1',
-        'term-1',
+        STUDENT_ID,
+        TERM_ID,
         buildReq(null),
         res as any,
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
 
     // Never run an unscoped query when tenant is missing.
+    expect(supabase.getClient).not.toHaveBeenCalled();
+    expect(exportService.exportGrades).not.toHaveBeenCalled();
+  });
+
+  it('rejects a malformed studentId with a 400 before touching the DB', async () => {
+    await expect(
+      controller.exportGrades(
+        'csv',
+        'not-a-uuid',
+        TERM_ID,
+        buildReq(),
+        res as any,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    // No opaque 500: the invalid id never reaches the Supabase query.
+    expect(supabase.getClient).not.toHaveBeenCalled();
+    expect(exportService.exportGrades).not.toHaveBeenCalled();
+  });
+
+  it('rejects a malformed termId with a 400 before touching the DB', async () => {
+    await expect(
+      controller.exportGrades(
+        'csv',
+        STUDENT_ID,
+        'not-a-uuid',
+        buildReq(),
+        res as any,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
     expect(supabase.getClient).not.toHaveBeenCalled();
     expect(exportService.exportGrades).not.toHaveBeenCalled();
   });
@@ -145,8 +180,8 @@ describe('ExportGradesController', () => {
     await expect(
       controller.exportGrades(
         'csv',
-        'student-1',
-        'term-1',
+        STUDENT_ID,
+        TERM_ID,
         buildReq(),
         res as any,
       ),

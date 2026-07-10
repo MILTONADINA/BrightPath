@@ -12,6 +12,7 @@ import { UniversityDashboardService } from './university-dashboard.service';
 import { UniversityRegistrarDashboardService } from './university-registrar-dashboard.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { Request } from 'express';
 
 describe('UniversityController', () => {
@@ -125,6 +126,20 @@ describe('UniversityController', () => {
 
   // ========== VC Dashboard ==========
   describe('getVCStats', () => {
+    it('allows VC and DVC roles (not ADMIN-only)', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        UniversityController.prototype.getVCStats,
+      );
+      expect(roles).toEqual(
+        expect.arrayContaining([
+          UserRole.ADMIN,
+          UserRole.VICE_CHANCELLOR,
+          UserRole.DEPUTY_VICE_CHANCELLOR,
+        ]),
+      );
+    });
+
     it('should call service with tenant_id', async () => {
       mockUniversityService.getVCStats.mockResolvedValue({
         totalStudents: 100,

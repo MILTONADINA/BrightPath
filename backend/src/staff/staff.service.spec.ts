@@ -34,6 +34,7 @@ describe('StaffService', () => {
     classes: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     subjects: {
       findFirst: jest.fn(),
@@ -597,6 +598,48 @@ describe('StaffService', () => {
           }),
         },
       );
+    });
+
+    it('persists the class-teacher designation when isClassTeacher is true', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.subject_assignments.create.mockResolvedValue({
+        id: 'assign-1',
+      });
+
+      await service.assignSubject({
+        staffId: 'staff-1',
+        subjectId: 'sub-1',
+        classId: 'class-1',
+        academicYearId: 'ay-1',
+        tenantId: 'tenant-1',
+        isClassTeacher: true,
+      });
+
+      expect(mockPrismaService.classes.updateMany).toHaveBeenCalledWith({
+        where: { id: 'class-1', tenant_id: 'tenant-1' },
+        data: { class_teacher_id: 'staff-1' },
+      });
+    });
+
+    it('does not touch class_teacher_id when isClassTeacher is falsy', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.subject_assignments.create.mockResolvedValue({
+        id: 'assign-1',
+      });
+
+      await service.assignSubject({
+        staffId: 'staff-1',
+        subjectId: 'sub-1',
+        classId: 'class-1',
+        academicYearId: 'ay-1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(mockPrismaService.classes.updateMany).not.toHaveBeenCalled();
     });
 
     it('dedups a double-submit on the natural key and returns the prior row', async () => {

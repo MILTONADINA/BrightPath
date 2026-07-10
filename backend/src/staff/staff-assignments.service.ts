@@ -36,6 +36,17 @@ export class StaffAssignmentsService {
     // write (404 on miss), mirroring assessment-tenant-guard.
     await this.assertRefsInTenant(data);
 
+    // Persist the primary/class-teacher designation instead of dropping it.
+    // classes.class_teacher_id FKs staff.id; assertRefsInTenant already proved
+    // the class belongs to the caller, so a tenant-scoped updateMany is safe.
+    // Only set on true — unchecking here must not evict another class teacher.
+    if (data.isClassTeacher) {
+      await this.prisma.classes.updateMany({
+        where: { id: data.classId, tenant_id: data.tenantId },
+        data: { class_teacher_id: data.staffId },
+      });
+    }
+
     // Idempotency: a double-submit must not create a duplicate teaching
     // assignment. Dedup on the natural key (tenant + teacher + subject + class +
     // academic year); return the prior row instead of a second one.

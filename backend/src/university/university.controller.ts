@@ -26,7 +26,11 @@ export class UniversityController {
   constructor(private readonly universityService: UniversityService) {}
 
   @Get('vc/stats')
-  @Roles(UserRole.ADMIN)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.VICE_CHANCELLOR,
+    UserRole.DEPUTY_VICE_CHANCELLOR,
+  )
   @ApiOperation({ summary: 'Get Vice Chancellor dashboard statistics' })
   @ApiResponse({ status: 200, description: 'VC stats returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

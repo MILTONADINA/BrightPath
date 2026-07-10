@@ -83,7 +83,7 @@ export async function scopeAssessmentToCaller(
  * (Prisma), so a section with no parent class resolves to null, persisting an
  * unlinked assessment rather than raising a foreign-key violation (P2003).
  */
-async function resolveSectionToClass(
+export async function resolveSectionToClass(
   prisma: PrismaService,
   sectionId: string | null | undefined,
   tenantId: string,

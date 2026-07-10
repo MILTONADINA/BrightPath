@@ -993,6 +993,33 @@ describe('TeacherService', () => {
       );
     });
 
+    // FK-resolution regression: assessments.class_section_id FKs to classes.id,
+    // but the portal submits a class_sections.id. The write MUST persist the
+    // resolved parent classes.id (not the raw section id) or Prisma P2003-fails.
+    it('persists the parent classes.id resolved from the submitted section', async () => {
+      mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'subj-1' });
+      // both the tenant guard and resolveSectionToClass read this section row
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        class_id: 'parent-class-1',
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue({ id: 't-1' });
+      mockPrismaService.assessments.create.mockResolvedValue({ id: 'a-1' });
+
+      await service.createAssessment({
+        title: 'Quiz 1',
+        type: 'CAT',
+        class_id: 'cs-1',
+        subject_id: 'subj-1',
+        tenant_id: 'tenant-1',
+      });
+
+      expect(mockPrismaService.assessments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ class_section_id: 'parent-class-1' }),
+        }),
+      );
+    });
+
     // ── R12-04 cross-tenant FK-on-create regression ──
     it('rejects a subject_id that belongs to another tenant (403, no write)', async () => {
       // subject is foreign → findFirst returns null

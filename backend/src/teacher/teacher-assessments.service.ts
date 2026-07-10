@@ -9,6 +9,7 @@ import {
   type AssessmentCaller,
 } from '../assessments/assessment-ownership';
 import { assertTeacherAssessmentRefsInTenant } from './teacher-assessment-tenant-guard';
+import { resolveSectionToClass } from '../assessments/assessment-tenant-guard';
 import { assertCallerOwnsClass } from './teacher-class-ownership';
 import { TeacherCaller } from './teacher-caller';
 
@@ -48,29 +49,31 @@ export class TeacherAssessmentsService {
     },
     caller?: AssessmentCaller,
   ) {
-    // R12-04: the client-supplied class_id/subject_id/term_id FKs must belong to
-    // the caller's tenant before write (Prisma bypasses RLS) — else the row
-    // attaches to a foreign tenant and leaks PII via include joins (403).
+    // R12-04: client FKs must be in the caller's tenant before write (Prisma
+    // bypasses RLS) — else the row leaks PII via include joins.
     await assertTeacherAssessmentRefsInTenant(this.prisma, data.tenant_id, {
       subject_id: data.subject_id,
       class_section_id: data.class_id,
       term_id: data.term_id,
     });
-    // Object-level auth (parity with delete + grade-entry siblings): the @Roles
-    // gate lets any teacher hit this; a plain teacher may only create an
-    // assessment for a (class_section, subject) pair they teach. Privileged
-    // roles bypass inside the helper.
+    // Object-level auth: a teacher may only create for a pair they teach.
     await assertCallerCanMutateAssessment(
       this.prisma,
       { class_section_id: data.class_id, subject_id: data.subject_id },
       data.tenant_id,
       caller,
     );
+    // FK resolve: assessments.class_section_id points at classes.id; portal sends a class_sections.id (else P2003).
+    const classSectionId = await resolveSectionToClass(
+      this.prisma,
+      data.class_id,
+      data.tenant_id,
+    );
     return this.prisma.assessments.create({
       data: {
         name: data.title,
         type: data.type,
-        class_section_id: data.class_id,
+        class_section_id: classSectionId,
         subject_id: data.subject_id,
         due_date: data.date ? new Date(data.date) : null,
         max_marks: data.max_marks ?? 100,
@@ -85,9 +88,7 @@ export class TeacherAssessmentsService {
     tenantId: string,
     caller?: AssessmentCaller,
   ) {
-    // Object-level auth (R88 parity with updateAssessment): the @Roles gate lets
-    // any teacher hit this; a plain teacher may only delete an assessment for a
-    // (class_section, subject) pair they teach. Privileged roles bypass inside.
+    // Object-level auth (R88): a teacher may only delete for a pair they teach.
     const assessment = await this.prisma.assessments.findFirst({
       where: { id: assessmentId, tenant_id: tenantId },
       select: { class_section_id: true, subject_id: true },

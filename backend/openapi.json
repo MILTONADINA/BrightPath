@@ -55507,11 +55507,6 @@
             "description": "Grant to a specific user (else tenant-wide)",
             "format": "uuid"
           },
-          "school_id": {
-            "type": "string",
-            "description": "Restrict the grant to a school",
-            "format": "uuid"
-          },
           "expires_at": {
             "type": "string",
             "description": "Expiry timestamp (ISO 8601)"
@@ -55527,7 +55522,16 @@
         "properties": {
           "action": {
             "type": "string",
-            "description": "Action performed (e.g. view, download)"
+            "description": "Action performed",
+            "enum": [
+              "view",
+              "download",
+              "preview",
+              "open",
+              "print",
+              "share",
+              "copy"
+            ]
           },
           "metadata": {
             "type": "object",

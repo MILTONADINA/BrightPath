@@ -587,10 +587,10 @@ describe('PaymentsService', () => {
   // findUnmatched
   // =========================================================================
   describe('findUnmatched', () => {
-    it('should return unmatched payments', async () => {
+    it('should return settled, unlinked payments (completed + invoice_id null)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.payments.findMany.mockResolvedValue([
-        { id: 'p1', status: 'pending' },
+        { id: 'p1', status: 'completed', invoice_id: null },
       ]);
 
       const result = await service.findUnmatched(userId);
@@ -600,7 +600,8 @@ describe('PaymentsService', () => {
         expect.objectContaining({
           where: {
             tenant_id: tenantId,
-            status: { not: 'completed' },
+            status: 'completed',
+            invoice_id: null,
             deleted_at: null,
           },
         }),

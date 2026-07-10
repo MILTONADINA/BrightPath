@@ -92,10 +92,22 @@ describe('GrantResourcePermissionDto', () => {
       resource_id: UUID,
       access_level: ResourceAccessLevel.DOWNLOAD,
       user_id: UUID,
-      school_id: UUID,
       expires_at: '2026-12-31T00:00:00.000Z',
     });
     expect(await validate(dto)).toHaveLength(0);
+  });
+
+  it('no longer declares school_id (rejected as non-whitelisted)', async () => {
+    const dto = plainToInstance(GrantResourcePermissionDto, {
+      resource_id: UUID,
+      access_level: ResourceAccessLevel.VIEW,
+      school_id: UUID,
+    });
+    const errors = await validate(dto, {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    });
+    expect(errors.find((e) => e.property === 'school_id')).toBeDefined();
   });
 
   it('rejects a non-uuid resource_id', async () => {
@@ -137,7 +149,7 @@ describe('LogResourceUsageDto', () => {
     expect(await validate(dto)).toHaveLength(0);
   });
 
-  it('accepts action + object metadata', async () => {
+  it('accepts an allow-listed action + object metadata', async () => {
     const dto = plainToInstance(LogResourceUsageDto, {
       action: 'download',
       metadata: { ip: '1.2.3.4' },
@@ -153,6 +165,20 @@ describe('LogResourceUsageDto', () => {
 
   it('rejects a non-string action', async () => {
     const dto = plainToInstance(LogResourceUsageDto, { action: 123 });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'action')).toBeDefined();
+  });
+
+  it('rejects the reserved ai_invocation action (AI ledger collision guard)', async () => {
+    const dto = plainToInstance(LogResourceUsageDto, {
+      action: 'ai_invocation',
+    });
+    const errors = await validate(dto);
+    expect(errors.find((e) => e.property === 'action')).toBeDefined();
+  });
+
+  it('rejects an arbitrary unknown action', async () => {
+    const dto = plainToInstance(LogResourceUsageDto, { action: 'hack' });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'action')).toBeDefined();
   });

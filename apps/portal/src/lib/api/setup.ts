@@ -60,6 +60,8 @@ export const setupService = {
       locale: 'en',
       principalName: params.p_full_name,
       email: params.p_email,
+      // Was dropped — the tenant's institution level never reached the backend.
+      schoolType: params.p_school_type,
     });
   },
 

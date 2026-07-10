@@ -59532,6 +59532,10 @@
             "type": "string",
             "description": "Curriculum type (e.g. CBC, O-Level)"
           },
+          "schoolType": {
+            "type": "string",
+            "description": "Institution level / school type (pre_primary/primary/secondary/tertiary/k12)"
+          },
           "boardingType": {
             "type": "string",
             "description": "Boarding type",

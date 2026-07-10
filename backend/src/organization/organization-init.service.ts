@@ -72,7 +72,7 @@ export class OrganizationInitService {
         );
         const result = await this.prisma.$queryRaw<RpcResult[]>`
           SELECT * FROM initialize_tenant_for_signup(
-            ${userId}::uuid, ${dto.orgName}, ${countryCode}, ${currencyCode}, 'secondary', ${fullName}, ${userEmail}
+            ${userId}::uuid, ${dto.orgName}, ${countryCode}, ${currencyCode}, ${dto.schoolType ?? 'secondary'}, ${fullName}, ${userEmail}
           )
         `;
         this.logger.log(`RPC result: ${JSON.stringify(result)}`);

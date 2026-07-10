@@ -94,6 +94,13 @@ export class InitializeOrgDto {
   curriculum?: string;
 
   @ApiPropertyOptional({
+    description: 'Institution level / school type (pre_primary/primary/secondary/tertiary/k12)',
+  })
+  @IsOptional()
+  @IsString()
+  schoolType?: string;
+
+  @ApiPropertyOptional({
     description: 'Boarding type',
     enum: ['day', 'boarding', 'mixed'],
   })

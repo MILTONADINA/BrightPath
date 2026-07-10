@@ -868,6 +868,44 @@ describe('OrganizationService', () => {
       );
     });
 
+    it('passes the caller-supplied schoolType to the standalone signup RPC (not hardcoded secondary)', async () => {
+      mockPrismaService.country_presets.findUnique.mockResolvedValue({
+        id: 'KE',
+        currency: 'KES',
+      });
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { tenant_id: 'tenant-1', organization_id: 'org-1' },
+      ]);
+      mockPrismaService.tenants.update.mockResolvedValue({});
+      mockPrismaService.organizations.findMany.mockResolvedValue([]);
+      mockPrismaService.profiles.upsert.mockResolvedValue({});
+      mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
+      mockPrismaService.user_roles.create.mockResolvedValue({});
+      mockPrismaService.organizations.count.mockResolvedValue(0);
+      mockPrismaService.organizations.create.mockResolvedValue({});
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 's' });
+
+      await service.initializeOrganization(
+        {
+          countryPresetId: 'KE',
+          orgName: 'Primary School',
+          slug: 'primary',
+          setupType: 'standalone',
+          schoolType: 'primary',
+        } as any,
+        'user-1',
+        'user@test.com',
+        'John',
+      );
+
+      // The parameterized values passed to the signup RPC include the caller's
+      // 'primary' — the old code hardcoded 'secondary' for every school.
+      const rpcValues = mockPrismaService.$queryRaw.mock.calls[0].slice(1);
+      expect(rpcValues).toContain('primary');
+      expect(rpcValues).not.toContain('secondary');
+    });
+
     it('should skip role creation if role already exists', async () => {
       mockPrismaService.country_presets.findUnique.mockResolvedValue({
         id: 'KE',

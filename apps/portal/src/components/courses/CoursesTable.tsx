@@ -49,14 +49,27 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
   const [editCourse, setEditCourse] = useState<CourseRow | null>(null);
   const [editForm, setEditForm] = useState<{ code: string; name: string; credits: string }>({ code: "", name: "", credits: "" });
   
-  const { data: courses, isLoading, error } = useQuery({
-    queryKey: ["courses", searchQuery, profile?.tenant_id],
+  const { data: allCourses, isLoading, error } = useQuery({
+    queryKey: ["courses", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      return await fetchCoursesWithRelations({ search: searchQuery?.trim() || undefined });
+      return await fetchCoursesWithRelations();
     },
     enabled: !!profile?.tenant_id,
     retry: 1,
+  });
+
+  // The backend /academic/courses ignores the `search` param, so filter the
+  // fetched list client-side (mirrors CourseMaterialsTable) on code/name/program.
+  const courses = (allCourses || []).filter((c) => {
+    const q = searchQuery?.toLowerCase().trim();
+    if (!q) return true;
+    const program = c.program as { program_name?: string; name?: string } | undefined;
+    return (
+      String(c.code ?? "").toLowerCase().includes(q) ||
+      String(c.name ?? "").toLowerCase().includes(q) ||
+      String(program?.program_name ?? program?.name ?? "").toLowerCase().includes(q)
+    );
   });
 
   const deleteMutation = useMutation({

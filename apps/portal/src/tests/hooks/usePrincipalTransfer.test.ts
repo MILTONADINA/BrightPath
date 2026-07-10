@@ -19,6 +19,7 @@ vi.mock('@/lib/api/tenant', () => ({
 
 vi.mock('@/lib/api/platform', () => ({
   fetchTransferRequests: vi.fn().mockResolvedValue([]),
+  reviewTransferRequest: vi.fn().mockResolvedValue({ success: true }),
 }));
 
 vi.mock('@/hooks/useToast', () => ({
@@ -40,7 +41,7 @@ import {
   useCancelTransferRequest,
   useDecideTransferRequest,
 } from '@/hooks/usePrincipalTransfer';
-import { decidePrincipalTransfer } from '@/lib/api/tenant';
+import { reviewTransferRequest } from '@/lib/api/platform';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -96,20 +97,23 @@ describe('useDecideTransferRequest', () => {
     expect(result.current).toHaveProperty('isPending');
   });
 
-  // Regression: the decision string must be converted to the boolean `approved`
-  // the backend DecideTransferDto expects. Passing the raw "APPROVED"/"REJECTED"
-  // string 400s @IsBoolean (both buttons dead), and "REJECTED" being truthy would
-  // wrongly APPROVE a denial if validation ever coerced.
-  it('converts decision to a boolean approved flag (APPROVED→true, REJECTED→false)', async () => {
-    vi.mocked(decidePrincipalTransfer).mockClear();
+  // Routes through the PLATFORM review endpoint (the tenant `decide` endpoint is
+  // ADMIN/PRINCIPAL/OWNER-gated, so a platform_admin/vendor reviewer got 403).
+  // The decision string maps to the { action: 'approve' | 'reject' } payload.
+  it('reviews via the platform endpoint with the mapped action (APPROVED→approve, REJECTED→reject)', async () => {
+    vi.mocked(reviewTransferRequest).mockClear();
     const { result } = renderHook(() => useDecideTransferRequest(), { wrapper });
 
     await result.current.mutateAsync({ requestId: 'r-approve', decision: 'APPROVED' });
     await result.current.mutateAsync({ requestId: 'r-deny', decision: 'REJECTED' });
 
-    expect(decidePrincipalTransfer).toHaveBeenNthCalledWith(1, 'r-approve', true, undefined);
-    expect(decidePrincipalTransfer).toHaveBeenNthCalledWith(2, 'r-deny', false, undefined);
-    // never the raw string in the boolean slot
-    expect(vi.mocked(decidePrincipalTransfer).mock.calls.every((c) => typeof c[1] === 'boolean')).toBe(true);
+    expect(reviewTransferRequest).toHaveBeenNthCalledWith(1, 'r-approve', {
+      action: 'approve',
+      reason: undefined,
+    });
+    expect(reviewTransferRequest).toHaveBeenNthCalledWith(2, 'r-deny', {
+      action: 'reject',
+      reason: undefined,
+    });
   });
 });

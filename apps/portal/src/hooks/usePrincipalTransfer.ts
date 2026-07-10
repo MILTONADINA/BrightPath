@@ -99,23 +99,22 @@ export function useDecideTransferRequest() {
 
   return useMutation({
     mutationFn: async (data: { requestId: string; decision: "APPROVED" | "REJECTED"; notes?: string }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      // No tenant_id guard: the reviewers here are platform_admin/vendor, who
+      // legitimately have no single tenant_id.
+      if (!profile?.id) throw new Error("Not authenticated");
 
       await requirePermission(profile.id, "update", "principal_transfer_requests", data.requestId);
 
-      // decidePrincipalTransfer(requestId, approved: boolean, notes?: string) — the
-      // backend DecideTransferDto is { approved: boolean, notes?: string }. Convert
-      // the decision string to the boolean (passing the string 400s @IsBoolean), and
-      // never send anything but a string in the notes slot. retirePrevious was a
-      // phantom field the backend does not support and has been dropped.
-      const result = await tenantApi.decidePrincipalTransfer(
-        data.requestId,
-        data.decision === "APPROVED",
-        data.notes,
-      );
+      // Route through the platform review endpoint (POST /platform/transfer-
+      // requests/:id/review); the tenant `decide` endpoint is ADMIN/PRINCIPAL/
+      // OWNER-gated, so a platform_admin/vendor caller got 403.
+      const result = await platformApi.reviewTransferRequest(data.requestId, {
+        action: data.decision === "APPROVED" ? "approve" : "reject",
+        reason: data.notes,
+      });
 
       await logAuditEvent({
-        userId: profile.id, tenantId: profile.tenant_id,
+        userId: profile.id, tenantId: profile.tenant_id ?? "",
         action: `principal_transfer.${data.decision.toLowerCase()}`, entityType: "principal_transfer_request", entityId: data.requestId,
         details: { decision: data.decision },
       });

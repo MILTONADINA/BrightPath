@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as financialApi from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
   fetchAllSubscriptionInvoices: vi.fn().mockResolvedValue([]),
@@ -41,13 +42,23 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useBillingDashboard', () => {
-  it('returns stats, recentActivity, upcomingDue, and isLoading', () => {
+  it('returns stats, recentActivity, upcomingDue, isLoading, and error', () => {
     const { result } = renderHook(() => useBillingDashboard(), { wrapper });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('stats');
     expect(result.current).toHaveProperty('recentActivity');
     expect(result.current).toHaveProperty('upcomingDue');
     expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('error');
+  });
+
+  it('surfaces a query error so the page ErrorState branch is reachable', async () => {
+    vi.mocked(financialApi.fetchAllSubscriptionInvoices).mockRejectedValueOnce(
+      new Error('boom')
+    );
+    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
+    expect((result.current.error as Error).message).toBe('boom');
   });
 
   it('isLoading is boolean', () => {

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as financialApi from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
   fetchMonthlyRevenueTrend: vi.fn().mockResolvedValue([]),
@@ -47,6 +48,23 @@ describe('useSubscriptionAnalytics', () => {
   it('arr is defined as a number', () => {
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
     expect(typeof result.current.arr).toBe('number');
+  });
+
+  it('exposes error and isLoading so the dashboard can render error/loading states', () => {
+    const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('isLoading');
+    // Starts pending (no data yet), no error.
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.error).toBeFalsy();
+  });
+
+  it('surfaces the query error and clears isLoading when the MRR fetch fails', async () => {
+    vi.mocked(financialApi.fetchMRR).mockRejectedValueOnce(new Error('boom'));
+    const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.isLoading).toBe(false);
+    expect((result.current.error as Error).message).toBe('boom');
   });
 });
 

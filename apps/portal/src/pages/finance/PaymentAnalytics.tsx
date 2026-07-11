@@ -26,8 +26,8 @@ import Box from "@mui/material/Box";
 
 export default function PaymentAnalytics() {
 
-  const { data: metrics, isLoading, } = usePaymentAnalytics();
-  const { formatCurrency, error } = useTenantConfig();
+  const { data: metrics, isLoading, error } = usePaymentAnalytics();
+  const { formatCurrency } = useTenantConfig();
 
   if (isLoading) {
     return (

@@ -7,7 +7,7 @@ export function useSubscriptionAnalytics() {
   const { profile } = useAuth();
 
   // Monthly revenue trend
-  const { data: revenueTrend } = useQuery({
+  const revenueTrendQuery = useQuery({
     queryKey: ["subscription-revenue-trend", profile?.tenant_id],
     queryFn: async () => {
       const months = Array.from({ length: 6 }, (_, i) => {
@@ -27,11 +27,12 @@ export function useSubscriptionAnalytics() {
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
+  const revenueTrend = revenueTrendQuery.data;
 
   // MRR (Monthly Recurring Revenue) — backend returns
   // { current_mrr, previous_mrr, growth_percentage }; the dashboard needs the
   // numeric current MRR.
-  const { data: mrr } = useQuery({
+  const mrrQuery = useQuery({
     queryKey: ["subscription-mrr", profile?.tenant_id],
     queryFn: async () => {
       const res = await financialApi.fetchMRR(profile?.tenant_id);
@@ -39,12 +40,13 @@ export function useSubscriptionAnalytics() {
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
+  const mrr = mrrQuery.data;
 
   // ARR (Annual Recurring Revenue)
   const arr = mrr ? mrr * 12 : 0;
 
   // Average invoice amount — backend returns { average_amount, ... }.
-  const { data: avgInvoice } = useQuery({
+  const avgInvoiceQuery = useQuery({
     queryKey: ["subscription-avg-invoice", profile?.tenant_id],
     queryFn: async () => {
       const res = await financialApi.fetchAvgInvoice(profile?.tenant_id);
@@ -52,10 +54,11 @@ export function useSubscriptionAnalytics() {
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
+  const avgInvoice = avgInvoiceQuery.data;
 
   // Collection rate — backend returns { collection_rate, ... }; the dashboard
   // calls .toFixed() on this, so it must be a plain number (not the object).
-  const { data: collectionRate } = useQuery({
+  const collectionRateQuery = useQuery({
     queryKey: ["subscription-collection-rate", profile?.tenant_id],
     queryFn: async () => {
       const res = await financialApi.fetchCollectionRate(profile?.tenant_id);
@@ -63,6 +66,7 @@ export function useSubscriptionAnalytics() {
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
+  const collectionRate = collectionRateQuery.data;
 
   // Fetch invoices first to get IDs for payment method distribution
   const { data: invoices } = useQuery({
@@ -95,6 +99,12 @@ export function useSubscriptionAnalytics() {
     avgInvoice,
     collectionRate,
     paymentMethods,
+    error:
+      mrrQuery.error ??
+      avgInvoiceQuery.error ??
+      collectionRateQuery.error ??
+      revenueTrendQuery.error,
+    isLoading: mrrQuery.isPending,
   };
 }
 

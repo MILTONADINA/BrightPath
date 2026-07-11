@@ -10,7 +10,7 @@ export function useBillingDashboard() {
   const { profile } = useAuth();
 
   // Dashboard stats with pagination
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading, error: statsError } = useQuery({
     queryKey: ["billing-dashboard-stats", profile?.tenant_id],
     queryFn: async () => {
       const allInvoices = await financialApi.fetchAllSubscriptionInvoices(
@@ -59,7 +59,7 @@ export function useBillingDashboard() {
   });
 
   // Recent activity (limited, no pagination needed)
-  const { data: recentActivity } = useQuery({
+  const { data: recentActivity, error: activityError } = useQuery({
     queryKey: ["billing-recent-activity", profile?.tenant_id],
     queryFn: async () => {
       return financialApi.fetchRecentSubscriptionInvoices(
@@ -72,7 +72,7 @@ export function useBillingDashboard() {
   });
 
   // Upcoming due dates (limited, no pagination needed)
-  const { data: upcomingDue } = useQuery({
+  const { data: upcomingDue, error: upcomingError } = useQuery({
     queryKey: ["billing-upcoming-due", profile?.tenant_id],
     queryFn: async () => {
       return financialApi.fetchUpcomingDueInvoices(
@@ -90,5 +90,6 @@ export function useBillingDashboard() {
     recentActivity,
     upcomingDue,
     isLoading: statsLoading,
+    error: statsError ?? activityError ?? upcomingError,
   };
 }

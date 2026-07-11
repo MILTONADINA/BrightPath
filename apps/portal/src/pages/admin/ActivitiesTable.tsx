@@ -87,7 +87,6 @@ export function ActivitiesTable({
                         <TableRow>
                             <TableHead>Activity Name</TableHead>
                             <TableHead>Type</TableHead>
-                            <TableHead>Coordinator</TableHead>
                             <TableHead>Schedule</TableHead>
                             <TableHead>Participants</TableHead>
                             <TableHead>Status</TableHead>
@@ -105,11 +104,6 @@ export function ActivitiesTable({
                                     <Badge variant="outline">
                                         {ACTIVITY_TYPE_LABELS[activity.activity_type] || activity.activity_type}
                                     </Badge>
-                                </TableCell>
-                                <TableCell>
-                                    {activity.coordinator
-                                        ? `${activity.coordinator.first_name} ${activity.coordinator.last_name}`
-                                        : '-'}
                                 </TableCell>
                                 <TableCell sx={{ fontSize: '0.875rem' }}>
                                     {activity.meeting_schedule || 'Not set'}
@@ -169,12 +163,14 @@ export function ActivitiesTable({
 
 interface ParticipantsPanelProps {
     selectedActivityName: string;
+    // Shape matches the backend findParticipation row: the joined `students`
+    // relation (STUDENT_IDENTITY_SELECT) + `joined_date` — NOT `student`/`enrollment_date`.
     participation: Array<{
         id: string;
         role?: string;
-        enrollment_date: string;
+        joined_date: string;
         status: string;
-        student?: { first_name?: string; last_name?: string; admission_number?: string } | null;
+        students?: { first_name?: string; last_name?: string; admission_number?: string } | null;
     }> | undefined;
     isLoading: boolean;
     onClose: () => void;
@@ -232,13 +228,13 @@ export function ParticipantsPanel({
                     </TableHeader>
                     <TableBody>
                         {participation?.map((p) => {
-                            const studentName = p.student
-                                ? `${p.student.first_name} ${p.student.last_name}`
+                            const studentName = p.students
+                                ? `${p.students.first_name ?? ''} ${p.students.last_name ?? ''}`.trim() || 'Unknown'
                                 : 'Unknown';
                             return (
                                 <TableRow key={p.id}>
                                     <TableCell sx={{ fontWeight: 500 }}>{studentName}</TableCell>
-                                    <TableCell>{p.student?.admission_number || '-'}</TableCell>
+                                    <TableCell>{p.students?.admission_number || '-'}</TableCell>
                                     <TableCell>
                                         {p.role ? (
                                             <Badge variant="outline">{p.role}</Badge>
@@ -247,7 +243,7 @@ export function ParticipantsPanel({
                                         )}
                                     </TableCell>
                                     <TableCell>
-                                        {new Date(p.enrollment_date).toLocaleDateString()}
+                                        {new Date(p.joined_date).toLocaleDateString()}
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>

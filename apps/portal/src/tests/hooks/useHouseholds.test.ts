@@ -75,6 +75,15 @@ describe('useHouseholds', () => {
     expect(typeof result.current.isLoading).toBe('boolean');
   });
 
+  it('surfaces error from a failed households fetch', async () => {
+    vi.mocked(financialApi.fetchHouseholds).mockRejectedValueOnce(new Error('boom'));
+    const { result } = renderHook(() => useHouseholds(), { wrapper });
+    await waitFor(() => {
+      expect(result.current.error).toBeInstanceOf(Error);
+    });
+    expect((result.current.error as Error).message).toBe('boom');
+  });
+
   it('calls linkStudentToHousehold with (householdId, studentId) order', async () => {
     const { result } = renderHook(() => useHouseholds(), { wrapper });
     act(() => {

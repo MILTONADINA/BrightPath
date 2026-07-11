@@ -96,6 +96,9 @@ describe('ActivitiesTable', () => {
     );
     expect(screen.getByText('Basketball Club')).toBeTruthy();
     expect(screen.getByText('Sports')).toBeTruthy();
+    // Coordinator column dropped: GET /activities never joins the staff
+    // relation, so the always-'-' column was removed.
+    expect(screen.queryByText('Coordinator')).toBeNull();
   });
 
   it('shows real participant count from _count and status label', () => {
@@ -188,5 +191,31 @@ describe('ParticipantsPanel', () => {
       />
     );
     expect(screen.getByText('No students enrolled yet')).toBeTruthy();
+  });
+
+  it('renders a participant using the backend students + joined_date shape', () => {
+    wrap(
+      <ParticipantsPanel
+        selectedActivityName="Basketball Club"
+        participation={[{
+          id: 'p1',
+          role: 'captain',
+          status: 'active',
+          joined_date: '2026-01-15T12:00:00.000Z',
+          students: { first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM-001' },
+        }] as any}
+        isLoading={false}
+        onClose={vi.fn()}
+        onEnrollStudent={vi.fn()}
+        onRemoveParticipant={vi.fn()}
+      />
+    );
+    // Name resolves from `students` (not `student`), admission renders, and the
+    // date is derived from `joined_date` (not `enrollment_date`) so it is valid.
+    expect(screen.getByText('Ada Lovelace')).toBeTruthy();
+    expect(screen.getByText('ADM-001')).toBeTruthy();
+    expect(screen.getByText('captain')).toBeTruthy();
+    expect(screen.queryByText('Invalid Date')).toBeNull();
+    expect(screen.getByLabelText('Remove Ada Lovelace')).toBeTruthy();
   });
 });

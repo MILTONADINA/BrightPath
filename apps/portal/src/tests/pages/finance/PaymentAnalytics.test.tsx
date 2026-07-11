@@ -4,6 +4,11 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const state = vi.hoisted(() => ({
+  analytics: { data: null as unknown, isLoading: true, error: null as unknown },
+  tenant: { formatCurrency: (n: number) => String(n), error: null as unknown },
+}));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -14,11 +19,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/usePaymentAnalytics', () => ({
-  usePaymentAnalytics: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  usePaymentAnalytics: () => state.analytics,
 }));
 
 vi.mock('@/hooks/useTenantConfig', () => ({
-  useTenantConfig: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTenantConfig: () => state.tenant,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -45,8 +50,24 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PaymentAnalytics', () => {
-  it('renders without crashing', () => {
+  it('renders without crashing while loading', () => {
+    state.analytics = { data: null, isLoading: true, error: null };
+    state.tenant = { formatCurrency: (n: number) => String(n), error: null };
     const { container } = wrap(<PaymentAnalytics />);
     expect(container).toBeTruthy();
+  });
+
+  it('shows ErrorState when the payment-analytics fetch errors', () => {
+    state.analytics = { data: null, isLoading: false, error: new Error('analytics down') };
+    state.tenant = { formatCurrency: (n: number) => String(n), error: null };
+    const { queryByTestId } = wrap(<PaymentAnalytics />);
+    expect(queryByTestId('errorstate')).toBeTruthy();
+  });
+
+  it('does NOT show ErrorState when only tenant-config errors (error wired to the analytics hook)', () => {
+    state.analytics = { data: { payment_method_breakdown: [] }, isLoading: false, error: null };
+    state.tenant = { formatCurrency: (n: number) => String(n), error: new Error('tenant config down') };
+    const { queryByTestId } = wrap(<PaymentAnalytics />);
+    expect(queryByTestId('errorstate')).toBeNull();
   });
 });

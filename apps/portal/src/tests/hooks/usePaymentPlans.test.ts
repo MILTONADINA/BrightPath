@@ -112,6 +112,18 @@ describe('usePaymentPlans', () => {
       // query is enabled because tenant_id exists
       expect(result.current.isLoading).toBe(true); // still loading initially
     });
+
+    it('surfaces the query error so consumers can render an ErrorState', async () => {
+      // Regression: the hook previously never returned `error`, leaving
+      // PaymentPlansManager's `if (error)` ErrorState branch permanently dead.
+      const failure = new Error('Failed to fetch plans');
+      mockFetchPaymentPlans.mockRejectedValue(failure);
+
+      const { result } = renderHook(() => usePaymentPlans('student-1'), { wrapper });
+
+      await waitFor(() => expect(result.current.error).toBeTruthy());
+      expect(result.current.error).toEqual(failure);
+    });
   });
 
   describe('createPlan mutation', () => {

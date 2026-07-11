@@ -18,7 +18,7 @@ export function usePaymentPlans(studentId?: string) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: plans, isLoading } = useQuery({
+  const { data: plans, isLoading, error } = useQuery({
     queryKey: ["payment-plans", studentId, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
@@ -79,6 +79,7 @@ export function usePaymentPlans(studentId?: string) {
   return {
     plans: plans || [],
     isLoading,
+    error,
     createPlan: createMutation.mutate,
     isCreating: createMutation.isPending,
   };

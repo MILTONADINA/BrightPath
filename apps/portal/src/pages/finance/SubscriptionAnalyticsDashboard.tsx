@@ -19,9 +19,7 @@ import Box from "@mui/material/Box";
 
 export default function SubscriptionAnalyticsDashboard() {
 
-  const { revenueTrend, mrr, arr, avgInvoice, collectionRate, paymentMethods, error } = useSubscriptionAnalytics();
-
-  const isLoading = mrr === undefined;
+  const { revenueTrend, mrr, arr, avgInvoice, collectionRate, paymentMethods, error, isLoading } = useSubscriptionAnalytics();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;

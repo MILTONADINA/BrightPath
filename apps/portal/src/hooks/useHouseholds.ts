@@ -16,7 +16,7 @@ export function useHouseholds() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: households, isLoading } = useQuery({
+  const { data: households, isLoading, error } = useQuery({
     queryKey: ["households", profile?.tenant_id],
     queryFn: async () => { if (!profile?.tenant_id) return []; return financialApi.fetchHouseholds(profile.tenant_id); },
     enabled: !!profile?.tenant_id,
@@ -59,7 +59,7 @@ export function useHouseholds() {
   });
 
   return {
-    households: households || [], isLoading,
+    households: households || [], isLoading, error,
     createHousehold: createMutation.mutate, updateHousehold: updateMutation.mutate, linkStudent: linkStudentMutation.mutate,
     isCreating: createMutation.isPending, isUpdating: updateMutation.isPending, isLinking: linkStudentMutation.isPending,
   };

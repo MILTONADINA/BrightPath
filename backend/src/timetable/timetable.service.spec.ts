@@ -549,6 +549,34 @@ describe('TimetableService', () => {
       expect(result.is_active).toBe(true);
     });
 
+    // effective_from/to are @db.Date columns; the UpdateTimetableDto delivers
+    // them as date-only strings, so the activation writer must coerce to Date
+    // before the update — otherwise Prisma rejects the string and the PATCH 400s
+    // (mirrors the create-path coercion regression test above).
+    it('coerces effective_from/to date-only strings to Date before update', async () => {
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        tenant_id: 'tenant-1',
+        timetable_entries: [],
+      });
+      mockPrismaService.timetables.update.mockResolvedValue({ id: 'tt-1' });
+
+      await service.update('tt-1', 'tenant-1', {
+        effective_from: '2026-01-06',
+        effective_to: '2026-04-10',
+      } as any);
+
+      const arg = mockPrismaService.timetables.update.mock.calls[0][0];
+      expect(arg.data.effective_from).toBeInstanceOf(Date);
+      expect((arg.data.effective_from as Date).toISOString()).toContain(
+        '2026-01-06',
+      );
+      expect(arg.data.effective_to).toBeInstanceOf(Date);
+      expect((arg.data.effective_to as Date).toISOString()).toContain(
+        '2026-04-10',
+      );
+    });
+
     // is_active=false stays a plain field write — no deactivate-all sweep needed.
     it('treats PATCH is_active=false as a plain field write', async () => {
       mockPrismaService.timetables.findFirst.mockResolvedValue({

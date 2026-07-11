@@ -16,6 +16,8 @@ import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
 import { SubjectsWithdrawController } from './subjects-withdraw.controller';
 import { ResearchProjectsController } from './research-projects.controller';
 import { ResearchProjectsService } from './research-projects.service';
+import { ProgramEnrollmentsController } from './program-enrollments.controller';
+import { ProgramEnrollmentsService } from './program-enrollments.service';
 import { CourseMaterialsController } from './course-materials.controller';
 import { CourseMaterialsWriteController } from './course-materials-write.controller';
 import { CourseMaterialsService } from './course-materials.service';
@@ -34,6 +36,7 @@ import { AcademicYearsCompatController } from './academic-years-compat.controlle
     SubjectsEnrollmentsController,
     SubjectsWithdrawController,
     ResearchProjectsController,
+    ProgramEnrollmentsController,
     CourseMaterialsController,
     CourseMaterialsWriteController,
     AcademicYearsCompatController,
@@ -45,6 +48,7 @@ import { AcademicYearsCompatController } from './academic-years-compat.controlle
     CoursesService,
     ProgramsService,
     ResearchProjectsService,
+    ProgramEnrollmentsService,
     CourseMaterialsService,
     LmsMaterialsQueryService,
     SubjectsEnrollmentsService,

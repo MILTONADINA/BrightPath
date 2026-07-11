@@ -251,7 +251,8 @@ describe('OwnerBillingService', () => {
     });
 
     it('bills an in-network sub-tenant', async () => {
-      prisma.organizations.findMany.mockResolvedValueOnce([{ id: 'org-1' }]);
+      // Membership is validated via the settings.parent_tenant_id linkage
+      // (mirrors OwnerNetworkService.getInstitutions), not organizations.
       prisma.tenants.findFirst.mockResolvedValueOnce({ id: 'sub-1' });
       prisma.subscription_invoices.create.mockResolvedValueOnce({
         id: 'inv-2',
@@ -260,12 +261,16 @@ describe('OwnerBillingService', () => {
         tenantId: 'sub-1',
         items,
       } as any);
+      const where = prisma.tenants.findFirst.mock.calls[0][0].where;
+      expect(where).toEqual({
+        id: 'sub-1',
+        settings: { path: ['parent_tenant_id'], equals: T },
+      });
       const data = prisma.subscription_invoices.create.mock.calls[0][0].data;
       expect(data.tenant_id).toBe('sub-1');
     });
 
     it('404s when the target tenant is outside the owner network', async () => {
-      prisma.organizations.findMany.mockResolvedValueOnce([{ id: 'org-1' }]);
       prisma.tenants.findFirst.mockResolvedValueOnce(null);
       await expect(
         service.generateOverageInvoice(T, {

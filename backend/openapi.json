@@ -5611,6 +5611,26 @@
         ]
       }
     },
+    "/api/v1/academic/program-enrollments": {
+      "get": {
+        "operationId": "ProgramEnrollmentsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List of program enrollments"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List student program enrollments for the current tenant",
+        "tags": [
+          "Academic"
+        ]
+      }
+    },
     "/api/v1/academic/materials": {
       "get": {
         "operationId": "CourseMaterialsController_byClass",

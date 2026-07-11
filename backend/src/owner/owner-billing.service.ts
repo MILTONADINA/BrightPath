@@ -148,23 +148,21 @@ export class OwnerBillingService {
   /**
    * Create a draft overage invoice (subscription_invoices) for a sub-tenant in
    * the owner's network. The target tenant is validated against the owner's
-   * organizations; an unknown/foreign tenant falls back to the owner's own
-   * tenant so cross-network billing is impossible. All money is Decimal(15,2).
+   * child tenants (settings.parent_tenant_id linkage); an unknown/foreign
+   * tenant 404s so cross-network billing is impossible. Money is Decimal(15,2).
    */
   async generateOverageInvoice(ownerTenantId: string, dto: OverageInvoiceDto) {
     if (!ownerTenantId) throw new ForbiddenException('Tenant context required');
 
     let targetTenantId = ownerTenantId;
     if (dto.tenantId && dto.tenantId !== ownerTenantId) {
-      const orgs = await this.prisma.organizations.findMany({
-        where: { tenant_id: ownerTenantId },
-        select: { id: true },
-        take: 100,
-      });
+      // Network membership is the settings.parent_tenant_id linkage set at
+      // createInstitution — mirror OwnerNetworkService.getInstitutions. The
+      // old organizations-relation predicate could never match a child tenant.
       const inNetwork = await this.prisma.tenants.findFirst({
         where: {
           id: dto.tenantId,
-          organizations: { some: { id: { in: orgs.map((o) => o.id) } } },
+          settings: { path: ['parent_tenant_id'], equals: ownerTenantId },
         },
         select: { id: true },
       });

@@ -44,6 +44,17 @@ export class TimetableActivationService {
     data: Prisma.timetablesUncheckedUpdateInput,
   ) {
     const { is_active, ...rest } = data;
+    // effective_from/to are @db.Date columns; the UpdateTimetableDto delivers
+    // them as date-only strings ('2026-01-06') which Prisma's DateTime input
+    // rejects with a PrismaClientValidationError (PATCH 400s while create works).
+    // Coerce to Date, mirroring createTimetableForTenant. null/undefined pass
+    // through untouched so clearing effective_to still works.
+    if (typeof rest.effective_from === 'string') {
+      rest.effective_from = new Date(rest.effective_from);
+    }
+    if (typeof rest.effective_to === 'string') {
+      rest.effective_to = new Date(rest.effective_to);
+    }
     const updated = await this.prisma.timetables.update({
       where: { id },
       data: {

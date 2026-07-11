@@ -1,21 +1,22 @@
 // Pure helper for the whatsapp-webhook incoming-message store (R32-07).
 //
-// The PRE-FIX code inserted inbound WhatsApp messages into the `notifications`
-// table using { title, message, external_message_id, recipient_contact,
-// delivery_status } and OMITTED the NOT-NULL `recipient_id` — none of those
-// columns exist on `notifications` (real NOT-NULL columns: recipient_id /
-// subject / body), so every inbound message silently failed to persist.
+// Inbound provider messages belong in `communication_logs`
+// (supabase/migrations/20260117000000_baseline.sql:1217), NOT `notifications`
+// (whose recipient_id is a NOT-NULL FK to public_users — an inbound message
+// arrives from an arbitrary external phone with no user identity).
 //
-// An inbound message arrives from an arbitrary external phone number that has
-// no public_users identity, so `notifications` (recipient_id is a NOT-NULL FK
-// to public_users) is the WRONG table. Inbound provider messages belong in
-// `communication_logs` (supabase/migrations/20260117000000_baseline.sql:1217),
-// whose columns fit: tenant_id (nullable), type, recipient_type (NOT NULL),
-// recipient_id (nullable), recipient_contact (NOT NULL — the sender phone),
-// message (NOT NULL), status, provider, provider_message_id, metadata.
+// Column contract on communication_logs: tenant_id (NOT NULL since
+// 20260324000001_fix_nullable_tenant_ids.sql:22), type, recipient_type
+// (NOT NULL), recipient_id (nullable), recipient_contact (NOT NULL — the sender
+// phone), message (NOT NULL), status, provider, provider_message_id, metadata.
+//
+// Because tenant_id is NOT NULL, the caller MUST resolve a real tenant before
+// building the row. Unmatched inbound numbers cannot be persisted here and are
+// handled by the caller (a 5xx so Meta retries for later reconciliation) —
+// `tenantId` is therefore a non-null string, never null.
 
 export interface IncomingLogRow {
-  tenant_id: string | null;
+  tenant_id: string;
   type: string;
   recipient_type: string;
   recipient_contact: string;
@@ -29,12 +30,12 @@ export interface IncomingLogRow {
 
 /**
  * Builds the canonical `communication_logs` row for an inbound WhatsApp
- * message. `fromPhone` is the sender's number, `body` the message text (or a
- * type marker), `messageId` the WhatsApp message id, `messageType` the WhatsApp
- * payload type (text/image/…).
+ * message. `tenantId` is the resolved (non-null) owning tenant, `fromPhone` the
+ * sender's number, `body` the message text (or a type marker), `messageId` the
+ * WhatsApp message id, `messageType` the WhatsApp payload type (text/image/…).
  */
 export function buildIncomingLogRow(
-  tenantId: string | null,
+  tenantId: string,
   fromPhone: string,
   body: string,
   messageId: string,

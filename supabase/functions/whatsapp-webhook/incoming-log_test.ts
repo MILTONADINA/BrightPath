@@ -56,14 +56,20 @@ Deno.test("R32-07: inbound row uses canonical communication_logs columns", () =>
   }
 });
 
-Deno.test("R32-07: a null tenant (unmatched phone) is preserved, not dropped", () => {
+Deno.test("R32-07: a resolved tenant is required (NOT NULL) and stored verbatim", () => {
+  // communication_logs.tenant_id is NOT NULL (20260324000001), so the caller
+  // must resolve a real tenant before building the row; unmatched numbers are
+  // handled upstream with a 5xx retry, never passed here as null.
   const row = buildIncomingLogRow(
-    null,
+    TENANT_ID,
     "254700000000",
-    "msg",
+    "[image message]",
     "wamid.X",
-    "text",
+    "image",
   );
-  assertEquals(row.tenant_id, null);
+  assertEquals(row.tenant_id, TENANT_ID);
   assertEquals(row.recipient_contact, "254700000000");
+  // Non-text payloads carry their type marker as the message body + metadata.
+  assertEquals(row.message, "[image message]");
+  assertEquals(row.metadata, { from: "254700000000", message_type: "image" });
 });

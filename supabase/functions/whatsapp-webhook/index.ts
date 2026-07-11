@@ -137,6 +137,14 @@ serve(async (req) => {
         });
       }
 
+      // Track whether any inbound message failed to persist. `communication_logs`
+      // .tenant_id is NOT NULL (20260324000001_fix_nullable_tenant_ids.sql:22),
+      // so an unmatched business number cannot be stored here. Rather than ack
+      // with 200 and silently drop the message, we return a 5xx so Meta redelivers
+      // — a later retry (or a transient DB error clearing) lets the message land
+      // once the tenant's number is configured / the write succeeds. R32-07.
+      let inboundPersistFailed = false;
+
       // Process each entry
       for (const entry of payload.entry) {
         for (const change of entry.changes) {
@@ -196,18 +204,18 @@ serve(async (req) => {
                 value.metadata.display_phone_number,
               );
               if (tenantId === null) {
-                // No tenant matched this WhatsApp business number. Persist the
-                // inbound message UNATTRIBUTED — `communication_logs.tenant_id`
-                // is nullable by design (baseline.sql:1218), so the row lands in
-                // a reconciliation-capable staging state instead of being lost.
-                // Log loudly so the orphaned message can be reconciled to a
-                // tenant. R32-07.
+                // No tenant matched this WhatsApp business number. tenant_id is
+                // NOT NULL, so we cannot persist an unattributed row here. Flag
+                // for a 5xx so Meta redelivers instead of the message being
+                // silently dropped, and log loudly for reconciliation. R32-07.
                 console.warn(
                   `[WhatsApp Webhook] Inbound message ${message.id} from ` +
                     `${message.from} has no matching tenant for business ` +
-                    `number ${value.metadata.display_phone_number}; storing ` +
-                    `UNATTRIBUTED (tenant_id=null) for reconciliation`,
+                    `number ${value.metadata.display_phone_number}; NOT ` +
+                    `persisting (tenant_id is NOT NULL) — signaling retry`,
                 );
+                inboundPersistFailed = true;
+                continue;
               }
               const { error } = await supabase.from("communication_logs")
                 .insert(
@@ -222,10 +230,22 @@ serve(async (req) => {
 
               if (error) {
                 console.error("Failed to store incoming message:", error);
+                inboundPersistFailed = true;
               }
             }
           }
         }
+      }
+
+      // If any inbound message could not be persisted, return a 5xx so Meta
+      // redelivers the batch instead of treating a dropped message as acked.
+      if (inboundPersistFailed) {
+        return new Response(
+          JSON.stringify({
+            error: "One or more inbound messages could not be persisted",
+          }),
+          { status: 503, headers: JSON_HEADERS },
+        );
       }
 
       return new Response(JSON.stringify({ success: true }), {

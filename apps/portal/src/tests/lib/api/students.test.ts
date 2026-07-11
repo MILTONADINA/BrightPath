@@ -193,11 +193,16 @@ describe('api/students', () => {
 
   // ---- Parent ----
 
-  it('fetchChildrenForParent calls GET /parents/:id/children', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'ch1', admission_number: 'A001', profile_id: 'p1', profiles: { id: 'p1', full_name: 'Jane' }, student_enrollments: [] }] });
+  it('fetchChildrenForParent remaps the flat backend row into the nested selector shape', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'link1', student_id: 'stu1', full_name: 'Jane', admission_number: 'A001', class_name: 'Grade 1' }] });
     const result = await fetchChildrenForParent('parent1');
     expect(mockGet).toHaveBeenCalledWith('/parents/parent1/children');
-    expect(result[0].id).toBe('ch1');
+    // id must be the real student id (not the student_guardians link id) so
+    // downstream child-scoped queries hit the right student.
+    expect(result[0].id).toBe('stu1');
+    expect(result[0].profiles.full_name).toBe('Jane');
+    expect(result[0].admission_number).toBe('A001');
+    expect(result[0].enrollments[0].classes.name).toBe('Grade 1');
   });
 
   // ---- Activity Log ----

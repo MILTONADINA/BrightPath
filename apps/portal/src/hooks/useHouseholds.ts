@@ -50,7 +50,7 @@ export function useHouseholds() {
     mutationFn: async ({ studentId, householdId }: { studentId: string; householdId: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "update", "households", householdId);
-      const result = await financialApi.linkStudentToHousehold(studentId, householdId);
+      const result = await financialApi.linkStudentToHousehold(householdId, studentId);
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "household.student_linked", entityType: "household", entityId: householdId, details: { studentId } });
       return result;
     },

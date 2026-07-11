@@ -22,6 +22,9 @@ import { useHouses, useHouseLeaderboard, useCreateHouse } from "@/hooks/queries/
 import Box from "@mui/material/Box";
 
 interface House { id: string; name: string; color?: string | null; points_total?: number; }
+// Backend /activities/houses/leaderboard returns { house, totalPoints }[] — the
+// computed sum lives in totalPoints, NOT the stored house.points_total (always 0).
+interface LeaderboardEntry { house: House; totalPoints: number; }
 
 export default function HouseManagement() {
 
@@ -53,7 +56,8 @@ export default function HouseManagement() {
     );
   }
   const typedHouses = (houses || []) as unknown as House[];
-  const typedLeaderboard = (leaderboard || []) as unknown as House[];
+  const typedLeaderboard = ((leaderboard || []) as unknown as LeaderboardEntry[])
+    .map((entry) => ({ ...entry.house, points_total: entry.totalPoints }));
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

@@ -63,101 +63,79 @@ export default function PaymentAnalytics() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {formatCurrency(metrics?.total_revenue || 0)}
+              {formatCurrency(metrics?.total_collected || 0)}
             </Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Last 30 days</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Collected to date</Box>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Transactions</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
             <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {metrics?.total_transactions?.toLocaleString() || 0}
+              {formatCurrency(metrics?.total_pending || 0)}
             </Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Total processed</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Awaiting payment</Box>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Success Rate</CardTitle>
-            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
-              {metrics?.success_rate?.toFixed(1) || 0}%
-            </Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Successful payments</Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Failed</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
             <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>
-              {metrics?.failed_transactions || 0}
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
+              {formatCurrency(metrics?.total_overdue || 0)}
             </Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Failed transactions</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Past due invoices</Box>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collection Rate</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+          </CardHeader>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
+              {(metrics?.collection_rate ?? 0).toFixed(1)}%
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Collected vs invoiced</Box>
           </CardContent>
         </Card>
       </Box>
 
-      {/* Gateway Breakdown */}
+      {/* Payment Method Breakdown */}
       <Card>
         <CardHeader>
-          <CardTitle>Payment Gateways</CardTitle>
+          <CardTitle>Payment Methods</CardTitle>
           <CardDescription>Revenue breakdown by payment method</CardDescription>
         </CardHeader>
         <CardContent>
-          {metrics?.by_gateway && metrics.by_gateway.length > 0 ? (
+          {metrics?.payment_method_breakdown && metrics.payment_method_breakdown.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Gateway</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Revenue</TableHead>
+                  <TableHead>Method</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Amount</TableHead>
                   <TableHead sx={{ textAlign: 'center' }}>Transactions</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Success Rate</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Avg. Value</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {metrics.by_gateway.map((gateway, index) => (
-                  <TableRow key={gateway.gateway_name + index}>
+                {metrics.payment_method_breakdown.map((method, index) => (
+                  <TableRow key={method.method + index}>
                     <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>
-                      {gateway.gateway_name}
+                      {method.method}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      {formatCurrency(gateway.revenue)}
+                      {formatCurrency(method.amount)}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
-                      {gateway.transaction_count}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>
-                      <Box
-                        component="span"
-                        aria-label={`Success rate ${gateway.success_rate.toFixed(1)} percent, ${gateway.success_rate >= 90 ? 'healthy' : gateway.success_rate >= 70 ? 'warning' : 'critical'}`}
-                        sx={{
-                          fontWeight: 600,
-                          color:
-                            gateway.success_rate >= 90
-                              ? 'success.main'
-                              : gateway.success_rate >= 70
-                              ? 'warning.main'
-                              : 'error.main',
-                        }}
-                      >
-                        {gateway.success_rate.toFixed(1)}%
-                      </Box>
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>
-                      {formatCurrency(gateway.avg_transaction_value)}
+                      {method.count}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -174,38 +152,6 @@ export default function PaymentAnalytics() {
           )}
         </CardContent>
       </Card>
-
-      {/* Recent Trend */}
-      {metrics?.trend && metrics.trend.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Daily Trend</CardTitle>
-            <CardDescription>Revenue and transactions over time</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Revenue</TableHead>
-                  <TableHead sx={{ textAlign: 'center' }}>Transactions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {metrics.trend.slice(-10).map((day) => (
-                  <TableRow key={day.date}>
-                    <TableCell>{day.date}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>
-                      {formatCurrency(day.revenue)}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{day.transactions}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
     </Box>
   );
 }

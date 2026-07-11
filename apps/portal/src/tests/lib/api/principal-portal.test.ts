@@ -260,10 +260,16 @@ describe('api/principal-portal (principalPortalService)', () => {
     // `sort` lives on PaginationQueryDto, not CommAnnouncementsQueryDto; sending
     // it under forbidNonWhitelisted 400s ('property sort should not exist'). The
     // service already orders by created_at desc, so only `limit` is whitelisted.
+    // The endpoint returns a paginated envelope `{ data, meta }`, not a bare array —
+    // mock the real shape so the unwrap path is exercised (a bare array would let a
+    // regression that drops the envelope pass silently).
     mockGet.mockResolvedValue({
-      data: [
-        { id: 'ann1', title: 'Term Break', content: 'Break', target_audience: 'all', is_published: true, publish_at: '2026-01-10', created_at: '2026-01-10', priority: 'normal' },
-      ],
+      data: {
+        data: [
+          { id: 'ann1', title: 'Term Break', content: 'Break', target_audience: 'all', is_published: true, publish_at: '2026-01-10', created_at: '2026-01-10', priority: 'normal' },
+        ],
+        meta: { total: 1, page: 1, limit: 10, hasMore: false },
+      },
     });
     const result = await principalPortalService.getRecentAnnouncements('tenant1', 10);
     expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {

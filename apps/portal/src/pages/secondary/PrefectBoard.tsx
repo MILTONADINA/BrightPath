@@ -219,7 +219,7 @@ const PrefectBoard: React.FC = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Date</TableHead><TableHead>Prefect</TableHead><TableHead>Duty</TableHead><TableHead>Time</TableHead><TableHead>Location</TableHead>
+                      <TableHead>Date</TableHead><TableHead>Prefect</TableHead><TableHead>Duty</TableHead><TableHead>Time</TableHead><TableHead>Notes</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -229,7 +229,7 @@ const PrefectBoard: React.FC = () => {
                         <TableCell>{duty.prefect?.student?.first_name} {duty.prefect?.student?.last_name}</TableCell>
                         <TableCell>{duty.duty_type}</TableCell>
                         <TableCell>{duty.time_slot || '-'}</TableCell>
-                        <TableCell>{duty.location || '-'}</TableCell>
+                        <TableCell>{duty.notes || '-'}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

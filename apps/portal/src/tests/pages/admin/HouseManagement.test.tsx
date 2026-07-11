@@ -13,9 +13,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Backend leaderboard shape: { house, totalPoints }[] — the page must read the
+// nested house fields and surface totalPoints (not the always-0 stored column).
+const leaderboardData = [
+  { house: { id: 'h1', name: 'Red House', color: '#ff0000', points_total: 0 }, totalPoints: 42 },
+  { house: { id: 'h2', name: 'Blue House', color: '#0000ff', points_total: 0 }, totalPoints: 17 },
+];
+
 vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
   useHouses: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useHouseLeaderboard: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useHouseLeaderboard: () => ({ data: leaderboardData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useCreateHouse: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -75,5 +82,15 @@ describe('HouseManagement', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<HouseManagement />);
     expect(container).toBeTruthy();
+  });
+
+  it('surfaces nested house names and computed totalPoints from the leaderboard', () => {
+    const { getByText, getAllByText } = wrap(<HouseManagement />);
+    // House names come from entry.house.name (not a flat house.name)
+    expect(getAllByText(/Red House/).length).toBeGreaterThan(0);
+    expect(getAllByText(/Blue House/).length).toBeGreaterThan(0);
+    // Points come from entry.totalPoints, surfaced as points_total (not the 0 column)
+    expect(getByText('42')).toBeTruthy();
+    expect(getByText('17')).toBeTruthy();
   });
 });

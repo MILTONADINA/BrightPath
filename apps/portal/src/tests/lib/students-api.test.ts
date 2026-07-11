@@ -485,11 +485,29 @@ describe('Students API', () => {
   // =========================================================================
 
   describe('fetchChildrenForParent', () => {
-    it('should fetch children for parent', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 's1', admission_number: 'A1' }] } as never);
+    it('should fetch children for parent and remap the flat row to the nested shape', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ id: 'link1', student_id: 's1', full_name: 'Ada', admission_number: 'A1', class_name: 'P1' }],
+      } as never);
       const result = await fetchChildrenForParent('p1');
       expect(mockGet).toHaveBeenCalledWith('/parents/p1/children');
-      expect(result).toEqual([{ id: 's1', admission_number: 'A1' }]);
+      expect(result).toEqual([
+        {
+          id: 's1',
+          admission_number: 'A1',
+          profiles: { id: 's1', full_name: 'Ada' },
+          enrollments: [{ classes: { name: 'P1' } }],
+        },
+      ]);
+    });
+
+    it('emits empty enrollments when the child has no class assigned', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ id: 'link2', student_id: 's2', full_name: 'Ben', admission_number: 'A2' }],
+      } as never);
+      const result = await fetchChildrenForParent('p1');
+      expect(result[0].enrollments).toEqual([]);
+      expect(result[0].id).toBe('s2');
     });
   });
 
@@ -583,10 +601,15 @@ describe('Students API', () => {
 
   describe('fetchStudentInvoices', () => {
     it('should fetch invoices for a student', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'inv1', total_amount: 500 }] } as never);
+      mockGet.mockResolvedValue({
+        data: [{ id: 'inv1', total_amount: 500, amount_paid: 200 }],
+      } as never);
       const result = await fetchStudentInvoices('s1');
       expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices');
-      expect(result).toEqual([{ id: 'inv1', total_amount: 500 }]);
+      // amount_paid → paid_amount, Decimals coerced to Number (portal convention).
+      expect(result).toEqual([
+        { id: 'inv1', total_amount: 500, paid_amount: 200 },
+      ]);
     });
   });
 

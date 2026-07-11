@@ -59,7 +59,7 @@ export function downloadImportTemplate(
     students:
       "full_name,admission_number,email,phone,date_of_birth,gender,guardian_name,guardian_phone,guardian_email,guardian_relationship\nJohn Doe,STU2025001,john@example.com,+254712345678,2010-01-15,male,Jane Doe,+254723456789,jane@example.com,Mother",
     staff:
-      "full_name,role,email,phone,department_name,hire_date\nJohn Smith,teacher,john@school.com,+254712345678,Mathematics,2025-01-01",
+      "full_name,role,email,phone,date_of_birth,gender,department_name,hire_date\nJohn Smith,teacher,john@school.com,+254712345678,1990-05-14,male,Mathematics,2025-01-01",
   };
 
   const blob = new Blob([templates[entityType]], { type: "text/csv" });

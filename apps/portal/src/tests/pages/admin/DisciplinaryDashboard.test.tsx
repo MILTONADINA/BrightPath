@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,11 +13,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockIncidents: any[] = [];
+const mockHearings: any[] = [];
+const mockSanctions: any[] = [];
+let mockStats: any = undefined;
+
 vi.mock('@/hooks/useDisciplinary', () => ({
-  useIncidents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useHearings: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useSanctions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDisciplinaryStats: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useIncidents: () => ({ data: mockIncidents, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useHearings: () => ({ data: mockHearings, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useSanctions: () => ({ data: mockSanctions, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useDisciplinaryStats: () => ({ data: mockStats, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -63,9 +68,35 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+beforeEach(() => {
+  mockIncidents.length = 0;
+  mockHearings.length = 0;
+  mockSanctions.length = 0;
+  mockStats = undefined;
+});
+
 describe('DisciplinaryDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<DisciplinaryDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the incident Category from the backend `incident_type` column', () => {
+    mockIncidents.push({ id: 'i1', student_id: 's1', incident_date: '2026-02-01', incident_type: 'bullying', severity: 'major', status: 'open' });
+    const { container } = wrap(<DisciplinaryDashboard />);
+    expect(container.textContent).toContain('bullying');
+  });
+
+  it('maps hearing `decision`/`decision_rationale` to the status badge and Outcome cell', () => {
+    mockHearings.push({ id: 'h1', hearing_date: '2026-02-02T10:00:00Z', decision: 'suspended', decision_rationale: 'Two-day suspension' });
+    const { container } = wrap(<DisciplinaryDashboard />);
+    expect(container.textContent).toContain('suspended');
+    expect(container.textContent).toContain('Two-day suspension');
+  });
+
+  it('shows a `pending` hearing decision as "scheduled" and counts it as pending', () => {
+    mockHearings.push({ id: 'h2', hearing_date: '2026-02-03T09:00:00Z', decision: 'pending' });
+    const { container } = wrap(<DisciplinaryDashboard />);
+    expect(container.textContent).toContain('scheduled');
   });
 });

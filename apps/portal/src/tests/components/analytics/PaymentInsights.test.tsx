@@ -13,12 +13,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const { mockState } = vi.hoisted(() => ({ mockState: { current: { data: null, isLoading: true, error: null } as any } }));
+
 vi.mock('@/hooks/usePaymentAnalytics', () => ({
-  usePaymentAnalytics: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  usePaymentAnalytics: () => mockState.current
 }));
 
 vi.mock('@/lib/utils/time', () => ({
-  formatNumber: vi.fn()
+  formatNumber: (n: number) => String(n)
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -37,8 +39,51 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PaymentInsights', () => {
-  it('renders PaymentInsights without crashing', () => {
+  it('renders loading state without crashing', () => {
+    mockState.current = { data: null, isLoading: true, error: null };
     const { container } = wrap(<PaymentInsights startDate={undefined as any} endDate={undefined as any} />);
-    expect(container).toBeTruthy();
+    expect(container.textContent).toContain('Loading payment analytics');
+  });
+
+  it('renders the real /finance/analytics/payments shape (total_collected + payment_method_breakdown)', () => {
+    mockState.current = {
+      isLoading: false,
+      error: null,
+      data: {
+        total_collected: 12500,
+        total_pending: 3000,
+        total_overdue: 1500,
+        collection_rate: 82.5,
+        avg_payment_time_days: 4.2,
+        payment_method_breakdown: [
+          { method: 'mpesa', amount: 8000, count: 40 },
+          { method: 'card', amount: 4500, count: 10 },
+        ],
+      },
+    };
+    const { container } = wrap(<PaymentInsights startDate={undefined as any} endDate={undefined as any} />);
+    // KPIs from real payload
+    expect(container.textContent).toContain('Total Collected');
+    expect(container.textContent).toContain('82.5%');
+    // Method breakdown table renders each real method (no phantom by_gateway crash)
+    expect(container.textContent).toContain('mpesa');
+    expect(container.textContent).toContain('card');
+  });
+
+  it('renders an empty state when there are no payment methods', () => {
+    mockState.current = {
+      isLoading: false,
+      error: null,
+      data: {
+        total_collected: 0,
+        total_pending: 0,
+        total_overdue: 0,
+        collection_rate: 0,
+        avg_payment_time_days: 0,
+        payment_method_breakdown: [],
+      },
+    };
+    const { container } = wrap(<PaymentInsights startDate={undefined as any} endDate={undefined as any} />);
+    expect(container.textContent).toContain('No payment transactions yet');
   });
 });

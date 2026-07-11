@@ -168,9 +168,14 @@ describe('FieldMappingStep (bulk-import)', () => {
         <FieldMappingStep {...DEFAULT_PROPS} entityType="staff" />
       </Wrapper>
     );
-    // staff requires: full_name, role
+    // staff requires: full_name, role, email, date_of_birth, gender, phone
+    // (importStaff throws on any blank one before insert — see bulk-import-execute)
     expect(screen.getByText(/full_name \*/i)).toBeDefined();
     expect(screen.getByText(/role \*/i)).toBeDefined();
+    expect(screen.getByText(/email \*/i)).toBeDefined();
+    expect(screen.getByText(/date_of_birth \*/i)).toBeDefined();
+    expect(screen.getByText(/gender \*/i)).toBeDefined();
+    expect(screen.getByText(/phone \*/i)).toBeDefined();
   });
 
   it('does not render file name when undefined', async () => {

@@ -71,14 +71,19 @@ describe('Disciplinary API', () => {
     });
 
     it('should fetch incidents with filters', async () => {
-      const incidents = [{ id: 'inc-2' }];
       const filters = { severity: 'major', status: 'pending' };
-      mockGet.mockResolvedValue({ data: incidents } as any);
+      mockGet.mockResolvedValue({ data: [{ id: 'inc-2' }] } as any);
 
       const result = await fetchDisciplinaryIncidents(filters);
 
       expect(mockGet).toHaveBeenCalledWith('/disciplinary/incidents', { params: filters });
-      expect(result).toEqual(incidents);
+      expect(result).toEqual([{ id: 'inc-2', category: '' }]);
+    });
+
+    it('backfills `category` from the backend `incident_type` column', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'inc-b', incident_type: 'fighting' }] } as any);
+      const result = await fetchDisciplinaryIncidents();
+      expect(result[0].category).toBe('fighting');
     });
 
     it('should return empty array when no incidents', async () => {
@@ -89,15 +94,14 @@ describe('Disciplinary API', () => {
   });
 
   describe('fetchIncidentsWithFilters', () => {
-    it('should delegate to fetchDisciplinaryIncidents', async () => {
-      const incidents = [{ id: 'inc-3' }];
-      mockGet.mockResolvedValue({ data: incidents } as any);
+    it('should delegate to fetchDisciplinaryIncidents and backfill category', async () => {
+      mockGet.mockResolvedValue({ data: [{ id: 'inc-3', incident_type: 'tardiness' }] } as any);
       const filters = { studentId: 'stu-1' };
 
       const result = await fetchIncidentsWithFilters(filters);
 
       expect(mockGet).toHaveBeenCalledWith('/disciplinary/incidents', { params: filters });
-      expect(result).toEqual(incidents);
+      expect(result).toEqual([{ id: 'inc-3', incident_type: 'tardiness', category: 'tardiness' }]);
     });
 
     it('should work without filters', async () => {
@@ -340,6 +344,17 @@ describe('Disciplinary API', () => {
       await fetchHearings(filters);
 
       expect(mockGet).toHaveBeenCalledWith('/disciplinary/hearings', { params: filters });
+    });
+
+    it('aliases `status`/`outcome` from the backend `decision`/`decision_rationale` columns', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ id: 'hear-a', decision: 'suspended', decision_rationale: 'Repeat offence' }],
+      } as any);
+
+      const result = (await fetchHearings()) as Array<Record<string, unknown>>;
+
+      expect(result[0].status).toBe('suspended');
+      expect(result[0].outcome).toBe('Repeat offence');
     });
   });
 

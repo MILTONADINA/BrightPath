@@ -36,7 +36,13 @@ export async function fetchDisciplinaryIncidents(
     '/disciplinary/incidents',
     { params: filters }
   );
-  return data;
+  // Backend `behavior_incidents` exposes `incident_type`, not `category`; backfill
+  // `category` at this boundary so every read consumer (DisciplinaryManager /
+  // DisciplinaryDashboard) renders the type instead of "-".
+  return data.map((row) => ({
+    ...row,
+    category: row.category ?? row.incident_type ?? '',
+  }));
 }
 
 /**

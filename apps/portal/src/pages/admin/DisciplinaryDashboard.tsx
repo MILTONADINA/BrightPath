@@ -19,8 +19,9 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Incident { id: string; student_id: string; incident_date: string; category?: string; severity?: string; status?: string; description?: string; students?: { first_name: string; last_name: string } }
-interface Hearing { id: string; hearing_date: string; status?: string; outcome?: string; }
+interface Incident { id: string; student_id: string; incident_date: string; category?: string; incident_type?: string; severity?: string; status?: string; description?: string; students?: { first_name: string; last_name: string } }
+// Backend `disciplinary_hearings` exposes `decision`/`decision_rationale`, not `status`/`outcome`.
+interface Hearing { id: string; hearing_date: string; decision?: string; decision_rationale?: string; }
 interface Sanction { id: string; sanction_type?: string; status?: string; start_date?: string; end_date?: string; }
 
 export default function DisciplinaryDashboard() {
@@ -77,7 +78,7 @@ export default function DisciplinaryDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Hearings</CardTitle>
             <GavelIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.pendingHearings || typedHearings.filter(h => h.status === "scheduled").length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.pendingHearings || typedHearings.filter(h => h.decision === "pending").length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -103,7 +104,7 @@ export default function DisciplinaryDashboard() {
                       <TableRow key={i.id}>
                         <TableCell>{format(new Date(i.incident_date), "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{i.students ? `${i.students.first_name} ${i.students.last_name}` : "-"}</TableCell>
-                        <TableCell>{i.category || "-"}</TableCell>
+                        <TableCell>{i.category || i.incident_type || "-"}</TableCell>
                         <TableCell><Badge variant={severityColors[i.severity || ""] || "outline"}>{i.severity || "minor"}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[i.status || ""] || "outline"}>{i.status || "open"}</Badge></TableCell>
                       </TableRow>
@@ -126,8 +127,8 @@ export default function DisciplinaryDashboard() {
                     {typedHearings.slice(0, 15).map((h) => (
                       <TableRow key={h.id}>
                         <TableCell>{format(new Date(h.hearing_date), "MMM d, yyyy h:mm a")}</TableCell>
-                        <TableCell><Badge variant={statusColors[h.status || ""] || "outline"}>{h.status || "scheduled"}</Badge></TableCell>
-                        <TableCell>{h.outcome || "-"}</TableCell>
+                        <TableCell><Badge variant={statusColors[h.decision || ""] || "outline"}>{!h.decision || h.decision === "pending" ? "scheduled" : h.decision}</Badge></TableCell>
+                        <TableCell>{h.decision_rationale || "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const paymentPlansState: { plans: unknown[]; isLoading: boolean; error: unknown } = { plans: [], isLoading: false, error: null };
 vi.mock('@/hooks/usePaymentPlans', () => ({
-  usePaymentPlans: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  usePaymentPlans: () => ({ ...paymentPlansState, createPlan: vi.fn(), isCreating: false })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -59,7 +60,39 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('PaymentPlansManager', () => {
   it('renders without crashing', () => {
+    paymentPlansState.plans = [];
     const { container } = wrap(<PaymentPlansManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a real API-shaped plan without crashing (installments count, no start_date/installment_amount)', () => {
+    // Real backend shape: `installments` count, no installment_amount /
+    // installments_paid / num_installments / start_date. The old code crashed
+    // on new Date(undefined) and undefined.toLocaleString().
+    paymentPlansState.plans = [
+      { id: 'p1', student_id: 's1', total_amount: 1200, installments: 12, frequency: 'monthly', status: 'active', payment_schedule: [] },
+    ];
+    const { getByText } = wrap(<PaymentPlansManager />);
+    // Per-installment amount derived from total_amount / installments = 100.
+    expect(getByText('100')).toBeTruthy();
+    // Progress paid/total from installments count with an empty schedule.
+    expect(getByText('0/12')).toBeTruthy();
+  });
+
+  it('derives paid progress from payment_schedule status', () => {
+    paymentPlansState.plans = [
+      {
+        id: 'p2', student_id: 's2', total_amount: 300, installments: 3, frequency: 'weekly', status: 'active',
+        payment_schedule: [
+          { due_date: '2026-01-01', amount: 100, status: 'paid' },
+          { due_date: '2026-01-08', amount: 100, status: 'pending' },
+          { due_date: '2026-01-15', amount: 100, status: 'pending' },
+        ],
+      },
+    ];
+    const { getByText } = wrap(<PaymentPlansManager />);
+    expect(getByText('1/3')).toBeTruthy();
+    // Start date falls back to the first schedule due_date.
+    expect(getByText('Jan 1, 2026')).toBeTruthy();
   });
 });

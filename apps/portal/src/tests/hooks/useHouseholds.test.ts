@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -41,6 +41,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 import { useHouseholds } from '@/hooks/useHouseholds';
+import * as financialApi from '@/lib/api/financial';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -72,5 +73,15 @@ describe('useHouseholds', () => {
   it('isLoading is a boolean', () => {
     const { result } = renderHook(() => useHouseholds(), { wrapper });
     expect(typeof result.current.isLoading).toBe('boolean');
+  });
+
+  it('calls linkStudentToHousehold with (householdId, studentId) order', async () => {
+    const { result } = renderHook(() => useHouseholds(), { wrapper });
+    act(() => {
+      result.current.linkStudent({ studentId: 'stu-1', householdId: 'hh-1' });
+    });
+    await waitFor(() => {
+      expect(financialApi.linkStudentToHousehold).toHaveBeenCalledWith('hh-1', 'stu-1');
+    });
   });
 });

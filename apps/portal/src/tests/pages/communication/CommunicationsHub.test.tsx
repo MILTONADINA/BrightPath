@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+let mockCommunications: any[] = [];
 vi.mock('@/hooks/useCommunication', () => ({
-  useCommunications: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCommunications: () => ({ data: mockCommunications, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -55,7 +56,21 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('CommunicationsHub', () => {
   it('renders without crashing', () => {
+    mockCommunications = [];
     const { container } = wrap(<CommunicationsHub />);
     expect(container).toBeTruthy();
+  });
+
+  it('sums recipient counts from backend _count.recipients (not recipient_count)', () => {
+    mockCommunications = [
+      { id: 'c1', type: 'announcement', subject: 'Hello', body: 'Body one', status: 'sent', created_at: '2026-01-01T00:00:00.000Z', _count: { recipients: 3, sent: 3, failed: 0 } },
+      { id: 'c2', type: 'sms', subject: 'World', body: 'Body two', status: 'draft', created_at: '2026-01-02T00:00:00.000Z', _count: { recipients: 5, sent: 0, failed: 0 } },
+    ];
+    const { getAllByText } = wrap(<CommunicationsHub />);
+    // Total recipients tile = 3 + 5 = 8 (would be 0 if reading the wrong field)
+    expect(getAllByText('8').length).toBeGreaterThan(0);
+    // Per-row recipient cells render the individual counts
+    expect(getAllByText('3').length).toBeGreaterThan(0);
+    expect(getAllByText('5').length).toBeGreaterThan(0);
   });
 });

@@ -51,6 +51,18 @@ vi.mock('@/components/tvet/PartnerList', () => ({
   PartnerList: ({ children, ...props }: any) => <div data-testid="partnerlist" {...props}>{children}</div>
 }));
 
+const hookState = {
+  units: [] as any[],
+  assessments: [] as any[],
+  attachments: [] as any[],
+};
+
+vi.mock('@/hooks/useTvet', () => ({
+  useCompetencyUnits: () => ({ data: hookState.units, isLoading: false, error: null }),
+  useCompetencyAssessments: () => ({ data: hookState.assessments, isLoading: false, error: null }),
+  useIndustryAttachments: () => ({ data: hookState.attachments, isLoading: false, error: null }),
+}));
+
 import TVETDashboard from '@/pages/tvet/TVETDashboard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -62,5 +74,33 @@ describe('TVETDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<TVETDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('resolves the unit name from the raw competency_units.unit_title (not the absent .title)', () => {
+    hookState.assessments = [
+      {
+        id: 'a1',
+        overall_result: 'competent',
+        competency_units: { unit_title: 'Welding Fundamentals' },
+        students: { first_name: 'Ada', last_name: 'Obi' },
+      },
+    ];
+    const { getByText, queryByText } = wrap(<TVETDashboard />);
+    expect(getByText('Welding Fundamentals')).toBeTruthy();
+    expect(queryByText('Unknown Unit')).toBeNull();
+    hookState.assessments = [];
+  });
+
+  it("counts attachments with status 'ongoing' as active placements", () => {
+    hookState.attachments = [
+      { id: 'at1', status: 'ongoing' },
+      { id: 'at2', status: 'ongoing' },
+      { id: 'at3', status: 'pending' },
+    ];
+    const { getByText } = wrap(<TVETDashboard />);
+    // Active count = 2 ongoing; caption reports the single pending as well.
+    expect(getByText('2')).toBeTruthy();
+    expect(getByText('Active placements (1 pending)')).toBeTruthy();
+    hookState.attachments = [];
   });
 });

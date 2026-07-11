@@ -26,6 +26,14 @@ import { PartnerList } from "@/components/tvet/PartnerList";
 
 import Box from "@mui/material/Box";
 
+/**
+ * GET /tvet/assessments returns the RAW competency_units relation whose column
+ * is `unit_title` (schema) — not the normalized `title`. Read unit_title with a
+ * title fallback (parity with CompetencyAssessments.tsx) so the cell resolves.
+ */
+const unitTitle = (cu?: { unit_title?: string; title?: string }): string =>
+  cu?.unit_title ?? cu?.title ?? "Unknown Unit";
+
 export default function TVETDashboard() {
 
   const navigate = useNavigate();
@@ -40,7 +48,7 @@ export default function TVETDashboard() {
     totalUnits: units?.length || 0,
     totalAssessments: assessments?.length || 0,
     competentCount: assessments?.filter(a => a.overall_result === 'competent').length || 0,
-    activeAttachments: attachments?.filter(a => a.status === 'in_progress').length || 0,
+    activeAttachments: attachments?.filter(a => a.status === 'ongoing').length || 0,
     pendingApproval: attachments?.filter(a => a.status === 'pending').length || 0,
   };
 
@@ -192,7 +200,7 @@ export default function TVETDashboard() {
                         key={assessment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                         <div>
                           <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                            {assessment.competency_units?.title || "Unknown Unit"}
+                            {unitTitle(assessment.competency_units)}
                           </Box>
                           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {assessment.students?.first_name} {assessment.students?.last_name}

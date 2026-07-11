@@ -32,7 +32,14 @@ export async function fetchHearings(
     '/disciplinary/hearings',
     { params: filters }
   );
-  return data;
+  // Server rows expose `decision`/`decision_rationale`, not `status`/`outcome`;
+  // alias them at this boundary so page readers (DisciplinaryManager) show the
+  // real hearing state and outcome instead of a stuck "scheduled"/"-".
+  return data.map((row) => ({
+    ...row,
+    status: (row as { status?: string }).status ?? row.decision,
+    outcome: (row as { outcome?: string }).outcome ?? row.decision_rationale,
+  }));
 }
 
 /**

@@ -18,7 +18,7 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface Communication { id: string; type: string; subject?: string; body: string; status: string; created_at: string; sent_at?: string; recipient_count?: number; }
+interface Communication { id: string; type: string; subject?: string; body: string; status: string; created_at: string; sent_at?: string; _count?: { recipients: number; sent?: number; failed?: number }; }
 
 export default function CommunicationsHub() {
   const { data: communications, isLoading, error, } = useCommunications(50);
@@ -41,7 +41,7 @@ export default function CommunicationsHub() {
   const typedCommunications = (communications || []) as Communication[];
   const sent = typedCommunications.filter(c => c.status === "sent");
   const draft = typedCommunications.filter(c => c.status === "draft");
-  const totalRecipients = typedCommunications.reduce((s, c) => s + (c.recipient_count || 0), 0);
+  const totalRecipients = typedCommunications.reduce((s, c) => s + (c._count?.recipients || 0), 0);
 
   const typeColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { announcement: "secondary", sms: "success", email: "secondary", push: "warning" };
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { sent: "success", draft: "outline", pending: "warning", failed: "destructive" };
@@ -93,7 +93,7 @@ export default function CommunicationsHub() {
                     <TableCell>{format(new Date(comm.created_at), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ fontWeight: 500, maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{comm.subject || comm.body.slice(0, 50)}</TableCell>
                     <TableCell><Badge variant={typeColors[comm.type] || "outline"}>{comm.type}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{comm.recipient_count || 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{comm._count?.recipients || 0}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[comm.status] || "outline"}>{comm.status}</Badge></TableCell>
                   </TableRow>
                 ))}

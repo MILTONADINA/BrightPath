@@ -26,7 +26,10 @@ export const REQUIRED_FIELDS: Record<EntityType, string[]> = {
   // date_of_birth/gender are NOT-NULL on the students table (bulk-import-execute
   // rejects rows missing either), so they must be mapped, not optional.
   students: ["full_name", "admission_number", "date_of_birth", "gender"],
-  staff: ["full_name", "role"],
+  // importStaff (bulk-import-execute) throws on a blank email/date_of_birth/
+  // gender/phone before any insert, so they must be mapped, not optional —
+  // otherwise the wizard green-lights a batch that execute rejects wholesale.
+  staff: ["full_name", "role", "email", "date_of_birth", "gender", "phone"],
 };
 
 export const OPTIONAL_FIELDS: Record<EntityType, string[]> = {
@@ -37,7 +40,7 @@ export const OPTIONAL_FIELDS: Record<EntityType, string[]> = {
     "guardian_phone",
     "guardian_email",
   ],
-  staff: ["email", "phone", "department_name", "hire_date"],
+  staff: ["department_name", "hire_date"],
 };
 
 export const FIELD_ALIASES: Record<string, string[]> = {

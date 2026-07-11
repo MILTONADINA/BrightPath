@@ -19,7 +19,11 @@ import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-interface PaymentPlan { id: string; student_id: string; total_amount: number; installment_amount: number; frequency: string; num_installments: number; installments_paid: number; status: string; start_date: string }
+// Matches the real API shape (PaymentsPlansService.findPlans → PaymentPlan):
+// `installments` is the count; there is no installment_amount/installments_paid/
+// num_installments/start_date. Derive the per-installment amount and progress
+// from installments + payment_schedule, and guard the date.
+interface PaymentPlan { id: string; student_id: string; total_amount: number; installments: number; frequency: string; status: string; payment_schedule?: Array<{ due_date: string; amount: number; status?: string }>; created_at?: string }
 
 export default function PaymentPlansManager() {
 
@@ -90,17 +94,22 @@ export default function PaymentPlansManager() {
               <TableHeader><TableRow><TableHead>Start Date</TableHead><TableHead>Total</TableHead><TableHead>Installment</TableHead><TableHead>Frequency</TableHead><TableHead sx={{ textAlign: 'center' }}>Progress</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedPlans.slice(0, 20).map((p) => {
-                  const progress = (p.installments_paid / p.num_installments) * 100;
+                  const schedule = p.payment_schedule ?? [];
+                  const total = p.installments || schedule.length;
+                  const paid = schedule.filter((s) => s.status === "paid").length;
+                  const progress = total > 0 ? (paid / total) * 100 : 0;
+                  const installmentAmount = total > 0 ? p.total_amount / total : 0;
+                  const startDate = schedule[0]?.due_date ?? p.created_at;
                   return (
                     <TableRow key={p.id}>
-                      <TableCell>{format(new Date(p.start_date), "MMM d, yyyy")}</TableCell>
+                      <TableCell>{startDate ? format(new Date(startDate), "MMM d, yyyy") : "-"}</TableCell>
                       <TableCell sx={{ fontWeight: 500 }}>{p.total_amount.toLocaleString()}</TableCell>
-                      <TableCell>{p.installment_amount.toLocaleString()}</TableCell>
+                      <TableCell>{installmentAmount.toLocaleString()}</TableCell>
                       <TableCell>{freqLabels[p.frequency] || p.frequency}</TableCell>
                       <TableCell sx={{ textAlign: 'center' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <Progress value={progress} sx={{ height: 8, width: 80 }} />
-                          <Box component="span" sx={{ fontSize: '0.75rem' }}>{p.installments_paid}/{p.num_installments}</Box>
+                          <Box component="span" sx={{ fontSize: '0.75rem' }}>{paid}/{total}</Box>
                         </Box>
                       </TableCell>
                       <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[p.status] || "outline"}>{p.status}</Badge></TableCell>

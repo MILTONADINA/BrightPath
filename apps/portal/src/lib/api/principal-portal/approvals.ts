@@ -66,7 +66,11 @@ Object.assign(principalPortalService, {
     // classId/limit). `sort` lives on PaginationQueryDto, not this DTO, and with the
     // global forbidNonWhitelisted pipe sending it here 400s ('property sort should not
     // exist'). The service already orders by created_at desc, so ordering is unchanged.
-    const { data } = await backendApi.get<{ id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null }[]>('/communication/announcements', { params: { limit } }); return data || [];
+    // The endpoint returns a paginated envelope `{ data, meta }`, not a bare array —
+    // unwrap the inner `data` so the History tab isn't permanently empty.
+    type AnnouncementItem = { id: string; title: string; content: string; target_audience: string; is_published: boolean; publish_at: string; created_at: string; priority: string | null };
+    const { data } = await backendApi.get<AnnouncementItem[] | { data?: AnnouncementItem[] }>('/communication/announcements', { params: { limit } });
+    return Array.isArray(data) ? data : (data?.data ?? []);
   },
 
   async sendAnnouncement(_tenantId: string, _authorId: string, title: string, content: string, targetAudience: string): Promise<string> {

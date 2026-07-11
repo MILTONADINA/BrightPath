@@ -8,26 +8,46 @@ import { backendApi } from '../backendApi';
 // PARENT DASHBOARD HELPERS
 // ============================================================================
 
+/**
+ * Flat row returned by GET /parents/:id/children (see ParentsChildrenService).
+ * `id` is the student_guardians link id; `student_id` is the real student id.
+ */
+interface RawParentChild {
+  id: string;
+  student_id: string;
+  full_name?: string;
+  admission_number?: string;
+  class_name?: string;
+  grade_level?: string;
+}
+
+/**
+ * Nested shape the 7 parent pages' child selector reads
+ * (child.profiles.full_name / child.enrollments[0].classes.name). We remap the
+ * flat backend row into it here so a single boundary owns the drift. `id` is the
+ * REAL student id (not the link id) so every downstream child-scoped query keyed
+ * on child.id (attendance, grades, fees) hits the right student.
+ */
 export interface ParentChildData {
   id: string;
-  admission_number: string;
-  profile_id: string;
-  profiles: { id: string; full_name: string };
-  student_enrollments: {
-    id: string;
-    class_section_id: string;
-    class_sections: { name: string };
-  }[];
+  admission_number?: string;
+  profiles: { id: string; full_name?: string };
+  enrollments: { classes: { name: string } }[];
 }
 
 /**
  * Fetch all children linked to a parent
  */
 export async function fetchChildrenForParent(parentProfileId: string): Promise<ParentChildData[]> {
-  const { data } = await backendApi.get<ParentChildData[]>(
+  const { data } = await backendApi.get<RawParentChild[]>(
     `/parents/${parentProfileId}/children`
   );
-  return data;
+  return (data ?? []).map((child) => ({
+    id: child.student_id,
+    admission_number: child.admission_number,
+    profiles: { id: child.student_id, full_name: child.full_name },
+    enrollments: child.class_name ? [{ classes: { name: child.class_name } }] : [],
+  }));
 }
 
 // ============================================================================

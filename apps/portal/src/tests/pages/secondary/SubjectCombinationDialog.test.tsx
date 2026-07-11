@@ -40,6 +40,33 @@ vi.mock('@/components/ui/label', () => ({
   Label: ({ children, ...props }: any) => <label data-testid="label" {...props}>{children}</label>,
 }));
 
+vi.mock('@/components/ui/checkbox', () => ({
+  Checkbox: ({ checked, onCheckedChange, label }: any) => (
+    <label>
+      <input
+        type="checkbox"
+        aria-label={typeof label === 'string' ? label : undefined}
+        checked={!!checked}
+        onChange={() => onCheckedChange?.(!checked)}
+      />
+      {label}
+    </label>
+  ),
+}));
+
+// Real subject rows carry UUID ids — the multi-select must POST these ids.
+vi.mock('@/hooks/useSubjectCatalog', () => ({
+  useSubjects: () => ({
+    data: [
+      { id: '11111111-1111-1111-1111-111111111111', name: 'Physics' },
+      { id: '22222222-2222-2222-2222-222222222222', name: 'Chemistry' },
+      { id: '33333333-3333-3333-3333-333333333333', name: 'Biology' },
+    ],
+    isLoading: false,
+    error: null,
+  }),
+}));
+
 vi.mock('@/components/ui/select', () => ({
   Select: ({ children, ...props }: any) => <div data-testid="select" {...props}>{children}</div>,
   SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
@@ -102,20 +129,30 @@ describe('SubjectCombinationDialog', () => {
     expect(h.toastError).toHaveBeenCalled();
   });
 
-  it('submits the real create mutation, splits electives, closes + invalidates on success', async () => {
+  it('blocks submit when no subjects are selected (no API call)', () => {
+    const { getByText, getByPlaceholderText } = wrap(
+      <SubjectCombinationDialog open onOpenChange={vi.fn()} streamTypes={streamTypes} />
+    );
+    fireEvent.change(getByPlaceholderText('e.g., Pure Sciences'), { target: { value: 'Pure Sciences' } });
+    fireEvent.change(getByPlaceholderText('e.g., SCI-1'), { target: { value: 'SCI-1' } });
+    fireEvent.click(getByText('Create Combination'));
+    expect(h.post).not.toHaveBeenCalled();
+    expect(h.toastError).toHaveBeenCalledWith('Select at least one subject');
+  });
+
+  it('POSTs selected subject UUIDs (not names), closes + invalidates on success', async () => {
     const onOpenChange = vi.fn();
     const qc = makeQc();
     const invalidateSpy = vi.spyOn(qc, 'invalidateQueries');
-    const { getByText, getByPlaceholderText } = wrap(
+    const { getByText, getByPlaceholderText, getByLabelText } = wrap(
       <SubjectCombinationDialog open onOpenChange={onOpenChange} streamTypes={streamTypes} />,
       qc,
     );
 
     fireEvent.change(getByPlaceholderText('e.g., Pure Sciences'), { target: { value: 'Pure Sciences' } });
     fireEvent.change(getByPlaceholderText('e.g., SCI-1'), { target: { value: 'SCI-1' } });
-    fireEvent.change(getByPlaceholderText('Physics, Chemistry, Biology'), {
-      target: { value: 'Physics, Chemistry , Biology' },
-    });
+    fireEvent.click(getByLabelText('Physics'));
+    fireEvent.click(getByLabelText('Biology'));
 
     fireEvent.click(getByText('Create Combination'));
 
@@ -125,7 +162,10 @@ describe('SubjectCombinationDialog', () => {
       expect.objectContaining({
         combination_name: 'Pure Sciences',
         combination_code: 'SCI-1',
-        subjects: ['Physics', 'Chemistry', 'Biology'],
+        subjects: [
+          '11111111-1111-1111-1111-111111111111',
+          '33333333-3333-3333-3333-333333333333',
+        ],
       }),
     );
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
@@ -135,11 +175,12 @@ describe('SubjectCombinationDialog', () => {
 
   it('surfaces an error toast when the create fails', async () => {
     h.post.mockRejectedValueOnce(new Error('boom'));
-    const { getByText, getByPlaceholderText } = wrap(
+    const { getByText, getByPlaceholderText, getByLabelText } = wrap(
       <SubjectCombinationDialog open onOpenChange={vi.fn()} streamTypes={streamTypes} />
     );
     fireEvent.change(getByPlaceholderText('e.g., Pure Sciences'), { target: { value: 'X' } });
     fireEvent.change(getByPlaceholderText('e.g., SCI-1'), { target: { value: 'X1' } });
+    fireEvent.click(getByLabelText('Physics'));
     fireEvent.click(getByText('Create Combination'));
     await waitFor(() => expect(h.toastError).toHaveBeenCalled());
   });

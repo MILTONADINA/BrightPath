@@ -12,6 +12,10 @@ export interface SubjectCombination {
   name: string;
   code: string;
   stream_type: 'science' | 'arts' | 'commerce' | 'technical';
+  // Raw backend column (subject_combinations.stream); mapper mirrors it to stream_type.
+  stream?: string;
+  // Real backend column: subject UUIDs (subject_combinations.subjects, uuid[]).
+  subjects?: string[];
   compulsory_subjects?: string[];
   elective_subjects?: string[];
   max_students_per_stream?: number;
@@ -118,12 +122,15 @@ export interface PrefectDutyAssignment {
 }
 
 // API FUNCTIONS
-// Normalize backend combination_name/combination_code → name/code for the page.
+// Normalize backend row shape for the cards: combination_name/combination_code →
+// name/code, and stream → stream_type (the backend never emits stream_type).
+// subjects (uuid[]) passes through via the spread for consumers to resolve.
 function mapCombinationRows(data: unknown): SubjectCombination[] {
   return (Array.isArray(data) ? data : []).map((r) => ({
     ...r,
     name: r.name ?? r.combination_name,
     code: r.code ?? r.combination_code,
+    stream_type: r.stream_type ?? r.stream,
   })) as unknown as SubjectCombination[];
 }
 

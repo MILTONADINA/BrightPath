@@ -207,14 +207,9 @@ export const studentPortalService = {
   },
 
   /**
-   * Get timetable entries across a student's class sections.
-   *
-   * R63: `/timetable/by-classes` never existed (every timetable controller is
-   * `@Controller('timetables')`, plural), so the whole Student Materials page
-   * silently dead-ended at this top-of-chain 404. The real route is the
-   * per-class schedule `GET /timetables/class/:id/schedule` (STUDENT-role-gated,
-   * each row includes its `subjects`). Fan out per class section and flatten so
-   * the caller can aggregate the unique subjects exactly as before.
+   * Get timetable entries across a student's class sections. Fan out per class
+   * over GET /timetables/class/:id/schedule (STUDENT-gated, plural controller;
+   * the old singular /timetable/by-classes 404'd) and flatten for aggregation.
    */
   async getLegacyTimetableEntries(classIds: string[]): Promise<unknown[]> {
     if (classIds.length === 0) return [];
@@ -258,10 +253,15 @@ export const studentPortalService = {
    * Get borrowed books for a student
    */
   async getBorrowedBooks(studentId: string, _tenantId: string): Promise<LibraryTransaction[]> {
-    const { data } = await backendApi.get<LibraryTransaction[]>(
-      `/library/borrowings/student/${studentId}`
-    );
-    return data;
+    // Raw rows are library_borrowings: borrowed_date/returned_date/borrower_id + Decimal
+    // fine_amount (string); map to issue_date/return_date/student_id + coerce (mirrors invoices).
+    type RawRow = Omit<LibraryTransaction, 'issue_date' | 'return_date' | 'student_id' | 'fine_amount'> & {
+      borrowed_date: string; returned_date?: string | null; borrower_id: string; fine_amount?: number | string | null;
+    };
+    const { data } = await backendApi.get<RawRow[]>(`/library/borrowings/student/${studentId}`);
+    return (data ?? []).map(({ borrowed_date, returned_date, borrower_id, fine_amount, ...row }) => ({
+      ...row, issue_date: borrowed_date, return_date: returned_date ?? null, student_id: borrower_id, fine_amount: Number(fine_amount ?? 0),
+    }));
   },
 
   /**

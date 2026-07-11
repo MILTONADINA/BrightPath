@@ -84,6 +84,8 @@ export interface Assessment {
   created_at: string;
   updated_at: string;
   courses?: { id?: string; name: string } | null;
+  // Backend ASSESSMENT_INCLUDE populates `subjects` (name/code), not `courses`.
+  subjects?: { id?: string; name?: string; code?: string } | null;
   classes?: { id?: string; name: string } | null;
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +15,10 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/lib/api/institution', () => ({
 
+}));
+
+vi.mock('@/hooks/useSubjectCatalog', () => ({
+  useSubjects: () => ({ data: [{ id: 's1', name: 'Mathematics' }, { id: 's2', name: 'Physics' }] }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -40,5 +44,24 @@ describe('FormStreamingCombinationsTab', () => {
   it('renders FormStreamingCombinationsTab without crashing', () => {
     const { container } = wrap(<FormStreamingCombinationsTab combinations={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders real subjects (uuids resolved to names) and the stream badge', () => {
+    const combinations = [
+      { id: 'c1', name: 'Science A', code: 'SCA', stream_type: 'science', subjects: ['s1', 's2'] },
+    ] as any;
+    wrap(<FormStreamingCombinationsTab combinations={combinations} />);
+    // subjects uuid[] resolved to catalog names, not the never-populated compulsory/elective fields
+    expect(screen.getByText('Mathematics')).toBeTruthy();
+    expect(screen.getByText('Physics')).toBeTruthy();
+    expect(screen.getByText('science')).toBeTruthy();
+  });
+
+  it('falls back to the uuid when a subject is not in the catalog', () => {
+    const combinations = [
+      { id: 'c2', name: 'Arts B', code: 'ARB', stream_type: 'arts', subjects: ['unknown-uuid'] },
+    ] as any;
+    wrap(<FormStreamingCombinationsTab combinations={combinations} />);
+    expect(screen.getByText('unknown-uuid')).toBeTruthy();
   });
 });

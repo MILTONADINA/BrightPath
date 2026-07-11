@@ -5,7 +5,9 @@ import Box from "@mui/material/Box";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { backendApi } from "@/lib/backend-api";
+import { useSubjects } from "@/hooks/useSubjectCatalog";
 import {
   Dialog,
   DialogContent,
@@ -38,14 +40,16 @@ interface CombinationFormState {
   name: string;
   code: string;
   stream: string;
-  electives: string;
+  // Real subject UUIDs — the DB column subject_combinations.subjects is uuid[],
+  // so free-text names cannot persist. The multi-select feeds ids from here.
+  subjectIds: string[];
 }
 
 const EMPTY_FORM: CombinationFormState = {
   name: "",
   code: "",
   stream: "",
-  electives: "",
+  subjectIds: [],
 };
 
 export function SubjectCombinationDialog({
@@ -54,24 +58,29 @@ export function SubjectCombinationDialog({
   streamTypes,
 }: SubjectCombinationDialogProps) {
   const queryClient = useQueryClient();
+  const { data: subjects = [] } = useSubjects();
   const [form, setForm] = React.useState<CombinationFormState>(EMPTY_FORM);
 
-  const updateField = (field: keyof CombinationFormState, value: string) =>
+  const updateField = (field: "name" | "code" | "stream", value: string) =>
     setForm((prev) => ({ ...prev, [field]: value }));
+
+  const toggleSubject = (id: string) =>
+    setForm((prev) => ({
+      ...prev,
+      subjectIds: prev.subjectIds.includes(id)
+        ? prev.subjectIds.filter((s) => s !== id)
+        : [...prev.subjectIds, id],
+    }));
 
   const createMutation = useMutation({
     mutationFn: async (input: CombinationFormState) => {
-      const subjects = input.electives
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
       const { data } = await backendApi.post(
         "/institution/secondary/subject-combinations",
         {
           combination_name: input.name.trim(),
           combination_code: input.code.trim(),
           stream: input.stream || undefined,
-          subjects,
+          subjects: input.subjectIds,
         },
       );
       return data;
@@ -90,6 +99,10 @@ export function SubjectCombinationDialog({
   const handleSubmit = () => {
     if (!form.name.trim() || !form.code.trim()) {
       toast.error("Combination name and code are required");
+      return;
+    }
+    if (form.subjectIds.length === 0) {
+      toast.error("Select at least one subject");
       return;
     }
     createMutation.mutate(form);
@@ -139,12 +152,35 @@ export function SubjectCombinationDialog({
             </div>
           </Box>
           <div>
-            <Label>Elective Subjects (comma separated)</Label>
-            <Input
-              placeholder="Physics, Chemistry, Biology"
-              value={form.electives}
-              onChange={(e) => updateField('electives', e.target.value)}
-            />
+            <Label>Elective Subjects</Label>
+            <Box
+              sx={{
+                mt: 1,
+                maxHeight: 200,
+                overflowY: 'auto',
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 1,
+                p: 1,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              {subjects.length === 0 ? (
+                <Box sx={{ p: 1, color: 'text.secondary', fontSize: 14 }}>
+                  No subjects available — add subjects to the catalog first.
+                </Box>
+              ) : (
+                subjects.map((subject) => (
+                  <Checkbox
+                    key={subject.id}
+                    checked={form.subjectIds.includes(subject.id)}
+                    onCheckedChange={() => toggleSubject(subject.id)}
+                    label={subject.name}
+                  />
+                ))
+              )}
+            </Box>
           </div>
         </Box>
         <DialogFooter>

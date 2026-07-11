@@ -88,7 +88,7 @@ describe('SubmissionsTable', () => {
     expect(getByText('Submissions')).toBeTruthy();
   });
 
-  it('renders student name', () => {
+  it('renders student name from nested profile shape', () => {
     const { getByText } = wrap(
       <SubmissionsTable
         submissions={[makeSubmission()]}
@@ -101,6 +101,24 @@ describe('SubmissionsTable', () => {
       />
     );
     expect(getByText('Bob Smith')).toBeTruthy();
+  });
+
+  it('renders flat student_name returned by the backend (no nested student)', () => {
+    const { getByText, queryByText } = wrap(
+      <SubmissionsTable
+        submissions={[
+          makeSubmission({ student: undefined, student_name: 'Grace Mensah' }),
+        ]}
+        totalPoints={100}
+        total={30}
+        assignmentId="a1"
+        onNavigate={vi.fn()}
+        onGrade={vi.fn()}
+        onReturn={vi.fn()}
+      />
+    );
+    expect(getByText('Grace Mensah')).toBeTruthy();
+    expect(queryByText('Unknown')).toBeNull();
   });
 
   it('shows Submitted badge for submitted status', () => {

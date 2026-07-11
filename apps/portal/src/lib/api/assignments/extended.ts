@@ -25,9 +25,30 @@ export async function fetchTeacherAssignmentsWithTenant(
   return fetchTeacherAssignments(options);
 }
 
+/**
+ * Raw backend read shape for GET /assignments/:id. AssignmentsService.findOne
+ * returns the Prisma relation names (`courses`/`classes`) and the `max_score`
+ * column verbatim — NOT the AssignmentWithDetails contract (`course`/`class`).
+ * `courses` also nests `course_name`/`course_code`, not `name`/`code`.
+ */
+interface RawAssignmentDetail extends AssignmentWithDetails {
+  courses?: { id: string; course_name: string; course_code: string } | null;
+  classes?: { id: string; name: string } | null;
+  files?: AssignmentFile[];
+}
+
 export async function fetchAssignmentWithFiles(id: string): Promise<AssignmentWithDetails & { files: AssignmentFile[] }> {
-  const { data } = await backendApi.get<AssignmentWithDetails & { files: AssignmentFile[] }>(`/assignments/${id}?include=files`);
-  return data;
+  const { data } = await backendApi.get<RawAssignmentDetail>(`/assignments/${id}?include=files`);
+  // Boundary mapper: normalize the backend's Prisma relation shape onto the
+  // declared AssignmentWithDetails contract so consumers read `course`/`class`.
+  return {
+    ...data,
+    files: data.files ?? [],
+    course: data.courses
+      ? { id: data.courses.id, name: data.courses.course_name, code: data.courses.course_code }
+      : (data.course ?? null),
+    class: data.classes ? { id: data.classes.id, name: data.classes.name } : (data.class ?? null),
+  };
 }
 
 export async function createAssignmentWithContext(_tenantId: string, data: AssignmentFormData): Promise<Assignment> {

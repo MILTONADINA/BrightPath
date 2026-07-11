@@ -53,13 +53,14 @@ export function useAssignHOD() {
   });
 }
 
-export function useHODAssignments(schoolId?: string) {
+/**
+ * Lists HOD assignments for the current tenant. Runs unconditionally; the
+ * optional `departmentId` narrows to a single department (never a school id).
+ */
+export function useHODAssignments(departmentId?: string) {
   return useQuery({
-    queryKey: ["hod-assignments", schoolId],
-    queryFn: async () => {
-      if (!schoolId) return [];
-      return staffApi.fetchHODAssignments(schoolId);
-    },
-    enabled: !!schoolId,
+    queryKey: ["hod-assignments", departmentId ?? "all"],
+    queryFn: () => staffApi.fetchHODAssignments(departmentId),
+    enabled: true,
   });
 }

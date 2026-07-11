@@ -127,7 +127,7 @@ export default function GradePublishing() {
             await sendNotification.mutateAsync({
               assessmentId: id,
               assessmentName: assessment.name,
-              courseName: assessment.courses?.name || "Unknown Course",
+              courseName: assessment.subjects?.name || "Unknown Course",
               className: assessment.classes?.name || "Unknown Class",
             });
           } catch (notifError) {

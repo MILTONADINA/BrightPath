@@ -133,26 +133,30 @@ describe('useHODAssignment', () => {
 
   // ---------- useHODAssignments ----------
   describe('useHODAssignments', () => {
-    it('fetches HOD assignments when schoolId is provided', async () => {
-      const { result } = renderHook(() => useHODAssignments('school-1'), {
+    it('narrows to a single department when a departmentId is provided', async () => {
+      const { result } = renderHook(() => useHODAssignments('dept-1'), {
         wrapper: createWrapper(),
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-      expect(mockFetchHODAssignments).toHaveBeenCalledWith('school-1');
+      expect(mockFetchHODAssignments).toHaveBeenCalledWith('dept-1');
       expect(result.current.data).toEqual([
         { id: 'hod-1', departmentId: 'd1', staffId: 's1' },
       ]);
     });
 
-    it('does not fetch when schoolId is undefined', () => {
-      const { result } = renderHook(() => useHODAssignments(undefined), {
+    it('fetches all tenant assignments (no filter) when called with no argument', async () => {
+      const { result } = renderHook(() => useHODAssignments(), {
         wrapper: createWrapper(),
       });
 
-      expect(result.current.isFetching).toBe(false);
-      expect(mockFetchHODAssignments).not.toHaveBeenCalled();
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      expect(mockFetchHODAssignments).toHaveBeenCalledWith(undefined);
+      expect(result.current.data).toEqual([
+        { id: 'hod-1', departmentId: 'd1', staffId: 's1' },
+      ]);
     });
   });
 });

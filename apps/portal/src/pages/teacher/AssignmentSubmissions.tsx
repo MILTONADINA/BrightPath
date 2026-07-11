@@ -83,7 +83,7 @@ export default function AssignmentSubmissions() {
 
       <PageHeader
         title={data.assignment.title}
-        description={`${data.assignment.course?.name} • ${data.assignment.class_section?.name}`}
+        description={`${data.assignment.course?.name} • ${data.assignment.class?.name}`}
       />
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
@@ -163,7 +163,7 @@ export default function AssignmentSubmissions() {
       {/* Submissions Table */}
       <SubmissionsTable
         submissions={data.filteredSubmissions}
-        totalPoints={data.assignment.total_points}
+        totalPoints={Number(data.assignment.max_score)}
         total={data.stats.total}
         assignmentId={assignmentId || ""}
         onNavigate={navigate}
@@ -175,7 +175,7 @@ export default function AssignmentSubmissions() {
         open={data.gradeDialogOpen}
         onOpenChange={data.setGradeDialogOpen}
         selectedSubmission={data.selectedSubmission}
-        totalPoints={data.assignment.total_points}
+        totalPoints={Number(data.assignment.max_score)}
         gradeScore={data.gradeScore}
         onGradeScoreChange={data.setGradeScore}
         gradeGrade={data.gradeGrade}

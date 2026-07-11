@@ -18,7 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { useUnreadMessages } from "@/hooks/useCommunication";
-import { useStudentAcademicPerformance } from "@/hooks/useGrades";
+import { useStudentStats, calculateGrade } from "@/hooks/useStudentStats";
 import { useStudentUpcomingEvents } from "@/hooks/useCalendarEvents";
 import { useStudentFeeSummaryDashboard } from "@/hooks/useStudents";
 import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
@@ -77,18 +77,31 @@ export default function ParentHome() {
 
   // Use new hooks for parent dashboard data (only if we have a child selected)
   const { data: feeSummaryData } = useStudentFeeSummaryDashboard(effectiveChildId || "");
-  const { data: academicPerformance } = useStudentAcademicPerformance(effectiveChildId || "", currentTerm?.id || "");
+  const { data: statsData } = useStudentStats(effectiveChildId || "", undefined, currentTerm?.id || undefined);
   const { data: attendanceStats } = useStudentAttendanceStats(effectiveChildId || "");
   const { data: unreadMessages } = useUnreadMessages(profile?.id || "", effectiveChildId || undefined);
   const { data: upcomingEvents } = useStudentUpcomingEvents(effectiveChildId || "", 3);
 
-  // Transform fee summary to match expected format
+  // Transform fee summary to match expected format. The backend
+  // (GET /finance/students/:id/summary) nests the totals under `summary`
+  // as { totalInvoiced, totalPaid, balance } — reading them flat/undefined
+  // is what made the parent dashboard always show KES 0 owed.
   const feeSummary = feeSummaryData ? {
-    totalOwed: feeSummaryData.totalInvoiced,
-    totalPaid: feeSummaryData.totalPaid,
-    balance: feeSummaryData.totalOutstanding,
+    totalOwed: feeSummaryData.summary?.totalInvoiced ?? 0,
+    totalPaid: feeSummaryData.summary?.totalPaid ?? 0,
+    balance: feeSummaryData.summary?.balance ?? 0,
     invoices: [],
   } : { totalOwed: 0, totalPaid: 0, balance: 0, invoices: [] };
+
+  // Map grade stats (GET /grades/student/:id/stats) into the card shape the
+  // ParentHome cards consume: { average, grade, termName }. Null when the
+  // student has no graded assessments so the "no grades yet" empty state shows
+  // instead of a misleading 0%.
+  const academicPerformance = statsData && statsData.totalAssessments > 0 ? {
+    average: statsData.averagePercentage,
+    grade: calculateGrade(statsData.averagePercentage),
+    termName: currentTerm?.name,
+  } : null;
 
   // Transform attendance stats
   const attendanceSummary = attendanceStats ? {

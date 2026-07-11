@@ -252,6 +252,28 @@ describe('assignments API', () => {
       expect(mockGet).toHaveBeenCalledWith('/assignments/a1?include=files');
       expect(result.files).toEqual([]);
     });
+
+    it('should map backend courses/classes relations onto course/class contract', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          id: 'a1',
+          max_score: '75.00',
+          courses: { id: 'c1', course_name: 'Math', course_code: 'MTH101' },
+          classes: { id: 'cs1', name: 'Grade 5A' },
+        },
+      });
+      const result = await fetchAssignmentWithFiles('a1');
+      expect(result.course).toEqual({ id: 'c1', name: 'Math', code: 'MTH101' });
+      expect(result.class).toEqual({ id: 'cs1', name: 'Grade 5A' });
+      expect(result.files).toEqual([]);
+    });
+
+    it('should map course/class to null when relations are absent', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'a1' } });
+      const result = await fetchAssignmentWithFiles('a1');
+      expect(result.course).toBeNull();
+      expect(result.class).toBeNull();
+    });
   });
 
   describe('createAssignmentWithContext', () => {

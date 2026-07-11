@@ -56,6 +56,9 @@ interface Submission {
   score: number | null;
   grade?: string | null;
   files?: string[];
+  // Backend (listForAssignment) returns a flat student_name; the nested
+  // student shape is kept for forward-compat with SubmissionWithDetails.
+  student_name?: string;
   student?: {
     profile?: { full_name?: string };
     admission_number?: string;
@@ -110,11 +113,15 @@ export function SubmissionsTable({
                       <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                       <div>
                         <Box sx={{ fontWeight: 500 }}>
-                          {submission.student?.profile?.full_name || "Unknown"}
+                          {submission.student_name ||
+                            submission.student?.profile?.full_name ||
+                            "Unknown"}
                         </Box>
-                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {submission.student?.admission_number}
-                        </Box>
+                        {submission.student?.admission_number && (
+                          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                            {submission.student.admission_number}
+                          </Box>
+                        )}
                       </div>
                     </Box>
                   </TableCell>

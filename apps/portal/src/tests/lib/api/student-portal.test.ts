@@ -215,12 +215,27 @@ describe('api/student-portal - studentPortalService', () => {
 
   // ---- Library ----
 
-  it('getBorrowedBooks calls GET /library/borrowings/student/:id', async () => {
-    const books = [{ id: 'lt1', book_id: 'b1', student_id: 's1', issue_date: '2026-01-01', due_date: '2026-01-15', status: 'borrowed' }];
+  it('getBorrowedBooks maps raw library_borrowings columns (borrowed_date/borrower_id + Decimal fine_amount)', async () => {
+    // Backend returns RAW library_borrowings rows: borrowed_date / returned_date /
+    // borrower_id and a Decimal fine_amount (JSON string). There is NO issue_date /
+    // student_id column, and unmapped the component crashed on parseISO(undefined)
+    // and fine_amount.toFixed (string has no toFixed).
+    const books = [{ id: 'lt1', book_id: 'b1', borrower_id: 's1', borrowed_date: '2026-01-01', returned_date: null, due_date: '2026-01-15', status: 'borrowed', fine_amount: '5.50' }];
     mockGet.mockResolvedValue({ data: books });
     const result = await studentPortalService.getBorrowedBooks('s1', 't1');
     expect(mockGet).toHaveBeenCalledWith('/library/borrowings/student/s1');
     expect(result[0].book_id).toBe('b1');
+    expect(result[0].issue_date).toBe('2026-01-01');
+    expect(result[0].student_id).toBe('s1');
+    expect(result[0].return_date).toBeNull();
+    expect(result[0].fine_amount).toBe(5.5);
+    expect((result[0] as Record<string, unknown>).borrowed_date).toBeUndefined();
+  });
+
+  it('getBorrowedBooks coerces a missing fine_amount to 0', async () => {
+    mockGet.mockResolvedValue({ data: [{ id: 'lt2', book_id: 'b2', borrower_id: 's1', borrowed_date: '2026-02-01', due_date: '2026-02-15', status: 'borrowed' }] });
+    const result = await studentPortalService.getBorrowedBooks('s1', 't1');
+    expect(result[0].fine_amount).toBe(0);
   });
 
   // ---- Parent ----

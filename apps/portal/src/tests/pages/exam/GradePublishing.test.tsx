@@ -1,8 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const h = vi.hoisted(() => ({
+  sendNotification: vi.fn().mockResolvedValue(undefined),
+  updateStatus: vi.fn().mockResolvedValue(undefined),
+  assessments: [] as Array<Record<string, unknown>>,
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -18,12 +24,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useGrades', () => ({
-  useAssessments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useUpdateAssessmentStatus: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useAssessments: () => ({ data: h.assessments, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useUpdateAssessmentStatus: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: h.updateStatus, isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/hooks/useNotifications', () => ({
-  useSendGradeReleaseNotification: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSendGradeReleaseNotification: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: h.sendNotification, isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/lib/api/admin', () => ({
@@ -47,12 +53,16 @@ vi.mock('@/components/ui/button', () => ({
 }));
 
 vi.mock('@/pages/exam/GradePublishingTable', () => ({
-  VerifiedAssessmentsTable: (props: any) => <div data-testid="VerifiedAssessmentsTable">{props.children || 'VerifiedAssessmentsTable'}</div>,
+  VerifiedAssessmentsTable: (props: any) => (
+    <button data-testid="select-a1" onClick={() => props.onToggleSelect('a1')}>select</button>
+  ),
   RecentlyPublished: (props: any) => <div data-testid="RecentlyPublished">{props.children || 'RecentlyPublished'}</div>
 }));
 
 vi.mock('@/pages/exam/PublishGradesDialog', () => ({
-  PublishGradesDialog: (props: any) => <div data-testid="PublishGradesDialog">{props.children || 'PublishGradesDialog'}</div>
+  PublishGradesDialog: (props: any) => (
+    <button data-testid="do-publish" onClick={() => props.onPublish()}>publish</button>
+  )
 }));
 
 import GradePublishing from '@/pages/exam/GradePublishing';
@@ -64,7 +74,32 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('GradePublishing', () => {
   it('renders without crashing', () => {
+    h.assessments = [];
     const { container } = wrap(<GradePublishing />);
     expect(container).toBeTruthy();
+  });
+
+  it('sends the subject name as courseName in the grade-release notification', async () => {
+    h.sendNotification.mockClear();
+    h.updateStatus.mockClear();
+    // Backend populates `subjects` (not `courses`) on assessments.
+    h.assessments = [
+      {
+        id: 'a1',
+        name: 'Midterm Exam',
+        status: 'verified',
+        subjects: { name: 'Mathematics' },
+        courses: undefined,
+        classes: { name: 'Grade 5A' },
+      },
+    ];
+    const { getByTestId } = wrap(<GradePublishing />);
+    fireEvent.click(getByTestId('select-a1'));
+    fireEvent.click(getByTestId('do-publish'));
+
+    await waitFor(() => expect(h.sendNotification).toHaveBeenCalledTimes(1));
+    expect(h.sendNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ courseName: 'Mathematics', className: 'Grade 5A' }),
+    );
   });
 });

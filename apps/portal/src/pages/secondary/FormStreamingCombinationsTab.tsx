@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { type SubjectCombination } from '@/lib/api/institution';
+import { useSubjects } from '@/hooks/useSubjectCatalog';
 import Box from "@mui/material/Box";
 
 function getStreamColor(streamType?: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" {
@@ -15,6 +16,12 @@ function getStreamColor(streamType?: string): "default" | "secondary" | "destruc
 }
 
 export function FormStreamingCombinationsTab({ combinations }: { combinations?: SubjectCombination[] }) {
+  const { data: subjects = [] } = useSubjects();
+  const subjectNameById = useMemo(
+    () => new Map(subjects.map((s) => [s.id, s.name])),
+    [subjects]
+  );
+
   if (combinations?.length === 0) {
     return (
       <Card>
@@ -35,34 +42,28 @@ export function FormStreamingCombinationsTab({ combinations }: { combinations?: 
                 <CardTitle sx={{ fontSize: '1.125rem' }}>{combo.name}</CardTitle>
                 <CardDescription>{combo.code}</CardDescription>
               </div>
-              <Badge variant={getStreamColor(combo.stream_type)}>
-                {combo.stream_type}
-              </Badge>
+              {combo.stream_type && (
+                <Badge variant={getStreamColor(combo.stream_type)}>
+                  {combo.stream_type}
+                </Badge>
+              )}
             </Box>
           </CardHeader>
           <CardContent>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {combo.compulsory_subjects && (
-                <div>
-                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Compulsory</Box>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {combo.compulsory_subjects.map((subject: string) => (
-                      <Badge key={subject} variant="secondary" sx={{ fontSize: '0.75rem' }}>{subject}</Badge>
-                    ))}
-                  </Box>
-                </div>
-              )}
-              {combo.elective_subjects && (
-                <div>
-                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Electives</Box>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {combo.elective_subjects.map((subject: string) => (
-                      <Badge key={subject} variant="outline" sx={{ fontSize: '0.75rem' }}>{subject}</Badge>
-                    ))}
-                  </Box>
-                </div>
-              )}
-            </Box>
+            {combo.subjects && combo.subjects.length > 0 ? (
+              <div>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Subjects</Box>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                  {combo.subjects.map((subjectId: string) => (
+                    <Badge key={subjectId} variant="secondary" sx={{ fontSize: '0.75rem' }}>
+                      {subjectNameById.get(subjectId) ?? subjectId}
+                    </Badge>
+                  ))}
+                </Box>
+              </div>
+            ) : (
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No subjects assigned.</Box>
+            )}
           </CardContent>
         </Card>
       ))}

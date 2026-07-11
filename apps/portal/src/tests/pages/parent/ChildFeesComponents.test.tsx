@@ -141,16 +141,48 @@ describe('PaymentHistoryTable', () => {
   it('renders payment rows when payments provided', () => {
     const payments = [{
       id: 'p1',
-      paid_at: '2025-02-15',
+      payment_date: '2025-02-15',
       created_at: '2025-02-15',
       payment_method: 'mpesa',
       payment_reference: 'REF123',
       amount: 2500,
       status: 'completed',
-      invoices: { invoice_number: 'INV-001', description: 'Term 1' }
+      invoices: { invoice_number: 'INV-001', notes: 'Term 1' }
     }];
     const { getByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
     expect(getByTestId('table')).toBeTruthy();
+  });
+
+  // The Date cell must show the actual business payment_date, not the row's
+  // created_at, and the invoice sub-line reads invoices.notes (backend shape).
+  it('shows the payment_date and invoice notes sub-line', () => {
+    const payments = [{
+      id: 'p1',
+      payment_date: '2025-02-15',
+      created_at: '2025-05-30',
+      payment_method: 'mpesa',
+      payment_reference: 'REF123',
+      amount: 2500,
+      status: 'completed',
+      invoices: { invoice_number: 'INV-001', notes: 'Term 1 tuition' }
+    }];
+    const { getByText, queryByText } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+    expect(getByText('Feb 15, 2025')).toBeTruthy();
+    expect(queryByText('May 30, 2025')).toBeNull();
+    expect(getByText('Term 1 tuition')).toBeTruthy();
+  });
+
+  // Falls back to created_at only when payment_date is absent.
+  it('falls back to created_at when payment_date is missing', () => {
+    const payments = [{
+      id: 'p3',
+      created_at: '2025-05-30',
+      payment_method: 'mpesa',
+      amount: 2500,
+      status: 'completed',
+    }];
+    const { getByText } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+    expect(getByText('May 30, 2025')).toBeTruthy();
   });
 
   // Dead-UI fix: the parent-facing "Receipt" button must invoke the receipt-PDF
@@ -159,13 +191,13 @@ describe('PaymentHistoryTable', () => {
     receiptMutate.mockClear();
     const payments = [{
       id: 'p1',
-      paid_at: '2025-02-15',
+      payment_date: '2025-02-15',
       created_at: '2025-02-15',
       payment_method: 'mpesa',
       payment_reference: 'REF123',
       amount: 2500,
       status: 'completed',
-      invoices: { invoice_number: 'INV-001', description: 'Term 1' }
+      invoices: { invoice_number: 'INV-001', notes: 'Term 1' }
     }];
     const { getAllByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
     const receiptButtons = getAllByTestId('button');

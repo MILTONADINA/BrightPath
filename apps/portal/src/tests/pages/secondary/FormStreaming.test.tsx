@@ -81,7 +81,7 @@ describe('FormStreaming', () => {
     expect(container).toBeTruthy();
   });
 
-  it('queries form streams with tenant-aware arg order: (tenantId, academicYearId, numeric formLevel)', async () => {
+  it('queries form streams tenant-first without a backend-ignored form-level filter', async () => {
     wrap(<FormStreaming />);
     await vi.waitFor(() => expect(fetchFormStreamsWithTenant).toHaveBeenCalled());
     const [tenantId, academicYearId, formLevel] = fetchFormStreamsWithTenant.mock.calls[0];
@@ -90,8 +90,19 @@ describe('FormStreaming', () => {
     // academicYearId must be the year string, not the tenant id
     expect(academicYearId).not.toBe('t1');
     expect(typeof academicYearId).toBe('string');
-    // form level must be a real integer (default Form 1), never a UUID string
-    expect(formLevel).toBe(1);
-    expect(Number.isInteger(formLevel)).toBe(true);
+    // the Form selector no longer drives a phantom (backend-ignored) streams filter
+    expect(formLevel).toBeUndefined();
+  });
+
+  it('renders the raw stream name without a bogus "Form 0" prefix', async () => {
+    fetchFormStreamsWithTenant.mockResolvedValueOnce([
+      { id: 's1', tenant_id: 't1', academic_year_id: 'y1', form_level: 0, stream_name: 'East', is_active: true, created_at: '2026-01-01T00:00:00.000Z' },
+    ]);
+    const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findByText, queryByText } = render(
+      <QueryClientProvider client={localQc}><MemoryRouter><FormStreaming /></MemoryRouter></QueryClientProvider>
+    );
+    expect(await findByText('East')).toBeTruthy();
+    expect(queryByText(/Form 0/)).toBeNull();
   });
 });

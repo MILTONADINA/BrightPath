@@ -130,9 +130,9 @@ Object.assign(core, {
     payment_method: string | null;
     payment_reference: string | null;
     status: string;
-    paid_at: string | null;
+    payment_date: string;
     created_at: string;
-    invoices?: { invoice_number: string; description: string | null } | null;
+    invoices?: { invoice_number: string; notes: string | null } | null;
   }[]> {
     if (invoiceIds.length === 0) return [];
     const { data } = await backendApi.get<{
@@ -141,9 +141,9 @@ Object.assign(core, {
       payment_method: string | null;
       payment_reference: string | null;
       status: string;
-      paid_at: string | null;
+      payment_date: string;
       created_at: string;
-      invoices?: { invoice_number: string; description: string | null } | null;
+      invoices?: { invoice_number: string; notes: string | null } | null;
     }[]>('/finance/payments/by-invoices', {
       params: { invoiceIds: invoiceIds.join(',') }
     });

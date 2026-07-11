@@ -118,7 +118,7 @@ export function InvoicesTable({ invoices, isLoading, childName }: InvoicesTableP
 
 interface Payment {
   id: string;
-  paid_at?: string;
+  payment_date?: string;
   created_at: string;
   payment_method?: string;
   payment_reference?: string;
@@ -126,7 +126,7 @@ interface Payment {
   status: string;
   invoices?: {
     invoice_number?: string;
-    description?: string;
+    notes?: string;
   };
 }
 
@@ -176,16 +176,16 @@ export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTable
               {payments.map((payment) => (
                 <TableRow key={payment.id}>
                   <TableCell>
-                    {payment.paid_at
-                      ? format(new Date(payment.paid_at), "MMM d, yyyy")
+                    {payment.payment_date
+                      ? format(new Date(payment.payment_date), "MMM d, yyyy")
                       : format(new Date(payment.created_at), "MMM d, yyyy")}
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                       <Box sx={{ fontWeight: 500 }}>{payment.invoices?.invoice_number || "\u2014"}</Box>
-                      {payment.invoices?.description && (
+                      {payment.invoices?.notes && (
                         <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          {payment.invoices.description}
+                          {payment.invoices.notes}
                         </Box>
                       )}
                     </Box>

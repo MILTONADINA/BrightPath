@@ -32,10 +32,12 @@ const FormStreaming: React.FC = () => {
   // Sample academic year - in production, get from context
   const academicYearId = '00000000-0000-0000-0000-000000000001';
 
-  // Fetch form streams using service layer
+  // Fetch form streams using service layer.
+  // Streams are not filtered by form level (backend returns all tenant sections),
+  // so the Form selector below drives only the rankings context, not this list.
   const { data: streams, isLoading: streamsLoading, error: streamsError, refetch: refetchStreams } = useQuery({
-    queryKey: ['form-streams', tenantId, academicYearId, selectedForm],
-    queryFn: () => fetchFormStreamsWithTenant(tenantId!, academicYearId, Number(selectedForm)),
+    queryKey: ['form-streams', tenantId, academicYearId],
+    queryFn: () => fetchFormStreamsWithTenant(tenantId!, academicYearId),
     enabled: !!tenantId
   });
 
@@ -169,7 +171,7 @@ const FormStreaming: React.FC = () => {
           ) : streams?.length === 0 ? (
             <Card>
               <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
-                No streams configured for Form {selectedForm}.
+                No streams configured yet.
               </CardContent>
             </Card>
           ) : (
@@ -180,7 +182,7 @@ const FormStreaming: React.FC = () => {
                   <CardHeader>
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                       <div>
-                        <CardTitle sx={{ fontSize: '1.125rem' }}>Form {stream.form_level} {stream.stream_name}</CardTitle>
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>{stream.stream_name}</CardTitle>
                         <CardDescription>
                           {stream.combination?.name || 'General'}
                         </CardDescription>

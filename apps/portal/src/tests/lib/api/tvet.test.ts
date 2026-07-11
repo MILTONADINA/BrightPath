@@ -544,7 +544,7 @@ describe('TVET API', () => {
     it('should get units with assignments', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'cu1' }] });
       const res = await fetchCompetencyUnitsWithAssignments();
-      expect(mockGet).toHaveBeenCalledWith('/tvet/competency-units?include=assignments');
+      expect(mockGet).toHaveBeenCalledWith('/tvet/competency-units');
       expect(res).toEqual([{ id: 'cu1' }]);
     });
   });

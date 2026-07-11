@@ -36,8 +36,11 @@ export interface CompetencyUnitWithAssignments extends CompetencyUnit {
 }
 
 export async function fetchCompetencyUnitsWithAssignments(): Promise<CompetencyUnitWithAssignments[]> {
+  // The backend rejects unknown query params (forbidNonWhitelisted) and the
+  // service ignores `include` anyway, so send no param — the list would
+  // otherwise 400 and render empty. Assignment counts stay optional/undefined.
   const { data } = await backendApi.get<CompetencyUnitWithAssignments[]>(
-    '/tvet/competency-units?include=assignments'
+    '/tvet/competency-units'
   );
   return data;
 }

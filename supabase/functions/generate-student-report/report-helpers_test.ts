@@ -14,7 +14,11 @@ import {
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
-import { buildStudentName, selectCallerRole } from "./report-helpers.ts";
+import {
+  buildRemarks,
+  buildStudentName,
+  selectCallerRole,
+} from "./report-helpers.ts";
 
 Deno.test("buildStudentName: builds from the students row first_name/last_name", () => {
   assertEquals(
@@ -58,4 +62,54 @@ Deno.test("selectCallerRole: fail-closed null for empty / null / missing roles",
   assertEquals(selectCallerRole(null), null);
   assertEquals(selectCallerRole(undefined), null);
   assertEquals(selectCallerRole([{ role: null }]), null);
+});
+
+// Remarks are sourced from grades.remarks (the `student_remarks` table does not
+// exist). buildRemarks projects only grades that carry a non-empty remark.
+Deno.test("buildRemarks: projects non-empty grade remarks, most-recent first", () => {
+  const out = buildRemarks([
+    {
+      remarks: "Excellent progress",
+      entered_at: "2026-01-10T00:00:00Z",
+      subject: { name: "Math" },
+      assessment: { name: "Midterm" },
+    },
+    {
+      remarks: "Needs improvement",
+      entered_at: "2026-03-01T00:00:00Z",
+      subject: { name: "English" },
+      assessment: { name: "Final" },
+    },
+  ]);
+  assertEquals(out.length, 2);
+  // Most recent (March) first.
+  assertEquals(out[0].subject, "English");
+  assertEquals(out[0].remark, "Needs improvement");
+  assertEquals(out[0].assessment, "Final");
+  assertEquals(out[0].date, "2026-03-01T00:00:00Z");
+  assertEquals(out[1].subject, "Math");
+});
+
+Deno.test("buildRemarks: skips null/blank remarks and missing relations", () => {
+  const out = buildRemarks([
+    { remarks: null, subject: { name: "Math" } },
+    { remarks: "   ", subject: { name: "English" } },
+    { remarks: "Good", entered_at: null },
+  ]);
+  assertEquals(out.length, 1);
+  assertEquals(out[0].remark, "Good");
+  assertEquals(out[0].subject, "Unknown");
+  assertEquals(out[0].assessment, "");
+  assertEquals(out[0].date, null);
+});
+
+Deno.test("buildRemarks: caps at the limit and tolerates null/undefined input", () => {
+  assertEquals(buildRemarks(null), []);
+  assertEquals(buildRemarks(undefined), []);
+  const many = Array.from({ length: 8 }, (_, i) => ({
+    remarks: `r${i}`,
+    entered_at: `2026-01-0${i + 1}T00:00:00Z`,
+  }));
+  assertEquals(buildRemarks(many).length, 5);
+  assertEquals(buildRemarks(many, 2).length, 2);
 });

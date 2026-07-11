@@ -105,6 +105,36 @@ Deno.test("SG-25: channel comes from reminder_type, not a phantom channel array"
   );
 });
 
+// --- Reminders target the guardian (fee-payer), falling back to the student ---
+//
+// A fee reminder must reach whoever pays. The invoices embed now pulls the
+// guardian's contact off the students row, and the dispatch prefers it over
+// the student's own profile contact — "skipped" only when neither exists.
+Deno.test("SG-25: invoices embed selects the guardian contact columns", () => {
+  assert(
+    src.includes("guardian_phone") && src.includes("guardian_email"),
+    "the student embed must select guardian_phone and guardian_email",
+  );
+});
+
+Deno.test("SG-25: SMS recipient prefers guardian_phone, falls back to profile phone", () => {
+  assert(
+    src.includes(
+      "invoice.student?.guardian_phone ?? invoice.student?.profile?.phone",
+    ),
+    "SMS recipient must prefer guardian_phone then the profile phone",
+  );
+});
+
+Deno.test("SG-25: email recipient prefers guardian_email, falls back to profile email", () => {
+  assert(
+    src.includes(
+      "invoice.student?.guardian_email ?? invoice.student?.profile?.email",
+    ),
+    "email recipient must prefer guardian_email then the profile email",
+  );
+});
+
 // --- No phantom last_run_at write-back ---
 
 Deno.test("SG-25: no write to a phantom last_run_at column", () => {

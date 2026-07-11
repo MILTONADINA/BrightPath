@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { isReportPrivileged } from "../generate-pdf-report/report-projection.ts";
-import { buildStudentName, selectCallerRole } from "./report-helpers.ts";
+import { buildRemarks, buildStudentName, selectCallerRole } from "./report-helpers.ts";
 
 interface ReportRequest {
   studentId: string;
@@ -204,14 +204,10 @@ serve(async (req: Request) => {
         ? allGrades.reduce((a, b) => a + b, 0) / allGrades.length
         : 0;
 
-    // Get remarks/comments if any (tenant-scoped)
-    const { data: remarks } = await supabase
-      .from("student_remarks")
-      .select("*")
-      .eq("student_id", studentId)
-      .eq("tenant_id", tenantId)
-      .order("created_at", { ascending: false })
-      .limit(5);
+    // Teacher remarks come from the `grades.remarks` column (already fetched
+    // above). There is no separate `student_remarks` table — the old query
+    // silently PGRST205-failed and left remarks permanently empty.
+    const remarks = buildRemarks(grades);
 
     const report = {
       student: {
@@ -241,7 +237,7 @@ serve(async (req: Request) => {
               )
             : 0,
       },
-      remarks: remarks || [],
+      remarks,
       generated_at: new Date().toISOString(),
     };
 

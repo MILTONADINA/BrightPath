@@ -93,6 +93,8 @@ serve(async (req: Request) => {
             student:students(
               first_name,
               last_name,
+              guardian_phone,
+              guardian_email,
               profile:profiles(email, phone)
             )
           `,
@@ -228,6 +230,8 @@ interface InvoiceWithStudent {
   student?: {
     first_name?: string;
     last_name?: string;
+    guardian_phone?: string | null;
+    guardian_email?: string | null;
     profile?: { email?: string; phone?: string } | null;
   } | null;
 }
@@ -290,14 +294,18 @@ async function sendReminder(
     }. Please make payment to avoid any inconvenience.`;
 
   if (channel === "sms") {
-    const phone = invoice.student?.profile?.phone;
+    // Fee reminders are for the fee-payer: prefer the guardian's phone and
+    // fall back to the student's own profile phone. "skipped" only when
+    // neither exists.
+    const phone = invoice.student?.guardian_phone ?? invoice.student?.profile?.phone;
     if (!phone) return "skipped";
     const result = await supabase.functions.invoke("send-sms", {
       body: { phone_number: phone, message, tenant_id: params.tenant_id },
     });
     return deliveryOutcomeFromInvoke(result);
   } else if (channel === "email") {
-    const email = invoice.student?.profile?.email;
+    // Prefer the guardian's email, fall back to the student's profile email.
+    const email = invoice.student?.guardian_email ?? invoice.student?.profile?.email;
     if (!email) return "skipped";
     const result = await supabase.functions.invoke("send-email", {
       body: {

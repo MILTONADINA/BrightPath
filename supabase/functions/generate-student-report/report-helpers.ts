@@ -36,3 +36,38 @@ export function buildStudentName(student: StudentNameSource): string {
   }`.trim();
   return fromStudent || student.profile?.full_name || "";
 }
+
+export interface GradeRemarkSource {
+  remarks?: string | null;
+  entered_at?: string | null;
+  subject?: { name?: string | null } | null;
+  assessment?: { name?: string | null } | null;
+}
+
+export interface StudentRemark {
+  subject: string;
+  assessment: string;
+  remark: string;
+  date: string | null;
+}
+
+// There is NO `student_remarks` table — the old query PGRST205-failed silently
+// and left the report's remarks permanently empty. Teacher remarks actually
+// live on the `grades.remarks` column (already fetched with the grades). Project
+// the grades that carry a non-empty remark into the report's remarks list — most
+// recent first (by entered_at), capped at `limit`.
+export function buildRemarks(
+  grades: GradeRemarkSource[] | null | undefined,
+  limit = 5,
+): StudentRemark[] {
+  return (grades ?? [])
+    .filter((g) => typeof g.remarks === "string" && g.remarks.trim() !== "")
+    .sort((a, b) => (b.entered_at ?? "").localeCompare(a.entered_at ?? ""))
+    .slice(0, limit)
+    .map((g) => ({
+      subject: g.subject?.name ?? "Unknown",
+      assessment: g.assessment?.name ?? "",
+      remark: (g.remarks ?? "").trim(),
+      date: g.entered_at ?? null,
+    }));
+}

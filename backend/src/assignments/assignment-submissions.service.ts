@@ -120,11 +120,12 @@ export class AssignmentSubmissionsService {
         },
       },
     });
-    return rows.map(({ students, score, ...rest }) => ({
+    return rows.map(({ students, score, letter_grade, ...rest }) => ({
       ...rest,
       student_name:
         `${students.preferred_name ?? students.first_name} ${students.last_name}`.trim(),
       score: score != null ? Number(score) : null,
+      grade: letter_grade ?? null, // persisted letter_grade aliased to `grade` for the UI
       max_score,
     }));
   }
@@ -142,7 +143,6 @@ export class AssignmentSubmissionsService {
       userId,
       roles,
     );
-    // Upper bound the score by the assignment total when the column is set.
     const maxScore =
       assignment.max_score != null ? Number(assignment.max_score) : null;
     if (maxScore != null && dto.score > maxScore) {
@@ -158,6 +158,7 @@ export class AssignmentSubmissionsService {
         status: dto.return_to_student ? 'returned' : 'graded',
         graded_by: userId ?? null,
         graded_at: new Date(),
+        ...(dto.grade !== undefined ? { letter_grade: dto.grade } : {}),
       },
     });
   }

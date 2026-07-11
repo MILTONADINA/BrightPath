@@ -458,6 +458,27 @@ describe('AssignmentSubmissionsService', () => {
       expect(arg.data.status).toBe('graded');
       expect(arg.data.graded_by).toBe('owner-teacher');
       expect(arg.data.graded_at).toBeInstanceOf(Date);
+      // No letter grade supplied -> the column is not touched.
+      expect(arg.data).not.toHaveProperty('letter_grade');
+    });
+
+    it('persists the letter grade when provided', async () => {
+      prisma.assignment_submissions.findFirst.mockResolvedValue(
+        submissionWith({}),
+      );
+      prisma.assignment_submissions.update.mockResolvedValue({ id: SUB_ID });
+
+      await service.grade(
+        SUB_ID,
+        TENANT,
+        { score: 90, grade: 'A-' },
+        'owner-teacher',
+        ['teacher'],
+      );
+
+      expect(
+        prisma.assignment_submissions.update.mock.calls[0][0].data.letter_grade,
+      ).toBe('A-');
     });
 
     it('sets status=returned when return_to_student is true', async () => {
@@ -558,6 +579,7 @@ describe('AssignmentSubmissionsService', () => {
           id: SUB_ID,
           status: 'graded',
           score: new Prisma.Decimal('42.50'),
+          letter_grade: 'A-',
           students: {
             first_name: 'Ada',
             last_name: 'Lovelace',
@@ -568,6 +590,7 @@ describe('AssignmentSubmissionsService', () => {
           id: 'sub-2',
           status: 'submitted',
           score: null,
+          letter_grade: null,
           students: {
             first_name: 'Grace',
             last_name: 'Hopper',
@@ -583,13 +606,15 @@ describe('AssignmentSubmissionsService', () => {
         ['teacher'],
       );
 
-      // Decimal score is coerced to a number and student/max_score are surfaced.
+      // Decimal score is coerced, student/max_score surfaced, and the persisted
+      // letter_grade is aliased to `grade` (null when unset) for the UI.
       expect(result).toEqual([
         {
           id: SUB_ID,
           status: 'graded',
           student_name: 'Ada Lovelace',
           score: 42.5,
+          grade: 'A-',
           max_score: 50,
         },
         {
@@ -597,6 +622,7 @@ describe('AssignmentSubmissionsService', () => {
           status: 'submitted',
           student_name: 'Amazing Grace Hopper',
           score: null,
+          grade: null,
           max_score: 50,
         },
       ]);

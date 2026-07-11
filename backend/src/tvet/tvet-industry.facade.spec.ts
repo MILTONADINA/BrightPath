@@ -48,6 +48,10 @@ describe('TvetIndustryFacade', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      count: jest.fn(),
+    },
+    tvet_equipment: {
+      groupBy: jest.fn(),
     },
     industry_partners: {
       findMany: jest.fn(),
@@ -157,6 +161,8 @@ describe('TvetIndustryFacade', () => {
       mockPrismaService.staff.count.mockResolvedValue(30);
       mockPrismaService.competency_units.count.mockResolvedValue(50);
       mockPrismaService.industry_attachments.count.mockResolvedValue(15);
+      mockPrismaService.trade_departments.count.mockResolvedValue(7);
+      mockPrismaService.industry_partners.count.mockResolvedValue(4);
 
       const result = await facade.getPrincipalStats('t1');
 
@@ -164,8 +170,11 @@ describe('TvetIndustryFacade', () => {
       expect(result.instructors).toBe(30);
       expect(result.competencyUnits).toBe(50);
       expect(result.activeAttachments).toBe(15);
-      expect(result.trades).toBe(0);
-      expect(result.partners).toBe(0);
+      expect(result.trades).toBe(7);
+      expect(result.partners).toBe(4);
+      expect(mockPrismaService.trade_departments.count).toHaveBeenCalledWith({
+        where: { tenant_id: 't1' },
+      });
     });
   });
 
@@ -197,19 +206,50 @@ describe('TvetIndustryFacade', () => {
     it('should return HOD stats', async () => {
       mockPrismaService.competency_units.count.mockResolvedValue(25);
       mockPrismaService.competency_assessments.count.mockResolvedValue(100);
+      mockPrismaService.staff.count.mockResolvedValue(12);
+      mockPrismaService.students.count.mockResolvedValue(300);
 
       const result = await facade.getHodStats('t1');
 
       expect(result.units).toBe(25);
       expect(result.completedAssessments).toBe(100);
-      expect(result.instructors).toBe(0);
-      expect(result.trainees).toBe(0);
+      expect(result.instructors).toBe(12);
+      expect(result.trainees).toBe(300);
     });
   });
 
   describe('getWorkshopStats', () => {
-    it('should return zero workshop stats', () => {
-      const result = facade.getWorkshopStats('t1');
+    it('aggregates tvet_equipment status into the dashboard buckets', async () => {
+      mockPrismaService.tvet_equipment.groupBy.mockResolvedValue([
+        { status: 'operational', _count: { status: 5 } },
+        { status: 'available', _count: { status: 2 } },
+        { status: 'in_use', _count: { status: 3 } },
+        { status: 'maintenance', _count: { status: 1 } },
+        { status: 'under_maintenance', _count: { status: 1 } },
+        { status: 'needs_repair', _count: { status: 2 } },
+        { status: 'broken', _count: { status: 1 } },
+      ]);
+
+      const result = await facade.getWorkshopStats('t1');
+
+      expect(result).toEqual({
+        total: 15,
+        available: 7,
+        inUse: 3,
+        maintenance: 2,
+        needsRepair: 3,
+      });
+      expect(mockPrismaService.tvet_equipment.groupBy).toHaveBeenCalledWith({
+        by: ['status'],
+        where: { tenant_id: 't1' },
+        _count: { status: true },
+      });
+    });
+
+    it('returns zero buckets when the tenant has no equipment', async () => {
+      mockPrismaService.tvet_equipment.groupBy.mockResolvedValue([]);
+
+      const result = await facade.getWorkshopStats('t1');
 
       expect(result).toEqual({
         total: 0,

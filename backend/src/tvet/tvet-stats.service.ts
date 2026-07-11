@@ -6,105 +6,105 @@ export class TvetStatsService {
   constructor(private prisma: PrismaService) {}
 
   async getTvetStats(tenantId: string) {
-    const [
-      totalUnits,
-      totalAssessments,
-      competentAssessments,
-      activeAttachments,
-      pendingApprovals,
-    ] = await Promise.all([
-      this.prisma.competency_units.count({ where: { tenant_id: tenantId } }),
-      this.prisma.competency_assessments.count({
-        where: { tenant_id: tenantId },
-      }),
-      this.prisma.competency_assessments.count({
-        where: { tenant_id: tenantId, overall_result: 'competent' },
-      }),
-      this.prisma.industry_attachments.count({
-        where: { tenant_id: tenantId, status: 'ongoing' },
-      }),
-      this.prisma.industry_attachments.count({
-        where: { tenant_id: tenantId, status: 'pending' },
-      }),
+    const t = { tenant_id: tenantId };
+    const competent = { ...t, overall_result: 'competent' };
+    const ong = { ...t, status: 'ongoing' };
+    const pend = { ...t, status: 'pending' };
+    const [units, total, comp, ongoing, pending] = await Promise.all([
+      this.prisma.competency_units.count({ where: t }),
+      this.prisma.competency_assessments.count({ where: t }),
+      this.prisma.competency_assessments.count({ where: competent }),
+      this.prisma.industry_attachments.count({ where: ong }),
+      this.prisma.industry_attachments.count({ where: pend }),
     ]);
-    const competencyRate =
-      totalAssessments > 0
-        ? Math.round((competentAssessments / totalAssessments) * 100)
-        : 0;
+    const competencyRate = total > 0 ? Math.round((comp / total) * 100) : 0;
     return {
-      totalCompetencyUnits: totalUnits,
-      totalAssessments,
-      competentAssessments,
+      totalCompetencyUnits: units,
+      totalAssessments: total,
+      competentAssessments: comp,
       competencyRate,
-      activeAttachments,
-      pendingAttachmentApprovals: pendingApprovals,
+      activeAttachments: ongoing,
+      pendingAttachmentApprovals: pending,
     };
   }
 
   async getPrincipalStats(tenantId: string) {
-    const [students, staff, units, attachments] = await Promise.all([
-      this.prisma.students.count({
-        where: { tenant_id: tenantId, deleted_at: null },
-      }),
-      this.prisma.staff.count({
-        where: { tenant_id: tenantId, deleted_at: null },
-      }),
-      this.prisma.competency_units.count({ where: { tenant_id: tenantId } }),
-      this.prisma.industry_attachments.count({
-        where: { tenant_id: tenantId, status: 'ongoing' },
-      }),
-    ]);
+    const t = { tenant_id: tenantId };
+    const active = { ...t, deleted_at: null };
+    const ong = { ...t, status: 'ongoing' };
+    const [students, staff, units, ongoing, trades, partners] =
+      await Promise.all([
+        this.prisma.students.count({ where: active }),
+        this.prisma.staff.count({ where: active }),
+        this.prisma.competency_units.count({ where: t }),
+        this.prisma.industry_attachments.count({ where: ong }),
+        this.prisma.trade_departments.count({ where: t }),
+        this.prisma.industry_partners.count({ where: t }),
+      ]);
     return {
       students,
       instructors: staff,
-      trades: 0,
-      partners: 0,
-      activeAttachments: attachments,
+      trades,
+      partners,
+      activeAttachments: ongoing,
       competencyUnits: units,
     };
   }
 
   async getLiaisonStats(tenantId: string) {
-    const [active, pending, totalPartners, activePartners] = await Promise.all([
+    const t = { tenant_id: tenantId };
+    const [ongoing, pending, total, active] = await Promise.all([
       this.prisma.industry_attachments.count({
-        where: { tenant_id: tenantId, status: 'ongoing' },
+        where: { ...t, status: 'ongoing' },
       }),
       this.prisma.industry_attachments.count({
-        where: { tenant_id: tenantId, status: { in: ['pending', 'approved'] } },
+        where: { ...t, status: { in: ['pending', 'approved'] } },
       }),
-      this.prisma.industry_partners.count({ where: { tenant_id: tenantId } }),
-      this.prisma.industry_partners.count({
-        where: { tenant_id: tenantId, is_active: true },
-      }),
+      this.prisma.industry_partners.count({ where: t }),
+      this.prisma.industry_partners.count({ where: { ...t, is_active: true } }),
     ]);
     return {
-      totalPartners,
-      activePartners,
-      activePlacements: active,
+      totalPartners: total,
+      activePartners: active,
+      activePlacements: ongoing,
       pendingPlacements: pending,
     };
   }
 
   async getHodStats(tenantId: string) {
-    const [units, completed] = await Promise.all([
-      this.prisma.competency_units.count({ where: { tenant_id: tenantId } }),
-      this.prisma.competency_assessments.count({
-        where: { tenant_id: tenantId, overall_result: 'competent' },
-      }),
+    const t = { tenant_id: tenantId };
+    const active = { ...t, deleted_at: null };
+    const competent = { ...t, overall_result: 'competent' };
+    const [units, completed, instructors, trainees] = await Promise.all([
+      this.prisma.competency_units.count({ where: t }),
+      this.prisma.competency_assessments.count({ where: competent }),
+      this.prisma.staff.count({ where: active }),
+      this.prisma.students.count({ where: active }),
     ]);
+    return { units, instructors, trainees, completedAssessments: completed };
+  }
+
+  // Aggregate tvet_equipment by status into the four dashboard buckets, mapping
+  // storage vocabulary (default 'operational', plus the UI status family).
+  async getWorkshopStats(tenantId: string) {
+    const rows = await this.prisma.tvet_equipment.groupBy({
+      by: ['status'],
+      where: { tenant_id: tenantId },
+      _count: { status: true },
+    });
+    const sum = (p: (s: string) => boolean) =>
+      rows.filter((r) => p(r.status)).reduce((a, r) => a + r._count.status, 0);
+    const rep = ['needs_repair', 'broken', 'repair', 'out_of_order'];
     return {
-      units,
-      instructors: 0,
-      trainees: 0,
-      completedAssessments: completed,
+      total: sum(() => true),
+      available: sum((s) => s === 'operational' || s === 'available'),
+      inUse: sum((s) => s === 'in_use'),
+      maintenance: sum((s) => s === 'maintenance' || s === 'under_maintenance'),
+      needsRepair: sum((s) => rep.includes(s)),
     };
   }
 
-  getWorkshopStats(_tenantId: string) {
-    return { total: 0, available: 0, inUse: 0, maintenance: 0, needsRepair: 0 };
-  }
-  // Instructor endpoints: competency_assessments.assessor_id is a staff.id, but
-  // callers pass req.user.sub (auth user id) — resolve the staff row first.
+  // assessor_id holds a staff.id but callers pass the auth user id.
   private async resolveAssessorStaffId(tenantId: string, userId: string) {
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
@@ -154,8 +154,7 @@ export class TvetStatsService {
       where: { tenant_id: tenantId, supervisor_comments: null },
     });
   }
-  // HOD "Instructor Workload": portal iterates Object.entries() reading
-  // .units/.hours, so the contract is Record<instructorId,…>, not an array.
+  // Contract is Record<instructorId, {units,hours}> — portal reads via entries.
   async getInstructorWorkload(
     tenantId: string,
   ): Promise<Record<string, { units: number; hours: number }>> {

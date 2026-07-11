@@ -692,6 +692,7 @@ model assignment_submissions {
   submitted_at    DateTime?       @db.Timestamptz(6)
   status          String          @default("draft") @db.VarChar(50)
   score           Decimal?        @db.Decimal(6, 2)
+  letter_grade    String?         @db.VarChar(20)
   feedback        String?
   graded_by       String?         @db.Uuid
   graded_at       DateTime?       @db.Timestamptz(6)

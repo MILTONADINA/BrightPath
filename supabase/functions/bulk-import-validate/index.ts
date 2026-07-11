@@ -204,7 +204,10 @@ function getRequiredFields(type: string): string[] {
     // when either is blank), so enforce them here — otherwise validation
     // green-lights rows that execute silently rejects.
     students: ["full_name", "admission_number", "date_of_birth", "gender"],
-    staff: ["full_name", "role"],
+    // importStaff (bulk-import-execute) THROWS on a blank email/date_of_birth/
+    // gender/phone before any insert, so enforce all four here — otherwise
+    // validation green-lights a staff batch that execute then rejects wholesale.
+    staff: ["full_name", "role", "email", "date_of_birth", "gender", "phone"],
     parents: ["full_name", "email"],
   };
   return fields[type] || [];

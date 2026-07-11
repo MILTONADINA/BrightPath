@@ -12,19 +12,22 @@ export interface SecuritySettingsView {
   ip_whitelist_enabled: boolean;
 }
 
-/** Portal TenantSessionSettings shape (session-policy subset). */
+/** Portal SessionSettings shape — mirrors the PATCH payload persisted in
+ *  tenant_settings so the GET round-trips every saved field. */
 export interface TenantSessionSettingsView {
-  max_concurrent_sessions: number;
-  session_timeout_minutes: number;
-  require_mfa: boolean;
   idle_timeout_minutes: number;
+  absolute_timeout_hours: number;
+  remember_me_days: number;
+  max_concurrent_sessions: number;
+  require_2fa_after_days: number;
 }
 
 const DEFAULT_SESSION_SETTINGS: TenantSessionSettingsView = {
-  max_concurrent_sessions: 5,
-  session_timeout_minutes: 60,
-  require_mfa: false,
   idle_timeout_minutes: 30,
+  absolute_timeout_hours: 24,
+  remember_me_days: 30,
+  max_concurrent_sessions: 5,
+  require_2fa_after_days: 7,
 };
 
 /** Portal SessionWithDetails shape (UserSession + display fields). */
@@ -54,10 +57,7 @@ const DEFAULT_SETTINGS: SecuritySettingsView = {
   ip_whitelist_enabled: false,
 };
 
-/**
- * SecuritySettingsService — tenant security settings plus the current
- * auth-session lookup. tenant_id/user_id come from the authenticated caller.
- */
+/** Tenant security settings + current auth-session lookup (caller-scoped). */
 @Injectable()
 export class SecuritySettingsService {
   constructor(private prisma: PrismaService) {}
@@ -97,38 +97,39 @@ export class SecuritySettingsService {
     };
   }
 
-  /**
-   * Tenant session-policy subset, derived from tenant_security_settings.
-   * Falls back to safe defaults when no tenant/row exists.
-   */
+  /** Tenant session-policy, read from the same tenant_settings store the PATCH
+   *  (/auth/session-settings) writes so saved values round-trip; each field
+   *  falls back to a safe default when absent. */
   async getSessionSettings(userId: string): Promise<TenantSessionSettingsView> {
     const tenantId = await this.tenantOf(userId);
     if (!tenantId) return { ...DEFAULT_SESSION_SETTINGS };
-    const row = await this.prisma.tenant_security_settings.findUnique({
-      where: { tenant_id: tenantId },
+    const row = await this.prisma.tenant_settings.findUnique({
+      where: {
+        tenant_id_setting_category: {
+          tenant_id: tenantId,
+          setting_category: 'session_settings',
+        },
+      },
+      select: { settings: true },
     });
-    if (!row) return { ...DEFAULT_SESSION_SETTINGS };
-    const timeout =
-      row.session_timeout_minutes ??
-      DEFAULT_SESSION_SETTINGS.session_timeout_minutes;
+    const s = (row?.settings ?? {}) as Record<string, unknown>;
+    const pick = (k: keyof TenantSessionSettingsView): number => {
+      const v = s[k];
+      return typeof v === 'number' && Number.isFinite(v)
+        ? v
+        : DEFAULT_SESSION_SETTINGS[k];
+    };
     return {
-      max_concurrent_sessions: DEFAULT_SESSION_SETTINGS.max_concurrent_sessions,
-      session_timeout_minutes: timeout,
-      require_mfa: row.require_mfa ?? DEFAULT_SESSION_SETTINGS.require_mfa,
-      // No dedicated idle column; derive a conservative idle window from the
-      // absolute timeout (capped at the default) so the portal has a value.
-      idle_timeout_minutes: Math.min(
-        timeout,
-        DEFAULT_SESSION_SETTINGS.idle_timeout_minutes,
-      ),
+      idle_timeout_minutes: pick('idle_timeout_minutes'),
+      absolute_timeout_hours: pick('absolute_timeout_hours'),
+      remember_me_days: pick('remember_me_days'),
+      max_concurrent_sessions: pick('max_concurrent_sessions'),
+      require_2fa_after_days: pick('require_2fa_after_days'),
     };
   }
 
-  /**
-   * Active sessions for a user, enriched with display fields, scoped to the
-   * caller's tenant. Returns [] when the target is outside the caller's tenant
-   * (user_sessions has no tenant_id, so we verify via profiles first).
-   */
+  /** Active sessions for a user (display-enriched), scoped to the caller's
+   *  tenant; [] when the target is outside it (verified via profiles). */
   async getSessionDetails(
     userId: string,
     callerTenantId: string,

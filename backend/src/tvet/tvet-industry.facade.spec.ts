@@ -72,6 +72,7 @@ describe('TvetIndustryFacade', () => {
     },
     staff: {
       count: jest.fn(),
+      findFirst: jest.fn(),
     },
   };
 
@@ -223,7 +224,8 @@ describe('TvetIndustryFacade', () => {
   // ===== REPORTING =====
 
   describe('getInstructorAssignedUnits', () => {
-    it('should return units where user is assessor', async () => {
+    it('resolves the caller staff.id and filters assessments by it', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-99' });
       mockPrismaService.competency_assessments.findMany.mockResolvedValue([
         { unit_id: 'cu1' },
         { unit_id: 'cu2' },
@@ -233,50 +235,106 @@ describe('TvetIndustryFacade', () => {
         { id: 'cu2', unit_title: 'Unit 2' },
       ]);
 
-      const result = await facade.getInstructorAssignedUnits(
-        't1',
-        'instructor-1',
-      );
+      const result = await facade.getInstructorAssignedUnits('t1', 'user-1');
 
+      // staff row is resolved from the auth user id...
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', tenant_id: 't1', deleted_at: null },
+        select: { id: true },
+      });
+      // ...and assessments are filtered by staff.id, never the raw user id.
+      expect(
+        mockPrismaService.competency_assessments.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 't1', assessor_id: 'staff-99' },
+        }),
+      );
       expect(result).toHaveLength(2);
     });
 
     it('should return empty array when instructor has no assessments', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-99' });
       mockPrismaService.competency_assessments.findMany.mockResolvedValue([]);
 
-      const result = await facade.getInstructorAssignedUnits(
-        't1',
-        'instructor-1',
-      );
+      const result = await facade.getInstructorAssignedUnits('t1', 'user-1');
 
       expect(result).toEqual([]);
+    });
+
+    it('returns empty and skips queries when caller has no staff row', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      const result = await facade.getInstructorAssignedUnits('t1', 'user-1');
+
+      expect(result).toEqual([]);
+      expect(
+        mockPrismaService.competency_assessments.findMany,
+      ).not.toHaveBeenCalled();
     });
   });
 
   describe('getPendingAssessmentsCount', () => {
     it('should return count of pending assessments for assessor', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-99' });
       mockPrismaService.competency_assessments.count.mockResolvedValue(5);
 
-      const result = await facade.getPendingAssessmentsCount(
-        't1',
-        'assessor-1',
-      );
+      const result = await facade.getPendingAssessmentsCount('t1', 'user-1');
 
+      expect(
+        mockPrismaService.competency_assessments.count,
+      ).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          assessor_id: 'staff-99',
+          overall_result: 'not_yet_competent',
+        },
+      });
       expect(result).toBe(5);
+    });
+
+    it('returns 0 without counting when caller has no staff row', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      const result = await facade.getPendingAssessmentsCount('t1', 'user-1');
+
+      expect(result).toBe(0);
+      expect(
+        mockPrismaService.competency_assessments.count,
+      ).not.toHaveBeenCalled();
     });
   });
 
   describe('getInstructorTraineeCount', () => {
     it('should return unique student count', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-99' });
       mockPrismaService.competency_assessments.groupBy.mockResolvedValue([
         { student_id: 's1' },
         { student_id: 's2' },
         { student_id: 's3' },
       ]);
 
-      const result = await facade.getInstructorTraineeCount('t1', 'assessor-1');
+      const result = await facade.getInstructorTraineeCount('t1', 'user-1');
 
+      expect(
+        mockPrismaService.competency_assessments.groupBy,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 't1', assessor_id: 'staff-99' },
+        }),
+      );
       expect(result).toBe(3);
+    });
+
+    it('returns 0 without grouping when caller has no staff row', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      const result = await facade.getInstructorTraineeCount('t1', 'user-1');
+
+      expect(result).toBe(0);
+      expect(
+        mockPrismaService.competency_assessments.groupBy,
+      ).not.toHaveBeenCalled();
     });
   });
 

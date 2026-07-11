@@ -103,10 +103,20 @@ export class TvetStatsService {
   getWorkshopStats(_tenantId: string) {
     return { total: 0, available: 0, inUse: 0, maintenance: 0, needsRepair: 0 };
   }
-
+  // Instructor endpoints: competency_assessments.assessor_id is a staff.id, but
+  // callers pass req.user.sub (auth user id) — resolve the staff row first.
+  private async resolveAssessorStaffId(tenantId: string, userId: string) {
+    const staff = await this.prisma.staff.findFirst({
+      where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    return staff?.id ?? null;
+  }
   async getInstructorAssignedUnits(tenantId: string, userId: string) {
+    const assessorId = await this.resolveAssessorStaffId(tenantId, userId);
+    if (!assessorId) return [];
     const assessments = await this.prisma.competency_assessments.findMany({
-      where: { tenant_id: tenantId, assessor_id: userId },
+      where: { tenant_id: tenantId, assessor_id: assessorId },
       select: { unit_id: true },
       distinct: ['unit_id'],
       take: 200,
@@ -119,8 +129,9 @@ export class TvetStatsService {
       take: 200,
     });
   }
-
-  async getPendingAssessmentsCount(tenantId: string, assessorId: string) {
+  async getPendingAssessmentsCount(tenantId: string, userId: string) {
+    const assessorId = await this.resolveAssessorStaffId(tenantId, userId);
+    if (!assessorId) return 0;
     return this.prisma.competency_assessments.count({
       where: {
         tenant_id: tenantId,
@@ -129,24 +140,22 @@ export class TvetStatsService {
       },
     });
   }
-
-  async getInstructorTraineeCount(tenantId: string, assessorId: string) {
+  async getInstructorTraineeCount(tenantId: string, userId: string) {
+    const assessorId = await this.resolveAssessorStaffId(tenantId, userId);
+    if (!assessorId) return 0;
     const result = await this.prisma.competency_assessments.groupBy({
       by: ['student_id'],
       where: { tenant_id: tenantId, assessor_id: assessorId },
     });
     return result.length;
   }
-
   async getPendingLogbooksCount(tenantId: string) {
     return this.prisma.attachment_logbooks.count({
       where: { tenant_id: tenantId, supervisor_comments: null },
     });
   }
-
-  // HOD dashboard "Instructor Workload" tab. The portal iterates
-  // Object.entries() over this map and reads .units / .hours per instructor,
-  // so the contract is a Record<instructorId, { units, hours }> — NOT an array.
+  // HOD "Instructor Workload": portal iterates Object.entries() reading
+  // .units/.hours, so the contract is Record<instructorId,…>, not an array.
   async getInstructorWorkload(
     tenantId: string,
   ): Promise<Record<string, { units: number; hours: number }>> {
@@ -157,7 +166,6 @@ export class TvetStatsService {
         take: 1000,
       });
     if (assignments.length === 0) return {};
-
     const unitIds = [...new Set(assignments.map((a) => a.competency_unit_id))];
     const units = await this.prisma.competency_units.findMany({
       where: { id: { in: unitIds }, tenant_id: tenantId },
@@ -165,7 +173,6 @@ export class TvetStatsService {
       take: 1000,
     });
     const hoursByUnit = new Map(units.map((u) => [u.id, u.total_hours ?? 0]));
-
     const workload: Record<string, { units: number; hours: number }> = {};
     for (const a of assignments) {
       const entry = workload[a.instructor_id] ?? { units: 0, hours: 0 };

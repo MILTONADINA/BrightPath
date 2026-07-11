@@ -26,9 +26,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 /**
- * Grading endpoints for assignment_submissions. Shares the @Controller(
- * 'assignments') prefix with AssignmentsAdminController to keep each controller
- * under the line limit. Object-level ownership is enforced in the service.
+ * Submission endpoints for assignment_submissions — shares the @Controller('assignments')
+ * prefix with AssignmentsAdminController. Object-level ownership enforced in the service.
  */
 @ApiTags('Assignments')
 @ApiBearerAuth('supabase-jwt')
@@ -129,6 +128,22 @@ export class AssignmentSubmissionsController {
       dto,
       req.user?.sub,
       req.userRoles ?? [],
+    );
+  }
+
+  @Get(':assignmentId/submissions/student/:studentId')
+  @Roles(UserRole.STUDENT, UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Get the calling student submission' })
+  @ApiResponse({ status: 200, description: 'Submission or null' })
+  getStudentSubmission(
+    @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.submissions.getStudentSubmission(
+      assignmentId,
+      tenantId,
+      req.user?.sub,
     );
   }
 }

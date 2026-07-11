@@ -646,4 +646,49 @@ describe('AssignmentSubmissionsService', () => {
       ).not.toHaveProperty('feedback');
     });
   });
+
+  describe('getStudentSubmission (student own-submission read)', () => {
+    const ASG_ID = 'asg-1';
+
+    it('returns null without an authenticated user, without querying', async () => {
+      const result = await service.getStudentSubmission(
+        ASG_ID,
+        TENANT,
+        undefined,
+      );
+      expect(result).toBeNull();
+      expect(prisma.assignment_submissions.findFirst).not.toHaveBeenCalled();
+    });
+
+    it("scopes the read to the caller's own student via profile_id (IDOR-safe)", async () => {
+      const row = { id: 'sub-9', status: 'draft', submission_text: 'wip' };
+      prisma.assignment_submissions.findFirst.mockResolvedValue(row);
+
+      const result = await service.getStudentSubmission(
+        ASG_ID,
+        TENANT,
+        'user-42',
+      );
+
+      expect(result).toBe(row);
+      // The URL :studentId is never trusted; ownership is the JWT student.
+      expect(prisma.assignment_submissions.findFirst).toHaveBeenCalledWith({
+        where: {
+          assignment_id: ASG_ID,
+          tenant_id: TENANT,
+          students: { profile_id: 'user-42', deleted_at: null },
+        },
+      });
+    });
+
+    it('returns null when the student has no submission yet', async () => {
+      prisma.assignment_submissions.findFirst.mockResolvedValue(null);
+      const result = await service.getStudentSubmission(
+        ASG_ID,
+        TENANT,
+        'user-42',
+      );
+      expect(result).toBeNull();
+    });
+  });
 });

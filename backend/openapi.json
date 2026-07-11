@@ -34839,6 +34839,35 @@
         ]
       }
     },
+    "/api/v1/assignments/{assignmentId}/submissions/student/{studentId}": {
+      "get": {
+        "operationId": "AssignmentSubmissionsController_getStudentSubmission",
+        "parameters": [
+          {
+            "name": "assignmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Submission or null"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the calling student submission",
+        "tags": [
+          "Assignments"
+        ]
+      }
+    },
     "/api/v1/assignments/{id}/reminders": {
       "get": {
         "operationId": "AssignmentRemindersController_listReminders",

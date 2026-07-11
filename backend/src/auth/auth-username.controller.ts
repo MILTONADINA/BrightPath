@@ -90,7 +90,7 @@ export class AuthUsernameController {
     try {
       const rows = await this.prisma.$queryRaw<Array<{ email: string }>>`
         SELECT u.email FROM user_identity ui
-        JOIN auth.users u ON ui.user_id = u.id::text
+        JOIN auth.users u ON ui.user_id = u.id
         WHERE ui.username = ${data.username}
         LIMIT 1
       `;
@@ -114,7 +114,7 @@ export class AuthUsernameController {
     try {
       const rows = await this.prisma.$queryRaw<Array<{ email: string }>>`
         SELECT u.email FROM user_identity ui
-        JOIN auth.users u ON ui.user_id = u.id::text
+        JOIN auth.users u ON ui.user_id = u.id
         WHERE ui.username = ${username}
         LIMIT 1
       `;

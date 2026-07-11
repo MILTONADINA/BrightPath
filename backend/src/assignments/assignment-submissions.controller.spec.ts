@@ -14,6 +14,7 @@ describe('AssignmentSubmissionsController', () => {
     grade: jest.fn(),
     returnToStudent: jest.fn(),
     listForAssignment: jest.fn(),
+    getStudentSubmission: jest.fn(),
   };
 
   const req = {
@@ -149,6 +150,31 @@ describe('AssignmentSubmissionsController', () => {
       { score: 1 },
       undefined,
       [],
+    );
+  });
+
+  it('getStudentSubmission delegates with the JWT tenant + student only', async () => {
+    service.getStudentSubmission.mockResolvedValue({
+      id: 'sub-1',
+      status: 'draft',
+    });
+    const result = await controller.getStudentSubmission('asg-1', req);
+    // The URL :studentId is intentionally not forwarded — ownership is JWT-derived.
+    expect(service.getStudentSubmission).toHaveBeenCalledWith(
+      'asg-1',
+      't1',
+      'u1',
+    );
+    expect(result).toEqual({ id: 'sub-1', status: 'draft' });
+  });
+
+  it('getStudentSubmission falls back to empty tenant/undefined user when req.user absent', async () => {
+    service.getStudentSubmission.mockResolvedValue(null);
+    await controller.getStudentSubmission('asg-1', {} as AuthenticatedRequest);
+    expect(service.getStudentSubmission).toHaveBeenCalledWith(
+      'asg-1',
+      '',
+      undefined,
     );
   });
 });

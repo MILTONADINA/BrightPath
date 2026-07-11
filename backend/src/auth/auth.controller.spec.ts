@@ -735,6 +735,14 @@ describe('AuthController', () => {
 
       expect(result.email).toBeNull();
     });
+
+    it('joins the two uuid columns directly without a ::text cast', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ email: 'test@example.com' }]);
+      await controller.lookupEmailByUsername({ username: 'alice' });
+      const sql = (mockPrisma.$queryRaw.mock.calls[0][0] as string[]).join('');
+      expect(sql).toContain('ui.user_id = u.id');
+      expect(sql).not.toContain('u.id::text');
+    });
   });
 
   describe('resolveUsername', () => {

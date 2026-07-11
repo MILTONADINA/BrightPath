@@ -15,18 +15,12 @@ import {
   saveStudentAssignmentDraft,
 } from './assignment-submit.helper';
 
-/**
- * AssignmentSubmissionsService — teacher/HOD/admin grading. Prisma bypasses RLS,
- * so reads tenant-scope via the parent assignment and a non-privileged caller must
- * own (created_by) or teach (class, subject) it — via assignment-grade-authz.
- */
+/** AssignmentSubmissionsService — grading + a student's own-submission read; ownership enforced in-code because the Prisma role bypasses RLS (assignment-grade-authz / profile_id). */
 @Injectable()
 export class AssignmentSubmissionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * Load the submission (tenant-scoped via its assignment) + assert grade authz.
-   */
+  /** Load the submission (tenant-scoped via its assignment) + assert grade authz. */
   private async loadAndAuthorize(
     submissionId: string,
     tenantId: string,
@@ -50,14 +44,12 @@ export class AssignmentSubmissionsService {
       throw new NotFoundException('Submission not found');
     }
     const assignment = submission.lms_assignments;
-
     await assertCanGradeAssignment(this.prisma, {
       tenantId,
       assignment,
       userId,
       roles,
     });
-
     return { submission, assignment };
   }
 
@@ -91,10 +83,7 @@ export class AssignmentSubmissionsService {
     });
   }
 
-  /**
-   * List submissions for an assignment (teacher grading view), tenant-scoped with
-   * grade authz. Maps to UI shape: student_name, numeric score, assignment max_score.
-   */
+  /** List submissions for an assignment (grading view); maps to UI shape (student_name, numeric score, max_score). */
   async listForAssignment(
     assignmentId: string,
     tenantId: string,
@@ -113,14 +102,12 @@ export class AssignmentSubmissionsService {
     if (!assignment) {
       throw new NotFoundException('Assignment not found');
     }
-
     await assertCanGradeAssignment(this.prisma, {
       tenantId,
       assignment,
       userId,
       roles,
     });
-
     const max_score =
       assignment.max_score != null ? Number(assignment.max_score) : null;
     const rows = await this.prisma.assignment_submissions.findMany({
@@ -155,7 +142,6 @@ export class AssignmentSubmissionsService {
       userId,
       roles,
     );
-
     // Upper bound the score by the assignment total when the column is set.
     const maxScore =
       assignment.max_score != null ? Number(assignment.max_score) : null;
@@ -164,7 +150,6 @@ export class AssignmentSubmissionsService {
         `Score cannot exceed the assignment total of ${maxScore}`,
       );
     }
-
     return this.prisma.assignment_submissions.update({
       where: { id: submissionId },
       data: {
@@ -185,7 +170,6 @@ export class AssignmentSubmissionsService {
     roles?: string[],
   ) {
     await this.loadAndAuthorize(submissionId, tenantId, userId, roles);
-
     return this.prisma.assignment_submissions.update({
       where: { id: submissionId },
       data: {
@@ -193,6 +177,22 @@ export class AssignmentSubmissionsService {
         graded_by: userId ?? null,
         graded_at: new Date(),
         ...(dto.feedback !== undefined ? { feedback: dto.feedback } : {}),
+      },
+    });
+  }
+
+  /** The calling student's OWN submission for one assignment (detail reload); scoped to the JWT student via profile_id so the URL :studentId can never leak a peer's row. Null when none yet. */
+  async getStudentSubmission(
+    assignmentId: string,
+    tenantId: string,
+    userId?: string,
+  ) {
+    if (!userId) return null;
+    return this.prisma.assignment_submissions.findFirst({
+      where: {
+        assignment_id: assignmentId,
+        tenant_id: tenantId,
+        students: { profile_id: userId, deleted_at: null },
       },
     });
   }

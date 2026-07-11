@@ -15,6 +15,7 @@ describe('SecuritySettingsService', () => {
           useValue: {
             profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
             tenant_security_settings: { findUnique: jest.fn() },
+            tenant_settings: { findUnique: jest.fn() },
             user_sessions: { findFirst: jest.fn(), findMany: jest.fn() },
           },
         },
@@ -145,55 +146,81 @@ describe('SecuritySettingsService', () => {
   });
 
   describe('getSessionSettings', () => {
+    const DEFAULTS = {
+      idle_timeout_minutes: 30,
+      absolute_timeout_hours: 24,
+      remember_me_days: 30,
+      max_concurrent_sessions: 5,
+      require_2fa_after_days: 7,
+    };
+
     it('returns defaults for empty userId without DB lookup', async () => {
       const result = await service.getSessionSettings('');
-      expect(result).toEqual({
-        max_concurrent_sessions: 5,
-        session_timeout_minutes: 60,
-        require_mfa: false,
-        idle_timeout_minutes: 30,
-      });
+      expect(result).toEqual(DEFAULTS);
       expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
     });
 
     it('returns defaults when caller has no tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
       const result = await service.getSessionSettings('u-1');
-      expect(result.max_concurrent_sessions).toBe(5);
+      expect(result).toEqual(DEFAULTS);
+      expect(prisma.tenant_settings.findUnique).not.toHaveBeenCalled();
     });
 
     it('returns defaults when no settings row exists', async () => {
       withTenant();
-      prisma.tenant_security_settings.findUnique.mockResolvedValue(null);
+      prisma.tenant_settings.findUnique.mockResolvedValue(null);
       const result = await service.getSessionSettings('u-1');
-      expect(result.idle_timeout_minutes).toBe(30);
+      expect(result).toEqual(DEFAULTS);
     });
 
-    it('maps a row and caps idle timeout at the absolute timeout', async () => {
+    it('round-trips the values persisted by the PATCH into tenant_settings', async () => {
       withTenant();
-      prisma.tenant_security_settings.findUnique.mockResolvedValue({
-        require_mfa: true,
-        session_timeout_minutes: 15,
+      prisma.tenant_settings.findUnique.mockResolvedValue({
+        settings: {
+          idle_timeout_minutes: 45,
+          absolute_timeout_hours: 72,
+          remember_me_days: 14,
+          max_concurrent_sessions: 3,
+          require_2fa_after_days: 30,
+        },
+      });
+      const result = await service.getSessionSettings('u-1');
+      expect(prisma.tenant_settings.findUnique).toHaveBeenCalledWith({
+        where: {
+          tenant_id_setting_category: {
+            tenant_id: 't-1',
+            setting_category: 'session_settings',
+          },
+        },
+        select: { settings: true },
+      });
+      expect(result).toEqual({
+        idle_timeout_minutes: 45,
+        absolute_timeout_hours: 72,
+        remember_me_days: 14,
+        max_concurrent_sessions: 3,
+        require_2fa_after_days: 30,
+      });
+    });
+
+    it('falls back per-field for absent or non-numeric jsonb values', async () => {
+      withTenant();
+      prisma.tenant_settings.findUnique.mockResolvedValue({
+        settings: {
+          idle_timeout_minutes: 90,
+          absolute_timeout_hours: 'oops',
+          remember_me_days: null,
+        },
       });
       const result = await service.getSessionSettings('u-1');
       expect(result).toEqual({
+        idle_timeout_minutes: 90,
+        absolute_timeout_hours: 24,
+        remember_me_days: 30,
         max_concurrent_sessions: 5,
-        session_timeout_minutes: 15,
-        require_mfa: true,
-        idle_timeout_minutes: 15,
+        require_2fa_after_days: 7,
       });
-    });
-
-    it('falls back to defaults for null columns', async () => {
-      withTenant();
-      prisma.tenant_security_settings.findUnique.mockResolvedValue({
-        require_mfa: null,
-        session_timeout_minutes: null,
-      });
-      const result = await service.getSessionSettings('u-1');
-      expect(result.session_timeout_minutes).toBe(60);
-      expect(result.require_mfa).toBe(false);
-      expect(result.idle_timeout_minutes).toBe(30);
     });
   });
 

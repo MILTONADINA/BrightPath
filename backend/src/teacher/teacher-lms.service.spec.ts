@@ -61,6 +61,25 @@ describe('TeacherLmsService', () => {
       expect(result.forumPosts).toBe(0);
       expect(result.materials).toBe(0);
     });
+
+    // pendingSubmissions must count the un-graded post-submission states
+    // ('submitted'/'late'), not a phantom 'pending' status that is never
+    // written — the old filter always returned 0.
+    it('counts submitted/late submissions as awaiting grading', async () => {
+      mockPrismaService.lms_assignments.count.mockResolvedValue(3);
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(4);
+
+      await service.getLMSStats('user-1', 'tenant-1');
+
+      expect(
+        mockPrismaService.assignment_submissions.count,
+      ).toHaveBeenCalledWith({
+        where: {
+          lms_assignments: { created_by: 'user-1', tenant_id: 'tenant-1' },
+          status: { in: ['submitted', 'late'] },
+        },
+      });
+    });
   });
 
   describe('getTeacherAssignments', () => {

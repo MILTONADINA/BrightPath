@@ -93,8 +93,7 @@ export class PaymentsQueryService {
       deleted_at: null,
     };
 
-    // IDOR guard: a parent/student-only caller may only see payments for
-    // their own/child students. Staff get the full tenant-scoped set.
+    // IDOR guard: parent/student-only callers see only own/child students; staff get the full tenant set.
     const studentIds = await resolveAccessibleStudentIds(
       this.prisma,
       userId,
@@ -110,6 +109,7 @@ export class PaymentsQueryService {
       where,
       take: 500,
       orderBy: { created_at: 'desc' },
+      include: { invoices: { select: { invoice_number: true, notes: true } } },
     });
   }
 

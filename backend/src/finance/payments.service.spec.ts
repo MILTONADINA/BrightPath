@@ -1404,9 +1404,13 @@ describe('PaymentsService', () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
       mockPrisma.payments.findMany.mockResolvedValue([]);
       await service.findByInvoiceIds('u-1', ['a', 'a', 'b', '']);
-      const where = mockPrisma.payments.findMany.mock.calls.at(-1)[0].where;
-      expect(where.invoice_id.in).toEqual(['a', 'b']);
-      expect(where.deleted_at).toBeNull();
+      const args = mockPrisma.payments.findMany.mock.calls.at(-1)[0];
+      expect(args.where.invoice_id.in).toEqual(['a', 'b']);
+      expect(args.where.deleted_at).toBeNull();
+      // Invoice header must be joined so the fee-history 'Invoice #' column resolves.
+      expect(args.include).toEqual({
+        invoices: { select: { invoice_number: true, notes: true } },
+      });
     });
 
     it('findByInvoiceIds short-circuits an empty list (no tenant lookup)', async () => {

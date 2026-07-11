@@ -14,7 +14,10 @@ export class TeacherLmsService {
     const pendingSubmissions = await this.prisma.assignment_submissions.count({
       where: {
         lms_assignments: { created_by: userId, tenant_id: tenantId },
-        status: 'pending',
+        // Un-graded submissions awaiting grading. Students submit as
+        // 'submitted' (or 'late'); grading moves them to 'graded'/'returned'.
+        // There is no 'pending' status, so the old filter always counted 0.
+        status: { in: ['submitted', 'late'] },
       },
     });
     return { assignments, pendingSubmissions, forumPosts: 0, materials: 0 };

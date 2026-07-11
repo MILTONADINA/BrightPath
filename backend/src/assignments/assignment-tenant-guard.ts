@@ -154,7 +154,10 @@ export async function dedupeOrCreateAssignment(
       class_id: dto.class_section_id,
       subject_id: dto.subject_id,
       title: dto.title,
-      description: dto.description,
+      // lms_assignments.description is NOT NULL with no default: the DTO marks
+      // it optional, so coalesce an omitted value to '' (mirrors the empty
+      // string the portal already sends) to keep the "optional" contract honest.
+      description: dto.description ?? '',
       instructions: dto.instructions,
       due_date: dto.due_date,
       max_score: dto.total_points,

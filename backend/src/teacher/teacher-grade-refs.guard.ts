@@ -197,7 +197,9 @@ export async function loadTeacherAssignmentStats(
   const pending = await prisma.assignment_submissions.count({
     where: {
       lms_assignments: { created_by: userId, tenant_id: tenantId },
-      status: 'pending',
+      // Submitted-but-not-yet-graded work awaiting grading. No submission is
+      // ever stamped 'pending' (submit -> 'submitted'|'late', grade -> 'graded').
+      status: { in: ['submitted', 'late'] },
     },
   });
   return { total, graded, pending };

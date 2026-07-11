@@ -56025,16 +56025,6 @@
             "type": "string",
             "description": "Stop ID",
             "format": "uuid"
-          },
-          "pickupTime": {
-            "type": "string",
-            "description": "Pickup time",
-            "example": "06:45"
-          },
-          "dropoffTime": {
-            "type": "string",
-            "description": "Dropoff time",
-            "example": "16:45"
           }
         },
         "required": [

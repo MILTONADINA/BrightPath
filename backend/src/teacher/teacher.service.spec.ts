@@ -398,6 +398,16 @@ describe('TeacherService', () => {
       expect(result.total).toBe(10);
       expect(result.graded).toBe(6);
       expect(result.pending).toBe(4);
+      // pending = turned-in-but-ungraded; there is no 'pending' status, so it
+      // must count 'submitted' + 'late' (submit stamps those; grade -> 'graded').
+      expect(mockPrismaService.assignment_submissions.count).toHaveBeenLastCalledWith(
+        {
+          where: {
+            lms_assignments: { created_by: 'user-1', tenant_id: 'tenant-1' },
+            status: { in: ['submitted', 'late'] },
+          },
+        },
+      );
     });
   });
 
@@ -457,6 +467,17 @@ describe('TeacherService', () => {
       expect(result.studentCount).toBe(45);
       expect(result.pendingAssignments).toBe(3);
       expect(result.upcomingClasses).toBe(4);
+      // pendingAssignments = the grading backlog: turned-in-but-ungraded rows.
+      // There is no 'pending' status — must count 'submitted' + 'late'.
+      expect(
+        mockPrismaService.assignment_submissions.count,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { in: ['submitted', 'late'] },
+          }),
+        }),
+      );
       // upcomingClasses must query with a LOWERCASE weekday — day_of_week is
       // stored lowercase, so a capitalized "Monday" would always count 0.
       const statsCountArg =

@@ -66,7 +66,7 @@ export class TeacherStatsService {
         where: { ...assignmentFilter, status: 'graded' },
       }),
       this.prisma.assignment_submissions.count({
-        where: { ...assignmentFilter, status: 'pending' },
+        where: { ...assignmentFilter, status: { in: ['submitted', 'late'] } },
       }),
       this.prisma.assignment_submissions.count({
         where: {

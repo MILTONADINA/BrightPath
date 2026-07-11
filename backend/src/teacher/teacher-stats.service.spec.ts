@@ -60,6 +60,14 @@ describe('TeacherStatsService', () => {
     expect(mockPrisma.lms_assignments.count).toHaveBeenCalledWith({
       where: { created_by: 'user-99', tenant_id: 'tenant-1' },
     });
+    // pending bucket = turned-in submissions awaiting grading (submitted/late),
+    // not the phantom 'pending' status that is never written.
+    expect(mockPrisma.assignment_submissions.count).toHaveBeenNthCalledWith(2, {
+      where: {
+        lms_assignments: { is: { created_by: 'user-99', tenant_id: 'tenant-1' } },
+        status: { in: ['submitted', 'late'] },
+      },
+    });
   });
 
   it('falls back to the path param as the user id when no staff matches', async () => {

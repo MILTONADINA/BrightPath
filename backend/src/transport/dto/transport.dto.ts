@@ -527,14 +527,4 @@ export class AssignStudentDto {
   @IsOptional()
   @IsUUID()
   stopId?: string;
-
-  @ApiPropertyOptional({ description: 'Pickup time', example: '06:45' })
-  @IsOptional()
-  @IsString()
-  pickupTime?: string;
-
-  @ApiPropertyOptional({ description: 'Dropoff time', example: '16:45' })
-  @IsOptional()
-  @IsString()
-  dropoffTime?: string;
 }

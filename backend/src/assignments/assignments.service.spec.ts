@@ -213,6 +213,29 @@ describe('AssignmentsService', () => {
       );
     });
 
+    // lms_assignments.description is NOT NULL with no default: an omitted
+    // (optional) description must coalesce to '' or the insert would 400/500.
+    it('coalesces an omitted description to an empty string', async () => {
+      const dto = {
+        course_id: 'course-1',
+        class_section_id: 'class-1',
+        title: 'No Description',
+        due_date: '2025-10-01',
+        total_points: 20,
+        assignment_type: 'homework',
+        term_id: 'term-1',
+      };
+      mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'a-4' });
+
+      await service.create(dto as any, 'tenant-1', 'user-1');
+
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ description: '' }),
+        }),
+      );
+    });
+
     // R10-06: a tenant-A caller referencing a tenant-B class must be rejected
     // BEFORE the write — the later include join would otherwise leak it.
     it('rejects a cross-tenant class_section_id and never creates', async () => {

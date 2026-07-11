@@ -115,7 +115,9 @@ export class TeacherStudentsService {
     const pendingAssignments = await this.prisma.assignment_submissions.count({
       where: {
         lms_assignments: { created_by: userId, tenant_id: tenantId },
-        status: 'pending',
+        // Turned-in but not yet graded/returned — the real grading backlog.
+        // There is no 'pending' status (draft|submitted|late|graded|returned).
+        status: { in: ['submitted', 'late'] },
       },
     });
     // R70-09: weekday in the tenant timezone, not server-UTC (see util).

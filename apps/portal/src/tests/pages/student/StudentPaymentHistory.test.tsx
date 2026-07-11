@@ -55,4 +55,23 @@ describe('StudentPaymentHistory', () => {
     const { container } = wrap(<StudentPaymentHistory payments={undefined as any} currency={undefined as any} />);
     expect(container).toBeTruthy();
   });
+
+  it('renders invoice number, invoice notes and the payment_date (not created_at)', () => {
+    const payments = [{
+      id: 'p1',
+      amount: 5000,
+      description: '',
+      payment_date: '2026-07-01',
+      created_at: '2026-01-15',
+      payment_method: 'mpesa',
+      payment_reference: 'REF123',
+      status: 'completed',
+      invoices: { invoice_number: 'INV-0007', notes: 'Term 2 fees' },
+    }] as any;
+    const { getByText } = wrap(<StudentPaymentHistory payments={payments} currency="KES" />);
+    expect(getByText('INV-0007')).toBeTruthy();
+    expect(getByText('Term 2 fees')).toBeTruthy();
+    // Date column reflects payment_date, not created_at.
+    expect(getByText('Jul 1, 2026')).toBeTruthy();
+  });
 });

@@ -7,7 +7,12 @@ import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 export type { SecurityAuditEvent as SecurityEvent } from "@/lib/api/sessions";
 
-export function useSecurityEvents(filters?: { severity?: "info" | "warning" | "critical"; resolved?: boolean }) {
+export function useSecurityEvents(filters?: {
+  // Real backend severity vocabulary (see SecurityEvent.severity in lib/api/security).
+  // Only used as a query-key discriminator here; severity filtering is client-side.
+  severity?: "low" | "medium" | "high" | "critical";
+  resolved?: boolean;
+}) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { profile } = useAuth();

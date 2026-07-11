@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockState = vi.hoisted(() => ({ events: [] as Array<Record<string, unknown>> }));
 vi.mock('@/hooks/useSecurityEvents', () => ({
-  useSecurityEvents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSecurityEvents: () => ({ events: mockState.events, isLoading: false, error: null, resolveEvent: vi.fn(), createEvent: vi.fn() })
 }));
 
 vi.mock('@/hooks/useUserSessions', () => ({
@@ -62,7 +63,28 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('SecurityDashboard', () => {
   it('renders without crashing', () => {
+    mockState.events = [];
     const { container } = wrap(<SecurityDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('maps each backend severity to a distinct badge variant', () => {
+    mockState.events = [
+      { id: '1', event_type: 'login', severity: 'critical', description: 'c', resolved: false },
+      { id: '2', event_type: 'login', severity: 'high', description: 'h', resolved: false },
+      { id: '3', event_type: 'login', severity: 'medium', description: 'm', resolved: false },
+      { id: '4', event_type: 'login', severity: 'low', description: 'l', resolved: false },
+    ];
+    wrap(<SecurityDashboard />);
+    const badgeVariant = (severity: string) =>
+      screen
+        .getAllByTestId('badge')
+        .find((el) => el.textContent === severity)
+        ?.getAttribute('variant');
+    // medium/high must NOT collapse to the "secondary" fallback
+    expect(badgeVariant('critical')).toBe('destructive');
+    expect(badgeVariant('high')).toBe('warning');
+    expect(badgeVariant('medium')).toBe('default');
+    expect(badgeVariant('low')).toBe('secondary');
   });
 });

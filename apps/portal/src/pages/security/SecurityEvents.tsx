@@ -36,33 +36,38 @@ import { format, formatDistanceToNow } from "date-fns";
 import { ErrorState } from "@/components/shared/ErrorState";
 
 import Box from "@mui/material/Box";
+// Severity vocabulary matches the backend security-events enum: low/medium/high/critical.
 const severityIcons: Record<string, React.ElementType> = {
-  info: InfoIcon,
-  warning: WarningIcon,
+  low: InfoIcon,
+  medium: WarningIcon,
+  high: WarningIcon,
   critical: ErrorIcon,
 };
 
 const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
-  info: "secondary",
-  warning: "warning",
+  low: "success",
+  medium: "warning",
+  high: "warning",
   critical: "destructive",
 };
 
+type Severity = "low" | "medium" | "high" | "critical";
+
 export default function SecurityEvents() {
-  const [severityFilter, setSeverityFilter] = useState<"info" | "warning" | "critical" | undefined>(
-    undefined
-  );
+  const [severityFilter, setSeverityFilter] = useState<Severity | undefined>(undefined);
   const [activeTab, setActiveTab] = useState("all");
 
+  // Severity is filtered client-side below; only the resolved tab affects the query.
   const { events, isLoading, error, resolveEvent } = useSecurityEvents({
-    severity: severityFilter,
     resolved: activeTab === "resolved" ? true : activeTab === "unresolved" ? false : undefined,
   });
 
   const stats = {
     total: events?.length || 0,
     critical: events?.filter((e) => e.severity === "critical" && !e.resolved).length || 0,
-    warning: events?.filter((e) => e.severity === "warning" && !e.resolved).length || 0,
+    warning:
+      events?.filter((e) => (e.severity === "medium" || e.severity === "high") && !e.resolved)
+        .length || 0,
     resolved: events?.filter((e) => e.resolved).length || 0,
   };
 
@@ -145,7 +150,7 @@ export default function SecurityEvents() {
         <Select
           value={severityFilter || "all"}
           onValueChange={(value) =>
-            setSeverityFilter(value === "all" ? undefined : (value as "info" | "warning" | "critical"))
+            setSeverityFilter(value === "all" ? undefined : (value as Severity))
           }
         >
           <SelectTrigger sx={{ width: '180px' }}>
@@ -154,8 +159,9 @@ export default function SecurityEvents() {
           <SelectContent>
             <SelectItem value="all">All Severities</SelectItem>
             <SelectItem value="critical">Critical</SelectItem>
-            <SelectItem value="warning">Warning</SelectItem>
-            <SelectItem value="info">Info</SelectItem>
+            <SelectItem value="high">High</SelectItem>
+            <SelectItem value="medium">Medium</SelectItem>
+            <SelectItem value="low">Low</SelectItem>
           </SelectContent>
         </Select>
       </Box>
@@ -214,9 +220,9 @@ export default function SecurityEvents() {
                                   color:
                                     event.severity === "critical"
                                       ? "error.main"
-                                      : event.severity === "warning"
+                                      : event.severity === "medium" || event.severity === "high"
                                       ? "warning.main"
-                                      : "info.main",
+                                      : "success.main",
                                 }}
                               />
                               <Badge variant={severityColors[event.severity]}>

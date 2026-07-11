@@ -79,4 +79,29 @@ describe('CareerExploration', () => {
     const { container } = wrap(<CareerExploration />);
     expect(container.querySelector('[data-testid="CreateActivityDialog"]')).toBeNull();
   });
+
+  it('shows only today-or-later activities as upcoming (past events excluded)', async () => {
+    const api = await import('@/lib/api/institution');
+    const iso = (offsetDays: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    };
+    const activity = (id: string, title: string, offset: number) => ({
+      id, tenant_id: 't1', activity_type: 'career_talk', title,
+      date: iso(offset), is_completed: false, created_at: '',
+    });
+    (api.fetchCareerExplorationActivities as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValue([activity('p', 'Past Activity', -5), activity('f', 'Future Activity', 5)]);
+
+    const freshQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { findAllByText, getAllByText } = render(
+      <QueryClientProvider client={freshQc}><MemoryRouter><CareerExploration /></MemoryRouter></QueryClientProvider>
+    );
+
+    // Future activity renders in both the full Activities list and the Upcoming tab.
+    expect(await findAllByText('Future Activity')).toHaveLength(2);
+    // Past activity renders only in the full Activities list, never in Upcoming.
+    expect(getAllByText('Past Activity')).toHaveLength(1);
+  });
 });

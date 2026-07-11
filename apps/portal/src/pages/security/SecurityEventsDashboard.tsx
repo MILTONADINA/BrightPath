@@ -42,10 +42,10 @@ export default function SecurityEventsDashboard() {
   const typedEvents = (events || []) as SecurityEvent[];
   const unresolvedEvents = typedEvents.filter(e => !e.resolved);
   const criticalEvents = typedEvents.filter(e => e.severity === "critical");
-  const warningEvents = typedEvents.filter(e => e.severity === "warning");
+  const elevatedEvents = typedEvents.filter(e => e.severity === "high" || e.severity === "medium");
 
-  const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { critical: "destructive", warning: "warning", info: "secondary" };
-  const severityIcons: Record<string, React.ReactNode> = { critical: <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />, warning: <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />, info: <SecurityIcon sx={{ height: 16, width: 16, color: 'primary.main' }} /> };
+  const severityColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { critical: "destructive", high: "destructive", medium: "warning", low: "secondary" };
+  const severityIcons: Record<string, React.ReactNode> = { critical: <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />, high: <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />, medium: <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />, low: <SecurityIcon sx={{ height: 16, width: 16, color: 'primary.main' }} /> };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -75,10 +75,10 @@ export default function SecurityEventsDashboard() {
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Warnings</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>High / Medium</CardTitle>
             <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{warningEvents.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{elevatedEvents.length}</Box></CardContent>
         </Card>
       </Box>
 
@@ -96,8 +96,8 @@ export default function SecurityEventsDashboard() {
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.description}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-                        {severityIcons[e.severity || "info"]}
-                        <Badge variant={severityColors[e.severity || "info"] || "outline"}>{e.severity || "info"}</Badge>
+                        {severityIcons[e.severity || "low"]}
+                        <Badge variant={severityColors[e.severity || "low"] || "outline"}>{e.severity || "low"}</Badge>
                       </Box>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'center', fontSize: '0.75rem' }}>{e.ip_address || "-"}</TableCell>

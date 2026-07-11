@@ -13,13 +13,23 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mock data mirrors the REAL backend response shapes: MrrData exposes
+// current_mrr/projected_arr, and outstanding is an OutstandingData[] array of
+// per-tenant rollups (amount/days_overdue), never a single object.
 vi.mock('@/hooks/usePlatformRevenue', () => ({
-  useMrrData: () => ({ data: { mrr: 120000, arr: 1440000 } }),
+  useMrrData: () => ({ data: { current_mrr: 120000, previous_mrr: 100000, growth_rate: 20, projected_arr: 1440000 } }),
   useMonthlyRevenue: () => ({ data: [{ month: '2026-01', revenue: 100000 }, { month: '2026-02', revenue: 120000 }] }),
   useRevenueByPlan: () => ({ data: [] }),
   useRevenueByCountry: () => ({ data: [] }),
   useTopPayingTenants: () => ({ data: [] }),
-  useOutstandingInvoices: () => ({ data: { outstanding: 50000, overdueCount: 2, pendingCount: 5 }, error: null }),
+  useOutstandingInvoices: () => ({
+    data: [
+      { tenant_id: 't1', tenant_name: 'A', amount: 30000, due_date: '2026-01-01', days_overdue: 10, invoice_count: 2 },
+      { tenant_id: 't2', tenant_name: 'B', amount: 15000, due_date: '2026-02-01', days_overdue: 5, invoice_count: 1 },
+      { tenant_id: 't3', tenant_name: 'C', amount: 5000, due_date: '2026-12-01', days_overdue: 0, invoice_count: 1 },
+    ],
+    error: null,
+  }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -72,14 +82,8 @@ vi.mock('@/pages/platform/RevenueChartsSection', () => ({
   RevenueByCountryChart: (props: any) => <div data-testid="RevenueByCountryChart">RevenueByCountryChart</div>,
 }));
 
-// Mock the page to a stable shell. The real source uses recharts'
-// ResponsiveContainer which relies on ResizeObserver; under jsdom it can
-// hang waiting for a layout signal. The shell mock keeps this test fast and
-// deterministic — rendering behaviour is covered by the charts-section tests.
-vi.mock('@/pages/platform/PlatformRevenueDashboard', () => ({
-  default: () => <div data-testid="dashboardlayout"><div data-testid="platform-revenue-dashboard">PlatformRevenueDashboard</div></div>,
-}));
-
+// The page's only recharts consumer (RevenueChartsSection) is mocked above, so
+// the real page renders fine under jsdom without a ResizeObserver hang.
 import PlatformRevenueDashboard from '@/pages/platform/PlatformRevenueDashboard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -96,5 +100,19 @@ describe('PlatformRevenueDashboard', () => {
   it('renders the dashboard layout', () => {
     const { getByTestId } = wrap(<PlatformRevenueDashboard />);
     expect(getByTestId('dashboardlayout')).toBeTruthy();
+  });
+
+  it('renders MRR and ARR from current_mrr / projected_arr', () => {
+    const { getByText } = wrap(<PlatformRevenueDashboard />);
+    expect(getByText('KES 120,000')).toBeTruthy();
+    expect(getByText('KES 1,440,000')).toBeTruthy();
+  });
+
+  it('aggregates the outstanding array into total, overdue and pending counts', () => {
+    const { getByText } = wrap(<PlatformRevenueDashboard />);
+    // 30000 + 15000 + 5000 = 50000
+    expect(getByText('KES 50,000')).toBeTruthy();
+    // days_overdue > 0 => overdue (2 rows); days_overdue <= 0 => pending (1 row)
+    expect(getByText('2 overdue, 1 pending')).toBeTruthy();
   });
 });

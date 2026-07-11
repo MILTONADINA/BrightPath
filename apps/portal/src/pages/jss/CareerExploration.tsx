@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import BalanceIcon from "@mui/icons-material/Balance";
 import BuildIcon from "@mui/icons-material/Build";
@@ -66,12 +66,15 @@ const CareerExploration: React.FC = () => {
     enabled: !!tenantId
   });
 
-  // Fetch upcoming activities
-  const { data: upcomingActivities } = useQuery({
-    queryKey: ['career-activities-upcoming', tenantId],
-    queryFn: () => fetchCareerExplorationActivities(tenantId!, true),
-    enabled: !!tenantId
-  });
+  // Derive upcoming activities client-side. The backend ignores the `upcoming`
+  // flag, so a second request returned the full list (past events shown as
+  // upcoming). Filter to activities dated today or later (start-of-day normalized).
+  const upcomingActivities = useMemo(() => {
+    if (!activities) return undefined;
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    return activities.filter(a => new Date(a.date) >= startOfToday);
+  }, [activities]);
 
   // Create activity mutation
   const createMutation = useMutation({

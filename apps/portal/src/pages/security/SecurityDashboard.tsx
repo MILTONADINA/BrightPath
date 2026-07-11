@@ -11,6 +11,15 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Box from "@mui/material/Box";
 
+// Backend severity vocabulary is low | medium | high | critical (default medium);
+// map each to a distinct badge color instead of collapsing everything to "secondary".
+const SEVERITY_BADGE_VARIANT: Record<string, "default" | "secondary" | "destructive" | "warning"> = {
+  critical: "destructive",
+  high: "warning",
+  medium: "default",
+  low: "secondary",
+};
+
 export default function SecurityDashboard() {
   const { events, resolveEvent } = useSecurityEvents();
   const { sessions, revokeSession } = useUserSessions();
@@ -90,15 +99,7 @@ export default function SecurityDashboard() {
                     <TableRow key={event.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{event.event_type}</TableCell>
                       <TableCell>
-                        <Badge
-                          variant={
-                            event.severity === "critical"
-                              ? "destructive"
-                              : event.severity === "warning"
-                              ? "default"
-                              : "secondary"
-                          }
-                        >
+                        <Badge variant={SEVERITY_BADGE_VARIANT[event.severity] ?? "secondary"}>
                           {event.severity}
                         </Badge>
                       </TableCell>

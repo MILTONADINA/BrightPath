@@ -66,9 +66,14 @@ export default function PlatformRevenueDashboard() {
   }
   const previousMonthRevenue = monthlyRevenue?.[monthlyRevenue.length - 2]?.revenue || 0;
   const currentMonthRevenue = monthlyRevenue?.[monthlyRevenue.length - 1]?.revenue || 0;
-  const revenueGrowth = previousMonthRevenue > 0 
+  const revenueGrowth = previousMonthRevenue > 0
     ? ((currentMonthRevenue - previousMonthRevenue) / previousMonthRevenue * 100).toFixed(1)
     : "0";
+
+  // Outstanding is an array of per-tenant rollups — aggregate before rendering.
+  const outstandingTotal = outstandingData?.reduce((sum, r) => sum + (r.amount || 0), 0) || 0;
+  const overdueCount = outstandingData?.filter((r) => r.days_overdue > 0).length || 0;
+  const pendingCount = outstandingData?.filter((r) => r.days_overdue <= 0).length || 0;
 
   return (
     <DashboardLayout>
@@ -101,7 +106,7 @@ export default function PlatformRevenueDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                KES {(mrrData?.mrr || 0).toLocaleString()}
+                KES {(mrrData?.current_mrr || 0).toLocaleString()}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Monthly Recurring Revenue
@@ -116,7 +121,7 @@ export default function PlatformRevenueDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                KES {(mrrData?.arr || 0).toLocaleString()}
+                KES {(mrrData?.projected_arr || 0).toLocaleString()}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Annual Recurring Revenue
@@ -150,10 +155,10 @@ export default function PlatformRevenueDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
-                KES {(outstandingData?.outstanding || 0).toLocaleString()}
+                KES {outstandingTotal.toLocaleString()}
               </Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                {outstandingData?.overdueCount || 0} overdue, {outstandingData?.pendingCount || 0} pending
+                {overdueCount} overdue, {pendingCount} pending
               </Box>
             </CardContent>
           </Card>

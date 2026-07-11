@@ -13,8 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const mockState = vi.hoisted(() => ({ events: [] as Array<Record<string, unknown>> }));
+
 vi.mock('@/hooks/useSecurityEvents', () => ({
-  useSecurityEvents: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useSecurityEvents: () => ({ events: mockState.events, isLoading: false, error: null, resolveEvent: vi.fn(), createEvent: vi.fn() })
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -55,9 +57,38 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+const makeEvent = (severity: string, resolved: boolean, id: string) => ({
+  id,
+  severity,
+  resolved,
+  event_type: 'login_attempt',
+  description: 'desc',
+  ip_address: null,
+  created_at: new Date('2026-01-01T00:00:00Z').toISOString(),
+});
+
 describe('SecurityEvents', () => {
   it('renders without crashing', () => {
+    mockState.events = [];
     const { container } = wrap(<SecurityEvents />);
     expect(container).toBeTruthy();
+  });
+
+  it('counts open medium+high events as warnings and critical separately (backend low/medium/high/critical vocabulary)', () => {
+    mockState.events = [
+      makeEvent('low', false, 'e1'),
+      makeEvent('medium', false, 'e2'),
+      makeEvent('medium', false, 'e3'),
+      makeEvent('high', false, 'e4'),
+      makeEvent('critical', false, 'e5'),
+      makeEvent('medium', true, 'e6'),
+    ];
+    const { getByText, getAllByText } = wrap(<SecurityEvents />);
+    // total = 6
+    expect(getByText('6')).toBeTruthy();
+    // warnings = open medium (2) + open high (1) = 3 (was always 0 with stale 'warning' vocab)
+    expect(getByText('3')).toBeTruthy();
+    // critical (1) and resolved (1) both render as "1"
+    expect(getAllByText('1').length).toBeGreaterThanOrEqual(2);
   });
 });

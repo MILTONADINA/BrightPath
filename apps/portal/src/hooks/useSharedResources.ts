@@ -17,7 +17,7 @@ export function useSharedResources(resourceType?: string) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: resources, isLoading } = useQuery({
+  const { data: resources, isLoading, error } = useQuery({
     queryKey: ["shared-resources", resourceType, profile?.tenant_id],
     queryFn: async () => {
       return libraryApi.fetchSharedResources(resourceType);
@@ -114,7 +114,7 @@ export function useSharedResources(resourceType?: string) {
   });
 
   return {
-    resources: resources || [], isLoading,
+    resources: resources || [], isLoading, error: (error as Error),
     createResource: createMutation.mutate, publishResource: publishMutation.mutate,
     grantPermission: grantPermissionMutation.mutate, logUsage: logUsageMutation.mutate,
     isCreating: createMutation.isPending, isPublishing: publishMutation.isPending, isGranting: grantPermissionMutation.isPending,

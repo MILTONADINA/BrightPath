@@ -27,7 +27,8 @@ describe('RecentReconciledTable', () => {
         amount: 5000,
         payment_date: '2024-03-15',
         students: {
-          profiles: { full_name: 'Jane Doe' },
+          first_name: 'Jane',
+          last_name: 'Doe',
           admission_number: 'ADM001',
         },
         invoices: { invoice_number: 'INV-001' },
@@ -46,7 +47,8 @@ describe('RecentReconciledTable', () => {
         amount: 5000,
         payment_date: '2024-03-15',
         students: {
-          profiles: { full_name: 'Jane Doe' },
+          first_name: 'Jane',
+          last_name: 'Doe',
           admission_number: 'ADM001',
         },
         invoices: { invoice_number: 'INV-001' },
@@ -70,7 +72,8 @@ describe('RecentReconciledTable', () => {
         amount: 5000,
         payment_date: '2024-03-15',
         students: {
-          profiles: { full_name: 'Jane Doe' },
+          first_name: 'Jane',
+          last_name: 'Doe',
           admission_number: 'ADM001',
         },
         invoices: { invoice_number: 'INV-001' },

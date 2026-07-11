@@ -15,9 +15,13 @@ const SELECTED_REQUEST = {
   status: 'pending',
 };
 
+// Controllable so a test can supply the array shape the backend actually
+// returns (staff_leave_balances[]), not the keyed object the page consumes.
+const balanceMock = vi.hoisted(() => ({ current: null as unknown }));
+
 vi.mock('@/hooks/queries/useStaff', () => ({
   useLeaveRequests: () => ({ data: [SELECTED_REQUEST] }),
-  useStaffLeaveBalance: () => ({ data: null }),
+  useStaffLeaveBalance: () => ({ data: balanceMock.current }),
 }));
 
 // Expose onSelect so the regression test can trigger the previously-crashing path.
@@ -93,5 +97,25 @@ describe('StaffLeaveManagementPage', () => {
 
     expect(getByText(/Request Details/)).toBeTruthy();
     expect(getByText(/Family event/)).toBeTruthy();
+  });
+
+  // Regression: the balance cards always rendered 0 because the page read a
+  // keyed object (leaveBalance.annual?.remaining) while the backend returns
+  // staff_leave_balances[] with remaining_days/used_days. The page must now
+  // reshape the array and show real remaining/taken values.
+  it('renders real leave-balance values from the array API shape', () => {
+    balanceMock.current = [
+      { leave_type: 'annual', remaining_days: 15, used_days: 6, total_days: 21 },
+      { leave_type: 'sick', remaining_days: 12, used_days: 2, total_days: 14 },
+    ];
+    try {
+      const { getByText, container } = wrap(<StaffLeaveManagementPage />);
+      expect(getByText('15')).toBeTruthy(); // annual remaining
+      expect(getByText('12')).toBeTruthy(); // sick remaining
+      expect(container.textContent).toContain('6 taken of 21 days');
+      expect(container.textContent).toContain('2 taken of 14 days');
+    } finally {
+      balanceMock.current = null;
+    }
   });
 });

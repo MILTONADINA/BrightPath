@@ -35,7 +35,7 @@ const mockPayment = {
   payment_reference: 'MPESA123',
   amount: 5000,
   payment_date: '2025-03-01',
-  students: { profiles: { full_name: 'Jane Doe' }, admission_number: 'ADM001' },
+  students: { first_name: 'Jane', last_name: 'Doe', admission_number: 'ADM001' },
   invoices: { invoice_number: 'INV001' },
 };
 

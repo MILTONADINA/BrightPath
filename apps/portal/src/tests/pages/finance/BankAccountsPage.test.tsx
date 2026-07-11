@@ -13,9 +13,26 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const bankTransactionsSpy = vi.fn();
+
 vi.mock('@/hooks/useBankAccounts', () => ({
-  useBankAccounts: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useBankTransactions: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useBankAccounts: () => ({
+    data: [
+      { id: 'acc-1', tenant_id: 't1', account_name: 'Operations', account_number: '12345678', bank_name: 'Equity', is_primary: true, balance: 1000, created_at: '2026-01-01' },
+      { id: 'acc-2', tenant_id: 't1', account_name: 'Payroll', account_number: '87654321', bank_name: 'KCB', is_primary: false, balance: 500, created_at: '2026-01-01' },
+    ],
+    isLoading: false, error: null, refetch: vi.fn(),
+  }),
+  useBankTransactions: (accountId?: string) => {
+    bankTransactionsSpy(accountId);
+    return {
+      data: [
+        { id: 'tx-1', account_id: 'acc-1', type: 'credit', amount: 250, description: 'Fee payment', balance_after: 1250, transaction_date: '2026-02-01', created_at: '2026-02-01' },
+        { id: 'tx-2', account_id: 'acc-1', type: 'debit', amount: 80, description: 'Supplies', balance_after: 1170, transaction_date: '2026-02-02', created_at: '2026-02-02' },
+      ],
+      isLoading: false, error: null, refetch: vi.fn(),
+    };
+  },
   useSyncBankAccount: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -63,5 +80,15 @@ describe('BankAccountsPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<BankAccountsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('passes the first account id to useBankTransactions so the transactions card is populated', () => {
+    bankTransactionsSpy.mockClear();
+    const { getByText } = wrap(<BankAccountsPage />);
+    // Selector defaults to the first account rather than calling with no id (dead card).
+    expect(bankTransactionsSpy).toHaveBeenCalledWith('acc-1');
+    // Real BankTransaction shape (type + description) renders, not the old transaction_type.
+    expect(getByText('Fee payment')).toBeTruthy();
+    expect(getByText('credit')).toBeTruthy();
   });
 });

@@ -14,6 +14,11 @@ const summaryState: { data: unknown } = { data: [] };
 // badge renders — field-drift guard for the payments table.
 const paymentsState: { data: unknown } = { data: [] };
 
+// Mutable invoices the useStudentInvoices mock returns, so tests can feed the
+// real wire shape (Invoice[] uses `total_amount`) and assert the Amount cell
+// renders — field-drift guard for the invoices table.
+const invoicesState: { data: unknown } = { data: [] };
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
@@ -25,7 +30,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/queries/useFinancial', () => ({
   useStudentFinancialSummary: () => ({ data: summaryState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useStudentInvoices: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useStudentInvoices: () => ({ data: invoicesState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useStudentPayments: () => ({ data: paymentsState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
@@ -111,5 +116,20 @@ describe('StudentFinancialSummary', () => {
 
     expect(getByText('mpesa')).toBeTruthy();
     paymentsState.data = [];
+  });
+
+  it('renders the invoice amount from total_amount (wire field is total_amount)', () => {
+    // Invoice[] wire shape exposes `total_amount`; the page previously read a
+    // non-existent `amount` field so the Amount cell was always blank.
+    summaryState.data = { totalInvoiced: 0, totalPaid: 0, totalBalance: 0, invoiceCount: 1, paymentCount: 0 };
+    invoicesState.data = [
+      { id: 'inv-1', invoice_number: 'INV-001', total_amount: 45000, status: 'issued', due_date: '2026-08-01' },
+    ];
+    const { getByTestId, getByText } = wrap(<StudentFinancialSummary />);
+    fireEvent.change(getByTestId('input'), { target: { value: 'stu-123' } });
+
+    expect(getByText('INV-001')).toBeTruthy();
+    expect(getByText('$45,000')).toBeTruthy();
+    invoicesState.data = [];
   });
 });

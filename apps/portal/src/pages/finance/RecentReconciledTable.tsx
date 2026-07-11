@@ -14,7 +14,7 @@ interface Payment {
   payment_reference?: string;
   amount?: number;
   payment_date?: string;
-  students?: { profiles?: { full_name?: string }; admission_number?: string };
+  students?: { first_name?: string; last_name?: string; admission_number?: string };
   invoices?: { invoice_number?: string };
 }
 
@@ -49,7 +49,7 @@ export function RecentReconciledTable({ payments }: RecentReconciledTableProps) 
                 <TableRow key={payment.id}>
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{displayRef}</TableCell>
                   <TableCell>
-                    {payment.students?.profiles?.full_name || "N/A"}
+                    {`${payment.students?.first_name ?? ''} ${payment.students?.last_name ?? ''}`.trim() || "N/A"}
                     <br />
                     <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       {payment.students?.admission_number || ""}

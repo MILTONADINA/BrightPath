@@ -4,7 +4,7 @@
  * Complete leave request workflow and management
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import AddIcon from "@mui/icons-material/Add";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -34,6 +34,27 @@ export function StaffLeaveManagementPage() {
     const { data: myRequests } = useLeaveRequests({ staffId: staffId ?? undefined });
     const { data: leaveBalance } = useStaffLeaveBalance(staffId || '', new Date().getFullYear());
 
+    // Backend GET /staff/leave/balance/:staffId returns staff_leave_balances[]
+    // (one row per leave_type), not a keyed object — so the cards previously
+    // read undefined and always rendered 0. Reshape into a keyed map, renaming
+    // remaining_days→remaining, used_days→taken, total_days→total.
+    const balanceByType = useMemo(() => {
+        const rows = (Array.isArray(leaveBalance) ? leaveBalance : []) as Array<{
+            leave_type: string;
+            remaining_days?: number;
+            used_days?: number;
+            total_days?: number;
+        }>;
+        return rows.reduce<Record<string, { remaining: number; taken: number; total: number }>>((acc, r) => {
+            acc[r.leave_type] = {
+                remaining: r.remaining_days ?? 0,
+                taken: r.used_days ?? 0,
+                total: r.total_days ?? 0,
+            };
+            return acc;
+        }, {});
+    }, [leaveBalance]);
+
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -55,9 +76,9 @@ export function StaffLeaveManagementPage() {
                             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Annual Leave</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.annual?.remaining || 0}</Box>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{balanceByType.annual?.remaining || 0}</Box>
                             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                {leaveBalance.annual?.taken || 0} taken of 21 days
+                                {balanceByType.annual?.taken || 0} taken of 21 days
                             </Box>
                         </CardContent>
                     </Card>
@@ -66,9 +87,9 @@ export function StaffLeaveManagementPage() {
                             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sick Leave</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.sick?.remaining || 0}</Box>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{balanceByType.sick?.remaining || 0}</Box>
                             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                {leaveBalance.sick?.taken || 0} taken of 14 days
+                                {balanceByType.sick?.taken || 0} taken of 14 days
                             </Box>
                         </CardContent>
                     </Card>
@@ -77,9 +98,9 @@ export function StaffLeaveManagementPage() {
                             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maternity Leave</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.maternity?.remaining || 0}</Box>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{balanceByType.maternity?.remaining || 0}</Box>
                             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                {leaveBalance.maternity?.taken || 0} taken of 90 days
+                                {balanceByType.maternity?.taken || 0} taken of 90 days
                             </Box>
                         </CardContent>
                     </Card>
@@ -88,9 +109,9 @@ export function StaffLeaveManagementPage() {
                             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Paternity Leave</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.paternity?.remaining || 0}</Box>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{balanceByType.paternity?.remaining || 0}</Box>
                             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                {leaveBalance.paternity?.taken || 0} taken of 14 days
+                                {balanceByType.paternity?.taken || 0} taken of 14 days
                             </Box>
                         </CardContent>
                     </Card>

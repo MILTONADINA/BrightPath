@@ -35,6 +35,7 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 }));
 
 import { useSecurityEvents } from '@/hooks/useSecurityEvents';
+import { fetchSecurityAuditEvents } from '@/lib/api/sessions';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -42,10 +43,11 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useSecurityEvents', () => {
-  it('returns events, isLoading, createEvent, resolveEvent', () => {
+  it('returns events, isLoading, error, createEvent, resolveEvent', () => {
     const { result } = renderHook(() => useSecurityEvents(), { wrapper });
     expect(result.current).toHaveProperty('events');
     expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('error');
     expect(result.current).toHaveProperty('createEvent');
     expect(result.current).toHaveProperty('resolveEvent');
   });
@@ -84,5 +86,12 @@ describe('useSecurityEvents', () => {
   it('resolveEvent is callable as a function', () => {
     const { result } = renderHook(() => useSecurityEvents(), { wrapper });
     expect(typeof result.current.resolveEvent).toBe('function');
+  });
+
+  it('surfaces the query error so consuming pages can render ErrorState', async () => {
+    vi.mocked(fetchSecurityAuditEvents).mockRejectedValueOnce(new Error('boom'));
+    const { result } = renderHook(() => useSecurityEvents(), { wrapper });
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect((result.current.error as Error).message).toBe('boom');
   });
 });

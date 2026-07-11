@@ -12,7 +12,7 @@ export function useSecurityEvents(filters?: { severity?: "info" | "warning" | "c
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: events, isLoading } = useQuery({
+  const { data: events, isLoading, error } = useQuery({
     queryKey: ["security-events", filters],
     // The list endpoint returns recent tenant-scoped events; severity/resolved
     // filtering is applied client-side in the consuming page.
@@ -42,5 +42,5 @@ export function useSecurityEvents(filters?: { severity?: "info" | "warning" | "c
     onError: (error: Error) => { toast({ title: "Error resolving event", description: error.message, variant: "destructive" }); },
   });
 
-  return { events, isLoading, createEvent: createEvent.mutate, resolveEvent: resolveEvent.mutate };
+  return { events, isLoading, error, createEvent: createEvent.mutate, resolveEvent: resolveEvent.mutate };
 }

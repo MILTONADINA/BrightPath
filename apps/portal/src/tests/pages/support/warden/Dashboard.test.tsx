@@ -31,7 +31,12 @@ vi.mock('@/components/shared/ErrorState', () => ({
 }));
 
 vi.mock('@/components/shared/EmptyState', () => ({
-  EmptyState: ({ title }: any) => <div data-testid="empty-state">{title}</div>,
+  EmptyState: ({ title, icon: Icon }: any) => (
+    <div data-testid="empty-state">
+      {Icon ? <Icon data-testid="empty-state-icon" /> : null}
+      {title}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -116,5 +121,13 @@ describe('WardenDashboard', () => {
   it('keeps the Allocate Student action interactive', () => {
     const { getByText } = wrap(<WardenDashboard />);
     expect((getByText('Allocate Student').closest('button'))).not.toBeDisabled();
+  });
+
+  // Regression: empty-state icons must be passed via the lowercase `icon` prop
+  // (component destructures `icon`, not `Icon`), else they never render.
+  it('passes the icon prop so empty-state icons render', () => {
+    const { getAllByTestId } = wrap(<WardenDashboard />);
+    // hostels, allocations, and attendance tabs all render an empty EmptyState.
+    expect(getAllByTestId('empty-state-icon').length).toBe(3);
   });
 });

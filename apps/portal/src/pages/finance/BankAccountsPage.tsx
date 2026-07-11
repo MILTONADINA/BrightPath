@@ -17,14 +17,20 @@ import { useBankAccounts, useBankTransactions, useSyncBankAccount } from "@/hook
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
+import { useState } from "react";
 
 // BankAccount shape is inferred from useBankAccounts() (canonical @/lib/api/financial
 // type: account_name / balance / bank_name / account_number / last_synced_at).
-interface Transaction { id: string; amount: number; transaction_type: string; description?: string; transaction_date: string; bank_accounts?: { name: string }; }
-
+// Bank transactions are per-account (GET /finance/bank-accounts/:id/transactions),
+// so an account must be selected before any transactions can load.
 export default function BankAccountsPage() {
   const { data: accounts, isLoading, error, } = useBankAccounts();
-  const { data: transactions, } = useBankTransactions();
+  const [selectedAccountId, setSelectedAccountId] = useState<string>("");
+  // Default to the first account so the Recent Transactions card is populated.
+  const effectiveAccountId = selectedAccountId || accounts?.[0]?.id;
+  const { data: transactions, } = useBankTransactions(effectiveAccountId);
   const syncAccount = useSyncBankAccount();
 
   if (isLoading) {
@@ -43,7 +49,8 @@ export default function BankAccountsPage() {
     );
   }
   const typedAccounts = accounts || [];
-  const typedTransactions = (transactions || []) as unknown as Transaction[];
+  const typedTransactions = transactions || [];
+  const selectedAccount = typedAccounts.find((a) => a.id === effectiveAccountId);
   const totalBalance = typedAccounts.reduce((sum, a) => sum + (a.balance || 0), 0);
 
   return (
@@ -100,19 +107,27 @@ export default function BankAccountsPage() {
       <Card>
         <CardHeader><CardTitle>Recent Transactions</CardTitle><CardDescription>Last 50 transactions</CardDescription></CardHeader>
         <CardContent>
+          {typedAccounts.length > 0 && (
+            <TextField select size="small" label="Account" value={effectiveAccountId ?? ''} onChange={(e) => setSelectedAccountId(e.target.value)} sx={{ mb: 2, minWidth: 240 }}>
+              {typedAccounts.map((a) => (<MenuItem key={a.id} value={a.id}>{a.account_name}</MenuItem>))}
+            </TextField>
+          )}
           {typedTransactions.length > 0 ? (
             <Table>
               <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Account</TableHead><TableHead>Description</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'right' }}>Amount</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedTransactions.slice(0, 20).map((tx) => (
-                  <TableRow key={tx.id}>
-                    <TableCell>{format(new Date(tx.transaction_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell>{tx.bank_accounts?.name || "-"}</TableCell>
-                    <TableCell>{tx.description || "-"}</TableCell>
-                    <TableCell><Badge variant="outline">{tx.transaction_type}</Badge></TableCell>
-                    <TableCell className={`text-right font-bold ${tx.amount >= 0 ? "text-green-600" : "text-red-600"}`}>{tx.amount >= 0 ? "+" : ""}{tx.amount.toLocaleString()}</TableCell>
-                  </TableRow>
-                ))}
+                {typedTransactions.slice(0, 20).map((tx) => {
+                  const isCredit = tx.type === 'credit';
+                  return (
+                    <TableRow key={tx.id}>
+                      <TableCell>{format(new Date(tx.transaction_date), "MMM d, yyyy")}</TableCell>
+                      <TableCell>{selectedAccount?.account_name || "-"}</TableCell>
+                      <TableCell>{tx.description || "-"}</TableCell>
+                      <TableCell><Badge variant="outline">{tx.type}</Badge></TableCell>
+                      <TableCell sx={{ textAlign: 'right', fontWeight: 700, color: isCredit ? 'success.main' : 'error.main' }}>{isCredit ? "+" : "-"}{Math.abs(tx.amount).toLocaleString()}</TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No transactions</Box>)}

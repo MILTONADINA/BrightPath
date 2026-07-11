@@ -17,12 +17,12 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStudentFinancialSummary, useStudentInvoices, useStudentPayments } from "@/hooks/queries/useFinancial";
+import type { Invoice } from "@/lib/api/financial";
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
 
 interface FinancialSummary { totalInvoiced: number; totalPaid: number; totalBalance: number; invoiceCount: number; paymentCount: number; }
-interface Invoice { id: string; invoice_number: string; amount: number; status: string; due_date: string; }
 interface Payment { id: string; amount: number; payment_date: string; payment_method: string; reference?: string; }
 
 export default function StudentFinancialSummary() {
@@ -36,7 +36,7 @@ export default function StudentFinancialSummary() {
   const isLoading = summaryLoading || invoicesLoading || paymentsLoading;
 
   const typedSummary = (summary || { totalInvoiced: 0, totalPaid: 0, totalBalance: 0, invoiceCount: 0, paymentCount: 0 }) as FinancialSummary;
-  const typedInvoices = (invoices || []) as unknown as Invoice[];
+  const typedInvoices: Invoice[] = invoices || [];
   const typedPayments = (payments || []) as unknown as Payment[];
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", pending: "warning", overdue: "destructive", cancelled: "outline" };
@@ -98,7 +98,7 @@ export default function StudentFinancialSummary() {
                       {typedInvoices.map((inv) => (
                         <TableRow key={inv.id}>
                           <TableCell sx={{ fontWeight: 500 }}>{inv.invoice_number}</TableCell>
-                          <TableCell>${inv.amount?.toLocaleString()}</TableCell>
+                          <TableCell>${inv.total_amount?.toLocaleString()}</TableCell>
                           <TableCell>{format(new Date(inv.due_date), "MMM d, yyyy")}</TableCell>
                           <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[inv.status] || "outline"}>{inv.status}</Badge></TableCell>
                         </TableRow>

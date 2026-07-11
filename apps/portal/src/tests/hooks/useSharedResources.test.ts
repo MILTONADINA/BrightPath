@@ -48,6 +48,7 @@ describe('useSharedResources', () => {
     const { result } = renderHook(() => useSharedResources(), { wrapper });
     expect(result.current).toHaveProperty('resources');
     expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('error');
     expect(result.current).toHaveProperty('createResource');
     expect(result.current).toHaveProperty('publishResource');
     expect(result.current).toHaveProperty('grantPermission');
@@ -74,6 +75,14 @@ describe('useSharedResources', () => {
     const { result } = renderHook(() => useSharedResources('document'), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.resources).toBeDefined();
+  });
+
+  it('exposes error when the fetch fails so the dashboard can render an ErrorState', async () => {
+    const libraryApi = await import('@/lib/api/library');
+    vi.mocked(libraryApi.fetchSharedResources).mockRejectedValueOnce(new Error('backend down'));
+    const { result } = renderHook(() => useSharedResources(), { wrapper });
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect((result.current.error as Error).message).toBe('backend down');
   });
 
   it('createResource is callable', () => {

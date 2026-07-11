@@ -199,9 +199,9 @@ serve(async (req) => {
               // here: its recipient_id is a NOT-NULL FK to public_users, but an
               // inbound message arrives from an arbitrary external phone that has
               // no user identity. R32-07.
-              const tenantId = await findTenantByPhone(
+              const tenantId = await findTenantByPhoneNumberId(
                 supabase,
-                value.metadata.display_phone_number,
+                value.metadata.phone_number_id,
               );
               if (tenantId === null) {
                 // No tenant matched this WhatsApp business number. tenant_id is
@@ -210,9 +210,10 @@ serve(async (req) => {
                 // silently dropped, and log loudly for reconciliation. R32-07.
                 console.warn(
                   `[WhatsApp Webhook] Inbound message ${message.id} from ` +
-                    `${message.from} has no matching tenant for business ` +
-                    `number ${value.metadata.display_phone_number}; NOT ` +
-                    `persisting (tenant_id is NOT NULL) — signaling retry`,
+                    `${message.from} has no matching tenant for phone_number_id ` +
+                    `${value.metadata.phone_number_id} (display ` +
+                    `${value.metadata.display_phone_number}); NOT persisting ` +
+                    `(tenant_id is NOT NULL) — signaling retry`,
                 );
                 inboundPersistFailed = true;
                 continue;
@@ -267,36 +268,44 @@ serve(async (req) => {
   }
 });
 
-/** Reduce a phone number to bare E.164 digits so formatting variants (spaces,
- * dashes, a leading '+') from Meta's `display_phone_number` and the stored
- * `settings.whatsapp.phone_number` compare equal. */
+/** Reduce a value to bare digits so formatting variants (spaces, dashes, a
+ * leading '+') compare equal. Used only for the legacy JSONB fallback. */
 function normalizePhone(phone: unknown): string {
   return typeof phone === "string" ? phone.replace(/\D/g, "") : "";
 }
 
 /**
- * Find tenant by WhatsApp phone number.
+ * Find the owning tenant for an inbound WhatsApp message by Meta's
+ * `phone_number_id` — the opaque business-number id echoed in
+ * `value.metadata.phone_number_id`.
  *
- * Meta's `display_phone_number` is often formatted ("+1 555-123-4567") while a
- * tenant may store bare digits ("15551234567") or vice-versa, so an exact JSONB
- * containment match alone misses legitimate tenants. We try the exact match
- * first (cheap, indexed) and fall back to comparing normalized E.164 digits.
+ * The authoritative source is the `whatsapp_settings` table: both the backend
+ * (settings-comms.service) and the `store-integration-credentials` edge
+ * function persist a tenant's `phone_number_id` there. This is the exact key
+ * Meta sends, so it is the primary (indexed, exact) match. Keying off
+ * `tenants.settings.whatsapp.phone_number` — as the previous code did — matched
+ * a field NO writer ever sets, so every inbound message failed to resolve a
+ * tenant and triggered a 503 redelivery storm.
  */
-async function findTenantByPhone(
+async function findTenantByPhoneNumberId(
   supabase: SupabaseClient,
-  phoneNumber: string,
+  phoneNumberId: string,
 ): Promise<string | null> {
-  // Fast path: exact stored-string match.
-  const exact = await supabase
-    .from("tenants")
-    .select("id")
-    .contains("settings", { whatsapp: { phone_number: phoneNumber } })
-    .maybeSingle();
-  if (exact.data?.id) return exact.data.id;
+  if (!phoneNumberId) return null;
 
-  // Fallback: fetch the (small) set of WhatsApp-configured tenants and compare
-  // normalized digits, so formatting differences don't drop the match.
-  const target = normalizePhone(phoneNumber);
+  // Primary: the table both sides actually write.
+  const primary = await supabase
+    .from("whatsapp_settings")
+    .select("tenant_id")
+    .eq("phone_number_id", phoneNumberId)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (primary.data?.tenant_id) return primary.data.tenant_id;
+
+  // Secondary fallback: some tenants held the id in the legacy
+  // tenants.settings.whatsapp.phone_number_id JSONB path (still read by
+  // send-whatsapp). Compare normalized digits so formatting variants resolve.
+  const target = normalizePhone(phoneNumberId);
   if (target) {
     const { data: candidates } = await supabase
       .from("tenants")
@@ -304,15 +313,15 @@ async function findTenantByPhone(
       .contains("settings", { whatsapp: {} });
     for (const t of candidates ?? []) {
       const stored = normalizePhone(
-        (t.settings as { whatsapp?: { phone_number?: unknown } })?.whatsapp
-          ?.phone_number,
+        (t.settings as { whatsapp?: { phone_number_id?: unknown } })?.whatsapp
+          ?.phone_number_id,
       );
       if (stored && stored === target) return t.id;
     }
   }
 
   console.warn(
-    `[WhatsApp Webhook] No tenant found for phone: ${phoneNumber}`,
+    `[WhatsApp Webhook] No tenant found for phone_number_id: ${phoneNumberId}`,
   );
   return null;
 }

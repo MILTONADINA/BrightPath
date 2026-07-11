@@ -380,6 +380,22 @@ describe('UniversityController', () => {
 
   // ========== Lecturer Dashboard ==========
   describe('getLecturerStats', () => {
+    it('allows the full lecturer-tier persona set (not TEACHER-only)', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        UniversityRegistrarController.prototype.getLecturerStats,
+      );
+      expect(roles).toEqual(
+        expect.arrayContaining([
+          UserRole.ADMIN,
+          UserRole.TEACHER,
+          UserRole.SENIOR_LECTURER,
+          UserRole.LECTURER,
+          UserRole.ASSISTANT_LECTURER,
+        ]),
+      );
+    });
+
     it('should call service with tenant_id and user sub', async () => {
       mockUniversityService.getLecturerStats.mockResolvedValue({
         totalCourses: 3,
@@ -403,6 +419,22 @@ describe('UniversityController', () => {
   });
 
   describe('getLecturerCourses', () => {
+    it('allows the full lecturer-tier persona set (not TEACHER-only)', () => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        UniversityRegistrarController.prototype.getLecturerCourses,
+      );
+      expect(roles).toEqual(
+        expect.arrayContaining([
+          UserRole.ADMIN,
+          UserRole.TEACHER,
+          UserRole.SENIOR_LECTURER,
+          UserRole.LECTURER,
+          UserRole.ASSISTANT_LECTURER,
+        ]),
+      );
+    });
+
     it('should call service with tenant_id and user sub', async () => {
       mockUniversityService.getLecturerCourses.mockResolvedValue([]);
       const result = await controller.getLecturerCourses(mockReq());

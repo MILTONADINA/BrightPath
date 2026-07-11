@@ -96,7 +96,7 @@ describe('AssignmentSubmissionsService', () => {
       await service.create(
         ASG_ID,
         TENANT,
-        { text_content: 'My answer' },
+        { text_content: 'My answer', submission_notes: 'ran late, sorry' },
         STUDENT_USER,
       );
 
@@ -120,6 +120,9 @@ describe('AssignmentSubmissionsService', () => {
       expect(arg.create.student_id).toBe(STUDENT_ID);
       expect(arg.create.assignment_id).toBe(ASG_ID);
       expect(arg.create.submission_text).toBe('My answer');
+      // The grader-facing note is now persisted (was silently dropped).
+      expect(arg.create.submission_notes).toBe('ran late, sorry');
+      expect(arg.update.submission_notes).toBe('ran late, sorry');
       expect(arg.create.status).toBe('submitted');
       expect(arg.update.status).toBe('submitted');
       expect(arg.create.submitted_at).toBeInstanceOf(Date);

@@ -593,6 +593,136 @@
         ]
       }
     },
+    "/api/v1/notifications/bulk": {
+      "post": {
+        "operationId": "NotificationBroadcastController_createBulk",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBulkNotificationsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Notifications created and queued for delivery"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Send a batch of notifications to multiple users",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/grade-release": {
+      "post": {
+        "description": "Creates individual notifications for each student and parent in the class when grades are released for an assessment.",
+        "operationId": "NotificationBroadcastController_notifyGradeRelease",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotifyGradeReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Notifications sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "notifiedCount": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Fan-out grade release notifications to all students/parents in a class",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/device-token": {
+      "post": {
+        "operationId": "NotificationBroadcastController_registerDeviceToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Device token registered"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register a device token for push notifications",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "NotificationBroadcastController_unregisterDeviceToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnregisterDeviceTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Device token removed"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Unregister a device token",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/api/v1/notifications/unread-count": {
       "get": {
         "operationId": "NotificationController_getUnreadCount",
@@ -808,136 +938,6 @@
           }
         ],
         "summary": "Delete a notification",
-        "tags": [
-          "Notifications"
-        ]
-      }
-    },
-    "/api/v1/notifications/bulk": {
-      "post": {
-        "operationId": "NotificationBroadcastController_createBulk",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateBulkNotificationsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Notifications created and queued for delivery"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Send a batch of notifications to multiple users",
-        "tags": [
-          "Notifications"
-        ]
-      }
-    },
-    "/api/v1/notifications/grade-release": {
-      "post": {
-        "description": "Creates individual notifications for each student and parent in the class when grades are released for an assessment.",
-        "operationId": "NotificationBroadcastController_notifyGradeRelease",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NotifyGradeReleaseDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Notifications sent",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "notifiedCount": {
-                      "type": "number"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Fan-out grade release notifications to all students/parents in a class",
-        "tags": [
-          "Notifications"
-        ]
-      }
-    },
-    "/api/v1/notifications/device-token": {
-      "post": {
-        "operationId": "NotificationBroadcastController_registerDeviceToken",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterDeviceTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Device token registered"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Register a device token for push notifications",
-        "tags": [
-          "Notifications"
-        ]
-      },
-      "delete": {
-        "operationId": "NotificationBroadcastController_unregisterDeviceToken",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UnregisterDeviceTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Device token removed"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Unregister a device token",
         "tags": [
           "Notifications"
         ]

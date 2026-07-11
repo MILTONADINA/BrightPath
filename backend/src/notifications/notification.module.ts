@@ -29,8 +29,13 @@ import { PrismaModule } from '../prisma/prisma.module';
     NotificationTemplatesService,
   ],
   controllers: [
-    NotificationController,
+    // NotificationBroadcastController owns the literal DELETE/POST
+    // 'device-token' routes and MUST register before NotificationController,
+    // whose @Delete(':id') (ParseUUIDPipe) would otherwise capture
+    // 'device-token' and reject it 400 (Express matches first-registered).
+    // Mirrors the classes.module.ts literal-before-:id ordering.
     NotificationBroadcastController,
+    NotificationController,
     NotificationPreferencesController,
     NotificationsSentController,
     NotificationTemplatesController,

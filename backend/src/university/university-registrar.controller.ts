@@ -60,7 +60,13 @@ export class UniversityRegistrarController {
 
   // Lecturer Dashboard
   @Get('lecturer/stats')
-  @Roles(UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.SENIOR_LECTURER,
+    UserRole.LECTURER,
+    UserRole.ASSISTANT_LECTURER,
+  )
   @ApiOperation({ summary: 'Get lecturer dashboard statistics' })
   @ApiResponse({
     status: 200,
@@ -76,7 +82,13 @@ export class UniversityRegistrarController {
   }
 
   @Get('lecturer/courses')
-  @Roles(UserRole.TEACHER)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.SENIOR_LECTURER,
+    UserRole.LECTURER,
+    UserRole.ASSISTANT_LECTURER,
+  )
   @ApiOperation({ summary: 'Get courses assigned to the lecturer' })
   @ApiResponse({
     status: 200,

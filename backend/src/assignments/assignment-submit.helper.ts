@@ -130,6 +130,8 @@ export async function submitStudentAssignment(
       : {};
   const data = {
     submission_text: dto.text_content ?? null,
+    // Grader-facing note the student types; persisted so listForAssignment shows it.
+    submission_notes: dto.submission_notes ?? null,
     status: isLate ? 'late' : 'submitted',
     submitted_at: now,
     updated_at: now,
@@ -183,6 +185,7 @@ export async function saveStudentAssignmentDraft(
   await loadEditableStatus(prisma, assignmentId, studentId);
   const data = {
     submission_text: dto.text_content ?? null,
+    submission_notes: dto.submission_notes ?? null,
     status: 'draft',
     updated_at: new Date(),
   };

@@ -687,6 +687,7 @@ model assignment_submissions {
   assignment_id   String          @db.Uuid
   student_id      String          @db.Uuid
   submission_text String?
+  submission_notes String?
   file_urls       Json?
   submitted_at    DateTime?       @db.Timestamptz(6)
   status          String          @default("draft") @db.VarChar(50)

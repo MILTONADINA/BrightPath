@@ -211,12 +211,23 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       fromStatus: string,
       data: Record<string, unknown>,
     ): Promise<FeeRow[]> => {
-      const { data: rows } = await supabase
+      const { data: rows, error } = await supabase
         .from("payments")
         .update(data)
         .eq("payment_reference", paymentRef)
         .eq("status", fromStatus)
         .select("id, tenant_id, amount, invoice_id");
+      // Surface a PostgREST failure instead of swallowing it: an unknown-column
+      // write (e.g. a column that does not exist on `payments`) returns an error
+      // and 0 rows, which would otherwise silently no-op the settlement — the
+      // fee payment never flips to completed and the invoice is never credited.
+      if (error) {
+        console.error(
+          `[Stripe Webhook] reconcileFeePayment update failed for ${paymentRef}:`,
+          error,
+        );
+        throw error;
+      }
       return (rows ?? []) as FeeRow[];
     };
 
@@ -380,7 +391,6 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
 
         const feeRows = await reconcileFeePayment(paymentIntent.id, "pending", {
           status: "completed",
-          paid_at: new Date().toISOString(),
           metadata: { stripe_event_id: event.id },
         });
 

@@ -463,12 +463,41 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
     // --- Owner-subscription flow ---------------------------------------------
     const { data: pendingSub } = await supabase
         .from('subscription_payments')
-        .select('id, invoice_id, status')
+        .select('id, invoice_id, status, amount')
         .eq('payment_reference', CheckoutRequestID)
         .eq('status', 'pending')
         .maybeSingle()
 
     if (pendingSub) {
+        // --- Amount validation (defence-in-depth) ----------------------------
+        // Never trust the callback-reported amount to mark the subscription
+        // invoice paid. Verify it matches the stored pending amount (within
+        // 0.01) exactly like the student-fee branch above and the MTN/Airtel
+        // webhooks. On mismatch, mark the payment 'failed' and credit nothing.
+        if (
+            status === 'completed' &&
+            details &&
+            details.amount !== undefined && details.amount !== null &&
+            Math.abs(Number(details.amount) - Number(pendingSub.amount)) > 0.01
+        ) {
+            console.error(
+                '[M-Pesa Webhook] Subscription amount mismatch! Expected:',
+                pendingSub.amount,
+                'Received:',
+                details.amount,
+                'CheckoutRequestID:',
+                CheckoutRequestID,
+            )
+            await supabase
+                .from('subscription_payments')
+                .update({ status: 'failed', processed_at: new Date().toISOString() })
+                .eq('id', pendingSub.id)
+                .eq('status', 'pending')
+
+            await logCallback(supabase, callback, sourceIP)
+            return
+        }
+
         // Only real subscription_payments columns are written (no metadata col).
         await supabase
             .from('subscription_payments')

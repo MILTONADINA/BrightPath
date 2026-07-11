@@ -3,8 +3,10 @@
 //
 // The pre-fix source (verified against backend/prisma/schema.prisma):
 //   - queried invoices `.eq("status", "unpaid")`  — there is NO 'unpaid'
-//     status (canonical: draft/sent/paid/partial); the unpaid set is
-//     status IN ('sent','partial') AND balance > 0.
+//     status; the canonical outstanding set is status IN
+//     ('pending','partial','overdue') AND balance > 0. ('sent' is a
+//     fee_reminder_logs status, NEVER an invoice status; invoices are created
+//     'pending' — see backend invoice-create.helper.ts / invoices-analytics.)
 //   - filtered `.gte("balance_due", ...)`         — the column is `balance`,
 //     there is NO `balance_due`.
 //   - branched on `rule.trigger_type` / `rule.trigger_days` — the rule has
@@ -29,14 +31,18 @@ const src = await Deno.readTextFile(SRC_URL);
 
 // --- The real "unpaid" predicate uses the real columns ---
 
-Deno.test("SG-25: invoices are filtered by the REAL unpaid status set, not 'unpaid'", () => {
+Deno.test("SG-25: invoices are filtered by the REAL outstanding status set, not 'unpaid'/'sent'", () => {
   assert(
-    src.includes('.in("status", ["sent", "partial"])'),
-    "must select status IN ('sent','partial') — the canonical unpaid set",
+    src.includes('.in("status", ["pending", "partial", "overdue"])'),
+    "must select status IN ('pending','partial','overdue') — the canonical outstanding set",
   );
   assert(
     !src.includes('.eq("status", "unpaid")'),
     "the phantom 'unpaid' status filter must be gone",
+  );
+  assert(
+    !src.includes('.in("status", ["sent", "partial"])'),
+    "'sent' is a fee_reminder_logs status, never an invoice status — must be gone",
   );
 });
 

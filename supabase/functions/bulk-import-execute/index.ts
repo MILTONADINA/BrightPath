@@ -290,24 +290,31 @@ serve(async (req: Request) => {
     }
 
     // Log import (best-effort — the audit write must never fail the import).
+    // Writes to the canonical `audit_logs` table (there is no `import_logs`
+    // table; the prior target silently dropped every write). The per-import
+    // tally is carried in the NOT-NULL-safe `changes` JSON column; NOT-NULL
+    // action/resource_type/status are always supplied.
     // R58: the Supabase query builder has no `.catch` (it returns { error }, it
-    // does not reject), so the prior `.catch(() => {})` was a type error and did
-    // not actually swallow anything; await it and ignore the result instead.
+    // does not reject), so await it and ignore the result instead.
     const { error: logError } = await supabase
-      .from("import_logs")
+      .from("audit_logs")
       .insert({
         tenant_id: tenantId,
         user_id: user.id,
-        type,
-        idempotency_key: idempotencyKey,
-        total_rows: data.length,
-        created: results.created,
-        updated: results.updated,
-        failed: results.failed,
-        errors: results.errors,
+        action: "bulk_import",
+        resource_type: type,
+        status: results.failed === 0 ? "success" : "partial",
+        changes: {
+          idempotency_key: idempotencyKey,
+          total_rows: data.length,
+          created: results.created,
+          updated: results.updated,
+          failed: results.failed,
+          errors: results.errors,
+        },
       });
     if (logError) {
-      console.warn(`import_logs write failed: ${logError.message}`);
+      console.warn(`audit_logs write failed: ${logError.message}`);
     }
 
     const responseBody = { success: results.failed === 0, ...results };

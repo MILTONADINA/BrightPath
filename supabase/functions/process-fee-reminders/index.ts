@@ -82,9 +82,11 @@ serve(async (req: Request) => {
           continue;
         }
 
-        // Find unpaid invoices for this rule's due_date window. "Unpaid" is
-        // status IN ('sent','partial') (NOT 'draft'/'paid') AND a positive
-        // remaining `balance` (the real Decimal column on invoices).
+        // Find unpaid invoices for this rule's due_date window. The canonical
+        // outstanding set is status IN ('pending','partial','overdue') (NOT
+        // 'draft'/'paid'; 'sent' is a fee_reminder_logs status, never an
+        // invoice status) AND a positive remaining `balance` (the real Decimal
+        // column on invoices).
         const { data: invoices } = await supabase
           .from("invoices")
           .select(
@@ -101,7 +103,7 @@ serve(async (req: Request) => {
           )
           .eq("tenant_id", rule.tenant_id)
           .is("deleted_at", null)
-          .in("status", ["sent", "partial"])
+          .in("status", ["pending", "partial", "overdue"])
           .gt("balance", 0)
           .eq("due_date", targetDueDate);
 

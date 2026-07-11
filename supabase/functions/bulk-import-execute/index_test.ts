@@ -117,3 +117,34 @@ Deno.test("first_name never resorts to null (NOT-NULL column)", () => {
     "first_name must fall back to the display name",
   );
 });
+
+Deno.test("import audit write targets the real audit_logs table", () => {
+  // There is no `import_logs` table — the prior write silently dropped. The fix
+  // redirects the audit insert to the canonical `audit_logs` table.
+  assertFalse(
+    /\.from\("import_logs"\)/.test(src),
+    "must not write to the non-existent import_logs table",
+  );
+  assert(
+    /\.from\("audit_logs"\)\s*\.insert\(/.test(src),
+    "import audit must write to the audit_logs table",
+  );
+});
+
+Deno.test("audit_logs insert supplies every NOT-NULL column", () => {
+  const idx = src.search(/\.from\("audit_logs"\)\s*\.insert\(/);
+  assert(idx >= 0, "audit_logs insert must exist");
+  const block = src.slice(idx, idx + 500);
+  // action / resource_type / status are NOT-NULL on audit_logs.
+  assert(/action:\s*"bulk_import"/.test(block), "must supply action");
+  assert(/resource_type:\s*type/.test(block), "must supply resource_type");
+  assert(
+    /status:\s*results\.failed\s*===\s*0/.test(block),
+    "must supply a success/partial status derived from the tally",
+  );
+  // The per-import tally is carried in the `changes` JSON column.
+  assert(
+    /changes:\s*\{/.test(block),
+    "must carry the import tally in the changes JSON column",
+  );
+});

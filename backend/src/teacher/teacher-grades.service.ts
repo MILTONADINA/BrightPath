@@ -7,7 +7,7 @@ import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherCaller } from './teacher-caller';
 import { computeGradeStatus } from './teacher-grade-status.helper';
 // prettier-ignore
-import { assertGradeStudentsInTenant, assertRosterAccess, CLASS_GRADES_INCLUDE, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
+import { assertClassSubjectAccess, assertGradeStudentsInTenant, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
 
 // TeacherGradesService — grade/assessment entry, split from TeacherAssessmentsService.
 @Injectable()
@@ -59,18 +59,29 @@ export class TeacherGradesService {
     });
     if (!assessment?.class_section_id) return { students: [] };
 
-    // Object-level auth (R88 parity with getClassGrades/saveGrades): gate a
-    // plain teacher to a (class, subject) they teach — cross-class roster IDOR.
-    await assertRosterAccess(this.ownership, assessment, tenantId, caller);
+    // Object-level auth (R88 parity): gate a plain teacher to a (class, subject)
+    // they teach — cross-class roster IDOR. assessment.class_section_id is a
+    // classes.id, so authz resolves via class_subjects under that class.
+    await assertClassSubjectAccess(
+      this.prisma,
+      this.ownership,
+      assessment.class_section_id,
+      assessment.subject_id ?? '',
+      tenantId,
+      caller?.userId,
+      caller?.roles,
+    );
 
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
         deleted_at: null,
-        class_section_id: assessment.class_section_id,
+        // enrollments key off class_sections.id; the assessment carries the
+        // parent classes.id — match every section under that class.
+        class_sections: { class_id: assessment.class_section_id },
         tenant_id: tenantId,
         status: 'enrolled',
       },
-      // SECURITY: clamp OUTER students to identity fields (bare include leaks national_id/dob/guardian_*/address).
+      // SECURITY: clamp OUTER students to identity fields (bare include leaks PII).
       include: ROSTER_STUDENT_INCLUDE,
       take: 100,
     });
@@ -109,13 +120,16 @@ export class TeacherGradesService {
     });
     if (!assessment) throw new NotFoundException('Assessment not found');
     const { subject_id: subjectId, term_id: termId } = assessment;
-    const classSectionId = assessment.class_section_id;
-    if (!termId || !subjectId || !classSectionId) {
+    const classId = assessment.class_section_id; // a classes.id, not a section id
+    if (!termId || !subjectId || !classId) {
       throw new NotFoundException('Assessment missing required fields');
     }
-    // Object-level auth (R88 parity): a plain teacher may only save grades for a (class_section, subject) they teach.
-    await this.ownership.assertCanImport(
-      classSectionId,
+    // Object-level auth (R88 parity): a plain teacher may only save grades for a
+    // (class, subject) they teach.
+    await assertClassSubjectAccess(
+      this.prisma,
+      this.ownership,
+      classId,
       subjectId,
       tenantId,
       enteredBy,
@@ -142,37 +156,23 @@ export class TeacherGradesService {
       }
     }
 
+    // grades.class_section_id FKs class_sections.id — resolve each student's
+    // section under the parent class from their live enrollment.
+    const sectionByStudent = await resolveEnrolledSections(
+      this.prisma,
+      grades.map((g) => g.student_id),
+      classId,
+      tenantId,
+    );
     await this.prisma.$transaction(
-      grades.map((g) =>
-        this.prisma.grades.upsert({
-          where: {
-            student_id_subject_id_assessment_id_term_id: {
-              student_id: g.student_id,
-              subject_id: subjectId,
-              assessment_id: assessmentId,
-              term_id: termId,
-            },
-          },
-          // deleted_at: null resurrects a soft-deleted row holding the unique slot (BDB-3).
-          update: {
-            marks_obtained: g.marks,
-            letter_grade: g.grade,
-            deleted_at: null,
-          },
-          create: {
-            student_id: g.student_id,
-            assessment_id: assessmentId,
-            tenant_id: assessment.tenant_id,
-            subject_id: subjectId,
-            term_id: termId,
-            class_section_id: classSectionId,
-            marks_obtained: g.marks,
-            max_marks: assessment.max_marks,
-            letter_grade: g.grade,
-            entered_by: enteredBy,
-          },
-        }),
-      ),
+      buildGradeUpserts(this.prisma, grades, sectionByStudent, {
+        assessmentId,
+        subjectId,
+        termId,
+        tenantId,
+        maxMarks: assessment.max_marks,
+        enteredBy,
+      }),
     );
     return { success: true };
   }

@@ -1140,20 +1140,32 @@ describe('PlatformService', () => {
   // getQuotaBreaches
   // =========================================================================
   describe('getQuotaBreaches', () => {
-    it('should return quota breaches', async () => {
-      prisma.$queryRaw.mockResolvedValue([
-        {
-          tenant_id: 't1',
-          tenant_name: 'School A',
-          counter_key: 'students',
-          current_value: 150,
-          limit_value: 100,
-        },
-      ]);
+    it('should return quota breaches when the counter table exists', async () => {
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ regclass: 'quota_counters' }]) // to_regclass probe
+        .mockResolvedValueOnce([
+          {
+            tenant_id: 't1',
+            tenant_name: 'School A',
+            counter_key: 'students',
+            current_value: 150,
+            limit_value: 100,
+          },
+        ]);
 
       const result = await service.getQuotaBreaches();
 
       expect(result).toHaveLength(1);
+    });
+
+    it('should degrade to [] without querying when counter table is absent', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([{ regclass: null }]); // probe: not provisioned
+
+      const result = await service.getQuotaBreaches();
+
+      expect(result).toEqual([]);
+      // only the existence probe runs — no breach query, no logged error
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     });
 
     it('should return empty array on error', async () => {

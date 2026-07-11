@@ -52173,7 +52173,14 @@
           },
           "recipientType": {
             "type": "string",
-            "description": "Audience: all | all_parents | all_staff | all_students | role"
+            "description": "Audience",
+            "enum": [
+              "all",
+              "all_parents",
+              "all_staff",
+              "all_teachers",
+              "all_students"
+            ]
           }
         },
         "required": [

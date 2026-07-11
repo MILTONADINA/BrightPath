@@ -18,7 +18,7 @@ import { UsersService } from './users.service';
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateConsentsDto } from './dto/update-consents.dto';
@@ -29,20 +29,6 @@ interface AuthenticatedUser {
   sub: string;
   tenant_id?: string;
 }
-
-const ALL_ROLES = [
-  UserRole.ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.TEACHER,
-  UserRole.PARENT,
-  UserRole.STUDENT,
-  UserRole.HOD,
-  UserRole.NURSE,
-  UserRole.COUNSELOR,
-  UserRole.FINANCE,
-  UserRole.EXAM_OFFICER,
-  UserRole.OWNER,
-];
 
 @ApiTags('Users')
 @ApiBearerAuth('supabase-jwt')
@@ -55,7 +41,7 @@ export class UsersController {
   ) {}
 
   @Get('me/profile')
-  @Roles(...ALL_ROLES)
+  @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @ApiOperation({ summary: 'Get current user profile' })
   @ApiResponse({ status: 200, description: 'User profile returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -64,7 +50,7 @@ export class UsersController {
   }
 
   @Patch('me/profile')
-  @Roles(...ALL_ROLES)
+  @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @ApiOperation({ summary: 'Update current user profile' })
   @ApiResponse({ status: 200, description: 'Profile updated' })
   @ApiResponse({ status: 400, description: 'Validation error' })
@@ -77,7 +63,7 @@ export class UsersController {
   }
 
   @Patch('me/consents')
-  @Roles(...ALL_ROLES)
+  @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @ApiOperation({ summary: 'Update current user consent preferences' })
   @ApiResponse({ status: 200, description: 'Consents updated' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -92,7 +78,7 @@ export class UsersController {
   }
 
   @Post('me/onboarding-complete')
-  @Roles(...ALL_ROLES)
+  @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @ApiOperation({ summary: 'Mark onboarding as complete for the current user' })
   @ApiResponse({ status: 201, description: 'Onboarding marked complete' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -101,7 +87,7 @@ export class UsersController {
   }
 
   @Get('me/password-status')
-  @Roles(...ALL_ROLES)
+  @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @ApiOperation({ summary: 'Check if user must change their password' })
   @ApiResponse({ status: 200, description: 'Password status returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -112,7 +98,7 @@ export class UsersController {
   }
 
   @Post('me/password-changed')
-  @Roles(...ALL_ROLES)
+  @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
   @ApiOperation({ summary: 'Acknowledge password change' })
   @ApiResponse({ status: 201, description: 'Password change acknowledged' })
   @ApiResponse({

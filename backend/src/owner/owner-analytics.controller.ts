@@ -5,6 +5,7 @@ import { OwnerService } from './owner.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { toValidDate } from '../common/date-query.helper';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
@@ -24,6 +25,8 @@ export class OwnerAnalyticsController {
     @Req() req?: Request,
   ) {
     const tenantId = req?.user?.tenant_id ?? '';
+    toValidDate(start, 'start');
+    toValidDate(end, 'end');
     const dateRange = start && end ? { start, end } : undefined;
     return this.ownerService.getAggregatedReport(tenantId, dateRange);
   }

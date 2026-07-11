@@ -511,6 +511,20 @@ describe('OwnerController', () => {
         (analyticsController['ownerService'] as any).getAggregatedReport,
       ).toHaveBeenCalledWith('tenant-1', undefined);
     });
+
+    it('should reject a malformed start date with 400', async () => {
+      const svc = (analyticsController['ownerService'] as any);
+      svc.getAggregatedReport = jest.fn().mockResolvedValue({});
+
+      expect(() =>
+        analyticsController.getAggregatedReport(
+          'not-a-date',
+          '2024-06-30',
+          mockReq(),
+        ),
+      ).toThrow('Invalid start');
+      expect(svc.getAggregatedReport).not.toHaveBeenCalled();
+    });
   });
 
   describe('getSchoolComparison', () => {

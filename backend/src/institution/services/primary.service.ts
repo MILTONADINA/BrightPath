@@ -183,7 +183,9 @@ export class PrimaryService {
         accuracy_percent: f.accuracyPercent,
         comprehension_score: f.comprehensionScore,
         notes: f.notes,
-        assessed_by: staff?.id || userId,
+        // assessed_by is a staff FK — null when the caller has no staff row
+        // (userId is a profiles.id and would violate the FK).
+        assessed_by: staff?.id ?? null,
       },
     });
   }

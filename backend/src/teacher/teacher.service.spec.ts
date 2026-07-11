@@ -34,7 +34,17 @@ describe('TeacherService', () => {
       count: jest.fn(),
     },
     student_enrollments: {
-      findMany: jest.fn(),
+      // saveGrades resolveEnrolledSections maps each student → their section.
+      // Echo the requested ids back under class-1 so the happy path resolves.
+      findMany: jest.fn().mockImplementation(({ where }: any) => {
+        const ids = where.student_id?.in ?? [];
+        return Promise.resolve(
+          ids.map((id: string) => ({
+            student_id: id,
+            class_section_id: 'class-1',
+          })),
+        );
+      }),
       count: jest.fn(),
     },
     lms_assignments: {
@@ -118,6 +128,19 @@ describe('TeacherService', () => {
       const ids = where.id?.in ?? [];
       return Promise.resolve(ids.map((id: string) => ({ id })));
     });
+    // saveGrades resolveEnrolledSections: echo requested student ids → section
+    // (re-established after afterEach clears implementations).
+    mockPrismaService.student_enrollments.findMany.mockImplementation(
+      ({ where }: any) => {
+        const ids = where.student_id?.in ?? [];
+        return Promise.resolve(
+          ids.map((id: string) => ({
+            student_id: id,
+            class_section_id: 'class-1',
+          })),
+        );
+      },
+    );
     // R88: re-establish the "teacher is assigned" default cleared in afterEach.
     mockPrismaService.class_subjects.findFirst.mockResolvedValue({
       id: 'cs-1',
@@ -1712,9 +1735,6 @@ describe('TeacherService', () => {
 
     it('returns a guardian reachable through the teacher own classes', async () => {
       mockTeacherReachesG1();
-      mockPrismaService.guardians.findMany.mockResolvedValue([
-        { id: 'g-1', first_name: 'Jane', last_name: 'Doe' },
-      ]);
 
       const result = await service.getParentsByIds(
         ['g-1'],
@@ -1723,10 +1743,17 @@ describe('TeacherService', () => {
       );
 
       expect(result).toHaveLength(1);
-      // Only the in-scope id is queried.
-      expect(
-        mockPrismaService.guardians.findMany.mock.calls[0][0].where,
-      ).toEqual({ id: { in: ['g-1'] }, tenant_id: 'tenant-1' });
+      // Emits the normalized ParentProfile shape (identical to the other three
+      // parent endpoints) — not the raw first_name/last_name/phone_primary row.
+      expect(result[0]).toEqual({
+        id: 'g-1',
+        user_id: 'u-g1',
+        full_name: 'Jane Doe',
+        email: 'jane@test.com',
+        phone: '+254700000',
+      });
+      // No redundant raw guardians re-query — the shape comes from getAllParents.
+      expect(mockPrismaService.guardians.findMany).not.toHaveBeenCalled();
     });
 
     it('filters out a guardian NOT in the teacher classes (no leak)', async () => {

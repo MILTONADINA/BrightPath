@@ -150,6 +150,28 @@ describe('PrePrimaryMilestonesService', () => {
       );
     });
 
+    it('stores null assessed_by when the recorder has no staff row', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // No staff row linked to this user -> must not fall back to the auth id.
+      mockPrisma.staff.findFirst.mockResolvedValue(null);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: dto.student_id });
+      mockPrisma.developmental_milestones.findFirst.mockResolvedValue({
+        id: dto.milestone_id,
+      });
+      mockPrisma.child_milestone_progress.findFirst.mockResolvedValue(null);
+      mockPrisma.child_milestone_progress.create.mockResolvedValue({
+        id: 'progress-new',
+      });
+
+      await service.recordMilestoneProgress(userId, dto);
+
+      expect(mockPrisma.child_milestone_progress.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ assessed_by: null }),
+        }),
+      );
+    });
+
     it('throws Forbidden when the caller has no tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({
         id: userId,

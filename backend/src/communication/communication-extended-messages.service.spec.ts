@@ -17,6 +17,10 @@ describe('CommunicationExtendedMessagesService', () => {
   };
   let notifications: { sendNotification: jest.Mock };
   let dispatch: { dispatch: jest.Mock };
+  let policy: {
+    assertCanBroadcast: jest.Mock;
+    assertParentCanMessage: jest.Mock;
+  };
 
   beforeEach(async () => {
     prisma = {
@@ -56,6 +60,13 @@ describe('CommunicationExtendedMessagesService', () => {
         .fn()
         .mockResolvedValue({ id: 'b-1', status: 'sent', recipientCount: 3 }),
     };
+    // Policy enforcement is unit-tested in communication-policy(.service).spec;
+    // here it is a pass-through so the dispatch/persist behaviour is isolated —
+    // but we assert the CANONICAL audience it is called with (bypass fix).
+    policy = {
+      assertCanBroadcast: jest.fn().mockResolvedValue(undefined),
+      assertParentCanMessage: jest.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -63,15 +74,7 @@ describe('CommunicationExtendedMessagesService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: NotificationService, useValue: notifications },
         { provide: CommunicationBroadcastDispatchService, useValue: dispatch },
-        // Policy enforcement is unit-tested in communication-policy(.service).spec;
-        // here it is a pass-through so the dispatch/persist behaviour is isolated.
-        {
-          provide: CommunicationPolicyService,
-          useValue: {
-            assertCanBroadcast: jest.fn().mockResolvedValue(undefined),
-            assertParentCanMessage: jest.fn().mockResolvedValue(undefined),
-          },
-        },
+        { provide: CommunicationPolicyService, useValue: policy },
       ],
     }).compile();
     service = module.get(CommunicationExtendedMessagesService);
@@ -160,6 +163,59 @@ describe('CommunicationExtendedMessagesService', () => {
           filter_ids: ['nurse'],
         }),
       );
+    });
+
+    // --- Singular-role bypass (HIGH): a bare role fans out to the same whole
+    // cohort as its compound label, so gates must run on the CANONICAL audience.
+    it('canonicalizes singular "parent" to all_parents for the policy gate', async () => {
+      await service.broadcast(
+        't-1',
+        'u-1',
+        { body: 'Hi parents', recipientType: 'parent' },
+        ['teacher'],
+      );
+      expect(policy.assertCanBroadcast).toHaveBeenCalledWith(
+        't-1',
+        ['teacher'],
+        'all_parents',
+      );
+      expect(dispatch.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({ recipient_type: 'role', filter_ids: ['parent'] }),
+      );
+    });
+
+    it('canonicalizes singular "hod" to the all_teachers cluster', async () => {
+      await service.broadcast(
+        't-1',
+        'u-1',
+        { body: 'Meeting', recipientType: 'hod' },
+        ['principal'],
+      );
+      expect(policy.assertCanBroadcast).toHaveBeenCalledWith(
+        't-1',
+        ['principal'],
+        'all_teachers',
+      );
+      expect(dispatch.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          recipient_type: 'role',
+          filter_ids: ['teacher', 'hod', 'principal'],
+        }),
+      );
+    });
+
+    it('403s a non-admin using singular "admin" (canonicalized to all_staff)', async () => {
+      await expect(
+        service.broadcast(
+          't-1',
+          'u-1',
+          { body: 'hi', recipientType: 'admin' },
+          ['teacher'],
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      // admin-only guard fires BEFORE the policy gate and before any dispatch
+      expect(policy.assertCanBroadcast).not.toHaveBeenCalled();
+      expect(dispatch.dispatch).not.toHaveBeenCalled();
     });
   });
 

@@ -3,10 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { buildInvoiceListWhere } from './invoice-list-where.helper';
 
-/**
- * InvoicesQueryService — read-side methods split from InvoicesService.
- * Handles findAll, findOne, findRecent, findUnpaid, getStats, getCollectionByGrade.
- */
+/** InvoicesQueryService — read-side methods (findAll/findOne/findRecent/findUnpaid/getStats) split from InvoicesService. */
 @Injectable()
 export class InvoicesQueryService {
   constructor(private prisma: PrismaService) {}
@@ -39,6 +36,9 @@ export class InvoicesQueryService {
             admission_number: true,
           },
         },
+        // Term / academic-year labels power the invoice sub-label on the student fees page.
+        terms: { select: { name: true } },
+        academic_years: { select: { name: true } },
         invoiceItems: true,
       },
       orderBy: { issue_date: 'desc' },

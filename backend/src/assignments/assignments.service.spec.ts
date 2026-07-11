@@ -865,9 +865,9 @@ describe('AssignmentsService', () => {
       });
     });
 
-    // R20-02: deleting an assignment with submitted/graded student work would
+    // R20-02: deleting an assignment with any non-draft student work would
     // cascade-wipe that work (onDelete: Cascade, no deleted_at). Block it.
-    it('blocks the hard-delete when submitted/graded submissions exist and never deletes', async () => {
+    it('blocks the hard-delete when non-draft submissions exist and never deletes', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
         id: 'a-1',
         tenant_id: 'tenant-1',
@@ -883,7 +883,35 @@ describe('AssignmentsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('counts only tenant-scoped submitted/graded submissions for the guard', async () => {
+    // The guard must catch 'late' and 'returned' work too — not just
+    // 'submitted'/'graded' — so the count where-clause is status not 'draft'.
+    it('guard where-clause excludes only drafts so late/returned work also blocks', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a-1',
+        tenant_id: 'tenant-1',
+      });
+      // Simulate a 'late'/'returned' submission being counted by the guard.
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(2);
+      (mockPrismaService.lms_assignments as any).deleteMany = jest.fn();
+
+      await expect(service.remove('a-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(
+        mockPrismaService.assignment_submissions.count,
+      ).toHaveBeenCalledWith({
+        where: {
+          assignment_id: 'a-1',
+          tenant_id: 'tenant-1',
+          status: { not: 'draft' },
+        },
+      });
+      expect(
+        (mockPrismaService.lms_assignments as any).deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('counts only tenant-scoped non-draft submissions for the guard', async () => {
       mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
         id: 'a-1',
         tenant_id: 'tenant-1',
@@ -901,7 +929,7 @@ describe('AssignmentsService', () => {
         where: {
           assignment_id: 'a-1',
           tenant_id: 'tenant-1',
-          status: { in: ['submitted', 'graded'] },
+          status: { not: 'draft' },
         },
       });
     });

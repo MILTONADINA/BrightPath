@@ -84,22 +84,31 @@ export class AssetsReadsService {
 
   async getStats(userId: string) {
     const tenantId = await this.categories.getUserTenant(userId);
-    const [total, available, assigned, maintenance, retired] =
-      await Promise.all([
-        this.prisma.assets.count({ where: { tenant_id: tenantId } }),
-        this.prisma.assets.count({
-          where: { tenant_id: tenantId, status: 'available' },
-        }),
-        this.prisma.assets.count({
-          where: { tenant_id: tenantId, status: 'assigned' },
-        }),
-        this.prisma.assets.count({
-          where: { tenant_id: tenantId, status: 'maintenance' },
-        }),
-        this.prisma.assets.count({
-          where: { tenant_id: tenantId, status: 'retired' },
-        }),
-      ]);
+    // Count the status vocabulary that is actually written: assign/unassign
+    // stamp 'assigned'/'available'; the form + create-default use the
+    // in_use/in_storage/under_repair/disposed/missing set. There is no
+    // 'maintenance'/'retired' status anywhere, so those buckets are dropped.
+    const countByStatus = (status: string) =>
+      this.prisma.assets.count({ where: { tenant_id: tenantId, status } });
+    const [
+      total,
+      available,
+      assigned,
+      in_use,
+      in_storage,
+      under_repair,
+      disposed,
+      missing,
+    ] = await Promise.all([
+      this.prisma.assets.count({ where: { tenant_id: tenantId } }),
+      countByStatus('available'),
+      countByStatus('assigned'),
+      countByStatus('in_use'),
+      countByStatus('in_storage'),
+      countByStatus('under_repair'),
+      countByStatus('disposed'),
+      countByStatus('missing'),
+    ]);
 
     const byCategory = await this.prisma.assets.groupBy({
       by: ['asset_category_id'],
@@ -128,8 +137,11 @@ export class AssetsReadsService {
       total,
       available,
       assigned,
-      maintenance,
-      retired,
+      in_use,
+      in_storage,
+      under_repair,
+      disposed,
+      missing,
       byCategory: categoriesWithCounts,
     };
   }

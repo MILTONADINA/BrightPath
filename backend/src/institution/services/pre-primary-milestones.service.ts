@@ -49,7 +49,9 @@ export class PrePrimaryMilestonesService {
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
     });
-    const staffId = staff?.id || userId;
+    // assessed_by FKs staff.id (SetNull, nullable). An unlinked recorder must
+    // store null, not the auth/profile id, which would violate the staff FK.
+    const staffId = staff?.id ?? null;
 
     // Canonical student-ownership validation (grades-tenant-guard rule): the
     // body student_id is attacker-controlled, so confirm it belongs to the

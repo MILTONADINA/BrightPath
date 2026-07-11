@@ -437,7 +437,7 @@ describe('PrimaryService', () => {
   });
 
   describe('recordReadingAssessment — fallback staff id', () => {
-    it('should use userId when no staff record found', async () => {
+    it('should store null assessed_by when no staff record found', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
       mockPrisma.staff.findFirst.mockResolvedValue(null);
@@ -451,9 +451,11 @@ describe('PrimaryService', () => {
         accuracy: 95,
       });
 
+      // assessed_by is a staff FK; userId is a profiles.id and must not be
+      // written when the caller has no staff row (would violate the FK).
       expect(mockPrisma.reading_levels.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ assessed_by: userId }),
+          data: expect.objectContaining({ assessed_by: null }),
         }),
       );
     });

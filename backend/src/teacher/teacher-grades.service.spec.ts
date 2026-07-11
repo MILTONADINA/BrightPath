@@ -4,6 +4,8 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
 describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
+  // assessment.class_section_id is a classes.id (assessments FK -> classes), NOT a
+  // class_sections.id — grades/enrollments/class_subjects key off sections.
   const assessment = {
     id: 'a1',
     tenant_id: 't1',
@@ -23,6 +25,23 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
         findMany: jest.fn().mockImplementation(({ where }: any) => {
           const ids = where.id?.in ?? [];
           return Promise.resolve(ids.map((id: string) => ({ id })));
+        }),
+      },
+      // Authz resolves the caller's taught section under the assessment's class.
+      // Default: caller is assigned → resolves to sec1.
+      class_subjects: {
+        findFirst: jest.fn().mockResolvedValue({ class_section_id: 'sec1' }),
+      },
+      // Section resolution: every requested student is enrolled in sec1 by default.
+      student_enrollments: {
+        findMany: jest.fn().mockImplementation(({ where }: any) => {
+          const ids = where.student_id?.in ?? [];
+          return Promise.resolve(
+            ids.map((id: string) => ({
+              student_id: id,
+              class_section_id: 'sec1',
+            })),
+          );
         }),
       },
       $transaction: txImpl,
@@ -79,6 +98,47 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
+  // The write must stamp grades.class_section_id with the class_sections.id the
+  // student is enrolled in — NOT the assessment's classes.id ('cls1'), which
+  // would violate the grades.class_section_id FK and never persist.
+  it('stamps grades.class_section_id with the enrolled section, not the classes.id', async () => {
+    const { service, prisma, ownership } = makeService();
+    await service.saveGrades(
+      'a1',
+      [{ student_id: 's1', marks: 90 }],
+      'teacher1',
+      't1',
+      ['teacher'],
+    );
+    // Authz is keyed off the resolved section, not the assessment's classes.id.
+    expect(ownership.assertCanImport).toHaveBeenCalledWith(
+      'sec1',
+      'subj1',
+      't1',
+      'teacher1',
+      ['teacher'],
+    );
+    const upsertArg = prisma.grades.upsert.mock.calls[0][0];
+    expect(upsertArg.create.class_section_id).toBe('sec1');
+  });
+
+  // A student with no live section under the class can't be graded: fail closed
+  // with STUDENT_NOT_ENROLLED before any partial write.
+  it('rejects a student with no live section under the class and never writes', async () => {
+    const { service, prisma } = makeService();
+    prisma.student_enrollments.findMany.mockResolvedValue([]);
+    await expect(
+      service.saveGrades(
+        'a1',
+        [{ student_id: 's1', marks: 50 }],
+        'teacher1',
+        't1',
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.STUDENT_NOT_ENROLLED });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.grades.upsert).not.toHaveBeenCalled();
+  });
+
   // R16-01 (sweep): a teacher must not save a grade for a foreign-tenant
   // student_id (the assessment-grades include join would leak that PII). The
   // guard 403s before any upsert/transaction.
@@ -102,6 +162,7 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
   // teacher (not assigned to the class+subject) must get 403 and NEVER write.
   it('rejects a non-owner teacher (assertCanImport throws) with no write', async () => {
     const { service, prisma, ownership } = makeService();
+    prisma.class_subjects.findFirst.mockResolvedValue(null); // teacher not assigned
     ownership.assertCanImport.mockRejectedValue(
       new ForbiddenException(
         'You can only import grades for a class/subject you are assigned to',
@@ -117,8 +178,9 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
         ['teacher'],
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
+    // Unassigned → no section resolved → assertCanImport gets '' and denies.
     expect(ownership.assertCanImport).toHaveBeenCalledWith(
-      'cls1',
+      '',
       'subj1',
       't1',
       'other-teacher',
@@ -129,9 +191,10 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     expect(prisma.grades.upsert).not.toHaveBeenCalled();
   });
 
-  // Owner/privileged caller: assertCanImport resolves → the save proceeds.
-  it('allows the assigned/privileged caller to persist', async () => {
+  // Privileged caller: bypasses class_subjects (may not be assigned) and persists.
+  it('allows the privileged caller to persist despite no class_subjects row', async () => {
     const { service, prisma, ownership } = makeService();
+    prisma.class_subjects.findFirst.mockResolvedValue(null);
     const result = await service.saveGrades(
       'a1',
       [{ student_id: 's1', marks: 80 }],
@@ -141,7 +204,7 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     );
     expect(result).toEqual({ success: true });
     expect(ownership.assertCanImport).toHaveBeenCalledWith(
-      'cls1',
+      '',
       'subj1',
       't1',
       'owner-teacher',
@@ -161,6 +224,9 @@ describe('TeacherGradesService.getAssessmentRoster — object-level auth', () =>
   function makeRosterService() {
     const prisma = {
       assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
+      class_subjects: {
+        findFirst: jest.fn().mockResolvedValue({ class_section_id: 'sec1' }),
+      },
       student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
       grades: { findMany: jest.fn().mockResolvedValue([]) },
     } as any;
@@ -176,6 +242,7 @@ describe('TeacherGradesService.getAssessmentRoster — object-level auth', () =>
 
   it('403s a teacher not assigned to the (class, subject) and reads no roster', async () => {
     const { service, prisma, ownership } = makeRosterService();
+    prisma.class_subjects.findFirst.mockResolvedValue(null); // not assigned
     ownership.assertCanImport.mockRejectedValue(
       new ForbiddenException(
         'You can only import grades for a class/subject you are assigned to',
@@ -189,7 +256,7 @@ describe('TeacherGradesService.getAssessmentRoster — object-level auth', () =>
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(ownership.assertCanImport).toHaveBeenCalledWith(
-      'cls1',
+      '',
       'subj1',
       't1',
       'other-teacher',
@@ -200,20 +267,61 @@ describe('TeacherGradesService.getAssessmentRoster — object-level auth', () =>
     expect(prisma.grades.findMany).not.toHaveBeenCalled();
   });
 
-  it('lets an assigned/privileged caller read the roster', async () => {
+  it('skips the per-teacher class_subjects lookup for a caller-less (service) read', async () => {
     const { service, prisma, ownership } = makeRosterService();
-    const result = await service.getAssessmentRoster('a1', 't1', {
-      userId: 'owner',
-      roles: ['admin'],
-    });
-    expect(result.students).toEqual([]);
+    const result = await service.getAssessmentRoster('a1', 't1');
+    // No userId → no section resolution; assertCanImport short-circuits on !userId.
+    expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
     expect(ownership.assertCanImport).toHaveBeenCalledWith(
-      'cls1',
+      '',
       'subj1',
       't1',
-      'owner',
-      ['admin'],
+      undefined,
+      undefined,
     );
     expect(prisma.student_enrollments.findMany).toHaveBeenCalledTimes(1);
+    expect(result.students).toEqual([]);
+  });
+
+  it('lets an assigned teacher read the roster, querying enrollments by class relation', async () => {
+    const { service, prisma, ownership } = makeRosterService();
+    prisma.student_enrollments.findMany.mockResolvedValue([
+      {
+        id: 'e1',
+        student_id: 's1',
+        students: {
+          admission_number: 'ADM1',
+          profiles: { full_name: 'Ada' },
+        },
+      },
+    ]);
+
+    const result = await service.getAssessmentRoster('a1', 't1', {
+      userId: 'teacher1',
+      roles: ['teacher'],
+    });
+
+    expect(ownership.assertCanImport).toHaveBeenCalledWith(
+      'sec1',
+      'subj1',
+      't1',
+      'teacher1',
+      ['teacher'],
+    );
+    // Enrollments are filtered via the class_sections relation (class_id), NOT by
+    // class_section_id = the assessment's classes.id (the always-empty bug).
+    const where = prisma.student_enrollments.findMany.mock.calls[0][0].where;
+    expect(where.class_sections).toEqual({ class_id: 'cls1' });
+    expect(where.class_section_id).toBeUndefined();
+    expect(result.students).toEqual([
+      {
+        id: 'e1',
+        student_id: 's1',
+        name: 'Ada',
+        admission_number: 'ADM1',
+        marks: undefined,
+        grade: undefined,
+      },
+    ]);
   });
 });

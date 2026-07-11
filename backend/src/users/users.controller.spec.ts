@@ -9,6 +9,7 @@ import { UsersAccessibilityPreferencesService } from './users-accessibility-pref
 import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 
 describe('UsersController', () => {
   // Proxy merging all sub-controllers so existing tests pass unchanged
@@ -111,6 +112,26 @@ describe('UsersController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  // The self-scoped me/* endpoints must skip the role gate (resolve the caller
+  // via JWT sub) so university/TVET/support roles outside the school subset are
+  // not 403-locked out of their own profile & settings.
+  describe('self-scoped me/* endpoints skip the role gate', () => {
+    it.each([
+      'getMyProfile',
+      'updateMyProfile',
+      'updateMyConsents',
+      'markOnboardingComplete',
+      'getPasswordStatus',
+      'markPasswordChanged',
+    ])('%s carries SkipRoles metadata', (handler) => {
+      const meta = Reflect.getMetadata(
+        SKIP_ROLES_KEY,
+        (UsersController.prototype as any)[handler],
+      );
+      expect(meta).toBe(true);
+    });
   });
 
   const mockUser = { sub: 'user-1', tenant_id: 'tenant-1' };

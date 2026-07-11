@@ -165,22 +165,13 @@ export class TeacherParentsService {
   async getParentsByIds(ids: string[], userId: string, tenantId: string) {
     if (!ids.length) return [];
     // A teacher may only resolve guardians reachable through their OWN classes,
-    // not any guardian id in the tenant. Intersect the request with that set.
+    // not any guardian id in the tenant. getAllParents already emits the
+    // normalized ParentProfile shape (full_name/phone) via guardiansForStudents,
+    // so filtering it by the requested ids returns a shape identical to the
+    // other three parent endpoints (no raw first_name/last_name/phone_primary
+    // leak) and drops the redundant guardians re-query.
     const allowed = await this.getAllParents(userId, tenantId);
-    const allowedIds = new Set(allowed.map((p) => p.id));
-    const scopedIds = ids.filter((id) => allowedIds.has(id));
-    if (!scopedIds.length) return [];
-    return this.prisma.guardians.findMany({
-      where: { id: { in: scopedIds }, tenant_id: tenantId },
-      select: {
-        id: true,
-        user_id: true,
-        first_name: true,
-        last_name: true,
-        email: true,
-        phone_primary: true,
-      },
-      take: 100,
-    });
+    const requested = new Set(ids);
+    return allowed.filter((p) => requested.has(p.id));
   }
 }

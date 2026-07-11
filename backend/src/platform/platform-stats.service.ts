@@ -108,8 +108,27 @@ export class PlatformStatsService {
       );
   }
 
+  /**
+   * Tenants whose usage exceeds their plan entitlement limits.
+   *
+   * Depends on a `quota_counters` usage-tracking table that is not yet
+   * provisioned in this deployment (no migration, no producers). Rather than
+   * fire a query guaranteed to fail — logging an error on every dashboard load
+   * while masquerading as an empty result — we probe for the relation first
+   * and degrade cleanly to [] when it is absent, mirroring the fallback style
+   * of the sibling stat methods (approxCount).
+   *
+   * Entitlements are reached via the real tier source: plan_catalog carries no
+   * `tier`, so we bridge tenant_subscription -> plan_catalog (by name) ->
+   * plan_definitions.tier -> plan_entitlements.plan_tier.
+   */
   async getQuotaBreaches() {
     try {
+      const probe = await this.prisma.$queryRaw<Array<{ regclass: string | null }>>(
+        Prisma.sql`SELECT to_regclass('public.quota_counters')::text AS regclass`,
+      );
+      if (!probe[0]?.regclass) return [];
+
       const breaches = await this.prisma.$queryRaw<
         Array<{
           tenant_id: string;
@@ -127,7 +146,8 @@ export class PlatformStatsService {
         JOIN tenants t ON qc.tenant_id = t.id
         JOIN tenant_subscription ts ON ts.tenant_id = qc.tenant_id
         JOIN plan_catalog pc ON ts.plan_id = pc.id
-        JOIN plan_entitlements pe ON pe.plan_tier = pc.tier AND pe.feature_key = qc.counter_key
+        JOIN plan_definitions pd ON pd.name = pc.name
+        JOIN plan_entitlements pe ON pe.plan_tier = pd.tier AND pe.feature_key = qc.counter_key
         WHERE qc.current_value > pe.limit_value AND pe.limit_value > 0
         ORDER BY qc.current_value DESC
         LIMIT 50

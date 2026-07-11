@@ -579,7 +579,9 @@ describe('PrePrimaryService', () => {
       ).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 'tenant-1',
-          assessed_by: 'user-1', // falls back to userId
+          // No staff row for this caller → assessed_by is null (was a buggy
+          // userId fallback that FK-violated against staff.id).
+          assessed_by: null,
           student_id: 's-1',
           milestone_id: 'm-1',
           status: 'emerging',
@@ -833,7 +835,7 @@ describe('PrePrimaryService', () => {
         data: expect.objectContaining({
           nap_end: null,
           duration_minutes: null,
-          recorded_by: 'user-1', // fallback to userId
+          recorded_by: null, // staff-less: nullable FK, NOT the auth id
         }),
       });
     });
@@ -1181,12 +1183,11 @@ describe('PrePrimaryService', () => {
   });
 
   // ====================================================================
-  // BRANCH COVERAGE: recordFeedingLog / recordToiletLog — staffId fallback
-  // L273 arm=1: staff?.id || userId — staff is null
-  // L338 arm=1: staff?.id || userId — staff is null
+  // BRANCH COVERAGE: recordFeedingLog / recordToiletLog — staffId null
+  // staff?.id ?? null — staff is null → nullable FK stays null (no FK violation)
   // ====================================================================
-  describe('feeding/toilet log — staffId fallback to userId', () => {
-    it('should use userId when staff not found for feeding log (L273)', async () => {
+  describe('feeding/toilet log — staffId null when no staff row', () => {
+    it('should use null when staff not found for feeding log', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
@@ -1205,14 +1206,14 @@ describe('PrePrimaryService', () => {
 
       expect(mockPrismaService.feeding_logs.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
-          recorded_by: 'u1',
+          recorded_by: null, // staff-less: nullable FK, NOT the auth id
           // food_items omitted → null fallback arm.
           food_items: null,
         }),
       });
     });
 
-    it('should use userId when staff not found for toilet log (L338)', async () => {
+    it('should use null when staff not found for toilet log', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });

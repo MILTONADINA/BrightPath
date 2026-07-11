@@ -11,9 +11,11 @@ import { PrismaService } from '../prisma/prisma.service';
  * graded_at for that assignment. Mirrors the established round-9/10 dependent-
  * count guards (assertNoCourseDependents / assertAssessmentHasNoGrades): before
  * the delete, count tenant-scoped submissions that carry REAL student work
- * (status submitted/graded — drafts are empty placeholders) and block the
- * delete with a 409 when any exist, so the caller must clear/return the
- * submissions first instead of cascade-wiping graded academic work.
+ * (any non-draft status — submitted, late, graded or returned; only drafts are
+ * empty placeholders) and block the delete with a 409 when any exist, so the
+ * caller must clear/return the submissions first instead of cascade-wiping
+ * real academic work. Using `not: 'draft'` also fails closed for any future
+ * submission status.
  *
  * Extracted as a helper to keep assignments.service.ts under the 200-line
  * backend-service god-file limit (mirrors assignment-tenant-guard.ts).
@@ -27,14 +29,15 @@ export async function assertAssignmentHasNoSubmissions(
     where: {
       assignment_id: assignmentId,
       tenant_id: tenantId,
-      status: { in: ['submitted', 'graded'] },
+      status: { not: 'draft' },
     },
   });
   if (dependents > 0) {
     throw new ConflictException(
       `Cannot delete assignment: ${dependents} student submission(s) ` +
-        `(submitted or graded work) reference it. Return or clear those ` +
-        `submissions first — deleting would permanently destroy graded work.`,
+        `(submitted, late, graded or returned work) reference it. Return or ` +
+        `clear those submissions first — deleting would permanently destroy ` +
+        `real student work.`,
     );
   }
 }

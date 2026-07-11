@@ -30,12 +30,12 @@ export class PrePrimaryLogsService {
     return profile.tenant_id;
   }
 
-  // Resolve the recording staff row id, falling back to the user id (admins).
-  private async resolveStaffId(userId: string): Promise<string> {
+  // Resolve staff row id, or null: created_by/recorded_by are nullable @db.Uuid FKs onto `staff` (SetNull) — the auth id is not a staff.id, so a staff-less admin would trip an FK violation.
+  private async resolveStaffId(userId: string): Promise<string | null> {
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
     });
-    return staff?.id || userId;
+    return staff?.id ?? null;
   }
 
   async getDailyReports(userId: string, studentId?: string, date?: string) {

@@ -4,7 +4,6 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
-import { TeacherCaller } from './teacher-caller';
 
 /**
  * Read shape for getClassGrades: clamps the students relation to
@@ -26,25 +25,124 @@ export const ROSTER_STUDENT_INCLUDE = {
 } satisfies Prisma.student_enrollmentsInclude;
 
 /**
- * Object-level auth for the assessment roster read (R88 parity with
- * getClassGrades/saveGrades): a plain teacher may only see the roster (student
- * names, admission numbers, marks) of a (class, subject) they are assigned to —
- * not any in-tenant assessment (cross-class / cross-subject IDOR). Privileged
- * roles bypass inside assertCanImport. Extracted from the at-limit grades service.
+ * Object-level auth for teacher grade read/write keyed off an assessment (R88
+ * parity). assessments.class_section_id is a classes.id (FK -> classes), NOT a
+ * class_sections.id — class_subjects/enrollments/grades all key off
+ * class_sections.id. Resolve the section under this class where the caller
+ * teaches the subject (if any), then let assertCanImport enforce it (privileged
+ * roles / service callers bypass regardless of the resolved section id).
  */
-export async function assertRosterAccess(
+export async function assertClassSubjectAccess(
+  prisma: PrismaService,
   ownership: GradesOwnershipService,
-  assessment: { class_section_id: string | null; subject_id: string | null },
+  classId: string,
+  subjectId: string,
   tenantId: string,
-  caller?: TeacherCaller,
+  userId?: string,
+  roles?: string[],
 ): Promise<void> {
+  const taught = userId
+    ? await prisma.class_subjects.findFirst({
+        where: {
+          tenant_id: tenantId,
+          subject_id: subjectId,
+          teacher_id: userId,
+          class_sections: { class_id: classId },
+        },
+        select: { class_section_id: true },
+      })
+    : null;
   await ownership.assertCanImport(
-    assessment.class_section_id ?? '',
-    assessment.subject_id ?? '',
+    taught?.class_section_id ?? '',
+    subjectId,
     tenantId,
-    caller?.userId,
-    caller?.roles,
+    userId,
+    roles,
   );
+}
+
+/**
+ * Map each student to the class_sections.id they are actively enrolled in under
+ * the given classes.id. grades.class_section_id FKs class_sections.id, but an
+ * assessment only carries its parent classes.id and one class has many sections,
+ * so the correct section is resolved per student from their live enrollment.
+ */
+export async function resolveEnrolledSections(
+  prisma: PrismaService,
+  studentIds: string[],
+  classId: string,
+  tenantId: string,
+): Promise<Map<string, string>> {
+  const enrolled = await prisma.student_enrollments.findMany({
+    where: {
+      deleted_at: null,
+      tenant_id: tenantId,
+      status: 'enrolled',
+      student_id: { in: studentIds },
+      class_sections: { class_id: classId },
+    },
+    select: { student_id: true, class_section_id: true },
+  });
+  return new Map(enrolled.map((e) => [e.student_id, e.class_section_id]));
+}
+
+/**
+ * Build the per-student grade upserts for saveGrades, stamping each row with the
+ * class_sections.id the student is enrolled in (from sectionByStudent). Throws
+ * STUDENT_NOT_ENROLLED for a student with no live section under the class before
+ * the transaction runs — so no partial write persists.
+ */
+export function buildGradeUpserts(
+  prisma: PrismaService,
+  grades: { student_id: string; marks: number; grade?: string }[],
+  sectionByStudent: Map<string, string>,
+  ctx: {
+    assessmentId: string;
+    subjectId: string;
+    termId: string;
+    tenantId: string;
+    maxMarks: number;
+    enteredBy: string;
+  },
+) {
+  return grades.map((g) => {
+    const classSectionId = sectionByStudent.get(g.student_id);
+    if (!classSectionId) {
+      throw new DomainException(
+        ErrorCode.STUDENT_NOT_ENROLLED,
+        'Student is not enrolled in this class',
+        { studentId: g.student_id },
+      );
+    }
+    return prisma.grades.upsert({
+      where: {
+        student_id_subject_id_assessment_id_term_id: {
+          student_id: g.student_id,
+          subject_id: ctx.subjectId,
+          assessment_id: ctx.assessmentId,
+          term_id: ctx.termId,
+        },
+      },
+      // deleted_at: null resurrects a soft-deleted row holding the slot (BDB-3).
+      update: {
+        marks_obtained: g.marks,
+        letter_grade: g.grade,
+        deleted_at: null,
+      },
+      create: {
+        student_id: g.student_id,
+        assessment_id: ctx.assessmentId,
+        tenant_id: ctx.tenantId,
+        subject_id: ctx.subjectId,
+        term_id: ctx.termId,
+        class_section_id: classSectionId,
+        marks_obtained: g.marks,
+        max_marks: ctx.maxMarks,
+        letter_grade: g.grade,
+        entered_by: ctx.enteredBy,
+      },
+    });
+  });
 }
 
 /**

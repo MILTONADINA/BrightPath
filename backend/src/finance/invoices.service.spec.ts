@@ -441,6 +441,26 @@ describe('InvoicesService', () => {
       );
     });
 
+    // The student fees page renders a term / academic-year sub-label per
+    // invoice; the list include must carry both relation names or it never shows.
+    it('includes term and academic-year labels', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      await service.findAll(userId);
+
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({
+            terms: { select: { name: true } },
+            academic_years: { select: { name: true } },
+          }),
+        }),
+      );
+    });
+
     it('should filter by studentId and status', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,

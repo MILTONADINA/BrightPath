@@ -898,8 +898,11 @@ describe('AssetsService', () => {
         .mockResolvedValueOnce(100) // total
         .mockResolvedValueOnce(40) // available
         .mockResolvedValueOnce(35) // assigned
-        .mockResolvedValueOnce(15) // maintenance
-        .mockResolvedValueOnce(10); // retired
+        .mockResolvedValueOnce(15) // in_use
+        .mockResolvedValueOnce(5) // in_storage
+        .mockResolvedValueOnce(3) // under_repair
+        .mockResolvedValueOnce(1) // disposed
+        .mockResolvedValueOnce(1); // missing
       mockPrismaService.assets.groupBy.mockResolvedValue([
         { asset_category_id: 'cat-1', _count: 60 },
         { asset_category_id: 'cat-2', _count: 40 },
@@ -915,8 +918,11 @@ describe('AssetsService', () => {
         total: 100,
         available: 40,
         assigned: 35,
-        maintenance: 15,
-        retired: 10,
+        in_use: 15,
+        in_storage: 5,
+        under_repair: 3,
+        disposed: 1,
+        missing: 1,
         byCategory: expect.arrayContaining([
           { categoryId: 'cat-1', categoryName: 'Furniture', count: 60 },
           { categoryId: 'cat-2', categoryName: 'Electronics', count: 40 },

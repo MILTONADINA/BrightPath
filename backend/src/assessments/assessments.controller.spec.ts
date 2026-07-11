@@ -95,12 +95,14 @@ describe('AssessmentsController', () => {
   describe('findAll', () => {
     it('should delegate with filters', async () => {
       mockAssessmentsService.findAll.mockResolvedValue([]);
-      await controller.findAll('c1', 't1', 's1', 'draft', req);
+      // R: findAll gained a `type` filter arg (before req) for the Type dropdown.
+      await controller.findAll('c1', 't1', 's1', 'draft', 'exam', req);
       expect(mockAssessmentsService.findAll).toHaveBeenCalledWith('t1', {
         classId: 'c1',
         termId: 't1',
         subjectId: 's1',
         status: 'draft',
+        type: 'exam',
       });
     });
   });
@@ -222,6 +224,7 @@ describe('AssessmentsController', () => {
     try {
       await Promise.resolve(
         controller.findAll(
+          undefined as any,
           undefined as any,
           undefined as any,
           undefined as any,

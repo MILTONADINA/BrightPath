@@ -124,6 +124,19 @@ describe('AssessmentsService', () => {
     );
   });
 
+  it('findAll applies the type filter when supplied', async () => {
+    mockPrisma.assessments.findMany.mockResolvedValue([]);
+    await service.findAll(tenantId, { type: 'quiz' });
+    expect(mockPrisma.assessments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          type: 'quiz',
+        }),
+      }),
+    );
+  });
+
   // findOne
   it('findOne returns assessment scoped to tenant', async () => {
     const assessment = { id: 'a1', tenant_id: tenantId, name: 'Test' };

@@ -86,6 +86,7 @@ export class AssessmentsService {
       termId?: string;
       subjectId?: string;
       status?: string;
+      type?: string;
     },
   ) {
     const where: Prisma.assessmentsWhereInput = { tenant_id: tenantId };
@@ -94,6 +95,7 @@ export class AssessmentsService {
     if (filters?.termId) where.term_id = filters.termId;
     if (filters?.subjectId) where.subject_id = filters.subjectId;
     if (filters?.status) where.status = filters.status;
+    if (filters?.type) where.type = filters.type;
 
     return this.prisma.assessments.findMany({
       where,

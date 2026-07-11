@@ -49,6 +49,9 @@ export class AssessmentsReadController {
     @Query('subjectId', new ParseUUIDPipe({ optional: true }))
     subjectId: string,
     @Query('status') status: string,
+    // Free-form assessment category (exam/quiz/homework…); the AssessmentsManager
+    // Type dropdown forwards this and it filters assessments.type server-side.
+    @Query('type') type: string,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
@@ -57,6 +60,7 @@ export class AssessmentsReadController {
       termId,
       subjectId,
       status,
+      type,
     });
   }
 

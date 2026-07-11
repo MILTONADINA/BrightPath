@@ -5,15 +5,11 @@ import { CreateOfflinePackDto } from './dto/create-offline-pack.dto';
 
 /**
  * Portal-facing shape — mirrors the `OfflinePack` interface in
- * apps/portal/src/lib/api/offline.ts. The physical `offline_packs` table only
- * stores a subset of these columns; the rest are derived from the manifest /
- * download rows so the existing portal contract holds without schema churn.
- *
- * These three tables (offline_packs, offline_pack_downloads, pwa_installations)
- * are not modeled in the Prisma schema, so access goes through parameterised
- * raw SQL. Every statement is tenant-scoped in its WHERE/VALUES — the backend
- * connects as the DB owner and bypasses RLS, so tenant isolation MUST be
- * enforced here in the query.
+ * apps/portal/src/lib/api/offline.ts. offline_packs / offline_pack_downloads /
+ * pwa_installations are NOT Prisma-modeled, so access goes through parameterised
+ * raw SQL; every statement is tenant-scoped in its WHERE/VALUES because the
+ * backend connects as DB owner and bypasses RLS. Non-column fields are derived
+ * from the manifest / download rows so the portal contract holds without churn.
  */
 export interface OfflinePackView {
   id: string;
@@ -33,6 +29,11 @@ export interface OfflinePackView {
   published_at: string | null;
   download_count: number;
   created_at: string;
+  // Resolved relations the portal management page renders as badges. Derived
+  // from the manifest course_id / department_id via a tenant-scoped batch
+  // lookup in list(); null when unset or unresolved.
+  courses: { name: string } | null;
+  departments: { name: string } | null;
 }
 
 interface PackRow {
@@ -75,7 +76,47 @@ export class OfflinePacksService {
       published_at: row.is_current ? row.created_at.toISOString() : null,
       download_count: Number(row.download_count ?? 0),
       created_at: row.created_at.toISOString(),
+      courses: null,
+      departments: null,
     };
+  }
+
+  /** Attach course/department names for the given views via one tenant-scoped
+   *  batch lookup each, so the portal can render its relation badges. */
+  private async attachRelations(
+    tenantId: string,
+    views: OfflinePackView[],
+  ): Promise<void> {
+    const courseIds = [
+      ...new Set(views.map((v) => v.course_id).filter((v): v is string => !!v)),
+    ];
+    const deptIds = [
+      ...new Set(
+        views.map((v) => v.department_id).filter((v): v is string => !!v),
+      ),
+    ];
+    const [courses, departments] = await Promise.all([
+      courseIds.length
+        ? this.prisma.courses.findMany({
+            where: { tenant_id: tenantId, id: { in: courseIds } },
+            select: { id: true, course_name: true },
+          })
+        : Promise.resolve([]),
+      deptIds.length
+        ? this.prisma.departments.findMany({
+            where: { tenant_id: tenantId, id: { in: deptIds } },
+            select: { id: true, name: true },
+          })
+        : Promise.resolve([]),
+    ]);
+    const courseName = new Map(courses.map((c) => [c.id, c.course_name]));
+    const deptName = new Map(departments.map((d) => [d.id, d.name]));
+    for (const v of views) {
+      const cn = v.course_id ? courseName.get(v.course_id) : undefined;
+      const dn = v.department_id ? deptName.get(v.department_id) : undefined;
+      v.courses = cn ? { name: cn } : null;
+      v.departments = dn ? { name: dn } : null;
+    }
   }
 
   /** All packs in the caller's tenant, newest first, with a live download count. */
@@ -92,7 +133,9 @@ export class OfflinePacksService {
       WHERE p.tenant_id = ${tenantId}::uuid ${classFilter}
       ORDER BY p.created_at DESC
       LIMIT 200`);
-    return rows.map((r) => this.toView(r));
+    const views = rows.map((r) => this.toView(r));
+    await this.attachRelations(tenantId, views);
+    return views;
   }
 
   async create(

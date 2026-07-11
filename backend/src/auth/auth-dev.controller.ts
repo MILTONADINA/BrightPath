@@ -67,21 +67,27 @@ export class AuthDevController {
           message: 'Role already assigned',
         };
       }
+      // No unique index matches (user_id, role) in the live DB — a bare INSERT
+      // is correct here since the existing.length===0 guard above already
+      // prevents a duplicate self-assign (the only path reaching this line).
       await this.prisma.$executeRaw`
         INSERT INTO user_roles (user_id, role, tenant_id)
         VALUES (${userId}, ${role}, ${tenantId})
-        ON CONFLICT (user_id, role) DO NOTHING
       `;
       this.logger.warn(
         `[DEV] Role assigned: userId=${userId}, role=${role}, env=${env}`,
       );
-      try {
-        await this.prisma.$executeRaw`
-          INSERT INTO audit_logs (user_id, action, details, tenant_id, created_at)
-          VALUES (${userId}, 'dev.assign_role', ${JSON.stringify({ role, env, tenant_id: tenantId })}::jsonb, ${tenantId || ''}, NOW())
-        `;
-      } catch {
-        /* Non-blocking */
+      // audit_logs.tenant_id is NOT NULL (migration 20260324000001) — skip the
+      // audit write when no tenant context rather than fail a NULL/uuid cast.
+      if (tenantId) {
+        try {
+          await this.prisma.$executeRaw`
+            INSERT INTO audit_logs (user_id, action, resource_type, changes, status, tenant_id, created_at)
+            VALUES (${userId}::uuid, 'dev.assign_role', 'user_role', ${JSON.stringify({ role, env, tenant_id: tenantId })}::jsonb, 'success', ${tenantId}::uuid, NOW())
+          `;
+        } catch {
+          /* Non-blocking */
+        }
       }
       return {
         success: true,

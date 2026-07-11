@@ -51,7 +51,7 @@ export async function assignPrefectDutyIdempotent(
       duty_date: dutyDate,
       duty_type: data.duty,
       time_slot: data.shift ?? null,
-      location: data.notes ?? null,
+      notes: data.notes ?? null,
     },
   });
 }

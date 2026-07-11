@@ -1201,7 +1201,7 @@ describe('AuthController', () => {
       process.env.NODE_ENV = originalEnv;
     });
 
-    it('should pass null when tenant_id is missing', async () => {
+    it('should skip the audit write when tenant_id is missing', async () => {
       process.env.NODE_ENV = 'development';
       mockPrisma.$queryRaw.mockResolvedValue([]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
@@ -1209,16 +1209,18 @@ describe('AuthController', () => {
       await controller.devAssignRole(mockReq({ tenant_id: undefined }) as any, {
         role: 'admin',
       });
-      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+      // audit_logs.tenant_id is NOT NULL — only the user_roles insert runs.
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
     });
 
-    it('should pass tenant_id when present', async () => {
+    it('should write the audit row when tenant_id is present', async () => {
       process.env.NODE_ENV = 'development';
       mockPrisma.$queryRaw.mockResolvedValue([]);
       mockPrisma.$executeRaw.mockResolvedValue(1);
 
       await controller.devAssignRole(mockReq() as any, { role: 'admin' });
-      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
+      // user_roles insert + audit_logs insert.
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2);
     });
   });
 

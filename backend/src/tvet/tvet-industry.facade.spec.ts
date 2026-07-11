@@ -55,6 +55,7 @@ describe('TvetIndustryFacade', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      count: jest.fn(),
     },
     attachment_placements: {
       count: jest.fn(),
@@ -168,16 +169,26 @@ describe('TvetIndustryFacade', () => {
   });
 
   describe('getLiaisonStats', () => {
-    it('should return liaison stats', async () => {
+    it('should return liaison stats with real partner counts', async () => {
       mockPrismaService.industry_attachments.count
         .mockResolvedValueOnce(10)
         .mockResolvedValueOnce(5);
+      mockPrismaService.industry_partners.count
+        .mockResolvedValueOnce(12)
+        .mockResolvedValueOnce(8);
 
       const result = await facade.getLiaisonStats('t1');
 
       expect(result.activePlacements).toBe(10);
       expect(result.pendingPlacements).toBe(5);
-      expect(result.totalPartners).toBe(0);
+      expect(result.totalPartners).toBe(12);
+      expect(result.activePartners).toBe(8);
+      expect(mockPrismaService.industry_partners.count).toHaveBeenCalledWith({
+        where: { tenant_id: 't1' },
+      });
+      expect(mockPrismaService.industry_partners.count).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', is_active: true },
+      });
     });
   });
 

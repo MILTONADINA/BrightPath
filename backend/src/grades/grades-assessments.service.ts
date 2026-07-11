@@ -35,8 +35,7 @@ export class GradesAssessmentsService {
       userId,
       data,
     );
-    // Idempotency: dedup on the natural key before insert (returns the existing
-    // row on a double-submit). Extracted to the guard to stay under 200 lines.
+    // Idempotency: dedup on the natural key before insert (returns existing row).
     return dedupeOrCreateAssessment(
       this.prisma,
       tenantId,
@@ -82,8 +81,7 @@ export class GradesAssessmentsService {
     const a = await this.findAssessmentById(id, tenantId);
     // Object-level auth (R88 parity): plain teacher bound to taught class/subject.
     await assertCallerCanMutateAssessment(this.prisma, a, tenantId, caller);
-    // Sibling-parity domain locks (assessments/ twin): released/verified
-    // edit-lock + R16-03 cross-tenant FK re-point guard + max_marks floor.
+    // Sibling-parity locks: released/verified edit-lock + R16-03 FK guard + floor.
     await assertAssessmentUpdatable(this.prisma, id, tenantId, a, data);
     return this.prisma.assessments.update({
       where: { id },
@@ -93,7 +91,14 @@ export class GradesAssessmentsService {
         ...(data.weight !== undefined && { weight: data.weight }),
         ...(data.max_marks !== undefined && { max_marks: data.max_marks }),
         ...(data.due_date && { due_date: new Date(data.due_date) }),
-        ...(data.status && { status: data.status }),
+        // Keep workflow_status + is_published in lock-step with status (twin).
+        ...(data.status && {
+          status: data.status,
+          workflow_status: data.status,
+          is_published: ['published', 'verified', 'released'].includes(
+            data.status,
+          ),
+        }),
         ...(data.subject_id && { subject_id: data.subject_id }),
         ...(data.class_section_id && {
           class_section_id: data.class_section_id,

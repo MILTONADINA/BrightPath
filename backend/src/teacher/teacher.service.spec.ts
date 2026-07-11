@@ -434,6 +434,11 @@ describe('TeacherService', () => {
       expect(result.studentCount).toBe(45);
       expect(result.pendingAssignments).toBe(3);
       expect(result.upcomingClasses).toBe(4);
+      // upcomingClasses must query with a LOWERCASE weekday — day_of_week is
+      // stored lowercase, so a capitalized "Monday" would always count 0.
+      const statsCountArg =
+        mockPrismaService.timetable_entries.count.mock.calls.at(-1)![0];
+      expect(statsCountArg.where.day_of_week).toMatch(/^[a-z]+$/);
     });
 
     // STATUS DRIFT: studentCount must match BOTH the canonical 'enrolled' and
@@ -491,10 +496,12 @@ describe('TeacherService', () => {
 
       await service.getTimetable('user-1', 'tenant-1', '2026-04-06');
 
+      // 2026-04-06 is a Monday — day_of_week is stored lowercase, so the query
+      // must use 'monday' (a capitalized "Monday" would never match).
       expect(mockPrismaService.timetable_entries.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            day_of_week: expect.any(String),
+            day_of_week: 'monday',
           }),
         }),
       );

@@ -1,7 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import {
+  assertStudentInTenant,
+  toDateOnly,
+} from '../counseling/counseling.helpers';
 
 /**
  * Assert the counselor staff member belongs to the caller's tenant before
@@ -42,7 +45,9 @@ export async function buildCounselingSessionData(
     student_id: data.student_id,
     counselor_id: data.counselor_id ?? null,
     session_type: data.session_type ?? null,
-    session_date: data.session_date,
+    // @db.Date column: convert the DTO's date-only string to a UTC-midnight
+    // Date object Prisma accepts (mirrors the online counseling path).
+    session_date: toDateOnly(String(data.session_date)),
     session_time: data.session_time ?? null,
     reason: data.reason,
     notes: data.notes ?? null,

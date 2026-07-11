@@ -137,15 +137,23 @@ describe('SecondaryPrefectService', () => {
       expect(mockPrisma.prefect_duty_roster.create).not.toHaveBeenCalled();
     });
 
-    it('creates a roster row for an in-tenant prefect', async () => {
+    it('creates a roster row for an in-tenant prefect and files notes into the notes column', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.prefect_board.findFirst.mockResolvedValue({ id: 'pf-1' });
       mockPrisma.prefect_duty_roster.create.mockResolvedValue({ id: 'dr-1' });
 
-      const result = await service.assignPrefectDuty(userId, dutyDto);
+      const result = await service.assignPrefectDuty(userId, {
+        ...dutyDto,
+        notes: 'bring first-aid kit',
+      });
 
       expect(result.id).toBe('dr-1');
-      expect(mockPrisma.prefect_duty_roster.create).toHaveBeenCalled();
+      expect(mockPrisma.prefect_duty_roster.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ notes: 'bring first-aid kit' }),
+      });
+      // notes must not leak into the location column
+      const createArg = mockPrisma.prefect_duty_roster.create.mock.calls[0][0];
+      expect(createArg.data).not.toHaveProperty('location');
     });
 
     it('returns the prior roster row on a duplicate without inserting (R85 idempotency)', async () => {

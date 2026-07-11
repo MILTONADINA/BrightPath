@@ -457,12 +457,15 @@ describe('AssessmentsService', () => {
         userId: 'teacher-x',
         roles: ['teacher'],
       });
+      // assessments.class_section_id holds a classes.id (parent class); the
+      // guard joins class_subjects -> class_sections and filters class_id, so a
+      // teacher on any section of that class+subject is authorized.
       expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledWith({
         where: {
           tenant_id: tenantId,
-          class_section_id: 'cls-1',
           subject_id: 'subj-1',
           teacher_id: 'teacher-x',
+          class_sections: { class_id: 'cls-1' },
         },
         select: { id: true },
       });

@@ -125,7 +125,13 @@ export class TeacherStudentsService {
       timeZone: tz,
     });
     const upcomingClasses = await this.prisma.timetable_entries.count({
-      where: { teacher_id: staffId, tenant_id: tenantId, day_of_week: today },
+      // day_of_week is stored lowercase (DTO enum) — lowercase the localized
+      // weekday ("Monday") or the count is always 0.
+      where: {
+        teacher_id: staffId,
+        tenant_id: tenantId,
+        day_of_week: today.toLowerCase(),
+      },
     });
     return { classCount, studentCount, pendingAssignments, upcomingClasses };
   }

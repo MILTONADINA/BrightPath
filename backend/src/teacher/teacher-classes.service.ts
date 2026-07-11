@@ -62,10 +62,10 @@ export class TeacherClassesService {
     // R70-09: weekday in the TENANT timezone, not server-UTC (Vercel) — near
     // midnight an EAT teacher would otherwise see the previous day's timetable.
     const tz = await resolveTenantTimezone(this.prisma, tenantId);
-    const dayOfWeek = (date ? new Date(date) : new Date()).toLocaleDateString(
-      'en-US',
-      { weekday: 'long', timeZone: tz },
-    );
+    const dayOfWeek = (date ? new Date(date) : new Date())
+      .toLocaleDateString('en-US', { weekday: 'long', timeZone: tz })
+      // day_of_week is stored lowercase (DTO enum) — match the casing.
+      .toLowerCase();
 
     return this.prisma.timetable_entries.findMany({
       where: {

@@ -2044,6 +2044,49 @@ describe('GradesService', () => {
       expect(result.max_marks).toBe(50);
       expect((mockPrismaService.assessments as any).update).toHaveBeenCalled();
     });
+
+    // Lock-step: a generic PATCH that moves status must also advance
+    // is_published + workflow_status, else workflowStats (which buckets by
+    // workflow_status only) strands the row in the pending bucket.
+    it('keeps is_published + workflow_status in lock-step when status → published', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'draft',
+      });
+      (mockPrismaService.assessments as any).update = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1', status: 'published' });
+
+      await service.updateAssessment('a1', 'tenant-1', {
+        status: 'published',
+      } as any);
+
+      const callData = (mockPrismaService.assessments as any).update.mock
+        .calls[0][0].data;
+      expect(callData.status).toBe('published');
+      expect(callData.workflow_status).toBe('published');
+      expect(callData.is_published).toBe(true);
+    });
+
+    it('unpublishes (is_published false) when status → draft', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'published',
+      });
+      (mockPrismaService.assessments as any).update = jest
+        .fn()
+        .mockResolvedValue({ id: 'a1', status: 'draft' });
+
+      await service.updateAssessment('a1', 'tenant-1', {
+        status: 'draft',
+      } as any);
+
+      const callData = (mockPrismaService.assessments as any).update.mock
+        .calls[0][0].data;
+      expect(callData.status).toBe('draft');
+      expect(callData.workflow_status).toBe('draft');
+      expect(callData.is_published).toBe(false);
+    });
   });
 
   describe('deleteAssessment', () => {

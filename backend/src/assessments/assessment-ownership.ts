@@ -6,10 +6,12 @@ import { PrismaService } from '../prisma/prisma.service';
  *
  * The @Roles gate lets any TEACHER hit the endpoint; it does NOT bind a teacher
  * to the assessments they own. There is NO created_by column on assessments, so
- * ownership is derived from the teaching assignment: a plain teacher may only
- * mutate an assessment for a (class_section, subject) pair they are assigned to
- * (class_subjects.teacher_id === userId), mirroring the GradesOwnershipService
- * precedent. Privileged roles (admin/principal/HOD/exam_officer/…) bypass.
+ * ownership is derived from the teaching assignment: assessments are stored at
+ * the parent-class level (class_section_id FKs to classes.id), so a plain
+ * teacher may mutate an assessment when assigned to any section of that
+ * class+subject (class_subjects.teacher_id === userId, joined through
+ * class_sections.class_id), mirroring the GradesOwnershipService precedent.
+ * Privileged roles (admin/principal/HOD/exam_officer/…) bypass.
  */
 
 const PRIVILEGED_ASSESSMENT_ROLES = [
@@ -82,12 +84,18 @@ export async function assertCanMutateAssessment(
       'You can only modify an assessment for a class/subject you teach',
     );
   }
+  // assessments.class_section_id FKs to classes.id (the parent class), whereas
+  // class_subjects.class_section_id FKs to class_sections.id. Resolve the
+  // teaching assignment through the parent class: join class_subjects to its
+  // class_sections relation and filter class_sections.class_id === the
+  // assessment's parent class. A teacher assigned to ANY section of that
+  // class+subject is authorized at the granularity assessments are stored.
   const assigned = await prisma.class_subjects.findFirst({
     where: {
       tenant_id: tenantId,
-      class_section_id: assessment.class_section_id,
       subject_id: assessment.subject_id,
       teacher_id: userId,
+      class_sections: { class_id: assessment.class_section_id },
     },
     select: { id: true },
   });

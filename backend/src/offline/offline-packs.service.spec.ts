@@ -28,19 +28,44 @@ function row(overrides: Record<string, unknown> = {}) {
 }
 
 describe('OfflinePacksService', () => {
-  let prisma: { $queryRaw: jest.Mock; $executeRaw: jest.Mock };
+  let prisma: {
+    $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
+    courses: { findMany: jest.Mock };
+    departments: { findMany: jest.Mock };
+  };
   let service: OfflinePacksService;
 
   beforeEach(() => {
-    prisma = { $queryRaw: jest.fn(), $executeRaw: jest.fn() };
+    prisma = {
+      $queryRaw: jest.fn(),
+      $executeRaw: jest.fn(),
+      courses: { findMany: jest.fn().mockResolvedValue([]) },
+      departments: { findMany: jest.fn().mockResolvedValue([]) },
+    };
     service = new OfflinePacksService(prisma as never);
   });
 
   describe('list', () => {
-    it('maps a full row to the portal view (no class filter)', async () => {
+    it('maps a full row to the portal view and resolves relation names', async () => {
       prisma.$queryRaw.mockResolvedValue([row()]);
+      prisma.courses.findMany.mockResolvedValue([
+        { id: 'crs-1', course_name: 'Calculus' },
+      ]);
+      prisma.departments.findMany.mockResolvedValue([
+        { id: 'dep-1', name: 'Science' },
+      ]);
       const [view] = await service.list('t1');
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      // relation lookups are tenant-scoped and batched by the row ids
+      expect(prisma.courses.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', id: { in: ['crs-1'] } },
+        select: { id: true, course_name: true },
+      });
+      expect(prisma.departments.findMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', id: { in: ['dep-1'] } },
+        select: { id: true, name: true },
+      });
       expect(view).toEqual({
         id: 'pack-1',
         tenant_id: 't1',
@@ -59,7 +84,21 @@ describe('OfflinePacksService', () => {
         published_at: CREATED.toISOString(),
         download_count: 7,
         created_at: CREATED.toISOString(),
+        courses: { name: 'Calculus' },
+        departments: { name: 'Science' },
       });
+    });
+
+    it('leaves relations null when ids are unset or unresolved', async () => {
+      // course_id present but not found; department_id absent from manifest
+      prisma.$queryRaw.mockResolvedValue([
+        row({ manifest: { course_id: 'missing-crs', file_count: 1 } }),
+      ]);
+      const [view] = await service.list('t1');
+      expect(view.courses).toBeNull();
+      expect(view.departments).toBeNull();
+      // no department ids to resolve -> the departments lookup is skipped
+      expect(prisma.departments.findMany).not.toHaveBeenCalled();
     });
 
     it('applies the class filter branch when classId is supplied', async () => {

@@ -423,6 +423,11 @@ describe('SecondaryService', () => {
   describe('assignPrefectDuty', () => {
     it('creates a duty assignment scoped to tenant', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // assertPrefectInTenant reads prefect_board.findFirst — mock it locally so
+      // the test is order-independent (clearAllMocks keeps implementations, so
+      // relying on a sibling test to seed it made this flaky).
+      mockPrisma.prefect_board.findFirst.mockResolvedValue({ id: 'pb-1' });
+      mockPrisma.prefect_duty_roster.findFirst.mockResolvedValue(null);
       mockPrisma.prefect_duty_roster.create.mockResolvedValue({ id: 'duty-1' });
 
       const dto = {
@@ -440,13 +445,16 @@ describe('SecondaryService', () => {
           prefect_id: 'pb-1',
           duty_type: 'Assembly',
           time_slot: 'Morning',
-          location: 'Main Hall',
+          // notes now lands in the real `notes` column (was misfiled to location).
+          notes: 'Main Hall',
         }),
       });
     });
 
     it('defaults shift and notes to null when not provided', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.prefect_board.findFirst.mockResolvedValue({ id: 'pb-1' });
+      mockPrisma.prefect_duty_roster.findFirst.mockResolvedValue(null);
       mockPrisma.prefect_duty_roster.create.mockResolvedValue({ id: 'duty-2' });
 
       await service.assignPrefectDuty(userId, {
@@ -456,7 +464,7 @@ describe('SecondaryService', () => {
       } as any);
 
       expect(mockPrisma.prefect_duty_roster.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ time_slot: null, location: null }),
+        data: expect.objectContaining({ time_slot: null, notes: null }),
       });
     });
   });

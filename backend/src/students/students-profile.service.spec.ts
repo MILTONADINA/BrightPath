@@ -276,7 +276,8 @@ describe('StudentsProfileService — createCounselingSession FK-on-write (R37-01
         student_id: 'student-1',
         counselor_id: 'staff-1',
         session_type: null,
-        session_date: '2026-04-27',
+        // @db.Date column: helper converts the date-only string to a UTC-midnight Date.
+        session_date: new Date('2026-04-27T00:00:00Z'),
         session_time: null,
         reason: 'Academic stress',
         notes: 'follow up',

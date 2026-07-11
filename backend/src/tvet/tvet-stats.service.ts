@@ -65,17 +65,21 @@ export class TvetStatsService {
   }
 
   async getLiaisonStats(tenantId: string) {
-    const [active, pending] = await Promise.all([
+    const [active, pending, totalPartners, activePartners] = await Promise.all([
       this.prisma.industry_attachments.count({
         where: { tenant_id: tenantId, status: 'ongoing' },
       }),
       this.prisma.industry_attachments.count({
         where: { tenant_id: tenantId, status: { in: ['pending', 'approved'] } },
       }),
+      this.prisma.industry_partners.count({ where: { tenant_id: tenantId } }),
+      this.prisma.industry_partners.count({
+        where: { tenant_id: tenantId, is_active: true },
+      }),
     ]);
     return {
-      totalPartners: 0,
-      activePartners: 0,
+      totalPartners,
+      activePartners,
       activePlacements: active,
       pendingPlacements: pending,
     };

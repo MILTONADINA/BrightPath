@@ -45,6 +45,16 @@ const deviceIcons: Record<string, React.ElementType> = {
   unknown: PublicIcon,
 };
 
+// Seed every session-policy field so the settings labels never render blank
+// while the query is loading or if the API omits a field.
+const DEFAULT_SESSION_SETTINGS: SessionSettings = {
+  idle_timeout_minutes: 30,
+  absolute_timeout_hours: 24,
+  remember_me_days: 30,
+  max_concurrent_sessions: 5,
+  require_2fa_after_days: 7,
+};
+
 export default function SessionManagementPage() {
   const { data: sessions, isLoading: sessionsLoading } = useActiveSessions();
   const { data: settings } = useSessionSettings();
@@ -56,7 +66,7 @@ export default function SessionManagementPage() {
     {}
   );
 
-  const mergedSettings = { ...settings, ...localSettings };
+  const mergedSettings = { ...DEFAULT_SESSION_SETTINGS, ...settings, ...localSettings };
 
   const handleSaveSettings = () => {
     updateSettings.mutate(localSettings, {

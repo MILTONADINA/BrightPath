@@ -31,7 +31,7 @@ vi.mock('@/lib/api/admin', () => ({
 }));
 
 vi.mock('@/lib/api/classes', () => ({
-  fetchClassSections: vi.fn()
+  fetchClasses: vi.fn()
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({

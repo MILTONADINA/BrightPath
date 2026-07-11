@@ -27,7 +27,7 @@ import {
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 import { fetchTerms } from "@/lib/api/admin";
-import { fetchClassSections } from "@/lib/api/classes";
+import { fetchClasses } from "@/lib/api/classes";
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import { VerifiedAssessmentsTable, RecentlyPublished } from "./GradePublishingTable";
@@ -56,9 +56,12 @@ export default function GradePublishing() {
     enabled: !!profile?.tenant_id,
   });
 
-  const { data: classSections } = useQuery({
-    queryKey: ["class-sections"],
-    queryFn: async () => fetchClassSections(),
+  // assessments.class_section_id FKs to the parent classes.id (a misnamed
+  // column), so the class filter must offer classes.id values — source the
+  // dropdown from the parent classes list, not class_sections.
+  const { data: classOptions } = useQuery({
+    queryKey: ["classes"],
+    queryFn: async () => fetchClasses(),
   });
 
   const readyToPublish = useMemo(() => {
@@ -66,7 +69,7 @@ export default function GradePublishing() {
     return assessments.filter((a) => {
       if (a.status !== "verified") return false;
       if (termFilter !== "all" && a.term_id !== termFilter) return false;
-      if (classFilter !== "all" && a.class_id !== classFilter) return false;
+      if (classFilter !== "all" && a.class_section_id !== classFilter) return false;
       return true;
     });
   }, [assessments, termFilter, classFilter]);
@@ -236,9 +239,9 @@ export default function GradePublishing() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Classes</SelectItem>
-                {classSections?.map((cs) => (
-                  <SelectItem key={cs.id} value={cs.id}>
-                    {cs.name}
+                {classOptions?.map((cls) => (
+                  <SelectItem key={cls.id} value={cls.id}>
+                    {cls.name}
                   </SelectItem>
                 ))}
               </SelectContent>

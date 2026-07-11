@@ -84,9 +84,11 @@ const mockEntry = {
 
 // REAL backend shape: getInvigilatorAssignments returns
 // staff:{ users:{ first_name, last_name } } — NOT users.profiles.full_name.
+// REAL backend shape: the Prisma include exposes the timetable relation under
+// its model name — `exam_timetable_entries` (plural), NOT `exam_timetable_entry`.
 const mockAssignment = {
   id: 'inv1',
-  exam_timetable_entry: mockEntry,
+  exam_timetable_entries: mockEntry,
   staff: { users: { first_name: 'John', last_name: 'Doe' } },
   role: 'invigilator' as const,
   room: 'Room 1',
@@ -98,9 +100,18 @@ describe('MyInvigilationSchedule', () => {
     expect(getByTestId('card')).toBeTruthy();
   });
 
-  it('renders assignments', () => {
-    const { getByTestId } = wrap(<MyInvigilationSchedule schedule={[mockAssignment as any]} />);
-    expect(getByTestId('card')).toBeTruthy();
+  it('renders assignments (subject + formatted date from plural relation key)', () => {
+    const { getByText } = wrap(<MyInvigilationSchedule schedule={[mockAssignment as any]} />);
+    expect(getByText('Mathematics')).toBeTruthy();
+    expect(getByText('Mar 10, 2025')).toBeTruthy();
+  });
+
+  // Regression: a row without the timetable relation must render an em-dash,
+  // NOT crash via new Date(undefined) inside date-fns format().
+  it('renders em-dash when the timetable relation is missing', () => {
+    const bare = { id: 'inv2', role: 'relief' as const, room: 'Room 2' };
+    const { getByText } = wrap(<MyInvigilationSchedule schedule={[bare as any]} />);
+    expect(getByText('—')).toBeTruthy();
   });
 });
 

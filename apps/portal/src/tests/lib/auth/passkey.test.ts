@@ -182,6 +182,47 @@ describe('Passkey', () => {
       const result = await registerPasskey('user-1', 'alice', 'Alice Wanjiku');
       expect(result.success).toBe(false);
     });
+
+    it('converts excludeCredentials[].id from base64url to ArrayBuffer before create', async () => {
+      Object.defineProperty(window, 'PublicKeyCredential', {
+        value: class {},
+        configurable: true,
+        writable: true,
+      });
+
+      const b64Challenge = btoa('challenge').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+      const b64UserId = btoa('user-1').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+      const b64ExcludeId = btoa('existing-cred').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+      mockInvoke.mockResolvedValueOnce({
+        data: {
+          options: {
+            publicKey: {
+              challenge: b64Challenge,
+              user: { id: b64UserId, name: 'alice', displayName: 'Alice' },
+              rp: { name: 'Test', id: 'localhost' },
+              pubKeyCredParams: [],
+              excludeCredentials: [{ type: 'public-key', id: b64ExcludeId }],
+            },
+          },
+        },
+        error: null,
+      });
+
+      const createMock = vi.fn().mockResolvedValue(null);
+      Object.defineProperty(navigator, 'credentials', {
+        value: { create: createMock, get: vi.fn() },
+        configurable: true,
+        writable: true,
+      });
+
+      await registerPasskey('user-1', 'alice', 'Alice Wanjiku');
+
+      const passedOptions = createMock.mock.calls[0][0];
+      const passedId = passedOptions.publicKey.excludeCredentials[0].id;
+      expect(passedId).toBeInstanceOf(ArrayBuffer);
+      expect((passedId as ArrayBuffer).byteLength).toBe('existing-cred'.length);
+    });
   });
 
   // ============================================================================

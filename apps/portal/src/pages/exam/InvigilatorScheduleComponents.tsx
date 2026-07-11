@@ -30,7 +30,7 @@ export interface ExamTimetableEntry {
 
 export interface InvigilatorAssignment {
     id: string;
-    exam_timetable_entry?: ExamTimetableEntry;
+    exam_timetable_entries?: ExamTimetableEntry; // backend Prisma relation key is plural
     // Real shape: staff.users.first_name/last_name (no flat name, no `profiles`).
     staff?: { users?: { first_name?: string | null; last_name?: string | null } | null } | null;
     role: InvigilatorRole;
@@ -67,15 +67,15 @@ export function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssi
                             <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
                                 <div>
                                     <Box component="h4" sx={{ fontWeight: 600 }}>
-                                        {assignment.exam_timetable_entry?.subjects?.name}
+                                        {assignment.exam_timetable_entries?.subjects?.name}
                                     </Box>
                                     <Badge variant={assignment.role === 'chief_invigilator' ? 'default' : 'secondary'}>
                                         {assignment.role}
                                     </Badge>
                                 </div>
                                 <Box sx={{ textAlign: 'right', fontSize: '0.875rem', color: 'text.secondary' }}>
-                                    <div>{format(new Date(assignment.exam_timetable_entry?.exam_date), 'MMM dd, yyyy')}</div>
-                                    <div>{formatDbTime(assignment.exam_timetable_entry?.start_time)} - {formatDbTime(assignment.exam_timetable_entry?.end_time)}</div>
+                                    <div>{assignment.exam_timetable_entries?.exam_date ? format(new Date(assignment.exam_timetable_entries.exam_date), 'MMM dd, yyyy') : '—'}</div>
+                                    <div>{formatDbTime(assignment.exam_timetable_entries?.start_time)} - {formatDbTime(assignment.exam_timetable_entries?.end_time)}</div>
                                 </Box>
                             </Box>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
@@ -85,7 +85,7 @@ export function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssi
                                 </Box>
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                     <AccessTimeIcon sx={{ height: 16, width: 16 }} />
-                                    {assignment.exam_timetable_entry?.duration_minutes} minutes
+                                    {assignment.exam_timetable_entries?.duration_minutes} minutes
                                 </Box>
                             </Box>
                             {assignment.notes && (

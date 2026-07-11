@@ -105,6 +105,16 @@ export async function registerPasskey(userId: string, userName: string, userDisp
       options.publicKey.user.id = base64UrlToBuffer(options.publicKey.user.id);
     }
 
+    // Convert excludeCredentials IDs to ArrayBuffer (stored as base64url)
+    if (options.publicKey?.excludeCredentials) {
+      options.publicKey.excludeCredentials = options.publicKey.excludeCredentials.map(cred => ({
+        ...cred,
+        id: typeof cred.id === "string"
+          ? base64UrlToBuffer(cred.id)
+          : cred.id,
+      }));
+    }
+
     // Create credential
     const credential = (await navigator.credentials.create(options)) as PublicKeyCredential | null;
 

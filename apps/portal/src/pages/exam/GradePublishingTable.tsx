@@ -32,7 +32,7 @@ interface AssessmentItem {
   name: string;
   status: string;
   date?: string;
-  courses?: { name?: string };
+  subjects?: { name?: string };
   classes?: { name?: string };
   [key: string]: unknown;
 }
@@ -127,7 +127,7 @@ export function VerifiedAssessmentsTable({
                   <TableCell sx={{ fontWeight: 500 }}>
                     {assessment.name}
                   </TableCell>
-                  <TableCell>{assessment.courses?.name || "N/A"}</TableCell>
+                  <TableCell>{assessment.subjects?.name || "N/A"}</TableCell>
                   <TableCell>
                     {assessment.classes?.name || "N/A"}
                   </TableCell>
@@ -182,7 +182,7 @@ export function RecentlyPublished({ published }: RecentlyPublishedProps) {
               <div>
                 <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  {assessment.courses?.name} •{" "}
+                  {assessment.subjects?.name} •{" "}
                   {assessment.classes?.name}
                 </Box>
               </div>

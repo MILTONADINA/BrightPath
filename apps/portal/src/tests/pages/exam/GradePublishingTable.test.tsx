@@ -56,7 +56,7 @@ const mockAssessment = {
   name: 'Midterm Exam',
   status: 'verified',
   date: '2025-03-10',
-  courses: { name: 'Mathematics' },
+  subjects: { name: 'Mathematics' },
   classes: { name: 'Form 3A' },
 };
 
@@ -83,6 +83,18 @@ describe('VerifiedAssessmentsTable', () => {
       />
     );
     expect(getByTestId('table')).toBeTruthy();
+  });
+
+  it('renders the subject name (from subjects relation) in the Course column', () => {
+    const { getByText } = wrap(
+      <VerifiedAssessmentsTable
+        readyToPublish={[mockAssessment]}
+        selectedIds={new Set()}
+        onToggleSelect={vi.fn()}
+        onSelectAll={vi.fn()}
+      />
+    );
+    expect(getByText('Mathematics')).toBeTruthy();
   });
 
   it('shows Select All button when items exist', () => {

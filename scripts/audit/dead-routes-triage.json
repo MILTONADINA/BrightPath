@@ -18,10 +18,11 @@
  {
   "method": "GET",
   "path": "/api/v1/grades/mean-scores",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.85,
   "evidence": "Portal grades/reports.ts fetchMeanScores() GETs /grades/mean-scores (and POST /grades/mean-scores/compute). No route in openapi.json /api/v1/grades/* and no @Get('mean-scores') across grades controllers. Real mean-score report feature.",
-  "recommendation": "BUILD GET mean-scores in backend/src/grades/grades-reports.controller.ts"
+  "recommendation": "BUILD GET mean-scores in backend/src/grades/grades-reports.controller.ts",
+  "defer_reason": "HOD-mean-scores"
  },
  {
   "method": "GET",
@@ -74,10 +75,11 @@
  {
   "method": "GET",
   "path": "/api/v1/grades/transcripts/requests",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.8,
   "evidence": "Portal grades/reports.ts fetchTranscriptRequests()/createTranscriptRequest()/updateTranscriptStatus() use /grades/transcripts/requests(/:id). Backend only has /grades/transcript/:studentId (single transcript generation) \u2014 no request-workflow queue route (openapi.json confirms). Real transcript-request workflow.",
-  "recommendation": "BUILD GET (and POST/PATCH) transcripts/requests in backend/src/grades/grades-reports.controller.ts"
+  "recommendation": "BUILD GET (and POST/PATCH) transcripts/requests in backend/src/grades/grades-reports.controller.ts",
+  "defer_reason": "transcript-request"
  },
  {
   "method": "GET",
@@ -114,18 +116,20 @@
  {
   "method": "GET",
   "path": "/api/v1/lms/forums",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.9,
   "evidence": "No forum controller/route exists anywhere in backend (grep '@(Get|Post|Patch)\\(.*forum' returned zero matches). Portal has a full forums feature (getForums/createForum/getForumPosts/createForumPost in lms/materials.ts:114-126).",
-  "recommendation": "BUILD a discussion-forums controller (e.g. backend/src/lms/lms-forums.controller.ts) under @Controller('lms') with @Get('forums')"
+  "recommendation": "BUILD a discussion-forums controller (e.g. backend/src/lms/lms-forums.controller.ts) under @Controller('lms') with @Get('forums')",
+  "defer_reason": "LMS-forums"
  },
  {
   "method": "GET",
   "path": "/api/v1/lms/forums/*/posts",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.9,
   "evidence": "No forum controller exists (grep for forum routes empty). getForumPosts (lms/materials.ts:126) has no backend counterpart.",
-  "recommendation": "BUILD @Get('forums/:forumId/posts') in the new lms-forums controller"
+  "recommendation": "BUILD @Get('forums/:forumId/posts') in the new lms-forums controller",
+  "defer_reason": "LMS-forums"
  },
  {
   "method": "GET",
@@ -210,10 +214,11 @@
  {
   "method": "POST",
   "path": "/api/v1/grades/mean-scores/compute",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.92,
   "evidence": "No 'mean-scores' string anywhere in backend/src nor openapi.json (grep 0 matches). Portal grades/reports.ts posts to compute mean-score reports (paired with dead GET /grades/mean-scores).",
-  "recommendation": "BUILD @Post('mean-scores/compute') in grades-reports.controller.ts (@Controller('grades'))"
+  "recommendation": "BUILD @Post('mean-scores/compute') in grades-reports.controller.ts (@Controller('grades'))",
+  "defer_reason": "HOD-mean-scores"
  },
  {
   "method": "POST",
@@ -234,10 +239,11 @@
  {
   "method": "POST",
   "path": "/api/v1/grades/transcripts/requests",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.9,
   "evidence": "grades-reports.controller.ts only has @Get('transcript/:studentId') (on-demand generation); no 'transcripts/requests' request-workflow route. openapi.json grep 0. Portal grades/reports.ts creates+lists transcript requests (paired PATCH .../requests/:id).",
-  "recommendation": "BUILD @Post('transcripts/requests') (plus GET/PATCH) in grades-reports.controller.ts for the transcript-request workflow"
+  "recommendation": "BUILD @Post('transcripts/requests') (plus GET/PATCH) in grades-reports.controller.ts for the transcript-request workflow",
+  "defer_reason": "transcript-request"
  },
  {
   "method": "POST",
@@ -466,10 +472,11 @@
  {
   "method": "GET",
   "path": "/api/v1/teacher/lms/forum/recent",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.8,
   "evidence": "No 'lms/forum/recent' in any teacher controller or openapi.json (only /teacher/lms/stats). Call site apps/portal/src/lib/api/teacher/classes-and-materials.ts fetchLMSForumActivity (line 154) is a real teacher LMS dashboard widget listing recent forum activity.",
-  "recommendation": "BUILD GET /teacher/lms/forum/recent in the teacher module (backend/src/teacher)."
+  "recommendation": "BUILD GET /teacher/lms/forum/recent in the teacher module (backend/src/teacher).",
+  "defer_reason": "LMS-forums"
  },
  {
   "method": "GET",
@@ -562,10 +569,11 @@
  {
   "method": "PATCH",
   "path": "/api/v1/university/course-registrations/*/grade",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.9,
   "evidence": "university-courses-read.controller.ts (@Controller('university')) has @Get('course-registrations') only. No @Patch/@Post 'grade' route anywhere under backend/src/university (grep of grade write decorators empty; registrar controller has only GET stats/students/transcripts). Portal tertiary.ts sets a course-registration grade \u2014 a real lecturer/registrar grading action with no backend route.",
-  "recommendation": "BUILD: add PATCH course-registrations/:id/grade in a university courses write controller (@Controller('university'))."
+  "recommendation": "BUILD: add PATCH course-registrations/:id/grade in a university courses write controller (@Controller('university')).",
+  "defer_reason": "course-registration"
  },
  {
   "method": "POST",
@@ -666,10 +674,11 @@
  {
   "method": "GET",
   "path": "/api/v1/university/transcripts/*",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.82,
   "evidence": "No route matches /university/transcripts/:enrollmentId. university-registrar.controller.ts serves 'registrar/transcripts' (list) and students/students-transcript.controller.ts serves :id/transcript-info \u2014 neither is a per-enrollment transcript at this path; not in openapi.json. Portal tertiary.ts (line 244) fetches a single enrollment's transcript.",
-  "recommendation": "BUILD @Get('transcripts/:enrollmentId') in university controller"
+  "recommendation": "BUILD @Get('transcripts/:enrollmentId') in university controller",
+  "defer_reason": "transcript-request"
  },
  {
   "method": "GET",
@@ -698,10 +707,11 @@
  {
   "method": "PATCH",
   "path": "/api/v1/grades/transcripts/requests/*",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.85,
   "evidence": "No grades controller serves transcripts/requests; no /api/v1/grades/transcripts* path in openapi.json. Portal grades/reports.ts patches a transcript request (status update) \u2014 real feature.",
-  "recommendation": "BUILD @Patch('transcripts/requests/:requestId') in grades module (plus the paired GET/POST list/create)"
+  "recommendation": "BUILD @Patch('transcripts/requests/:requestId') in grades module (plus the paired GET/POST list/create)",
+  "defer_reason": "transcript-request"
  },
  {
   "method": "PATCH",
@@ -714,10 +724,11 @@
  {
   "method": "GET",
   "path": "/api/v1/hod/department/*/analytics/mean-scores",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.9,
   "evidence": "@Controller('hod') across hod.controller.ts and hod-delegations.controller.ts serves department/:id/{stats,staff,staff/count,subjects,delegations,...} but no analytics/* route. openapi.json confirms no /api/v1/hod/department/{id}/analytics/mean-scores. Consumed by real page DepartmentAnalytics.tsx (fetchDepartmentMeanScores in apps/portal/src/lib/api/hod/analytics.ts).",
-  "recommendation": "BUILD GET department/:id/analytics/mean-scores in backend/src/hod/hod.controller.ts (returns DepartmentMeanScore[])."
+  "recommendation": "BUILD GET department/:id/analytics/mean-scores in backend/src/hod/hod.controller.ts (returns DepartmentMeanScore[]).",
+  "defer_reason": "HOD-mean-scores"
  },
  {
   "method": "GET",
@@ -1058,26 +1069,29 @@
  {
   "method": "GET",
   "path": "/api/v1/analytics/risk/dashboard-stats",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.9,
   "evidence": "No risk/dashboard-stats route anywhere; only risk-alerts.controller (POST-only) exists under analytics/risk. No openapi match. Portal fetchRiskDashboardStats feeds routed /analytics/predictive.",
-  "recommendation": "BUILD @Get('risk/dashboard-stats') in the analytics risk controller returning RiskDashboardStats."
+  "recommendation": "BUILD @Get('risk/dashboard-stats') in the analytics risk controller returning RiskDashboardStats.",
+  "defer_reason": "predictive-risk"
  },
  {
   "method": "GET",
   "path": "/api/v1/analytics/risk/scores",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.9,
   "evidence": "No analytics/risk/scores route in any controller or openapi.json (only risk-alerts POST endpoints exist under analytics/risk). advanced-analytics has 'students-at-risk' at a different path/shape. Portal fetchStudentRiskScores powers routed /analytics/predictive.",
-  "recommendation": "BUILD @Get('risk/scores') in the analytics risk controller returning StudentRiskScore[] (classId/gradeLevel filters)."
+  "recommendation": "BUILD @Get('risk/scores') in the analytics risk controller returning StudentRiskScore[] (classId/gradeLevel filters).",
+  "defer_reason": "predictive-risk"
  },
  {
   "method": "GET",
   "path": "/api/v1/analytics/risk/scores/*",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.9,
   "evidence": "No analytics/risk/scores/:studentId route in controllers or openapi.json. Portal fetchStudentRiskScore(studentId) used by the routed /analytics/predictive page.",
-  "recommendation": "BUILD @Get('risk/scores/:studentId') in the analytics risk controller returning a single StudentRiskScore."
+  "recommendation": "BUILD @Get('risk/scores/:studentId') in the analytics risk controller returning a single StudentRiskScore.",
+  "defer_reason": "predictive-risk"
  },
  {
   "method": "GET",
@@ -1698,10 +1712,11 @@
  {
   "method": "POST",
   "path": "/api/v1/university/course-registrations",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.88,
   "evidence": "Backend only serves @Get('course-registrations') (university-courses-read.controller.ts); openapi /api/v1/university/course-registrations ['get'] only, no POST. (A POST exists at institution/secondary/course-registrations \u2014 a different secondary-school feature, not tertiary.) Portal tertiary.ts registerStudentForCourse() posts a real course registration.",
-  "recommendation": "BUILD POST /university/course-registrations in the university module write controller."
+  "recommendation": "BUILD POST /university/course-registrations in the university module write controller.",
+  "defer_reason": "course-registration"
  },
  {
   "method": "POST",
@@ -1858,18 +1873,20 @@
  {
   "method": "POST",
   "path": "/api/v1/platform/custom-reports",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.65,
   "evidence": "PlatformInsightsController (backend/src/platform/platform-insights.controller.ts, @Controller('platform')) only has @Get('custom-reports') (line 53); the service (platform-insights.service.ts:164) notes 'no custom_reports table exists; return []'. No POST create route exists. Portal directory-and-reports.ts:196 saveCustomReport posts to create; feature is real UI but blocked on a custom_reports migration.",
-  "recommendation": "BUILD @Post('custom-reports') in PlatformInsightsController \u2014 requires the BLOCKED custom_reports table migration first"
+  "recommendation": "BUILD @Post('custom-reports') in PlatformInsightsController \u2014 requires the BLOCKED custom_reports table migration first",
+  "defer_reason": "custom-report-builder"
  },
  {
   "method": "POST",
   "path": "/api/v1/platform/custom-reports/*/run",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.65,
   "evidence": "No @Post('custom-reports/:id/run') anywhere in backend/src/platform (grep 'custom-reports' finds only @Get('custom-reports')). Portal directory-and-reports.ts:222 runCustomReport posts to execute a saved report. Same blocked-table caveat as create.",
-  "recommendation": "BUILD @Post('custom-reports/:reportId/run') in PlatformInsightsController \u2014 depends on the custom_reports table migration"
+  "recommendation": "BUILD @Post('custom-reports/:reportId/run') in PlatformInsightsController \u2014 depends on the custom_reports table migration",
+  "defer_reason": "custom-report-builder"
  },
  {
   "method": "POST",
@@ -1938,18 +1955,20 @@
  {
   "method": "grep",
   "path": "/api/v1/lms/forums",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.8,
   "evidence": "No forums controller exists anywhere in backend/src (grep for 'forum' in @Controller/@Get/@Post = zero; not in openapi.json). Feature is real and routed: apps/portal/src/pages/lms/DiscussionForums.tsx + ForumDetail.tsx registered in routes/shared.routes.tsx, backed by hooks/queries/useLMS.ts. lms/materials.ts:114 createDiscussionForum posts /lms/forums.",
-  "recommendation": "BUILD forums create endpoint in a new LMS forums controller (backend/src/lms)"
+  "recommendation": "BUILD forums create endpoint in a new LMS forums controller (backend/src/lms)",
+  "defer_reason": "LMS-forums"
  },
  {
   "method": "grep",
   "path": "/api/v1/lms/forums/*/posts",
-  "verdict": "BUILD",
+  "verdict": "DEFER",
   "confidence": 0.8,
   "evidence": "Same missing forums feature - no backend route for forum posts (grep for 'forum' zero @Post; absent from openapi.json). Portal createForumPost (lms/materials.ts:122) posts /lms/forums/${forumId}/posts, consumed by pages/lms/ForumDetail.tsx.",
-  "recommendation": "BUILD forum-posts create endpoint in the new LMS forums controller"
+  "recommendation": "BUILD forum-posts create endpoint in the new LMS forums controller",
+  "defer_reason": "LMS-forums"
  },
  {
   "method": "grep+openapi",

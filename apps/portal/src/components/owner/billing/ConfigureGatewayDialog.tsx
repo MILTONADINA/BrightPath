@@ -30,7 +30,7 @@ interface ConfigureGatewayDialogProps {
 }
 
 /** Turn a human field label ("Consumer Secret") into a config key ("consumer_secret"). */
-export function fieldKey(label: string): string {
+function fieldKey(label: string): string {
   return label
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")

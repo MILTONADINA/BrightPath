@@ -129,7 +129,14 @@ describe('Financial API Extended', () => {
       const addon = { name: 'Extra Storage', price: 50, billing_cycle: 'monthly' as const };
       mockPost.mockResolvedValue({ data: { id: 'a2', ...addon } });
       const result = await createSubscriptionAddon(addon);
-      expect(mockPost).toHaveBeenCalledWith('/finance/subscription-addons', addon);
+      // Only the whitelisted CreateSubscriptionAddonDto keys are sent; billing_cycle
+      // (and any other non-DTO key) is stripped to avoid a 400 under forbidNonWhitelisted.
+      expect(mockPost).toHaveBeenCalledWith('/finance/subscription-addons', {
+        name: 'Extra Storage',
+        description: undefined,
+        addon_type: undefined,
+        price: 50,
+      });
       expect(result.name).toBe('Extra Storage');
     });
   });

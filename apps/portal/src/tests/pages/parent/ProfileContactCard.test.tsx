@@ -44,10 +44,7 @@ const wrap = (ui: React.ReactElement) => render(
 const defaultProfile: ProfileData = {
   full_name: 'Jane Mwangi',
   email: 'jane@example.com',
-  phone: '+254712345678',
-  emergency_contact_name: 'John Mwangi',
-  emergency_contact_phone: '+254798765432',
-  emergency_contact_relationship: 'Spouse'
+  phone: '+254712345678'
 };
 
 describe('ProfileContactCard', () => {
@@ -74,14 +71,16 @@ describe('ProfileContactCard', () => {
     expect(getByText('Phone Number')).toBeTruthy();
   });
 
-  it('shows emergency contact section', () => {
-    const { getByText } = wrap(
+  it('does not render emergency contact section (removed to prevent silent data loss)', () => {
+    const { queryByText } = wrap(
       <ProfileContactCard profileData={defaultProfile} onChange={vi.fn()} onSave={vi.fn()} isSaving={false} />
     );
-    expect(getByText('Emergency Contact')).toBeTruthy();
-    expect(getByText('Contact Name')).toBeTruthy();
-    expect(getByText('Contact Phone')).toBeTruthy();
-    expect(getByText('Relationship')).toBeTruthy();
+    // The profiles table has no emergency-contact columns, so these inputs were
+    // removed — they saved nothing yet showed a success toast.
+    expect(queryByText('Emergency Contact')).toBeNull();
+    expect(queryByText('Contact Name')).toBeNull();
+    expect(queryByText('Contact Phone')).toBeNull();
+    expect(queryByText('Relationship')).toBeNull();
   });
 
   it('shows save button', () => {
@@ -102,6 +101,6 @@ describe('ProfileContactCard', () => {
     const { getAllByTestId } = wrap(
       <ProfileContactCard profileData={defaultProfile} onChange={vi.fn()} onSave={vi.fn()} isSaving={false} />
     );
-    expect(getAllByTestId('input').length).toBeGreaterThanOrEqual(5);
+    expect(getAllByTestId('input').length).toBeGreaterThanOrEqual(3);
   });
 });

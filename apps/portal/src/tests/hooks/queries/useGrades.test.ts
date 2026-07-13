@@ -442,7 +442,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.updateAssessment).toHaveBeenCalledWith('a1', 'tenant1', { name: 'Updated Exam' });
+      expect(gradesApi.updateAssessment).toHaveBeenCalledWith('a1', { name: 'Updated Exam' });
     });
   });
 
@@ -455,7 +455,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.updateAssessmentStatus).toHaveBeenCalledWith('a1', 'tenant1', 'published', 'user1');
+      expect(gradesApi.updateAssessmentStatus).toHaveBeenCalledWith('a1', 'published');
     });
   });
 
@@ -468,7 +468,7 @@ describe('useGrades Hooks', () => {
       });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(gradesApi.deleteAssessment).toHaveBeenCalledWith('a1', 'tenant1');
+      expect(gradesApi.deleteAssessment).toHaveBeenCalledWith('a1');
     });
   });
 });

@@ -91,7 +91,11 @@ describe('HelpReportFAB', () => {
     const [tenantId, input] = mockCreateITTicket.mock.calls[0];
     expect(tenantId).toBe('t1');
     expect(input.category).toBe('bug');
-    expect(input.requested_by).toBe('u1');
+    // requested_by is server-derived from the JWT (anti-spoof) and is no longer
+    // sent from the client; the requester id is preserved in the context JSON
+    // appended to the description instead.
+    expect(input).not.toHaveProperty('requested_by');
+    expect(input.description).toContain('"user_id":"u1"');
     expect(input.priority).toBe('normal');
     expect(input.description).toContain('Something is broken');
 

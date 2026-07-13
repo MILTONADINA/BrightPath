@@ -46,9 +46,11 @@ describe('useInviteManagement — staff record mapping', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCreateProfile.mockResolvedValue(undefined);
-    // /staff, /onboarding/invitations all succeed by default
+    // /staff, /onboarding/invitations all succeed by default.
+    // backendApi is a raw axios instance whose body lives under `.data`; the
+    // source destructures `{ data: result }` and reads result.success.
     mockPost.mockImplementation((path: string) => {
-      if (path === '/onboarding/invitations') return Promise.resolve({ success: true });
+      if (path === '/onboarding/invitations') return Promise.resolve({ data: { success: true } });
       return Promise.resolve({});
     });
   });
@@ -87,7 +89,7 @@ describe('useInviteManagement — staff record mapping', () => {
     expect(body).not.toHaveProperty('tenant_id');
   });
 
-  it('creates the invitation profile without sending tenant_id (derived from JWT server-side)', async () => {
+  it('does NOT pre-create the invitation profile client-side (created server-side at acceptance)', async () => {
     const { result } = renderHook(() => useInviteManagement('corr-1'));
 
     act(() => {
@@ -98,22 +100,27 @@ describe('useInviteManagement — staff record mapping', () => {
       await result.current.sendInvites();
     });
 
-    expect(mockCreateProfile).toHaveBeenCalledTimes(1);
-    const payload = mockCreateProfile.mock.calls[0][0] as Record<
-      string,
-      unknown
-    >;
+    // The invitee's profile is created server-side AT ACCEPTANCE keyed on their
+    // real auth user.sub — the old client-side createInvitationProfile pre-create
+    // (which the backend guard 403'd) has been removed entirely.
+    expect(mockCreateProfile).not.toHaveBeenCalled();
+
+    // The invitation POST carries no tenant_id/school_id (derived from JWT
+    // server-side) and the invite is marked sent on success.
+    const inviteCall = mockPost.mock.calls.find((c) => c[0] === '/onboarding/invitations');
+    expect(inviteCall).toBeDefined();
+    const payload = inviteCall![1] as Record<string, unknown>;
     expect(payload).not.toHaveProperty('tenant_id');
     expect(payload).not.toHaveProperty('school_id');
     expect(payload.email).toBe('jane@school.edu');
-    expect(payload.full_name).toBe('Jane Doe');
+    expect(payload.display_name).toBe('Jane Doe');
     expect(result.current.invites[0].status).toBe('sent');
   });
 
   it('marks the invite as failed (not sent) when the staff POST rejects', async () => {
     mockPost.mockImplementation((path: string) => {
       if (path === '/staff') return Promise.reject(new Error('400 Bad Request'));
-      if (path === '/onboarding/invitations') return Promise.resolve({ success: true });
+      if (path === '/onboarding/invitations') return Promise.resolve({ data: { success: true } });
       return Promise.resolve({});
     });
 

@@ -12,28 +12,26 @@ import { lightTheme } from '@/theme/muiTheme';
 const mockDeleteMutation = vi.fn().mockResolvedValue({});
 vi.mock('@/hooks/queries/useStaff', () => ({
   // REAL backend shape: the /staff/:id/assignments route returns
-  // subject_assignments rows with include:{subjects,classes} and a `staff_id` —
-  // there is NO `staff` relation on the row. The teacher name must therefore be
-  // resolved from the staff list (useStaff) by staff_id, NOT from a fabricated
-  // assignment.staff.users.profiles.full_name (which was always undefined →
-  // every Teacher cell rendered "—").
+  // subject_assignments rows with include:{subjects,classes} and a
+  // `teacher_user_id` — there is NO `staff`/`courses`/`class_sections` relation
+  // and NO `is_primary` column on the table. The teacher name is resolved from
+  // the staff list (useStaff) by matching assignment.teacher_user_id against
+  // staff.user_id, and the name lives at staff.profiles.full_name.
   useStaffAssignments: (staffId: string) => ({
     data: staffId ? [
       {
         id: 'a1',
-        staff_id: 's1',
-        is_primary: true,
+        teacher_user_id: 'u1',
         created_at: '2025-01-15T00:00:00Z',
-        courses: { name: 'Mathematics', code: 'MATH' },
-        class_sections: { name: 'Grade 1A' },
+        subjects: { name: 'Mathematics', code: 'MATH' },
+        classes: { name: 'Grade 1A' },
       },
       {
         id: 'a2',
-        staff_id: 's2',
-        is_primary: false,
+        teacher_user_id: 'u2',
         created_at: '2025-02-01T00:00:00Z',
-        courses: { name: 'English', code: 'ENG' },
-        class_sections: { name: 'Grade 2B' },
+        subjects: { name: 'English', code: 'ENG' },
+        classes: { name: 'Grade 2B' },
       },
     ] : [],
     isLoading: false,
@@ -43,10 +41,11 @@ vi.mock('@/hooks/queries/useStaff', () => ({
   }),
   // Real backend staff row shape: `profiles` is a SIBLING of `users`
   // (Prisma include `{ users: true, profiles: true }`), NOT users.profiles.
+  // `user_id` is the FK that assignment.teacher_user_id points at.
   useStaff: () => ({
     data: [
-      { id: 's1', staff_number: 'EMP-001', users: { email: 'alice@school.test' }, profiles: { full_name: 'Alice Teacher' } },
-      { id: 's2', staff_number: 'EMP-002', users: { email: 'bob@school.test' }, profiles: { full_name: 'Bob Educator' } },
+      { id: 's1', user_id: 'u1', staff_number: 'EMP-001', users: { email: 'alice@school.test' }, profiles: { full_name: 'Alice Teacher' } },
+      { id: 's2', user_id: 'u2', staff_number: 'EMP-002', users: { email: 'bob@school.test' }, profiles: { full_name: 'Bob Educator' } },
     ],
   }),
   useAssignSubject: () => ({
@@ -58,6 +57,7 @@ vi.mock('@/hooks/queries/useStaff', () => ({
 vi.mock('@/hooks/useAcademicData', () => ({
   useCourses: () => ({ data: [] }),
   useClassSections: () => ({ data: [] }),
+  useAcademicYears: () => ({ data: [] }),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -138,19 +138,20 @@ describe('TeacherAssignmentsTab', () => {
     expect(screen.getByText('Grade 2B')).toBeInTheDocument();
   });
 
-  it('shows Primary badge for primary assignment', () => {
+  it('renders no Primary/Secondary badge (subject_assignments has no is_primary column)', () => {
+    // The subject_assignments table has no `is_primary` column, so the row
+    // renders neither a "Primary" nor a "Secondary" badge (nor a matching
+    // table header). This asserts the current, backend-faithful behavior.
     renderTab();
-    // "Primary" appears as both table header and badge value
-    const primaryElements = screen.getAllByText('Primary');
-    expect(primaryElements.length).toBeGreaterThanOrEqual(2); // header + badge
-    expect(screen.getByText('Secondary')).toBeInTheDocument();
+    expect(screen.queryByText('Primary')).not.toBeInTheDocument();
+    expect(screen.queryByText('Secondary')).not.toBeInTheDocument();
   });
 
-  it('resolves teacher name in the table from the staff list by staff_id', () => {
-    // Regression: the assignment row has NO staff relation (only staff_id +
-    // subjects/classes). The old render read assignment.staff.users.profiles
-    // .full_name → always undefined → "—". The name is now resolved from the
-    // staff list (profiles.full_name, a SIBLING of users) by staff_id.
+  it('resolves teacher name in the table from the staff list by teacher_user_id', () => {
+    // Regression: the assignment row has NO staff relation (only
+    // teacher_user_id + subjects/classes). The teacher name is resolved from
+    // the staff list (profiles.full_name, a SIBLING of users) by matching
+    // assignment.teacher_user_id against staff.user_id.
     renderTab();
     // a1 → s1 (Alice), a2 → s2 (Bob): both resolved teacher names render.
     expect(screen.getAllByText('Alice Teacher').length).toBeGreaterThanOrEqual(1);

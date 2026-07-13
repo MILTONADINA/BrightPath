@@ -65,7 +65,7 @@ const wrap = (ui: React.ReactElement) => render(
 const mockRoutes = [
   {
     id: 'r1',
-    name: 'Route A - North',
+    route_name: 'Route A - North',
     vehicle_number: 'KAA 123B',
     driver_name: 'John Doe',
     driver_phone: '+254700000000',

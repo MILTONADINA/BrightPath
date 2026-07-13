@@ -113,7 +113,9 @@ describe('GradeEntryStudentRow', () => {
       />
     );
     const inputs = getAllByTestId('input');
+    // The remarks field maps to the backend letter-grade field (@MaxLength(8)),
+    // so the source slices the value to 8 chars before invoking the callback.
     fireEvent.change(inputs[1], { target: { value: 'Great work' } });
-    expect(onRemarksChange).toHaveBeenCalledWith('s1', 'Great work');
+    expect(onRemarksChange).toHaveBeenCalledWith('s1', 'Great wo');
   });
 });

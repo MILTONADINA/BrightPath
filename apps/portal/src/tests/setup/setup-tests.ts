@@ -1359,6 +1359,39 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 
 
+// localStorage / sessionStorage polyfill.
+// Node 22+/24 ships a NATIVE experimental `localStorage` global that is undefined
+// unless the process is started with `--localstorage-file`; under jsdom it shadows
+// jsdom's own Storage, so every test that touches localStorage throws
+// "Cannot read properties of undefined (reading 'clear')". Install a real
+// in-memory Storage on both window and globalThis so storage tests work.
+class MemoryStorage implements Storage {
+  private store = new Map<string, string>();
+  get length() {
+    return this.store.size;
+  }
+  clear(): void {
+    this.store.clear();
+  }
+  getItem(key: string): string | null {
+    return this.store.has(key) ? this.store.get(key)! : null;
+  }
+  key(index: number): string | null {
+    return Array.from(this.store.keys())[index] ?? null;
+  }
+  removeItem(key: string): void {
+    this.store.delete(key);
+  }
+  setItem(key: string, value: string): void {
+    this.store.set(key, String(value));
+  }
+}
+for (const name of ['localStorage', 'sessionStorage'] as const) {
+  const mem = new MemoryStorage();
+  Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: mem });
+  Object.defineProperty(window, name, { configurable: true, writable: true, value: mem });
+}
+
 // Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,

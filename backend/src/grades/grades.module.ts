@@ -28,6 +28,12 @@ import { GradesVerificationController } from './grades-verification.controller';
 import { GradesScaleController } from './grades-scale.controller';
 import { GradesGradingScaleController } from './grades-grading-scale.controller';
 import { GradesGradingScaleService } from './grades-grading-scale.service';
+import { GradesAcademicReportsController } from './grades-academic-reports.controller';
+import { GradesAcademicReportsService } from './grades-academic-reports.service';
+import { GradesEnrollmentsController } from './grades-enrollments.controller';
+import { GradesEnrollmentsService } from './grades-enrollments.service';
+import { GradesAcademicStandingController } from './grades-academic-standing.controller';
+import { GradesAcademicStandingService } from './grades-academic-standing.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AssessmentsController } from './assessments/assessments.controller';
 import { AssessmentsListController } from './assessments/assessments-list.controller';
@@ -56,6 +62,9 @@ import { RubricsScoringService } from './rubrics-scoring.service';
     GradesTeacherStatsController,
     GradesScaleController,
     GradesGradingScaleController,
+    GradesAcademicReportsController,
+    GradesEnrollmentsController,
+    GradesAcademicStandingController,
   ],
   providers: [
     GradesService,
@@ -80,6 +89,9 @@ import { RubricsScoringService } from './rubrics-scoring.service';
     RubricsService,
     RubricsWriteService,
     RubricsScoringService,
+    GradesAcademicReportsService,
+    GradesEnrollmentsService,
+    GradesAcademicStandingService,
   ],
   exports: [GradesService],
 })

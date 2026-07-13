@@ -19719,6 +19719,366 @@
         ]
       }
     },
+    "/api/v1/grades/assessment-coverage": {
+      "get": {
+        "operationId": "GradesAcademicReportsController_assessmentCoverage",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": false,
+            "in": "query",
+            "description": "Filter assessments by class section",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Per-subject assessment coverage (graded vs total)",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/programs/requirements": {
+      "get": {
+        "operationId": "GradesAcademicReportsController_programRequirements",
+        "parameters": [
+          {
+            "name": "programId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by program",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Program (course) requirements per tenant program",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/student/{studentId}/with-assessments": {
+      "get": {
+        "operationId": "GradesAcademicReportsController_withAssessments",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Max recent graded assessments to return (1–100)",
+            "schema": {
+              "default": 5,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Student recent grades with assessment detail",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/students/{studentId}/enrollments": {
+      "get": {
+        "operationId": "GradesEnrollmentsController_listEnrollments",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "termId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by term/semester",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List a student's course enrollments",
+        "tags": [
+          "Grades"
+        ]
+      },
+      "post": {
+        "operationId": "GradesEnrollmentsController_createEnrollment",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Enrol a student in a course",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/enrollments/{enrollmentId}": {
+      "patch": {
+        "operationId": "GradesEnrollmentsController_updateEnrollment",
+        "parameters": [
+          {
+            "name": "enrollmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a course enrollment's grade",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/students/{studentId}/gpa": {
+      "get": {
+        "operationId": "GradesAcademicStandingController_gpaRecords",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A student's stored program GPA records",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/students/{studentId}/gpa/current": {
+      "get": {
+        "operationId": "GradesAcademicStandingController_currentGpa",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A student's current (active-program) GPA",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/students/{studentId}/gpa/calculate": {
+      "post": {
+        "operationId": "GradesAcademicStandingController_calculateGpa",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateGpaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Compute a GPA from course enrollments",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
+    "/api/v1/grades/students/{studentId}/performance": {
+      "get": {
+        "operationId": "GradesAcademicStandingController_performance",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "termId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by term/semester",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Per-term academic performance summary",
+        "tags": [
+          "Grades"
+        ]
+      }
+    },
     "/api/v1/staff/leave/requests": {
       "post": {
         "operationId": "LeaveController_createRequest",
@@ -55145,6 +55505,83 @@
           "points"
         ]
       },
+      "CreateEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "description": "Student identifier",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "description": "Class section identifier",
+            "format": "uuid"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "description": "Grade level identifier",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "description": "Academic year identifier",
+            "format": "uuid"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "description": "Enrollment date in ISO 8601 format"
+          }
+        },
+        "required": [
+          "student_id",
+          "class_section_id",
+          "grade_level_id",
+          "academic_year_id"
+        ]
+      },
+      "UpdateEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "New enrollment status",
+            "enum": [
+              "enrolled",
+              "withdrawn",
+              "completed",
+              "transferred"
+            ]
+          },
+          "withdrawal_date": {
+            "type": "string",
+            "description": "Date of withdrawal"
+          },
+          "withdrawal_reason": {
+            "type": "string",
+            "description": "Reason for withdrawal"
+          }
+        }
+      },
+      "CalculateGpaDto": {
+        "type": "object",
+        "properties": {
+          "termId": {
+            "type": "string",
+            "description": "Restrict the calculation to one semester/term",
+            "format": "uuid"
+          },
+          "gpaType": {
+            "type": "string",
+            "description": "GPA flavour to report",
+            "enum": [
+              "term",
+              "cumulative",
+              "major"
+            ]
+          }
+        }
+      },
       "CreateLeaveRequestDto": {
         "type": "object",
         "properties": {
@@ -62902,64 +63339,6 @@
           "enrollmentIds",
           "reason"
         ]
-      },
-      "CreateEnrollmentDto": {
-        "type": "object",
-        "properties": {
-          "student_id": {
-            "type": "string",
-            "description": "Student identifier",
-            "format": "uuid"
-          },
-          "class_section_id": {
-            "type": "string",
-            "description": "Class section identifier",
-            "format": "uuid"
-          },
-          "grade_level_id": {
-            "type": "string",
-            "description": "Grade level identifier",
-            "format": "uuid"
-          },
-          "academic_year_id": {
-            "type": "string",
-            "description": "Academic year identifier",
-            "format": "uuid"
-          },
-          "enrollment_date": {
-            "type": "string",
-            "description": "Enrollment date in ISO 8601 format"
-          }
-        },
-        "required": [
-          "student_id",
-          "class_section_id",
-          "grade_level_id",
-          "academic_year_id"
-        ]
-      },
-      "UpdateEnrollmentDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "description": "New enrollment status",
-            "enum": [
-              "enrolled",
-              "withdrawn",
-              "completed",
-              "transferred"
-            ]
-          },
-          "withdrawal_date": {
-            "type": "string",
-            "description": "Date of withdrawal"
-          },
-          "withdrawal_reason": {
-            "type": "string",
-            "description": "Reason for withdrawal"
-          }
-        }
       },
       "WithdrawEnrollmentDto": {
         "type": "object",

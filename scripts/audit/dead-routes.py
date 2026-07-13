@@ -28,8 +28,14 @@ DYNAMIC_ALLOWLIST_NOTE = "resolved via safeGet(literal,…) recovery + createRes
 
 def canon(path: str) -> str:
     """Normalize a path so params compare equal: {id}/:id/${expr} -> '*'."""
-    path = path.split("?")[0].rstrip("/") or "/"
-    path = re.sub(r"\$\{[^}]*\}", "*", path)   # portal template expr
+    path = path.split("?")[0]
+    # A ${...} NOT preceded by '/' is a query/suffix builder appended to the URL
+    # (e.g. `/guardians${params}` where params is a '?a=b' string) — it never adds
+    # a path SEGMENT, so strip it and everything after. A '/${id}' path param is
+    # kept (handled below). This avoids false 'dead' hits on query-string routes.
+    path = re.sub(r"(?<!/)\$\{[^}]*\}.*$", "", path)
+    path = (path.rstrip("/") or "/")
+    path = re.sub(r"\$\{[^}]*\}", "*", path)   # remaining /${id} path params
     path = re.sub(r"\{[^}]*\}", "*", path)      # openapi brace param
     path = re.sub(r":[A-Za-z0-9_]+", "*", path) # nest :param
     return path

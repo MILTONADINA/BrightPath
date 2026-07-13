@@ -1,0 +1,2034 @@
+[
+ {
+  "method": "GET",
+  "path": "/api/v1/grades/assessment-coverage",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Portal apps/portal/src/lib/api/grades/reports.ts fetchAssessmentCoverage() GETs /grades/assessment-coverage expecting AssessmentCoverage[]. No such route exists: openapi.json /api/v1/grades/* has no assessment-coverage; grades-reports.controller.ts only exposes report-card/:studentId, transcript/:studentId, statistics. Real reporting feature.",
+  "recommendation": "BUILD GET assessment-coverage in backend/src/grades/grades-reports.controller.ts (@Controller('grades'))"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/grades/assessments/*/stats",
+  "verdict": "REPOINT",
+  "confidence": 0.8,
+  "evidence": "Portal grades/assessments.ts fetchAssessmentGradeStats() GETs /grades/assessments/:id/stats expecting {count,average,highest,lowest,passRate}. Backend serves exactly this at /grades/assessments/:id/statistics \u2014 assessments.controller.ts:108 @Get(':id/statistics') \u2192 getAssessmentStatistics returns computeAssessmentStats(count,average,highest,lowest,passRate). Same capability, different last segment (stats vs statistics).",
+  "recommendation": "REPOINT portal call to /grades/assessments/${assessmentId}/statistics"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/grades/mean-scores",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Portal grades/reports.ts fetchMeanScores() GETs /grades/mean-scores (and POST /grades/mean-scores/compute). No route in openapi.json /api/v1/grades/* and no @Get('mean-scores') across grades controllers. Real mean-score report feature.",
+  "recommendation": "BUILD GET mean-scores in backend/src/grades/grades-reports.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/grades/programs/requirements",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Portal grades/reports.ts fetchProgramRequirements() GETs /grades/programs/requirements. Absent from openapi.json and all grades controllers (no 'programs/requirements' decorator). Real program-requirements feature.",
+  "recommendation": "BUILD GET programs/requirements in backend/src/grades/grades-reports.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/grades/student/*/with-assessments",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Portal students/dashboard-extended.ts fetchRecentGradesWithAssessments() GETs /grades/student/:id/with-assessments. Backend grades-read.controller.ts / grades-student-report.controller.ts expose student/:studentId, /stats, /card, /subject-performance but NOT /with-assessments (confirmed openapi.json). Real dashboard feature.",
+  "recommendation": "BUILD GET student/:studentId/with-assessments in backend/src/grades/grades-student-report.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/grades/students/*/enrollments",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Portal grades/academic.ts fetchStudentEnrollments() GETs /grades/students/:id/enrollments (plural 'students'). No such route in openapi.json; grades controllers only use singular 'student/:studentId'. Tertiary academic-records feature (course enrollments) not served.",
+  "recommendation": "BUILD GET students/:studentId/enrollments in a grades academic controller (new grades-academic.controller.ts under @Controller('grades'))"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/grades/students/*/gpa",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Portal grades/academic.ts fetchStudentGPARecords() GETs /grades/students/:id/gpa expecting GPARecord[]. No 'gpa' route anywhere in backend (grep of @Get/@Post found none; openapi.json has no grades gpa path). Real tertiary GPA feature.",
+  "recommendation": "BUILD GET students/:studentId/gpa in grades academic controller (@Controller('grades'))"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/grades/students/*/gpa/current",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Portal grades/academic.ts fetchStudentGPA() GETs /grades/students/:id/gpa/current. No gpa routes exist in backend (confirmed via grep + openapi.json). Companion to POST /grades/students/:id/gpa/calculate which is also absent. Real feature.",
+  "recommendation": "BUILD GET students/:studentId/gpa/current in grades academic controller"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/grades/students/*/performance",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "Portal grades/academic.ts fetchStudentAcademicPerformance() GETs /grades/students/:id/performance expecting AcademicPerformance. Backend has singular /grades/student/:studentId/subject-performance (different shape) and /grades/teacher/:id/class-performance, but no /grades/students/:id/performance (openapi.json confirms). Real academic-performance summary feature.",
+  "recommendation": "BUILD GET students/:studentId/performance in grades academic controller (distinct from subject-performance)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/grades/transcripts/requests",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Portal grades/reports.ts fetchTranscriptRequests()/createTranscriptRequest()/updateTranscriptStatus() use /grades/transcripts/requests(/:id). Backend only has /grades/transcript/:studentId (single transcript generation) \u2014 no request-workflow queue route (openapi.json confirms). Real transcript-request workflow.",
+  "recommendation": "BUILD GET (and POST/PATCH) transcripts/requests in backend/src/grades/grades-reports.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/health/students/*/profile",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Portal api/health.ts getStudentHealthProfile() GETs /health/students/:id/profile expecting {clinicVisits,immunizations,medicalRecord}. Backend /health/* controllers (health.controller.ts etc) are SYSTEM health only (database, rls-check, security); no student health-profile aggregation route exists. Real clinic/health-screening feature.",
+  "recommendation": "BUILD GET health/students/:studentId/profile aggregating clinic-visits + immunizations + medical-records (health/clinic controller)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/hod/department/*/analytics/coverage",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Portal hod/analytics.ts fetchDepartmentAssessmentCoverage() GETs /hod/department/:id/analytics/coverage. openapi.json hod paths include department/:id/stats, /staff, /subjects, /grades/pending but NO analytics/coverage or analytics/mean-scores. Real HOD analytics feature.",
+  "recommendation": "BUILD GET department/:id/analytics/coverage in backend/src/hod/hod.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/lms/assignments/*",
+  "verdict": "REPOINT",
+  "confidence": 0.72,
+  "evidence": "No LMS controller serves lms/assignments/:id (src/lms/*.controller.ts only expose materials/*, offline/*, pwa/*). The generic AssignmentsController (src/assignments/assignments.controller.ts:63 @Get(':id') under @Controller('assignments')) serves /api/v1/assignments/:id, and the SAME portal file (lms/materials.ts) already routes deleteLMSAssignment->/assignments/${id}, gradeSubmission->/assignments/submissions/..., getSubmissions->/assignments/${id}/submissions, proving LMSAssignment IS the assignments-controller entity. The get-by-id just uses the wrong /lms prefix.",
+  "recommendation": "REPOINT getLMSAssignment in apps/portal/src/lib/api/lms/materials.ts to GET /api/v1/assignments/${id}"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/lms/assignments/*/my-submission",
+  "verdict": "BUILD",
+  "confidence": 0.68,
+  "evidence": "No 'my-submission' route anywhere (grep in src returned nothing). Closest is assignment-submissions.controller.ts:134 @Get(':assignmentId/submissions/student/:studentId') which requires an explicit studentId, not current-user resolution. getMySubmission (lms/materials.ts:106) needs the caller's own submission - a distinct convenience endpoint.",
+  "recommendation": "BUILD @Get(':id/my-submission') in backend/src/assignments/assignment-submissions.controller.ts resolving submission for req.user"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/lms/forums",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No forum controller/route exists anywhere in backend (grep '@(Get|Post|Patch)\\(.*forum' returned zero matches). Portal has a full forums feature (getForums/createForum/getForumPosts/createForumPost in lms/materials.ts:114-126).",
+  "recommendation": "BUILD a discussion-forums controller (e.g. backend/src/lms/lms-forums.controller.ts) under @Controller('lms') with @Get('forums')"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/lms/forums/*/posts",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No forum controller exists (grep for forum routes empty). getForumPosts (lms/materials.ts:126) has no backend counterpart.",
+  "recommendation": "BUILD @Get('forums/:forumId/posts') in the new lms-forums controller"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/lms/materials",
+  "verdict": "BUILD",
+  "confidence": 0.65,
+  "evidence": "lms controllers expose only @Get('materials/detailed') (lms.controller.ts:36), @Get('materials/:id/download'), @Delete/@Patch on materials/:id - but NO plain @Get('materials') list. openapi.json confirms /api/v1/lms/materials (list) is absent. Portal deliberately calls both getCourseMaterials(/lms/materials, returns CourseMaterial[]) and a separate getCourseMaterialsDetailed(/lms/materials/detailed, CourseMaterialWithDetails) - different shapes, so not a repoint to detailed.",
+  "recommendation": "BUILD @Get('materials') list endpoint in backend/src/lms/lms-materials.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/lms/progress/student/*",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "material-progress.controller.ts only has @Post('materials/:materialId/progress'); grep 'progress/student' in src returned nothing. getStudentProgress (lms/extended.ts:46) reading learning progress per student has no backend route.",
+  "recommendation": "BUILD @Get('progress/student/:studentId') in backend/src/lms/material-progress.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/maintenance/facilities",
+  "verdict": "BUILD",
+  "confidence": 0.92,
+  "evidence": "No maintenance controller exists (grep '@Controller' for maintenance/facility empty; openapi.json has zero /api/v1/maintenance paths). Feature is real and wired: pages/support/maintenance/Dashboard.tsx uses useFacilities()/useMaintenanceStats via hooks/useMaintenance.ts -> lib/api/maintenance.ts fetchFacilities.",
+  "recommendation": "BUILD a MaintenanceController (backend/src/maintenance/) with @Get('facilities')"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/maintenance/facilities/*",
+  "verdict": "BUILD",
+  "confidence": 0.92,
+  "evidence": "No maintenance controller exists. fetchFacility (maintenance.ts:160) reads a single facility; no backend route.",
+  "recommendation": "BUILD @Get('facilities/:id') in the new MaintenanceController"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/maintenance/requests",
+  "verdict": "BUILD",
+  "confidence": 0.92,
+  "evidence": "No maintenance controller/openapi path. Real work-order feature: Dashboard.tsx uses useMaintenanceRequests() -> fetchMaintenanceRequests (maintenance.ts:93), rendered in WorkOrdersTab.",
+  "recommendation": "BUILD @Get('requests') in the new MaintenanceController"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/maintenance/requests/*",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No maintenance controller. fetchMaintenanceRequest single-request read (maintenance.ts:102) has no backend route.",
+  "recommendation": "BUILD @Get('requests/:id') in the new MaintenanceController"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/maintenance/stats",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No maintenance controller. fetchMaintenanceStats (maintenance.ts:87) powers Dashboard.tsx summary cards via useMaintenanceStats().",
+  "recommendation": "BUILD @Get('stats') in the new MaintenanceController"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/messages/*/delivery-status",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "messages.controller.ts only has @Post()/@Get() base; messages-conversations.controller.ts serves conversations/*; message-prefs serves channels/opt-ins. grep 'delivery-status' in src/messages+src/communication returned nothing. fetchMessageDeliveryStatus (messages.ts:241) is wired to components/communication/MessageDeliveryStatus.tsx.",
+  "recommendation": "BUILD @Get(':id/delivery-status') in backend/src/messages/messages.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/messages/search",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No messages/search route (grep empty); messages.controller.ts @Get() is the base list only, openapi.json /api/v1/messages/* has no search. searchMessages (messages.ts:156) is consumed by hooks/useMessaging.ts + hooks/queries/useMessages.ts.",
+  "recommendation": "BUILD @Get('search') in backend/src/messages/messages.controller.ts"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/finance/fee-reminders/trigger",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "FinanceFeeRemindersController (backend/src/finance/finance-fee-reminders.controller.ts, @Controller('finance/fee-reminders')) exposes only @Get('rules'), @Post('rules'), @Patch('rules/:id'), @Post('rules/:id/toggle'), @Delete('rules/:id'), @Get('logs'), @Get('stats') \u2014 no 'trigger'. Portal subscription-management.ts POSTs {ruleId} to manually fire a reminder rule. Not in openapi.json.",
+  "recommendation": "BUILD @Post('trigger') in FinanceFeeRemindersController to dispatch reminders for a given ruleId"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/grades/mean-scores/compute",
+  "verdict": "BUILD",
+  "confidence": 0.92,
+  "evidence": "No 'mean-scores' string anywhere in backend/src nor openapi.json (grep 0 matches). Portal grades/reports.ts posts to compute mean-score reports (paired with dead GET /grades/mean-scores).",
+  "recommendation": "BUILD @Post('mean-scores/compute') in grades-reports.controller.ts (@Controller('grades'))"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/grades/students/*/enrollments",
+  "verdict": "BUILD",
+  "confidence": 0.7,
+  "evidence": "grades module controllers use singular 'student/:studentId' (grades-read/grades-student-report) \u2014 no 'students/:id/enrollments'. The only enrollment POST is academic subjects-enrollments.controller.ts @Post('enrollments') under @Controller('academic/subjects'), a distinct subject-option domain with different shape. Portal grades/academic.ts manages grade-book course enrollments (also GETs same path, PATCHes /grades/enrollments/:id). No matching route in openapi.json.",
+  "recommendation": "BUILD @Post('students/:studentId/enrollments') in the grades module (grades.controller.ts)"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/grades/students/*/gpa/calculate",
+  "verdict": "BUILD",
+  "confidence": 0.92,
+  "evidence": "No 'gpa' route anywhere in backend/src grades controllers nor openapi.json (grep 0). Portal grades/academic.ts posts {termId, gpaType} to recompute a student's GPA (paired with dead GET .../gpa and .../gpa/current).",
+  "recommendation": "BUILD @Post('students/:studentId/gpa/calculate') in the grades module"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/grades/transcripts/requests",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "grades-reports.controller.ts only has @Get('transcript/:studentId') (on-demand generation); no 'transcripts/requests' request-workflow route. openapi.json grep 0. Portal grades/reports.ts creates+lists transcript requests (paired PATCH .../requests/:id).",
+  "recommendation": "BUILD @Post('transcripts/requests') (plus GET/PATCH) in grades-reports.controller.ts for the transcript-request workflow"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/import/dedup/guardian",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No dedup route in backend \u2014 misc-imports.controller (@Controller('imports')) has only @Post('course-units'); misc-staff-import.controller has check-email/check-employee-number but no dedup. openapi.json 'dedup' hits are only prose in medical-record descriptions. Portal import/deduplication.ts posts email/phone/tenantId to detect duplicate guardians (fail-open helper in the real bulk-import flow).",
+  "recommendation": "BUILD @Post('dedup/guardian') in a new import dedup controller (base 'imports')"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/import/dedup/staff",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No dedup route in backend (see guardian evidence). Portal import/deduplication.ts posts email/externalSystemId to detect duplicate staff by case-insensitive email in the bulk-import flow.",
+  "recommendation": "BUILD @Post('dedup/staff') in the import dedup controller (base 'imports')"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/import/dedup/student",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No dedup route in backend (see guardian evidence). Portal import/deduplication.ts posts admissionNumber/fullName/DOB to detect duplicate students during bulk import.",
+  "recommendation": "BUILD @Post('dedup/student') in the import dedup controller (base 'imports')"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/import/rate-limit/check",
+  "verdict": "BUILD",
+  "confidence": 0.65,
+  "evidence": "BillingRateLimitController (@Controller('billing')) has @Post('rate-limit/check') at /api/v1/billing/rate-limit/check, but that is a billing-operation check with a different contract (operation-based). Portal import/rate-limiter.ts posts {tenantId, requestedCount, config} for import/invite throttling and also GETs /import/rate-limit/config/:tenantId \u2014 a distinct import domain with no backend route.",
+  "recommendation": "BUILD @Post('rate-limit/check') (+ GET rate-limit/config/:tenantId) under an import controller; or REPOINT to /billing/rate-limit/check only if the contract is reconciled"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/institution/junior-secondary/pathways/select",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "institution-jss.controller.ts (@Controller('institution')) has @Get('jss/subject-pathways') but no pathway-select POST, and uses the 'jss/' prefix not 'junior-secondary/'. openapi.json grep 0 for 'pathways/select'. Portal junior-secondary.ts posts a student's JSS pathway selection.",
+  "recommendation": "BUILD @Post('jss/pathways/select') in institution-jss.controller.ts (and align portal path)"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/institution/junior-secondary/practical-assessments",
+  "verdict": "REPOINT",
+  "confidence": 0.88,
+  "evidence": "institution-jss.controller.ts (@Controller('institution')) already serves @Post('jss/practical-assessments') \u2192 /api/v1/institution/jss/practical-assessments (and matching @Get). Portal junior-secondary.ts calls /institution/junior-secondary/practical-assessments \u2014 same capability, wrong path segment ('junior-secondary' vs 'jss').",
+  "recommendation": "REPOINT portal to POST /api/v1/institution/jss/practical-assessments (fix in apps/portal/src/lib/api/institution/junior-secondary.ts)"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/institution/primary/homework",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "institution-primary.controller.ts (@Controller('institution')) has only primary/kcpe-prep, kcpe-progress, kcpe-stats, reading-levels \u2014 no 'primary/homework'. teacher-homework.controller.ts serves /teacher/homework, a different base and shape. openapi.json grep 0 for 'primary/homework'. Portal institution/primary.ts lists+creates primary HomeworkAssignment records.",
+  "recommendation": "BUILD @Get/@Post('primary/homework') in institution-primary.controller.ts"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/lms/assignments",
+  "verdict": "BUILD",
+  "confidence": 0.78,
+  "evidence": "All @Controller('lms') controllers (lms, lms-materials, lms-materials-write, material-progress) serve only materials/forums/progress routes \u2014 no 'assignments'. openapi.json grep 0 for 'lms/assignments'. The separate @Controller('assignments') module is a different base/shape. Portal lms/materials.ts uses /lms/assignments for the LMS assignment feature (paired dead GET /lms/assignments, /lms/assignments/:id, PATCH, /submit).",
+  "recommendation": "BUILD @Post('assignments') (plus the paired GET/PATCH/submit) in the lms module"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/institution/primary/exam-prep",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "institution-primary.controller.ts (@Controller('institution')) only serves primary/kcpe-prep, primary/kcpe-progress, primary/kcpe-stats, primary/reading-levels \u2014 no 'primary/exam-prep' @Get exists (confirmed across all institution/* controllers and openapi.json). Portal fetchExamPrepModules (apps/portal/src/lib/api/institution/primary.ts:194) is a real feature returning ExamPrepModule[] filtered by examType (KCPE/KCSE/BECE/WASSCE/NSC).",
+  "recommendation": "BUILD GET institution/primary/exam-prep in institution-primary.controller.ts returning exam-prep modules by examType."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/institution/primary/homework",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No 'primary/homework' @Get/@Post in institution-primary.controller.ts or any institution/* controller (only kcpe-* and reading-levels). Portal fetchHomeworkAssignments/createHomeworkAssignment (primary.ts:126,137) is a real homework feature with a full HomeworkAssignment model.",
+  "recommendation": "BUILD GET+POST institution/primary/homework in institution-primary.controller.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/institution/primary/stats",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No 'primary/stats' route in any institution/* controller (grep for stats only matched pre-primary/activity-*/stats and secondary/career-assessments/stats). Portal getPrimaryStats (primary.ts:204) returns {activeHomework, activePrefects} for the primary dashboard.",
+  "recommendation": "BUILD GET institution/primary/stats in institution-primary.controller.ts (depends on homework endpoint above)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/institution/secondary/stats",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Secondary controllers serve secondary/form-streams, form-rankings, subject-combinations, university-applications, career-assessments, course-registrations, prefect-board, prefect-duty-roster \u2014 but no 'secondary/stats' @Get. Portal getSecondaryStats (apps/portal/src/lib/api/institution/secondary.ts:210) calls /institution/secondary/stats for the secondary dashboard.",
+  "recommendation": "BUILD GET institution/secondary/stats in institution-secondary.controller.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/integrations/airtel/status",
+  "verdict": "REPOINT",
+  "confidence": 0.55,
+  "evidence": "No '{provider}/status' route exists \u2014 integrations.controller.ts:63 explicitly says the status endpoint was 'skipped for now'. But integrations-management.controller.ts:50 GET provider/:provider returns the tenant's integration record (or null) for any provider, which answers the 'is Airtel configured' question the portal checkAirtelConfigured (integrations-and-workflows.ts:54) needs (it degrades to false in a try/catch).",
+  "recommendation": "REPOINT to GET /integrations/provider/airtel and read is_active/non-null (or BUILD a thin /integrations/{provider}/status returning {configured})."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/integrations/country-config/*",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "No 'country-config' route anywhere in backend/src (grep returned zero non-spec hits) nor in openapi.json. Portal fetchCountryIntegrationConfig (apps/portal/src/lib/api/integrations.ts:188) is consumed by the real hook usePaymentIntegrations.ts:11 to list a country's available payment gateways.",
+  "recommendation": "BUILD GET integrations/country-config/:tenantId in integrations-management.controller.ts returning CountryIntegrationConfig (payment_gateways for the tenant's country)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/integrations/google-classroom",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "integrations-management.controller.ts serves GET / (list), GET provider/:provider, PATCH :id, POST google-classroom/sync \u2014 there is NO GET 'google-classroom' route (openapi hit for 'integrations/google-classroom' is the POST /sync). Portal fetchGoogleClassroomIntegration (integrations.ts:218) wants the single Google Classroom integration record, which GET provider/:provider returns.",
+  "recommendation": "REPOINT to GET /integrations/provider/google_classroom (returns the integration record or null)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/integrations/mpesa/status",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "No /integrations/mpesa/status route (status endpoint 'skipped', integrations.controller.ts:63). settings-integrations.controller.ts:52 GET integrations/mpesa returns the M-Pesa config exposing is_configured (secrets stripped). Portal checkMpesaConfigured (integrations-and-workflows.ts:27) only needs the configured boolean and degrades to false on error.",
+  "recommendation": "REPOINT to GET /settings/integrations/mpesa and read is_configured (portal currently reads .configured)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/integrations/mtn/status",
+  "verdict": "REPOINT",
+  "confidence": 0.55,
+  "evidence": "No /integrations/mtn/status route (status endpoint 'skipped') and no mtn config in settings-integrations (only sms/mpesa/whatsapp). Generic GET /integrations/provider/:provider (integrations-management.controller.ts:50) returns the MTN integration record or null, answering checkMtnConfigured (integrations-and-workflows.ts:63) which degrades to false.",
+  "recommendation": "REPOINT to GET /integrations/provider/mtn (or BUILD a /integrations/{provider}/status returning {configured})."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/integrations/sms/status",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "No /integrations/sms/status route (status endpoint 'skipped'). settings-integrations.controller.ts:29 GET integrations/sms returns the SMS provider config. Portal checkSmsConfigured (integrations-and-workflows.ts:36) only needs the configured boolean and degrades to false on error.",
+  "recommendation": "REPOINT to GET /settings/integrations/sms and read the configured/is_active flag."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/integrations/whatsapp/status",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "No /integrations/whatsapp/status route (status endpoint 'skipped'). settings-integrations.controller.ts:78 GET integrations/whatsapp returns the WhatsApp config. Portal checkWhatsappConfigured (integrations-and-workflows.ts:45) only needs the configured boolean and degrades to false on error.",
+  "recommendation": "REPOINT to GET /settings/integrations/whatsapp and read the configured/is_active flag."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/invitations/token/*",
+  "verdict": "REPOINT",
+  "confidence": 0.9,
+  "evidence": "invitations.controller.ts (@Controller('invitations')) has only GET / , POST :id/resend, POST :id/cancel \u2014 no 'token/:token'. The lookup-by-token capability exists at onboarding-invitations.controller.ts:59 GET 'invitation/:token' (@Controller('onboarding') \u2192 /onboarding/invitation/:token, getInvitationByToken). Portal getInvitationByToken (apps/portal/src/lib/api/invitations.ts:107) calls the wrong path.",
+  "recommendation": "REPOINT apps/portal/src/lib/api/invitations.ts to GET /onboarding/invitation/${token}."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/lms/assignments",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "All lms/* controllers serve only materials routes (materials/detailed, materials/:id/download, materials/:id progress/patch) \u2014 no 'assignments' route under /lms. The assignments capability lives in assignments.controller.ts (@Controller('assignments')) GET / and GET :id. Portal's own deleteLMSAssignment (lms/materials.ts:87) already calls /assignments/${id}, confirming LMS assignments are backed by the /assignments controller; fetchLMSAssignments (materials.ts:76) uses the stale /lms/assignments path.",
+  "recommendation": "REPOINT the LMS assignment reads/writes in apps/portal/src/lib/api/lms/materials.ts to the /assignments controller base (GET /assignments)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/storage/download",
+  "verdict": "DELETE",
+  "confidence": 0.72,
+  "evidence": "No @Controller('storage') exists in backend/src; grep for 'storage/download' in openapi.json returns 0. apps/portal/src/lib/api/storage.ts is a legacy generic bucket/path proxy whose own deleteFile() is already gated with a comment: backend exposes presigned-URL file management via the /files module keyed by file UUID, not a generic storage proxy. downloadFile is only surfaced via the useFileUpload hook and tests, never through a live product flow using /storage/download.",
+  "recommendation": "Remove downloadFile() (and the /storage/* calls) from apps/portal/src/lib/api/storage.ts; use the /files presigned-URL flow instead."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/storage/public-url",
+  "verdict": "DELETE",
+  "confidence": 0.72,
+  "evidence": "No @Controller('storage') in backend/src; 'storage/public-url' returns 0 in openapi.json. Same legacy storage.ts proxy as /storage/download \u2014 the module comment states the backend uses the /files module (UUID + presigned URLs), not a generic bucket/path proxy. getPublicUrl is only exposed via useFileUpload/tests, no live page depends on /storage/public-url.",
+  "recommendation": "Remove getPublicUrl() (the /storage/public-url call) from apps/portal/src/lib/api/storage.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/students/*/activities",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "No students controller serves ':id/activities' \u2014 the only /students/{...} openapi path is /students/{studentId}/auto-enroll-core. Neither the students module nor the activities module (activities-sports has /activities/students/:studentId only, sports-specific) exposes a general per-student activities list. Call site apps/portal/src/lib/api/students/pages-extended.ts fetchStudentActivities (line 76) is a real student-activities feature; its comment even says 'Backend-first: Uses /students/:id/activities endpoint' \u2014 intended but never built.",
+  "recommendation": "BUILD GET /students/:id/activities in the students controller (backend/src/students)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/students/*/class-section",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No backend route for /students/:id/class-section \u2014 grep of openapi.json for 'class-section' only matches /exams/completeness/class-sections (unrelated). Call site apps/portal/src/lib/api/timetable/teachers.ts getStudentClassSectionId (line 36) is real and drives the timetable-generator conflict detection, needing the student's current class_section_id.",
+  "recommendation": "BUILD GET /students/:id/class-section (returns { class_section_id }) in the students controller."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/students/*/subject-enrollments",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "'subject-enrollments' returns 0 in openapi.json and no controller decorator serves it. billing/billing-subject-enrollment.controller.ts is @Controller('students') but only exposes @Post(':studentId/auto-enroll-core'). Call site apps/portal/src/lib/api/subjects.ts getStudentSubjectEnrollments (line 168) + POST counterpart (line 184) are a real subject-election feature.",
+  "recommendation": "BUILD GET (and POST) /students/:id/subject-enrollments \u2014 extend billing/billing-subject-enrollment.controller.ts (already @Controller('students'))."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/teacher/lms/assignments/recent",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Across all teacher/*.controller.ts the only lms route is teacher-analytics @Get('lms/stats') \u2192 /teacher/lms/stats (confirmed sole /teacher/lms match in openapi.json). No 'lms/assignments/recent'. teacher-homework has @Get('assignments/recent') \u2192 /teacher/assignments/recent, but that is homework, not the LMS dashboard widget. Call site apps/portal/src/lib/api/teacher/classes-and-materials.ts fetchLMSRecentAssignments (line 149) is a real teacher LMS dashboard widget.",
+  "recommendation": "BUILD GET /teacher/lms/assignments/recent in the teacher LMS/analytics controller (backend/src/teacher)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/teacher/lms/dashboard",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Only /teacher/lms/stats exists (teacher-analytics.controller.ts @Get('lms/stats')); no 'lms/dashboard' route in any teacher controller or openapi.json. Call site apps/portal/src/lib/api/teacher/classes-and-materials.ts fetchLMSDashboardStats (line 144) powers the teacher LMS dashboard summary widget (assignments/pending_submissions/forum_posts/materials).",
+  "recommendation": "BUILD GET /teacher/lms/dashboard in the teacher module (backend/src/teacher) \u2014 or reuse the existing /teacher/lms/stats aggregate."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/teacher/lms/forum/recent",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "No 'lms/forum/recent' in any teacher controller or openapi.json (only /teacher/lms/stats). Call site apps/portal/src/lib/api/teacher/classes-and-materials.ts fetchLMSForumActivity (line 154) is a real teacher LMS dashboard widget listing recent forum activity.",
+  "recommendation": "BUILD GET /teacher/lms/forum/recent in the teacher module (backend/src/teacher)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/teacher/materials/with-courses",
+  "verdict": "BUILD",
+  "confidence": 0.6,
+  "evidence": "'teacher/materials/with-courses' returns 0 in openapi.json. A near-analog exists: teacher-analytics.controller.ts @Get('materials') \u2192 /teacher/materials (list teaching materials). The with-courses call (apps/portal/src/lib/api/teacher/materials.ts fetchTeacherMaterialsWithCourses, line 28) is a distinct richer shape joining materials to their courses, kept as a separate portal function from the plain materials fetch.",
+  "recommendation": "BUILD GET /teacher/materials/with-courses in teacher-analytics.controller.ts (returns materials joined with course info); alternatively fold the course join into the existing /teacher/materials."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/teacher/messages",
+  "verdict": "BUILD",
+  "confidence": 0.6,
+  "evidence": "No 'teacher/messages' route (0 in openapi.json) across teacher/*.controller.ts. A general messages module exists (/api/v1/messages) but this is a teacher-scoped inbox widget returning TeacherMessage. Call site apps/portal/src/lib/api/teacher/assignments-and-students.ts fetchTeacherMessages (line 135) is a real teacher dashboard messages widget.",
+  "recommendation": "BUILD GET /teacher/messages in the teacher module (backend/src/teacher); if the general /messages module can serve the teacher's inbox, REPOINT there instead."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/teacher/notifications/sent",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "No 'teacher/notifications' route (0 in openapi.json) in any teacher controller. Call site apps/portal/src/lib/api/teacher/assessments-and-grades.ts fetchNotificationHistory (line 152) is a real feature showing notifications the teacher has sent (filtered by senderId).",
+  "recommendation": "BUILD GET /teacher/notifications/sent in the teacher module (backend/src/teacher)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/teacher/widgets/class-performance",
+  "verdict": "BUILD",
+  "confidence": 0.6,
+  "evidence": "No 'teacher/widgets' route (0 in openapi.json) in any teacher controller. A near-analog exists: teacher-analytics.controller.ts @Get('analytics/performance') \u2192 /teacher/analytics/performance, but that returns student performance analytics and the portal already binds it via a separate function (fetchTeacherClassPerformance). Call site apps/portal/src/lib/api/teacher/assessments-and-grades.ts fetchClassPerformanceData (line 203) is a distinct teacher dashboard class-performance widget (ClassPerformanceItem shape).",
+  "recommendation": "BUILD GET /teacher/widgets/class-performance in the teacher module (backend/src/teacher); if its shape matches, REPOINT to the existing /teacher/analytics/performance instead."
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/maintenance/facilities/*",
+  "verdict": "BUILD",
+  "confidence": 0.95,
+  "evidence": "No @Controller('maintenance') exists anywhere in backend/src (find + grep confirm zero maintenance/facilities controllers, no 'facilities' in openapi.json). Portal maintenance.ts header explicitly documents the backend is not implemented and gates writes behind MAINTENANCE_WRITE_AVAILABLE flag, signalling intent to build. Genuine missing update endpoint for facility records.",
+  "recommendation": "BUILD: add PATCH facilities/:id in a new maintenance module controller (Controller('maintenance'))."
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/maintenance/requests/*",
+  "verdict": "BUILD",
+  "confidence": 0.95,
+  "evidence": "Same as facilities: no maintenance controller/service/tables in backend/src. Portal maintenance.ts creates/updates work-order 'requests' but header states backend not yet implemented; write is flag-gated. Real feature (work-order status update).",
+  "recommendation": "BUILD: add PATCH requests/:id in the new maintenance controller."
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/organization/config",
+  "verdict": "REPOINT",
+  "confidence": 0.75,
+  "evidence": "backend/src/organization/organization-config.controller.ts (@Controller('organization')) serves the tenant config envelope write at @Post(':tenantId/config') (saveTenantConfig, SaveTenantConfigDto) and read at @Get(':tenantId/config'). Portal tenant/plans.ts calls PATCH /organization/config (no tenantId, wrong method). Same capability, different path/method.",
+  "recommendation": "REPOINT to POST /api/v1/organization/:tenantId/config (supply tenantId; method is POST not PATCH)."
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/organization/translations/*",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "organization-detail.controller.ts (@Controller('organization')) only has @Get('translations') \u2014 a read. No @Post/@Patch/@Put for translations anywhere in backend/src. Portal tenant/billing.ts also POSTs /organization/translations (create) and PATCHes /:id (update); neither write is served. Real i18n translation-management feature.",
+  "recommendation": "BUILD: add PATCH translations/:id (and POST translations) to an organization translations write controller."
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/security/incidents/*",
+  "verdict": "BUILD",
+  "confidence": 0.88,
+  "evidence": "security-onprem.controller.ts (@Controller('security')) serves @Get('incidents') (read) only \u2014 no POST/PATCH on /security/incidents. The only @Patch('incidents/:id') is in disciplinary.controller.ts (different domain, @Controller('disciplinary')); security-ops.controller has POST/GET incidents but under @Controller('security-ops'). Portal security.ts header explicitly states the on-prem security write module is not yet implemented. Real feature (resolve/update security incident).",
+  "recommendation": "BUILD: add PATCH incidents/:id (and POST incidents) to security-onprem.controller.ts under @Controller('security')."
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/transport/trips/*",
+  "verdict": "BUILD",
+  "confidence": 0.95,
+  "evidence": "No 'trips' route in any transport controller (grep of @Get/@Post/@Patch('trips' across backend/src returns nothing). Portal transport/vehicles.ts header explicitly says there are no controllers and no Prisma models (transport_trips, fuel_logs) for trips/fuel-logs/officer-stats; reads degrade to []. Real transport-officer feature.",
+  "recommendation": "BUILD: add PATCH trips/:id in a new transport-trips controller (@Controller('transport'))."
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/tvet/equipment/*",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "misc-tvet-equipment.controller.ts (@Controller('tvet/equipment')) has @Get(), @Post(), and @Post(':equipmentId/maintenance') \u2014 but NO @Patch(':id'). (lab.controller.ts has @Patch('equipment/:id') but under @Controller('lab'), a different base.) Portal tvet/equipment-and-workload.ts updates equipment. Read+create exist; edit is the genuine gap.",
+  "recommendation": "BUILD: add @Patch(':equipmentId') to misc-tvet-equipment.controller.ts."
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/university/course-registrations/*/grade",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "university-courses-read.controller.ts (@Controller('university')) has @Get('course-registrations') only. No @Patch/@Post 'grade' route anywhere under backend/src/university (grep of grade write decorators empty; registrar controller has only GET stats/students/transcripts). Portal tertiary.ts sets a course-registration grade \u2014 a real lecturer/registrar grading action with no backend route.",
+  "recommendation": "BUILD: add PATCH course-registrations/:id/grade in a university courses write controller (@Controller('university'))."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/academic/enrollment",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "misc-enrollment-history.controller.ts (@Controller('academic/enrollment')) has @Post('transfer'), @Post('repeat'), @Post('exit') and several GETs, but NO bare @Post() at the root path. Portal enrollmentHistory.ts createEnrollment() POSTs to /academic/enrollment (bare) to create an initial enrollment record. That generic create is not served.",
+  "recommendation": "BUILD: add a bare @Post() createEnrollment handler to misc-enrollment-history.controller.ts."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/academic/subjects/option-groups",
+  "verdict": "BUILD",
+  "confidence": 0.92,
+  "evidence": "No 'option-groups'/'option_groups' anywhere in backend/src. subjects-admin.controller.ts (@Controller('academic/subjects')) has @Post() (create subject), @Patch(':id'), @Delete(':id') \u2014 no option-groups. Portal subjects.ts has getOptionGroups (GET) + createOptionGroup (POST /academic/subjects/option-groups) with full SubjectOptionGroup types; both are unserved. Real elective/option-group feature.",
+  "recommendation": "BUILD: add option-groups GET+POST to subjects-admin.controller.ts (@Controller('academic/subjects'))."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/activities/houses/*/points/award",
+  "verdict": "REPOINT",
+  "confidence": 0.9,
+  "evidence": "activities-house-points.controller.ts (@Controller('activities')) serves the award via @Post('houses/:houseId/points') (awardHousePoints). Portal activities/houses.ts posts to /activities/houses/:houseId/points/award \u2014 trailing '/award' segment doesn't match. Same capability, wrong URL.",
+  "recommendation": "REPOINT to POST /api/v1/activities/houses/:houseId/points."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/activities/houses/*/points/deduct",
+  "verdict": "REPOINT",
+  "confidence": 0.9,
+  "evidence": "activities-house-points.controller.ts (@Controller('activities')) serves the deduct via @Post('houses/:houseId/deduct') (deductHousePoints). Portal activities/houses.ts posts to /activities/houses/:houseId/points/deduct \u2014 extra 'points/' segment. Same capability, wrong URL.",
+  "recommendation": "REPOINT to POST /api/v1/activities/houses/:houseId/deduct."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/analytics/attendance/detect-patterns/*",
+  "verdict": "BUILD",
+  "confidence": 0.82,
+  "evidence": "No 'detect-patterns' or attendance-patterns route in backend/src (grep empty). advanced-analytics.controller.ts (@Controller('analytics/advanced')) has only performance-trends/students-at-risk/engagement/overview/class-performance; other analytics controllers have no attendance patterns. Portal risk-and-advanced.ts detectAttendancePatterns is wired to a real hook (usePredictiveAnalytics.ts:136). Genuine missing endpoint.",
+  "recommendation": "BUILD: add POST attendance/detect-patterns/:studentId in an analytics controller (e.g. advanced-analytics.controller.ts)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/teacher/widgets/grading-tasks",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No backend route. teacher/*.controller.ts (@Controller('teacher')) expose only profile, timetable, stats, term, classes, my-classes, assessments, activity-feed, term-assessments, :teacherId/assignment-stats \u2014 no 'widgets/*' path. Not in openapi.json. Portal apps/portal/src/lib/api/teacher/assessments-and-grades.ts (line 223) is a real teacher-dashboard widget.",
+  "recommendation": "BUILD grading-tasks widget endpoint in a teacher widgets controller (@Controller('teacher'), @Get('widgets/grading-tasks'))"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/teacher/widgets/upcoming-classes",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No backend route. No 'widgets/*' decorator in any teacher controller; not in openapi.json. Portal assessments-and-grades.ts (line 240) real teacher-dashboard widget.",
+  "recommendation": "BUILD upcoming-classes widget endpoint in the teacher widgets controller (@Get('widgets/upcoming-classes'))"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/timetables/student/*",
+  "verdict": "BUILD",
+  "confidence": 0.82,
+  "evidence": "timetable-entries.controller.ts (@Controller('timetables')) serves teacher/:teacherId/schedule and class/:classSectionId/schedule but no student/:studentId; not in openapi.json. Portal timetable/entries.ts fetchStudentTimetable(studentId) is a real student-timetable view.",
+  "recommendation": "BUILD @Get('student/:studentId') in timetable-entries controller (resolve student \u2192 class-section \u2192 schedule)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/transport/fuel-logs",
+  "verdict": "BUILD",
+  "confidence": 0.95,
+  "evidence": "No transport controller serves fuel-logs (transport controllers cover vehicles, routes, stops, drivers, assignments, student-assignments/stats only); not in openapi.json. Portal transport/vehicles.ts header comment explicitly states no controllers and no fuel_logs Prisma model exist and reads degrade to [].",
+  "recommendation": "BUILD transport fuel-logs feature (new fuel_logs Prisma model + controller/service in transport module)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/transport/officer-stats",
+  "verdict": "BUILD",
+  "confidence": 0.93,
+  "evidence": "No transport controller serves officer-stats (only /transport/stats exists, on student-assignments controller \u2014 different aggregate); not in openapi.json. Portal transport/vehicles.ts documents officer-stats as unimplemented, degrading to zeros.",
+  "recommendation": "BUILD @Get('officer-stats') aggregate in transport module"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/transport/trips",
+  "verdict": "BUILD",
+  "confidence": 0.95,
+  "evidence": "No transport controller serves trips; no transport_trips Prisma model; not in openapi.json. Portal transport/vehicles.ts explicitly notes /transport/trips* unimplemented (degrade to []).",
+  "recommendation": "BUILD transport trips feature (new transport_trips model + controller/service in transport module)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/transport/trips/today",
+  "verdict": "BUILD",
+  "confidence": 0.95,
+  "evidence": "No backend route (part of the missing trips feature); not in openapi.json. Portal transport/vehicles.ts fetchTodayTrips degrades to [].",
+  "recommendation": "BUILD @Get('trips/today') alongside the transport trips feature"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/university/transcripts/*",
+  "verdict": "BUILD",
+  "confidence": 0.82,
+  "evidence": "No route matches /university/transcripts/:enrollmentId. university-registrar.controller.ts serves 'registrar/transcripts' (list) and students/students-transcript.controller.ts serves :id/transcript-info \u2014 neither is a per-enrollment transcript at this path; not in openapi.json. Portal tertiary.ts (line 244) fetches a single enrollment's transcript.",
+  "recommendation": "BUILD @Get('transcripts/:enrollmentId') in university controller"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/users/me/organization",
+  "verdict": "BUILD",
+  "confidence": 0.72,
+  "evidence": "users.controller.ts (@Controller('users')) serves me/profile, me/password-status, me/notification-preferences \u2014 no me/organization; not in openapi.json. Portal profile.ts expects a small {organizationId} shape distinct from the profile object.",
+  "recommendation": "BUILD @Get('me/organization') in users.controller returning {organizationId} (self-scoped from JWT)"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/documents/*",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "content/content-documents.controller.ts (@Controller('documents')) has ONLY @Delete(':id'); openapi.json shows /api/v1/documents/{id} with just ['delete']. No PATCH handler. Portal api/documents.ts is a full document feature (GET/POST/PATCH/download/access-logs) largely unbuilt on the backend.",
+  "recommendation": "BUILD @Patch(':id') (update document metadata) in ContentDocumentsController"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/grades/enrollments/*",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No grades controller serves enrollments; no /api/v1/grades/enrollments* path in openapi.json. Portal grades/academic.ts patches an enrollment by id (real feature).",
+  "recommendation": "BUILD @Patch('enrollments/:enrollmentId') in grades module (update student_enrollments record)"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/grades/transcripts/requests/*",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No grades controller serves transcripts/requests; no /api/v1/grades/transcripts* path in openapi.json. Portal grades/reports.ts patches a transcript request (status update) \u2014 real feature.",
+  "recommendation": "BUILD @Patch('transcripts/requests/:requestId') in grades module (plus the paired GET/POST list/create)"
+ },
+ {
+  "method": "PATCH",
+  "path": "/api/v1/lms/assignments/*",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "No lms controller serves assignments \u2014 @Controller('lms') files (lms.controller, lms-materials, lms-materials-write, material-progress, offline) cover only materials/detailed and materials CRUD; not in openapi.json. The separate assignments/assignments.controller.ts is @Controller('assignments'), a distinct base path/semantics. Portal lms/materials.ts LMS assignments cluster (list, my-submission, submit, forums) is a coherent unbuilt LMS feature.",
+  "recommendation": "BUILD @Patch('assignments/:id') in the lms module (alongside the rest of the lms/assignments + lms/forums cluster)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/hod/department/*/analytics/mean-scores",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "@Controller('hod') across hod.controller.ts and hod-delegations.controller.ts serves department/:id/{stats,staff,staff/count,subjects,delegations,...} but no analytics/* route. openapi.json confirms no /api/v1/hod/department/{id}/analytics/mean-scores. Consumed by real page DepartmentAnalytics.tsx (fetchDepartmentMeanScores in apps/portal/src/lib/api/hod/analytics.ts).",
+  "recommendation": "BUILD GET department/:id/analytics/mean-scores in backend/src/hod/hod.controller.ts (returns DepartmentMeanScore[])."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/hod/department/*/courses",
+  "verdict": "BUILD",
+  "confidence": 0.7,
+  "evidence": "hod.controller.ts serves department/:id/subjects (adjacent capability) but no department/:id/courses; openapi.json confirms absence. Portal fetchDepartmentCoursesDetailed expects a distinct DepartmentCourseDetailed[] (code/credits/level/status), used by routed page /hod/department-courses (DepartmentCourses.tsx).",
+  "recommendation": "BUILD GET department/:id/courses in backend/src/hod/hod.controller.ts (or repoint to existing department/:id/subjects if that endpoint's shape already matches DepartmentCourseDetailed)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/hod/department/*/courses/list",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No department/:id/courses/list route in @Controller('hod'); openapi.json confirms absence. Portal fetchDepartmentCoursesList returns minimal DepartmentAnalyticsCourse[] (id/name/code), consumed by DepartmentAnalytics.tsx.",
+  "recommendation": "BUILD GET department/:id/courses/list in backend/src/hod/hod.controller.ts (minimal id/name/code list)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/hod/department/*/staff/assignments",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "hod.controller.ts has department/:id/staff and department/:id/staff/count but no staff/assignments; openapi.json confirms absence. Portal fetchDepartmentStaffAssignments returns DepartmentStaffAssignment[] (staff + their courses), consumed by DepartmentStaff.tsx page.",
+  "recommendation": "BUILD GET department/:id/staff/assignments in backend/src/hod/hod.controller.ts (staff joined to assigned courses)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/hod/department/*/staff/delegation-options",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No staff/delegation-options route in @Controller('hod') (hod.controller.ts / hod-delegations.controller.ts); openapi.json confirms absence. Portal fetchDepartmentStaffForDelegation returns DelegationStaffOption[], consumed by real component AddDelegationDialog.tsx (the POST department/:id/delegations it pairs with DOES exist).",
+  "recommendation": "BUILD GET department/:id/staff/delegation-options in backend/src/hod/hod-delegations.controller.ts (delegate candidate list)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/hod/department/*/staff/members",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "hod.controller.ts serves department/:id/staff (adjacent) but no staff/members; openapi.json confirms absence. Portal fetchDepartmentStaffMembers expects richer DepartmentStaffMember[] (is_primary + staff.profile with email/phone/avatar), consumed by DepartmentStaff.tsx page.",
+  "recommendation": "BUILD GET department/:id/staff/members in backend/src/hod/hod.controller.ts (full staff profiles); or repoint to department/:id/staff if it can return the richer profile shape."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/import/check-staff",
+  "verdict": "BUILD",
+  "confidence": 0.65,
+  "evidence": "No @Controller('import') exists. Backend @Controller('imports/staff') (misc-staff-import.controller.ts) has separate check-email and check-employee-number, not a combined singular /import/check-staff. Portal checkStaffExists (apps/portal/src/lib/import/idempotency.ts) queries by email+employeeNumber and treats 404 as not-exists (graceful).",
+  "recommendation": "BUILD GET check-staff (combined email/employeeNumber lookup) on backend/src/misc/misc-staff-import.controller.ts; or repoint portal to call the existing imports/staff/check-email + imports/staff/check-employee-number."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/import/check-student",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No @Controller('import') and no student existence-check anywhere (misc-staff-import.controller.ts covers staff only; misc-imports.controller.ts only has POST course-units). Portal checkStudentExists (apps/portal/src/lib/import/idempotency.ts) queries by admissionNumber+tenantId during student import dedup.",
+  "recommendation": "BUILD GET check-student (by admission number) in a student-import controller under backend/src/misc/ (parallel to misc-staff-import.controller.ts)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/import/rate-limit/config/*",
+  "verdict": "BUILD",
+  "confidence": 0.55,
+  "evidence": "No /import/rate-limit/config route; backend rate-limiting lives at @Controller('billing') rate-limit/check (billing-rate-limit.controller.ts) and platform rate-limits (platform-system.controller.ts). Portal getTenantRateLimits (apps/portal/src/lib/import/rate-limiter.ts) fetches per-tenant plan limits and fails open to DEFAULT_CONFIG; sibling recordInviteAttempt is a documented placeholder, so feature is partly aspirational.",
+  "recommendation": "BUILD GET rate-limit/config/:tenantId returning plan-based invite limits (extend backend/src/finance/billing-rate-limit.controller.ts); low priority since portal fails open \u2014 DELETE is defensible if plan-based import limits are not on the roadmap."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/institution/junior-secondary/practical-assessments",
+  "verdict": "REPOINT",
+  "confidence": 0.9,
+  "evidence": "Backend serves this exact capability at a different path: institution-jss.controller.ts:35 @Get('jss/practical-assessments') under @Controller('institution'), returning the same PracticalAssessment shape. Portal (junior-secondary.ts:177) calls the 'junior-secondary' prefix while backend uses 'jss' for these routes (clubs use 'junior-secondary'). No junior-secondary/practical-assessments route exists.",
+  "recommendation": "REPOINT portal to /api/v1/institution/jss/practical-assessments (GET and the paired POST) in apps/portal/src/lib/api/institution/junior-secondary.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/institution/junior-secondary/stats",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No stats route in any JSS controller (institution-jss.controller.ts, institution-jss-clubs.controller.ts, institution-jss-career.controller.ts) and no jss/stats in openapi.json. Portal (junior-secondary.ts:241) fetches an aggregate JSS dashboard stats object.",
+  "recommendation": "BUILD GET junior-secondary/stats (or jss/stats) in backend/src/institution/institution-jss.controller.ts (JSS dashboard aggregates)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/institution/junior-secondary/students/*/pathway",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "institution-jss.controller.ts has jss/subject-pathways (list of pathways) and a POST junior-secondary/pathways/select exists, but no GET students/:id/pathway to read a student's current selection; openapi.json confirms absence. Portal (junior-secondary.ts:157) fetches StudentPathwaySelection|null for a student.",
+  "recommendation": "BUILD GET junior-secondary/students/:studentId/pathway in backend/src/institution/institution-jss.controller.ts (return the student's pathway selection)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/institution/pre-primary/stats",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "pre-primary controllers serve activity-assessments/stats and activity-reports/stats and active-students, but no aggregate pre-primary/stats; openapi.json confirms absence. Portal (pre-primary.ts:243) fetches a combined pre-primary dashboard stats object.",
+  "recommendation": "BUILD GET pre-primary/stats in backend/src/institution/institution-pre-primary.controller.ts (pre-primary dashboard aggregates)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/security/login-attempts/failed-count",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "security-write.controller.ts (@Controller('security')) only defines @Post('login-attempts') and @Delete('login-attempts/:userId'); no GET login-attempts route in any security controller, and no 'failed-count' handler in backend/src or openapi.json. Portal getFailedLoginCount() (sessions/mfa-and-devices.ts:129) expects {count:number}.",
+  "recommendation": "BUILD: add @Get('login-attempts/failed-count') to security-write.controller.ts (@Controller('security'))"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/security/mfa/*/backup-codes/status",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "security-mfa.controller.ts (@Controller('security')) has @Get('mfa/:userId/status') and @Post('mfa/:userId/backup-codes/regenerate') but no GET 'mfa/:userId/backup-codes/status'; grep 'backup-codes/status' returns 0 in source and openapi.json. Portal mfa-and-devices.ts:27 fetches backup-codes remaining status.",
+  "recommendation": "BUILD: add @Get('mfa/:userId/backup-codes/status') to security-mfa.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/settings/activities",
+  "verdict": "REPOINT",
+  "confidence": 0.5,
+  "evidence": "No @Get('activities') in any settings controller. settings-admin.controller.ts exposes @Get('audit-logs') (findAuditLogs, limit-only) \u2014 same activity/audit-log data source. Portal fetchActivities() (activities-and-admin.ts:18) wants ActivityLog[] filtered by entityType/action/dateFrom/dateTo/limit, filters the current audit-logs route lacks.",
+  "recommendation": "REPOINT to /api/v1/settings/audit-logs (extend that route's query params for entityType/action/date filters)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/settings/admission-number-format",
+  "verdict": "REPOINT",
+  "confidence": 0.85,
+  "evidence": "settings.controller.ts serves @Get('admission-numbers') (findAdmissionNumberSettings) and @Post('admission-numbers') (upsert) returning the admission-number settings/format config. Portal extended.ts:138/150 calls /settings/admission-number-format for GET and POST. No 'admission-number-format' path in openapi.json.",
+  "recommendation": "REPOINT to /api/v1/settings/admission-numbers (GET + POST already exist)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/settings/countries/*",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "settings-integrations.controller.ts has only @Public() @Get('countries') (findAllCountries, list). No single-country-by-id route; grep 'settings/countries/{' returns 0 in openapi.json. Portal fetchCountryPresetById() (country-and-signup.ts:82) needs CountryPresetDetailed (currency/grading_system/academic_structure) for one preset.",
+  "recommendation": "BUILD: add @Get('countries/:id') to settings-integrations.controller.ts returning the detailed country preset"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/settings/country-preset",
+  "verdict": "REPOINT",
+  "confidence": 0.5,
+  "evidence": "organization-config.controller.ts (@Controller('organization')) has @Get('country-preset') (getCountryPreset) serving the caller-tenant's country preset. Portal fetchTenantCountryPreset() (country-and-signup.ts:64) expects CountryPresetWithGateways (id/name/payment_gateways); org route currently returns the preset id, so response shape may need enriching.",
+  "recommendation": "REPOINT to /api/v1/organization/country-preset (enrich response to include name + payment_gateways)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/settings/integrations/email",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "settings-integrations.controller.ts exposes @Get('integrations/sms'), @Get('integrations/mpesa'), @Get('integrations/whatsapp') but NO 'integrations/email'. Portal integrations.ts calls /settings/integrations/email. Not in openapi.json.",
+  "recommendation": "BUILD: add @Get('integrations/email') to settings-integrations.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/settings/integrations/sso",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "settings-integrations.controller.ts has sms/mpesa/whatsapp/countries getters but no 'integrations/sso' route; grep returns 0 in source/openapi. Portal integrations.ts calls /settings/integrations/sso.",
+  "recommendation": "BUILD: add @Get('integrations/sso') to settings-integrations.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/settings/role-descriptions",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "grep 'role-descriptions' returns 0 across backend/src and openapi.json; no settings controller serves it. Portal fetchRoleDescriptions() (country-and-signup.ts:102) expects RoleDescription[] (role_key/role_name/description/hierarchy_level/permissions).",
+  "recommendation": "BUILD: add @Get('role-descriptions') to settings.controller.ts (or settings-admin.controller.ts)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/sms/messages",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "communication/sms/sms.controller.ts (@Controller('sms')) defines only @Post('send') and @Post('send-bulk'); the only other sms controller is misc-sms-templates (@Controller('sms/templates')). No GET 'messages'; grep returns 0 in openapi.json. Portal sms.ts lists SMS messages.",
+  "recommendation": "BUILD: add @Get('messages') to communication/sms/sms.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/sms/stats",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "sms.controller.ts has no @Get; no 'sms/stats' route anywhere in source or openapi.json. Portal sms.ts fetches SMS usage stats.",
+  "recommendation": "BUILD: add @Get('stats') to communication/sms/sms.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/staff/*/assignments/current",
+  "verdict": "REPOINT",
+  "confidence": 0.55,
+  "evidence": "staff-assignments.controller.ts (@Controller('staff')) has @Get(':id/assignments') (getAssignments) accepting optional academicYearId query, returning a staff member's subject assignments. No ':id/assignments/current' route (grep 0). Portal staffAssignments.ts:46 wants current-year assignments \u2014 same capability defaulting to current term.",
+  "recommendation": "REPOINT to /api/v1/staff/{id}/assignments (defaults to current academic year when academicYearId omitted)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/staff/*/is-homeroom-teacher/*",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "grep 'is-homeroom' returns 0 across backend/src and openapi.json; no staff controller serves it. Portal staffAssignments.ts:69 checks whether a staff member is homeroom teacher of a class (/staff/{userId}/is-homeroom-teacher/{classId}).",
+  "recommendation": "BUILD: add @Get(':id/is-homeroom-teacher/:classId') to staff-assignments.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/auth/me",
+  "verdict": "REPOINT",
+  "confidence": 0.8,
+  "evidence": "No @Controller('auth') route serves 'me' (auth controllers only expose roles, identity/*, context, username/*, contexts). consent.ts fetches {id,email} of the current user. UsersController (backend/src/users/users.controller.ts:43 @Controller('users') @Get('me/profile')) returns the full profile via usersService.getProfile \u2014 includes id and email.",
+  "recommendation": "Repoint portal apps/portal/src/lib/api/consent.ts to GET /api/v1/users/me/profile"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/auth/profile",
+  "verdict": "REPOINT",
+  "confidence": 0.85,
+  "evidence": "No @Get('profile') under @Controller('auth'). Portal user-context.ts and payments.ts fetch the current user profile. Backend serves this at users/users.controller.ts:43 @Get('me/profile') -> /api/v1/users/me/profile (getProfile selects id, tenant_id, email, full_name, etc. in users-profile.service.ts:13).",
+  "recommendation": "Repoint apps/portal/src/lib/api/user-context.ts and payments.ts to GET /api/v1/users/me/profile"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/auth/profile/context",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "No @Get('profile/context'). Portal (mutationHelpers.ts, withAuthAndAudit.ts) needs {tenant_id, id}. auth-calendar-billing/auth-context.controller.ts @Controller('auth') @Get('context') exists (/api/v1/auth/context) but returns only {tenantId} (camelCase, no id). The full {id, tenant_id} shape is served by users/users.controller.ts @Get('me/profile').",
+  "recommendation": "Repoint apps/portal/src/lib/mutations/mutationHelpers.ts and withAuthAndAudit.ts to GET /api/v1/users/me/profile (has both id and tenant_id)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/classes/*/subjects/count",
+  "verdict": "REPOINT",
+  "confidence": 0.6,
+  "evidence": "classes/classes-subjects.controller.ts @Controller('classes') @Get(':id/subjects') returns the subjects list; there is no :id/subjects/count route (classes.controller.ts has :id/student-count but not subjects/count). dashboard-extended.ts only needs {count}.",
+  "recommendation": "Repoint apps/portal/src/lib/api/students/dashboard-extended.ts to GET /api/v1/classes/:id/subjects and use array length (or BUILD a :id/subjects/count endpoint in classes-subjects.controller.ts)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/conversations/unread-count",
+  "verdict": "REPOINT",
+  "confidence": 0.6,
+  "evidence": "No plain @Get('unread-count') under @Controller('conversations') (conversations-crud only has :id/messages). The implemented unread-count is messages/conversations-parent-teacher.controller.ts:39 @Get('parent-teacher/unread-count') which returns {count} \u2014 exactly the shape conversations.ts getUnreadCount expects. notification.controller @Get('unread-count') is a different controller base.",
+  "recommendation": "Repoint apps/portal/src/lib/api/conversations.ts getUnreadCount to GET /api/v1/conversations/parent-teacher/unread-count"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/documents/*",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "The only @Controller('documents') route (content/content-documents.controller.ts) is @Delete(':id') \u2014 no GET :id. Portal documents.ts is a real Document-Manager feature whose own header comment states the backend CRUD 'is not yet built' and gates writes behind DOCUMENTS_WRITE_AVAILABLE=false, degrading reads gracefully on 404. Genuine planned feature, no backend route.",
+  "recommendation": "BUILD GET /documents/:id in ContentDocumentsController (backend/src/content/content-documents.controller.ts)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/documents/*/access-logs",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "content/content-documents.controller.ts only implements @Delete(':id'); no :id/access-logs route anywhere. Portal documents.ts fetches document access-log telemetry as part of the (acknowledged-unbuilt) Document-Manager feature.",
+  "recommendation": "BUILD GET /documents/:id/access-logs in ContentDocumentsController (backend/src/content/content-documents.controller.ts)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/documents/*/download",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No :id/download route under @Controller('documents') (only @Delete(':id')). Portal documents.ts getDownloadUrl is part of the real Document-Manager feature the backend has not yet built.",
+  "recommendation": "BUILD GET /documents/:id/download in ContentDocumentsController (backend/src/content/content-documents.controller.ts)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/events/calendar",
+  "verdict": "REPOINT",
+  "confidence": 0.8,
+  "evidence": "@Controller('events') (misc/misc-events.controller.ts) only has @Post(':eventId/reminders'); no GET calendar. The month-view capability is served by calendar/calendar-events-read.controller.ts:52 @Controller('calendar') @Get('events') which accepts startDate/endDate/type and defaults to the current month.",
+  "recommendation": "Repoint apps/portal/src/lib/api/events.ts getEventsByMonth to GET /api/v1/calendar/events with startDate/endDate params"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/events/range",
+  "verdict": "REPOINT",
+  "confidence": 0.8,
+  "evidence": "No @Get('range') under @Controller('events'). Date-range querying is served by calendar/calendar-events-read.controller.ts @Get('events') (/api/v1/calendar/events) via startDate/endDate query params. The portal already uses /calendar/events for CRUD.",
+  "recommendation": "Repoint apps/portal/src/lib/api/events.ts getEventsByRange to GET /api/v1/calendar/events with startDate/endDate params"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/finance/payment-gateways",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "finance/finance-gateway-settings.controller.ts @Controller('finance') only exposes @Post('payment-gateways/:gatewayId/configure') and @Post('payment-gateways/:gatewayId/toggle') \u2014 no @Get('payment-gateways') list. finance/settings/gateways/:provider serves one provider's config, not the enabled-status list the gateway-settings page renders (PaymentGateway[]).",
+  "recommendation": "BUILD GET /finance/payment-gateways (list) in finance/finance-gateway-settings.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/finance/payment-transactions",
+  "verdict": "BUILD",
+  "confidence": 0.6,
+  "evidence": "No @Get('payment-transactions') anywhere in finance/. gateway-settings.ts fetchPaymentTransactions(gatewayId) monitors gateway transaction history (PaymentTransaction[]). finance-payments.controller.ts @Get('payments') exists but returns student fee payments (different concept/shape, filtered by invoice not gatewayId).",
+  "recommendation": "BUILD GET /finance/payment-transactions in finance/finance-gateway-settings.controller.ts (or repoint to /finance/payments only if fee-payment shape is acceptable)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/analytics/alerts/recent",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No backend route. analytics/*.controller.ts have dashboard/stats, insights, attendance/trends, risk/alerts/:alertId/* etc. but no 'alerts/recent'. openapi.json has no /analytics/alerts/recent. Portal fetchRecentAlerts (risk-and-advanced.ts) is consumed by hooks/useDashboardData.ts \u2014 a real dashboard recent-alerts widget.",
+  "recommendation": "BUILD @Get('alerts/recent') in analytics AnalyticsController returning AlertItem[] (limit query)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/analytics/attendance/patterns/*",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "analytics-engagement.controller has attendance/summary & attendance/by-class; analytics.controller has attendance/trends \u2014 none serve attendance/patterns/:studentId. No such path in openapi.json. Portal fetchAttendancePatterns feeds the wired /analytics/predictive page (usePredictiveAnalytics).",
+  "recommendation": "BUILD @Get('attendance/patterns/:studentId') in the analytics predictive/risk controller."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/analytics/grades/trends/*",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "analytics.controller has finance/trends & attendance/trends & academic/performance but no grades/trends/:studentId. No match in openapi.json. Portal fetchStudentGradeTrends powers the routed /analytics/predictive page.",
+  "recommendation": "BUILD @Get('grades/trends/:studentId') in the analytics predictive controller."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/analytics/policy-templates",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "grep of backend controllers/openapi.json finds no 'analytics/policy-templates'. Portal fetchPolicyTemplates (risk-and-advanced.ts) is consumed by hooks/useOwnerPolicies.ts and useNetworkAnalytics.ts \u2014 real feature.",
+  "recommendation": "BUILD @Get('policy-templates') in analytics AnalyticsController returning PolicyTemplate[]."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/analytics/risk/alerts",
+  "verdict": "BUILD",
+  "confidence": 0.92,
+  "evidence": "analytics/risk-alerts.controller.ts is @Controller('analytics/risk/alerts') but only defines @Post(':alertId/acknowledge|resolve|dismiss') \u2014 there is NO @Get('') list handler; openapi.json only has the three POST sub-paths. Portal fetchRiskAlerts lists alerts on the routed /analytics/predictive page.",
+  "recommendation": "BUILD @Get() list handler on the existing RiskAlertsController (analytics/risk-alerts.controller.ts)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/analytics/risk/dashboard-stats",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No risk/dashboard-stats route anywhere; only risk-alerts.controller (POST-only) exists under analytics/risk. No openapi match. Portal fetchRiskDashboardStats feeds routed /analytics/predictive.",
+  "recommendation": "BUILD @Get('risk/dashboard-stats') in the analytics risk controller returning RiskDashboardStats."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/analytics/risk/scores",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No analytics/risk/scores route in any controller or openapi.json (only risk-alerts POST endpoints exist under analytics/risk). advanced-analytics has 'students-at-risk' at a different path/shape. Portal fetchStudentRiskScores powers routed /analytics/predictive.",
+  "recommendation": "BUILD @Get('risk/scores') in the analytics risk controller returning StudentRiskScore[] (classId/gradeLevel filters)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/analytics/risk/scores/*",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No analytics/risk/scores/:studentId route in controllers or openapi.json. Portal fetchStudentRiskScore(studentId) used by the routed /analytics/predictive page.",
+  "recommendation": "BUILD @Get('risk/scores/:studentId') in the analytics risk controller returning a single StudentRiskScore."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/analytics/teacher/*/class-performance",
+  "verdict": "REPOINT",
+  "confidence": 0.9,
+  "evidence": "Backend serves this capability at grades/grades-teacher-stats.controller.ts @Controller('grades') @Get('teacher/:teacherId/class-performance') (openapi: /api/v1/grades/teacher/{teacherId}/class-performance), returning per-class performance rows \u2014 matches portal ClassPerformanceData[] from useClassPerformanceOverview. The /analytics/teacher/... path has no handler.",
+  "recommendation": "REPOINT useAttendanceStats.ts to GET /grades/teacher/${teacherId}/class-performance."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/assessments/stats/teacher/*",
+  "verdict": "REPOINT",
+  "confidence": 0.9,
+  "evidence": "No assessments/stats/teacher route (assessments.controller has only :id/statistics etc.). The teacher assessment-stats capability lives at grades/grades-teacher-stats.controller.ts @Get('teacher/:teacherId/assessment-stats') (openapi: /api/v1/grades/teacher/{teacherId}/assessment-stats), 'Assessment statistics for a teacher dashboard' \u2014 matches portal TeacherAssessmentStats.",
+  "recommendation": "REPOINT useAttendanceStats.ts to GET /grades/teacher/${teacherId}/assessment-stats."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/assignments/submissions/*",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "assignments/assignment-submissions.controller.ts (@Controller('assignments')) defines :id/submit, :id/draft, :id/submissions, submissions/:id/grade, submissions/:id/return, :assignmentId/submissions/student/:studentId \u2014 but NO @Get('submissions/:id') single-submission fetch. Portal fetchSubmissionWithDetails (assignments/extended.ts) consumed by hooks/useAssignments/submissions.ts.",
+  "recommendation": "BUILD @Get('submissions/:id') in AssignmentSubmissionsController returning the submission with details."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/assignments/submissions/student/*",
+  "verdict": "BUILD",
+  "confidence": 0.82,
+  "evidence": "Backend only has the per-assignment variant assignments/:assignmentId/submissions/student/:studentId (5 segments); the portal's cross-assignment fetchStudentSubmissions(studentId) hits /assignments/submissions/student/:studentId (4 segments) which matches no route. Consumed by hooks/useStudents/dashboard.ts. Genuinely missing 'all submissions for a student' endpoint.",
+  "recommendation": "BUILD @Get('submissions/student/:studentId') in AssignmentSubmissionsController returning SubmissionWithDetails[] across assignments."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/attendance/student/*",
+  "verdict": "REPOINT",
+  "confidence": 0.92,
+  "evidence": "attendance/attendance.controller.ts @Controller('attendance') @Get('student/:studentId/records') 'A student's attendance records over a date range' takes fromDate/toDate query (AttendanceStudentRecordsQueryDto) \u2014 exactly the shape fetchStudentAttendance (students/dashboard.ts) expects. Portal drops the '/records' suffix so it 404s.",
+  "recommendation": "REPOINT students/dashboard.ts to GET /attendance/student/${studentId}/records."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/organization/usage/current",
+  "verdict": "BUILD",
+  "confidence": 0.65,
+  "evidence": "Portal apps/portal/src/lib/api/tenant/billing.ts fetchCurrentUsage expects a full TenantUsage snapshot (student_count, staff_count, storage_used_mb, api_calls, sms_sent, email_sent, period_start/end). No organization controller serves /organization/usage or /organization/usage/current (grepped all organization/*.controller.ts @Get decorators). The only usage/current in the backend is finance/billing.controller.ts @Controller('billing') @Get('usage/current') \u2192 /api/v1/billing/usage/current, but that is a per-feature counter requiring featureKey and returns {current_value} \u2014 an incompatible shape, so not a valid repoint.",
+  "recommendation": "BUILD: add GET usage/current returning a TenantUsage snapshot in an organization controller (e.g. organization-billing.controller.ts)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/owner/plan-code",
+  "verdict": "BUILD",
+  "confidence": 0.6,
+  "evidence": "Portal apps/portal/src/lib/api/owner/management.ts fetchTenantPlanCode calls /owner/plan-code expecting {planCode: string|null}. Grepped all owner/*.controller.ts @Get decorators and openapi.json owner paths \u2014 no plan-code route exists (owner has network/subscription, plan-instances, usage/metrics, usage/history, but nothing returning a plan code). Real feature (graceful try/catch \u2192 null fallback) used by owner management UI.",
+  "recommendation": "BUILD: add GET plan-code returning {planCode} in owner-billing.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/owner/usage/latest",
+  "verdict": "BUILD",
+  "confidence": 0.55,
+  "evidence": "Portal management.ts fetchLatestUsageSnapshot calls /owner/usage/latest expecting {student_count, storage_gb}. Backend owner-billing.controller.ts has @Get('usage/metrics') (returns studentsCount/staffCount/storageUsedMb) and @Get('usage/history'), but no usage/latest. openapi.json confirms only /owner/usage/history and /owner/usage/metrics. Field names/shape differ from usage/metrics so it is not a clean repoint; it is a distinct 'latest snapshot' capability.",
+  "recommendation": "BUILD: add GET usage/latest returning {student_count, storage_gb} in owner-billing.controller.ts (or align portal to reuse usage/metrics)"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/payments/*",
+  "verdict": "REPOINT",
+  "confidence": 0.9,
+  "evidence": "Portal payment gateways (stripe/mpesa/mtn/airtel-gateway.ts) call GET /payments/${transactionId} to fetch a payment record by id (checkStatus/refund). Backend serves this at finance/finance-payments.controller.ts @Controller('finance') @Get('payments/:id') \u2192 /api/v1/finance/payments/{id} (confirmed in openapi.json). The same stripe-gateway.ts file already uses the correct base for its PATCH (backendApi.patch(`/finance/payments/${transactionId}`)), confirming the intended base is finance/payments.",
+  "recommendation": "REPOINT to /api/v1/finance/payments/{id}"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/payments/by-reference/*",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "stripe-gateway.ts checkStatus falls back to GET /payments/by-reference/${transactionId} to look up a payment by its Stripe payment_reference when lookup by id fails. Grepped finance/*.controller.ts and openapi.json: finance-payments has payments/:id, payments/recent, payments/unmatched, payments/by-invoices, payments/check-duplicate, payments/unreconciled \u2014 but no lookup-by-reference route. Real reconciliation feature with no backend endpoint.",
+  "recommendation": "BUILD: add GET payments/by-reference/:reference (lookup by payment_reference) in finance-payments.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/platform/audit-logs/filtered",
+  "verdict": "REPOINT",
+  "confidence": 0.75,
+  "evidence": "Portal platform/directory-and-reports.ts fetchFilteredAuditLogs sends filter query params to /platform/audit-logs/filtered expecting FilteredAuditLogEntry[]. Backend platform/platform-insights.controller.ts @Controller('platform') @Get('audit-logs/search') (searchAuditLogs with SearchAuditLogsDto query filters) \u2192 /api/v1/platform/audit-logs/search provides the same filtered-audit-log capability. No 'audit-logs/filtered' route exists.",
+  "recommendation": "REPOINT to /api/v1/platform/audit-logs/search"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/platform/check-admin/*",
+  "verdict": "BUILD",
+  "confidence": 0.7,
+  "evidence": "Portal platform/core.ts calls GET /platform/check-admin/${userId} expecting {isPlatformAdmin: boolean}. Grepped platform/*.controller.ts and auth/*.controller.ts for check-admin/is-admin/isPlatformAdmin \u2014 no matching route. openapi.json platform paths contain no check-admin. Real platform-admin gating feature with no backend endpoint.",
+  "recommendation": "BUILD: add GET check-admin/:userId returning {isPlatformAdmin} in platform.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/platform/departments",
+  "verdict": "BUILD",
+  "confidence": 0.6,
+  "evidence": "Portal platform/dashboard.ts fetchDepartmentsForAudit calls /platform/departments for cross-tenant HOD-audit department options (paired with /platform/hod-audit/orphaned and /platform/hod-audit/assign). No @Get('departments') under any platform controller. A generic tenant-scoped departments.controller.ts (@Controller('departments')) exists but is tenant-scoped, not the platform-wide cross-tenant list this HOD-audit feature needs.",
+  "recommendation": "BUILD: add GET departments (platform-scoped) in a platform controller alongside the hod-audit endpoints"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/platform/hod-audit/orphaned",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "Portal platform/dashboard.ts fetchOrphanedHODs calls /platform/hod-audit/orphaned expecting OrphanedHOD[]. No hod-audit route under any platform controller (grepped). Tenant-scoped equivalents exist (principal.controller.ts @Get('orphaned-hods'), staff-hod.controller.ts @Get('hod-assignments/orphaned-count')) but these are principal/tenant scoped, not the platform cross-tenant HOD audit surface.",
+  "recommendation": "BUILD: add GET hod-audit/orphaned (platform-scoped, cross-tenant) in a platform controller"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/platform/tenants/*/principal",
+  "verdict": "REPOINT",
+  "confidence": 0.85,
+  "evidence": "Portal platform/directory-and-reports.ts fetchTenantPrincipal calls /platform/tenants/${tenantId}/principal expecting TenantPrincipal|null. Backend platform/platform-tenants.controller.ts @Controller('platform') @Get('tenants/:id/principal-user') \u2192 /api/v1/platform/tenants/{id}/principal-user serves the same capability (confirmed in openapi.json). Portal just uses the wrong last segment (principal vs principal-user).",
+  "recommendation": "REPOINT to /api/v1/platform/tenants/{id}/principal-user"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/principal/approvals/assessments",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Portal principal.ts fetchPendingAssessmentsForApproval calls /principal/approvals/assessments expecting a PendingAssessment[] LIST. Backend principal.controller.ts @Controller('principal') only has @Get('approvals/assessments/count') (returns a count, not the list) \u2014 confirmed in openapi.json. The list endpoint powering the principal Approvals page does not exist.",
+  "recommendation": "BUILD: add GET approvals/assessments (list of pending assessments) in principal.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/principal/approvals/leave-requests",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Portal principal.ts fetchPendingLeaveRequests calls /principal/approvals/leave-requests expecting PendingLeaveRequest[] LIST. Backend principal.controller.ts only has @Get('approvals/leave-requests/count') (count only) \u2014 confirmed in openapi.json. The list endpoint for the Approvals page does not exist.",
+  "recommendation": "BUILD: add GET approvals/leave-requests (list) in principal.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/principal/grade-release/current-term",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Portal principal.ts fetchCurrentTermForRelease calls /principal/grade-release/current-term expecting TermForRelease|null for the principal Grade Release page (paired with grade-release/terms/:id/assessments and grade-release/terms/:id/grade-stats). Grepped all principal/*.controller.ts @Get decorators and grade-release across controllers \u2014 no grade-release route under principal (only notification-broadcast.controller.ts has an unrelated POST grade-release). Real feature, no backend endpoint.",
+  "recommendation": "BUILD: add GET grade-release/current-term (plus the paired terms/:id/assessments and terms/:id/grade-stats) in principal.controller.ts"
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/messages/unread-count",
+  "verdict": "BUILD",
+  "confidence": 0.82,
+  "evidence": "Portal messages.ts getUnreadCount() calls GET /messages/unread-count, consumed by real hooks useMessages.ts:124 and useMessages.ts:30 (30s-refetch unread badge). Backend @Controller('messages') (messages.controller.ts:39) exposes only @Post() and @Get() (list); no unread-count route. The only unread-count handlers are notifications/notification.controller.ts:39 (@Get('unread-count') under 'notifications') and messages/conversations-parent-teacher.controller.ts:39 (@Get('parent-teacher/unread-count') under 'conversations') \u2014 neither serves /messages/unread-count.",
+  "recommendation": "BUILD: add @Get('unread-count') to backend/src/messages/messages.controller.ts returning {count} of unread direct messages for the caller."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/notifications/system",
+  "verdict": "BUILD",
+  "confidence": 0.7,
+  "evidence": "Portal notifications.ts fetchSystemNotifications()/markSystemNotificationAsRead() hit /notifications/system[/:id/read], consumed by real hook hooks/useSystemNotifications.ts:18,28. The code itself comments 'GET /notifications/system is not yet built on the backend (no controller registers a system route)' and honest-degrades to []. Confirmed: all 6 notifications controllers (notification.controller, notifications-sent, notification-templates, notification-broadcast, notification-preferences, report-card-email) expose unread-count/sent/preferences/templates but NO 'system' route; openapi.json has no /notifications/system.",
+  "recommendation": "BUILD: add @Get('system') (+ @Post('system/:id/read')) to the notifications module (e.g. a NotificationsSystemController @Controller('notifications')) returning platform/system notifications."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/offline/preload",
+  "verdict": "BUILD",
+  "confidence": 0.72,
+  "evidence": "Portal offline/sync-service.ts:79 preloadOfflineData() GETs /offline/preload on sync init, expecting a bundle {students, classes, subjects, attendance, messages} to seed IndexedDB \u2014 core to the mandatory offline-first requirement (CLAUDE.md rule 6). No @Controller('offline') exists; the closest is @Controller('sync') (sync-offline.controller.ts:47) which only has @Post('offline-pack'), a different POST endpoint with a different pack shape. openapi.json 'offline' matches are only sync/offline-pack and lms/offline/packs.",
+  "recommendation": "BUILD: add a GET preload endpoint (e.g. @Get('offline/preload') in the sync module or a new OfflineController) returning the tenant-scoped {students,classes,subjects,attendance,messages} bundle."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/onboarding/validation",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "Portal onboarding/onboardingValidation.ts:48 validateOnboardingCompletion() GETs /onboarding/validation?userId&tenantId expecting OnboardingValidationResult {isValid, missingRequiredSteps, missingRecommendedSteps, canProceed, warnings} to gate entry into the app. Backend @Controller('onboarding') (onboarding.controller.ts:31) exposes incomplete-state, state, status, profile-status, otp/*; onboarding-invitations.controller has invitations/invitation/*. No 'validation' route and none returns the required-steps validation shape. openapi.json has no /onboarding/validation.",
+  "recommendation": "BUILD: add @Get('validation') to backend/src/onboarding/onboarding.controller.ts computing required/recommended step completion and canProceed."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/organization/billing/invoices",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "Portal tenant/billing.ts:60 fetchBillingInvoices() GETs /organization/billing/invoices for the tenant's SaaS subscription invoices. Backend @Controller('organization') billing controller (organization-billing.controller.ts:36) has only plan/upgrade|downgrade|cancel and transfer-requests/:id/cancel|decide \u2014 no invoices GET. The financial/finance invoice routes (financial-invoices.controller @Get('invoices'), finance-subscriptions @Get('subscription-invoices')) belong to the school-fees domain, not the org billing base path. openapi.json 'organization/billing' only has payment-methods/{id}[/set-default].",
+  "recommendation": "BUILD: add @Get('billing/invoices') to backend/src/organization/organization-billing.controller.ts returning the tenant's subscription invoices."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/organization/billing/invoices/*/download",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "Portal tenant/billing.ts:65 downloadInvoice() GETs /organization/billing/invoices/${invoiceId}/download expecting {url}. No such route in organization-billing.controller.ts (only plan/* and transfer-requests/*), and no invoices/download under the organization base in openapi.json.",
+  "recommendation": "BUILD: add @Get('billing/invoices/:id/download') to backend/src/organization/organization-billing.controller.ts returning a signed download URL for the subscription invoice PDF."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/organization/billing/payment-methods",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Portal tenant/billing.ts:88 fetchPaymentMethods() GETs the collection /organization/billing/payment-methods. The controller for this exact base EXISTS \u2014 billing/billing-payment-methods.controller.ts:38 @Controller('organization/billing/payment-methods') \u2014 but only defines @Delete(':id') (line 47) and @Post(':id/set-default') (line 56); there is no @Get() list handler (and no @Post() create, though that's a separate route). openapi.json confirms only payment-methods/{id} and /{id}/set-default exist.",
+  "recommendation": "BUILD: add @Get() (list) to the existing backend/src/billing/billing-payment-methods.controller.ts returning the tenant's saved payment methods."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/organization/config",
+  "verdict": "BUILD",
+  "confidence": 0.62,
+  "evidence": "Portal tenant/plans.ts:93 fetchTenantConfig() GETs plain /organization/config (current tenant, no id) for TenantConfig; updateTenantConfig PATCHes the same path. Backend organization-config.controller.ts has @Get('config/detailed') (line 32 on organization-detail.controller) and @Get(':tenantId/config')/@Post(':tenantId/config') \u2014 the two-segment ':tenantId/config' cannot match the single-segment '/organization/config', and 'config/detailed' is a different shape consumed separately by fetchTenantConfigTable. No plain current-tenant config GET exists.",
+  "recommendation": "BUILD: add @Get('config') (+ @Patch('config')) for the current tenant to backend/src/organization/organization-config.controller.ts (or repoint portal to config/detailed if that shape is acceptable)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/organization/school",
+  "verdict": "BUILD",
+  "confidence": 0.6,
+  "evidence": "Portal enrollments/batch.ts:81 getSchoolId() GETs /organization/school expecting {school_id} \u2014 a lightweight current-org school-id lookup. Backend organization controllers expose @Get('current') (organization.controller.ts:118), @Get('schools/:id/basic'), @Get('schools-with-counts'), @Get('schools/:schoolId/parents') \u2014 none is the singular '/organization/school' returning {school_id}.",
+  "recommendation": "BUILD: add @Get('school') to backend/src/organization/organization.controller.ts returning {school_id} for the caller's tenant (or repoint portal to derive it from /organization/current)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/organization/settings",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "Portal calls GET /organization/settings from two real sites: admin/dashboard.ts:134 fetchSchoolSettings() (SchoolSettings) and onboarding.ts:216 (reads {currency}). Its write counterpart updateSchoolSettings PATCHes /organization/schools/:id which DOES exist (organization-school.controller.ts:41 @Patch('schools/:id')), but the GET /organization/settings has no handler \u2014 organization controllers have current/config/detailed/tier/details/onboarding-* but no 'settings' route; openapi.json has no /organization/settings.",
+  "recommendation": "BUILD: add @Get('settings') to backend/src/organization (e.g. organization.controller.ts) returning the tenant's school settings incl. currency."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/organization/tier",
+  "verdict": "BUILD",
+  "confidence": 0.6,
+  "evidence": "Portal tenant/plans.ts:255 fetchTenantTier() GETs plain /organization/tier expecting {tier}. Backend organization-config.controller.ts:37 has @Get('tier/details') (a richer object consumed separately by fetchTenantTierDetails at plans.ts:260) but no plain @Get('tier'). The two-segment 'tier/details' does not match the single-segment '/organization/tier'.",
+  "recommendation": "BUILD: add a lightweight @Get('tier') to backend/src/organization/organization-config.controller.ts returning {tier} (or repoint portal to tier/details and read .tier)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/organization/transfer-requests/pending",
+  "verdict": "REPOINT",
+  "confidence": 0.55,
+  "evidence": "Portal tenant/billing.ts:264 fetchPendingTransferRequests() GETs /organization/transfer-requests/pending. No such route on organization-billing.controller.ts (it only has POST transfer-requests/:id/cancel|decide). A tenant-scoped GET for principal transfer requests DOES exist: owner/owner-billing.controller.ts:64 @Get('principal-transfer-requests') (@Controller('owner')), whose service comment (owner-billing.service.ts:194) states it returns 'Tenant-scoped principal-transfer requests'. The portal already uses /platform/transfer-requests elsewhere (fetchCurrentTransferRequest).",
+  "recommendation": "REPOINT portal to GET /api/v1/owner/principal-transfer-requests and filter to pending client-side (or add a 'pending' query param there); confirm the returned shape matches TransferRequest[]."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/organization/usage",
+  "verdict": "BUILD",
+  "confidence": 0.68,
+  "evidence": "Portal tenant/billing.ts:30 fetchTenantUsage() GETs /organization/usage expecting TenantUsage[] (usage-metering for billing). Backend organization.controller.ts:41 has @Get('metrics') but no 'usage'; usage handlers live under different bases: finance/billing.controller.ts:39 @Get('usage/current'), :108 @Get('usage/summary'), owner/owner-billing.controller.ts:86 @Get('usage/metrics'), analytics @Get('usage/realtime'). openapi.json 'organization/usage' resolves to []. Neither /organization/usage nor /organization/usage/current (its sibling call) exists on the organization base.",
+  "recommendation": "BUILD: add @Get('usage') (and @Get('usage/current')) to backend/src/organization/organization.controller.ts returning tenant usage metrics, or repoint to /billing/usage/summary if that shape suffices."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/principal/grade-release/terms/*/assessments",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "backend/src/principal/principal.controller.ts (@Controller('principal')) only defines recipient-counts, approvals/counts, approvals/{assessments,expenses,leave-requests}/count, system-alerts, orphaned-hods; no grade-release routes. openapi.json confirms only those 8 /principal paths. Portal apps/portal/src/lib/api/principal.ts fetchTermAssessments is consumed by src/hooks/useGradeRelease.ts which powers the principal Grade-Release page (real feature).",
+  "recommendation": "BUILD GET /principal/grade-release/terms/:termId/assessments in principal.controller.ts (returns AssessmentForRelease[] for the term)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/principal/grade-release/terms/*/grade-stats",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No grade-release decorator in backend/src/principal/principal.controller.ts nor in openapi.json /principal paths. Portal fetchGradeStats (principal.ts) is used by src/hooks/useGradeRelease.ts (real Grade-Release page) to show entered-count per assessment.",
+  "recommendation": "BUILD GET /principal/grade-release/terms/:termId/grade-stats in principal.controller.ts (returns [{assessment_id, entered_count}])."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/principal/overdue-fees",
+  "verdict": "REPOINT",
+  "confidence": 0.8,
+  "evidence": "No /principal/overdue-fees route exists, but backend/src/finance/finance-dashboard.controller.ts line 57 has @Get('overdue-fees') under @Controller('finance') summarized 'Overdue fees count + outstanding total' (getOverdueFees) \u2014 exactly the portal's OverdueFees {count,total} shape (principal.ts fetchOverdueFees, used by PrincipalDashboard).",
+  "recommendation": "Repoint fetchOverdueFees to GET /api/v1/finance/overdue-fees."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/principal/pending-approvals",
+  "verdict": "REPOINT",
+  "confidence": 0.75,
+  "evidence": "No /principal/pending-approvals route, but backend/src/principal/principal.controller.ts line 60 has @Get('approvals/counts') 'Aggregated pending-approval counts' (approvals.counts). Portal fetchPendingApprovals expects {assessments, expenses, leaveRequests} which the aggregated counts endpoint serves.",
+  "recommendation": "Repoint fetchPendingApprovals to GET /api/v1/principal/approvals/counts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/principal/recent-communications",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No recent-communications route in principal.controller.ts or anywhere in openapi.json. Portal fetchRecentCommunications (principal.ts) is consumed by src/hooks/usePrincipal.ts feeding PrincipalDashboard.tsx (real page).",
+  "recommendation": "BUILD GET /principal/recent-communications in principal.controller.ts (recent tenant communications list)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/principal/students/active-count",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "No active-count route under principal; grep of src + openapi.json found only institution-pre-primary.controller.ts @Get('pre-primary/active-students'), a different resource. Portal fetchTotalActiveStudents (principal.ts) feeds the Grade-Release page via useGradeRelease.",
+  "recommendation": "BUILD GET /principal/students/active-count in principal.controller.ts (returns {count})."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/principal/upcoming-events",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "No /principal/upcoming-events route (misc-events + events.gateway expose no such path). openapi.json line 1409 has GET /api/v1/calendar/events/upcoming ('Get upcoming events', limit param) which serves the same UpcomingEvent[] the portal's principal.ts fetchUpcomingEvents needs (used by usePrincipal/PrincipalDashboard).",
+  "recommendation": "Repoint principal.ts fetchUpcomingEvents to GET /api/v1/calendar/events/upcoming."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/reports/academic/class-performance",
+  "verdict": "DELETE",
+  "confidence": 0.6,
+  "evidence": "Only @Controller('reports') is backend/src/analytics/report-templates.controller.ts which serves only templates* routes \u2014 no academic/class-performance. Portal generateClassPerformanceReport (reports.ts) is only wired into src/hooks/queries/useReportCards.ts (useClassPerformanceReport), which NO page/component imports \u2014 orphaned leftover. A parallel capability exists at /analytics/advanced/class-performance but with a different shape/params.",
+  "recommendation": "DELETE generateClassPerformanceReport + useClassPerformanceReport from apps/portal/src/lib/api/reports.ts and hooks/queries/useReportCards.ts (or repoint to /analytics/advanced/class-performance if a class-performance page is later built)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/reports/attendance/student/*",
+  "verdict": "DELETE",
+  "confidence": 0.6,
+  "evidence": "No /reports/attendance route (only report-templates controller under /reports). Portal generateStudentAttendanceReport (reports.ts) is only referenced by the orphaned src/hooks/queries/useReportCards.ts (useStudentAttendanceReport), which no page imports.",
+  "recommendation": "DELETE generateStudentAttendanceReport + useStudentAttendanceReport from apps/portal/src/lib/api/reports.ts and hooks/queries/useReportCards.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/reports/finance/summary",
+  "verdict": "REPOINT",
+  "confidence": 0.65,
+  "evidence": "No /reports/finance/summary route, but openapi.json line 6988 has GET /api/v1/finance/summary (FinanceInvoicesController_getSummary, 'Get financial summary'). Portal generateFinancialReport (reports.ts) targets the financial-summary capability the backend already serves at /finance/summary (consumer hook is currently orphaned but the capability is real).",
+  "recommendation": "Repoint generateFinancialReport to GET /api/v1/finance/summary (verify field mapping to FinancialReport)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/reports/teacher/*/performance",
+  "verdict": "DELETE",
+  "confidence": 0.7,
+  "evidence": "No /reports/teacher route (only report-templates under /reports). Portal generateTeacherPerformanceReport (reports.ts) has ZERO callers anywhere in src (not even a hook) \u2014 definitively dead leftover. Backend grades-teacher-stats.controller.ts serves teacher/:teacherId/class-performance but a different shape.",
+  "recommendation": "DELETE generateTeacherPerformanceReport from apps/portal/src/lib/api/reports.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/security/2fa/status",
+  "verdict": "REPOINT",
+  "confidence": 0.6,
+  "evidence": "backend/src/security/security-2fa.controller.ts only defines @Post('2fa/disable') \u2014 no GET 2fa/status (openapi has no 2fa/status). The canonical MFA subsystem exists: security-mfa.controller.ts line 49 @Get('mfa/:userId/status') plus enable/disable/backup-codes. The /security/2fa/* wrappers (security.ts + settings/extended.ts, hook useTwoFactor is unwired to any page) are a legacy parallel superseded by the MFA endpoints.",
+  "recommendation": "Repoint fetchTwoFactorStatus to GET /api/v1/security/mfa/{userId}/status (pass current userId); or delete the orphaned useTwoFactor 2fa/* wrappers as superseded by the MFA subsystem."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/security/login-attempts/*",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "backend/src/security/security-write.controller.ts has @Post('login-attempts') (line 116) and @Delete('login-attempts/:userId') (line 123); openapi.json exposes POST /security/login-attempts and DELETE /security/login-attempts/{userId} \u2014 but NO GET. Portal fetchLoginAttempts (sessions/mfa-and-devices.ts) issues GET /security/login-attempts/:userId to read a user's attempt history \u2014 a real security-audit read the backend logs but does not yet expose.",
+  "recommendation": "BUILD GET /security/login-attempts/:userId (admin/self-scoped) returning LoginAttempt[] in the security controller."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/analytics/risk/calculate-bulk",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Only risk controller is analytics/risk-alerts.controller.ts @Controller('analytics/risk/alerts') with @Post(':alertId/acknowledge|resolve|dismiss'). No calculate/calculate-bulk route in any controller or openapi.json (only risk/alerts/* paths). Portal PredictiveAnalytics.tsx explicitly comments the risk-analytics backend 'is not yet built' and gates it behind RISK_ANALYTICS_AVAILABLE=false \u2014 a real, intended feature awaiting the endpoint.",
+  "recommendation": "BUILD a bulk risk-score calculation endpoint in the analytics risk controller (e.g. new AnalyticsRiskController @Controller('analytics/risk') @Post('calculate-bulk'))."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/analytics/risk/calculate/*",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Portal risk-and-advanced.ts calculateRiskScore posts /analytics/risk/calculate/${studentId}; wired to real hook usePredictiveAnalytics.ts. No backend route matches \u2014 only analytics/risk/alerts/* exist in controllers and openapi.json. Same intended-but-unbuilt feature as calculate-bulk.",
+  "recommendation": "BUILD a per-student risk-calc endpoint in the analytics risk controller (@Controller('analytics/risk') @Post('calculate/:studentId'))."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/assignments/*/files",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "assignments/assignment-files.controller.ts @Controller('assignments') implements only @Delete('files/:fileId'), @Delete('submissions/files/:fileId'), @Delete reminder \u2014 no POST upload. openapi.json has only /assignments/files/{fileId} and /assignments/submissions/files/{fileId} (DELETE). Portal core.ts uploadAssignmentFile does a real multipart/form-data POST to /assignments/${assignmentId}/files.",
+  "recommendation": "BUILD a multipart upload route @Post(':assignmentId/files') in AssignmentFilesController (assignment-files.controller.ts)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/assignments/submissions/*/files",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "Same controller (assignment-files.controller.ts) only has DELETE for submission files; no POST. Portal core.ts uploadSubmissionFile posts multipart to /assignments/submissions/${submissionId}/files \u2014 a real submission-attachment feature with a matching DELETE already present.",
+  "recommendation": "BUILD @Post('submissions/:submissionId/files') (multipart) in AssignmentFilesController."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/auth/verification/generate",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "No /auth/verification/* route exists \u2014 auth controllers cover auth/otp (phone SMS), auth/roles, auth/identity, auth/signup-intents, etc. (grep + openapi.json). Portal verification.ts generateVerificationCode is an EMAIL verification-code feature rendered live in EmailVerificationStep.tsx within NewSignupFlow.tsx (distinct channel from the phone OTP that does exist).",
+  "recommendation": "BUILD an email verification-code endpoint in the auth module (new @Controller('auth/verification') @Post('generate')); reuse the verification_codes table."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/auth/verification/resend",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "No auth/verification route in controllers or openapi.json. Portal verification.ts resendVerificationCode (email) is used by the live EmailVerificationStep signup component.",
+  "recommendation": "BUILD @Post('resend') on the same new auth/verification controller."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/auth/verification/verify",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "No auth/verification route exists (only auth/otp/verify for phone). Portal verification.ts verifyEmailCode posts /auth/verification/verify, wired into the live NewSignupFlow email-verification step.",
+  "recommendation": "BUILD @Post('verify') on the new auth/verification controller to validate the emailed code."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/communication/notifications",
+  "verdict": "DELETE",
+  "confidence": 0.75,
+  "evidence": "Backend has GET /communication/notifications (communication-broadcasts.controller.ts @Get('notifications')) plus /notifications/mark-read and /notifications/update-statuses, but no bare @Post('notifications'). The portal caller is createNotification in lib/api/communication/messaging.ts \u2014 it has NO importers outside its own file. The live notification-create path is lib/api/notifications.ts createNotification \u2192 POST /notifications, used by useNotifications.ts. The messaging.ts version is a dead duplicate.",
+  "recommendation": "DELETE the unused createNotification function (POST /communication/notifications) from apps/portal/src/lib/api/communication/messaging.ts."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/counseling/sessions/*/notes",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "counseling-actions.controller.ts @Controller('counseling/sessions') has @Post(':id/complete'), @Post(':id/cancel'), @Post(':id/follow-up') but no ':id/notes' (confirmed in openapi.json: sessions/{id}/cancel|complete|follow-up only). Portal counseling.ts addSessionNote posts a typed note {note_type, content} to /counseling/sessions/${sessionId}/notes \u2014 a real session-notes feature.",
+  "recommendation": "BUILD @Post(':id/notes') in counseling-actions.controller.ts (CounselingActionsController)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/documents",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "content/content-documents.controller.ts @Controller('documents') implements ONLY @Delete(':id'); openapi.json shows only /documents/{id}. Portal documents.ts uploadDocument posts multipart to /documents and the file itself documents the gap: DOCUMENTS_WRITE_AVAILABLE=false with 'Flip to true once the routes ship' \u2014 an intended Document-Manager write feature currently disabled in UI.",
+  "recommendation": "BUILD @Post() (multipart create) in ContentDocumentsController (content-documents.controller.ts)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/documents/upload-file",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No /documents/upload-file route (content-documents.controller.ts only has DELETE :id). Portal documents.ts uploadFileToStorage posts multipart to /documents/upload-file to obtain a storage URL; same DOCUMENTS_WRITE_AVAILABLE=false gate marks it intended-but-unbuilt.",
+  "recommendation": "BUILD @Post('upload-file') (multipart \u2192 storage URL) in ContentDocumentsController."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/enrollments/batch-enroll",
+  "verdict": "DELETE",
+  "confidence": 0.8,
+  "evidence": "openapi.json has enrollments batch-operations, batch-promote, batch-withdraw, bulk, bulk-students but no batch-enroll. Portal batchEnrollStudents (\u2192 /enrollments/batch-enroll) has NO callers outside batch.ts/tests. Its live sibling bulkEnrollStudents (\u2192 /enrollments/bulk-students, which exists at enrollments-bulk.controller.ts @Post('bulk-students')) takes identical params and is the one actually used (useEnrollments/transfer-bulk.ts). batch-enroll is a dead duplicate.",
+  "recommendation": "DELETE the unused batchEnrollStudents function (POST /enrollments/batch-enroll) from apps/portal/src/lib/api/enrollments/batch.ts (bulk-students already covers it)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/events/*/rsvp",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "misc/misc-events.controller.ts @Controller('events') has @Patch('attendees/:attendeeId') (update existing attendee/RSVP) and @Post(':eventId/reminders') \u2014 but no @Post(':eventId/rsvp'). Creating/setting the caller's RSVP by eventId (not an existing attendeeId) has no route. Portal events.ts rsvpToEvent is live: wired into useEvents.ts mutation hook.",
+  "recommendation": "BUILD @Post(':eventId/rsvp') in misc-events.controller.ts to upsert the caller's attendee/RSVP status for an event."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/academic/classes/*/staff-assignments",
+  "verdict": "DELETE",
+  "confidence": 0.7,
+  "evidence": "No backend route serves classes/:id/staff-assignments. The only staff-assignment route is staff/staff-assignments.controller.ts @Controller('staff') @Get(':id/assignments') keyed by STAFF user id, not class id. classes.controller.ts has :id/timetable, :id/student-count, :id/roster \u2014 no staff-assignments. Portal getClassStaffAssignments (staffAssignments.ts) has NO non-test importer, and the same file documents that the table this legacy 'backend-first' shape targeted was never built.",
+  "recommendation": "DELETE: remove getClassStaffAssignments from apps/portal/src/lib/staffAssignments.ts (dead leftover)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/academic/classes/*/subjects",
+  "verdict": "REPOINT",
+  "confidence": 0.8,
+  "evidence": "Capability exists: backend/src/classes/classes-subjects.controller.ts @Controller('classes') @Get(':id/subjects') = /api/v1/classes/:id/subjects. Portal calls /academic/classes/:id/subjects (subjects.ts getClassSubjects). Correct path is used elsewhere in portal (tests/lib/students-api.test.ts asserts /classes/c1/subjects).",
+  "recommendation": "REPOINT getClassSubjects to /classes/${classId}/subjects in apps/portal/src/lib/subjects.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/academic/current-term",
+  "verdict": "REPOINT",
+  "confidence": 0.6,
+  "evidence": "No /academic/current-term route (academic-terms.controller only serves terms + terms/:id). The 'current term' capability exists at backend/src/teacher/teacher.controller.ts @Controller('teacher') @Get('term') getCurrentTerm() returning the current academic term. Portal fetchCurrentTermBySchool (lib/api/teacher/classes-and-materials.ts, teacher context) calls /academic/current-term.",
+  "recommendation": "REPOINT fetchCurrentTermBySchool to /teacher/term in apps/portal/src/lib/api/teacher/classes-and-materials.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/academic/enrollment/current-class-enrollments/*",
+  "verdict": "DELETE",
+  "confidence": 0.6,
+  "evidence": "No backend route serves current-class-enrollments/:classId. backend/src/misc/misc-enrollment-history.controller.ts @Controller('academic/enrollment') has history/class/:classId and current/:studentId but no 'students currently enrolled in a class' endpoint. Portal getCurrentClassEnrollments (enrollmentHistory.ts) has NO non-test importer; every OTHER function in that module maps to a real backend route \u2014 this is the single dead leftover.",
+  "recommendation": "DELETE getCurrentClassEnrollments from apps/portal/src/lib/enrollmentHistory.ts (if revived, add @Get('current-class-enrollments/:classId') to misc-enrollment-history.controller)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/academic/enrollment/current-class/*",
+  "verdict": "REPOINT",
+  "confidence": 0.6,
+  "evidence": "No 'current-class/:studentId' route, but backend/src/misc/misc-enrollment-history.controller.ts @Controller('academic/enrollment') @Get('current/:studentId') currentForStudent() returns the student's current open enrollment record (includes class_id). Portal getCurrentClass (enrollmentHistory.ts) calls /academic/enrollment/current-class/:studentId expecting {class_id}; sibling getCurrentEnrollment already correctly calls /academic/enrollment/current/:studentId.",
+  "recommendation": "REPOINT getCurrentClass to /academic/enrollment/current/${studentId} and read .class_id from the returned record (apps/portal/src/lib/enrollmentHistory.ts)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/academic/timetable/init-data",
+  "verdict": "BUILD",
+  "confidence": 0.65,
+  "evidence": "No init-data/bootstrap aggregate route exists. Timetable controllers use @Controller('timetables') (plural) with entries/teacher-schedule/class-schedule/available-slots routes \u2014 none return the {classSections, courses, teachers, rooms} bootstrap payload the auto-generator needs. Portal timetable-generator/generator.ts calls /academic/timetable/init-data to seed the generation algorithm (real product feature).",
+  "recommendation": "BUILD: add a timetable bootstrap endpoint (e.g. GET /timetables/init-data) returning classSections+courses+teachers+rooms in the timetable module controller."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/activities/houses/*/points/history",
+  "verdict": "REPOINT",
+  "confidence": 0.9,
+  "evidence": "Capability exists: backend/src/activities/activities-house-points.controller.ts @Controller('activities') @Get('houses/:houseId/points-history') = /api/v1/activities/houses/:houseId/points-history. Portal (lib/api/activities/houses.ts) calls /activities/houses/:houseId/points/history \u2014 segment mismatch (points/history vs points-history).",
+  "recommendation": "REPOINT to /activities/houses/${houseId}/points-history in apps/portal/src/lib/api/activities/houses.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/activities/students/*/activities",
+  "verdict": "REPOINT",
+  "confidence": 0.85,
+  "evidence": "Capability exists: backend/src/activities/activities-sports.controller.ts @Controller('activities') @Get('students/:studentId') getStudentActivities() ('Get all activities for a specific student', ParentChildGuard) = /api/v1/activities/students/:studentId. Portal (lib/api/activities/core.ts) calls /activities/students/:studentId/activities \u2014 trailing /activities segment is extra.",
+  "recommendation": "REPOINT to /activities/students/${studentId} (drop trailing /activities) in apps/portal/src/lib/api/activities/core.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/admin/cost-metrics",
+  "verdict": "BUILD",
+  "confidence": 0.7,
+  "evidence": "No /admin/cost-metrics route exists in backend/src (admin controllers serve only import-history, email-whitelist, contract-overrides, data-health). The portal file (lib/api/admin/programs.ts) documents this and gates the feature behind COST_METRICS_AVAILABLE=false ('coming soon'); it is consumed by components/admin/CostMonitoringDashboard.tsx \u2014 a real intended monitoring feature. Existing /organization/metrics and /platform/metrics serve different payloads.",
+  "recommendation": "BUILD: add GET /admin/cost-metrics (returning CostMetricsData) to an admin monitoring controller, then flip COST_METRICS_AVAILABLE."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/admin/entity-for-audit/*/*",
+  "verdict": "DELETE",
+  "confidence": 0.6,
+  "evidence": "No backend route serves /admin/entity-for-audit/:table/:id. It is a generic 'fetch any table row by table name + id' helper (withAuthAndAudit.ts getEntityForAudit, used by mutationHelpers.ts to snapshot old values for audit diffs) \u2014 an untenanted generic-table-read anti-pattern the NestJS backend deliberately never exposes (violates typed-DTO + tenant-scoping rules). It already swallows errors and returns null.",
+  "recommendation": "DELETE: remove getEntityForAudit and have mutations pass their known old values directly to logMutation (apps/portal/src/lib/mutations/withAuthAndAudit.ts + mutationHelpers.ts)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/admin/schools",
+  "verdict": "DELETE",
+  "confidence": 0.55,
+  "evidence": "No /admin/schools route (owner/owner-schools.controller.ts @Controller('owner') @Get('schools') serves the schools directory at /owner/schools, OWNER role). Portal defines api.schools = createResource<School>('/admin/schools') in lib/api/index.ts but NO code invokes api.schools.list/get/create/update/remove anywhere (OrgAdminDashboard pulls schools from org metrics and navigates to /owner/schools). Unused generic CRUD resource entry.",
+  "recommendation": "DELETE the unused schools: createResource('/admin/schools') entry in apps/portal/src/lib/api/index.ts (read capability, if ever needed, is /owner/schools)."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/admin/tenants",
+  "verdict": "REPOINT",
+  "confidence": 0.65,
+  "evidence": "No /admin/tenants route. 'List all tenants' exists at backend/src/platform/platform-tenants.controller.ts @Controller('platform') @Get('tenants') getTenants() (PLATFORM_ADMIN) = /api/v1/platform/tenants. Portal getTenants (lib/api/contractOverrides.ts, consumed by hooks/useContractOverrides.ts) calls /admin/tenants to populate the platform-level contract-overrides admin (its overrides CRUD lives at /admin/contract-overrides which exists).",
+  "recommendation": "REPOINT getTenants to /platform/tenants in apps/portal/src/lib/api/contractOverrides.ts."
+ },
+ {
+  "method": "GET",
+  "path": "/api/v1/analytics/advanced",
+  "verdict": "REPOINT",
+  "confidence": 0.75,
+  "evidence": "There is no bare @Get() on @Controller('analytics/advanced'); the overview payload is served by backend/src/analytics/advanced-analytics.controller.ts @Get('overview') getAdvancedAnalytics() = /api/v1/analytics/advanced/overview. Portal fetchAdvancedAnalytics (lib/api/analytics/risk-and-advanced.ts, consumed by hooks/useAdvancedAnalytics.ts) calls bare /analytics/advanced, which 404s.",
+  "recommendation": "REPOINT fetchAdvancedAnalytics to /analytics/advanced/overview in apps/portal/src/lib/api/analytics/risk-and-advanced.ts."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/storage/upload",
+  "verdict": "REPOINT",
+  "confidence": 0.72,
+  "evidence": "No @Controller('storage') exists; grep found no /storage/* routes in backend/src or openapi.json. The file's own deleteFile() comment states the backend exposes presigned-URL file management via the /files module (keyed by file UUID), not a generic bucket/path storage proxy. Backend serves upload via files.controller.ts: @Controller('files') @Post('upload-url') (request presigned URL) + @Post confirm-upload. uploadFile is live (used by ShareResourceDialog.tsx, useFileUpload.ts, ResourceLibrary.tsx).",
+  "recommendation": "Rewrite apps/portal/src/lib/api/storage.ts uploadFile to the /files presigned two-step flow: POST /api/v1/files/upload-url then PUT to the presigned URL then confirm-upload (files.controller.ts)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/students/*/subject-enrollments",
+  "verdict": "DELETE",
+  "confidence": 0.6,
+  "evidence": "No backend route matches /students/:id/subject-enrollments (grep for 'subject-enrollments' across backend/src and openapi.json = 0 hits). students.controller POSTs are (), import, create-with-profile, counseling, bulk-import, auto-enroll-core \u2014 none subject-enrollments. A related-but-different capability exists at academic/subjects-enrollments.controller.ts @Post('enrollments') (course enrollment DTO), not the secondary-school subjectCode+optionalGroupId model. enrollStudentInSubject/getStudentSubjectEnrollments are referenced ONLY by tests/lib/subjects.test.ts \u2014 no real page consumes them.",
+  "recommendation": "Remove the dead enrollStudentInSubject (and paired getStudentSubjectEnrollments) helpers from apps/portal/src/lib/subjects.ts; no page wires them."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/timetable",
+  "verdict": "REPOINT",
+  "confidence": 0.95,
+  "evidence": "Portal calls POST /timetable (singular) in transport_timetable.ts createTimetable(). Backend controller is timetable.controller.ts @Controller('timetables') (plural); openapi.json confirms /api/v1/timetables has ['post','get'].",
+  "recommendation": "Change createTimetable in apps/portal/src/lib/api/transport_timetable.ts from '/timetable' to '/timetables' (POST /api/v1/timetables)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/timetable/*/entries",
+  "verdict": "REPOINT",
+  "confidence": 0.85,
+  "evidence": "Portal addTimetableEntries posts to /timetable/${timetableId}/entries. Backend serves entry creation at timetable-entries-crud.controller.ts @Controller('timetables') @Post('entries') => POST /api/v1/timetables/entries (timetable_id carried in body, not path). openapi.json confirms /api/v1/timetables/entries ['post'] and /api/v1/timetables/entries/bulk.",
+  "recommendation": "Repoint addTimetableEntries to POST /api/v1/timetables/entries (or entries/bulk), moving timetableId into the body rather than the path."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/transport/fuel-logs",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No fuel-logs route anywhere: grep in backend/src and openapi.json returns none (transport paths are vehicles/drivers/routes/stops/assignments/stats only). Portal transport/vehicles.ts createFuelLog is a real feature (record fuel), with an explicit comment '/transport/fuel-logs is not yet implemented on the backend \u2014 degrade to []'.",
+  "recommendation": "BUILD POST /transport/fuel-logs (+ GET) in the transport module (new transport-fuel-logs.controller.ts under @Controller('transport'))."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/transport/trips",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "No trips route on backend: openapi transport paths have no /trips, grep finds none. Portal transport/vehicles.ts createTransportTrip/fetchTransportTrips is a real Schedule-Trip feature, commented '/transport/trips* are not yet implemented on the backend \u2014 degrade to []'.",
+  "recommendation": "BUILD POST /transport/trips (+ GET list, GET /today, PATCH /:id) in the transport module (new transport-trips.controller.ts under @Controller('transport'))."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/university/course-offerings",
+  "verdict": "BUILD",
+  "confidence": 0.9,
+  "evidence": "Backend university-courses-read.controller.ts @Controller('university') exposes only @Get('course-offerings'); openapi.json shows /api/v1/university/course-offerings ['get'] only \u2014 no POST anywhere in backend/src. Portal tertiary.ts createCourseOffering() posts a real CourseOffering create.",
+  "recommendation": "BUILD POST /university/course-offerings in the university module (a write controller, e.g. university-courses-write.controller.ts under @Controller('university'))."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/university/course-registrations",
+  "verdict": "BUILD",
+  "confidence": 0.88,
+  "evidence": "Backend only serves @Get('course-registrations') (university-courses-read.controller.ts); openapi /api/v1/university/course-registrations ['get'] only, no POST. (A POST exists at institution/secondary/course-registrations \u2014 a different secondary-school feature, not tertiary.) Portal tertiary.ts registerStudentForCourse() posts a real course registration.",
+  "recommendation": "BUILD POST /university/course-registrations in the university module write controller."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/university/enrollments",
+  "verdict": "BUILD",
+  "confidence": 0.88,
+  "evidence": "No /api/v1/university/enrollments path in openapi.json and no @Post('enrollments') in any university/*.controller.ts. Portal tertiary.ts enrollStudentInProgram() posts to /university/enrollments to enroll a student into a degree program (paired with generateTranscript(enrollmentId)).",
+  "recommendation": "BUILD POST /university/enrollments (program enrollment) in the university module write controller."
+ },
+ {
+  "method": "PUT",
+  "path": "/api/v1/settings/ai/*",
+  "verdict": "DELETE",
+  "confidence": 0.7,
+  "evidence": "Backend settings.controller.ts exposes @Get('ai'), @Post('ai') (upsert singleton), @Patch('ai/detailed'); openapi confirms /settings/ai ['get','post'] and /settings/ai/detailed ['get','patch'] \u2014 no PUT /settings/ai/{id}. updateAISettings in settings/core.ts is referenced ONLY by tests; the real page AISettings.tsx uses updateAISettingsDetailed -> PATCH /settings/ai/detailed. AI settings are a tenant singleton so a by-id PUT has no product intent.",
+  "recommendation": "Remove the dead updateAISettings(id, ...) PUT helper from apps/portal/src/lib/api/settings/core.ts; the wired update path is PATCH /settings/ai/detailed (updateAISettingsDetailed)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/security/devices/*/check",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "checkTrustedDevice() in apps/portal/src/lib/api/sessions/mfa-and-devices.ts:86 POSTs /security/devices/${userId}/check. security-devices.controller.ts (@Controller('security')) exposes ONLY @Get('devices/:userId/trusted'); security-write.controller.ts has @Delete('devices/trusted/:deviceId'). No POST devices/:userId/check anywhere; openapi confirms only .../devices/{userId}/trusted and .../devices/trusted/{deviceId}. Real device-trust feature.",
+  "recommendation": "BUILD: add POST devices/:userId/check to SecurityDevicesController (security/security-devices.controller.ts)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/security/devices/*/trusted",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "addTrustedDevice() in mfa-and-devices.ts:71 POSTs /security/devices/${userId}/trusted. Backend security-devices.controller.ts only has @Get('devices/:userId/trusted') \u2014 same path but GET only; no POST handler to register a trusted device. openapi shows /security/devices/{userId}/trusted with GET only.",
+  "recommendation": "BUILD: add POST devices/:userId/trusted to SecurityDevicesController alongside the existing GET."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/security/incidents",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "createSecurityIncident() in apps/portal/src/lib/api/security.ts:204 POSTs /security/incidents. security-onprem.controller.ts serves only @Get('incidents'). security-ops/security-ops.controller.ts (@Controller('security-ops')) has @Post('incidents'); both onprem and security-ops write/read the SAME prisma.security_incidents table, so the create capability already exists.",
+  "recommendation": "REPOINT to /api/v1/security-ops/incidents (existing POST on same security_incidents table)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/security/mfa/*/backup-codes",
+  "verdict": "REPOINT",
+  "confidence": 0.75,
+  "evidence": "generateBackupCodes() in mfa-and-devices.ts:17 POSTs /security/mfa/${userId}/backup-codes. security-mfa.controller.ts has @Post('mfa/:userId/backup-codes/regenerate') (openapi: /security/mfa/{userId}/backup-codes/regenerate, POST) which generates/rotates codes \u2014 the same capability, just at the /regenerate sub-path.",
+  "recommendation": "REPOINT to /api/v1/security/mfa/{userId}/backup-codes/regenerate."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/security/mfa/*/backup-codes/validate",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "validateBackupCode() in mfa-and-devices.ts:37 POSTs /security/mfa/${userId}/backup-codes/validate. security-mfa.controller.ts has status/enable/verify/backup-codes/regenerate/disable but NO backup-codes/validate; openapi only lists .../backup-codes/regenerate. Validating a backup code at MFA-challenge time is a genuine, distinct capability.",
+  "recommendation": "BUILD: add POST mfa/:userId/backup-codes/validate to SecurityMfaController."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/security/visitors/*/check-out",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "checkOutVisitor() in apps/portal/src/lib/api/security.ts:151 POSTs /security/visitors/${visitorLogId}/check-out. security-onprem.controller.ts exposes only @Get('visitors') and @Get('visitors/current') (openapi confirms GET-only); no visitor write handlers. The file's own comment (security.ts:131-134) documents these writes are not yet implemented. Visitor logs are a real on-prem/security-guard product feature.",
+  "recommendation": "BUILD: add POST visitors/:id/check-out to SecurityOnpremController (security/security-onprem.controller.ts)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/security/visitors/check-in",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "checkInVisitor() in apps/portal/src/lib/api/security.ts:146 POSTs /security/visitors/check-in. security-onprem.controller.ts has only GET visitors / visitors/current; no POST check-in in any security controller (openapi visitors paths are GET-only). Real visitor-management feature.",
+  "recommendation": "BUILD: add POST visitors/check-in to SecurityOnpremController."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/settings/admission-number-format",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "upsertAdmissionNumberFormat() in apps/portal/src/lib/api/settings/extended.ts:149 POSTs /settings/admission-number-format. settings.controller.ts (@Controller('settings')) has @Post('admission-numbers') \u2192 upsertAdmissionNumberSettings (DTO settings.dto.ts:127 UpsertAdmissionNumberSettingsDto has prefix/suffix/start), the same admission-number-config capability the portal wants; openapi has /settings/admission-numbers (get/post). Path/field naming differs but capability exists.",
+  "recommendation": "REPOINT to /api/v1/settings/admission-numbers (map format_pattern/counter_start \u2192 prefix/suffix/start fields)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/settings/ai/detailed",
+  "verdict": "REPOINT",
+  "confidence": 0.6,
+  "evidence": "upsertAISettingsDetailed() in apps/portal/src/lib/api/settings/integrations.ts:264 POSTs /settings/ai/detailed. settings.controller.ts serves @Get('ai/detailed') and @Patch('ai/detailed') (openapi: get/patch) \u2014 no POST. The sibling updateAISettingsDetailed() already uses PATCH /settings/ai/detailed successfully; the POST upsert is redundant with the existing PATCH handler.",
+  "recommendation": "REPOINT to PATCH /api/v1/settings/ai/detailed (existing handler; collapse the redundant POST upsert onto it)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/settings/integrations/email",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "upsertEmailSettings() in settings/integrations.ts:166 POSTs /settings/integrations/email. settings-integrations.controller.ts (@Controller('settings')) has integrations/sms, integrations/mpesa, integrations/whatsapp \u2014 NO email; openapi search for integrations/email returns []. Email/SMTP integration config is a real, missing feature.",
+  "recommendation": "BUILD: add GET/POST integrations/email to SettingsIntegrationsController (settings/settings-integrations.controller.ts)."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/settings/integrations/email/test",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "testEmailConnection() in settings/integrations.ts:174 POSTs /settings/integrations/email/test. No email routes at all in settings-integrations.controller.ts; openapi integrations/email is empty. Test-connection mirrors existing testSmsConnection pattern but backend never built the email variant.",
+  "recommendation": "BUILD: add POST integrations/email/test to SettingsIntegrationsController."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/settings/integrations/sso",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "upsertSsoSettings() in settings/integrations.ts:214 POSTs /settings/integrations/sso. settings-integrations.controller.ts has no SSO route; openapi search for integrations/sso returns []. SSO configuration is a real admin feature with a dedicated settings page.",
+  "recommendation": "BUILD: add GET/POST integrations/sso to SettingsIntegrationsController."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/storage/signed-url",
+  "verdict": "BUILD",
+  "confidence": 0.7,
+  "evidence": "createSignedUrl() in apps/portal/src/lib/api/storage.ts:85 POSTs /storage/signed-url; it is really used by ResourceLibrary.tsx:46,81 to generate time-limited download URLs for shared resources. There is NO storage controller (grep for @Controller('storage') = none; openapi signed-url/storage = []). files.controller.ts (@Controller('files')) only offers @Post('upload-url') and @Post('confirm') for uploads \u2014 no signed download-URL capability.",
+  "recommendation": "BUILD: add a signed download-URL endpoint (e.g. POST signed-url) to FilesController, then repoint storage.ts to it; the download signed-URL capability does not exist."
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/payments/mpesa/initiate",
+  "verdict": "REPOINT",
+  "confidence": 0.95,
+  "evidence": "backend/src/finance/finance-gateway-payments.controller.ts is @Controller('finance') with @Post('mpesa/initiate') (line 64) -> real full path is /api/v1/finance/mpesa/initiate. No 'payments' controller exists in backend/src (grep for Controller('payments') returns nothing). Portal mpesa-gateway.ts:31 calls the wrong prefix.",
+  "recommendation": "Repoint apps/portal/src/lib/payments/gateways/mpesa-gateway.ts to POST /api/v1/finance/mpesa/initiate"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/payments/mtn/initiate",
+  "verdict": "REPOINT",
+  "confidence": 0.95,
+  "evidence": "finance-gateway-payments.controller.ts (@Controller('finance')) has @Post('payments/mtn/initiate') (line 89) -> real path /api/v1/finance/payments/mtn/initiate. No /payments controller exists.",
+  "recommendation": "Repoint apps/portal/src/lib/payments/gateways/mtn-gateway.ts to POST /api/v1/finance/payments/mtn/initiate"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/payments/stripe/create-intent",
+  "verdict": "REPOINT",
+  "confidence": 0.95,
+  "evidence": "finance-gateway-payments.controller.ts (@Controller('finance')) has @Post('stripe/create-intent') (line 82) -> real path /api/v1/finance/stripe/create-intent. No /payments controller exists.",
+  "recommendation": "Repoint apps/portal/src/lib/payments/gateways/stripe-gateway.ts to POST /api/v1/finance/stripe/create-intent"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/payments/stripe/refund",
+  "verdict": "BUILD",
+  "confidence": 0.7,
+  "evidence": "No live-gateway Stripe refund route exists in backend/src (grep 'refund' in *.controller.ts finds only finance-refunds.controller.ts @Post('refunds') and finance-refunds-workflow.controller.ts @Post('refunds/:id/approve|reject|process') which are a manual approval workflow over a refunds table, NOT a Stripe-API refund of a payment_intent_id). Portal stripe-gateway.ts:133 posts {payment_intent_id, amount, transactionId} for a real gateway refund and already has a manual fallback (PATCH /finance/payments/:id status=refund_requested).",
+  "recommendation": "BUILD @Post('stripe/refund') in FinanceGatewayPaymentsController (finance-gateway-payments.controller.ts), delegating to FinanceGatewayStripeService"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/platform/custom-reports",
+  "verdict": "BUILD",
+  "confidence": 0.65,
+  "evidence": "PlatformInsightsController (backend/src/platform/platform-insights.controller.ts, @Controller('platform')) only has @Get('custom-reports') (line 53); the service (platform-insights.service.ts:164) notes 'no custom_reports table exists; return []'. No POST create route exists. Portal directory-and-reports.ts:196 saveCustomReport posts to create; feature is real UI but blocked on a custom_reports migration.",
+  "recommendation": "BUILD @Post('custom-reports') in PlatformInsightsController \u2014 requires the BLOCKED custom_reports table migration first"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/platform/custom-reports/*/run",
+  "verdict": "BUILD",
+  "confidence": 0.65,
+  "evidence": "No @Post('custom-reports/:id/run') anywhere in backend/src/platform (grep 'custom-reports' finds only @Get('custom-reports')). Portal directory-and-reports.ts:222 runCustomReport posts to execute a saved report. Same blocked-table caveat as create.",
+  "recommendation": "BUILD @Post('custom-reports/:reportId/run') in PlatformInsightsController \u2014 depends on the custom_reports table migration"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/platform/hod-audit/assign",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "grep 'hod-audit' across backend/src returns nothing \u2014 no controller serves /platform/hod-audit/* (neither /orphaned GET nor /assign POST). Portal dashboard.ts:107 assignHodToDepartment is a real platform-admin feature (assign an orphaned HOD to a department). Existing hod controllers (hod.controller.ts, hod-delegations.controller.ts) have no assign/orphaned routes.",
+  "recommendation": "BUILD @Post('hod-audit/assign') in a platform controller (e.g. platform-admin.controller.ts, @Controller('platform'))"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/platform/tenants/*/activate",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "No @Post('tenants/:id/activate') exists, but platform-tenants.controller.ts has @Patch('tenants/:id') (line 80) taking UpdateTenantDto whose status field accepts 'active' (update-tenant.dto.ts:13 TENANT_STATUSES includes 'active'). Same capability (set tenant status active) served at a different path/method.",
+  "recommendation": "Repoint apps/portal/src/lib/api/platform/directory-and-reports.ts activateTenant to PATCH /api/v1/platform/tenants/:id with { status: 'active' }"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/platform/tenants/*/suspend",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "No @Post('tenants/:id/suspend') exists, but @Patch('tenants/:id') (platform-tenants.controller.ts:80) accepts UpdateTenantDto.status='suspended' (update-tenant.dto.ts:13 TENANT_STATUSES includes 'suspended'). Capability served at a different path/method.",
+  "recommendation": "Repoint apps/portal/src/lib/api/platform/directory-and-reports.ts suspendTenant to PATCH /api/v1/platform/tenants/:id with { status: 'suspended' }"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/reports/report-card",
+  "verdict": "REPOINT",
+  "confidence": 0.6,
+  "evidence": "No @Post('report-card') under @Controller('reports') (report-templates.controller.ts only has templates). But report-card generation IS served: report-cards.controller.ts (@Controller('report-cards')) @Get('student/:studentId') streams a PDF given ?termId, and grades-reports.controller.ts (@Controller('grades')) @Get('report-card/:studentId') generates a report card given ?termId. Portal parent/fees.ts:194 posts {studentId, termId} expecting {url}; capability exists but at a different path/method/shape.",
+  "recommendation": "Repoint apps/portal/src/lib/api/parent/fees.ts generateReportCard to GET /api/v1/report-cards/student/:studentId?termId=... (note: backend streams a PDF, so either consume the stream or add a url-returning wrapper)"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/security/2fa/enable",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Security2faController (backend/src/security/security-2fa.controller.ts, @Controller('security')) is the self-service caller-scoped 2FA controller but implements ONLY @Post('2fa/disable') (line 25). Its own doc-comment says the portal calls /security/2fa/* without a userId. The admin per-user route @Post('mfa/:userId/enable') (security-mfa.controller.ts:56) requires a userId and is role-gated, not the self-service equivalent. Portal security.ts:239 and settings/extended.ts:180 call self-service enable.",
+  "recommendation": "BUILD @Post('2fa/enable') in Security2faController (mirror the existing 2fa/disable @SkipRoles caller-scoped pattern)"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/security/2fa/regenerate-backup-codes",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Security2faController only has @Post('2fa/disable'); no self-service regenerate-backup-codes route exists. The admin equivalent @Post('mfa/:userId/backup-codes/regenerate') (security-mfa.controller.ts:125) requires a userId. Portal security.ts:254 calls the caller-scoped route.",
+  "recommendation": "BUILD @Post('2fa/regenerate-backup-codes') in Security2faController (caller-scoped, mirroring 2fa/disable)"
+ },
+ {
+  "method": "POST",
+  "path": "/api/v1/security/2fa/verify",
+  "verdict": "BUILD",
+  "confidence": 0.85,
+  "evidence": "Security2faController only has @Post('2fa/disable'); no self-service 2fa/verify route. The admin equivalent @Post('mfa/:userId/verify') (security-mfa.controller.ts:104) requires a userId. Portal security.ts:248 posts {code} to the caller-scoped verify route.",
+  "recommendation": "BUILD @Post('2fa/verify') in Security2faController (caller-scoped, accepting { code })"
+ },
+ {
+  "method": "grep+openapi",
+  "path": "/api/v1/lms/assignments/*/submit",
+  "verdict": "REPOINT",
+  "confidence": 0.9,
+  "evidence": "No @Controller('lms') serves assignments. The submit capability exists at backend/src/assignments/assignment-submissions.controller.ts:39 @Post(':id/submit') under @Controller('assignments') -> /api/v1/assignments/{id}/submit (confirmed in openapi.json). Portal submitAssignment (lms/materials.ts:94) wrongly prefixes with /lms.",
+  "recommendation": "Repoint portal call to /api/v1/assignments/${assignmentId}/submit"
+ },
+ {
+  "method": "grep",
+  "path": "/api/v1/lms/forums",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "No forums controller exists anywhere in backend/src (grep for 'forum' in @Controller/@Get/@Post = zero; not in openapi.json). Feature is real and routed: apps/portal/src/pages/lms/DiscussionForums.tsx + ForumDetail.tsx registered in routes/shared.routes.tsx, backed by hooks/queries/useLMS.ts. lms/materials.ts:114 createDiscussionForum posts /lms/forums.",
+  "recommendation": "BUILD forums create endpoint in a new LMS forums controller (backend/src/lms)"
+ },
+ {
+  "method": "grep",
+  "path": "/api/v1/lms/forums/*/posts",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "Same missing forums feature - no backend route for forum posts (grep for 'forum' zero @Post; absent from openapi.json). Portal createForumPost (lms/materials.ts:122) posts /lms/forums/${forumId}/posts, consumed by pages/lms/ForumDetail.tsx.",
+  "recommendation": "BUILD forum-posts create endpoint in the new LMS forums controller"
+ },
+ {
+  "method": "grep+openapi",
+  "path": "/api/v1/lms/materials",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "The lms materials controllers (lms-materials.controller.ts, lms-materials-write.controller.ts) expose GET materials/detailed, PATCH materials/:id, DELETE materials/:id, download - but NO base POST. The create-material capability exists at backend/src/academic/course-materials-write.controller.ts:37 @Post() under @Controller('course-materials') -> /api/v1/course-materials (CourseMaterialsService.create, same course_materials entity). Portal createCourseMaterial (lms/materials.ts:54) posts /lms/materials.",
+  "recommendation": "Repoint portal create to /api/v1/course-materials (or add @Post() to lms-materials-write.controller for path consistency)"
+ },
+ {
+  "method": "grep+openapi",
+  "path": "/api/v1/lms/materials/upload",
+  "verdict": "BUILD",
+  "confidence": 0.6,
+  "evidence": "No multipart material-upload route exists. Only backend/src/files/files.controller.ts:39 @Post('upload-url') (presigned-URL flow, different contract). Portal uploadCourseMaterialFile (lms/extended.ts:28) posts multipart/form-data to /lms/materials/upload expecting {url}. No /lms/materials/upload in openapi.json.",
+  "recommendation": "BUILD a multipart material-upload endpoint in lms-materials-write.controller (or migrate portal onto files presigned-URL flow)"
+ },
+ {
+  "method": "grep+openapi",
+  "path": "/api/v1/maintenance/facilities",
+  "verdict": "BUILD",
+  "confidence": 0.7,
+  "evidence": "No maintenance module exists (backend/src/maintenance absent; no @Controller matching maintenance/facilities; nothing in openapi.json). Feature is real: apps/portal/src/pages/support/maintenance/Dashboard.tsx + lib/api/maintenance.ts (facilities, requests, stats). createFacility posts /maintenance/facilities.",
+  "recommendation": "BUILD a maintenance controller/module (backend/src/maintenance) with facilities create"
+ },
+ {
+  "method": "grep+openapi",
+  "path": "/api/v1/maintenance/requests",
+  "verdict": "BUILD",
+  "confidence": 0.7,
+  "evidence": "Same missing maintenance module - no backend route for maintenance requests. Portal createMaintenanceRequest (lib/api/maintenance.ts) posts /maintenance/requests, consumed by pages/support/maintenance/Dashboard.tsx.",
+  "recommendation": "BUILD maintenance-requests create in the new maintenance controller"
+ },
+ {
+  "method": "grep",
+  "path": "/api/v1/notifications/system/*/read",
+  "verdict": "BUILD",
+  "confidence": 0.55,
+  "evidence": "Backend notification.controller.ts:73 has @Post(':id/read') for per-user notifications, but the portal's SYSTEM-notifications feature (a distinct system-wide entity - pages/admin/SystemNotificationsDashboard.tsx) has no backend route: no controller registers a 'system' sub-path (grep zero). Portal markSystemNotificationAsRead (notifications.ts:228) already documents it as 'unbuilt ... degrade to no-op'.",
+  "recommendation": "BUILD system-notifications read-mark in notifications controller (or REPOINT dashboard to per-user /notifications/:id/read if the two entities are unified)"
+ },
+ {
+  "method": "grep+openapi",
+  "path": "/api/v1/organization/billing/payment-methods",
+  "verdict": "BUILD",
+  "confidence": 0.8,
+  "evidence": "backend/src/billing/billing-payment-methods.controller.ts (@Controller('organization/billing/payment-methods')) only defines @Delete(':id') and @Post(':id/set-default'); no base @Post() or @Get() (openapi base path empty). Portal addPaymentMethod (tenant/billing.ts:95) posts the base to add a card - genuinely missing.",
+  "recommendation": "BUILD base @Post() (add payment method) in billing-payment-methods.controller.ts"
+ },
+ {
+  "method": "grep+openapi",
+  "path": "/api/v1/organization/feature-flags",
+  "verdict": "BUILD",
+  "confidence": 0.55,
+  "evidence": "backend/src/organization/organization-feature-flags.controller.ts only has @Patch('feature-flags/:key') and @Patch('feature-flags/:id/toggle') - no base @Post. Global feature-flags.controller.ts @Post() is PLATFORM_ADMIN-only platform flag creation, and @Post(':key/override') sets an override (different contract). Portal createFeatureFlag (tenant/plans.ts:158) posts a full flag object to /organization/feature-flags.",
+  "recommendation": "BUILD base create in organization-feature-flags.controller (or REPOINT to /api/v1/feature-flags/${key}/override if intent is only per-tenant overrides)"
+ },
+ {
+  "method": "grep+openapi",
+  "path": "/api/v1/organization/translations",
+  "verdict": "BUILD",
+  "confidence": 0.75,
+  "evidence": "backend/src/organization/organization-detail.controller.ts:44 has only @Get('translations') (openapi /api/v1/organization/translations exposes GET only). No @Post translations anywhere in backend/src. Portal createTranslation (tenant/billing.ts:210) posts to create; GET + PATCH (translations/:id) siblings already used -> real feature, write side unbuilt.",
+  "recommendation": "BUILD @Post('translations') in organization-detail.controller.ts"
+ },
+ {
+  "method": "grep+openapi",
+  "path": "/api/v1/payments/airtel/initiate",
+  "verdict": "REPOINT",
+  "confidence": 0.9,
+  "evidence": "backend/src/finance/finance-gateway-payments.controller.ts:96 @Post('payments/airtel/initiate') under @Controller('finance') -> /api/v1/finance/payments/airtel/initiate (confirmed in openapi.json alongside mtn/mpesa). Portal airtel-gateway.ts:30 calls /payments/airtel/initiate - missing the /finance prefix.",
+  "recommendation": "Repoint portal to /api/v1/finance/payments/airtel/initiate"
+ },
+ {
+  "method": "grep+openapi",
+  "path": "/api/v1/payments/bank/initiate",
+  "verdict": "REPOINT",
+  "confidence": 0.7,
+  "evidence": "No /finance/payments/bank/initiate exists, but the bank gateway sibling is backend/src/finance/finance-gateway-payments.controller.ts:119 @Post('bank-transfer') -> /api/v1/finance/bank-transfer (same controller as airtel/mtn/mpesa initiates). Portal bank provider (PaymentProvider/card-bank-providers.ts:112) posts /payments/bank/initiate with payment_method:'bank_transfer' expecting {id}.",
+  "recommendation": "Repoint portal bank provider to /api/v1/finance/bank-transfer (verify request/response shape matches)"
+ }
+]

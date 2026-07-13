@@ -213,13 +213,6 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/communication/announcements*",
-    "sites": [
-      "apps/portal/src/hooks/useAnnouncements.ts  \u00ab/communication/announcements${params}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/conversations/unread-count",
     "sites": [
       "apps/portal/src/lib/api/conversations.ts  \u00ab/conversations/unread-count\u00bb"
@@ -342,13 +335,6 @@
     "path": "/api/v1/grades/transcripts/requests",
     "sites": [
       "apps/portal/src/lib/api/grades/reports.ts  \u00ab/grades/transcripts/requests\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/guardians*",
-    "sites": [
-      "apps/portal/src/hooks/useGuardians.ts  \u00ab/guardians${params}\u00bb"
     ]
   },
   {
@@ -1005,13 +991,6 @@
     "path": "/api/v1/staff/*/is-homeroom-teacher/*",
     "sites": [
       "apps/portal/src/lib/staffAssignments.ts  \u00ab/staff/${userId}/is-homeroom-teacher/${classId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/staff/leave/requests*",
-    "sites": [
-      "apps/portal/src/hooks/useLeave.ts  \u00ab/staff/leave/requests${params}\u00bb"
     ]
   },
   {

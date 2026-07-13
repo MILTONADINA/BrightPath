@@ -48,16 +48,6 @@ export async function getCurrentStaffAssignments(
 }
 
 /**
- * Get assignments for a class
- */
-export async function getClassStaffAssignments(
-  classId: string
-): Promise<StaffAssignment[]> {
-  const { data } = await backendApi.get<StaffAssignment[]>(`/academic/classes/${classId}/staff-assignments`);
-  return data || [];
-}
-
-/**
  * Check if user is homeroom teacher for a class
  */
 export async function isHomeroomTeacher(

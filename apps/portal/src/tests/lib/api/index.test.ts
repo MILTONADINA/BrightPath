@@ -92,13 +92,13 @@ describe('api/index — typed api client', () => {
   describe('resource.create', () => {
     it('calls POST on the resource path', async () => {
       mockPost.mockResolvedValue({ data: { id: 's1' } });
-      await api.schools.create({ name: 'Test School' });
+      await api.terms.create({ name: 'Term 1' });
       expect(mockPost).toHaveBeenCalled();
     });
 
     it('returns { data, error: null } on success', async () => {
       mockPost.mockResolvedValue({ data: { id: 's1' } });
-      const result = await api.schools.create({ name: 'Test School' });
+      const result = await api.terms.create({ name: 'Term 1' });
       expect(result.error).toBeNull();
     });
   });
@@ -106,25 +106,25 @@ describe('api/index — typed api client', () => {
   describe('resource.update', () => {
     it('calls PATCH /resource/:id', async () => {
       mockPatch.mockResolvedValue({ data: { id: 's1' } });
-      await api.schools.update('s1', { name: 'Updated' });
+      await api.terms.update('s1', { name: 'Updated' });
       expect(mockPatch).toHaveBeenCalled();
     });
   });
 
   describe('resource.delete', () => {
     it('calls DELETE /resource/:id', async () => {
-      await api.schools.delete('s1');
-      expect(mockDelete).toHaveBeenCalledWith('/admin/schools/s1');
+      await api.terms.delete('s1');
+      expect(mockDelete).toHaveBeenCalledWith('/academic/terms/s1');
     });
 
     it('returns { error: null } on success', async () => {
-      const result = await api.schools.delete('s1');
+      const result = await api.terms.delete('s1');
       expect(result.error).toBeNull();
     });
 
     it('returns { error } on failure', async () => {
       mockDelete.mockRejectedValue(new Error('Forbidden'));
-      const result = await api.schools.delete('bad');
+      const result = await api.terms.delete('bad');
       expect(result.error).toBeInstanceOf(Error);
     });
   });

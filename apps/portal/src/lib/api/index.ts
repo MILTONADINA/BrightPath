@@ -32,7 +32,6 @@ import {
 import type {
   AcademicYear,
   Term,
-  School,
   Student,
   ClassSection,
   Course,
@@ -212,7 +211,6 @@ export const api = {
   // standalone @Controller('classes') (classes.controller).
   academicYears: createResource<AcademicYear>('/academic/years'),
   terms: createResource<Term>('/academic/terms'),
-  schools: createResource<School>('/admin/schools'),
 
   // Users & Profiles
   profiles: createResource<Profile>('/users/profiles'),

@@ -41,7 +41,6 @@ import {
   createTransferEnrollment,
   deleteEnrollmentById,
   bulkEnrollStudents,
-  batchEnrollStudents,
   batchPromoteStudents,
   batchWithdrawStudents,
   fetchSchoolIdByTenant,
@@ -256,17 +255,6 @@ describe('enrollments API', () => {
   });
 
   // ========== Batch Operations ==========
-
-  it('batchEnrollStudents posts params', async () => {
-    mockPost.mockResolvedValueOnce({ data: [{ studentId: 's1', success: true }] } as any);
-    const result = await batchEnrollStudents({
-      studentIds: ['s1'],
-      classSectionId: 'cs1',
-      gradeLevelId: 'g1',
-      academicYearId: 'ay1',
-    });
-    expect(result).toHaveLength(1);
-  });
 
   it('batchPromoteStudents posts params', async () => {
     mockPost.mockResolvedValueOnce({ data: [{ enrollmentId: 'e1', success: true }] } as any);

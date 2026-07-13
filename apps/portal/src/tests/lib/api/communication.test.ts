@@ -29,7 +29,6 @@ import {
   fetchNotifications,
   markNotificationRead,
   markAllNotificationsRead,
-  createNotification,
   getUnreadNotificationCount,
   fetchCommunicationSettings,
   updateCommunicationSettings,
@@ -248,17 +247,6 @@ describe('Communication API', () => {
       mockPost.mockResolvedValue({ data: undefined });
       await markAllNotificationsRead('u1');
       expect(mockPost).toHaveBeenCalledWith('/notifications/read-all', { userId: 'u1' });
-    });
-  });
-
-  describe('createNotification', () => {
-    it('should post notification', async () => {
-      const notification = { id: 'n1', user_id: 'u1', title: 'Test', message: 'Msg', type: 'info' as const, created_at: '' };
-      mockPost.mockResolvedValue({ data: notification });
-      const input = { user_id: 'u1', title: 'Test', message: 'Msg', type: 'info' as const };
-      const res = await createNotification(input);
-      expect(mockPost).toHaveBeenCalledWith('/communication/notifications', input);
-      expect(res).toEqual(notification);
     });
   });
 

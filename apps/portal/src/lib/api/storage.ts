@@ -59,13 +59,6 @@ export async function downloadFile(bucket: string, path: string): Promise<Blob> 
   return data;
 }
 
-export async function getPublicUrl(bucket: string, path: string): Promise<string> {
-  const { data } = await backendApi.get<{ publicUrl: string }>('/storage/public-url', {
-    params: { bucket, path },
-  });
-  return data.publicUrl;
-}
-
 export async function listFiles(
   bucket: string,
   path: string

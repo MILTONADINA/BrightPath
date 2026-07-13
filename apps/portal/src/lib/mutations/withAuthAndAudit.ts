@@ -81,23 +81,3 @@ export async function logMutation(
   }
 }
 
-/**
- * Get entity data before update/delete for audit logging
- */
-export async function getEntityForAudit<T>(
-  table: string,
-  id: string,
-  tenantId: string,
-  _select?: string
-): Promise<T | null> {
-  try {
-    const { data } = await backendApi.get<T>(`/admin/entity-for-audit/${table}/${id}`, {
-      params: { tenantId },
-    });
-    return data ?? null;
-  } catch (error) {
-    prodConsole.error(`Failed to fetch ${table} for audit:`, error);
-    return null;
-  }
-}
-

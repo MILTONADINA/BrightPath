@@ -20,7 +20,6 @@ import {
   uploadFile,
   deleteFile,
   downloadFile,
-  getPublicUrl,
   listFiles,
   createSignedUrl,
 } from '@/lib/api/storage';
@@ -83,17 +82,6 @@ describe('api/storage', () => {
       responseType: 'blob',
     });
     expect(result).toBe(blob);
-  });
-
-  // ---- getPublicUrl ----
-
-  it('getPublicUrl calls GET /storage/public-url and returns the url string', async () => {
-    mockGet.mockResolvedValue({ data: { publicUrl: 'https://cdn.example.com/file.pdf' } });
-    const result = await getPublicUrl('reports', 'annual/report.pdf');
-    expect(mockGet).toHaveBeenCalledWith('/storage/public-url', {
-      params: { bucket: 'reports', path: 'annual/report.pdf' },
-    });
-    expect(result).toBe('https://cdn.example.com/file.pdf');
   });
 
   // ---- listFiles ----

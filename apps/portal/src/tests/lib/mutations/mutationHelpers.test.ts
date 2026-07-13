@@ -1,6 +1,6 @@
 /**
  * Tests for src/lib/mutations/withAuthAndAudit.ts
- * (the file that exports checkAuth, logMutation, getEntityForAudit, getMutationContext)
+ * (the file that exports checkAuth, logMutation, getMutationContext)
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -31,7 +31,6 @@ import {
   getMutationContext,
   checkAuth,
   logMutation,
-  getEntityForAudit,
 } from '@/lib/mutations/withAuthAndAudit';
 import { supabase } from '@/integrations/supabase/client';
 import { backendApi } from '@/lib/api/backendApi';
@@ -130,30 +129,6 @@ describe('logMutation', () => {
     await logMutation('update', 'student', ctx, { oldValues: old, newValues: newV });
     expect(mockLogAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({ old_values: old, new_values: newV })
-    );
-  });
-});
-
-// ------------------------------------------------------------------ getEntityForAudit
-describe('getEntityForAudit', () => {
-  it('returns entity data on success', async () => {
-    mockGet.mockResolvedValue({ data: { id: 's1', name: 'Alice' } });
-    const result = await getEntityForAudit('students', 's1', 't1');
-    expect(result).toEqual({ id: 's1', name: 'Alice' });
-  });
-
-  it('returns null on error (non-throwing)', async () => {
-    mockGet.mockRejectedValue(new Error('Not found'));
-    const result = await getEntityForAudit('students', 's1', 't1');
-    expect(result).toBeNull();
-  });
-
-  it('passes table and id in the URL', async () => {
-    mockGet.mockResolvedValue({ data: null });
-    await getEntityForAudit('grades', 'g1', 't1');
-    expect(mockGet).toHaveBeenCalledWith(
-      expect.stringContaining('grades/g1'),
-      expect.anything()
     );
   });
 });

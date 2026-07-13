@@ -252,13 +252,6 @@ export async function markAllNotificationsRead(userId: string): Promise<void> {
   await backendApi.post('/notifications/read-all', { userId });
 }
 
-export async function createNotification(
-  input: Omit<Notification, 'id' | 'created_at'>
-): Promise<Notification> {
-  const { data } = await backendApi.post<Notification>('/communication/notifications', input);
-  return data;
-}
-
 export async function getUnreadNotificationCount(userId: string): Promise<number> {
   // Backend exposes this at /notifications/unread-count (user derived from JWT).
   const { data } = await backendApi.get<{ count: number }>(

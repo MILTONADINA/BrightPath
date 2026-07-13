@@ -33,20 +33,6 @@ export interface SubjectOptionGroup {
   updated_at: string;
 }
 
-export interface StudentSubjectEnrollment {
-  id: string;
-  student_id: string;
-  subject_code: string;
-  tenant_id: string;
-  enrolled_at: string;
-  withdrawn_at?: string;
-  optional_group_id?: string;
-  changed_by?: string;
-  change_reason?: string;
-  locked: boolean;
-  created_at: string;
-  updated_at: string;
-}
 
 export interface CreateSubjectData {
   subject_code: string;
@@ -158,37 +144,6 @@ export async function createOptionGroup(
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Create option group error:', error);
-    return { success: false, error: (error instanceof Error ? error.message : String(error)) };
-  }
-}
-
-/**
- * Get student's subject enrollments
- */
-export async function getStudentSubjectEnrollments(
-  studentId: string
-): Promise<StudentSubjectEnrollment[]> {
-  const { data } = await backendApi.get<StudentSubjectEnrollment[]>(`/students/${studentId}/subject-enrollments`);
-  return data || [];
-}
-
-/**
- * Enroll student in a subject
- */
-export async function enrollStudentInSubject(
-  studentId: string,
-  subjectCode: string,
-  optionalGroupId?: string
-): Promise<{ success: boolean; enrollment?: StudentSubjectEnrollment; error?: string }> {
-  try {
-    const { data } = await backendApi.post<StudentSubjectEnrollment>(`/students/${studentId}/subject-enrollments`, {
-      subjectCode,
-      optionalGroupId
-    });
-    return { success: true, enrollment: data };
-  } catch (error: unknown) {
-    const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.error('Enroll student error:', error);
     return { success: false, error: (error instanceof Error ? error.message : String(error)) };
   }
 }

@@ -23,7 +23,6 @@ import {
   markStudentRepeating,
   exitStudent,
   getClassEnrollmentHistory,
-  getCurrentClassEnrollments,
 } from '@/lib/enrollmentHistory';
 
 const MOCK_ENROLLMENT = {
@@ -271,27 +270,6 @@ describe('enrollmentHistory', () => {
     it('returns empty array when data is null', async () => {
       mockGet.mockResolvedValue({ data: null });
       const result = await getClassEnrollmentHistory('class-1');
-      expect(result).toEqual([]);
-    });
-  });
-
-  // ------------------------------------------------------------------ getCurrentClassEnrollments
-  describe('getCurrentClassEnrollments', () => {
-    it('returns currently enrolled students', async () => {
-      mockGet.mockResolvedValue({ data: [MOCK_ENROLLMENT] });
-      const result = await getCurrentClassEnrollments('class-1');
-      expect(result).toEqual([MOCK_ENROLLMENT]);
-    });
-
-    it('calls the correct endpoint', async () => {
-      mockGet.mockResolvedValue({ data: [] });
-      await getCurrentClassEnrollments('class-abc');
-      expect(mockGet).toHaveBeenCalledWith('/academic/enrollment/current-class-enrollments/class-abc');
-    });
-
-    it('returns empty array when data is null', async () => {
-      mockGet.mockResolvedValue({ data: null });
-      const result = await getCurrentClassEnrollments('class-1');
       expect(result).toEqual([]);
     });
   });

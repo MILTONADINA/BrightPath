@@ -25,7 +25,6 @@ vi.mock('@/lib/api/backendApi', () => ({
 import {
   getUserStaffAssignments,
   getCurrentStaffAssignments,
-  getClassStaffAssignments,
   isHomeroomTeacher,
   createStaffAssignment,
   updateStaffAssignment,
@@ -74,16 +73,6 @@ describe('getCurrentStaffAssignments', () => {
   it('returns empty array on null data', async () => {
     mockGet.mockResolvedValue({ data: null });
     expect(await getCurrentStaffAssignments('user-1')).toEqual([]);
-  });
-});
-
-describe('getClassStaffAssignments', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('calls the class staff-assignments endpoint', async () => {
-    mockGet.mockResolvedValue({ data: [SAMPLE] });
-    await getClassStaffAssignments('class-1');
-    expect(mockGet).toHaveBeenCalledWith('/academic/classes/class-1/staff-assignments');
   });
 });
 

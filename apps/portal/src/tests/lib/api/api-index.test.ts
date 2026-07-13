@@ -223,7 +223,6 @@ describe('api (typed API client)', () => {
       // a standalone @Controller('classes'); the plural /academics/* never routed.
       ['academicYears', '/academic/years'],
       ['terms', '/academic/terms'],
-      ['schools', '/admin/schools'],
       ['profiles', '/users/profiles'],
       ['students', '/students'],
       ['classSections', '/classes'],

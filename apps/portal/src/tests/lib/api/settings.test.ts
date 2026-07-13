@@ -25,7 +25,6 @@ import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 import {
   fetchAISettings,
   upsertAISettings,
-  updateAISettings,
   fetchAdmissionNumberSettings,
   upsertAdmissionNumberSettings,
   getNextAdmissionNumber,
@@ -112,14 +111,6 @@ describe('Settings API', () => {
     });
   });
 
-  describe('updateAISettings', () => {
-    it('should put AI settings by ID', async () => {
-      mockPut.mockResolvedValue({ data: { id: 'ai1' } });
-      const res = await updateAISettings('ai1', { ai_enabled: true });
-      expect(mockPut).toHaveBeenCalledWith('/settings/ai/ai1', { ai_enabled: true });
-      expect(res.id).toBe('ai1');
-    });
-  });
 
   // ============================================================================
   // ADMISSION NUMBERS

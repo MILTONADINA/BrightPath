@@ -8,8 +8,6 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/reports', () => ({
-  generateClassPerformanceReport: vi.fn().mockResolvedValue({ classId: 'c1', average: 74 }),
-  generateStudentAttendanceReport: vi.fn().mockResolvedValue({ studentId: 's1', rate: 0.92 }),
   generateFinancialReport: vi.fn().mockResolvedValue({ total: 50000, collected: 45000 }),
   exportToCSV: vi.fn().mockResolvedValue('csv-content'),
 }));
@@ -38,8 +36,6 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 import {
-  useClassPerformanceReport,
-  useStudentAttendanceReport,
   useFinancialReport,
 } from '@/hooks/queries/useReportCards';
 
@@ -65,70 +61,6 @@ describe('useReportCards hooks', () => {
 
   const wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client: queryClient }, children);
-
-  describe('useClassPerformanceReport', () => {
-    it('fetches class performance report', async () => {
-      const { result } = renderHook(() => useClassPerformanceReport('c1', 't1'), { wrapper });
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual({ classId: 'c1', average: 74 });
-      expect(reportsApi.generateClassPerformanceReport).toHaveBeenCalledWith('c1', 't1');
-    });
-
-    it('is disabled when classId is empty', () => {
-      const { result } = renderHook(() => useClassPerformanceReport('', 't1'), { wrapper });
-      expect(result.current.fetchStatus).toBe('idle');
-    });
-
-    it('is disabled when termId is empty', () => {
-      const { result } = renderHook(() => useClassPerformanceReport('c1', ''), { wrapper });
-      expect(result.current.fetchStatus).toBe('idle');
-    });
-
-    it('is disabled when both params are empty', () => {
-      const { result } = renderHook(() => useClassPerformanceReport('', ''), { wrapper });
-      expect(result.current.fetchStatus).toBe('idle');
-    });
-  });
-
-  describe('useStudentAttendanceReport', () => {
-    it('fetches student attendance report', async () => {
-      const { result } = renderHook(
-        () => useStudentAttendanceReport('s1', '2026-01-01', '2026-03-31'),
-        { wrapper }
-      );
-      await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual({ studentId: 's1', rate: 0.92 });
-      expect(reportsApi.generateStudentAttendanceReport).toHaveBeenCalledWith(
-        's1',
-        '2026-01-01',
-        '2026-03-31'
-      );
-    });
-
-    it('is disabled when studentId is empty', () => {
-      const { result } = renderHook(
-        () => useStudentAttendanceReport('', '2026-01-01', '2026-03-31'),
-        { wrapper }
-      );
-      expect(result.current.fetchStatus).toBe('idle');
-    });
-
-    it('is disabled when startDate is empty', () => {
-      const { result } = renderHook(
-        () => useStudentAttendanceReport('s1', '', '2026-03-31'),
-        { wrapper }
-      );
-      expect(result.current.fetchStatus).toBe('idle');
-    });
-
-    it('is disabled when endDate is empty', () => {
-      const { result } = renderHook(
-        () => useStudentAttendanceReport('s1', '2026-01-01', ''),
-        { wrapper }
-      );
-      expect(result.current.fetchStatus).toBe('idle');
-    });
-  });
 
   describe('useFinancialReport', () => {
     it('fetches financial report', async () => {

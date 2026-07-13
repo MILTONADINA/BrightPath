@@ -164,13 +164,3 @@ export async function getClassEnrollmentHistory(
   const { data } = await backendApi.get<EnrollmentHistory[]>(`/academic/enrollment/history/class/${classId}`);
   return data || [];
 }
-
-/**
- * Get currently enrolled students in a class
- */
-export async function getCurrentClassEnrollments(
-  classId: string
-): Promise<EnrollmentHistory[]> {
-  const { data } = await backendApi.get<EnrollmentHistory[]>(`/academic/enrollment/current-class-enrollments/${classId}`);
-  return data || [];
-}

@@ -55,12 +55,6 @@ export async function bulkEnrollStudents(studentIds: string[], classSectionId: s
 // Batch Operations API
 // ============================================
 
-export interface BatchEnrollResult { studentId: string; success: boolean; enrollmentId?: string; error?: string; }
-
-export async function batchEnrollStudents(params: { studentIds: string[]; classSectionId: string; gradeLevelId: string; academicYearId: string }): Promise<BatchEnrollResult[]> {
-  const { data } = await backendApi.post<BatchEnrollResult[]>('/enrollments/batch-enroll', params); return data;
-}
-
 export interface BatchPromoteResult { enrollmentId: string; success: boolean; newEnrollmentId?: string; error?: string; }
 
 export async function batchPromoteStudents(params: { enrollmentIds: string[]; toClassSectionId: string; toGradeLevelId: string; academicYearId: string }): Promise<BatchPromoteResult[]> {

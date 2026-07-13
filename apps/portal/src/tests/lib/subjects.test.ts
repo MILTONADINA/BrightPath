@@ -30,8 +30,6 @@ import {
   deleteSubject,
   getOptionGroups,
   createOptionGroup,
-  getStudentSubjectEnrollments,
-  enrollStudentInSubject,
   withdrawStudentFromSubject,
   validateOptionGroupSelections,
   autoEnrollCoreSubjects,
@@ -173,35 +171,6 @@ describe('createOptionGroup', () => {
     });
     expect(result.success).toBe(true);
     expect(result.group).toEqual(SAMPLE_GROUP);
-  });
-});
-
-describe('getStudentSubjectEnrollments', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('fetches enrollments for a student', async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    await getStudentSubjectEnrollments('stu-1');
-    expect(mockGet).toHaveBeenCalledWith('/students/stu-1/subject-enrollments');
-  });
-});
-
-describe('enrollStudentInSubject', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('posts enrollment and returns success', async () => {
-    const enrollment = { id: 'enr-1', student_id: 'stu-1', subject_code: 'MATH101', tenant_id: 'tid', enrolled_at: '2025-01-01', locked: false, created_at: '2025-01-01', updated_at: '2025-01-01' };
-    mockPost.mockResolvedValue({ data: enrollment });
-    const result = await enrollStudentInSubject('stu-1', 'MATH101');
-    expect(result.success).toBe(true);
-    expect(result.enrollment?.subject_code).toBe('MATH101');
-  });
-
-  it('passes optionalGroupId when provided', async () => {
-    mockPost.mockResolvedValue({ data: {} });
-    await enrollStudentInSubject('stu-1', 'BIO101', 'grp-1');
-    const body = mockPost.mock.calls[0][1];
-    expect(body.optionalGroupId).toBe('grp-1');
   });
 });
 

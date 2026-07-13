@@ -12,23 +12,6 @@ import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
 // Types
 // ============================================
 
-export interface AcademicPerformanceReport {
-  totalStudents: number;
-  averageGrade: number;
-  topPerformers: Array<{
-    studentId: string;
-    studentName: string;
-    averageScore: number;
-  }>;
-  subjectPerformance: Record<
-    string,
-    {
-      averageScore: number;
-      passRate: number;
-    }
-  >;
-}
-
 export interface AttendanceReport {
   totalDays: number;
   presentDays: number;
@@ -84,35 +67,6 @@ export interface InvoiceEmailResult {
 // ============================================
 // Report Generation
 // ============================================
-
-/**
- * Generate academic performance report for a class
- */
-export async function generateClassPerformanceReport(
-  classId: string,
-  termId: string
-): Promise<AcademicPerformanceReport> {
-  const { data } = await backendApi.get<AcademicPerformanceReport>(
-    '/reports/academic/class-performance',
-    { params: { classId, termId } }
-  );
-  return data;
-}
-
-/**
- * Generate attendance report for a student
- */
-export async function generateStudentAttendanceReport(
-  studentId: string,
-  startDate: string,
-  endDate: string
-): Promise<AttendanceReport> {
-  const { data } = await backendApi.get<AttendanceReport>(
-    `/reports/attendance/student/${studentId}`,
-    { params: { startDate, endDate } }
-  );
-  return data;
-}
 
 /**
  * Generate financial report
@@ -263,23 +217,5 @@ export async function generateEnrollmentReport(
     byClass: Record<string, number>;
     trends: Array<{ month: string; count: number }>;
   }>('/reports/enrollment', { params: { academicYearId } });
-  return data;
-}
-
-export async function generateTeacherPerformanceReport(
-  teacherId: string,
-  termId?: string
-): Promise<{
-  classesCount: number;
-  studentsCount: number;
-  averageClassPerformance: number;
-  attendanceRate: number;
-}> {
-  const { data } = await backendApi.get<{
-    classesCount: number;
-    studentsCount: number;
-    averageClassPerformance: number;
-    attendanceRate: number;
-  }>(`/reports/teacher/${teacherId}/performance`, { params: { termId } });
   return data;
 }

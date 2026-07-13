@@ -120,14 +120,6 @@ export async function upsertAISettings(
   return data;
 }
 
-export async function updateAISettings(
-  id: string,
-  input: Partial<AISettings>
-): Promise<AISettings> {
-  const { data } = await backendApi.put<AISettings>(`/settings/ai/${id}`, input);
-  return data;
-}
-
 // ============================================================================
 // ADMISSION NUMBER SETTINGS
 // ============================================================================

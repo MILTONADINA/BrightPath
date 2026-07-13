@@ -19,8 +19,6 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 import {
-  generateClassPerformanceReport,
-  generateStudentAttendanceReport,
   generateFinancialReport,
   generateStudentReport,
   fetchReportTemplates,
@@ -30,7 +28,6 @@ import {
   generateSubscriptionInvoicePDF,
   generateAndEmailInvoicePDF,
   generateEnrollmentReport,
-  generateTeacherPerformanceReport,
 } from '@/lib/api/reports';
 
 describe('api/reports', () => {
@@ -43,28 +40,6 @@ describe('api/reports', () => {
   });
 
   // ---- Report Generation ----
-
-  it('generateClassPerformanceReport calls GET /reports/academic/class-performance with params', async () => {
-    const report = { totalStudents: 30, averageGrade: 75, topPerformers: [], subjectPerformance: {} };
-    mockGet.mockResolvedValue({ data: report });
-
-    const result = await generateClassPerformanceReport('c1', 't1');
-    expect(mockGet).toHaveBeenCalledWith('/reports/academic/class-performance', {
-      params: { classId: 'c1', termId: 't1' },
-    });
-    expect(result.totalStudents).toBe(30);
-  });
-
-  it('generateStudentAttendanceReport calls GET /reports/attendance/student/:id with date range', async () => {
-    const report = { totalDays: 100, presentDays: 90, absentDays: 10, lateDays: 5, attendanceRate: 90 };
-    mockGet.mockResolvedValue({ data: report });
-
-    const result = await generateStudentAttendanceReport('s1', '2026-01-01', '2026-03-31');
-    expect(mockGet).toHaveBeenCalledWith('/reports/attendance/student/s1', {
-      params: { startDate: '2026-01-01', endDate: '2026-03-31' },
-    });
-    expect(result.attendanceRate).toBe(90);
-  });
 
   it('generateFinancialReport calls GET /reports/finance/summary with date params', async () => {
     const report = { totalInvoiced: 1000, totalCollected: 800, outstanding: 200, collectionRate: 80, byPaymentMethod: {} };
@@ -229,16 +204,5 @@ describe('api/reports', () => {
     const result = await generateEnrollmentReport('ay1');
     expect(mockGet).toHaveBeenCalledWith('/reports/enrollment', { params: { academicYearId: 'ay1' } });
     expect(result.total).toBe(500);
-  });
-
-  it('generateTeacherPerformanceReport calls GET /reports/teacher/:id/performance', async () => {
-    const perf = { classesCount: 3, studentsCount: 90, averageClassPerformance: 78, attendanceRate: 96 };
-    mockGet.mockResolvedValue({ data: perf });
-
-    const result = await generateTeacherPerformanceReport('teacher1', 'term1');
-    expect(mockGet).toHaveBeenCalledWith('/reports/teacher/teacher1/performance', {
-      params: { termId: 'term1' },
-    });
-    expect(result.classesCount).toBe(3);
   });
 });

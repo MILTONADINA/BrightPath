@@ -43,7 +43,6 @@ export class UniversityFacultyService {
       updated_at: f.updated_at,
     };
   }
-
   private facultySelect() {
     return {
       id: true,
@@ -60,7 +59,6 @@ export class UniversityFacultyService {
       },
     } as const;
   }
-
   async getFaculties(tenantId: string) {
     const faculties = await this.prisma.faculties.findMany({
       where: { tenant_id: tenantId, is_active: true },
@@ -70,7 +68,6 @@ export class UniversityFacultyService {
     });
     return faculties.map((f) => this.mapFaculty(f));
   }
-
   async getFacultyById(tenantId: string, id: string) {
     const faculty = await this.prisma.faculties.findFirst({
       where: { id, tenant_id: tenantId },
@@ -87,8 +84,7 @@ export class UniversityFacultyService {
     });
     if (!faculty)
       throw new NotFoundException(`Faculty with ID ${id} not found`);
-    // R14-02 (sibling): a dean_id re-point on update must validate the NEW value
-    // is in-tenant. An explicit null clears the dean and needs no lookup.
+    // R14-02: a dean_id re-point must validate the NEW value is in-tenant; explicit null clears the dean, no lookup.
     if (data.dean_id != null)
       await assertDeanInTenant(this.prisma, tenantId, data.dean_id);
     if (data.faculty_code && data.faculty_code !== faculty.faculty_code) {
@@ -145,7 +141,6 @@ export class UniversityFacultyService {
     });
     return { success: true, message: 'Faculty deleted successfully' };
   }
-
   async getPotentialDeans(tenantId: string) {
     const staff = await this.prisma.staff.findMany({
       where: {
@@ -166,7 +161,6 @@ export class UniversityFacultyService {
       last_name: s.users?.last_name ?? '',
     }));
   }
-
   async getFacultiesSimple(tenantId: string) {
     const faculties = await this.prisma.faculties.findMany({
       where: { tenant_id: tenantId, is_active: true },
@@ -185,7 +179,10 @@ export class UniversityFacultyService {
         faculty_name: true,
         faculty_code: true,
         is_active: true,
-        academic_departments: { where: { is_active: true }, select: { id: true, name: true } },
+        academic_departments: {
+          where: { is_active: true },
+          select: { id: true, name: true },
+        },
       },
       take: 100,
     });
@@ -194,7 +191,10 @@ export class UniversityFacultyService {
       name: f.faculty_name,
       code: f.faculty_code,
       is_active: f.is_active,
-      university_departments: f.academic_departments.map((d) => ({ id: d.id, name: d.name })),
+      university_departments: f.academic_departments.map((d) => ({
+        id: d.id,
+        name: d.name,
+      })),
     }));
   }
 }

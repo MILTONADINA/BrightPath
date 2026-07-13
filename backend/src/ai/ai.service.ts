@@ -72,7 +72,10 @@ export class AiService {
         },
       ],
     });
-    await this.settings.recordInvocation(tenantId, 'message_suggestions_enabled');
+    await this.settings.recordInvocation(
+      tenantId,
+      'message_suggestions_enabled',
+    );
     return { text: AiClient.extractText(message) };
   }
 
@@ -117,7 +120,10 @@ export class AiService {
         },
       ],
     });
-    await this.settings.recordInvocation(tenantId, 'homework_generation_enabled');
+    await this.settings.recordInvocation(
+      tenantId,
+      'homework_generation_enabled',
+    );
     const raw = AiClient.extractText(message);
     let parsed: {
       title?: string;

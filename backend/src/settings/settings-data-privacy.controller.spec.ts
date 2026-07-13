@@ -33,7 +33,10 @@ describe('SettingsDataPrivacyController', () => {
     ({ user: user ?? { sub: 'u1', tenant_id: 't-1' } }) as any;
 
   it('derives tenant + requester from the JWT, not the body', () => {
-    controller.requestDeletion({ reason: 'x' }, req({ sub: 'u9', tenant_id: 'real' }));
+    controller.requestDeletion(
+      { reason: 'x' },
+      req({ sub: 'u9', tenant_id: 'real' }),
+    );
     expect(service.requestDataDeletion).toHaveBeenCalledWith('real', 'u9', {
       reason: 'x',
     });

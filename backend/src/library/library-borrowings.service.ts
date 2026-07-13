@@ -82,24 +82,16 @@ export class LibraryBorrowingsService {
   }
 
   async returnBook(borrowingId: string, tenantId: string) {
-    // The borrowing read, the already-returned guard, the mark-returned write,
-    // the stock bump AND the matching overdue fine must ALL commit atomically.
-    //
-    // R5-19: reading the borrowing OUTSIDE the tx and incrementing
-    // available_copies unconditionally let two concurrent returns of the same
-    // record both pass the pre-tx `returned_date == null` check and each run
-    // the unconditional increment — bumping stock by 2 for one physical
-    // return. The fix mirrors borrowBook's compare-and-set: do the read inside
-    // the tx and transition the row with a conditional updateMany keyed on
-    // `returned_date: null`; only the winner gets count===1 and is allowed to
-    // increment stock, so a loser/duplicate return is rejected and never
-    // touches inventory.
-    //
-    // R4-20: the overdue fine is created on the same tx handle so a fine-create
-    // failure rolls back the return rather than losing collectible revenue.
-    // returned_date is @db.Date — persist the tenant-local calendar date so a
-    // return near tenant-local midnight is not truncated to the wrong UTC day.
-    // The overdue math compares this calendar date against the due @db.Date.
+    // Read, already-returned guard, mark-returned write, stock bump AND overdue
+    // fine must ALL commit atomically.
+    // R5-19: read inside the tx and transition via compare-and-set updateMany
+    // keyed on `returned_date: null` — only the winner (count===1) increments
+    // stock, so a concurrent/duplicate return can't double-bump inventory.
+    // R4-20: the fine is created on the same tx handle so a fine-create failure
+    // rolls back the return rather than losing collectible revenue.
+    // returned_date is @db.Date — persist the tenant-local calendar date (a
+    // return near tenant-local midnight must not truncate to the wrong UTC day);
+    // the overdue math compares this calendar date against the due @db.Date.
     const returnedDate = await resolveTenantLocalDate(this.prisma, tenantId);
     const { updatedBorrowing, fineAmount } = await this.prisma.$transaction(
       async (tx) => {
@@ -120,7 +112,9 @@ export class LibraryBorrowingsService {
         let fine = 0;
         if (isOverdue && dueCal) {
           const daysOverdue = Math.round(
-            (Date.parse(returnedDate + 'T00:00:00Z') - Date.parse(dueCal + 'T00:00:00Z')) / 86_400_000,
+            (Date.parse(returnedDate + 'T00:00:00Z') -
+              Date.parse(dueCal + 'T00:00:00Z')) /
+              86_400_000,
           );
           fine = daysOverdue * 50;
         }

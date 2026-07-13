@@ -52,12 +52,12 @@ export class ExamTimetableSlotsService {
       orderBy: [{ exam_date: 'asc' }, { start_time: 'asc' }],
       take: 100,
     });
-    // course_id references subjects; batch-fetch to fill the "Course" column.
     const ids = [...new Set(rows.map((r) => r.course_id))].filter(
       (id): id is string => !!id,
     );
     const subjects = ids.length
       ? await this.prisma.subjects.findMany({
+          // prisma-scan-allow-unbounded: bounded by in:ids (fills Course column).
           where: { id: { in: ids }, tenant_id: tenantId },
           select: { id: true, code: true, name: true },
         })

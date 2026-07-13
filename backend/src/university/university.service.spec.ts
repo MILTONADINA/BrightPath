@@ -1239,7 +1239,9 @@ describe('UniversityService', () => {
 
       const result = await service.getDeptCourses(TENANT);
 
-      expect(mockPrismaService.university_courses.findMany).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.university_courses.findMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: TENANT } }),
       );
       expect(result[0]).toEqual({

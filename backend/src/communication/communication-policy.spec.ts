@@ -31,14 +31,16 @@ describe('evaluateBroadcastPolicy', () => {
 
   it('admin override: principal_can_broadcast off does not block an owner', () => {
     const f = { ...allOn, principal_can_broadcast: false };
-    expect(evaluateBroadcastPolicy(f, ['owner', 'principal'], 'all_teachers')).toEqual(
-      { decision: 'allow' },
-    );
+    expect(
+      evaluateBroadcastPolicy(f, ['owner', 'principal'], 'all_teachers'),
+    ).toEqual({ decision: 'allow' });
   });
 
   it('denies an HOD when hod_can_broadcast_department is off', () => {
     const f = { ...allOn, hod_can_broadcast_department: false };
-    expect(evaluateBroadcastPolicy(f, ['hod'], 'all_teachers').decision).toBe('deny');
+    expect(evaluateBroadcastPolicy(f, ['hod'], 'all_teachers').decision).toBe(
+      'deny',
+    );
   });
 
   it('denies an HOD tenant-wide blast when cross-department is off', () => {
@@ -51,36 +53,48 @@ describe('evaluateBroadcastPolicy', () => {
 
   it('allows an HOD a scoped audience even when cross-department is off', () => {
     const f = { ...allOn, allow_cross_department: false };
-    expect(evaluateBroadcastPolicy(f, ['hod'], 'all_teachers').decision).toBe('allow');
+    expect(evaluateBroadcastPolicy(f, ['hod'], 'all_teachers').decision).toBe(
+      'allow',
+    );
   });
 
   it('denies a teacher reaching parents when teachers_can_message_parents is off', () => {
     const f = { ...allOn, teachers_can_message_parents: false };
-    expect(evaluateBroadcastPolicy(f, ['teacher'], 'all_parents').decision).toBe('deny');
+    expect(
+      evaluateBroadcastPolicy(f, ['teacher'], 'all_parents').decision,
+    ).toBe('deny');
   });
 
   it('lets an approver (admin) send a mass message when approval is required', () => {
     const f = { ...allOn, require_mass_message_approval: true };
-    expect(evaluateBroadcastPolicy(f, ['admin'], 'all_parents').decision).toBe('allow');
+    expect(evaluateBroadcastPolicy(f, ['admin'], 'all_parents').decision).toBe(
+      'allow',
+    );
   });
 
   it('lets a principal (approver) send a mass message when approval is required', () => {
     const f = { ...allOn, require_mass_message_approval: true };
-    expect(evaluateBroadcastPolicy(f, ['principal'], 'all_parents').decision).toBe('allow');
+    expect(
+      evaluateBroadcastPolicy(f, ['principal'], 'all_parents').decision,
+    ).toBe('allow');
   });
 
   it('blocks a non-approver mass send when approval is required', () => {
     const f = { ...allOn, require_mass_message_approval: true };
-    expect(evaluateBroadcastPolicy(f, ['exam_officer'], 'all_parents')).toEqual({
-      decision: 'deny',
-      reason:
-        'Mass messages require administrator approval — ask an admin to send this broadcast',
-    });
+    expect(evaluateBroadcastPolicy(f, ['exam_officer'], 'all_parents')).toEqual(
+      {
+        decision: 'deny',
+        reason:
+          'Mass messages require administrator approval — ask an admin to send this broadcast',
+      },
+    );
   });
 
   it('does not require approval for a non-mass (literal role) audience', () => {
     const f = { ...allOn, require_mass_message_approval: true };
-    expect(evaluateBroadcastPolicy(f, ['exam_officer'], 'nurse').decision).toBe('allow');
+    expect(evaluateBroadcastPolicy(f, ['exam_officer'], 'nurse').decision).toBe(
+      'allow',
+    );
   });
 });
 
@@ -88,7 +102,10 @@ describe('evaluateParentMessagePolicy', () => {
   it('allows when at least one parent channel is enabled', () => {
     expect(evaluateParentMessagePolicy(allOn)).toEqual({ allowed: true });
     expect(
-      evaluateParentMessagePolicy({ ...allOn, parents_can_message_teachers: false }),
+      evaluateParentMessagePolicy({
+        ...allOn,
+        parents_can_message_teachers: false,
+      }),
     ).toEqual({ allowed: true });
   });
 

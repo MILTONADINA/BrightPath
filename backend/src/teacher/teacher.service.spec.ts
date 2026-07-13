@@ -400,14 +400,14 @@ describe('TeacherService', () => {
       expect(result.pending).toBe(4);
       // pending = turned-in-but-ungraded; there is no 'pending' status, so it
       // must count 'submitted' + 'late' (submit stamps those; grade -> 'graded').
-      expect(mockPrismaService.assignment_submissions.count).toHaveBeenLastCalledWith(
-        {
-          where: {
-            lms_assignments: { created_by: 'user-1', tenant_id: 'tenant-1' },
-            status: { in: ['submitted', 'late'] },
-          },
+      expect(
+        mockPrismaService.assignment_submissions.count,
+      ).toHaveBeenLastCalledWith({
+        where: {
+          lms_assignments: { created_by: 'user-1', tenant_id: 'tenant-1' },
+          status: { in: ['submitted', 'late'] },
         },
-      );
+      });
     });
   });
 

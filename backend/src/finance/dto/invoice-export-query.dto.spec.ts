@@ -24,13 +24,17 @@ describe('InvoiceExportQueryDto', () => {
   });
 
   it('rejects a malformed fromDate (400 instead of a 500)', async () => {
-    const dto = plainToInstance(InvoiceExportQueryDto, { fromDate: 'notadate' });
+    const dto = plainToInstance(InvoiceExportQueryDto, {
+      fromDate: 'notadate',
+    });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'fromDate')).toBe(true);
   });
 
   it('rejects a malformed toDate', async () => {
-    const dto = plainToInstance(InvoiceExportQueryDto, { toDate: '31/12/2026' });
+    const dto = plainToInstance(InvoiceExportQueryDto, {
+      toDate: '31/12/2026',
+    });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'toDate')).toBe(true);
   });

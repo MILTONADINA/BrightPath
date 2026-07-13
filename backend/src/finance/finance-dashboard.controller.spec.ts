@@ -30,7 +30,9 @@ describe('FinanceDashboardController', () => {
     payments = {
       findPaymentPlans: jest.fn().mockResolvedValue([]),
       findDetailedPaymentPlans: jest.fn().mockResolvedValue([]),
-      markInstallmentPaid: jest.fn().mockResolvedValue({ id: 'inst-1', status: 'paid' }),
+      markInstallmentPaid: jest
+        .fn()
+        .mockResolvedValue({ id: 'inst-1', status: 'paid' }),
     } as unknown as jest.Mocked<PaymentsService>;
 
     const module: TestingModule = await Test.createTestingModule({

@@ -50,10 +50,8 @@ export class InvoicesService {
       ...invoiceData
     } = data;
 
-    // R9-07: validate the client student_id belongs to the caller tenant BEFORE
-    // the create (the FK is satisfied by ANY tenant's student because the DB role
-    // bypasses RLS, and getPdfData()/exportInvoices() would then leak that foreign
-    // student's PII). Excludes soft-deleted; mirrors assertStudentInTenant.
+    // R9-07: student_id must belong to caller tenant BEFORE create — the FK accepts
+    // ANY tenant's student (DB role bypasses RLS), leaking PII. Excludes soft-deleted.
     const student = await this.prisma.students.findFirst({
       where: { id: student_id, tenant_id: user.tenant_id, deleted_at: null },
       select: { id: true },
@@ -65,8 +63,7 @@ export class InvoicesService {
       );
     }
 
-    // R6-19: derive subtotal/discount/total from the line items and reject a
-    // client total that disagrees (never trust the client money fields verbatim).
+    // R6-19: derive money fields from line items; never trust client totals verbatim.
     const { subtotal, discount_amount, total_amount } = deriveInvoiceTotals(
       items,
       invoiceData.subtotal,
@@ -82,9 +79,8 @@ export class InvoicesService {
       invoiceData.term_id,
     );
 
-    // R72-13: idempotency BEFORE the create — the portal mints a fresh
-    // invoice_number each submit so the unique never collides on a replay and the
-    // student is double-billed. Short-circuit to the existing row. See helper.
+    // R72-13: idempotency BEFORE create — the portal mints a fresh invoice_number
+    // each submit so the unique never collides on replay (double-bill). See helper.
     const dueDate = new Date(invoiceData.due_date);
     const existing = await findExistingFinanceInvoice(
       this.prisma,
@@ -156,7 +152,12 @@ export class InvoicesService {
 
   // ── Delegated to InvoicesQueryService ──
 
-  findAll(userId: string, studentId?: string, status?: string, filters?: { startDate?: string; endDate?: string; termId?: string }) {
+  findAll(
+    userId: string,
+    studentId?: string,
+    status?: string,
+    filters?: { startDate?: string; endDate?: string; termId?: string },
+  ) {
     return this.queryService.findAll(userId, studentId, status, filters);
   }
 

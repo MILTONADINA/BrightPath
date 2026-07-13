@@ -131,9 +131,11 @@ describe('SecurityMfaService (methods by id)', () => {
     });
 
     it('reports verified once verified_at is stamped', async () => {
-      (mockPrisma.user_mfa as any).findFirst = jest
-        .fn()
-        .mockResolvedValue({ method: 'totp', is_enabled: true, verified_at: new Date() });
+      (mockPrisma.user_mfa as any).findFirst = jest.fn().mockResolvedValue({
+        method: 'totp',
+        is_enabled: true,
+        verified_at: new Date(),
+      });
       const out = await service.getMFAStatus('user-1');
       expect(out).toEqual({ enabled: true, method: 'totp', verified: true });
     });
@@ -143,7 +145,11 @@ describe('SecurityMfaService (methods by id)', () => {
         .fn()
         .mockResolvedValue(null);
       const out = await service.getMFAStatus('user-1');
-      expect(out).toEqual({ enabled: false, method: undefined, verified: false });
+      expect(out).toEqual({
+        enabled: false,
+        method: undefined,
+        verified: false,
+      });
     });
   });
 

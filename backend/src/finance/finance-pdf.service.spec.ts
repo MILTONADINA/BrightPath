@@ -78,9 +78,9 @@ describe('FinancePdfService', () => {
       students: null,
     });
     await service.invoicePdf(U, 'inv-4');
-    expect(
-      prisma.invoices.findFirst.mock.calls[0][0].where,
-    ).not.toHaveProperty('student_id');
+    expect(prisma.invoices.findFirst.mock.calls[0][0].where).not.toHaveProperty(
+      'student_id',
+    );
   });
 
   it('receiptPdf renders a base64 PDF data-url', async () => {

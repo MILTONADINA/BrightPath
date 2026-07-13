@@ -38,7 +38,8 @@ describe('ProgramEnrollmentsService', () => {
     const result = await service.findAll('user-1');
 
     expect(result).toBe(rows);
-    const arg = mockPrisma.student_program_enrollments.findMany.mock.calls[0][0];
+    const arg =
+      mockPrisma.student_program_enrollments.findMany.mock.calls[0][0];
     expect(arg.where).toEqual({ tenant_id: 't-1' });
     expect(arg.select).toEqual({
       id: true,

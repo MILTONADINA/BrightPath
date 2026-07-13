@@ -47,11 +47,16 @@ export class FinanceInvoicesController {
     @Request() req: AuthenticatedRequest,
     @Query() query: InvoicesQueryDto,
   ) {
-    return this.invoiceService.findAll(req.user.sub, query.student_id, query.status, {
-      startDate: query.start_date,
-      endDate: query.end_date,
-      termId: query.term_id,
-    });
+    return this.invoiceService.findAll(
+      req.user.sub,
+      query.student_id,
+      query.status,
+      {
+        startDate: query.start_date,
+        endDate: query.end_date,
+        termId: query.term_id,
+      },
+    );
   }
 
   // Specific routes MUST come before :id to avoid matching 'recent' as an ID

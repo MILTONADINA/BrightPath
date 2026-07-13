@@ -67,9 +67,9 @@ describe('CommunicationPolicyService', () => {
         parents_can_message_teachers: false,
         parents_can_message_principal: false,
       });
-      await expect(
-        service.assertParentCanMessage('t1'),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.assertParentCanMessage('t1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
     });
   });
 });

@@ -96,7 +96,8 @@ describe('BillingCustomerOrgsService', () => {
       billing_contact_email: undefined,
       is_active: false,
     });
-    const data = prisma.owner_customer_organizations.update.mock.calls[0][0].data;
+    const data =
+      prisma.owner_customer_organizations.update.mock.calls[0][0].data;
     expect('billing_contact_email' in data).toBe(false);
     expect(data.is_active).toBe(false);
   });

@@ -17,9 +17,7 @@ describe('SecurityPreferencesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SecurityPreferencesController],
-      providers: [
-        { provide: SecurityPreferencesService, useValue: prefs },
-      ],
+      providers: [{ provide: SecurityPreferencesService, useValue: prefs }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

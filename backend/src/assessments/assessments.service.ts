@@ -73,7 +73,8 @@ export class AssessmentsService {
         // non-privileged initial state; verified/released are reachable only
         // via the role-gated transition/verify chain. See clamp helper.
         status: clampCreateAssessmentStatus(createDto.status),
-        is_published: clampCreateAssessmentStatus(createDto.status) === 'published',
+        is_published:
+          clampCreateAssessmentStatus(createDto.status) === 'published',
       },
       include: ASSESSMENT_INCLUDE,
     });

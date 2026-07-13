@@ -264,7 +264,9 @@ describe('MessagesSendService', () => {
     });
 
     it('excludes departed/removed participants from the notification fan-out', async () => {
-      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue(
+        [],
+      );
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
       await service.notifyConversationParticipants(

@@ -57,7 +57,11 @@ export class DisciplinaryCounselingController {
     // the FK and 409'd every create. Falls back to null when the caller has no
     // staff row (e.g. platform admin).
     const staff = await this.prisma.staff.findFirst({
-      where: { user_id: req.user?.sub ?? '', tenant_id: tenantId, deleted_at: null },
+      where: {
+        user_id: req.user?.sub ?? '',
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
       select: { id: true },
     });
     return this.disciplinaryService.createCounselingSession({

@@ -84,7 +84,11 @@ export class InvoicesAnalyticsService {
           status: true,
           student_id: true,
           students: {
-            select: { first_name: true, last_name: true, admission_number: true },
+            select: {
+              first_name: true,
+              last_name: true,
+              admission_number: true,
+            },
           },
         },
         take: 2000,
@@ -132,11 +136,9 @@ export class InvoicesAnalyticsService {
   }
 
   /**
-   * R62: unbounded tenant+student-scoped sum of invoice totals. The per-student
-   * financial summary derives balance from this — NOT a reduce over the 100-row
-   * findAll display array — so a student with >100 lifetime invoices does not
-   * understate (or negate) the amount owed, while totalPaid is already an
-   * unbounded completed-payments aggregate. Mirrors getStats' invoices.aggregate.
+   * R62: unbounded tenant+student-scoped sum of invoice totals — the per-student
+   * balance derives from this, NOT a reduce over the 100-row findAll display
+   * array, so a student with >100 lifetime invoices doesn't understate amount owed.
    */
   async sumTotalForStudent(userId: string, studentId: string): Promise<number> {
     const user = await this.prisma.profiles.findUnique({
@@ -164,11 +166,9 @@ export class InvoicesAnalyticsService {
     if (!user?.tenant_id) return [];
 
     // R62-pattern: sum amount_paid over EVERY paid/partial invoice (unbounded),
-    // grouped by the student's latest enrolled grade. A bounded `take: 100`
-    // findMany silently undercounted collection for any school with >100
-    // paid/partial invoices. The grade lives on a relation (invoices ->
-    // students -> student_enrollments), so this is a raw LATERAL aggregate
-    // rather than a prisma groupBy on a scalar column.
+    // grouped by the student's latest enrolled grade — a bounded take:100 findMany
+    // undercounted collection for schools with >100 such invoices. Grade lives on
+    // a relation, so this is a raw LATERAL aggregate not a scalar-column groupBy.
     const rows = await this.prisma.$queryRaw<
       Array<{ grade: string; amount: unknown }>
     >(Prisma.sql`

@@ -53,9 +53,7 @@ describe('AssessmentsService', () => {
     // class_sections.id to its parent class_id. Echo the id as class_id so the
     // resolved value equals the input on the happy path (identity resolution).
     mockPrisma.class_sections.findFirst.mockImplementation((args: any) =>
-      Promise.resolve(
-        args?.where?.id ? { class_id: args.where.id } : null,
-      ),
+      Promise.resolve(args?.where?.id ? { class_id: args.where.id } : null),
     );
     mockPrisma.terms.findFirst.mockImplementation(ownEcho);
     // Idempotency dedup: no duplicate assessment in the happy path → create.

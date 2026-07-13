@@ -18,7 +18,9 @@ jest.mock('@nestjs/core', () => ({
 }));
 
 jest.mock('@nestjs/platform-express', () => ({
-  ExpressAdapter: jest.fn().mockImplementation(function ExpressAdapterMock() {}),
+  ExpressAdapter: jest
+    .fn()
+    .mockImplementation(function ExpressAdapterMock() {}),
 }));
 
 jest.mock('express', () => {

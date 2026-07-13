@@ -50,19 +50,31 @@ export function evaluateBroadcastPolicy(
 
   if (!isTopAdmin) {
     if (roles.includes('principal') && !flags.principal_can_broadcast)
-      return { decision: 'deny', reason: 'Principal broadcasting is disabled by policy' };
+      return {
+        decision: 'deny',
+        reason: 'Principal broadcasting is disabled by policy',
+      };
     if (roles.includes('hod')) {
       if (!flags.hod_can_broadcast_department)
-        return { decision: 'deny', reason: 'HOD broadcasting is disabled by policy' };
+        return {
+          decision: 'deny',
+          reason: 'HOD broadcasting is disabled by policy',
+        };
       if (!flags.allow_cross_department && reachesTenantWide)
-        return { decision: 'deny', reason: 'Cross-department broadcasting is disabled by policy' };
+        return {
+          decision: 'deny',
+          reason: 'Cross-department broadcasting is disabled by policy',
+        };
     }
     if (
       roles.includes('teacher') &&
       (recipientType === 'all_parents' || recipientType === 'all') &&
       !flags.teachers_can_message_parents
     )
-      return { decision: 'deny', reason: 'Teacher-to-parent messaging is disabled by policy' };
+      return {
+        decision: 'deny',
+        reason: 'Teacher-to-parent messaging is disabled by policy',
+      };
   }
 
   if (
@@ -84,7 +96,10 @@ export function evaluateParentMessagePolicy(flags: CommPolicyFlags): {
   allowed: boolean;
   reason?: string;
 } {
-  if (!flags.parents_can_message_teachers && !flags.parents_can_message_principal)
+  if (
+    !flags.parents_can_message_teachers &&
+    !flags.parents_can_message_principal
+  )
     return {
       allowed: false,
       reason: 'Parent-to-school messaging is disabled by policy',

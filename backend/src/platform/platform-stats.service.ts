@@ -124,7 +124,9 @@ export class PlatformStatsService {
    */
   async getQuotaBreaches() {
     try {
-      const probe = await this.prisma.$queryRaw<Array<{ regclass: string | null }>>(
+      const probe = await this.prisma.$queryRaw<
+        Array<{ regclass: string | null }>
+      >(
         Prisma.sql`SELECT to_regclass('public.quota_counters')::text AS regclass`,
       );
       if (!probe[0]?.regclass) return [];

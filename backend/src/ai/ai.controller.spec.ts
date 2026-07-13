@@ -105,7 +105,11 @@ describe('AiController', () => {
 
     it('suggestMessage defaults tenant_id to empty string when missing', () => {
       ctrl.suggestMessage(
-        { context: 'ctx', recipientType: 'parent', messageType: 'reminder' } as any,
+        {
+          context: 'ctx',
+          recipientType: 'parent',
+          messageType: 'reminder',
+        } as any,
         { user: {} } as any,
       );
       expect(mockService.suggestMessage).toHaveBeenCalledWith(

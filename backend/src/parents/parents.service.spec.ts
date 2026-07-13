@@ -503,7 +503,9 @@ describe('ParentsService', () => {
 
       const result = await service.getStudentClassInfo('tenant-1', 'student-1');
       expect(result!.className).toBe('Form 1A');
-      expect(mockPrismaService.student_enrollments.findFirst).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.student_enrollments.findFirst,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             status: { in: ['active', 'enrolled'] },

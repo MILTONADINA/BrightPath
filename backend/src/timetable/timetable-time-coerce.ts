@@ -34,10 +34,10 @@ export function coerceSlotTimes<
 >(data: T): T {
   const out = { ...data };
   if (typeof out.start_time === 'string') {
-    out.start_time = timetableTimeToDate(out.start_time) as never;
+    out.start_time = timetableTimeToDate(out.start_time);
   }
   if (typeof out.end_time === 'string') {
-    out.end_time = timetableTimeToDate(out.end_time) as never;
+    out.end_time = timetableTimeToDate(out.end_time);
   }
   return out;
 }

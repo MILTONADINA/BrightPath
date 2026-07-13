@@ -8,8 +8,7 @@ import { CreateOfflinePackDto } from './dto/create-offline-pack.dto';
  * apps/portal/src/lib/api/offline.ts. offline_packs / offline_pack_downloads /
  * pwa_installations are NOT Prisma-modeled, so access goes through parameterised
  * raw SQL; every statement is tenant-scoped in its WHERE/VALUES because the
- * backend connects as DB owner and bypasses RLS. Non-column fields are derived
- * from the manifest / download rows so the portal contract holds without churn.
+ * backend connects as DB owner and bypasses RLS.
  */
 export interface OfflinePackView {
   id: string;
@@ -81,8 +80,7 @@ export class OfflinePacksService {
     };
   }
 
-  /** Attach course/department names for the given views via one tenant-scoped
-   *  batch lookup each, so the portal can render its relation badges. */
+  /** Attach course/department names via one tenant-scoped batch lookup each. */
   private async attachRelations(
     tenantId: string,
     views: OfflinePackView[],
@@ -98,12 +96,14 @@ export class OfflinePacksService {
     const [courses, departments] = await Promise.all([
       courseIds.length
         ? this.prisma.courses.findMany({
+            // prisma-scan-allow-unbounded: bounded by the in:courseIds set.
             where: { tenant_id: tenantId, id: { in: courseIds } },
             select: { id: true, course_name: true },
           })
         : Promise.resolve([]),
       deptIds.length
         ? this.prisma.departments.findMany({
+            // prisma-scan-allow-unbounded: bounded by the in:deptIds set.
             where: { tenant_id: tenantId, id: { in: deptIds } },
             select: { id: true, name: true },
           })

@@ -63,20 +63,46 @@ describe('PlatformTenantsController', () => {
   });
 
   it('getTenantAnalyticsComparison delegates to the analytics service', async () => {
-    const rows = [{ id: 't1', name: 'A', level: 'k12', students: 5, staff: 2, revenue: 100, engagement: 80 }];
+    const rows = [
+      {
+        id: 't1',
+        name: 'A',
+        level: 'k12',
+        students: 5,
+        staff: 2,
+        revenue: 100,
+        engagement: 80,
+      },
+    ];
     tenantAnalytics.getTenantAnalyticsComparison.mockResolvedValue(rows);
     expect(await controller.getTenantAnalyticsComparison()).toBe(rows);
-    expect(tenantAnalytics.getTenantAnalyticsComparison).toHaveBeenCalledTimes(1);
+    expect(tenantAnalytics.getTenantAnalyticsComparison).toHaveBeenCalledTimes(
+      1,
+    );
   });
 
   it('getTenantCountsByLevel delegates to the analytics service', async () => {
-    tenantAnalytics.getTenantCountsByLevel.mockResolvedValue({ k12: 3, university: 1 });
-    expect(await controller.getTenantCountsByLevel()).toEqual({ k12: 3, university: 1 });
+    tenantAnalytics.getTenantCountsByLevel.mockResolvedValue({
+      k12: 3,
+      university: 1,
+    });
+    expect(await controller.getTenantCountsByLevel()).toEqual({
+      k12: 3,
+      university: 1,
+    });
     expect(tenantAnalytics.getTenantCountsByLevel).toHaveBeenCalledTimes(1);
   });
 
   it('getSubscriptionPlans returns the assignable plan_catalog', async () => {
-    const plans = [{ id: 'pc1', name: 'Basic', price: 10, billing_period: 'monthly', is_active: true }];
+    const plans = [
+      {
+        id: 'pc1',
+        name: 'Basic',
+        price: 10,
+        billing_period: 'monthly',
+        is_active: true,
+      },
+    ];
     tenantAnalytics.getSubscriptionPlanCatalog.mockResolvedValue(plans);
     expect(await controller.getSubscriptionPlans()).toBe(plans);
     expect(tenantAnalytics.getSubscriptionPlanCatalog).toHaveBeenCalledTimes(1);

@@ -224,7 +224,10 @@ describe('CalendarController', () => {
       mockCalendarService.updateEvent.mockResolvedValue({ id: 'ev-1' });
       await controller.updateEvent(
         'ev-1',
-        { startDate: '2026-03-25T09:00:00Z', endDate: '2026-03-25T10:00:00Z' } as any,
+        {
+          startDate: '2026-03-25T09:00:00Z',
+          endDate: '2026-03-25T10:00:00Z',
+        } as any,
         mockUser,
       );
       const patch = mockCalendarService.updateEvent.mock.calls[0][2];

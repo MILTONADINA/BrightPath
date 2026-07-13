@@ -27,7 +27,11 @@ export class TimetableSchedulesService {
     if (!activeTimetableId) return [];
     // teacher_id is a staff.id; portal passes user_id/profile.id — resolve it.
     const staff = await this.prisma.staff.findFirst({
-      where: { tenant_id: tenantId, deleted_at: null, OR: [{ user_id: teacherId }, { profile_id: teacherId }] },
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        OR: [{ user_id: teacherId }, { profile_id: teacherId }],
+      },
       select: { id: true },
     });
     const staffId = staff?.id ?? teacherId;
@@ -50,7 +54,6 @@ export class TimetableSchedulesService {
     activeTimetableId: string | null,
   ) {
     if (!activeTimetableId) return [];
-
     return this.prisma.timetable_entries.findMany({
       where: {
         tenant_id: tenantId,
@@ -77,7 +80,6 @@ export class TimetableSchedulesService {
     },
   ) {
     if (!activeTimetableId) return { hasConflict: false };
-
     const where: Prisma.timetable_entriesWhereInput = {
       tenant_id: tenantId,
       timetable_id: activeTimetableId,
@@ -122,13 +124,11 @@ export class TimetableSchedulesService {
     }));
 
     if (!activeTimetableId) return allSlots;
-
     const bookedConditions: Prisma.timetable_entriesWhereInput[] = [];
     if (filters.classId)
       bookedConditions.push({ class_section_id: filters.classId });
     if (filters.teacherId)
       bookedConditions.push({ teacher_id: filters.teacherId });
-
     if (bookedConditions.length === 0) return allSlots;
 
     const bookedEntries = await this.prisma.timetable_entries.findMany({

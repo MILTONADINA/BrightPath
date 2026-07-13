@@ -38,9 +38,7 @@ describe('CommunicationsComposeService', () => {
     prisma = {
       communications: {
         findMany: jest.fn().mockResolvedValue([row()]),
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'c-1', status: 'draft' }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'c-1', status: 'draft' }),
         create: jest.fn().mockResolvedValue(row()),
         update: jest.fn().mockResolvedValue(row({ status: 'sent' })),
       },

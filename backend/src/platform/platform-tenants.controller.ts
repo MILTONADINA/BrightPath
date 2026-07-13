@@ -52,14 +52,12 @@ export class PlatformTenantsController {
   async getTenantAnalyticsComparison() {
     return this.tenantAnalyticsService.getTenantAnalyticsComparison();
   }
-
   @Get('tenants/counts-by-level')
   @ApiOperation({ summary: 'Tenant counts grouped by institution level' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getTenantCountsByLevel() {
     return this.tenantAnalyticsService.getTenantCountsByLevel();
   }
-
   @Post('tenants')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a new tenant (platform admin)' })
@@ -67,21 +65,18 @@ export class PlatformTenantsController {
   async createTenant(@Body() dto: CreateTenantDto) {
     return this.tenantsService.createTenant(dto);
   }
-
   @Delete('tenants/:id')
   @ApiOperation({ summary: 'Delete a tenant (platform admin)' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async deleteTenant(@Param('id', ParseUUIDPipe) id: string) {
     return this.tenantsService.deleteTenant(id);
   }
-
   @Get('tenants/:id')
   @ApiOperation({ summary: 'Get tenant by ID' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getTenantById(@Param('id', ParseUUIDPipe) id: string) {
     return this.platformService.getTenantById(id);
   }
-
   @Patch('tenants/:id')
   @ApiOperation({ summary: 'Update a tenant' })
   @Roles(UserRole.PLATFORM_ADMIN)
@@ -92,28 +87,29 @@ export class PlatformTenantsController {
   ) {
     return this.platformService.updateTenant(id, data, req.user?.sub);
   }
-
   @Get('tenants/:id/analytics')
   @ApiOperation({ summary: 'Get analytics for a specific tenant' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getTenantAnalytics(@Param('id', ParseUUIDPipe) id: string) {
     return this.platformService.getTenantAnalytics(id);
   }
-
   @Get('tenants/:id/principal-user')
   @ApiOperation({ summary: "Resolve a tenant's principal user" })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getTenantPrincipalUser(@Param('id', ParseUUIDPipe) id: string) {
     return this.tenantsService.getTenantPrincipalUser(id);
   }
-
   @Get('plans')
   @ApiOperation({ summary: 'Get all subscription plans' })
-  @Roles(UserRole.SCHOOL_ADMIN, UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
+  @Roles(
+    UserRole.SCHOOL_ADMIN,
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.PLATFORM_ADMIN,
+  )
   async getAllPlans() {
     return this.platformService.getAllPlans();
   }
-
   // Assignable plan_catalog rows (valid FK ids) — @Get('plans') templates P2003.
   @Get('subscription-plans')
   @ApiOperation({ summary: 'Get assignable subscription plans (plan_catalog)' })
@@ -126,7 +122,9 @@ export class PlatformTenantsController {
   @ApiOperation({ summary: 'Create or update a subscription plan' })
   @Roles(UserRole.PLATFORM_ADMIN)
   upsertSubscriptionPlan(@Body() plan: UpsertSubscriptionPlanDto) {
-    return this.platformService.upsertSubscriptionPlan(plan as unknown as Record<string, unknown>);
+    return this.platformService.upsertSubscriptionPlan(
+      plan as unknown as Record<string, unknown>,
+    );
   }
 
   @Get('tenants/:tenantId/subscription')

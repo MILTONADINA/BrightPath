@@ -70,10 +70,11 @@ describe('CommunicationMessagesReadController', () => {
     });
 
     it('should read page/limit off the single merged query DTO', async () => {
-      await controller.getMessages(
-        mockReq(),
-        { status: 'unread', page: 3, limit: 50 } as any,
-      );
+      await controller.getMessages(mockReq(), {
+        status: 'unread',
+        page: 3,
+        limit: 50,
+      } as any);
       expect(mockCommunicationService.getMessages).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',

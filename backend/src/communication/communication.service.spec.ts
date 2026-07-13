@@ -372,7 +372,9 @@ describe('CommunicationService', () => {
       const [payload] = mockAnnouncementsService.create.mock.calls.at(-1)!;
       expect(payload.target_class_id).toBe('class-9');
       expect(payload.expires_at).toBeInstanceOf(Date);
-      expect((payload.expires_at as Date).toISOString()).toContain('2026-04-30');
+      expect((payload.expires_at as Date).toISOString()).toContain(
+        '2026-04-30',
+      );
     });
 
     it('should omit target_class_id/expires_at when not provided', async () => {

@@ -108,6 +108,6 @@ export class SecurityPreferencesService {
       update: { ...patch, deleted_at: null, updated_at: new Date() },
       create: { tenant_id: tenantId, user_id: userId, ...patch },
     });
-    return this.toView(row as PrefRow);
+    return this.toView(row);
   }
 }

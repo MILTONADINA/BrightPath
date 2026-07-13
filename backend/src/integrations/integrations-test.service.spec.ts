@@ -66,9 +66,7 @@ describe('IntegrationsTestService — Airtel Money', () => {
   });
 
   it('uses the production base URL when environment is production', async () => {
-    mockHttpService.post.mockReturnValue(
-      of({ data: { access_token: 'tok' } }),
-    );
+    mockHttpService.post.mockReturnValue(of({ data: { access_token: 'tok' } }));
 
     await service.testConnection('t1', 'airtel', 'airtel_money', {
       ...airtelCreds,
@@ -113,10 +111,15 @@ describe('IntegrationsTestService — Airtel Money', () => {
   });
 
   it('rejects missing credentials without an HTTP call', async () => {
-    const result = await service.testConnection('t1', 'airtel', 'airtel_money', {
-      merchant_id: 'M123',
-      environment: 'sandbox',
-    });
+    const result = await service.testConnection(
+      't1',
+      'airtel',
+      'airtel_money',
+      {
+        merchant_id: 'M123',
+        environment: 'sandbox',
+      },
+    );
 
     expect(result.success).toBe(false);
     expect(result.error).toContain('Missing Airtel Money API credentials');

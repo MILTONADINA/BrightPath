@@ -97,7 +97,12 @@ describe('SecondaryPrefectService', () => {
       // Student relation is itself a narrow select of identity-only keys + the
       // public prefect photo (no admission_number / national_id / dob / guardian).
       expect(PREFECT_BOARD_SELECT.students).toEqual({
-        select: { id: true, first_name: true, last_name: true, photo_url: true },
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          photo_url: true,
+        },
       });
       const boardKeys = Object.keys(PREFECT_BOARD_SELECT);
       for (const banned of [

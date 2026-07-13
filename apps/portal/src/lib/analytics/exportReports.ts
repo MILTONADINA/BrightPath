@@ -23,7 +23,7 @@ function toCsv(headers: string[], rows: Cell[][]): string {
   };
   const lines = [headers, ...rows].map((row) => row.map(escape).join(','));
   // Leading BOM keeps Excel from mangling UTF-8; downloadText adds none itself.
-  return `﻿${lines.join('\n')}`;
+  return `\uFEFF${lines.join('\n')}`;
 }
 
 function stamp(): string {

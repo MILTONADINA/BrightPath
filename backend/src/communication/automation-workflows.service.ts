@@ -172,7 +172,7 @@ export class AutomationWorkflowsService {
       execution_count: (row['run_count'] as number) ?? 0,
       last_executed_at:
         row['last_run_at'] instanceof Date
-          ? (row['last_run_at'] as Date).toISOString()
+          ? row['last_run_at'].toISOString()
           : ((row['last_run_at'] as string) ?? null),
       created_at: this.toIso(row['created_at']),
       updated_at: this.toIso(row['updated_at']),

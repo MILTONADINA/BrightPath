@@ -17,7 +17,9 @@ import {
 // any property not declared here, so these names MUST match the store exactly —
 // otherwise a PATCH can never actually flip a toggle.
 export class UpdateAiSettingsDto {
-  @ApiPropertyOptional({ description: 'Whether AI message templates are enabled' })
+  @ApiPropertyOptional({
+    description: 'Whether AI message templates are enabled',
+  })
   @IsOptional()
   @IsBoolean()
   templates_enabled?: boolean;

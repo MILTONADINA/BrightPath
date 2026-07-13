@@ -53,7 +53,9 @@ export class PlatformTenantAnalyticsService {
     const activeBy = new Map(
       activeGroups.map((g) => [g.tenant_id, g._count._all]),
     );
-    const staffBy = new Map(staffGroups.map((g) => [g.tenant_id, g._count._all]));
+    const staffBy = new Map(
+      staffGroups.map((g) => [g.tenant_id, g._count._all]),
+    );
     const revenueBy = new Map(
       revenueGroups.map((g) => [g.tenant_id, Number(g._sum.amount ?? 0)]),
     );

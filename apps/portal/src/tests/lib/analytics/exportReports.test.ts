@@ -42,7 +42,7 @@ beforeEach(() => {
 describe('analytics CSV builders', () => {
   it('builds a funnel CSV with a header row and one row per step', () => {
     const csv = buildFunnelCsv(funnelData);
-    const lines = csv.replace(/^﻿/, '').split('\n');
+    const lines = csv.replace(/^\uFEFF/, '').split('\n');
     expect(lines[0]).toBe('Step,Order,Completed,Abandoned,Avg Time (s),Conversion Rate (%)');
     expect(lines).toHaveLength(3);
     expect(lines[2]).toBe('verify,2,80,20,120,80');

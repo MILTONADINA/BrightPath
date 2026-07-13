@@ -41,7 +41,11 @@ describe('PaymentInstallmentsService', () => {
           id: 'plan-1',
           total_amount: 1000,
           status: 'active',
-          students: { first_name: 'Ada', last_name: 'Obi', admission_number: 'A-1' },
+          students: {
+            first_name: 'Ada',
+            last_name: 'Obi',
+            admission_number: 'A-1',
+          },
           payment_installments: [
             {
               id: 'inst-1',
@@ -66,7 +70,10 @@ describe('PaymentInstallmentsService', () => {
         id: 'plan-1',
         student: { first_name: 'Ada', admission_number: 'A-1' },
       });
-      expect(result[0].installments[0]).toMatchObject({ id: 'inst-1', status: 'pending' });
+      expect(result[0].installments[0]).toMatchObject({
+        id: 'inst-1',
+        status: 'pending',
+      });
     });
 
     it('returns [] when the caller has no tenant', async () => {
@@ -79,7 +86,10 @@ describe('PaymentInstallmentsService', () => {
   describe('markInstallmentPaid', () => {
     it('marks the installment paid and completes the plan when none remain open', async () => {
       mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
-      mockPrisma.payment_installments.findFirst.mockResolvedValue({ id: 'inst-1', amount: 500 });
+      mockPrisma.payment_installments.findFirst.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+      });
       mockPrisma.payment_installments.update.mockResolvedValue({
         id: 'inst-1',
         amount: 500,
@@ -89,7 +99,11 @@ describe('PaymentInstallmentsService', () => {
       });
       mockPrisma.payment_installments.count.mockResolvedValue(0);
 
-      const result = await service.markInstallmentPaid(userId, 'plan-1', 'inst-1');
+      const result = await service.markInstallmentPaid(
+        userId,
+        'plan-1',
+        'inst-1',
+      );
 
       expect(mockPrisma.payment_installments.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -98,14 +112,19 @@ describe('PaymentInstallmentsService', () => {
         }),
       );
       expect(mockPrisma.payment_plans.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ status: 'completed' }) }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'completed' }),
+        }),
       );
       expect(result).toMatchObject({ id: 'inst-1', status: 'paid' });
     });
 
     it('leaves the plan active while installments remain open', async () => {
       mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
-      mockPrisma.payment_installments.findFirst.mockResolvedValue({ id: 'inst-1', amount: 500 });
+      mockPrisma.payment_installments.findFirst.mockResolvedValue({
+        id: 'inst-1',
+        amount: 500,
+      });
       mockPrisma.payment_installments.update.mockResolvedValue({
         id: 'inst-1',
         amount: 500,

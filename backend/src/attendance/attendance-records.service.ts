@@ -10,7 +10,6 @@ import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
 @Injectable()
 export class AttendanceRecordsService {
   constructor(private prisma: PrismaService) {}
-
   async createRecord(
     userId: string,
     data: Prisma.attendance_recordsUncheckedCreateInput,
@@ -33,7 +32,6 @@ export class AttendanceRecordsService {
       },
     });
   }
-
   async upsertEntry(
     data: Prisma.attendance_entriesUncheckedCreateInput,
     tenantId: string,
@@ -80,7 +78,6 @@ export class AttendanceRecordsService {
     });
     if (!user || !user.tenant_id)
       throw new ForbiddenException('User not found or no tenant associated');
-
     const where: Prisma.attendance_recordsWhereInput = {
       tenant_id: user.tenant_id,
     };
@@ -136,11 +133,15 @@ export class AttendanceRecordsService {
     });
     if (!user?.tenant_id)
       throw new ForbiddenException('User not found or no tenant associated');
-    // Daily rows are attendance_entries under the class record; the standalone
-    // `attendance` table is never written, so it always returned empty.
-    const records: Prisma.attendance_recordsWhereInput = { tenant_id: user.tenant_id };
+    // Daily rows are attendance_entries under the class record; standalone `attendance` table is never written.
+    const records: Prisma.attendance_recordsWhereInput = {
+      tenant_id: user.tenant_id,
+    };
     if (fromDate || toDate)
-      records.date = { ...(fromDate ? { gte: fromDate } : {}), ...(toDate ? { lte: toDate } : {}) };
+      records.date = {
+        ...(fromDate ? { gte: fromDate } : {}),
+        ...(toDate ? { lte: toDate } : {}),
+      };
     const entries = await this.prisma.attendance_entries.findMany({
       where: { student_id: studentId, attendance_records: records },
       take: 366,
@@ -163,7 +164,6 @@ export class AttendanceRecordsService {
         { recordId: id },
       );
   }
-
   // Narrow allowlist (no spread) — a phantom field can never reach Prisma.
   async updateRecord(
     id: string,

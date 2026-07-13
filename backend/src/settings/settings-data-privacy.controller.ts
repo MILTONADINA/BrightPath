@@ -33,7 +33,9 @@ export class SettingsDataPrivacyController {
   @Post('data-privacy/deletion-request')
   @HttpCode(HttpStatus.ACCEPTED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: "Record a data deletion request for the caller's tenant" })
+  @ApiOperation({
+    summary: "Record a data deletion request for the caller's tenant",
+  })
   requestDeletion(@Body() dto: RequestDataDeletionDto, @Req() req: AuthedReq) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.service.requestDataDeletion(tenantId, req.user?.sub, dto);

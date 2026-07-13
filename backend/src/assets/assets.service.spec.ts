@@ -621,10 +621,12 @@ describe('AssetsService', () => {
 
       expect(result.asset_category_id).toBe('cat-1');
       // FK must be validated against the caller's tenant before the write.
-      expect(mockPrismaService.asset_categories.findFirst).toHaveBeenCalledWith({
-        where: { id: 'cat-1', tenant_id: tenantId },
-        select: { id: true },
-      });
+      expect(mockPrismaService.asset_categories.findFirst).toHaveBeenCalledWith(
+        {
+          where: { id: 'cat-1', tenant_id: tenantId },
+          select: { id: true },
+        },
+      );
     });
 
     it('should reject a cross-tenant asset_category_id without writing', async () => {

@@ -167,7 +167,7 @@ export async function dedupeOrCreateAssignment(
       // lms_assignments has no `status` column — publication state is the
       // boolean is_published (the read layer maps it back to status).
       is_published: dto.status === 'published',
-    } as Prisma.lms_assignmentsUncheckedCreateInput,
+    },
   });
 }
 

@@ -32,7 +32,8 @@ export async function requireCallerStudentId(
   tenantId: string,
 ): Promise<string> {
   const id = await resolveCallerStudentId(prisma, userId, tenantId);
-  if (!id) throw new NotFoundException('Student record not found for this user');
+  if (!id)
+    throw new NotFoundException('Student record not found for this user');
   return id;
 }
 

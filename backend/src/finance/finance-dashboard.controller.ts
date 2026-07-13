@@ -71,7 +71,9 @@ export class FinanceDashboardController {
 
   @Get('payment-plans/detailed')
   @Roles(...READ_ROLES)
-  @ApiOperation({ summary: 'Payment plans with student + installment schedule' })
+  @ApiOperation({
+    summary: 'Payment plans with student + installment schedule',
+  })
   paymentPlansDetailed(@Req() req: Request) {
     return this.payments.findDetailedPaymentPlans(this.sub(req));
   }
@@ -87,7 +89,11 @@ export class FinanceDashboardController {
     @Param('installmentId', ParseUUIDPipe) installmentId: string,
     @Body() _dto: MarkInstallmentPaidDto,
   ) {
-    return this.payments.markInstallmentPaid(this.sub(req), planId, installmentId);
+    return this.payments.markInstallmentPaid(
+      this.sub(req),
+      planId,
+      installmentId,
+    );
   }
 
   @Get('students/:studentId/fees/detailed')

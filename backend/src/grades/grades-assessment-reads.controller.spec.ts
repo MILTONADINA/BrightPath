@@ -43,9 +43,9 @@ describe('GradesAssessmentReadsController', () => {
   });
 
   it('rejects a non-UUID assessmentIds token with 400', () => {
-    expect(() => controller.gradesByAssessments(`${U1},not-a-uuid`, req)).toThrow(
-      'assessmentIds must be UUIDs',
-    );
+    expect(() =>
+      controller.gradesByAssessments(`${U1},not-a-uuid`, req),
+    ).toThrow('assessmentIds must be UUIDs');
     expect(mockService.gradesByAssessments).not.toHaveBeenCalled();
   });
 

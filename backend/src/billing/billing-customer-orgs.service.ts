@@ -55,11 +55,7 @@ export class BillingCustomerOrgsService {
     });
   }
 
-  async update(
-    userId: string,
-    id: string,
-    dto: UpdateCustomerOrganizationDto,
-  ) {
+  async update(userId: string, id: string, dto: UpdateCustomerOrganizationDto) {
     const tenantId = await this.tenantOf(userId);
     // Assert the org belongs to the caller's tenant before mutating — never
     // trust the route id alone (cross-tenant IDOR guard).

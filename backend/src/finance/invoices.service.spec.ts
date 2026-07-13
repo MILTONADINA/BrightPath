@@ -1031,18 +1031,20 @@ describe('InvoicesService', () => {
       // Totals/counts now come from a status-grouped aggregate (unbounded), not
       // a reduce over the take:2000 display rows — so >2000-invoice terms don't
       // undercount. Mirror the two display rows in the groupBy buckets.
-      (mockPrismaService.invoices as any).groupBy = jest.fn().mockResolvedValue([
-        {
-          status: 'partial',
-          _sum: { total_amount: 10000, amount_paid: 4000 },
-          _count: { _all: 1 },
-        },
-        {
-          status: 'paid',
-          _sum: { total_amount: 5000, amount_paid: 5000 },
-          _count: { _all: 1 },
-        },
-      ]);
+      (mockPrismaService.invoices as any).groupBy = jest
+        .fn()
+        .mockResolvedValue([
+          {
+            status: 'partial',
+            _sum: { total_amount: 10000, amount_paid: 4000 },
+            _count: { _all: 1 },
+          },
+          {
+            status: 'paid',
+            _sum: { total_amount: 5000, amount_paid: 5000 },
+            _count: { _all: 1 },
+          },
+        ]);
       const res = await service.getReportByTerm('u-1', 'term-1');
       expect(res.totalExpected).toBe(15000);
       expect(res.totalCollected).toBe(9000);

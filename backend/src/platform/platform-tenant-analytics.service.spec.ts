@@ -121,8 +121,20 @@ describe('PlatformTenantAnalyticsService', () => {
   describe('getSubscriptionPlanCatalog', () => {
     it('maps active plan_catalog rows to the assignable-plan shape (price in units)', async () => {
       prisma.plan_catalog.findMany.mockResolvedValue([
-        { id: 'pc1', name: 'basic', display_name: 'Basic', monthly_price_cents: 1500, is_active: true },
-        { id: 'pc2', name: 'pro', display_name: '', monthly_price_cents: null, is_active: null },
+        {
+          id: 'pc1',
+          name: 'basic',
+          display_name: 'Basic',
+          monthly_price_cents: 1500,
+          is_active: true,
+        },
+        {
+          id: 'pc2',
+          name: 'pro',
+          display_name: '',
+          monthly_price_cents: null,
+          is_active: null,
+        },
       ]);
 
       const result = await service.getSubscriptionPlanCatalog();
@@ -131,9 +143,21 @@ describe('PlatformTenantAnalyticsService', () => {
         expect.objectContaining({ where: { is_active: true } }),
       );
       expect(result).toEqual([
-        { id: 'pc1', name: 'Basic', price: 15, billing_period: 'monthly', is_active: true },
+        {
+          id: 'pc1',
+          name: 'Basic',
+          price: 15,
+          billing_period: 'monthly',
+          is_active: true,
+        },
         // display_name '' falls back to name; null price → 0; null is_active → true
-        { id: 'pc2', name: 'pro', price: 0, billing_period: 'monthly', is_active: true },
+        {
+          id: 'pc2',
+          name: 'pro',
+          price: 0,
+          billing_period: 'monthly',
+          is_active: true,
+        },
       ]);
     });
   });

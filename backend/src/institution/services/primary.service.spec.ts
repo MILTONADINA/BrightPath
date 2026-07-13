@@ -587,7 +587,9 @@ describe('PrimaryService', () => {
       await service.findAllModules(userId);
 
       const arg = mockPrisma.kcpe_prep_modules.findMany.mock.calls[0][0];
-      expect(arg.include.kcpe_student_progress.where.student_id).toBe('stud-99');
+      expect(arg.include.kcpe_student_progress.where.student_id).toBe(
+        'stud-99',
+      );
       expect(arg.include.kcpe_student_progress.where.student_id).not.toBe(
         userId,
       );

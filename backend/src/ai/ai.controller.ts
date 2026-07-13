@@ -71,10 +71,7 @@ export class AiController {
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    await this.aiService.updateSettings(
-      tenantId,
-      updates as Partial<AISettings>,
-    );
+    await this.aiService.updateSettings(tenantId, updates);
     return { success: true };
   }
 

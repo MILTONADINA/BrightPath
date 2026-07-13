@@ -74,6 +74,8 @@ export async function resolveEnrolledSections(
   tenantId: string,
 ): Promise<Map<string, string>> {
   const enrolled = await prisma.student_enrollments.findMany({
+    // prisma-scan-allow-unbounded: bounded by the in:studentIds set (the grades
+    // payload being validated); a take cap would silently pass unchecked rows.
     where: {
       deleted_at: null,
       tenant_id: tenantId,

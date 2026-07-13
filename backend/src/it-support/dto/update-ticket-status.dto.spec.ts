@@ -38,8 +38,8 @@ describe('UpdateTicketStatusDto', () => {
 
   // forbidNonWhitelisted: only status is a valid field.
   it('rejects an unknown extra property', async () => {
-    expect(
-      await errorsFor({ status: 'open', resolved_at: 'now' }),
-    ).toContain('resolved_at');
+    expect(await errorsFor({ status: 'open', resolved_at: 'now' })).toContain(
+      'resolved_at',
+    );
   });
 });

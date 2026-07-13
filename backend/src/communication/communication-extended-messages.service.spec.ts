@@ -85,12 +85,9 @@ describe('CommunicationExtendedMessagesService', () => {
   describe('broadcast', () => {
     it('403s a non-admin broadcasting to the whole tenant (all)', async () => {
       await expect(
-        service.broadcast(
-          't-1',
-          'u-1',
-          { body: 'hi', recipientType: 'all' },
-          ['teacher'],
-        ),
+        service.broadcast('t-1', 'u-1', { body: 'hi', recipientType: 'all' }, [
+          'teacher',
+        ]),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(dispatch.dispatch).not.toHaveBeenCalled();
     });
@@ -180,7 +177,10 @@ describe('CommunicationExtendedMessagesService', () => {
         'all_parents',
       );
       expect(dispatch.dispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ recipient_type: 'role', filter_ids: ['parent'] }),
+        expect.objectContaining({
+          recipient_type: 'role',
+          filter_ids: ['parent'],
+        }),
       );
     });
 

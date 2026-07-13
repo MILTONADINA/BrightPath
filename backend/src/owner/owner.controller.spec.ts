@@ -513,7 +513,7 @@ describe('OwnerController', () => {
     });
 
     it('should reject a malformed start date with 400', async () => {
-      const svc = (analyticsController['ownerService'] as any);
+      const svc = analyticsController['ownerService'] as any;
       svc.getAggregatedReport = jest.fn().mockResolvedValue({});
 
       expect(() =>

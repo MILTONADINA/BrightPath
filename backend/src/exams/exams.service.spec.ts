@@ -416,7 +416,9 @@ describe('ExamsService', () => {
         start_date: new Date('2026-03-01'),
         end_date: new Date('2026-03-20'),
       });
-      mockPrismaService.exam_sessions.update.mockResolvedValue({ id: 'session-1' });
+      mockPrismaService.exam_sessions.update.mockResolvedValue({
+        id: 'session-1',
+      });
 
       await service.updateSession('session-1', 'tenant-1', {
         start_date: '2026-03-25',

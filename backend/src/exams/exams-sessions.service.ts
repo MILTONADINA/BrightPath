@@ -71,8 +71,8 @@ export class ExamsSessionsService {
     // documented/portal <input type="date"> wire format) with a
     // PrismaClientValidationError → 500. Write the already-coerced Date locals
     // back into the payload so the update lands as a clean 200.
-    if (data.start_date !== undefined) data.start_date = start as Date;
-    if (data.end_date !== undefined) data.end_date = end as Date;
+    if (data.start_date !== undefined) data.start_date = start;
+    if (data.end_date !== undefined) data.end_date = end;
     return this.prisma.exam_sessions.update({ where: { id }, data });
   }
 

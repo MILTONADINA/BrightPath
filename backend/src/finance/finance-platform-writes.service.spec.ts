@@ -147,7 +147,10 @@ describe('FinancePlatformWritesService', () => {
   it('recordSubscriptionPayment 404s for an invoice outside the caller tenant', async () => {
     prisma.subscription_invoices.findFirst.mockResolvedValue(null);
     await expect(
-      service.recordSubscriptionPayment(U, 'si-x', { amount: 10, method: 'cash' }),
+      service.recordSubscriptionPayment(U, 'si-x', {
+        amount: 10,
+        method: 'cash',
+      }),
     ).rejects.toThrow(NotFoundException);
     expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
   });
@@ -155,7 +158,10 @@ describe('FinancePlatformWritesService', () => {
   it('recordSubscriptionPayment throws Forbidden without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     await expect(
-      service.recordSubscriptionPayment(U, 'si-1', { amount: 10, method: 'cash' }),
+      service.recordSubscriptionPayment(U, 'si-1', {
+        amount: 10,
+        method: 'cash',
+      }),
     ).rejects.toThrow(ForbiddenException);
   });
 

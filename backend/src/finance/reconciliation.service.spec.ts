@@ -994,7 +994,10 @@ describe('ReconciliationService', () => {
         (mockPrismaService as any).credit_notes.create,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ amount: 3000, remaining_balance: 3000 }),
+          data: expect.objectContaining({
+            amount: 3000,
+            remaining_balance: 3000,
+          }),
         }),
       );
       // Only the 2000 balance is applied to the invoice.

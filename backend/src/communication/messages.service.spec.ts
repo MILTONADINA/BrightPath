@@ -494,7 +494,10 @@ describe('Communication MessagesService', () => {
       const rootArg = mockPrismaService.messages.findFirst.mock.calls[0][0];
       const rootRecipientSelect =
         rootArg.include.message_recipients.include.users.select;
-      expect(rootRecipientSelect).toEqual({ first_name: true, last_name: true });
+      expect(rootRecipientSelect).toEqual({
+        first_name: true,
+        last_name: true,
+      });
       expect(rootRecipientSelect.email).toBeUndefined();
       // sender's own address stays exposed — not a co-recipient leak
       expect(rootArg.include.users.select.email).toBe(true);

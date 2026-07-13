@@ -6,7 +6,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { assertAssessmentHasNoGrades } from './assessment-delete-guard';
-import { assertAssessmentRefsInTenant, resolveSectionToClass } from './assessment-tenant-guard';
+import {
+  assertAssessmentRefsInTenant,
+  resolveSectionToClass,
+} from './assessment-tenant-guard';
 import { assertMaxMarksNotBelowGrades } from './assessment-max-marks-guard';
 import {
   assertCallerCanMutateAssessment,
@@ -29,7 +32,6 @@ export class AssessmentsGradesService {
       select: { marks_obtained: true, max_marks: true },
       take: 500,
     });
-
     if (grades.length === 0) {
       return {
         count: 0,
@@ -180,8 +182,7 @@ export class AssessmentsGradesService {
     if (!assessment)
       throw new NotFoundException(`Assessment with ID ${id} not found`);
 
-    // Object-level auth: a plain teacher may only delete an assessment for a
-    // class/subject they teach; privileged roles bypass.
+    // Object-level auth: a plain teacher may only delete an assessment for a class/subject they teach; privileged roles bypass.
     await assertCallerCanMutateAssessment(
       this.prisma,
       assessment,

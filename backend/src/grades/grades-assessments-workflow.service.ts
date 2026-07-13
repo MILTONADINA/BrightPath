@@ -57,7 +57,8 @@ export class GradesAssessmentsWorkflowService {
       data: {
         status: to,
         workflow_status: to,
-        is_published: to === 'published' || to === 'verified' || to === 'released',
+        is_published:
+          to === 'published' || to === 'verified' || to === 'released',
         updated_at: new Date(),
       },
     });

@@ -57,9 +57,9 @@ describe('FinancePlatformWritesController', () => {
 
   it('recordSubscriptionPayment delegates with caller sub + invoice id + dto', async () => {
     const dto = { amount: 100, method: 'mpesa', transactionId: 'TX-9' };
-    expect(await controller.recordSubscriptionPayment(req, 'inv-1', dto)).toEqual(
-      { paymentId: 'sp' },
-    );
+    expect(
+      await controller.recordSubscriptionPayment(req, 'inv-1', dto),
+    ).toEqual({ paymentId: 'sp' });
     expect(writes.recordSubscriptionPayment).toHaveBeenCalledWith(
       'u-1',
       'inv-1',

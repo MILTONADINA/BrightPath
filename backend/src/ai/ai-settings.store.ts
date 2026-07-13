@@ -19,7 +19,9 @@ export type AiFeatureToggle =
 // Start of the current UTC calendar day — the daily_limit window boundary.
 function startOfUtcDay(): Date {
   const n = new Date();
-  return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()));
+  return new Date(
+    Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()),
+  );
 }
 
 export interface AISettings {

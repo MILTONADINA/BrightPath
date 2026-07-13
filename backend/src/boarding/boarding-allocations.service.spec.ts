@@ -363,7 +363,10 @@ describe('BoardingAllocationsService', () => {
 
     it('applies a case-insensitive students relation filter when search is provided', async () => {
       mockPrismaService.bed_allocations.findMany.mockResolvedValue([]);
-      await service.findBedAllocations('tenant-1', { search: 'ada', limit: 50 });
+      await service.findBedAllocations('tenant-1', {
+        search: 'ada',
+        limit: 50,
+      });
       const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
       expect(arg.take).toBe(50);
       expect(arg.where.students).toEqual({

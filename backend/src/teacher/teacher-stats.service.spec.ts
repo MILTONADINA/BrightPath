@@ -64,7 +64,9 @@ describe('TeacherStatsService', () => {
     // not the phantom 'pending' status that is never written.
     expect(mockPrisma.assignment_submissions.count).toHaveBeenNthCalledWith(2, {
       where: {
-        lms_assignments: { is: { created_by: 'user-99', tenant_id: 'tenant-1' } },
+        lms_assignments: {
+          is: { created_by: 'user-99', tenant_id: 'tenant-1' },
+        },
         status: { in: ['submitted', 'late'] },
       },
     });

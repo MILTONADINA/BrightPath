@@ -500,7 +500,9 @@ export class CreateCareerActivityDto {
   @IsOptional()
   activity_date?: string;
 
-  @ApiPropertyOptional({ description: 'Activity type (career_exploration_activities.activity_type)' })
+  @ApiPropertyOptional({
+    description: 'Activity type (career_exploration_activities.activity_type)',
+  })
   @IsString()
   @IsOptional()
   activity_type?: string;
@@ -671,7 +673,10 @@ export class AppointPrefectDto {
   @IsOptional()
   appointment_date?: string;
 
-  @ApiPropertyOptional({ description: 'Board category', enum: ['school', 'house', 'class', 'department'] })
+  @ApiPropertyOptional({
+    description: 'Board category',
+    enum: ['school', 'house', 'class', 'department'],
+  })
   @IsString()
   @IsOptional()
   category?: string;
@@ -681,7 +686,10 @@ export class AppointPrefectDto {
   @IsOptional()
   house_name?: string;
 
-  @ApiPropertyOptional({ description: 'Duties/responsibilities', type: [String] })
+  @ApiPropertyOptional({
+    description: 'Duties/responsibilities',
+    type: [String],
+  })
   @IsArray()
   @IsString({ each: true })
   @IsOptional()

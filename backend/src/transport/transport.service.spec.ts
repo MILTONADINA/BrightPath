@@ -474,7 +474,9 @@ describe('TransportService', () => {
       mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
         id: 'd-1',
       });
-      mockPrismaService.transport_drivers.update.mockResolvedValue({ id: 'd-1' });
+      mockPrismaService.transport_drivers.update.mockResolvedValue({
+        id: 'd-1',
+      });
 
       await service.updateDriver('d-1', 'tenant-1', {
         license_expiry: '2028-01-15',
@@ -490,7 +492,9 @@ describe('TransportService', () => {
       mockPrismaService.transport_drivers.findFirst.mockResolvedValue({
         id: 'd-1',
       });
-      mockPrismaService.transport_drivers.update.mockResolvedValue({ id: 'd-1' });
+      mockPrismaService.transport_drivers.update.mockResolvedValue({
+        id: 'd-1',
+      });
 
       await service.updateDriver('d-1', 'tenant-1', {
         first_name: 'Jane',

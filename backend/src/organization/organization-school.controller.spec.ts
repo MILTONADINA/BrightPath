@@ -78,7 +78,9 @@ describe('OrganizationSchool', () => {
   it('merges Academic/System/Communication preferences into settings JSON (no data loss)', async () => {
     prisma.organizations.findFirst.mockResolvedValue({
       id: 'school-1',
-      settings: { preferences: { academic_year: '2024/2025', enable_sms: true } },
+      settings: {
+        preferences: { academic_year: '2024/2025', enable_sms: true },
+      },
     });
     prisma.organizations.update.mockResolvedValue({});
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });

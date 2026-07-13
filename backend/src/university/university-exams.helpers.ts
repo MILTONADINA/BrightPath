@@ -50,5 +50,6 @@ export async function assertExamVenueInTenant(
     where: { id: venueId, tenant_id: tenantId },
     select: { id: true },
   });
-  if (!venue) throw new NotFoundException('Exam venue not found for this tenant');
+  if (!venue)
+    throw new NotFoundException('Exam venue not found for this tenant');
 }

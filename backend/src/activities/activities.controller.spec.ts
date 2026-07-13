@@ -1434,9 +1434,7 @@ describe('ActivitiesController', () => {
 
   it('findAllActivities — user absent', async () => {
     try {
-      await Promise.resolve(
-        controller.findAllActivities({} as any, {} as any),
-      );
+      await Promise.resolve(controller.findAllActivities({} as any, {} as any));
     } catch (_) {}
   });
 

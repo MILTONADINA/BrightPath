@@ -181,7 +181,11 @@ describe('InvoicesAnalyticsService', () => {
           amount_paid: 1800,
           status: 'paid',
           student_id: 's1',
-          students: { first_name: 'Ada', last_name: 'L', admission_number: 'A1' },
+          students: {
+            first_name: 'Ada',
+            last_name: 'L',
+            admission_number: 'A1',
+          },
         },
       ]);
       const res = await service.getReportByTerm(U, 'term-1');

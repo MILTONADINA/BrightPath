@@ -92,8 +92,9 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'Password status returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getPasswordStatus(@CurrentUser() user: AuthenticatedUser) {
-    const must_change_password =
-      await this.usersService.getMustChangePassword(user.sub);
+    const must_change_password = await this.usersService.getMustChangePassword(
+      user.sub,
+    );
     return { must_change_password };
   }
 

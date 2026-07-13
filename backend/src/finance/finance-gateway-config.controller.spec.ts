@@ -71,7 +71,9 @@ describe('FinanceGatewayConfigController', () => {
 
   it('accepts the cash provider (owner billing payment-methods toggle)', async () => {
     await controller.setGateway(req, 'cash', { is_enabled: true });
-    expect(svc.upsert).toHaveBeenCalledWith('u-1', 'cash', { is_enabled: true });
+    expect(svc.upsert).toHaveBeenCalledWith('u-1', 'cash', {
+      is_enabled: true,
+    });
   });
 
   it('falls back to empty sub when JWT has none', async () => {

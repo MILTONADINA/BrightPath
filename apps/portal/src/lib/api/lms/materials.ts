@@ -73,11 +73,11 @@ export async function createLMSAssignment(input: Omit<LMSAssignment, 'id' | 'ten
 }
 
 export async function fetchLMSAssignments(params: { courseId?: string; classId?: string; isPublished?: boolean }): Promise<LMSAssignment[]> {
-  const { data } = await backendApi.get<LMSAssignment[]>('/lms/assignments', { params }); return data;
+  const { data } = await backendApi.get<LMSAssignment[]>('/assignments', { params }); return data;
 }
 
 export async function fetchLMSAssignmentById(id: string): Promise<LMSAssignment | null> {
-  const { data } = await backendApi.get<LMSAssignment | null>(`/lms/assignments/${id}`); return data;
+  const { data } = await backendApi.get<LMSAssignment | null>(`/assignments/${id}`); return data;
 }
 
 export async function updateLMSAssignment(id: string, input: Partial<LMSAssignment>): Promise<LMSAssignment> {

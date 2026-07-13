@@ -137,7 +137,7 @@ describe('api/security', () => {
       severity: 'medium',
       status: 'reported',
     });
-    expect(mockPost).toHaveBeenCalledWith('/security/incidents', expect.objectContaining({ title: 'Vandalism' }));
+    expect(mockPost).toHaveBeenCalledWith('/security-ops/incidents', expect.objectContaining({ title: 'Vandalism' }));
     expect(result.id).toBe('si1');
   });
 

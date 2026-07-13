@@ -68,7 +68,7 @@ export class AirtelMoneyGateway implements PaymentGateway {
             amount: number;
             payment_reference: string | null;
             [key: string]: unknown;
-        }>(`/payments/${transactionId}`);
+        }>(`/finance/payments/${transactionId}`);
 
         if (!payment) throw new Error('Payment not found');
 

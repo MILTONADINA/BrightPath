@@ -75,7 +75,7 @@ describe('MtnMomoGateway', () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/payments/mtn/initiate',
+        '/finance/payments/mtn/initiate',
         expect.objectContaining({
           reference: 'INV-003',
           phoneNumber: '256771234567',
@@ -150,7 +150,7 @@ describe('MtnMomoGateway', () => {
 
       const result = await gateway.checkStatus('p2');
 
-      expect(mockGet).toHaveBeenCalledWith('/payments/p2');
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments/p2');
       expect(result.status).toBe('pending');
     });
 

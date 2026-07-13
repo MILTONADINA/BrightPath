@@ -261,7 +261,7 @@ export async function fetchCurrentTransferRequest(
 }
 
 export async function fetchPendingTransferRequests(): Promise<TransferRequest[]> {
-  const { data } = await backendApi.get<TransferRequest[]>('/organization/transfer-requests/pending');
+  const { data } = await backendApi.get<TransferRequest[]>('/owner/principal-transfer-requests');
   return data;
 }
 

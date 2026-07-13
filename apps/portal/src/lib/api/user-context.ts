@@ -50,7 +50,7 @@ export async function getCurrentUserProfile() {
   if (userError || !user) return null;
 
   // Get profile from backend API
-  const { data: profile } = await backendApi.get<UserProfile>('/auth/profile');
+  const { data: profile } = await backendApi.get<UserProfile>('/users/me/profile');
   return { user, profile };
 }
 

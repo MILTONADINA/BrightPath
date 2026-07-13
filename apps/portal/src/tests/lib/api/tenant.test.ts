@@ -162,10 +162,10 @@ describe('tenant API', () => {
   });
 
   describe('updateTenantConfig', () => {
-    it('should PATCH /organization/config', async () => {
-      mockPatch.mockResolvedValue({ data: { id: 'cfg1', language: 'sw' } });
+    it('should POST /organization/:tenantId/config', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'cfg1', language: 'sw' } });
       const result = await updateTenantConfig('ten1', { language: 'sw' });
-      expect(mockPatch).toHaveBeenCalledWith('/organization/config', { language: 'sw' });
+      expect(mockPost).toHaveBeenCalledWith('/organization/ten1/config', { config: { language: 'sw' } });
       expect(result.language).toBe('sw');
     });
   });

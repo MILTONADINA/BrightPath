@@ -43,7 +43,7 @@ export async function getUserStaffAssignments(
 export async function getCurrentStaffAssignments(
   userId: string
 ): Promise<StaffAssignment[]> {
-  const { data } = await backendApi.get<StaffAssignment[]>(`/staff/${userId}/assignments/current`);
+  const { data } = await backendApi.get<StaffAssignment[]>(`/staff/${userId}/assignments`);
   return data || [];
 }
 

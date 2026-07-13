@@ -158,7 +158,7 @@ export interface AdvancedAnalyticsData {
 }
 
 export async function fetchAdvancedAnalytics(): Promise<AdvancedAnalyticsData> {
-  const { data } = await backendApi.get<AdvancedAnalyticsData>('/analytics/advanced');
+  const { data } = await backendApi.get<AdvancedAnalyticsData>('/analytics/advanced/overview');
   return data;
 }
 

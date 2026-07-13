@@ -94,19 +94,19 @@ describe('api/lms', () => {
   });
 
   describe('fetchLMSAssignments', () => {
-    it('calls GET /lms/assignments with params', async () => {
+    it('calls GET /assignments with params', async () => {
       await fetchLMSAssignments({ classId: 'cls1', isPublished: true });
-      expect(mockGet).toHaveBeenCalledWith('/lms/assignments', {
+      expect(mockGet).toHaveBeenCalledWith('/assignments', {
         params: { classId: 'cls1', isPublished: true },
       });
     });
   });
 
   describe('fetchLMSAssignmentById', () => {
-    it('calls GET /lms/assignments/:id', async () => {
+    it('calls GET /assignments/:id', async () => {
       mockGet.mockResolvedValue({ data: { id: 'asgn1' } });
       await fetchLMSAssignmentById('asgn1');
-      expect(mockGet).toHaveBeenCalledWith('/lms/assignments/asgn1');
+      expect(mockGet).toHaveBeenCalledWith('/assignments/asgn1');
     });
   });
 

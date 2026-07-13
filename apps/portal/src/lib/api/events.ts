@@ -210,8 +210,13 @@ export async function fetchEventsByMonth(
   month: number,
   organizationId?: string
 ): Promise<Event[]> {
-  const { data } = await backendApi.get<Event[]>('/events/calendar', {
-    params: { year, month, organizationId },
+  const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
+  const lastDay = new Date(year, month, 0).getDate();
+  const endDate = `${year}-${String(month).padStart(2, '0')}-${String(
+    lastDay
+  ).padStart(2, '0')}`;
+  const { data } = await backendApi.get<Event[]>('/calendar/events', {
+    params: { startDate, endDate, organizationId },
   });
   return data;
 }
@@ -224,7 +229,7 @@ export async function fetchEventsForDateRange(
   endDate: string,
   organizationId?: string
 ): Promise<Event[]> {
-  const { data } = await backendApi.get<Event[]>('/events/range', {
+  const { data } = await backendApi.get<Event[]>('/calendar/events', {
     params: { startDate, endDate, organizationId },
   });
   return data;

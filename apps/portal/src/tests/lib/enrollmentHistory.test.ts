@@ -54,7 +54,7 @@ describe('enrollmentHistory', () => {
     it('calls the correct endpoint', async () => {
       mockGet.mockResolvedValue({ data: { class_id: 'class-5a' } });
       await getCurrentClass('student-abc');
-      expect(mockGet).toHaveBeenCalledWith('/academic/enrollment/current-class/student-abc');
+      expect(mockGet).toHaveBeenCalledWith('/academic/enrollment/current/student-abc');
     });
 
     it('returns null when class_id is null', async () => {

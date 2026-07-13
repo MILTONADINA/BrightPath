@@ -340,7 +340,7 @@ describe('Settings API', () => {
     it('should get activities with params', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'act1' }] });
       const res = await fetchActivities({ entityType: 'user', limit: 10 });
-      expect(mockGet).toHaveBeenCalledWith('/settings/activities', {
+      expect(mockGet).toHaveBeenCalledWith('/settings/audit-logs', {
         params: { entityType: 'user', limit: 10 },
       });
       expect(res).toEqual([{ id: 'act1' }]);
@@ -580,9 +580,9 @@ describe('Settings API', () => {
 
   describe('upsertAISettingsDetailed', () => {
     it('should post detailed AI settings', async () => {
-      mockPost.mockResolvedValue({ data: { summaries_enabled: true } });
+      mockPatch.mockResolvedValue({ data: { summaries_enabled: true } });
       const res = await upsertAISettingsDetailed({ summaries_enabled: true });
-      expect(mockPost).toHaveBeenCalledWith('/settings/ai/detailed', { summaries_enabled: true });
+      expect(mockPatch).toHaveBeenCalledWith('/settings/ai/detailed', { summaries_enabled: true });
       expect(res.summaries_enabled).toBe(true);
     });
   });
@@ -611,7 +611,7 @@ describe('Settings API', () => {
     it('should post format', async () => {
       mockPost.mockResolvedValue({ data: { format_pattern: '{YEAR}/{SEQ}' } });
       const res = await upsertAdmissionNumberFormat({ format_pattern: '{YEAR}/{SEQ}' });
-      expect(mockPost).toHaveBeenCalledWith('/settings/admission-number-format', { format_pattern: '{YEAR}/{SEQ}' });
+      expect(mockPost).toHaveBeenCalledWith('/settings/admission-numbers', { format_pattern: '{YEAR}/{SEQ}' });
       expect(res.format_pattern).toBe('{YEAR}/{SEQ}');
     });
   });

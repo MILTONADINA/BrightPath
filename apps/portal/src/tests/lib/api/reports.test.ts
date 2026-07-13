@@ -71,7 +71,7 @@ describe('api/reports', () => {
     mockGet.mockResolvedValue({ data: report });
 
     const result = await generateFinancialReport('org1', '2026-01-01', '2026-03-31');
-    expect(mockGet).toHaveBeenCalledWith('/reports/finance/summary', {
+    expect(mockGet).toHaveBeenCalledWith('/finance/summary', {
       params: { startDate: '2026-01-01', endDate: '2026-03-31' },
     });
     expect(result.collectionRate).toBe(80);

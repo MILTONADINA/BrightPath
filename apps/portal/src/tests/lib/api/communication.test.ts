@@ -528,13 +528,13 @@ describe('Communication API', () => {
 
   describe('checkMpesaConfigured', () => {
     it('should return true when configured', async () => {
-      mockGet.mockResolvedValue({ data: { configured: true } });
+      mockGet.mockResolvedValue({ data: { is_configured: true } });
       const res = await checkMpesaConfigured();
       expect(res).toBe(true);
     });
 
     it('should return false when not configured', async () => {
-      mockGet.mockResolvedValue({ data: { configured: false } });
+      mockGet.mockResolvedValue({ data: { is_configured: false } });
       const res = await checkMpesaConfigured();
       expect(res).toBe(false);
     });
@@ -554,7 +554,7 @@ describe('Communication API', () => {
 
   describe('checkSmsConfigured', () => {
     it('should return configured status', async () => {
-      mockGet.mockResolvedValue({ data: { configured: true } });
+      mockGet.mockResolvedValue({ data: { is_configured: true } });
       expect(await checkSmsConfigured()).toBe(true);
     });
 
@@ -566,7 +566,7 @@ describe('Communication API', () => {
 
   describe('checkWhatsappConfigured', () => {
     it('should return configured status', async () => {
-      mockGet.mockResolvedValue({ data: { configured: true } });
+      mockGet.mockResolvedValue({ data: { is_configured: true } });
       expect(await checkWhatsappConfigured()).toBe(true);
     });
 
@@ -578,7 +578,7 @@ describe('Communication API', () => {
 
   describe('checkAirtelConfigured', () => {
     it('should return configured status', async () => {
-      mockGet.mockResolvedValue({ data: { configured: true } });
+      mockGet.mockResolvedValue({ data: { is_active: true } });
       expect(await checkAirtelConfigured()).toBe(true);
     });
 
@@ -590,7 +590,7 @@ describe('Communication API', () => {
 
   describe('checkMtnConfigured', () => {
     it('should return configured status', async () => {
-      mockGet.mockResolvedValue({ data: { configured: true } });
+      mockGet.mockResolvedValue({ data: { is_active: true } });
       expect(await checkMtnConfigured()).toBe(true);
     });
 

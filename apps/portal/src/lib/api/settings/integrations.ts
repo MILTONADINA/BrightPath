@@ -261,7 +261,7 @@ export async function fetchAISettingsDetailed(): Promise<AISettingsDetailed | nu
 export async function upsertAISettingsDetailed(
   input: Partial<AISettingsDetailed>
 ): Promise<AISettingsDetailed> {
-  const { data } = await backendApi.post<AISettingsDetailed>('/settings/ai/detailed', input);
+  const { data } = await backendApi.patch<AISettingsDetailed>('/settings/ai/detailed', input);
   return data;
 }
 

@@ -77,7 +77,7 @@ describe('MpesaGateway', () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/payments/mpesa/initiate',
+        '/finance/mpesa/initiate',
         expect.objectContaining({
           reference: 'INV-005',
           phone_number: '254700000001',
@@ -171,7 +171,7 @@ describe('MpesaGateway', () => {
 
       const result = await gateway.checkStatus('p3');
 
-      expect(mockGet).toHaveBeenCalledWith('/payments/p3');
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments/p3');
       expect(result.status).toBe('pending');
       expect(result.paidAt).toBeUndefined();
     });

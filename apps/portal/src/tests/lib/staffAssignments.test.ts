@@ -68,7 +68,7 @@ describe('getCurrentStaffAssignments', () => {
   it('calls the /current endpoint', async () => {
     mockGet.mockResolvedValue({ data: [SAMPLE] });
     await getCurrentStaffAssignments('user-1');
-    expect(mockGet).toHaveBeenCalledWith('/staff/user-1/assignments/current');
+    expect(mockGet).toHaveBeenCalledWith('/staff/user-1/assignments');
   });
 
   it('returns empty array on null data', async () => {

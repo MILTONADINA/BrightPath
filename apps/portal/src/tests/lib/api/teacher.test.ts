@@ -541,7 +541,7 @@ describe('Teacher API', () => {
     it('should get current term', async () => {
       mockGet.mockResolvedValue({ data: { id: 't1' } });
       const res = await fetchCurrentTermBySchool('s1');
-      expect(mockGet).toHaveBeenCalledWith('/academic/current-term');
+      expect(mockGet).toHaveBeenCalledWith('/teacher/term');
       expect(res).toEqual({ id: 't1' });
     });
   });

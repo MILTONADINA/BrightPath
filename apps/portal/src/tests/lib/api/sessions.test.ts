@@ -337,7 +337,7 @@ describe('Sessions API', () => {
     it('should generate codes', async () => {
       mockPost.mockResolvedValue({ data: { codes: ['code1', 'code2'] } });
       const res = await generateBackupCodes('u1');
-      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/backup-codes');
+      expect(mockPost).toHaveBeenCalledWith('/security/mfa/u1/backup-codes/regenerate');
       expect(res).toEqual(['code1', 'code2']);
     });
   });

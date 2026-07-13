@@ -16,7 +16,7 @@ export async function fetchActivities(params: {
   dateTo?: string;
   limit?: number;
 }): Promise<ActivityLog[]> {
-  const { data } = await backendApi.get<ActivityLog[]>('/settings/activities', {
+  const { data } = await backendApi.get<ActivityLog[]>('/settings/audit-logs', {
     params,
   });
   return data;

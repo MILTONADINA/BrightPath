@@ -83,7 +83,7 @@ export async function getClassSubjects(
   classId: string,
   level: string
 ): Promise<SubjectCatalog[]> {
-  const { data } = await backendApi.get<SubjectCatalog[]>(`/academic/classes/${classId}/subjects`, {
+  const { data } = await backendApi.get<SubjectCatalog[]>(`/classes/${classId}/subjects`, {
     params: { level }
   });
   return data || [];

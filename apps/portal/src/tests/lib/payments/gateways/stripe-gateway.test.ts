@@ -70,7 +70,7 @@ describe('StripeGateway', () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/payments/stripe/create-intent',
+        '/finance/stripe/create-intent',
         expect.objectContaining({ amount: 1000, currency: 'kes' })
       );
     });
@@ -89,7 +89,7 @@ describe('StripeGateway', () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/payments/stripe/create-intent',
+        '/finance/stripe/create-intent',
         expect.objectContaining({ invoice_id: 'inv-xyz' })
       );
     });
@@ -107,7 +107,7 @@ describe('StripeGateway', () => {
       });
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/payments/stripe/create-intent',
+        '/finance/stripe/create-intent',
         expect.objectContaining({ currency: 'usd' })
       );
     });

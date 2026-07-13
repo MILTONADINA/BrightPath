@@ -23,7 +23,7 @@ export async function getMutationContext(): Promise<MutationContext> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
-  const { data: profile } = await backendApi.get<{ tenant_id: string; id: string }>("/auth/profile/context");
+  const { data: profile } = await backendApi.get<{ tenant_id: string; id: string }>("/users/me/profile");
 
   if (!profile?.tenant_id) {
     throw new Error("User profile is not fully loaded");

@@ -44,12 +44,12 @@ describe('api/principal', () => {
 
   // ---- fetchPendingApprovals ----
 
-  it('fetchPendingApprovals calls GET /principal/pending-approvals', async () => {
+  it('fetchPendingApprovals calls GET /principal/approvals/counts', async () => {
     mockGet.mockResolvedValue({
       data: { assessments: 3, expenses: 1, leaveRequests: 2 },
     });
     const result = await fetchPendingApprovals();
-    expect(mockGet).toHaveBeenCalledWith('/principal/pending-approvals');
+    expect(mockGet).toHaveBeenCalledWith('/principal/approvals/counts');
     expect(result.assessments).toBe(3);
     expect(result.leaveRequests).toBe(2);
   });
@@ -69,14 +69,14 @@ describe('api/principal', () => {
 
   // ---- fetchUpcomingEvents ----
 
-  it('fetchUpcomingEvents calls GET /principal/upcoming-events', async () => {
+  it('fetchUpcomingEvents calls GET /calendar/events/upcoming', async () => {
     mockGet.mockResolvedValue({
       data: [
         { id: 'ev1', title: 'Sports Day', start_date: '2026-02-01', end_date: '2026-02-01', event_type: 'sports' },
       ],
     });
     const result = await fetchUpcomingEvents();
-    expect(mockGet).toHaveBeenCalledWith('/principal/upcoming-events');
+    expect(mockGet).toHaveBeenCalledWith('/calendar/events/upcoming');
     expect(result[0].title).toBe('Sports Day');
   });
 
@@ -95,12 +95,12 @@ describe('api/principal', () => {
 
   // ---- fetchOverdueFees ----
 
-  it('fetchOverdueFees calls GET /principal/overdue-fees and returns count and total', async () => {
+  it('fetchOverdueFees calls GET /finance/overdue-fees and returns count and total', async () => {
     mockGet.mockResolvedValue({
       data: { count: 15, total: 45000 },
     });
     const result = await fetchOverdueFees();
-    expect(mockGet).toHaveBeenCalledWith('/principal/overdue-fees');
+    expect(mockGet).toHaveBeenCalledWith('/finance/overdue-fees');
     expect(result.count).toBe(15);
     expect(result.total).toBe(45000);
   });

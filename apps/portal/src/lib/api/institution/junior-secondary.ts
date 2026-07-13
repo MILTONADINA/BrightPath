@@ -174,7 +174,7 @@ export async function fetchPracticalAssessments(
   classId?: string
 ): Promise<PracticalAssessment[]> {
   const { data } = await backendApi.get<PracticalAssessment[]>(
-    '/institution/junior-secondary/practical-assessments',
+    '/institution/jss/practical-assessments',
     { params: { subjectId, classId } }
   );
   return data;
@@ -184,7 +184,7 @@ export async function createPracticalAssessment(
   input: Omit<PracticalAssessment, 'id' | 'tenant_id' | 'created_at'>
 ): Promise<PracticalAssessment> {
   const { data } = await backendApi.post<PracticalAssessment>(
-    '/institution/junior-secondary/practical-assessments',
+    '/institution/jss/practical-assessments',
     input
   );
   return data;

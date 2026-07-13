@@ -104,7 +104,7 @@ export async function cancelInvitation(id: string): Promise<{ success: boolean; 
  */
 export async function getInvitationByToken(token: string): Promise<Invitation | null> {
   try {
-    const { data } = await backendApi.get<Invitation>(`/invitations/token/${token}`);
+    const { data } = await backendApi.get<Invitation>(`/onboarding/invitation/${token}`);
     return data;
   } catch {
     return null;

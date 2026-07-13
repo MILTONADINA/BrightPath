@@ -37,10 +37,10 @@ describe('api/consent', () => {
 
   // ---- User Context ----
 
-  it('getCurrentUserForConsent calls GET /auth/me', async () => {
+  it('getCurrentUserForConsent calls GET /users/me/profile', async () => {
     mockGet.mockResolvedValue({ data: { id: 'u1', email: 'user@test.com' } });
     const result = await getCurrentUserForConsent();
-    expect(mockGet).toHaveBeenCalledWith('/auth/me');
+    expect(mockGet).toHaveBeenCalledWith('/users/me/profile');
     expect(result!.id).toBe('u1');
     expect(result!.email).toBe('user@test.com');
   });

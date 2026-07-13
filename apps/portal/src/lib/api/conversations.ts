@@ -135,7 +135,7 @@ export async function removeParticipant(
 }
 
 export async function getUnreadCount(_userId?: string): Promise<number> {
-  const { data } = await backendApi.get<{ count: number }>('/conversations/unread-count');
+  const { data } = await backendApi.get<{ count: number }>('/conversations/parent-teacher/unread-count');
   return data.count;
 }
 

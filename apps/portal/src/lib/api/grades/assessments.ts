@@ -105,7 +105,7 @@ export async function fetchAssessmentGradeStats(
   passingMarks: number = 0
 ): Promise<AssessmentGradeStats> {
   const { data } = await backendApi.get<AssessmentGradeStats>(
-    `/grades/assessments/${assessmentId}/stats`,
+    `/grades/assessments/${assessmentId}/statistics`,
     { params: { passingMarks } }
   );
   return data;

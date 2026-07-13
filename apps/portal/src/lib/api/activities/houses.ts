@@ -45,12 +45,12 @@ export async function assignStudentToHouse(studentId: string, houseId: string, a
 }
 
 export async function awardHousePoints(houseId: string, points: number, reason: string, studentId?: string, category?: string): Promise<HousePointsEntry> {
-  const { data } = await backendApi.post<HousePointsEntry>(`/activities/houses/${houseId}/points/award`, { points, reason, studentId, category });
+  const { data } = await backendApi.post<HousePointsEntry>(`/activities/houses/${houseId}/points`, { points, reason, studentId, category });
   return data;
 }
 
 export async function deductHousePoints(houseId: string, points: number, reason: string, studentId?: string, category?: string): Promise<HousePointsEntry> {
-  const { data } = await backendApi.post<HousePointsEntry>(`/activities/houses/${houseId}/points/deduct`, { points, reason, studentId, category });
+  const { data } = await backendApi.post<HousePointsEntry>(`/activities/houses/${houseId}/deduct`, { points, reason, studentId, category });
   return data;
 }
 
@@ -60,7 +60,7 @@ export async function getHouseLeaderboard(academicYearId?: string): Promise<Hous
 }
 
 export async function getHousePointsHistory(houseId: string): Promise<HousePointsEntry[]> {
-  const { data } = await backendApi.get<HousePointsEntry[]>(`/activities/houses/${houseId}/points/history`);
+  const { data } = await backendApi.get<HousePointsEntry[]>(`/activities/houses/${houseId}/points-history`);
   return data;
 }
 

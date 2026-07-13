@@ -128,10 +128,10 @@ describe('api/activities', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('getStudentActivities calls GET /activities/students/:id/activities', async () => {
+  it('getStudentActivities calls GET /activities/students/:id', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
     const result = await getStudentActivities('s1');
-    expect(mockGet).toHaveBeenCalledWith('/activities/students/s1/activities');
+    expect(mockGet).toHaveBeenCalledWith('/activities/students/s1');
     expect(result).toHaveLength(1);
   });
 
@@ -205,17 +205,17 @@ describe('api/activities', () => {
     });
   });
 
-  it('awardHousePoints calls POST /activities/houses/:id/points/award', async () => {
+  it('awardHousePoints calls POST /activities/houses/:id/points', async () => {
     mockPost.mockResolvedValue({ data: { id: 'hp1', points: 10 } });
     const result = await awardHousePoints('h1', 10, 'Sports day');
-    expect(mockPost).toHaveBeenCalledWith('/activities/houses/h1/points/award', expect.objectContaining({ points: 10 }));
+    expect(mockPost).toHaveBeenCalledWith('/activities/houses/h1/points', expect.objectContaining({ points: 10 }));
     expect(result.points).toBe(10);
   });
 
-  it('deductHousePoints calls POST /activities/houses/:id/points/deduct', async () => {
+  it('deductHousePoints calls POST /activities/houses/:id/deduct', async () => {
     mockPost.mockResolvedValue({ data: { id: 'hp2', points: 5 } });
     await deductHousePoints('h1', 5, 'Misconduct');
-    expect(mockPost).toHaveBeenCalledWith('/activities/houses/h1/points/deduct', expect.objectContaining({ points: 5 }));
+    expect(mockPost).toHaveBeenCalledWith('/activities/houses/h1/deduct', expect.objectContaining({ points: 5 }));
   });
 
   it('getHouseLeaderboard calls GET /activities/houses/leaderboard', async () => {
@@ -225,10 +225,10 @@ describe('api/activities', () => {
     expect(result[0].total_points).toBe(100);
   });
 
-  it('getHousePointsHistory calls GET /activities/houses/:id/points/history', async () => {
+  it('getHousePointsHistory calls GET /activities/houses/:id/points-history', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'hp1', points: 5 }] });
     const result = await getHousePointsHistory('h1');
-    expect(mockGet).toHaveBeenCalledWith('/activities/houses/h1/points/history');
+    expect(mockGet).toHaveBeenCalledWith('/activities/houses/h1/points-history');
     expect(result).toHaveLength(1);
   });
 

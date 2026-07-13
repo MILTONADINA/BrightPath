@@ -500,18 +500,18 @@ describe('Platform API', () => {
 
   describe('suspendTenant', () => {
     it('should suspend tenant', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } });
+      mockPatch.mockResolvedValue({ data: { success: true } });
       const res = await suspendTenant('t1');
-      expect(mockPost).toHaveBeenCalledWith('/platform/tenants/t1/suspend');
+      expect(mockPatch).toHaveBeenCalledWith('/platform/tenants/t1', { status: 'suspended' });
       expect(res.success).toBe(true);
     });
   });
 
   describe('activateTenant', () => {
     it('should activate tenant', async () => {
-      mockPost.mockResolvedValue({ data: { success: true } });
+      mockPatch.mockResolvedValue({ data: { success: true } });
       const res = await activateTenant('t1');
-      expect(mockPost).toHaveBeenCalledWith('/platform/tenants/t1/activate');
+      expect(mockPatch).toHaveBeenCalledWith('/platform/tenants/t1', { status: 'active' });
       expect(res.success).toBe(true);
     });
   });
@@ -520,7 +520,7 @@ describe('Platform API', () => {
     it('should get tenant principal', async () => {
       mockGet.mockResolvedValue({ data: { id: 'p1', name: 'Principal' } });
       const res = await fetchTenantPrincipal('t1');
-      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/t1/principal');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/t1/principal-user');
       expect(res?.name).toBe('Principal');
     });
   });
@@ -534,7 +534,7 @@ describe('Platform API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'al1' }] });
       const filters = { action: 'login', tenant_id: 't1' };
       const res = await fetchFilteredAuditLogs(filters);
-      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/filtered', { params: filters });
+      expect(mockGet).toHaveBeenCalledWith('/platform/audit-logs/search', { params: filters });
       expect(res).toEqual([{ id: 'al1' }]);
     });
   });
@@ -721,7 +721,7 @@ describe('Platform API', () => {
     it('should get directory list', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchTenantDirectoryList();
-      expect(mockGet).toHaveBeenCalledWith('/platform/tenants/list');
+      expect(mockGet).toHaveBeenCalledWith('/platform/tenants');
     });
   });
 

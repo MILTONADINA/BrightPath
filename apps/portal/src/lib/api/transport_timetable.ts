@@ -141,7 +141,7 @@ export async function fetchRouteAssignments(routeId: string) {
 export async function createTimetable(
   input: Omit<Timetable, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>
 ): Promise<Timetable> {
-  const { data } = await backendApi.post<Timetable>('/timetable', input);
+  const { data } = await backendApi.post<Timetable>('/timetables', input);
   return data;
 }
 
@@ -153,8 +153,8 @@ export async function addTimetableEntries(
   entries: Omit<TimetableEntry, 'id' | 'tenant_id' | 'timetable_id' | 'created_at' | 'updated_at'>[]
 ): Promise<TimetableEntry[]> {
   const { data } = await backendApi.post<TimetableEntry[]>(
-    `/timetable/${timetableId}/entries`,
-    entries
+    '/timetables/entries/bulk',
+    entries.map((entry) => ({ ...entry, timetable_id: timetableId }))
   );
   return data;
 }

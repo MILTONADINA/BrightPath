@@ -77,7 +77,7 @@ export function useTeacherAssessmentStats(teacherId: string) {
         queryKey: ["assessment_stats", "teacher", teacherId],
         queryFn: async () => {
             if (!teacherId) return null;
-            const { data } = await backendApi.get<TeacherAssessmentStats>(`/assessments/stats/teacher/${teacherId}`);
+            const { data } = await backendApi.get<TeacherAssessmentStats>(`/grades/teacher/${teacherId}/assessment-stats`);
             return data;
         },
         enabled: !!teacherId,
@@ -97,7 +97,7 @@ export function useClassPerformanceOverview(teacherId: string) {
         queryKey: ["class_performance", "teacher", teacherId],
         queryFn: async () => {
             if (!teacherId) return [];
-            const { data } = await backendApi.get<ClassPerformanceData[]>(`/analytics/teacher/${teacherId}/class-performance`);
+            const { data } = await backendApi.get<ClassPerformanceData[]>(`/grades/teacher/${teacherId}/class-performance`);
             return data;
         },
         enabled: !!teacherId,

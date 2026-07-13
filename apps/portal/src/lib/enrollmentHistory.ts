@@ -44,7 +44,7 @@ export interface TransferStudentData {
  */
 export async function getCurrentClass(studentId: string): Promise<string | null> {
   try {
-    const { data } = await backendApi.get<{ class_id: string | null }>(`/academic/enrollment/current-class/${studentId}`);
+    const { data } = await backendApi.get<{ class_id: string | null }>(`/academic/enrollment/current/${studentId}`);
     return data?.class_id ?? null;
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");

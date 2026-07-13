@@ -166,10 +166,10 @@ describe('api/students', () => {
     expect(result[0].reference_number).toBe('R1');
   });
 
-  it('fetchStudentAttendance calls GET /attendance/student/:id with date params', async () => {
+  it('fetchStudentAttendance calls GET /attendance/student/:id/records with date params', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'att1', date: '2026-01-10', status: 'present' }] });
     const result = await fetchStudentAttendance('s1', '2026-01-01', '2026-01-31');
-    expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1', {
+    expect(mockGet).toHaveBeenCalledWith('/attendance/student/s1/records', {
       params: { fromDate: '2026-01-01', toDate: '2026-01-31' },
     });
     expect(result[0].status).toBe('present');

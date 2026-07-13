@@ -446,14 +446,14 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: { total_students: 30, pass_rate: 80 } });
 
       await fetchAssessmentGradeStats('a1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/a1/stats', { params: { passingMarks: 0 } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/a1/statistics', { params: { passingMarks: 0 } });
     });
 
     it('should GET with custom passingMarks', async () => {
       mockGet.mockResolvedValue({ data: { total_students: 30 } });
 
       await fetchAssessmentGradeStats('a1', 50);
-      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/a1/stats', { params: { passingMarks: 50 } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/a1/statistics', { params: { passingMarks: 50 } });
     });
   });
 

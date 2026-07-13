@@ -29,7 +29,7 @@ export interface Consent {
  */
 export async function getCurrentUserForConsent() {
   try {
-    const { data } = await backendApi.get<{ id: string; email: string } | null>('/auth/me');
+    const { data } = await backendApi.get<{ id: string; email: string } | null>('/users/me/profile');
     return data;
   } catch {
     return null;

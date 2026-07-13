@@ -27,7 +27,7 @@ export class MtnMomoGateway implements PaymentGateway {
                 referenceId?: string;
                 error?: string;
             }>(
-                '/payments/mtn/initiate',
+                '/finance/payments/mtn/initiate',
                 {
                     invoiceId: request.metadata?.invoiceId as string | undefined,
                     reference: request.reference,
@@ -70,7 +70,7 @@ export class MtnMomoGateway implements PaymentGateway {
             amount: number;
             payment_reference: string | null;
             [key: string]: unknown;
-        }>(`/payments/${transactionId}`);
+        }>(`/finance/payments/${transactionId}`);
 
         if (!payment) throw new Error('Payment not found');
 

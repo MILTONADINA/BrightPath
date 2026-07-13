@@ -140,7 +140,7 @@ describe('api/conversations', () => {
   it('getUnreadCount calls GET /conversations/unread-count', async () => {
     mockGet.mockResolvedValue({ data: { count: 7 } });
     const result = await getUnreadCount();
-    expect(mockGet).toHaveBeenCalledWith('/conversations/unread-count');
+    expect(mockGet).toHaveBeenCalledWith('/conversations/parent-teacher/unread-count');
     expect(result).toBe(7);
   });
 

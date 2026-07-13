@@ -95,10 +95,10 @@ export async function fetchTenantConfig(_tenantId?: string): Promise<TenantConfi
 }
 
 export async function updateTenantConfig(
-  _tenantId: string,
+  tenantId: string,
   config: Partial<TenantConfig>
 ): Promise<TenantConfig> {
-  const { data } = await backendApi.patch<TenantConfig>('/organization/config', config);
+  const { data } = await backendApi.post<TenantConfig>(`/organization/${tenantId}/config`, { config });
   return data;
 }
 

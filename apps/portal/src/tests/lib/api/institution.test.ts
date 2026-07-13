@@ -292,7 +292,7 @@ describe('Institution API', () => {
     it('fetchPracticalAssessments with params', async () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchPracticalAssessments('subj1', 'class1');
-      expect(mockGet).toHaveBeenCalledWith('/institution/junior-secondary/practical-assessments', { params: { subjectId: 'subj1', classId: 'class1' } });
+      expect(mockGet).toHaveBeenCalledWith('/institution/jss/practical-assessments', { params: { subjectId: 'subj1', classId: 'class1' } });
     });
 
     it('createPracticalAssessment posts assessment', async () => {
@@ -303,7 +303,7 @@ describe('Institution API', () => {
       mockPost.mockResolvedValue({ data: { id: '1', ...input } });
 
       const result = await createPracticalAssessment(input);
-      expect(mockPost).toHaveBeenCalledWith('/institution/junior-secondary/practical-assessments', input);
+      expect(mockPost).toHaveBeenCalledWith('/institution/jss/practical-assessments', input);
       expect(result.max_score).toBe(50);
     });
 

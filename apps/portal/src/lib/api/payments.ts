@@ -51,6 +51,6 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data } = await backendApi.get<CurrentProfile>('/auth/profile');
+  const { data } = await backendApi.get<CurrentProfile>('/users/me/profile');
   return data;
 }

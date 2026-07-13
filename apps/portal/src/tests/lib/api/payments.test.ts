@@ -68,13 +68,13 @@ describe('api/payments', () => {
     expect(mockGet).not.toHaveBeenCalled();
   });
 
-  it('getCurrentProfile calls GET /auth/profile when user is authenticated', async () => {
+  it('getCurrentProfile calls GET /users/me/profile when user is authenticated', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'supabase-user-1' } } });
     mockGet.mockResolvedValue({
       data: { id: 'profile1', tenant_id: 't1', full_name: 'John Doe', email: 'john@school.ke' },
     });
     const result = await getCurrentProfile();
-    expect(mockGet).toHaveBeenCalledWith('/auth/profile');
+    expect(mockGet).toHaveBeenCalledWith('/users/me/profile');
     expect(result?.id).toBe('profile1');
     expect(result?.tenant_id).toBe('t1');
   });

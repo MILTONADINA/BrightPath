@@ -219,10 +219,10 @@ describe('api/events', () => {
   });
 
   describe('fetchEventsByMonth', () => {
-    it('calls GET /events/calendar with year and month', async () => {
+    it('calls GET /calendar/events with derived start/end date range', async () => {
       await fetchEventsByMonth(2026, 5, 'org1');
-      expect(mockGet).toHaveBeenCalledWith('/events/calendar', {
-        params: { year: 2026, month: 5, organizationId: 'org1' },
+      expect(mockGet).toHaveBeenCalledWith('/calendar/events', {
+        params: { startDate: '2026-05-01', endDate: '2026-05-31', organizationId: 'org1' },
       });
     });
   });

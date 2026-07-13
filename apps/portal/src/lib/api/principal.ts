@@ -52,7 +52,7 @@ export interface OverdueFees {
 export async function fetchPendingApprovals(
   _schoolId?: string
 ): Promise<PendingApprovals> {
-  const { data } = await backendApi.get<PendingApprovals>('/principal/pending-approvals');
+  const { data } = await backendApi.get<PendingApprovals>('/principal/approvals/counts');
   return data;
 }
 
@@ -66,7 +66,7 @@ export async function fetchRecentCommunications(
 }
 
 export async function fetchUpcomingEvents(_schoolId?: string): Promise<UpcomingEvent[]> {
-  const { data } = await backendApi.get<UpcomingEvent[]>('/principal/upcoming-events');
+  const { data } = await backendApi.get<UpcomingEvent[]>('/calendar/events/upcoming');
   return data;
 }
 
@@ -76,7 +76,7 @@ export async function fetchSystemAlerts(_tenantId?: string): Promise<SystemAlert
 }
 
 export async function fetchOverdueFees(_tenantId?: string): Promise<OverdueFees> {
-  const { data } = await backendApi.get<OverdueFees>('/principal/overdue-fees');
+  const { data } = await backendApi.get<OverdueFees>('/finance/overdue-fees');
   return data;
 }
 

@@ -139,10 +139,10 @@ describe('api/invitations', () => {
   });
 
   describe('getInvitationByToken', () => {
-    it('calls GET /invitations/token/:token', async () => {
+    it('calls GET /onboarding/invitation/:token', async () => {
       mockGet.mockResolvedValue({ data: { id: 'inv1', invitation_token: 'tok123' } });
       const result = await getInvitationByToken('tok123');
-      expect(mockGet).toHaveBeenCalledWith('/invitations/token/tok123');
+      expect(mockGet).toHaveBeenCalledWith('/onboarding/invitation/tok123');
       expect(result?.id).toBe('inv1');
     });
 

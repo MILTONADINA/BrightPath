@@ -50,7 +50,7 @@ describe('api/contractOverrides', () => {
 
   // ---- Tenants ----
 
-  it('fetchTenantsForAdmin calls GET /admin/tenants', async () => {
+  it('fetchTenantsForAdmin calls GET /platform/tenants', async () => {
     mockGet.mockResolvedValue({
       data: [
         { id: 't1', name: 'School A' },
@@ -58,7 +58,7 @@ describe('api/contractOverrides', () => {
       ],
     });
     const result = await fetchTenantsForAdmin();
-    expect(mockGet).toHaveBeenCalledWith('/admin/tenants');
+    expect(mockGet).toHaveBeenCalledWith('/platform/tenants');
     expect(result).toHaveLength(2);
     expect(result[0].name).toBe('School A');
   });

@@ -231,7 +231,7 @@ export async function fetchTeacherClassesAndSubjects(_userId: string, _tenantId:
 }
 
 export async function fetchCurrentTermBySchool(_schoolId: string): Promise<Term | null> {
-  const { data } = await backendApi.get<Term | null>('/academic/current-term');
+  const { data } = await backendApi.get<Term | null>('/teacher/term');
   return data;
 }
 

@@ -86,7 +86,7 @@ describe('User Context API', () => {
       const result = await getCurrentUserProfile();
       expect(result?.user.id).toBe('user-1');
       expect(result?.profile.tenant_id).toBe('tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/auth/profile');
+      expect(mockGet).toHaveBeenCalledWith('/users/me/profile');
     });
 
     it('returns null when user is not authenticated', async () => {

@@ -122,7 +122,7 @@ export async function generateFinancialReport(
   startDate: string,
   endDate: string
 ): Promise<FinancialReport> {
-  const { data } = await backendApi.get<FinancialReport>('/reports/finance/summary', {
+  const { data } = await backendApi.get<FinancialReport>('/finance/summary', {
     params: { startDate, endDate },
   });
   return data;

@@ -201,7 +201,7 @@ export async function fetchSecurityIncidents(
 export async function createSecurityIncident(
   input: Omit<SecurityIncident, 'id' | 'created_at' | 'tenant_id'>
 ): Promise<SecurityIncident> {
-  const { data } = await backendApi.post<SecurityIncident>('/security/incidents', input);
+  const { data } = await backendApi.post<SecurityIncident>('/security-ops/incidents', input);
   return data;
 }
 

@@ -22,7 +22,7 @@ export class StripeGateway implements PaymentGateway {
                 payment_intent_id: string;
                 client_secret: string;
                 simulation?: boolean;
-            }>('/payments/stripe/create-intent', {
+            }>('/finance/stripe/create-intent', {
                 amount: request.amount,
                 currency: request.currency || 'usd',
                 invoice_id: request.metadata?.invoiceId ? String(request.metadata.invoiceId) : undefined,
@@ -64,7 +64,7 @@ export class StripeGateway implements PaymentGateway {
             amount: number;
             payment_reference: string | null;
             updated_at: string;
-        } | null>(`/payments/${transactionId}`);
+        } | null>(`/finance/payments/${transactionId}`);
 
         if (!payment) {
             // Try by payment_reference (Stripe payment intent ID)
@@ -112,7 +112,7 @@ export class StripeGateway implements PaymentGateway {
             payment_reference: string | null;
             metadata: Record<string, unknown> | null;
             status: string;
-        } | null>(`/payments/${transactionId}`);
+        } | null>(`/finance/payments/${transactionId}`);
 
         if (!payment) {
             return {

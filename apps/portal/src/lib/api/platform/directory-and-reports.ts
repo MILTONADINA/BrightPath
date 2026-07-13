@@ -40,15 +40,17 @@ export async function fetchTenantRegistry(): Promise<TenantRegistryEntry[]> {
 }
 
 export async function suspendTenant(tenantId: string): Promise<{ success: boolean }> {
-  const { data } = await backendApi.post<{ success: boolean }>(
-    `/platform/tenants/${tenantId}/suspend`
+  const { data } = await backendApi.patch<{ success: boolean }>(
+    `/platform/tenants/${tenantId}`,
+    { status: 'suspended' }
   );
   return data;
 }
 
 export async function activateTenant(tenantId: string): Promise<{ success: boolean }> {
-  const { data } = await backendApi.post<{ success: boolean }>(
-    `/platform/tenants/${tenantId}/activate`
+  const { data } = await backendApi.patch<{ success: boolean }>(
+    `/platform/tenants/${tenantId}`,
+    { status: 'active' }
   );
   return data;
 }
@@ -62,7 +64,7 @@ export interface TenantPrincipal {
 
 export async function fetchTenantPrincipal(tenantId: string): Promise<TenantPrincipal | null> {
   const { data } = await backendApi.get<TenantPrincipal | null>(
-    `/platform/tenants/${tenantId}/principal`
+    `/platform/tenants/${tenantId}/principal-user`
   );
   return data;
 }
@@ -139,7 +141,7 @@ export interface FilteredAuditLogEntry extends AuditLogEntry {
 }
 
 export async function fetchFilteredAuditLogs(filters: AuditLogFilters): Promise<FilteredAuditLogEntry[]> {
-  const { data } = await backendApi.get<FilteredAuditLogEntry[]>('/platform/audit-logs/filtered', {
+  const { data } = await backendApi.get<FilteredAuditLogEntry[]>('/platform/audit-logs/search', {
     params: filters,
   });
   return data;

@@ -61,7 +61,7 @@ export interface CountryPresetWithGateways {
 export async function fetchTenantCountryPreset(): Promise<CountryPresetWithGateways | null> {
   try {
     const { data } = await backendApi.get<CountryPresetWithGateways | null>(
-      '/settings/country-preset'
+      '/organization/country-preset'
     );
     return data;
   } catch {

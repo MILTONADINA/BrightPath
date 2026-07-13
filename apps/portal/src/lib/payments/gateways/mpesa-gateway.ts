@@ -28,7 +28,7 @@ export class MpesaGateway implements PaymentGateway {
                 CustomerMessage?: string;
                 error?: string;
             }>(
-                '/payments/mpesa/initiate',
+                '/finance/mpesa/initiate',
                 {
                     invoice_id: request.metadata?.invoiceId as string | undefined,
                     reference: request.reference,
@@ -70,7 +70,7 @@ export class MpesaGateway implements PaymentGateway {
             amount: number;
             payment_reference: string | null;
             updated_at: string;
-        }>(`/payments/${transactionId}`);
+        }>(`/finance/payments/${transactionId}`);
 
         if (!payment) {
             throw new Error('Payment not found');

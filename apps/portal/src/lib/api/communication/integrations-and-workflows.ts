@@ -26,8 +26,8 @@ export async function fetchBroadcastRecipientCounts(_tenantId?: string): Promise
 
 export async function checkMpesaConfigured(): Promise<boolean> {
   try {
-    const { data } = await backendApi.get<{ configured: boolean }>('/integrations/mpesa/status');
-    return data?.configured ?? false;
+    const { data } = await backendApi.get<{ is_configured: boolean }>('/settings/integrations/mpesa');
+    return data?.is_configured ?? false;
   } catch {
     return false;
   }
@@ -35,8 +35,8 @@ export async function checkMpesaConfigured(): Promise<boolean> {
 
 export async function checkSmsConfigured(): Promise<boolean> {
   try {
-    const { data } = await backendApi.get<{ configured: boolean }>('/integrations/sms/status');
-    return data?.configured ?? false;
+    const { data } = await backendApi.get<{ is_configured: boolean }>('/settings/integrations/sms');
+    return data?.is_configured ?? false;
   } catch {
     return false;
   }
@@ -44,8 +44,8 @@ export async function checkSmsConfigured(): Promise<boolean> {
 
 export async function checkWhatsappConfigured(): Promise<boolean> {
   try {
-    const { data } = await backendApi.get<{ configured: boolean }>('/integrations/whatsapp/status');
-    return data?.configured ?? false;
+    const { data } = await backendApi.get<{ is_configured: boolean }>('/settings/integrations/whatsapp');
+    return data?.is_configured ?? false;
   } catch {
     return false;
   }
@@ -53,8 +53,8 @@ export async function checkWhatsappConfigured(): Promise<boolean> {
 
 export async function checkAirtelConfigured(): Promise<boolean> {
   try {
-    const { data } = await backendApi.get<{ configured: boolean }>('/integrations/airtel/status');
-    return data?.configured ?? false;
+    const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/airtel');
+    return data?.is_active ?? false;
   } catch {
     return false;
   }
@@ -62,8 +62,8 @@ export async function checkAirtelConfigured(): Promise<boolean> {
 
 export async function checkMtnConfigured(): Promise<boolean> {
   try {
-    const { data } = await backendApi.get<{ configured: boolean }>('/integrations/mtn/status');
-    return data?.configured ?? false;
+    const { data } = await backendApi.get<{ is_active: boolean }>('/integrations/provider/mtn');
+    return data?.is_active ?? false;
   } catch {
     return false;
   }

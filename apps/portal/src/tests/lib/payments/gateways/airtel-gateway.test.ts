@@ -159,14 +159,14 @@ describe('AirtelMoneyGateway', () => {
       await expect(gateway.checkStatus('unknown-id')).rejects.toThrow('Payment not found');
     });
 
-    it('queries /payments/:transactionId endpoint', async () => {
+    it('queries /finance/payments/:transactionId endpoint', async () => {
       mockGet.mockResolvedValue({
         data: { id: 'p2', status: 'pending', amount: 100, payment_reference: null },
       });
 
       await gateway.checkStatus('p2');
 
-      expect(mockGet).toHaveBeenCalledWith('/payments/p2');
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments/p2');
     });
   });
 });

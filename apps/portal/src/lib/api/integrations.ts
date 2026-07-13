@@ -217,7 +217,7 @@ export interface ClassroomCourse {
 
 export async function fetchGoogleClassroomIntegration(): Promise<ClassroomIntegration | null> {
   const { data } = await backendApi.get<ClassroomIntegration | null>(
-    '/integrations/google-classroom'
+    '/integrations/provider/google_classroom'
   );
   return data;
 }

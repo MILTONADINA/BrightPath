@@ -149,7 +149,7 @@ describe('Transport & Timetable API', () => {
       const created = { id: 'tm1', tenant_id: 't1', created_at: '', updated_at: '', ...input };
       mockPost.mockResolvedValue({ data: created });
       const result = await createTimetable(input);
-      expect(mockPost).toHaveBeenCalledWith('/timetable', input);
+      expect(mockPost).toHaveBeenCalledWith('/timetables', input);
       expect(result.name).toBe('Term 1 Timetable');
       expect(result.type).toBe('weekly');
     });
@@ -200,7 +200,10 @@ describe('Transport & Timetable API', () => {
       }));
       mockPost.mockResolvedValue({ data: created });
       const result = await addTimetableEntries('tm1', entries);
-      expect(mockPost).toHaveBeenCalledWith('/timetable/tm1/entries', entries);
+      expect(mockPost).toHaveBeenCalledWith(
+        '/timetables/entries/bulk',
+        entries.map((e) => ({ ...e, timetable_id: 'tm1' }))
+      );
       expect(result).toHaveLength(2);
       expect(result[0].day_of_week).toBe('monday');
     });

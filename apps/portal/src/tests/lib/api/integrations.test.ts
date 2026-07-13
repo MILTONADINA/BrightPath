@@ -330,7 +330,7 @@ describe('Integrations API', () => {
       mockGet.mockResolvedValue({ data: integration });
 
       const result = await fetchGoogleClassroomIntegration();
-      expect(mockGet).toHaveBeenCalledWith('/integrations/google-classroom');
+      expect(mockGet).toHaveBeenCalledWith('/integrations/provider/google_classroom');
       expect(result).toEqual(integration);
     });
 

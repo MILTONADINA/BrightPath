@@ -97,8 +97,8 @@ export async function fetchStudentProfileWithEnrollments(
  * Fetch student courses count by class ID
  */
 export async function fetchStudentCoursesCountByClass(classId: string): Promise<number> {
-  const { data } = await backendApi.get<{ count: number }>(`/classes/${classId}/subjects/count`);
-  return data.count;
+  const { data } = await backendApi.get<unknown[]>(`/classes/${classId}/subjects`);
+  return Array.isArray(data) ? data.length : 0;
 }
 
 /**

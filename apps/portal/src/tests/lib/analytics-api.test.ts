@@ -4,6 +4,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: vi.fn(),
     post: vi.fn(),
+    put: vi.fn(),
   },
 }));
 
@@ -69,6 +70,7 @@ import {
 
 const mockGet = vi.mocked(backendApi.get);
 const mockPost = vi.mocked(backendApi.post);
+const mockPut = vi.mocked(backendApi.put);
 
 describe('Analytics API', () => {
   beforeEach(() => {
@@ -419,9 +421,13 @@ describe('Analytics API', () => {
   });
 
   describe('updateValidationRules', () => {
-    it('should be a no-op stub', async () => {
-      await updateValidationRules({}, 't1');
+    it('should PUT validation rules and not send tenantId', async () => {
+      const rules = { phone_format: { type: 'regex', format: '+254XXXXXXXXX', label: 'Phone' } };
+      mockPut.mockResolvedValue({ data: rules } as never);
+      const result = await updateValidationRules(rules, 't1');
+      expect(mockPut).toHaveBeenCalledWith('/analytics/validation-rules', rules);
       expect(mockPost).not.toHaveBeenCalled();
+      expect(result).toEqual(rules);
     });
   });
 
@@ -690,7 +696,7 @@ describe('Analytics API', () => {
       const adv = { enrollment_trends: [], revenue_trends: [], performance_metrics: { avg_attendance: 90, avg_grade: 75, collection_rate: 80 }, top_performers: [] };
       mockGet.mockResolvedValue({ data: adv } as never);
       const result = await fetchAdvancedAnalytics();
-      expect(mockGet).toHaveBeenCalledWith('/analytics/advanced');
+      expect(mockGet).toHaveBeenCalledWith('/analytics/advanced/overview');
       expect(result).toEqual(adv);
     });
   });

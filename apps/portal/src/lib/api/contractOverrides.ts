@@ -46,7 +46,7 @@ export interface CreateContractOverrideInput {
  * Fetch all tenants for admin dropdown.
  */
 export async function fetchTenantsForAdmin(): Promise<Tenant[]> {
-  const { data } = await backendApi.get<Tenant[]>('/admin/tenants');
+  const { data } = await backendApi.get<Tenant[]>('/platform/tenants');
   return data;
 }
 

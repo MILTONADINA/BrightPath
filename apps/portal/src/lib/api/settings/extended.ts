@@ -135,7 +135,7 @@ export interface AdmissionNumberFormat {
 export async function fetchAdmissionNumberFormat(): Promise<AdmissionNumberFormat | null> {
   try {
     const { data } = await backendApi.get<AdmissionNumberFormat | null>(
-      '/settings/admission-number-format'
+      '/settings/admission-numbers'
     );
     return data;
   } catch {
@@ -147,7 +147,7 @@ export async function upsertAdmissionNumberFormat(
   input: Partial<AdmissionNumberFormat>
 ): Promise<AdmissionNumberFormat> {
   const { data } = await backendApi.post<AdmissionNumberFormat>(
-    '/settings/admission-number-format',
+    '/settings/admission-numbers',
     input
   );
   return data;

@@ -84,7 +84,7 @@ describe('getClassSubjects', () => {
   it('fetches subjects for a class with level param', async () => {
     mockGet.mockResolvedValue({ data: [SAMPLE_SUBJECT] });
     await getClassSubjects('class-1', 'Form 1');
-    expect(mockGet).toHaveBeenCalledWith('/academic/classes/class-1/subjects', {
+    expect(mockGet).toHaveBeenCalledWith('/classes/class-1/subjects', {
       params: { level: 'Form 1' },
     });
   });

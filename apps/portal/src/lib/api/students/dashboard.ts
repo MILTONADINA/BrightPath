@@ -187,7 +187,7 @@ export async function fetchStudentAttendance(
   fromDate?: string,
   toDate?: string
 ): Promise<AttendanceRecord[]> {
-  const { data } = await backendApi.get<AttendanceRecord[]>(`/attendance/student/${studentId}`, {
+  const { data } = await backendApi.get<AttendanceRecord[]>(`/attendance/student/${studentId}/records`, {
     params: { fromDate, toDate },
   });
   return data;

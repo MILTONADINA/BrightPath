@@ -15,7 +15,7 @@ export interface BackupCode {
 
 export async function generateBackupCodes(userId: string): Promise<string[]> {
   const { data } = await backendApi.post<{ codes: string[] }>(
-    `/security/mfa/${userId}/backup-codes`
+    `/security/mfa/${userId}/backup-codes/regenerate`
   );
   return data.codes;
 }

@@ -86,7 +86,7 @@ export async function fetchActivityParticipants(activityId?: string, studentId?:
 }
 
 export async function getStudentActivities(studentId: string): Promise<ActivityParticipant[]> {
-  const { data } = await backendApi.get<ActivityParticipant[]>(`/activities/students/${studentId}/activities`);
+  const { data } = await backendApi.get<ActivityParticipant[]>(`/activities/students/${studentId}`);
   return data;
 }
 

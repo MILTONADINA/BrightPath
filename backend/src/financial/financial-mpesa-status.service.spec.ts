@@ -174,6 +174,34 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     expect(creditCall).toBeUndefined();
   });
 
+  it('R15: a RACE-cancelled invoice (0-row increment) skips the status recompute — no resurrection', async () => {
+    // Pre-read is non-terminal (passes), but a concurrent cancel commits so the
+    // terminal-filtered increment matches 0 rows. The status recompute MUST be
+    // gated on that count — else it recomputes 'pending' and resurrects the row.
+    mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
+    const txInvoices = {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'inv-1', status: 'pending' }),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }), // race-cancelled
+    };
+    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
+      cb({
+        payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        invoices: txInvoices,
+      }),
+    );
+    mockDaraja('0');
+
+    await service.checkMpesaStatus('t1', 'cr-1');
+
+    // the status-recompute updateMany (data.status) never fired
+    const statusWrite = txInvoices.updateMany.mock.calls.find(
+      (c: [{ data?: { status?: unknown } }]) => c[0].data?.status !== undefined,
+    );
+    expect(statusWrite).toBeUndefined();
+  });
+
   // R27-01 regression: the invoice status MUST be derived from the
   // POST-increment paid total (re-read inside the tx by
   // setInvoiceStatusFromCurrentPaid), never from the pre-increment lookup.

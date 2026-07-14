@@ -487,6 +487,22 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).toHaveBeenCalled();
   });
 
+  it('R15: blocks a sync grade UPDATE on a LIVE verified/published grade (GRADE_LOCKED, mirrors online)', async () => {
+    const { DomainException } = require('../common/errors/domain.exception');
+    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs1' }); // assigned
+    tx.grades.findFirst.mockResolvedValue({
+      id: U.id,
+      entered_by: USER, // the caller entered it (ownership would pass)
+      verified_at: new Date(), // but it is published → LOCKED for everyone
+      deleted_at: null,
+      updated_at: new Date('2020-01-01T00:00:00Z'), // older than base → no conflict
+    });
+    await expect(
+      service.upsert('grades', gradeRaw(), USER, TENANT, ['teacher']),
+    ).rejects.toBeInstanceOf(DomainException);
+    expect(tx.grades.update).not.toHaveBeenCalled();
+  });
+
   it('lets a privileged role (admin) bypass the teaching-assignment check', async () => {
     prisma.class_subjects.findFirst.mockResolvedValue(null); // not assigned
     const res = await service.upsert('grades', gradeRaw(), USER, TENANT, [

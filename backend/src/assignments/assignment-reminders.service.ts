@@ -8,6 +8,7 @@ import {
   CreateAssignmentReminderDto,
   UpdateAssignmentReminderDto,
 } from './dto/create-assignment-reminder.dto';
+import { assertAssignmentMutator } from './assignment-tenant-guard';
 
 /**
  * AssignmentRemindersService — list / create / update the reminder rules bound
@@ -40,14 +41,15 @@ export class AssignmentRemindersService {
   private async assertAssignmentInTenant(
     assignmentId: string,
     tenantId: string,
-  ): Promise<void> {
+  ): Promise<{ created_by: string | null }> {
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, created_by: true },
     });
     if (!assignment) {
       throw new NotFoundException('Assignment not found');
     }
+    return { created_by: assignment.created_by };
   }
 
   /** List reminder rules for one assignment, tenant-scoped, newest first. */
@@ -70,9 +72,16 @@ export class AssignmentRemindersService {
     assignmentId: string,
     reminders: CreateAssignmentReminderDto[],
     userId: string,
+    roles?: string[],
   ) {
     const tenantId = await this.resolveTenantId(userId);
-    await this.assertAssignmentInTenant(assignmentId, tenantId);
+    const { created_by } = await this.assertAssignmentInTenant(
+      assignmentId,
+      tenantId,
+    );
+    // Object-level authz: only the assignment's owner (or a privileged role) may
+    // manage its reminder rules — mirrors assertAssignmentMutator on the parent.
+    assertAssignmentMutator(created_by, userId, roles);
     const created = await this.prisma.$transaction(
       reminders.map((r) =>
         this.prisma.assignment_reminders.create({
@@ -95,15 +104,23 @@ export class AssignmentRemindersService {
     reminderId: string,
     updates: UpdateAssignmentReminderDto,
     userId: string,
+    roles?: string[],
   ) {
     const tenantId = await this.resolveTenantId(userId);
     const reminder = await this.prisma.assignment_reminders.findFirst({
       where: { id: reminderId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+      select: { id: true, assignment_id: true },
     });
     if (!reminder) {
       throw new NotFoundException('Assignment reminder not found');
     }
+    // Only the parent assignment's owner (or a privileged role) may alter its
+    // reminder rules — the reminder inherits the assignment's ownership.
+    const { created_by } = await this.assertAssignmentInTenant(
+      reminder.assignment_id,
+      tenantId,
+    );
+    assertAssignmentMutator(created_by, userId, roles);
     return this.prisma.assignment_reminders.update({
       where: { id: reminderId },
       data: {

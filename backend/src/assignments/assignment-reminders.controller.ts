@@ -67,6 +67,7 @@ export class AssignmentRemindersController {
       id,
       body.reminders,
       req.user?.sub ?? '',
+      req.userRoles,
     );
   }
 
@@ -85,6 +86,7 @@ export class AssignmentRemindersController {
       reminderId,
       body,
       req.user?.sub ?? '',
+      req.userRoles,
     );
   }
 }

@@ -53,6 +53,6 @@ export class CourseMaterialsWriteController {
   @ApiResponse({ status: 404, description: 'Course material not found' })
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.service.remove(id, tenantId);
+    return this.service.remove(id, tenantId, req.user?.sub, req.userRoles);
   }
 }

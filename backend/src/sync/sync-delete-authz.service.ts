@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncableTable } from './sync-helper.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * Object-level authorization for the offline-sync DELETE path
@@ -138,9 +140,19 @@ export class SyncDeleteAuthzService {
   ): Promise<void> {
     const grade = await this.prisma.grades.findFirst({
       where: { id, tenant_id: tenantId },
-      select: { entered_by: true },
+      select: { entered_by: true, verified_at: true, deleted_at: true },
     });
     if (!grade) throw new NotFoundException('Record not found');
+    // A LIVE verified/published grade is LOCKED for EVERYONE — mirror the online
+    // DELETE /grades/:id lock (grades-crud.remove → GRADE_LOCKED), so the sync
+    // route can't soft-delete a published transcript entry the online path blocks.
+    if (grade.verified_at && !grade.deleted_at) {
+      throw new DomainException(
+        ErrorCode.GRADE_LOCKED,
+        `Grade ${id} is verified and cannot be deleted`,
+        { gradeId: id },
+      );
+    }
     if (this.hasAnyRole(roles, PRIVILEGED_GRADE_ROLES)) return;
     if (userId && grade.entered_by !== userId) {
       throw new ForbiddenException('You can only delete grades you entered');

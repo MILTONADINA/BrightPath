@@ -146,7 +146,11 @@ describe('CourseMaterialsWriteController + Service', () => {
   });
 
   it('deletes a material scoped to tenant', async () => {
-    mockPrisma.course_materials.findFirst.mockResolvedValue({ id: 'mat-1' });
+    // The caller (user-1) is the uploader, so the ownership check passes.
+    mockPrisma.course_materials.findFirst.mockResolvedValue({
+      id: 'mat-1',
+      uploaded_by: 'user-1',
+    });
     mockPrisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
 
     const result = await controller.remove('mat-1', req);
@@ -162,5 +166,29 @@ describe('CourseMaterialsWriteController + Service', () => {
     await expect(service.remove('mat-1', 'tenant-1')).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  it('R15: a plain teacher cannot hard-delete a material uploaded by ANOTHER teacher', async () => {
+    const { ForbiddenException } = require('@nestjs/common');
+    // material owned by a different teacher; caller (user-1) is a plain teacher
+    mockPrisma.course_materials.findFirst.mockResolvedValue({
+      id: 'mat-1',
+      uploaded_by: 'other-teacher',
+    });
+    await expect(
+      service.remove('mat-1', 'tenant-1', 'user-1', ['teacher']),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(mockPrisma.course_materials.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('R15: a privileged role (principal) may delete any material', async () => {
+    mockPrisma.course_materials.findFirst.mockResolvedValue({
+      id: 'mat-1',
+      uploaded_by: 'other-teacher',
+    });
+    mockPrisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
+    await expect(
+      service.remove('mat-1', 'tenant-1', 'user-1', ['principal']),
+    ).resolves.toEqual({ success: true });
   });
 });

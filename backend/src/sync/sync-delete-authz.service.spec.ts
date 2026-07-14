@@ -116,6 +116,18 @@ describe('SyncDeleteAuthzService', () => {
       ).resolves.toBeUndefined();
     });
 
+    it('R15: a LIVE verified/published grade is LOCKED even for its owner (GRADE_LOCKED, mirrors online)', async () => {
+      const { DomainException } = require('../common/errors/domain.exception');
+      prisma.grades.findFirst.mockResolvedValue({
+        entered_by: ME,
+        verified_at: new Date(),
+        deleted_at: null,
+      });
+      await expect(
+        service.assertCanDelete('grades', 'g1', T, ME, ['teacher']),
+      ).rejects.toBeInstanceOf(DomainException);
+    });
+
     it('allows a privileged role (hod) to delete any grade', async () => {
       prisma.grades.findFirst.mockResolvedValue({ entered_by: 'other' });
       await expect(

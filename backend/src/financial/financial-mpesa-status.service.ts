@@ -156,7 +156,7 @@ export class FinancialMpesaStatusService {
                   const amt = Math.round(Number(payment.amount) * 100) / 100;
                   // Increment FIRST, then derive status from fresh total (R27-01).
                   // Terminal filter in the WHERE keeps it race-safe.
-                  await tx.invoices.updateMany({
+                  const credited = await tx.invoices.updateMany({
                     where: {
                       id: invoice.id,
                       tenant_id: tenantId,
@@ -167,11 +167,14 @@ export class FinancialMpesaStatusService {
                       updated_at: new Date(),
                     },
                   });
-                  await setInvoiceStatusFromCurrentPaid(
-                    tx,
-                    tenantId,
-                    invoice.id,
-                  );
+                  // Recompute ONLY when credited: a race-cancelled invoice's
+                  // 0-row increment must not recompute status (resurrection).
+                  if (credited.count > 0)
+                    await setInvoiceStatusFromCurrentPaid(
+                      tx,
+                      tenantId,
+                      invoice.id,
+                    );
                 }
               }
             });

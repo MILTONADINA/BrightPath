@@ -209,6 +209,17 @@ export async function upsertGrade(
     };
     if (existing) {
       assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
+      // A LIVE verified/published grade is LOCKED — mirror the online write lock
+      // (grades-crud.update / grades-upsert reject a verified target with
+      // GRADE_LOCKED). Without this the sync route silently rewrites a published
+      // transcript mark (verified_by/verified_at persist). A soft-deleted
+      // tombstone (deleted_at set) is exempt — updating it keeps it deleted.
+      if (existing.verified_at && !existing.deleted_at)
+        throw new DomainException(
+          ErrorCode.GRADE_LOCKED,
+          `Grade ${existing.id} is verified and cannot be modified`,
+          { gradeId: existing.id },
+        );
       // Object-level authz for UPDATE-by-id: mirror the online PATCH
       // /grades/:id ownership gate (assertCanMutate). The assignment gate above
       // (assertSyncGradeAuthorized) is the CREATE/import mirror; on update a

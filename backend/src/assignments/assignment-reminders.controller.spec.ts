@@ -46,6 +46,7 @@ describe('AssignmentRemindersController', () => {
       'a1',
       body.reminders,
       'u1',
+      req.userRoles,
     );
   });
 
@@ -53,7 +54,12 @@ describe('AssignmentRemindersController', () => {
     service.updateReminder.mockResolvedValue({ id: 'r1', is_enabled: false });
     const body: any = { is_enabled: false };
     await controller.updateReminder('r1', body, req);
-    expect(service.updateReminder).toHaveBeenCalledWith('r1', body, 'u1');
+    expect(service.updateReminder).toHaveBeenCalledWith(
+      'r1',
+      body,
+      'u1',
+      req.userRoles,
+    );
   });
 
   it('passes empty user id when the JWT user is absent', async () => {

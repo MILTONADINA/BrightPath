@@ -33,7 +33,10 @@ describe('AssignmentRemindersService', () => {
 
   describe('listReminders', () => {
     it('lists tenant-scoped, non-deleted reminders for an in-tenant assignment', async () => {
-      prisma.lms_assignments.findFirst.mockResolvedValue({ id: 'a1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
       prisma.assignment_reminders.findMany.mockResolvedValue([{ id: 'r1' }]);
 
       const result = await service.listReminders('a1', 'u1');
@@ -63,8 +66,27 @@ describe('AssignmentRemindersService', () => {
   });
 
   describe('createReminders', () => {
+    it("R15: a plain teacher cannot manage reminders on ANOTHER teacher's assignment", async () => {
+      const { ForbiddenException } = require('@nestjs/common');
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'other-teacher',
+      });
+      await expect(
+        service.createReminders(
+          'a1',
+          [{ reminder_type: 'before_due', days_offset: 1 }],
+          'u1',
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.assignment_reminders.create).not.toHaveBeenCalled();
+    });
+
     it('sets server tenant_id + assignment_id and defaults is_enabled', async () => {
-      prisma.lms_assignments.findFirst.mockResolvedValue({ id: 'a1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
       prisma.assignment_reminders.create.mockResolvedValue({ id: 'r1' });
 
       const result = await service.createReminders(
@@ -87,7 +109,10 @@ describe('AssignmentRemindersService', () => {
     });
 
     it('honours an explicit is_enabled=false and message_template', async () => {
-      prisma.lms_assignments.findFirst.mockResolvedValue({ id: 'a1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
       prisma.assignment_reminders.create.mockResolvedValue({ id: 'r1' });
 
       await service.createReminders(
@@ -129,8 +154,16 @@ describe('AssignmentRemindersService', () => {
   });
 
   describe('updateReminder', () => {
-    it('updates only the supplied fields after asserting in-tenant', async () => {
-      prisma.assignment_reminders.findFirst.mockResolvedValue({ id: 'r1' });
+    it('updates only the supplied fields after asserting in-tenant + ownership', async () => {
+      prisma.assignment_reminders.findFirst.mockResolvedValue({
+        id: 'r1',
+        assignment_id: 'a1',
+      });
+      // The parent assignment is owned by the caller (ownership passes).
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
       prisma.assignment_reminders.update.mockResolvedValue({
         id: 'r1',
         is_enabled: false,
@@ -144,7 +177,7 @@ describe('AssignmentRemindersService', () => {
 
       expect(prisma.assignment_reminders.findFirst).toHaveBeenCalledWith({
         where: { id: 'r1', tenant_id: 't1', deleted_at: null },
-        select: { id: true },
+        select: { id: true, assignment_id: true },
       });
       expect(prisma.assignment_reminders.update).toHaveBeenCalledWith({
         where: { id: 'r1' },

@@ -9,6 +9,8 @@ describe('TransportTripsService', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     transport_vehicles: { findFirst: jest.fn() },
+    transport_routes: { findFirst: jest.fn() },
+    transport_drivers: { findFirst: jest.fn() },
     transport_trips: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -118,6 +120,8 @@ describe('TransportTripsService', () => {
     it('creates with tenant scope, defaults status, coerces trip_date', async () => {
       withTenant();
       prisma.transport_vehicles.findFirst.mockResolvedValue({ id: 'v1' });
+      prisma.transport_routes.findFirst.mockResolvedValue({ id: 'r1' });
+      prisma.transport_drivers.findFirst.mockResolvedValue({ id: 'd1' });
       prisma.transport_trips.create.mockResolvedValue({ id: 'new' });
       await service.create('u1', {
         vehicle_id: 'v1',
@@ -134,6 +138,34 @@ describe('TransportTripsService', () => {
       expect(data.status).toBe('scheduled');
       expect(data.trip_date).toBeInstanceOf(Date);
       expect(data.arrival_time).toBeNull();
+    });
+
+    it('rejects a cross-tenant route_id (IDOR guard)', async () => {
+      withTenant();
+      prisma.transport_vehicles.findFirst.mockResolvedValue({ id: 'v1' });
+      prisma.transport_routes.findFirst.mockResolvedValue(null); // foreign route
+      await expect(
+        service.create('u1', {
+          vehicle_id: 'v1',
+          route_id: 'route-of-tenant-B',
+          trip_date: '2026-07-14',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.transport_trips.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant driver_id (IDOR guard)', async () => {
+      withTenant();
+      prisma.transport_vehicles.findFirst.mockResolvedValue({ id: 'v1' });
+      prisma.transport_drivers.findFirst.mockResolvedValue(null); // foreign driver
+      await expect(
+        service.create('u1', {
+          vehicle_id: 'v1',
+          driver_id: 'driver-of-tenant-B',
+          trip_date: '2026-07-14',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.transport_trips.create).not.toHaveBeenCalled();
     });
 
     it('passes an explicit status', async () => {
@@ -161,9 +193,21 @@ describe('TransportTripsService', () => {
       expect(prisma.transport_trips.update).not.toHaveBeenCalled();
     });
 
+    it('rejects repointing to a cross-tenant route_id (IDOR guard)', async () => {
+      withTenant();
+      prisma.transport_trips.findFirst.mockResolvedValue({ id: 't1' });
+      prisma.transport_routes.findFirst.mockResolvedValue(null); // foreign route
+      await expect(
+        service.update('u1', 't1', { route_id: 'route-of-tenant-B' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.transport_trips.update).not.toHaveBeenCalled();
+    });
+
     it('applies partial updates + coerces trip_date + bumps updated_at', async () => {
       withTenant();
       prisma.transport_trips.findFirst.mockResolvedValue({ id: 't1' });
+      prisma.transport_routes.findFirst.mockResolvedValue({ id: 'r2' });
+      prisma.transport_drivers.findFirst.mockResolvedValue({ id: 'd2' });
       prisma.transport_trips.update.mockResolvedValue({ id: 't1' });
       await service.update('u1', 't1', {
         status: 'completed',

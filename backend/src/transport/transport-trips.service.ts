@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTripDto, UpdateTripDto } from './dto/transport-trips.dto';
+import {
+  assertRouteInTenant,
+  assertDriverInTenant,
+} from './transport-tenant-guards';
 
 /**
  * Transport trips (portal TransportTrip). Tenant is resolved from the caller's
@@ -73,6 +77,12 @@ export class TransportTripsService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
     await this.assertVehicleInTenant(dto.vehicle_id, tenantId);
+    // A caller-supplied route/driver must ALSO belong to the caller's tenant —
+    // the FK alone is satisfied by any real UUID, so without this a trip could
+    // be attached to another tenant's route/driver (cross-tenant integrity).
+    if (dto.route_id) await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
+    if (dto.driver_id)
+      await assertDriverInTenant(this.prisma, dto.driver_id, tenantId);
     return this.prisma.transport_trips.create({
       data: {
         tenant_id: tenantId,
@@ -91,8 +101,14 @@ export class TransportTripsService {
   }
 
   async update(userId: string, id: string, dto: UpdateTripDto) {
-    // Re-assert tenant ownership before mutating.
+    // Re-assert tenant ownership of the trip before mutating.
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) throw new NotFoundException('Trip not found');
     await this.findOne(userId, id);
+    // A repointed route/driver must belong to the caller's tenant too.
+    if (dto.route_id) await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
+    if (dto.driver_id)
+      await assertDriverInTenant(this.prisma, dto.driver_id, tenantId);
     return this.prisma.transport_trips.update({
       where: { id },
       data: {

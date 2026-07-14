@@ -146,7 +146,36 @@ serve(async (req: Request) => {
         },
       );
     }
-    const amount = Number(invoice.total_amount);
+    // Charge the OUTSTANDING balance, never the full face value. A 'partial'
+    // invoice already has completed payments against it (subscription_invoices
+    // has no amount_paid column, so aggregate completed subscription_payments) —
+    // charging total_amount here would over-collect the already-paid portion.
+    const { data: priorPaid } = await supabaseClient
+      .from("subscription_payments")
+      .select("amount")
+      .eq("invoice_id", invoice_id)
+      .eq("status", "completed");
+    const alreadyPaid = (priorPaid ?? []).reduce(
+      (sum: number, r: { amount: number | string }) => sum + Number(r.amount),
+      0,
+    );
+    const amount =
+      Math.round((Number(invoice.total_amount) - alreadyPaid) * 100) / 100;
+    if (amount <= 0) {
+      return new Response(
+        JSON.stringify({
+          error: "Invoice is already fully paid",
+          code: "INVOICE_NOT_PAYABLE",
+        }),
+        {
+          status: 409,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     // Fail-closed on currency mismatch. MTN MoMo Uganda only settles in UGX and
     // there is no FX-conversion service wired in here. The invoice.currency

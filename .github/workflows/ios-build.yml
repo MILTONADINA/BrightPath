@@ -32,14 +32,14 @@ jobs:
           cache: true
 
       - name: Cache pub dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.pub-cache
           key: pub-${{ runner.os }}-${{ hashFiles('apps/flutter/pubspec.lock') }}
           restore-keys: pub-${{ runner.os }}-
 
       - name: Cache CocoaPods
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: apps/flutter/ios/Pods
           key: pods-${{ runner.os }}-${{ hashFiles('apps/flutter/ios/Podfile.lock') }}

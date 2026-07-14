@@ -68,6 +68,10 @@ export class StorageController {
   @Get('download')
   @Roles(...SIGN_ROLES)
   @Header('Cache-Control', 'private, no-store')
+  // SECURITY: never let a (user-controlled) stored object render inline on our
+  // origin — nosniff blocks MIME sniffing and the attachment disposition (below)
+  // forces a download, together closing the stored-XSS vector.
+  @Header('X-Content-Type-Options', 'nosniff')
   @ApiOperation({ summary: 'Download a tenant-owned storage object' })
   @ApiResponse({ status: 200, description: 'File stream' })
   @ApiResponse({ status: 404, description: 'Resource not found' })
@@ -80,7 +84,10 @@ export class StorageController {
       dto.bucket,
       dto.path,
     );
-    return new StreamableFile(buffer, { type: contentType });
+    return new StreamableFile(buffer, {
+      type: contentType,
+      disposition: 'attachment',
+    });
   }
 
   @Post('signed-url')

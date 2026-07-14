@@ -63,6 +63,33 @@ export class StorageFilesService {
     return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
   }
 
+  /**
+   * Neutralise a stored (user-controlled) Content-Type for safe download. Any
+   * type a browser could execute script from when rendered inline — html, xhtml,
+   * svg, xml, or anything naming a script MIME — is collapsed to a plain
+   * octet-stream so it can never run on our origin.
+   */
+  static safeContentType(raw?: string): string {
+    const type = (raw ?? '').split(';')[0].trim().toLowerCase();
+    const DANGEROUS = new Set([
+      'text/html',
+      'application/xhtml+xml',
+      'image/svg+xml',
+      'application/xml',
+      'text/xml',
+      'application/xml-external-parsed-entity',
+      'text/xsl',
+    ]);
+    if (
+      !type ||
+      DANGEROUS.has(type) ||
+      /(script|javascript|ecmascript|html)/.test(type)
+    ) {
+      return 'application/octet-stream';
+    }
+    return type;
+  }
+
   async upload(
     userId: string,
     bucket: string,
@@ -115,7 +142,12 @@ export class StorageFilesService {
     const buffer = Buffer.from(await data.arrayBuffer());
     return {
       buffer,
-      contentType: data.type || 'application/octet-stream',
+      // SECURITY: the object's stored Content-Type is user-controlled (set from
+      // the uploader's file.mimetype). Serving an attacker-supplied text/html
+      // (or svg/xhtml/xml) inline on our origin is a stored-XSS vector, so any
+      // script-capable type is downgraded to a non-rendering octet-stream. The
+      // controller ALSO forces Content-Disposition: attachment + nosniff.
+      contentType: StorageFilesService.safeContentType(data.type),
     };
   }
 }

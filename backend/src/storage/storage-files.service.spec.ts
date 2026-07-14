@@ -95,7 +95,7 @@ describe('StorageFilesService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('streams a tenant-owned object with its content type', async () => {
+    it('streams a tenant-owned object with a safe content type', async () => {
       download.mockResolvedValue({ data: blob, error: null });
       const res = await service.download(
         'u1',
@@ -106,5 +106,47 @@ describe('StorageFilesService', () => {
       expect(Buffer.isBuffer(res.buffer)).toBe(true);
       expect(res.contentType).toBe('application/pdf');
     });
+
+    it('neutralises a stored text/html type (stored-XSS guard)', async () => {
+      download.mockResolvedValue({
+        data: {
+          arrayBuffer: async () => new TextEncoder().encode('<script>').buffer,
+          type: 'text/html',
+        },
+        error: null,
+      });
+      const res = await service.download(
+        'u1',
+        'shared-resources',
+        'tenant-1/evil.html',
+      );
+      expect(res.contentType).toBe('application/octet-stream');
+    });
+  });
+
+  describe('safeContentType (stored-XSS guard)', () => {
+    it.each([
+      'text/html',
+      'text/HTML; charset=utf-8',
+      'image/svg+xml',
+      'application/xhtml+xml',
+      'application/xml',
+      'text/xml',
+      'application/javascript',
+      'text/ecmascript',
+      '',
+      undefined,
+    ])('downgrades %s to octet-stream', (t) => {
+      expect(StorageFilesService.safeContentType(t as string)).toBe(
+        'application/octet-stream',
+      );
+    });
+
+    it.each(['image/png', 'application/pdf', 'text/plain', 'image/jpeg'])(
+      'passes %s through unchanged',
+      (t) => {
+        expect(StorageFilesService.safeContentType(t)).toBe(t);
+      },
+    );
   });
 });

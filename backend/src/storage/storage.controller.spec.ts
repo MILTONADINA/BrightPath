@@ -66,7 +66,7 @@ describe('StorageController', () => {
     expect(res).toEqual({ publicUrl: 'https://cdn/x', path: 'tenant-1/x' });
   });
 
-  it('download streams the tenant-owned object as a StreamableFile', async () => {
+  it('download streams as an attachment (stored-XSS guard) StreamableFile', async () => {
     const dto = { bucket: 'shared-resources', path: 'tenant-1/x.pdf' };
     const res = await controller.download(dto, req);
     expect(files.download).toHaveBeenCalledWith(
@@ -75,5 +75,7 @@ describe('StorageController', () => {
       'tenant-1/x.pdf',
     );
     expect(res).toBeInstanceOf(StreamableFile);
+    // Never render inline on our origin — force download.
+    expect(res.getHeaders().disposition).toBe('attachment');
   });
 });

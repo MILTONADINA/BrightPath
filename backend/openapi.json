@@ -259,6 +259,86 @@
         ]
       }
     },
+    "/api/v1/sms/messages": {
+      "get": {
+        "operationId": "SmsMessagesController_messages",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "sent",
+                "delivered",
+                "failed"
+              ]
+            }
+          },
+          {
+            "name": "recipientType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "student",
+                "guardian",
+                "staff",
+                "custom"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List logged SMS messages for the tenant",
+        "tags": [
+          "SMS"
+        ]
+      }
+    },
+    "/api/v1/sms/stats": {
+      "get": {
+        "operationId": "SmsMessagesController_stats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Aggregate SMS delivery statistics for the tenant",
+        "tags": [
+          "SMS"
+        ]
+      }
+    },
     "/api/v1/report-cards/student/{studentId}": {
       "get": {
         "operationId": "ReportCardsController_generateReportCard",
@@ -718,6 +798,56 @@
           }
         ],
         "summary": "Unregister a device token",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/system": {
+      "get": {
+        "operationId": "NotificationsSystemController_listSystem",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "System notification list"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List platform/system notifications for the user",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/system/{id}/read": {
+      "post": {
+        "operationId": "NotificationsSystemController_markSystemRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification marked as read"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mark a system notification as read",
         "tags": [
           "Notifications"
         ]
@@ -2517,6 +2647,29 @@
           }
         ],
         "summary": "Acknowledge password change",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/v1/users/me/organization": {
+      "get": {
+        "operationId": "UsersOrganizationController_myOrganization",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Organization id returned"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the current user's organization id",
         "tags": [
           "Users"
         ]
@@ -4506,6 +4659,26 @@
           }
         ],
         "summary": "Update the caller's own security preferences",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/2fa/status": {
+      "get": {
+        "operationId": "Security2faController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Two-factor status for the current user",
         "tags": [
           "Security"
         ]
@@ -14135,6 +14308,66 @@
         ]
       }
     },
+    "/api/v1/students/{id}/activities": {
+      "get": {
+        "operationId": "StudentsPagesController_activities",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A student's aggregated recent activity feed",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
+    "/api/v1/students/{id}/class-section": {
+      "get": {
+        "operationId": "StudentsPagesController_classSection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A student's current class section id",
+        "tags": [
+          "Students"
+        ]
+      }
+    },
     "/api/v1/students/child-consent-policy": {
       "get": {
         "operationId": "ChildConsentPolicyController_getPolicy",
@@ -15219,6 +15452,45 @@
           }
         ],
         "summary": "Get all subject assignments for a staff member",
+        "tags": [
+          "Staff"
+        ]
+      }
+    },
+    "/api/v1/staff/{id}/is-homeroom-teacher/{classId}": {
+      "get": {
+        "operationId": "StaffHomeroomController_isHomeroomTeacher",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "classId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Whether a staff member is the homeroom teacher of a class",
         "tags": [
           "Staff"
         ]
@@ -17221,6 +17493,39 @@
         ]
       }
     },
+    "/api/v1/reports/report-card": {
+      "post": {
+        "operationId": "ReportsReportCardController_generateReportCard",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateReportCardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Report card URL"
+          },
+          "404": {
+            "description": "Student or tenant not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resolve the streaming report-card URL for a student and term",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
     "/api/v1/analytics/risk/alerts/{alertId}/acknowledge": {
       "post": {
         "operationId": "RiskAlertsController_acknowledge",
@@ -18786,6 +19091,47 @@
           }
         ],
         "summary": "Cancel a session",
+        "tags": [
+          "Counseling"
+        ]
+      }
+    },
+    "/api/v1/counseling/sessions/{id}/notes": {
+      "post": {
+        "operationId": "CounselingActionsController_addNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Session UUID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSessionNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append a note to a session",
         "tags": [
           "Counseling"
         ]
@@ -27148,6 +27494,46 @@
           }
         ],
         "summary": "Assign an instructor to a competency unit",
+        "tags": [
+          "TVET"
+        ]
+      }
+    },
+    "/api/v1/tvet/equipment/{equipmentId}": {
+      "patch": {
+        "operationId": "TvetEquipmentController_updateStatus",
+        "parameters": [
+          {
+            "name": "equipmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTvetEquipmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update the operational status of TVET equipment",
         "tags": [
           "TVET"
         ]
@@ -36944,6 +37330,66 @@
         ]
       }
     },
+    "/api/v1/assignments/{assignmentId}/files": {
+      "post": {
+        "operationId": "AssignmentFileUploadsController_uploadAssignmentFile",
+        "parameters": [
+          {
+            "name": "assignmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upload an attachment for an assignment",
+        "tags": [
+          "Assignments"
+        ]
+      }
+    },
+    "/api/v1/assignments/submissions/{submissionId}/files": {
+      "post": {
+        "operationId": "AssignmentFileUploadsController_uploadSubmissionFile",
+        "parameters": [
+          {
+            "name": "submissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upload an attachment for a submission",
+        "tags": [
+          "Assignments"
+        ]
+      }
+    },
     "/api/v1/assignments/{id}/submit": {
       "post": {
         "operationId": "AssignmentSubmissionsController_submit",
@@ -38776,6 +39222,37 @@
         "tags": [
           "University"
         ]
+      },
+      "post": {
+        "operationId": "UniversityWriteController_createCourseOffering",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseOfferingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Course offering created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a university course offering",
+        "tags": [
+          "University"
+        ]
       }
     },
     "/api/v1/university/course-registrations": {
@@ -38817,6 +39294,39 @@
           }
         ],
         "summary": "List student course registrations",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/enrollments": {
+      "post": {
+        "operationId": "UniversityWriteController_createEnrollment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProgramEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Program enrollment created"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Enroll a student into a degree program",
         "tags": [
           "University"
         ]
@@ -39461,6 +39971,36 @@
           }
         ],
         "summary": "Assign a teacher to a subject and class",
+        "tags": [
+          "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/student/{studentId}": {
+      "get": {
+        "operationId": "TimetableStudentController_getStudentSchedule",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A student's weekly timetable (their class section's schedule)",
         "tags": [
           "Timetables"
         ]
@@ -42416,6 +42956,46 @@
         ]
       }
     },
+    "/api/v1/owner/plan-code": {
+      "get": {
+        "operationId": "OwnerUsageController_planCode",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The owner tenant's subscription plan code",
+        "tags": [
+          "Owner"
+        ]
+      }
+    },
+    "/api/v1/owner/usage/latest": {
+      "get": {
+        "operationId": "OwnerUsageController_latestUsage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Latest usage snapshot (students + storage) for the owner tenant",
+        "tags": [
+          "Owner"
+        ]
+      }
+    },
     "/api/v1/onboarding/incomplete-state": {
       "get": {
         "operationId": "OnboardingController_getIncompleteState",
@@ -42762,6 +43342,26 @@
         ]
       }
     },
+    "/api/v1/onboarding/validation": {
+      "get": {
+        "operationId": "OnboardingValidationController_validate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate onboarding step completion for the current user",
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
     "/api/v1/integrations/credentials": {
       "post": {
         "operationId": "IntegrationsController_saveCredentials",
@@ -42949,6 +43549,36 @@
           }
         ],
         "summary": "Record a Google Classroom course sync",
+        "tags": [
+          "Integrations"
+        ]
+      }
+    },
+    "/api/v1/integrations/country-config/{tenantId}": {
+      "get": {
+        "operationId": "IntegrationsCountryConfigController_countryConfig",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Country config returned (or null)"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The tenant country's available payment gateways",
         "tags": [
           "Integrations"
         ]
@@ -46391,6 +47021,76 @@
         ]
       }
     },
+    "/api/v1/lms/forums": {
+      "post": {
+        "operationId": "LmsForumsController_createForum",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDiscussionForumDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Forum created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a discussion forum",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/forums/{forumId}/posts": {
+      "post": {
+        "operationId": "LmsForumsController_createPost",
+        "parameters": [
+          {
+            "name": "forumId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateForumPostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Post created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a post in a discussion forum",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
     "/api/v1/lms/offline/packs": {
       "get": {
         "operationId": "OfflineController_list",
@@ -46517,6 +47217,26 @@
         ]
       }
     },
+    "/api/v1/offline/preload": {
+      "get": {
+        "operationId": "OfflinePreloadController_preload",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Tenant-scoped offline data bundle to seed IndexedDB",
+        "tags": [
+          "Offline"
+        ]
+      }
+    },
     "/api/v1/admin/import-history": {
       "get": {
         "operationId": "AdminController_getImportHistory",
@@ -46603,6 +47323,26 @@
           }
         ],
         "summary": "Record a bulk-import execution in the audit trail",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/v1/admin/cost-metrics": {
+      "get": {
+        "operationId": "AdminCostMetricsController_costMetrics",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Tenant Supabase usage and estimated monthly cost",
         "tags": [
           "Admin"
         ]
@@ -50123,6 +50863,46 @@
           }
         ],
         "summary": "Delete a calendar event reminder",
+        "tags": [
+          "Events"
+        ]
+      }
+    },
+    "/api/v1/events/{eventId}/rsvp": {
+      "post": {
+        "operationId": "MiscEventsRsvpController_rsvp",
+        "parameters": [
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RsvpEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Set the caller's own RSVP status for an event",
         "tags": [
           "Events"
         ]
@@ -57715,6 +58495,25 @@
         "type": "object",
         "properties": {}
       },
+      "GenerateReportCardDto": {
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Student to generate for"
+          },
+          "termId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Term the report card covers"
+          }
+        },
+        "required": [
+          "studentId",
+          "termId"
+        ]
+      },
       "ResolveAlertDto": {
         "type": "object",
         "properties": {}
@@ -58230,6 +59029,29 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "AddSessionNoteDto": {
+        "type": "object",
+        "properties": {
+          "note_type": {
+            "type": "string",
+            "description": "Kind of note being recorded.",
+            "enum": [
+              "observation",
+              "intervention",
+              "progress"
+            ],
+            "example": "observation"
+          },
+          "content": {
+            "type": "string",
+            "description": "Free-text note content."
+          }
+        },
+        "required": [
+          "note_type",
+          "content"
         ]
       },
       "FollowUpDto": {
@@ -61652,6 +62474,18 @@
         "required": [
           "unitId",
           "instructorId"
+        ]
+      },
+      "UpdateTvetEquipmentDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Operational status of the equipment"
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "CreateActivityDto": {
@@ -65391,6 +66225,113 @@
           }
         }
       },
+      "CreateCourseOfferingDto": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "description": "Course being offered",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "description": "Academic year of the offering",
+            "format": "uuid"
+          },
+          "semester": {
+            "type": "number",
+            "description": "Semester number",
+            "example": 1
+          },
+          "lecturer_id": {
+            "type": "string",
+            "description": "Assigned lecturer",
+            "format": "uuid"
+          },
+          "max_enrollment": {
+            "type": "number",
+            "description": "Enrollment capacity",
+            "example": 60
+          },
+          "venue": {
+            "type": "string",
+            "description": "Venue",
+            "maxLength": 255
+          },
+          "schedule_details": {
+            "type": "string",
+            "description": "Free-text schedule details"
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the offering is active"
+          }
+        },
+        "required": [
+          "course_id",
+          "academic_year_id",
+          "semester"
+        ]
+      },
+      "CreateProgramEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "description": "Student being enrolled",
+            "format": "uuid"
+          },
+          "program_id": {
+            "type": "string",
+            "description": "Degree program",
+            "format": "uuid"
+          },
+          "admission_year": {
+            "type": "number",
+            "description": "Year of admission",
+            "example": 2026
+          },
+          "expected_completion_year": {
+            "type": "number",
+            "description": "Expected completion year",
+            "example": 2030
+          },
+          "registration_number": {
+            "type": "string",
+            "description": "Program registration number",
+            "maxLength": 100
+          },
+          "current_year_level": {
+            "type": "number",
+            "description": "Current year of study",
+            "example": 1
+          },
+          "current_semester": {
+            "type": "number",
+            "description": "Current semester",
+            "example": 1
+          },
+          "status": {
+            "type": "string",
+            "description": "Enrollment status",
+            "enum": [
+              "active",
+              "on_leave",
+              "suspended",
+              "graduated",
+              "withdrawn",
+              "deferred"
+            ]
+          }
+        },
+        "required": [
+          "student_id",
+          "program_id",
+          "admission_year",
+          "expected_completion_year",
+          "registration_number"
+        ]
+      },
       "CreateTimetableEntryDto": {
         "type": "object",
         "properties": {
@@ -67840,6 +68781,55 @@
           }
         }
       },
+      "CreateDiscussionForumDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_locked": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "CreateForumPostDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "parent_post_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attachments": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
       "CreateOfflinePackDto": {
         "type": "object",
         "properties": {}
@@ -69312,6 +70302,25 @@
         "required": [
           "remindAt",
           "channel"
+        ]
+      },
+      "RsvpEventDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "The caller's RSVP response for the event",
+            "enum": [
+              "going",
+              "not_going",
+              "maybe",
+              "pending"
+            ],
+            "example": "going"
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "RepeatEnrollmentDto": {

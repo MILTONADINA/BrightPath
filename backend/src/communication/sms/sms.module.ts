@@ -2,13 +2,20 @@ import { Module } from '@nestjs/common';
 import { SmsService } from './sms.service';
 import { SmsSenderService } from './sms-sender.service';
 import { SmsRecipientsService } from './sms-recipients.service';
+import { SmsMessagesService } from './sms-messages.service';
 import { SmsController } from './sms.controller';
+import { SmsMessagesController } from './sms-messages.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [SmsController],
-  providers: [SmsService, SmsSenderService, SmsRecipientsService],
+  controllers: [SmsController, SmsMessagesController],
+  providers: [
+    SmsService,
+    SmsSenderService,
+    SmsRecipientsService,
+    SmsMessagesService,
+  ],
   exports: [SmsService],
 })
 export class SmsModule {}

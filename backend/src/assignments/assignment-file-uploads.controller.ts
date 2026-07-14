@@ -1,0 +1,86 @@
+import {
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiParam,
+  ApiConsumes,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import {
+  AssignmentFileUploadsService,
+  type UploadedFileDto,
+  type UploadedFileLike,
+} from './assignment-file-uploads.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+
+/**
+ * AssignmentFileUploadsController — multipart attachment uploads for
+ * assignments and submissions, routed under /assignments to match the portal
+ * contract. Tenant is resolved from the JWT, never the client.
+ */
+@ApiTags('Assignments')
+@ApiBearerAuth('supabase-jwt')
+@Controller('assignments')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class AssignmentFileUploadsController {
+  constructor(private readonly service: AssignmentFileUploadsService) {}
+
+  @Post(':assignmentId/files')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Upload an attachment for an assignment' })
+  @ApiParam({ name: 'assignmentId', format: 'uuid' })
+  uploadAssignmentFile(
+    @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
+    @UploadedFile() file: UploadedFileLike | undefined,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<UploadedFileDto> {
+    return this.service.uploadAssignmentFile(
+      req.user?.sub ?? '',
+      assignmentId,
+      file,
+    );
+  }
+
+  @Post('submissions/:submissionId/files')
+  @HttpCode(HttpStatus.CREATED)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.TEACHER,
+    UserRole.HOD,
+    UserRole.PRINCIPAL,
+    UserRole.STUDENT,
+  )
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Upload an attachment for a submission' })
+  @ApiParam({ name: 'submissionId', format: 'uuid' })
+  uploadSubmissionFile(
+    @Param('submissionId', ParseUUIDPipe) submissionId: string,
+    @UploadedFile() file: UploadedFileLike | undefined,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<UploadedFileDto> {
+    return this.service.uploadSubmissionFile(
+      req.user?.sub ?? '',
+      submissionId,
+      file,
+    );
+  }
+}

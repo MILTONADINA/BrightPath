@@ -20,6 +20,7 @@ describe('CounselingActionsController', () => {
       complete: jest.fn().mockResolvedValue({ id: 's-1' }),
       cancel: jest.fn().mockResolvedValue({ id: 's-1' }),
       scheduleFollowUp: jest.fn().mockResolvedValue({ id: 's-1' }),
+      addNote: jest.fn().mockResolvedValue({ id: 'note-1' }),
     } as unknown as jest.Mocked<CounselingSessionActionsService>;
     audit = { log: jest.fn() };
 
@@ -70,6 +71,26 @@ describe('CounselingActionsController', () => {
     );
   });
 
+  it('addNote delegates + audits a CREATE', async () => {
+    const result = await controller.addNote(
+      's-1',
+      { note_type: 'observation', content: 'Improved' },
+      req(),
+    );
+    expect(service.addNote).toHaveBeenCalledWith('t-1', 's-1', {
+      note_type: 'observation',
+      content: 'Improved',
+    });
+    expect(result).toEqual({ id: 'note-1' });
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'CREATE',
+        resourceId: 's-1',
+        changes: { scope: 'note' },
+      }),
+    );
+  });
+
   it('throws Forbidden without tenant context', () => {
     expect(() => controller.complete('s-1', {}, req({ user: {} }))).toThrow(
       ForbiddenException,
@@ -79,6 +100,13 @@ describe('CounselingActionsController', () => {
     );
     expect(() =>
       controller.followUp('s-1', { followUpDate: 'x' }, req({ user: {} })),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      controller.addNote(
+        's-1',
+        { note_type: 'observation', content: 'x' },
+        req({ user: {} }),
+      ),
     ).toThrow(ForbiddenException);
   });
 });

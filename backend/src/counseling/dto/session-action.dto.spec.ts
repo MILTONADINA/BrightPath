@@ -4,6 +4,7 @@ import {
   CompleteSessionDto,
   CancelSessionDto,
   FollowUpDto,
+  AddSessionNoteDto,
 } from './session-action.dto';
 
 async function errorsFor<T extends object>(
@@ -46,5 +47,29 @@ describe('session-action DTOs', () => {
     expect(
       await errorsFor(FollowUpDto, { followUpDate: '2026-06-18' }),
     ).toEqual([]);
+  });
+
+  it('AddSessionNoteDto requires a valid note_type and non-empty content', async () => {
+    expect(
+      await errorsFor(AddSessionNoteDto, {
+        note_type: 'observation',
+        content: 'Improved',
+      }),
+    ).toEqual([]);
+    expect(
+      await errorsFor(AddSessionNoteDto, { note_type: 'x', content: 'c' }),
+    ).toContain('note_type');
+    expect(
+      await errorsFor(AddSessionNoteDto, {
+        note_type: 'progress',
+        content: '',
+      }),
+    ).toContain('content');
+    expect(
+      await errorsFor(AddSessionNoteDto, {
+        note_type: 'intervention',
+        content: 'a'.repeat(5001),
+      }),
+    ).toContain('content');
   });
 });

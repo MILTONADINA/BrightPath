@@ -6,7 +6,9 @@ import { UsersRolesAdminService } from './users-roles-admin.service';
 import { UsersNotificationPreferencesService } from './users-notification-preferences.service';
 import { UsersLocalePreferencesService } from './users-locale-preferences.service';
 import { UsersAccessibilityPreferencesService } from './users-accessibility-preferences.service';
+import { UsersOrganizationService } from './users-organization.service';
 import { UsersController } from './users.controller';
+import { UsersOrganizationController } from './users-organization.controller';
 import { UsersPreferencesController } from './users-preferences.controller';
 import { UsersAdminController } from './users-admin.controller';
 import { UserRolesController } from './user-roles.controller';
@@ -24,9 +26,11 @@ import { SecurityModule } from '../security/security.module';
     UsersNotificationPreferencesService,
     UsersLocalePreferencesService,
     UsersAccessibilityPreferencesService,
+    UsersOrganizationService,
   ],
   controllers: [
     UsersController,
+    UsersOrganizationController,
     UsersPreferencesController,
     UsersAdminController,
     UserRolesController,

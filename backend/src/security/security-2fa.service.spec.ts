@@ -10,8 +10,10 @@ jest.mock('otplib', () => ({
 describe('Security2faService', () => {
   let service: Security2faService;
   const profileFind = jest.fn();
+  const mfaFindFirst = jest.fn();
   const prisma = {
     profiles: { findUnique: profileFind },
+    user_mfa: { findFirst: mfaFindFirst },
   } as unknown as PrismaService;
   const mfa = {
     enableMFA: jest.fn(),
@@ -24,6 +26,70 @@ describe('Security2faService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     service = new Security2faService(prisma, mfa, backupCodes);
+  });
+
+  describe('status', () => {
+    it('returns null when no userId is supplied', async () => {
+      expect(await service.status('')).toBeNull();
+      expect(mfaFindFirst).not.toHaveBeenCalled();
+    });
+
+    it('returns null when the caller has no enrollment', async () => {
+      mfaFindFirst.mockResolvedValue(null);
+      expect(await service.status('u-1')).toBeNull();
+      expect(mfaFindFirst).toHaveBeenCalledWith({
+        where: { user_id: 'u-1' },
+        orderBy: { created_at: 'desc' },
+        select: {
+          id: true,
+          user_id: true,
+          is_enabled: true,
+          verified_at: true,
+          created_at: true,
+          updated_at: true,
+        },
+      });
+    });
+
+    it('maps an enabled + verified enrollment', async () => {
+      const created = new Date('2026-02-01');
+      const updated = new Date('2026-02-02');
+      mfaFindFirst.mockResolvedValue({
+        id: 'mfa-1',
+        user_id: 'u-1',
+        is_enabled: true,
+        verified_at: new Date('2026-02-03'),
+        created_at: created,
+        updated_at: updated,
+      });
+      expect(await service.status('u-1')).toEqual({
+        id: 'mfa-1',
+        user_id: 'u-1',
+        enabled: true,
+        verified: true,
+        created_at: created,
+        updated_at: updated,
+      });
+    });
+
+    it('maps a disabled, unverified enrollment with null dates', async () => {
+      mfaFindFirst.mockResolvedValue({
+        id: 'mfa-2',
+        user_id: 'u-1',
+        is_enabled: false,
+        verified_at: null,
+        created_at: null,
+        updated_at: null,
+      });
+      expect(await service.status('u-1')).toEqual({
+        id: 'mfa-2',
+        user_id: 'u-1',
+        enabled: false,
+        verified: false,
+        created_at: null,
+        updated_at: null,
+      });
+    });
   });
 
   describe('enable', () => {

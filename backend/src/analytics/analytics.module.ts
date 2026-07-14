@@ -8,6 +8,8 @@ import { AnalyticsGradeLevelsController } from './analytics-grade-levels.control
 import { StatsGradeLevelsService } from './stats-grade-levels.service';
 import { ReportTemplatesController } from './report-templates.controller';
 import { ReportTemplatesService } from './report-templates.service';
+import { ReportsReportCardController } from './reports-report-card.controller';
+import { ReportsReportCardService } from './reports-report-card.service';
 import { RiskAlertsController } from './risk-alerts.controller';
 import { RiskAlertsService } from './risk-alerts.service';
 import { ActivityFeedService } from './activity-feed.service';
@@ -47,6 +49,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AnalyticsEngagementController,
     AnalyticsActivityController,
     ReportTemplatesController,
+    ReportsReportCardController,
     RiskAlertsController,
     AdvancedAnalyticsController,
     AnalyticsChartsController,
@@ -76,6 +79,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     InsightsService,
     InsightsGeminiService,
     ReportTemplatesService,
+    ReportsReportCardService,
     RiskAlertsService,
     AnalyticsRiskService,
     AnalyticsPredictiveService,

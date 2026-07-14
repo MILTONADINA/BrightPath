@@ -2,9 +2,11 @@ import { Module } from '@nestjs/common';
 import { TimetableController } from './timetable.controller';
 import { TimetableEntriesController } from './timetable-entries.controller';
 import { TimetableEntriesCrudController } from './timetable-entries-crud.controller';
+import { TimetableStudentController } from './timetable-student.controller';
 import { TimetableService } from './timetable.service';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { TimetableSchedulesService } from './timetable-schedules.service';
+import { TimetableStudentService } from './timetable-student.service';
 import { TimetableStatsService } from './timetable-stats.service';
 import { TimetableActivationService } from './timetable-activation.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -18,12 +20,14 @@ import { PrismaModule } from '../prisma/prisma.module';
   controllers: [
     TimetableEntriesCrudController,
     TimetableEntriesController,
+    TimetableStudentController,
     TimetableController,
   ],
   providers: [
     TimetableService,
     TimetableEntriesService,
     TimetableSchedulesService,
+    TimetableStudentService,
     TimetableStatsService,
     TimetableActivationService,
   ],

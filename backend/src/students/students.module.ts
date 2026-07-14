@@ -16,6 +16,8 @@ import { StudentsTranscriptController } from './students-transcript.controller';
 import { StudentsTranscriptService } from './students-transcript.service';
 import { StudentsEnrollOpsController } from './students-enroll-ops.controller';
 import { StudentsEnrollOpsService } from './students-enroll-ops.service';
+import { StudentsPagesController } from './students-pages.controller';
+import { StudentsPagesService } from './students-pages.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
 
 @Module({
@@ -29,6 +31,7 @@ import { MedicalRecordsEncryptionService } from '../medical-records/medical-reco
     StudentsProfileService,
     StudentsTranscriptService,
     StudentsEnrollOpsService,
+    StudentsPagesService,
     ChildConsentPolicyService,
     MedicalRecordsEncryptionService,
   ],
@@ -39,6 +42,7 @@ import { MedicalRecordsEncryptionService } from '../medical-records/medical-reco
     StudentsByProfileController,
     StudentsTranscriptController,
     StudentsEnrollOpsController,
+    StudentsPagesController,
     ChildConsentPolicyController,
   ],
   exports: [StudentsService],

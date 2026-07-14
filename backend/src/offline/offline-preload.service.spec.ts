@@ -1,0 +1,113 @@
+import { OfflinePreloadService } from './offline-preload.service';
+
+describe('OfflinePreloadService', () => {
+  let prisma: {
+    profiles: { findUnique: jest.Mock };
+    students: { findMany: jest.Mock };
+    classes: { findMany: jest.Mock };
+    subjects: { findMany: jest.Mock };
+    attendance: { findMany: jest.Mock };
+    messages: { findMany: jest.Mock };
+  };
+  let service: OfflinePreloadService;
+
+  beforeEach(() => {
+    prisma = {
+      profiles: { findUnique: jest.fn() },
+      students: { findMany: jest.fn().mockResolvedValue([{ id: 's1' }]) },
+      classes: { findMany: jest.fn().mockResolvedValue([{ id: 'c1' }]) },
+      subjects: { findMany: jest.fn().mockResolvedValue([{ id: 'sub1' }]) },
+      attendance: { findMany: jest.fn().mockResolvedValue([{ id: 'a1' }]) },
+      messages: { findMany: jest.fn().mockResolvedValue([{ id: 'm1' }]) },
+    };
+    service = new OfflinePreloadService(prisma as never);
+  });
+
+  it('returns an empty bundle when the caller has no tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    const out = await service.preload('user-1');
+    expect(out).toEqual({
+      students: [],
+      classes: [],
+      subjects: [],
+      attendance: [],
+      messages: [],
+    });
+    expect(prisma.students.findMany).not.toHaveBeenCalled();
+    expect(prisma.attendance.findMany).not.toHaveBeenCalled();
+  });
+
+  it('returns an empty bundle when the profile row exists but tenant_id is null', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+    const out = await service.preload('user-1');
+    expect(out.students).toEqual([]);
+    expect(prisma.classes.findMany).not.toHaveBeenCalled();
+  });
+
+  describe('with a tenant', () => {
+    beforeEach(() => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    });
+
+    it('assembles the bundle from every collection', async () => {
+      const out = await service.preload('user-1');
+      expect(out).toEqual({
+        students: [{ id: 's1' }],
+        classes: [{ id: 'c1' }],
+        subjects: [{ id: 'sub1' }],
+        attendance: [{ id: 'a1' }],
+        messages: [{ id: 'm1' }],
+      });
+    });
+
+    it('tenant-scopes and excludes soft-deleted students, capped and ordered', async () => {
+      await service.preload('user-1');
+      const arg = prisma.students.findMany.mock.calls[0][0];
+      expect(arg.where).toMatchObject({ tenant_id: 't1', deleted_at: null });
+      expect(arg.orderBy).toEqual({ updated_at: 'desc' });
+      expect(arg.take).toBe(1000);
+    });
+
+    it('tenant-scopes classes and subjects with caps', async () => {
+      await service.preload('user-1');
+      expect(prisma.classes.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: 't1',
+      });
+      expect(prisma.classes.findMany.mock.calls[0][0].take).toBe(500);
+      expect(prisma.subjects.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: 't1',
+      });
+      expect(prisma.subjects.findMany.mock.calls[0][0].take).toBe(500);
+    });
+
+    it('date-windows attendance to the trailing 30 days, tenant-scoped', async () => {
+      const before = Date.now();
+      await service.preload('user-1');
+      const arg = prisma.attendance.findMany.mock.calls[0][0];
+      expect(arg.where.tenant_id).toBe('t1');
+      expect(arg.take).toBe(1000);
+      const since = (arg.where.date.gte as Date).getTime();
+      const expected = before - 30 * 24 * 60 * 60 * 1000;
+      // within a day's tolerance of the 30-day cutoff
+      expect(Math.abs(since - expected)).toBeLessThan(
+        24 * 60 * 60 * 1000 + 1000,
+      );
+    });
+
+    it('tenant-scopes messages newest-first with a cap', async () => {
+      await service.preload('user-1');
+      const arg = prisma.messages.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({ tenant_id: 't1' });
+      expect(arg.orderBy).toEqual({ created_at: 'desc' });
+      expect(arg.take).toBe(200);
+    });
+
+    it('reads tenant from the profiles row keyed by userId', async () => {
+      await service.preload('user-42');
+      expect(prisma.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-42' },
+        select: { tenant_id: true },
+      });
+    });
+  });
+});

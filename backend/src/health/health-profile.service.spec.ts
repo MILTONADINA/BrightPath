@@ -1,0 +1,167 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { HealthProfileService } from './health-profile.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
+
+describe('HealthProfileService', () => {
+  let service: HealthProfileService;
+
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    clinic_visits: { findMany: jest.fn() },
+    immunization_records: { findMany: jest.fn() },
+    student_medical_records: { findFirst: jest.fn() },
+  };
+  const encryption = { decrypt: jest.fn((v: string) => `dec(${v})`) };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        HealthProfileService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: EncryptionService, useValue: encryption },
+      ],
+    }).compile();
+    service = module.get(HealthProfileService);
+    jest.clearAllMocks();
+    prisma.clinic_visits.findMany.mockResolvedValue([]);
+    prisma.immunization_records.findMany.mockResolvedValue([]);
+    prisma.student_medical_records.findFirst.mockResolvedValue(null);
+  });
+
+  it('returns honest empty profile when the caller has no tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    const result = await service.getProfile('user-1', 'stu-1');
+    expect(result).toEqual({
+      clinicVisits: [],
+      immunizations: [],
+      medicalRecord: null,
+    });
+    expect(prisma.clinic_visits.findMany).not.toHaveBeenCalled();
+  });
+
+  it('tenant-scopes every query and soft-delete-filters clinic visits', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    await service.getProfile('user-1', 'stu-1');
+    expect(prisma.clinic_visits.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: 'ten-1', student_id: 'stu-1', deleted_at: null },
+      orderBy: { visit_date: 'desc' },
+      take: 1000,
+    });
+    expect(prisma.immunization_records.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: 'ten-1', student_id: 'stu-1' },
+      orderBy: { administration_date: 'desc' },
+      take: 1000,
+    });
+    expect(prisma.student_medical_records.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 'ten-1', student_id: 'stu-1' },
+    });
+  });
+
+  it('maps clinic visits, converting Decimals and defaulting return_to_class', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    prisma.clinic_visits.findMany.mockResolvedValue([
+      {
+        id: 'v1',
+        tenant_id: 'ten-1',
+        student_id: 'stu-1',
+        visit_date: new Date('2026-01-01'),
+        visit_time: new Date('2026-01-01T09:00:00Z'),
+        complaint: 'headache',
+        diagnosis: null,
+        treatment: null,
+        prescription: null,
+        temperature: { toString: () => '37.5' },
+        blood_pressure: '120/80',
+        weight: { toString: () => '42.30' },
+        referred_to: null,
+        return_to_class: null,
+        attended_by: null,
+        notes: null,
+        status: 'observation',
+        created_at: new Date('2026-01-01'),
+        updated_at: new Date('2026-01-01'),
+      },
+    ]);
+    const result = await service.getProfile('user-1', 'stu-1');
+    expect(result.clinicVisits[0].temperature).toBe(37.5);
+    expect(result.clinicVisits[0].weight).toBe(42.3);
+    expect(result.clinicVisits[0].return_to_class).toBe(true);
+  });
+
+  it('keeps null Decimals null on clinic visits', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    prisma.clinic_visits.findMany.mockResolvedValue([
+      {
+        id: 'v2',
+        tenant_id: 'ten-1',
+        student_id: 'stu-1',
+        visit_date: new Date(),
+        visit_time: new Date(),
+        complaint: 'x',
+        diagnosis: null,
+        treatment: null,
+        prescription: null,
+        temperature: null,
+        blood_pressure: null,
+        weight: null,
+        referred_to: null,
+        return_to_class: false,
+        attended_by: null,
+        notes: null,
+        status: 'discharged',
+        created_at: new Date(),
+        updated_at: new Date(),
+      },
+    ]);
+    const result = await service.getProfile('user-1', 'stu-1');
+    expect(result.clinicVisits[0].temperature).toBeNull();
+    expect(result.clinicVisits[0].weight).toBeNull();
+    expect(result.clinicVisits[0].return_to_class).toBe(false);
+  });
+
+  it('decrypts encrypted medical-record fields and skips empty ones', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    prisma.student_medical_records.findFirst.mockResolvedValue({
+      id: 'm1',
+      student_id: 'stu-1',
+      tenant_id: 'ten-1',
+      blood_group: 'ENC_A',
+      known_allergies: '',
+      current_medications: null,
+      genotype: 'ENC_AA',
+      medical_conditions: 'asthma',
+    });
+    const result = await service.getProfile('user-1', 'stu-1');
+    expect(encryption.decrypt).toHaveBeenCalledWith('ENC_A');
+    expect(encryption.decrypt).toHaveBeenCalledWith('ENC_AA');
+    expect(result.medicalRecord).toMatchObject({
+      blood_group: 'dec(ENC_A)',
+      genotype: 'dec(ENC_AA)',
+      known_allergies: '',
+      current_medications: null,
+      medical_conditions: 'asthma',
+    });
+  });
+
+  it('leaves legacy unencrypted medical values as-is when decrypt throws', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    encryption.decrypt.mockImplementationOnce(() => {
+      throw new Error('bad ciphertext');
+    });
+    prisma.student_medical_records.findFirst.mockResolvedValue({
+      id: 'm2',
+      student_id: 'stu-1',
+      tenant_id: 'ten-1',
+      blood_group: 'legacy-plain',
+    });
+    const result = await service.getProfile('user-1', 'stu-1');
+    expect(result.medicalRecord).toMatchObject({ blood_group: 'legacy-plain' });
+  });
+
+  it('returns null medicalRecord when none exists', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'ten-1' });
+    const result = await service.getProfile('user-1', 'stu-1');
+    expect(result.medicalRecord).toBeNull();
+  });
+});

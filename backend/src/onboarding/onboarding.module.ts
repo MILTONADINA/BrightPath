@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { OnboardingController } from './onboarding.controller';
 import { OnboardingInvitationsController } from './onboarding-invitations.controller';
 import { InvitationsController } from './invitations.controller';
+import { OnboardingValidationController } from './onboarding-validation.controller';
 import { OnboardingService } from './onboarding.service';
+import { OnboardingValidationService } from './onboarding-validation.service';
 import { OnboardingOtpService } from './onboarding-otp.service';
 import { OnboardingInvitationAcceptanceService } from './onboarding-invitation-acceptance.service';
 import { InvitationsManagementService } from './invitations-management.service';
@@ -16,12 +18,14 @@ import { ConfigModule } from '@nestjs/config';
     OnboardingController,
     OnboardingInvitationsController,
     InvitationsController,
+    OnboardingValidationController,
   ],
   providers: [
     OnboardingService,
     OnboardingOtpService,
     OnboardingInvitationAcceptanceService,
     InvitationsManagementService,
+    OnboardingValidationService,
   ],
   exports: [OnboardingService],
 })

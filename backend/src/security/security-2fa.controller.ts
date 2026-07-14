@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   Req,
@@ -33,6 +34,13 @@ export class Security2faController {
     private readonly security: SecurityService,
     private readonly twoFactor: Security2faService,
   ) {}
+
+  @Get('2fa/status')
+  @SkipRoles()
+  @ApiOperation({ summary: 'Two-factor status for the current user' })
+  status(@Req() req: Request) {
+    return this.twoFactor.status(sub(req));
+  }
 
   @Post('2fa/enable')
   @HttpCode(200)

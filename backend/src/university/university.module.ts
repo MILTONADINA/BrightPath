@@ -6,12 +6,14 @@ import { UniversityDashboardController } from './university-dashboard.controller
 import { UniversityChairController } from './university-chair.controller';
 import { UniversityChairSectionsController } from './university-chair-sections.controller';
 import { UniversityCoursesReadController } from './university-courses-read.controller';
+import { UniversityWriteController } from './university-write.controller';
 import { UniversityRegistrarController } from './university-registrar.controller';
 import { UniversityExamInvigilatorsReadController } from './university-exam-invigilators-read.controller';
 import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
 import { UniversityService } from './university.service';
 import { UniversityChairSectionsService } from './university-chair-sections.service';
 import { UniversityCoursesReadService } from './university-courses-read.service';
+import { UniversityWriteService } from './university-write.service';
 import { UniversityFacultyService } from './university-faculty.service';
 import { UniversityFacultyCreateService } from './university-faculty-create.service';
 import { UniversityDepartmentsService } from './university-departments.service';
@@ -30,6 +32,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityChairController,
     UniversityChairSectionsController,
     UniversityCoursesReadController,
+    UniversityWriteController,
     UniversityRegistrarController,
     UniversityExamInvigilatorsReadController,
   ],
@@ -37,6 +40,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     UniversityService,
     UniversityChairSectionsService,
     UniversityCoursesReadService,
+    UniversityWriteService,
     UniversityFacultyService,
     UniversityFacultyCreateService,
     UniversityDepartmentsService,

@@ -20,6 +20,7 @@ import {
   CompleteSessionDto,
   CancelSessionDto,
   FollowUpDto,
+  AddSessionNoteDto,
 } from './dto/session-action.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -73,6 +74,20 @@ export class CounselingActionsController {
     const tenantId = this.tenantOrThrow(req);
     this.audit(req, id, 'cancel');
     return this.service.cancel(tenantId, id);
+  }
+
+  @Post(':id/notes')
+  @Roles(...COUNSELING_ROLES)
+  @ApiOperation({ summary: 'Append a note to a session' })
+  @ApiParam({ name: 'id', description: 'Session UUID', format: 'uuid' })
+  addNote(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AddSessionNoteDto,
+    @Req() req: Request,
+  ) {
+    const tenantId = this.tenantOrThrow(req);
+    auditCounseling(this.auditService, req, 'CREATE', 'note', id);
+    return this.service.addNote(tenantId, id, dto);
   }
 
   @Post(':id/follow-up')

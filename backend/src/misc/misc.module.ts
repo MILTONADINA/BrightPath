@@ -4,8 +4,10 @@ import { SmsModule } from '../communication/sms/sms.module';
 import { EmailModule } from '../communication/email/email.module';
 
 import { MiscEventsService } from './misc-events.service';
+import { MiscEventsRsvpService } from './misc-events-rsvp.service';
 import { MiscCalendarAttendeesController } from './misc-calendar-attendees.controller';
 import { MiscEventsController } from './misc-events.controller';
+import { MiscEventsRsvpController } from './misc-events-rsvp.controller';
 
 import { MiscEnrollmentHistoryService } from './misc-enrollment-history.service';
 import { MiscEnrollmentHistoryController } from './misc-enrollment-history.controller';
@@ -56,6 +58,7 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
   controllers: [
     MiscCalendarAttendeesController,
     MiscEventsController,
+    MiscEventsRsvpController,
     MiscEnrollmentHistoryController,
     MiscBatchOperationsController,
     MiscGuardianVerifyController,
@@ -70,6 +73,7 @@ import { MiscAuthOtpController } from './misc-auth-otp.controller';
   ],
   providers: [
     MiscEventsService,
+    MiscEventsRsvpService,
     MiscEnrollmentHistoryService,
     MiscBatchOperationsService,
     MiscGuardianVerifyService,

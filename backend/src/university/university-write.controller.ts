@@ -1,0 +1,62 @@
+import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { UniversityWriteService } from './university-write.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import {
+  CreateCourseOfferingDto,
+  CreateProgramEnrollmentDto,
+} from './dto/university-write.dto';
+
+const TERTIARY_WRITE_ROLES = [
+  UserRole.ADMIN,
+  UserRole.VICE_CHANCELLOR,
+  UserRole.DEPUTY_VICE_CHANCELLOR,
+  UserRole.REGISTRAR,
+  UserRole.DEAN,
+  UserRole.DEPARTMENT_CHAIR,
+] as const;
+
+/**
+ * UniversityWriteController — tertiary write paths for the portal: create a
+ * course offering and enroll a student into a degree program. Tenant/user are
+ * always taken from the JWT subject (req.user.sub), never the client body.
+ */
+@ApiTags('University')
+@ApiBearerAuth('supabase-jwt')
+@Controller('university')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class UniversityWriteController {
+  constructor(private readonly service: UniversityWriteService) {}
+
+  @Post('course-offerings')
+  @Roles(...TERTIARY_WRITE_ROLES)
+  @ApiOperation({ summary: 'Create a university course offering' })
+  @ApiResponse({ status: 201, description: 'Course offering created' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  createCourseOffering(
+    @Body() dto: CreateCourseOfferingDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.createCourseOffering(req.user.sub, dto);
+  }
+
+  @Post('enrollments')
+  @Roles(...TERTIARY_WRITE_ROLES)
+  @ApiOperation({ summary: 'Enroll a student into a degree program' })
+  @ApiResponse({ status: 201, description: 'Program enrollment created' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  createEnrollment(
+    @Body() dto: CreateProgramEnrollmentDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.createEnrollment(req.user.sub, dto);
+  }
+}

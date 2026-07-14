@@ -74,6 +74,27 @@ export class UpdateEventAttendeeDto {
   response_status?: string;
 }
 
+/** RSVP statuses the portal (events.ts EventAttendee.rsvp_status) can send. */
+export const RSVP_STATUSES = [
+  'going',
+  'not_going',
+  'maybe',
+  'pending',
+] as const;
+export type RsvpStatus = (typeof RSVP_STATUSES)[number];
+
+export class RsvpEventDto {
+  @ApiProperty({
+    description: "The caller's RSVP response for the event",
+    enum: RSVP_STATUSES,
+    example: 'going',
+  })
+  @IsEnum(RSVP_STATUSES, {
+    message: `status must be one of: ${RSVP_STATUSES.join(', ')}`,
+  })
+  status!: RsvpStatus;
+}
+
 export class CreateEventReminderDto {
   @ApiProperty({
     description: 'When to fire the reminder',

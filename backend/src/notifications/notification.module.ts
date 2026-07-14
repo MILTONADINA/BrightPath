@@ -13,6 +13,8 @@ import { NotificationsSentController } from './notifications-sent.controller';
 import { NotificationsSentService } from './notifications-sent.service';
 import { NotificationTemplatesController } from './notification-templates.controller';
 import { NotificationTemplatesService } from './notification-templates.service';
+import { NotificationsSystemController } from './notifications-system.controller';
+import { NotificationsSystemService } from './notifications-system.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -27,6 +29,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     NotificationDeviceTokensService,
     NotificationsSentService,
     NotificationTemplatesService,
+    NotificationsSystemService,
   ],
   controllers: [
     // NotificationBroadcastController owns the literal DELETE/POST
@@ -35,6 +38,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     // 'device-token' and reject it 400 (Express matches first-registered).
     // Mirrors the classes.module.ts literal-before-:id ordering.
     NotificationBroadcastController,
+    // 'system' + 'system/:id/read' are literal-prefixed and must register
+    // before NotificationController's dynamic ':id/read' route.
+    NotificationsSystemController,
     NotificationController,
     NotificationPreferencesController,
     NotificationsSentController,

@@ -5,10 +5,12 @@ import { StaffCoreCrudService } from './staff-core-crud.service';
 import { StaffAssignmentsService } from './staff-assignments.service';
 import { StaffHodService } from './staff-hod.service';
 import { StaffByUserService } from './staff-by-user.service';
+import { StaffHomeroomService } from './staff-homeroom.service';
 import { StaffController } from './staff.controller';
 import { StaffAssignmentsController } from './staff-assignments.controller';
 import { StaffHodController } from './staff-hod.controller';
 import { StaffByUserController } from './staff-by-user.controller';
+import { StaffHomeroomController } from './staff-homeroom.controller';
 
 @Module({
   providers: [
@@ -18,6 +20,7 @@ import { StaffByUserController } from './staff-by-user.controller';
     StaffAssignmentsService,
     StaffHodService,
     StaffByUserService,
+    StaffHomeroomService,
   ],
   controllers: [
     // StaffHodController and StaffByUserController are registered first so
@@ -28,6 +31,7 @@ import { StaffByUserController } from './staff-by-user.controller';
     StaffByUserController,
     StaffController,
     StaffAssignmentsController,
+    StaffHomeroomController,
   ],
 })
 export class StaffModule {}

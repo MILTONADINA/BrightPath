@@ -6,7 +6,9 @@ import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetLogbookEntriesController } from './tvet-logbook-entries.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
 import { TvetUnitInstructorController } from './tvet-unit-instructor.controller';
+import { TvetEquipmentController } from './tvet-equipment.controller';
 import { TvetService } from './tvet.service';
+import { TvetEquipmentService } from './tvet-equipment.service';
 import { TvetUnitInstructorService } from './tvet-unit-instructor.service';
 import { TvetLogbookService } from './tvet-logbook.service';
 import { TvetLogbookEntriesService } from './tvet-logbook-entries.service';
@@ -29,6 +31,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TvetLogbookEntriesController,
     TvetIndustryController,
     TvetUnitInstructorController,
+    TvetEquipmentController,
   ],
   providers: [
     TvetService,
@@ -42,6 +45,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TvetTradesService,
     TvetStatsService,
     TvetUnitInstructorService,
+    TvetEquipmentService,
   ],
   exports: [TvetService],
 })

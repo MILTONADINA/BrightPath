@@ -96,4 +96,50 @@ describe('CounselingSessionActionsService', () => {
       NotFoundException,
     );
   });
+
+  it('addNote appends to an existing notes column and returns a note handle', async () => {
+    prisma.counseling_sessions.findFirst.mockResolvedValueOnce({
+      notes: 'prior',
+    });
+    const result = await service.addNote(TENANT, 's-1', {
+      note_type: 'observation',
+      content: 'Improved',
+    });
+    expect(prisma.counseling_sessions.findFirst).toHaveBeenCalledWith({
+      where: { id: 's-1', tenant_id: TENANT },
+      select: { notes: true },
+    });
+    const data = prisma.counseling_sessions.update.mock.calls[0][0].data;
+    expect(data.notes).toMatch(/^prior\n\[.*\] observation: Improved$/);
+    expect(data.updated_at).toBeInstanceOf(Date);
+    expect(result).toMatchObject({
+      session_id: 's-1',
+      note_type: 'observation',
+      content: 'Improved',
+    });
+    expect(typeof result.id).toBe('string');
+    expect(result.id.length).toBeGreaterThan(0);
+    expect(typeof result.created_at).toBe('string');
+  });
+
+  it('addNote seeds the notes column when there is no prior note', async () => {
+    prisma.counseling_sessions.findFirst.mockResolvedValueOnce({ notes: null });
+    await service.addNote(TENANT, 's-1', {
+      note_type: 'progress',
+      content: 'On track',
+    });
+    const data = prisma.counseling_sessions.update.mock.calls[0][0].data;
+    expect(data.notes).toMatch(/^\[.*\] progress: On track$/);
+  });
+
+  it('addNote throws NotFound for a foreign/missing session', async () => {
+    prisma.counseling_sessions.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.addNote(TENANT, 's-x', {
+        note_type: 'intervention',
+        content: 'x',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.counseling_sessions.update).not.toHaveBeenCalled();
+  });
 });

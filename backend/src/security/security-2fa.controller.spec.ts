@@ -9,6 +9,7 @@ describe('Security2faController', () => {
   let controller: Security2faController;
   const security = { disableMFA: jest.fn().mockResolvedValue(undefined) };
   const twoFactor = {
+    status: jest.fn().mockResolvedValue({ id: '2fa1', enabled: true }),
     enable: jest.fn().mockResolvedValue({ enabled: true }),
     verify: jest.fn().mockResolvedValue({ valid: true }),
     regenerateBackupCodes: jest.fn().mockResolvedValue({ codes: ['a'] }),
@@ -32,6 +33,12 @@ describe('Security2faController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('status delegates with the caller sub', async () => {
+    const r = await controller.status(req);
+    expect(r).toEqual({ id: '2fa1', enabled: true });
+    expect(twoFactor.status).toHaveBeenCalledWith('user-1');
+  });
 
   it('enable delegates with the caller sub', async () => {
     const r = await controller.enable(req);

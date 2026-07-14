@@ -22622,6 +22622,26 @@
         ]
       }
     },
+    "/api/v1/transport/officer-stats": {
+      "get": {
+        "operationId": "TransportOfficerStatsController_officerStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Transport-officer dashboard headline counters",
+        "tags": [
+          "Transport"
+        ]
+      }
+    },
     "/api/v1/alumni/statistics": {
       "get": {
         "operationId": "AlumniContributionsController_getStatistics",
@@ -31654,6 +31674,34 @@
         "tags": [
           "Organization"
         ]
+      },
+      "post": {
+        "operationId": "OrganizationTranslationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTranslationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Translation created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create an i18n translation override",
+        "tags": [
+          "Organization"
+        ]
       }
     },
     "/api/v1/organization/schools/{schoolId}/parents": {
@@ -32169,6 +32217,228 @@
           }
         ],
         "summary": "Toggle a per-tenant feature-flag override by flag id",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/billing/invoices": {
+      "get": {
+        "operationId": "OrganizationBillingReadController_listInvoices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Invoices returned successfully"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the caller tenant's subscription invoices",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/billing/payment-methods": {
+      "get": {
+        "operationId": "OrganizationBillingReadController_listPaymentMethods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Payment methods returned successfully"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the caller tenant's saved payment methods",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/usage": {
+      "get": {
+        "operationId": "OrganizationBillingReadController_listUsage",
+        "parameters": [
+          {
+            "name": "periodStart",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive lower bound (ISO date)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "periodEnd",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive upper bound (ISO date)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usage returned successfully"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The caller tenant's usage-metering snapshots",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/usage/current": {
+      "get": {
+        "operationId": "OrganizationBillingReadController_currentUsage",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current usage returned successfully"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The caller tenant's most recent usage snapshot",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/config": {
+      "get": {
+        "operationId": "OrganizationSettingsController_getConfig",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Config returned successfully"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the caller tenant's flat config",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/tier": {
+      "get": {
+        "operationId": "OrganizationSettingsController_getTier",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Tier returned successfully"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the caller tenant's subscription tier",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/school": {
+      "get": {
+        "operationId": "OrganizationSettingsController_getSchoolId",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "School id returned successfully"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the caller tenant's primary school id",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/settings": {
+      "get": {
+        "operationId": "OrganizationSettingsController_getSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Settings returned successfully"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get the caller tenant's school settings",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/translations/{id}": {
+      "patch": {
+        "operationId": "OrganizationTranslationsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTranslationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Translation updated"
+          },
+          "404": {
+            "description": "Translation not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update an i18n translation override",
         "tags": [
           "Organization"
         ]
@@ -33813,6 +34083,106 @@
           }
         ],
         "summary": "Bulk feature-flag rollout for tenants",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/check-admin/{userId}": {
+      "get": {
+        "operationId": "PlatformHodAuditController_checkAdmin",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Whether the caller holds a platform-admin role",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/departments": {
+      "get": {
+        "operationId": "PlatformHodAuditController_departments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Caller-tenant department options for HOD audit",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/hod-audit/orphaned": {
+      "get": {
+        "operationId": "PlatformHodAuditController_orphanedHods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "HOD-role users with no active department",
+        "tags": [
+          "Platform Admin"
+        ]
+      }
+    },
+    "/api/v1/platform/hod-audit/assign": {
+      "post": {
+        "operationId": "PlatformHodAuditController_assignHod",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignHodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assign an orphaned HOD to a department",
         "tags": [
           "Platform Admin"
         ]
@@ -36386,6 +36756,69 @@
           }
         ],
         "summary": "Get the calling student submission",
+        "tags": [
+          "Assignments"
+        ]
+      }
+    },
+    "/api/v1/assignments/submissions/student/{studentId}": {
+      "get": {
+        "operationId": "AssignmentSubmissionsReadController_listForStudent",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Submissions returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List a student's submissions across all assignments",
+        "tags": [
+          "Assignments"
+        ]
+      }
+    },
+    "/api/v1/assignments/submissions/{id}": {
+      "get": {
+        "operationId": "AssignmentSubmissionsReadController_getOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Submission returned"
+          },
+          "404": {
+            "description": "Submission not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Fetch a single submission with details",
         "tags": [
           "Assignments"
         ]
@@ -39855,6 +40288,182 @@
         ]
       }
     },
+    "/api/v1/settings/countries/{id}": {
+      "get": {
+        "operationId": "SettingsIntegrationsExtController_findCountryById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "KE",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Detailed preset for a single country (public)",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/v1/settings/role-descriptions": {
+      "get": {
+        "operationId": "SettingsIntegrationsExtController_roleDescriptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Role hierarchy reference documentation",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/v1/settings/integrations/email": {
+      "get": {
+        "operationId": "SettingsIntegrationsExtController_findEmailSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get email/SMTP integration settings",
+        "tags": [
+          "Settings"
+        ]
+      },
+      "post": {
+        "operationId": "SettingsIntegrationsExtController_upsertEmailSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertEmailSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create or update email/SMTP integration settings",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/v1/settings/integrations/email/test": {
+      "post": {
+        "operationId": "SettingsIntegrationsExtController_testEmailConnection",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestEmailConnectionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate an SMTP configuration (no mail is sent)",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/v1/settings/integrations/sso": {
+      "get": {
+        "operationId": "SettingsIntegrationsExtController_findSsoSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get SSO (OAuth/SAML) integration settings",
+        "tags": [
+          "Settings"
+        ]
+      },
+      "post": {
+        "operationId": "SettingsIntegrationsExtController_upsertSsoSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertSsoSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create or update SSO integration settings",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
     "/api/v1/settings/system": {
       "post": {
         "operationId": "SettingsSystemController_upsertSystem",
@@ -40306,6 +40915,186 @@
           }
         ],
         "summary": "Create a department announcement",
+        "tags": [
+          "HOD"
+        ]
+      }
+    },
+    "/api/v1/hod/department/{id}/courses": {
+      "get": {
+        "operationId": "HodAnalyticsController_coursesDetailed",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Detailed courses (subjects) for a department",
+        "tags": [
+          "HOD"
+        ]
+      }
+    },
+    "/api/v1/hod/department/{id}/courses/list": {
+      "get": {
+        "operationId": "HodAnalyticsController_coursesList",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Minimal course (subject) list for analytics",
+        "tags": [
+          "HOD"
+        ]
+      }
+    },
+    "/api/v1/hod/department/{id}/analytics/coverage": {
+      "get": {
+        "operationId": "HodAnalyticsController_coverage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assessment coverage per department subject",
+        "tags": [
+          "HOD"
+        ]
+      }
+    },
+    "/api/v1/hod/department/{id}/staff/assignments": {
+      "get": {
+        "operationId": "HodAnalyticsController_staffAssignments",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Department staff joined to the courses they teach",
+        "tags": [
+          "HOD"
+        ]
+      }
+    },
+    "/api/v1/hod/department/{id}/staff/delegation-options": {
+      "get": {
+        "operationId": "HodAnalyticsController_delegationOptions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Delegate-candidate staff for a department",
+        "tags": [
+          "HOD"
+        ]
+      }
+    },
+    "/api/v1/hod/department/{id}/staff/members": {
+      "get": {
+        "operationId": "HodAnalyticsController_staffMembers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Richer staff profile cards for a department",
         "tags": [
           "HOD"
         ]
@@ -44895,6 +45684,189 @@
         ]
       }
     },
+    "/api/v1/lms/assignments": {
+      "post": {
+        "operationId": "LmsAssignmentsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLmsAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create an LMS assignment",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/assignments/{id}": {
+      "patch": {
+        "operationId": "LmsAssignmentsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLmsAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update an LMS assignment",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/assignments/{id}/my-submission": {
+      "get": {
+        "operationId": "LmsAssignmentsController_mySubmission",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The caller's own submission for an assignment",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/materials": {
+      "get": {
+        "operationId": "LmsReadsController_listMaterials",
+        "parameters": [
+          {
+            "name": "courseId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subjectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "classId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List course materials for the tenant",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/progress/student/{studentId}": {
+      "get": {
+        "operationId": "LmsReadsController_studentProgress",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "courseId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A student's learning progress across materials",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
     "/api/v1/lms/offline/packs": {
       "get": {
         "operationId": "OfflineController_list",
@@ -46872,6 +47844,182 @@
           }
         ],
         "summary": "Soft-delete a document",
+        "tags": [
+          "Documents"
+        ]
+      },
+      "get": {
+        "operationId": "DocumentsManagerController_getById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Fetch a single document by id",
+        "tags": [
+          "Documents"
+        ]
+      },
+      "patch": {
+        "operationId": "DocumentsManagerController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update document metadata",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/download": {
+      "get": {
+        "operationId": "DocumentsManagerController_download",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a download URL for a document",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/access-logs": {
+      "get": {
+        "operationId": "DocumentsManagerController_accessLogs",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List access-log entries for a document",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/v1/documents/upload-file": {
+      "post": {
+        "operationId": "DocumentsUploadController_uploadFile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upload a file to storage and return its URL",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/v1/documents": {
+      "post": {
+        "operationId": "DocumentsUploadController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a document (multipart upload + metadata)",
         "tags": [
           "Documents"
         ]
@@ -54227,22 +55375,20 @@
       "AssignHodDto": {
         "type": "object",
         "properties": {
-          "department_id": {
+          "hodId": {
             "type": "string",
-            "description": "Department to assign the HOD to."
+            "format": "uuid",
+            "description": "HOD-role user id to assign"
           },
-          "hod_id": {
+          "departmentId": {
             "type": "string",
-            "description": "User to make Head of Department."
-          },
-          "reason": {
-            "type": "string",
-            "description": "Reason for the assignment (audit only)."
+            "format": "uuid",
+            "description": "Target department id"
           }
         },
         "required": [
-          "department_id",
-          "hod_id"
+          "hodId",
+          "departmentId"
         ]
       },
       "CreateStudentWithProfileDto": {
@@ -61999,6 +63145,49 @@
           "isEnabled"
         ]
       },
+      "CreateTranslationDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Translation key",
+            "maxLength": 255
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP-47 language code (e.g. en, sw, fr)"
+          },
+          "value": {
+            "type": "string",
+            "description": "Translated value",
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "key",
+          "language",
+          "value"
+        ]
+      },
+      "UpdateTranslationDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Translation key",
+            "maxLength": 255
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP-47 language code (e.g. en, sw, fr)"
+          },
+          "value": {
+            "type": "string",
+            "description": "Translated value",
+            "maxLength": 5000
+          }
+        }
+      },
       "SavePlatformSettingDto": {
         "type": "object",
         "properties": {
@@ -64113,6 +65302,173 @@
           }
         }
       },
+      "UpsertEmailSettingsDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "description": "Ignored — tenant derived server-side"
+          },
+          "provider": {
+            "type": "string",
+            "description": "Email provider",
+            "maxLength": 100,
+            "example": "smtp"
+          },
+          "smtp_host": {
+            "type": "string",
+            "description": "SMTP host",
+            "maxLength": 255
+          },
+          "smtp_port": {
+            "type": "number",
+            "description": "SMTP port",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "smtp_username": {
+            "type": "string",
+            "description": "SMTP username",
+            "maxLength": 255
+          },
+          "smtp_password": {
+            "type": "string",
+            "description": "SMTP password (write-only)",
+            "maxLength": 500
+          },
+          "from_email": {
+            "type": "string",
+            "description": "From email address",
+            "maxLength": 255
+          },
+          "from_name": {
+            "type": "string",
+            "description": "From display name",
+            "maxLength": 255
+          },
+          "use_tls": {
+            "type": "boolean",
+            "description": "Use STARTTLS"
+          },
+          "use_ssl": {
+            "type": "boolean",
+            "description": "Use implicit SSL"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "description": "Whether email delivery is enabled"
+          }
+        },
+        "required": [
+          "provider"
+        ]
+      },
+      "TestEmailConnectionDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "description": "Ignored — tenant derived server-side"
+          },
+          "smtp_host": {
+            "type": "string",
+            "description": "SMTP host",
+            "maxLength": 255
+          },
+          "smtp_port": {
+            "type": "number",
+            "description": "SMTP port",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "smtp_username": {
+            "type": "string",
+            "description": "SMTP username",
+            "maxLength": 255
+          },
+          "smtp_password": {
+            "type": "string",
+            "description": "SMTP password",
+            "maxLength": 500
+          },
+          "from_email": {
+            "type": "string",
+            "description": "From email address",
+            "maxLength": 255
+          },
+          "use_tls": {
+            "type": "boolean",
+            "description": "Use STARTTLS"
+          },
+          "use_ssl": {
+            "type": "boolean",
+            "description": "Use implicit SSL"
+          }
+        }
+      },
+      "UpsertSsoSettingsDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "description": "Ignored — tenant derived server-side"
+          },
+          "provider_type": {
+            "type": "string",
+            "description": "SSO protocol",
+            "enum": [
+              "oauth",
+              "saml"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "description": "OAuth provider name",
+            "maxLength": 100
+          },
+          "client_id": {
+            "type": "string",
+            "description": "OAuth client id",
+            "maxLength": 500
+          },
+          "client_secret": {
+            "type": "string",
+            "description": "OAuth client secret (write-only)",
+            "maxLength": 500
+          },
+          "redirect_uri": {
+            "type": "string",
+            "description": "OAuth redirect URI",
+            "maxLength": 500
+          },
+          "entity_id": {
+            "type": "string",
+            "description": "SAML entity id",
+            "maxLength": 500
+          },
+          "sso_url": {
+            "type": "string",
+            "description": "SAML SSO URL",
+            "maxLength": 500
+          },
+          "certificate": {
+            "type": "string",
+            "description": "SAML X.509 certificate",
+            "maxLength": 10000
+          },
+          "attribute_mapping": {
+            "type": "object",
+            "description": "SAML attribute mapping"
+          },
+          "is_enabled": {
+            "type": "boolean",
+            "description": "Whether SSO is enabled"
+          }
+        },
+        "required": [
+          "provider_type"
+        ]
+      },
       "UpsertSystemSettingDto": {
         "type": "object",
         "properties": {
@@ -65506,6 +66862,120 @@
           "progress"
         ]
       },
+      "CreateLmsAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "max_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999.99
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allow_late_submission": {
+            "type": "boolean"
+          },
+          "late_penalty_percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "title",
+          "description"
+        ]
+      },
+      "UpdateLmsAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "max_score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999.99
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allow_late_submission": {
+            "type": "boolean"
+          },
+          "late_penalty_percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "is_published": {
+            "type": "boolean"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "CreateOfflinePackDto": {
         "type": "object",
         "properties": {}
@@ -66273,6 +67743,89 @@
         },
         "required": [
           "checkpoint"
+        ]
+      },
+      "UpdateDocumentDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string"
+          },
+          "document_type": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "folder": {
+            "type": "string",
+            "description": "Accepted for contract parity; not persisted (no column)."
+          },
+          "tags": {
+            "description": "Accepted for contract parity; not persisted (no column).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "is_public": {
+            "type": "boolean"
+          },
+          "access_level": {
+            "type": "string",
+            "maxLength": 50
+          }
+        }
+      },
+      "CreateDocumentDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string"
+          },
+          "document_type": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "folder": {
+            "type": "string",
+            "description": "Accepted for parity; not persisted (no column)."
+          },
+          "tags": {
+            "type": "string",
+            "description": "JSON string array; accepted for parity, not persisted."
+          },
+          "is_public": {
+            "type": "string",
+            "description": "'true' | 'false'"
+          },
+          "access_level": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "related_entity_type": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "related_entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Accepted for parity; not persisted (no column)."
+          }
+        },
+        "required": [
+          "title",
+          "document_type"
         ]
       },
       "CreateUpgradeRequestDto": {

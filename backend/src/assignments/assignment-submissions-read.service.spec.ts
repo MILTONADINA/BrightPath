@@ -1,0 +1,243 @@
+import { NotFoundException } from '@nestjs/common';
+import { AssignmentSubmissionsReadService } from './assignment-submissions-read.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+type Mock = ReturnType<typeof jest.fn>;
+
+interface PrismaMock {
+  profiles: { findUnique: Mock; findMany: Mock };
+  students: { findFirst: Mock };
+  submission_files: { findMany: Mock };
+  assignment_submissions: { findFirst: Mock; findMany: Mock };
+}
+
+function buildPrisma(): PrismaMock {
+  return {
+    profiles: { findUnique: jest.fn(), findMany: jest.fn() },
+    students: { findFirst: jest.fn() },
+    submission_files: { findMany: jest.fn() },
+    assignment_submissions: { findFirst: jest.fn(), findMany: jest.fn() },
+  };
+}
+
+const fullRow = () => ({
+  id: 'sub1',
+  tenant_id: 't1',
+  assignment_id: 'a1',
+  student_id: 'stu1',
+  submission_text: 'answer',
+  submission_notes: null,
+  file_urls: null,
+  submitted_at: new Date('2026-01-01'),
+  status: 'graded',
+  score: 90,
+  letter_grade: 'A',
+  feedback: 'good',
+  graded_by: 'grader1',
+  graded_at: new Date('2026-01-02'),
+  created_at: new Date('2026-01-01'),
+  updated_at: new Date('2026-01-02'),
+  students: {
+    id: 'stu1',
+    admission_number: 'ADM1',
+    profiles: { id: 'p1', full_name: 'Jane', email: 'jane@x.com' },
+  },
+  lms_assignments: {
+    id: 'a1',
+    title: 'T',
+    description: 'D',
+    due_date: new Date('2026-02-01'),
+    max_score: 100,
+    class_id: 'c1',
+    subject_id: 's1',
+    is_published: true,
+    created_by: 'grader1',
+  },
+});
+
+describe('AssignmentSubmissionsReadService', () => {
+  let prisma: PrismaMock;
+  let service: AssignmentSubmissionsReadService;
+
+  beforeEach(() => {
+    prisma = buildPrisma();
+    service = new AssignmentSubmissionsReadService(
+      prisma as unknown as PrismaService,
+    );
+  });
+
+  const withTenant = (t: string | null) =>
+    prisma.profiles.findUnique.mockResolvedValue(t ? { tenant_id: t } : null);
+
+  describe('getOne', () => {
+    it('maps a full submission for a staff caller (no student_id filter)', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null); // staff caller
+      prisma.assignment_submissions.findFirst.mockResolvedValue(fullRow());
+      prisma.submission_files.findMany.mockResolvedValue([
+        {
+          submission_id: 'sub1',
+          file_name: 'essay.pdf',
+          file_path: '/t1/essay.pdf',
+          mime_type: 'application/pdf',
+          file_size: 10,
+        },
+      ]);
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'grader1', full_name: 'Bob' },
+      ]);
+
+      const result = await service.getOne('u1', 'sub1');
+
+      const where =
+        prisma.assignment_submissions.findFirst.mock.calls[0][0].where;
+      expect(where).toEqual({ id: 'sub1', tenant_id: 't1' });
+      expect(result.score).toBe(90);
+      expect(result.assignment?.max_score).toBe(100);
+      expect(result.student?.profile).toEqual({
+        id: 'p1',
+        full_name: 'Jane',
+        email: 'jane@x.com',
+      });
+      expect(result.graded_by_profile).toEqual({
+        id: 'grader1',
+        full_name: 'Bob',
+      });
+      expect(result.files).toEqual([
+        {
+          name: 'essay.pdf',
+          url: '/t1/essay.pdf',
+          type: 'application/pdf',
+          size: 10,
+        },
+      ]);
+    });
+
+    it('throws NotFound when the caller has no tenant', async () => {
+      withTenant(null);
+      await expect(service.getOne('u1', 'sub1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.assignment_submissions.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('restricts a student caller to their own submission and 404s a miss', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue({ id: 'stuMe' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue(null);
+
+      await expect(service.getOne('u1', 'sub1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      const where =
+        prisma.assignment_submissions.findFirst.mock.calls[0][0].where;
+      expect(where).toEqual({
+        id: 'sub1',
+        tenant_id: 't1',
+        student_id: 'stuMe',
+      });
+    });
+
+    it('maps null relations gracefully (no assignment/student/grader/score)', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        ...fullRow(),
+        score: null,
+        graded_by: null,
+        letter_grade: null,
+        students: null,
+        lms_assignments: null,
+      });
+      prisma.submission_files.findMany.mockResolvedValue([]);
+
+      const result = await service.getOne('u1', 'sub1');
+
+      expect(result.score).toBeNull();
+      expect(result.assignment).toBeNull();
+      expect(result.student).toBeNull();
+      expect(result.graded_by_profile).toBeNull();
+      expect(result.files).toEqual([]);
+      // graded_by null -> no grader lookup query
+      expect(prisma.profiles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns null graded_by_profile when the grader profile is absent', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        ...fullRow(),
+        graded_by: 'ghost',
+      });
+      prisma.submission_files.findMany.mockResolvedValue([]);
+      prisma.profiles.findMany.mockResolvedValue([]); // grader not found
+
+      const result = await service.getOne('u1', 'sub1');
+      expect(prisma.profiles.findMany).toHaveBeenCalled();
+      expect(result.graded_by_profile).toBeNull();
+    });
+  });
+
+  describe('getForStudent', () => {
+    it('returns [] when the caller has no tenant', async () => {
+      withTenant(null);
+      expect(await service.getForStudent('u1', 'stu1')).toEqual([]);
+      expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns [] when a student caller requests a peer id', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue({ id: 'other' });
+      expect(await service.getForStudent('u1', 'stu1')).toEqual([]);
+      expect(prisma.assignment_submissions.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns [] when a staff caller finds no rows', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.assignment_submissions.findMany.mockResolvedValue([]);
+      expect(await service.getForStudent('u1', 'stu1')).toEqual([]);
+      expect(prisma.submission_files.findMany).not.toHaveBeenCalled();
+    });
+
+    it('maps rows for the owning student incl. null profile/max_score/file meta', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue({ id: 'stu1' });
+      prisma.assignment_submissions.findMany.mockResolvedValue([
+        {
+          ...fullRow(),
+          id: 'sub2',
+          score: 80,
+          graded_by: 'g1',
+          students: { id: 'stu1', admission_number: 'A', profiles: null },
+          lms_assignments: { ...fullRow().lms_assignments, max_score: null },
+        },
+      ]);
+      prisma.submission_files.findMany.mockResolvedValue([
+        {
+          submission_id: 'sub2',
+          file_name: 'f2',
+          file_path: '/p2',
+          mime_type: null,
+          file_size: null,
+        },
+      ]);
+      prisma.profiles.findMany.mockResolvedValue([
+        { id: 'g1', full_name: null },
+      ]);
+
+      const [row] = await service.getForStudent('u1', 'stu1');
+
+      const where = prisma.assignment_submissions.findMany.mock.calls[0][0];
+      expect(where.where).toEqual({ tenant_id: 't1', student_id: 'stu1' });
+      expect(where.take).toBe(1000);
+      expect(row.score).toBe(80);
+      expect(row.student?.profile).toBeNull();
+      expect(row.assignment?.max_score).toBeNull();
+      expect(row.graded_by_profile).toEqual({ id: 'g1', full_name: '' });
+      expect(row.files).toEqual([
+        { name: 'f2', url: '/p2', type: '', size: 0 },
+      ]);
+    });
+  });
+});

@@ -1,0 +1,170 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { LmsReadsService } from './lms-reads.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const D = new Date('2026-01-01T00:00:00.000Z');
+
+function materialRow(over: Record<string, unknown> = {}) {
+  return {
+    id: 'm1',
+    tenant_id: 't1',
+    organization_id: 'org1',
+    course_id: 'c1',
+    subject_id: null,
+    class_id: null,
+    title: 'Chapter 1',
+    description: null,
+    material_type: 'document',
+    file_url: null,
+    external_url: null,
+    file_size_bytes: BigInt(2048),
+    duration_seconds: null,
+    uploaded_by: 'u1',
+    visibility: 'students_only',
+    display_order: 1,
+    created_at: D,
+    updated_at: D,
+    ...over,
+  };
+}
+
+describe('LmsReadsService', () => {
+  let service: LmsReadsService;
+  let prisma: any;
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: { findUnique: jest.fn() },
+      course_materials: { findMany: jest.fn() },
+      material_progress: { findMany: jest.fn() },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        LmsReadsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(LmsReadsService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('listMaterials', () => {
+    it('returns [] when the caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      expect(await service.listMaterials('u1', {}, ['teacher'])).toEqual([]);
+      expect(prisma.course_materials.findMany).not.toHaveBeenCalled();
+    });
+
+    it('staff see all materials (no visibility filter) with filters applied', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.findMany.mockResolvedValue([materialRow()]);
+      const out = await service.listMaterials(
+        'u1',
+        { courseId: 'c1', subjectId: 's1', classId: 'cl1' },
+        ['teacher'],
+      );
+      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({
+        tenant_id: 't1',
+        course_id: 'c1',
+        subject_id: 's1',
+        class_id: 'cl1',
+      });
+      expect(where.visibility).toBeUndefined();
+      expect(out[0]).toMatchObject({ id: 'm1', file_size_bytes: 2048 });
+    });
+
+    it('non-staff callers only see published materials', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.findMany.mockResolvedValue([
+        materialRow({ file_size_bytes: null, visibility: null }),
+      ]);
+      const out = await service.listMaterials('u1', {}, ['student']);
+      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
+      expect(where.visibility).toEqual({ in: ['students_only', 'public'] });
+      expect(out[0].file_size_bytes).toBeNull();
+      expect(out[0].visibility).toBe('students_only');
+    });
+
+    it('treats empty roles as non-staff', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.findMany.mockResolvedValue([]);
+      await service.listMaterials('u1', {}, []);
+      const where = prisma.course_materials.findMany.mock.calls[0][0].where;
+      expect(where.visibility).toEqual({ in: ['students_only', 'public'] });
+    });
+  });
+
+  describe('studentProgress', () => {
+    it('returns [] when the caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      expect(await service.studentProgress('u1', 'stud1')).toEqual([]);
+    });
+
+    it('lists progress for a student without a course filter', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.material_progress.findMany.mockResolvedValue([
+        {
+          id: 'p1',
+          student_id: 'stud1',
+          material_id: 'm1',
+          completed: true,
+          progress_percent: 100,
+          time_spent_seconds: 60,
+          last_accessed_at: D,
+          updated_at: D,
+        },
+      ]);
+      const out = await service.studentProgress('u1', 'stud1');
+      const where = prisma.material_progress.findMany.mock.calls[0][0].where;
+      expect(where).toEqual({ tenant_id: 't1', student_id: 'stud1' });
+      expect(out[0]).toMatchObject({
+        id: 'p1',
+        material_id: 'm1',
+        progress_percent: 100,
+        last_accessed_at: D.toISOString(),
+      });
+    });
+
+    it('narrows to a course via its material ids', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.findMany.mockResolvedValue([
+        { id: 'm1' },
+        { id: 'm2' },
+      ]);
+      prisma.material_progress.findMany.mockResolvedValue([]);
+      await service.studentProgress('u1', 'stud1', 'c1');
+      const where = prisma.material_progress.findMany.mock.calls[0][0].where;
+      expect(where.material_id).toEqual({ in: ['m1', 'm2'] });
+    });
+
+    it('short-circuits to [] when the course has no materials', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.course_materials.findMany.mockResolvedValue([]);
+      expect(await service.studentProgress('u1', 'stud1', 'c1')).toEqual([]);
+      expect(prisma.material_progress.findMany).not.toHaveBeenCalled();
+    });
+
+    it('falls back to updated_at and 0 percent when fields are null', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.material_progress.findMany.mockResolvedValue([
+        {
+          id: 'p2',
+          student_id: 'stud1',
+          material_id: 'm3',
+          completed: false,
+          progress_percent: null,
+          time_spent_seconds: 0,
+          last_accessed_at: null,
+          updated_at: D,
+        },
+      ]);
+      const out = await service.studentProgress('u1', 'stud1');
+      expect(out[0]).toMatchObject({
+        progress_percent: 0,
+        last_accessed_at: D.toISOString(),
+      });
+    });
+  });
+});

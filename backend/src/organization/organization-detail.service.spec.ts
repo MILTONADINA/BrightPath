@@ -127,18 +127,51 @@ describe('OrganizationDetailService', () => {
 
   // ── getTranslations ─────────────────────────────────────────────────
   describe('getTranslations', () => {
-    it('returns [] for a resolved tenant (no translations table)', async () => {
+    const stored = [
+      {
+        id: 't1',
+        tenant_id: 'tenant-1',
+        key: 'a',
+        language: 'sw',
+        value: 'A',
+        created_at: 'x',
+        updated_at: 'x',
+      },
+      {
+        id: 't2',
+        tenant_id: 'tenant-1',
+        key: 'b',
+        language: 'en',
+        value: 'B',
+        created_at: 'x',
+        updated_at: 'x',
+      },
+    ];
+
+    it('returns [] for a resolved tenant with no stored translations', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({ settings: null });
       const result = await service.getTranslations('user-1', 'sw', 'tenant-1');
       expect(result).toEqual([]);
     });
 
-    it('returns [] when no language is passed', async () => {
+    it('returns all stored overrides when no language is passed', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        settings: { translations: stored },
+      });
       const result = await service.getTranslations(
         'user-1',
         undefined,
         'tenant-1',
       );
-      expect(result).toEqual([]);
+      expect(result).toHaveLength(2);
+    });
+
+    it('filters stored overrides by language', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        settings: { translations: stored },
+      });
+      const result = await service.getTranslations('user-1', 'sw', 'tenant-1');
+      expect(result).toEqual([stored[0]]);
     });
 
     it('returns [] when no tenant resolves', async () => {

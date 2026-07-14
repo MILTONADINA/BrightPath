@@ -6,6 +6,8 @@ import { AssignmentFilesController } from './assignment-files.controller';
 import { AssignmentFilesService } from './assignment-files.service';
 import { AssignmentSubmissionsController } from './assignment-submissions.controller';
 import { AssignmentSubmissionsService } from './assignment-submissions.service';
+import { AssignmentSubmissionsReadController } from './assignment-submissions-read.controller';
+import { AssignmentSubmissionsReadService } from './assignment-submissions-read.service';
 import { AssignmentRemindersController } from './assignment-reminders.controller';
 import { AssignmentRemindersService } from './assignment-reminders.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -17,12 +19,14 @@ import { PrismaModule } from '../prisma/prisma.module';
     AssignmentsAdminController,
     AssignmentFilesController,
     AssignmentSubmissionsController,
+    AssignmentSubmissionsReadController,
     AssignmentRemindersController,
   ],
   providers: [
     AssignmentsService,
     AssignmentFilesService,
     AssignmentSubmissionsService,
+    AssignmentSubmissionsReadService,
     AssignmentRemindersService,
   ],
   exports: [AssignmentsService],

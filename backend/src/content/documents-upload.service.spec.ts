@@ -1,0 +1,194 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
+import {
+  DocumentsUploadService,
+  UploadedFileLike,
+} from './documents-upload.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
+
+function makeFile(overrides: Partial<UploadedFileLike> = {}): UploadedFileLike {
+  const buffer = overrides.buffer ?? Buffer.from('hello world');
+  return {
+    originalname: 'my report!.pdf',
+    mimetype: 'application/pdf',
+    buffer,
+    size: buffer.length,
+    ...overrides,
+  };
+}
+
+const CREATED_ROW = {
+  id: 'd1',
+  tenant_id: 't1',
+  title: 'T',
+  description: null,
+  file_name: 'my_report_.pdf',
+  file_url: 'http://cdn/obj',
+  file_size: BigInt(11),
+  file_type: 'application/pdf',
+  category: 'academic',
+  uploaded_by: 'u1',
+  access_level: 'staff',
+  related_entity_type: null,
+  related_entity_id: null,
+  created_at: new Date('2026-01-01T00:00:00Z'),
+  updated_at: new Date('2026-01-01T00:00:00Z'),
+};
+
+describe('DocumentsUploadService', () => {
+  let service: DocumentsUploadService;
+  let prisma: {
+    profiles: { findUnique: jest.Mock };
+    documents: { create: jest.Mock };
+  };
+  let upload: jest.Mock;
+  let getPublicUrl: jest.Mock;
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: { findUnique: jest.fn() },
+      documents: { create: jest.fn() },
+    };
+    upload = jest.fn().mockResolvedValue({ error: null });
+    getPublicUrl = jest
+      .fn()
+      .mockReturnValue({ data: { publicUrl: 'http://cdn/obj' } });
+    const supabase = {
+      getClient: () => ({
+        storage: { from: () => ({ upload, getPublicUrl }) },
+      }),
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        DocumentsUploadService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: SupabaseService, useValue: supabase },
+      ],
+    }).compile();
+    service = module.get(DocumentsUploadService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('uploadFile', () => {
+    it('stores the bytes under a tenant-scoped path and returns the URL', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      const result = await service.uploadFile('u1', makeFile());
+      expect(result).toEqual({ url: 'http://cdn/obj' });
+      const path = upload.mock.calls[0][0] as string;
+      expect(path.startsWith('t1/documents/')).toBe(true);
+      // filename sanitised (no spaces / punctuation)
+      expect(path.endsWith('my_report_.pdf')).toBe(true);
+    });
+
+    it('rejects a missing file', async () => {
+      await expect(service.uploadFile('u1', undefined)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('rejects an oversized file', async () => {
+      const big = { size: 60 * 1024 * 1024 } as Partial<UploadedFileLike>;
+      await expect(
+        service.uploadFile('u1', makeFile(big)),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('rejects a caller with no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      await expect(service.uploadFile('u1', makeFile())).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(upload).not.toHaveBeenCalled();
+    });
+
+    it('maps a storage failure to a 500', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      upload.mockResolvedValue({ error: { message: 'boom' } });
+      await expect(service.uploadFile('u1', makeFile())).rejects.toBeInstanceOf(
+        InternalServerErrorException,
+      );
+    });
+  });
+
+  describe('create', () => {
+    it('persists metadata and maps the row to a Document', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.create.mockResolvedValue(CREATED_ROW);
+
+      const dto = await service.create(
+        'u1',
+        { title: 'T', document_type: 'academic', access_level: 'staff' },
+        makeFile(),
+      );
+
+      expect(prisma.documents.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 't1',
+            title: 'T',
+            category: 'academic',
+            uploaded_by: 'u1',
+            access_level: 'staff',
+            file_url: 'http://cdn/obj',
+            file_type: 'application/pdf',
+          }),
+        }),
+      );
+      expect(dto).toMatchObject({ id: 'd1', document_type: 'academic' });
+    });
+
+    it("derives access_level 'public' from is_public 'true' when absent", async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.create.mockResolvedValue({
+        ...CREATED_ROW,
+        access_level: 'public',
+      });
+      await service.create(
+        'u1',
+        { title: 'T', document_type: 'academic', is_public: 'true' },
+        makeFile(),
+      );
+      expect(prisma.documents.create.mock.calls[0][0].data.access_level).toBe(
+        'public',
+      );
+    });
+
+    it("derives access_level 'staff' when is_public not 'true'", async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.create.mockResolvedValue(CREATED_ROW);
+      await service.create(
+        'u1',
+        { title: 'T', document_type: 'academic' },
+        makeFile(),
+      );
+      expect(prisma.documents.create.mock.calls[0][0].data.access_level).toBe(
+        'staff',
+      );
+    });
+
+    it('rejects a missing file before touching the tenant', async () => {
+      await expect(
+        service.create('u1', { title: 'T', document_type: 'academic' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('falls back to octet-stream when the file has no mimetype', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.create.mockResolvedValue(CREATED_ROW);
+      await service.create(
+        'u1',
+        { title: 'T', document_type: 'academic' },
+        makeFile({ mimetype: '' }),
+      );
+      expect(prisma.documents.create.mock.calls[0][0].data.file_type).toBe(
+        'application/octet-stream',
+      );
+    });
+  });
+});

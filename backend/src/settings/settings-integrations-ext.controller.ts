@@ -1,0 +1,108 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { SettingsIntegrationsExtService } from './settings-integrations-ext.service';
+import {
+  UpsertEmailSettingsDto,
+  TestEmailConnectionDto,
+} from './dto/email-settings.dto';
+import { UpsertSsoSettingsDto } from './dto/sso-settings.dto';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { Public } from '../auth/public.decorator';
+
+const CONFIG_ROLES = [
+  UserRole.ADMIN,
+  UserRole.SCHOOL_ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.OWNER,
+] as const;
+
+const REFERENCE_ROLES = [
+  UserRole.ADMIN,
+  UserRole.SCHOOL_ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.OWNER,
+  UserRole.HOD,
+  UserRole.REGISTRAR,
+] as const;
+
+/** Country preset detail, role reference, and Email/SSO integration settings. */
+@ApiTags('Settings')
+@ApiBearerAuth('supabase-jwt')
+@Controller('settings')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class SettingsIntegrationsExtController {
+  constructor(private readonly service: SettingsIntegrationsExtService) {}
+
+  // Public onboarding lookup — the id is a 2-letter country code, not a UUID.
+  @Public()
+  @Get('countries/:id')
+  @ApiOperation({ summary: 'Detailed preset for a single country (public)' })
+  @ApiParam({ name: 'id', example: 'KE' })
+  findCountryById(@Param('id') id: string) {
+    return this.service.findCountryById(id);
+  }
+
+  @Get('role-descriptions')
+  @Roles(...REFERENCE_ROLES)
+  @ApiOperation({ summary: 'Role hierarchy reference documentation' })
+  roleDescriptions() {
+    return this.service.roleDescriptions();
+  }
+
+  @Get('integrations/email')
+  @Roles(...CONFIG_ROLES)
+  @ApiOperation({ summary: 'Get email/SMTP integration settings' })
+  findEmailSettings(@Req() req: AuthenticatedRequest) {
+    return this.service.findEmailSettings(req.user.sub);
+  }
+
+  @Post('integrations/email')
+  @Roles(...CONFIG_ROLES)
+  @ApiOperation({ summary: 'Create or update email/SMTP integration settings' })
+  upsertEmailSettings(
+    @Body() dto: UpsertEmailSettingsDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.upsertEmailSettings(req.user.sub, dto);
+  }
+
+  @Post('integrations/email/test')
+  @Roles(...CONFIG_ROLES)
+  @ApiOperation({ summary: 'Validate an SMTP configuration (no mail is sent)' })
+  testEmailConnection(@Body() dto: TestEmailConnectionDto) {
+    return this.service.testEmailConnection(dto);
+  }
+
+  @Get('integrations/sso')
+  @Roles(...CONFIG_ROLES)
+  @ApiOperation({ summary: 'Get SSO (OAuth/SAML) integration settings' })
+  findSsoSettings(@Req() req: AuthenticatedRequest) {
+    return this.service.findSsoSettings(req.user.sub);
+  }
+
+  @Post('integrations/sso')
+  @Roles(...CONFIG_ROLES)
+  @ApiOperation({ summary: 'Create or update SSO integration settings' })
+  upsertSsoSettings(
+    @Body() dto: UpsertSsoSettingsDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.upsertSsoSettings(req.user.sub, dto);
+  }
+}

@@ -1,0 +1,64 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { DocumentsManagerController } from './documents-manager.controller';
+import { DocumentsManagerService } from './documents-manager.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+
+describe('DocumentsManagerController', () => {
+  let controller: DocumentsManagerController;
+  const service = {
+    getById: jest.fn(),
+    downloadUrl: jest.fn(),
+    accessLogs: jest.fn(),
+    update: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [DocumentsManagerController],
+      providers: [{ provide: DocumentsManagerService, useValue: service }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(DocumentsManagerController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const req = { user: { sub: 'u1' } } as AuthenticatedRequest;
+
+  it('delegates getById with the JWT subject and id', async () => {
+    service.getById.mockResolvedValue({ id: 'd1' });
+    expect(await controller.getById('d1', req)).toEqual({ id: 'd1' });
+    expect(service.getById).toHaveBeenCalledWith('u1', 'd1');
+  });
+
+  it('delegates download', async () => {
+    service.downloadUrl.mockResolvedValue({ url: 'http://x' });
+    expect(await controller.download('d1', req)).toEqual({ url: 'http://x' });
+    expect(service.downloadUrl).toHaveBeenCalledWith('u1', 'd1');
+  });
+
+  it('delegates accessLogs', async () => {
+    service.accessLogs.mockResolvedValue([]);
+    expect(await controller.accessLogs('d1', req)).toEqual([]);
+    expect(service.accessLogs).toHaveBeenCalledWith('u1', 'd1');
+  });
+
+  it('delegates update with the dto', async () => {
+    service.update.mockResolvedValue({ id: 'd1' });
+    const dto = { title: 'New' };
+    expect(await controller.update('d1', dto, req)).toEqual({ id: 'd1' });
+    expect(service.update).toHaveBeenCalledWith('u1', 'd1', dto);
+  });
+
+  it('passes empty user id when no JWT user is present', async () => {
+    service.getById.mockResolvedValue({ id: 'd1' });
+    await controller.getById('d1', {} as AuthenticatedRequest);
+    expect(service.getById).toHaveBeenCalledWith('', 'd1');
+  });
+});

@@ -9,6 +9,12 @@ import { OrganizationBillingController } from './organization-billing.controller
 import { OrganizationTaxConfigController } from './organization-tax-config.controller';
 import { OrganizationDunningController } from './organization-dunning.controller';
 import { OrganizationFeatureFlagsController } from './organization-feature-flags.controller';
+import { OrganizationBillingReadController } from './organization-billing-read.controller';
+import { OrganizationSettingsController } from './organization-settings.controller';
+import { OrganizationTranslationsController } from './organization-translations.controller';
+import { OrganizationBillingReadService } from './organization-billing-read.service';
+import { OrganizationSettingsReadService } from './organization-settings-read.service';
+import { OrganizationTranslationsWriteService } from './organization-translations-write.service';
 import { OrganizationService } from './organization.service';
 import { OrganizationPlanWriteService } from './organization-plan-write.service';
 import { OrganizationTransferWriteService } from './organization-transfer-write.service';
@@ -38,6 +44,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     OrganizationTaxConfigController,
     OrganizationDunningController,
     OrganizationFeatureFlagsController,
+    OrganizationBillingReadController,
+    OrganizationSettingsController,
+    OrganizationTranslationsController,
   ],
   providers: [
     OrganizationService,
@@ -54,6 +63,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     OrganizationFeatureFlagsService,
     OrganizationDunningService,
     OrganizationTaxConfigService,
+    OrganizationBillingReadService,
+    OrganizationSettingsReadService,
+    OrganizationTranslationsWriteService,
   ],
   exports: [OrganizationService, OrganizationDunningService],
 })

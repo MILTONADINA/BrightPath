@@ -7,6 +7,7 @@ import { PlatformSystemController } from './platform-system.controller';
 import { PlatformInsightsController } from './platform-insights.controller';
 import { PlatformRevenueController } from './platform-revenue.controller';
 import { PlatformBulkController } from './platform-bulk.controller';
+import { PlatformHodAuditController } from './platform-hod-audit.controller';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformInsightsService } from './platform-insights.service';
@@ -26,6 +27,7 @@ import { PlatformIntegrationHealthService } from './platform-integration-health.
 import { PlatformPublicSettingsService } from './platform-public-settings.service';
 import { PlatformTransfersService } from './platform-transfers.service';
 import { PlatformBulkService } from './platform-bulk.service';
+import { PlatformHodAuditService } from './platform-hod-audit.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -39,6 +41,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformInsightsController,
     PlatformRevenueController,
     PlatformBulkController,
+    PlatformHodAuditController,
   ],
   providers: [
     PlatformService,
@@ -60,6 +63,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformPublicSettingsService,
     PlatformTransfersService,
     PlatformBulkService,
+    PlatformHodAuditService,
   ],
   exports: [PlatformService],
 })

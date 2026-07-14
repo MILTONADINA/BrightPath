@@ -95,18 +95,29 @@ export class OrganizationDetailService {
   }
 
   /**
-   * i18n translation overrides for a language. There is no translations table
-   * provisioned, so this returns a well-formed empty list (`[]`) rather than
-   * inventing storage. The `language` filter is accepted for forward-compat.
+   * i18n translation overrides for a language. There is no dedicated
+   * translations table, so overrides are persisted inside
+   * `tenants.settings.translations` (written by
+   * OrganizationTranslationsWriteService). Returns a well-formed empty list
+   * (`[]`) when none are stored. When `language` is passed, only overrides for
+   * that language are returned.
    */
   async getTranslations(
     userId: string,
-    _language?: string,
+    language?: string,
     jwtTenantId?: string,
   ): Promise<TranslationRecord[]> {
     const tenantId = await this.resolveTenant(userId, jwtTenantId);
     if (!tenantId) return [];
-    return [];
+    const tenant = await this.prisma.tenants.findUnique({
+      where: { id: tenantId },
+      select: { settings: true },
+    });
+    const settings = (tenant?.settings as Record<string, unknown> | null) ?? {};
+    const list = Array.isArray(settings.translations)
+      ? (settings.translations as TranslationRecord[])
+      : [];
+    return language ? list.filter((t) => t.language === language) : list;
   }
 
   /**

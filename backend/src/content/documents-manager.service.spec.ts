@@ -1,0 +1,220 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { DocumentsManagerService } from './documents-manager.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const ROW = {
+  id: 'd1',
+  tenant_id: 't1',
+  title: 'Policy',
+  description: null,
+  file_name: 'p.pdf',
+  file_url: 'http://cdn/p.pdf',
+  file_size: BigInt(2048),
+  file_type: 'application/pdf',
+  category: 'administrative',
+  uploaded_by: 'u9',
+  access_level: 'public',
+  related_entity_type: null,
+  related_entity_id: null,
+  created_at: new Date('2026-01-01T00:00:00Z'),
+  updated_at: new Date('2026-01-02T00:00:00Z'),
+};
+
+describe('DocumentsManagerService', () => {
+  let service: DocumentsManagerService;
+  let prisma: {
+    profiles: { findUnique: jest.Mock };
+    documents: { findFirst: jest.Mock; updateMany: jest.Mock };
+  };
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: { findUnique: jest.fn() },
+      documents: { findFirst: jest.fn(), updateMany: jest.fn() },
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        DocumentsManagerService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(DocumentsManagerService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('getById', () => {
+    it('maps a tenant-owned row to the portal Document shape', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue(ROW);
+
+      const dto = await service.getById('u1', 'd1');
+
+      expect(prisma.documents.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'd1', tenant_id: 't1', deleted_at: null },
+        }),
+      );
+      expect(dto).toMatchObject({
+        id: 'd1',
+        document_type: 'administrative',
+        mime_type: 'application/pdf',
+        file_size: 2048,
+        is_public: true,
+        access_level: 'public',
+        organization_id: null,
+        folder: null,
+        tags: [],
+        version: 1,
+        parent_document_id: null,
+        created_at: '2026-01-01T00:00:00.000Z',
+      });
+    });
+
+    it('404s a caller with no tenant (no cross-tenant leak)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      await expect(service.getById('u1', 'd1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.documents.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('404s when the row is not in the caller tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue(null);
+      await expect(service.getById('u1', 'd1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it('defaults access_level to staff when null', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue({
+        ...ROW,
+        access_level: null,
+      });
+      const dto = await service.getById('u1', 'd1');
+      expect(dto.access_level).toBe('staff');
+      expect(dto.is_public).toBe(false);
+    });
+  });
+
+  describe('downloadUrl', () => {
+    it('returns the stored file_url for an owned doc', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue(ROW);
+      expect(await service.downloadUrl('u1', 'd1')).toEqual({
+        url: 'http://cdn/p.pdf',
+      });
+    });
+
+    it('404s when not owned', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue(null);
+      await expect(service.downloadUrl('u1', 'd1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('accessLogs', () => {
+    it('returns an empty list for an owned doc (no audit table yet)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue(ROW);
+      expect(await service.accessLogs('u1', 'd1')).toEqual([]);
+    });
+
+    it('404s when not owned', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue(null);
+      await expect(service.accessLogs('u1', 'd1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('update', () => {
+    beforeEach(() => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    });
+
+    it('404s a caller with no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      await expect(
+        service.update('u1', 'd1', { title: 'x' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.documents.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('404s when the doc is not owned', async () => {
+      prisma.documents.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.update('u1', 'd1', { title: 'x' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.documents.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('maps document_type→category and persists title/description', async () => {
+      prisma.documents.findFirst
+        .mockResolvedValueOnce({ id: 'd1' })
+        .mockResolvedValueOnce(ROW);
+      prisma.documents.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.update('u1', 'd1', {
+        title: 'New',
+        description: 'Desc',
+        document_type: 'financial',
+        access_level: 'staff',
+        folder: 'ignored',
+        tags: ['ignored'],
+      });
+
+      expect(prisma.documents.updateMany).toHaveBeenCalledWith({
+        where: { id: 'd1', tenant_id: 't1', deleted_at: null },
+        data: expect.objectContaining({
+          title: 'New',
+          description: 'Desc',
+          category: 'financial',
+          access_level: 'staff',
+          updated_at: expect.any(Date),
+        }),
+      });
+      const data = prisma.documents.updateMany.mock.calls[0][0].data;
+      expect(data.folder).toBeUndefined();
+      expect(data.tags).toBeUndefined();
+    });
+
+    it('translates is_public:true to access_level public when access_level absent', async () => {
+      prisma.documents.findFirst
+        .mockResolvedValueOnce({ id: 'd1' })
+        .mockResolvedValueOnce(ROW);
+      prisma.documents.updateMany.mockResolvedValue({ count: 1 });
+      await service.update('u1', 'd1', { is_public: true });
+      expect(
+        prisma.documents.updateMany.mock.calls[0][0].data.access_level,
+      ).toBe('public');
+    });
+
+    it('translates is_public:false to access_level staff', async () => {
+      prisma.documents.findFirst
+        .mockResolvedValueOnce({ id: 'd1' })
+        .mockResolvedValueOnce(ROW);
+      prisma.documents.updateMany.mockResolvedValue({ count: 1 });
+      await service.update('u1', 'd1', { is_public: false });
+      expect(
+        prisma.documents.updateMany.mock.calls[0][0].data.access_level,
+      ).toBe('staff');
+    });
+
+    it('404s if the row disappears after the update', async () => {
+      prisma.documents.findFirst
+        .mockResolvedValueOnce({ id: 'd1' })
+        .mockResolvedValueOnce(null);
+      prisma.documents.updateMany.mockResolvedValue({ count: 1 });
+      await expect(
+        service.update('u1', 'd1', { title: 'x' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+});

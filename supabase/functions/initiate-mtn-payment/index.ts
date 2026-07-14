@@ -150,11 +150,29 @@ serve(async (req: Request) => {
     // invoice already has completed payments against it (subscription_invoices
     // has no amount_paid column, so aggregate completed subscription_payments) —
     // charging total_amount here would over-collect the already-paid portion.
-    const { data: priorPaid } = await supabaseClient
+    const { data: priorPaid, error: priorPaidError } = await supabaseClient
       .from("subscription_payments")
       .select("amount")
       .eq("invoice_id", invoice_id)
       .eq("status", "completed");
+    // FAIL CLOSED: a failed select resolves as {data:null,error} (no throw);
+    // trusting null would set alreadyPaid=0 and re-charge the FULL total_amount
+    // on a partial invoice. If prior payments cannot be read, refuse the charge.
+    if (priorPaidError) {
+      return new Response(
+        JSON.stringify({
+          error: "Could not verify prior payments; please retry",
+          code: "PAYMENT_PRECHECK_FAILED",
+        }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
     const alreadyPaid = (priorPaid ?? []).reduce(
       (sum: number, r: { amount: number | string }) => sum + Number(r.amount),
       0,

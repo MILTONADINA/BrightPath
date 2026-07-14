@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -26,11 +27,13 @@ export class CreateOptionGroupDto {
   @ApiProperty({ example: 1 })
   @IsInt()
   @Min(0)
+  @Max(2_147_483_647)
   min_selections!: number;
 
   @ApiProperty({ example: 2 })
   @IsInt()
   @Min(0)
+  @Max(2_147_483_647)
   max_selections!: number;
 
   @ApiProperty({ type: [String], example: ['grade_7', 'grade_8'] })

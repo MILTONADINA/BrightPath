@@ -14,6 +14,7 @@ import {
   IsIn,
   IsNumber,
   IsDateString,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -75,6 +76,7 @@ export class CreateTripDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2_147_483_647)
   passengers?: number;
 
   @ApiPropertyOptional()
@@ -129,6 +131,7 @@ export class UpdateTripDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2_147_483_647)
   passengers?: number;
 
   @ApiPropertyOptional()
@@ -149,20 +152,26 @@ export class CreateFuelLogDto {
   @IsDateString()
   date!: string;
 
+  // Upper bounds match the DB columns (liters Decimal(10,2), cost Decimal(12,2))
+  // so an over-large value 400s at validation instead of a Postgres numeric
+  // overflow (22003) surfacing as a 500.
   @ApiProperty({ example: 45.5 })
   @IsNumber()
   @Min(0)
+  @Max(99_999_999.99)
   liters!: number;
 
   @ApiProperty({ example: 6800 })
   @IsNumber()
   @Min(0)
+  @Max(9_999_999_999.99)
   cost!: number;
 
   @ApiPropertyOptional({ example: 84210 })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2_147_483_647)
   odometer_reading?: number;
 
   @ApiPropertyOptional({ example: 'diesel' })

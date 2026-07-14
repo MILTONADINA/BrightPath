@@ -97,6 +97,27 @@ describe('CreateFuelLogDto', () => {
     expect(errors.some((e) => e.property === 'liters')).toBe(true);
   });
 
+  it('rejects liters/cost over the Decimal column bound (no DB overflow → 500)', async () => {
+    const litersDto = plainToInstance(CreateFuelLogDto, {
+      vehicle_id: UUID,
+      date: '2026-07-14',
+      liters: 100_000_000, // > Decimal(10,2)
+      cost: 10,
+    });
+    expect(
+      (await validate(litersDto)).some((e) => e.property === 'liters'),
+    ).toBe(true);
+    const costDto = plainToInstance(CreateFuelLogDto, {
+      vehicle_id: UUID,
+      date: '2026-07-14',
+      liters: 10,
+      cost: 1e13, // > Decimal(12,2)
+    });
+    expect((await validate(costDto)).some((e) => e.property === 'cost')).toBe(
+      true,
+    );
+  });
+
   it('rejects a non-numeric cost', async () => {
     const dto = plainToInstance(CreateFuelLogDto, {
       vehicle_id: UUID,

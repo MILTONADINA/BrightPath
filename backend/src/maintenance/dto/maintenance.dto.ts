@@ -7,6 +7,7 @@ import {
   IsInt,
   IsIn,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -130,6 +131,7 @@ export class CreateFacilityDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2_147_483_647)
   capacity?: number;
 
   @ApiPropertyOptional({ enum: FACILITY_STATUSES, default: 'active' })
@@ -173,6 +175,7 @@ export class UpdateFacilityDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(2_147_483_647)
   capacity?: number;
 
   @ApiPropertyOptional({ enum: FACILITY_STATUSES })

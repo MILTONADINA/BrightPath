@@ -841,6 +841,49 @@ describe('PrePrimaryService', () => {
     });
   });
 
+  describe('getNapLogs', () => {
+    it('should throw when user has no tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
+
+      await expect(service.getNapLogs('user-1', 's-1')).rejects.toThrow(
+        'Tenant not found',
+      );
+    });
+
+    it('should return tenant-scoped nap logs for student', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.nap_logs.findMany.mockResolvedValue([{ id: 'nl1' }]);
+
+      const result = await service.getNapLogs('user-1', 's-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.nap_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            student_id: 's-1',
+          }),
+        }),
+      );
+    });
+
+    it('should filter by log_date when a date is supplied', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.nap_logs.findMany.mockResolvedValue([]);
+
+      await service.getNapLogs('user-1', 's-1', '2024-06-15');
+
+      const arg = mockPrismaService.nap_logs.findMany.mock.calls[0][0];
+      expect(arg.where.log_date).toBeInstanceOf(Date);
+    });
+  });
+
   // =========================================================================
   // Toilet Logs
   // =========================================================================

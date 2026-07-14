@@ -1,0 +1,48 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AnalyticsRiskController } from './analytics-risk.controller';
+import { AnalyticsRiskService } from './analytics-risk.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('AnalyticsRiskController', () => {
+  let controller: AnalyticsRiskController;
+  const service = {
+    listAlerts: jest.fn(),
+    calculate: jest.fn(),
+    calculateBulk: jest.fn(),
+  };
+  const req = { user: { sub: 'u1' } } as never;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AnalyticsRiskController],
+      providers: [{ provide: AnalyticsRiskService, useValue: service }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(AnalyticsRiskController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('listAlerts delegates with caller sub + filters', async () => {
+    service.listAlerts.mockResolvedValue([]);
+    await controller.listAlerts({ status: 'new', severity: 'high' }, req);
+    expect(service.listAlerts).toHaveBeenCalledWith('u1', 'new', 'high');
+  });
+
+  it('calculate delegates with caller sub + studentId', async () => {
+    service.calculate.mockResolvedValue({ student_id: 's1' });
+    expect(await controller.calculate('s1', req)).toEqual({ student_id: 's1' });
+    expect(service.calculate).toHaveBeenCalledWith('u1', 's1');
+  });
+
+  it('calculateBulk delegates with caller sub + studentIds', async () => {
+    service.calculateBulk.mockResolvedValue([]);
+    await controller.calculateBulk({ studentIds: ['s1', 's2'] }, req);
+    expect(service.calculateBulk).toHaveBeenCalledWith('u1', ['s1', 's2']);
+  });
+});

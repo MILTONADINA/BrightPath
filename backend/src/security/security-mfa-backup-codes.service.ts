@@ -161,6 +161,27 @@ export class SecurityMfaBackupCodesService {
     return rows.length > 0;
   }
 
+  /**
+   * Total issued vs. used backup-code counts for a user, for the portal's
+   * "N of M codes remaining" status display.
+   */
+  async status(userId: string): Promise<{ total: number; used: number }> {
+    const rows = await this.prisma.$queryRaw<
+      Array<{ total: bigint | number; used: bigint | number }>
+    >(
+      Prisma.sql`
+        SELECT COUNT(*)::int AS total,
+               COUNT(*) FILTER (WHERE used_at IS NOT NULL)::int AS used
+        FROM public.mfa_backup_codes
+        WHERE user_id = ${userId}::uuid
+      `,
+    );
+    return {
+      total: Number(rows[0]?.total ?? 0),
+      used: Number(rows[0]?.used ?? 0),
+    };
+  }
+
   /** Count of still-usable backup codes remaining for the user. */
   async remaining(userId: string): Promise<number> {
     const rows = await this.prisma.$queryRaw<Array<{ count: bigint | number }>>(

@@ -37,6 +37,7 @@ describe('InstitutionController', () => {
     createDailyReport: jest.fn(),
     recordFeedingLog: jest.fn(),
     getFeedingLogs: jest.fn(),
+    getNapLogs: jest.fn(),
     recordNapLog: jest.fn(),
     getToiletLogs: jest.fn(),
     recordToiletLog: jest.fn(),
@@ -83,6 +84,8 @@ describe('InstitutionController', () => {
     createUniversityApplication: jest.fn(),
     updateUniversityApplication: jest.fn(),
     getCareerAssessments: jest.fn(),
+    listCareerAssessments: jest.fn(),
+    getCareerStats: jest.fn(),
     createCareerAssessment: jest.fn(),
     assignPrefectDuty: jest.fn(),
     getStudentSubjectRegistrations: jest.fn(),
@@ -298,6 +301,26 @@ describe('InstitutionController', () => {
         'user-1',
         's1',
         undefined,
+      );
+    });
+  });
+
+  describe('getNapLogs', () => {
+    it('should call service with user sub, studentId, and undefined date', () => {
+      controller.getNapLogs(mockReq(), 's1');
+      expect(mockPrePrimaryService.getNapLogs).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+        undefined,
+      );
+    });
+
+    it('should forward the date query param when provided', () => {
+      controller.getNapLogs(mockReq(), 's1', '2026-07-14');
+      expect(mockPrePrimaryService.getNapLogs).toHaveBeenCalledWith(
+        'user-1',
+        's1',
+        '2026-07-14',
       );
     });
   });
@@ -689,6 +712,33 @@ describe('InstitutionController', () => {
       expect(mockSecondaryService.getCareerAssessments).toHaveBeenCalledWith(
         'user-1',
         's1',
+      );
+    });
+  });
+
+  describe('listCareerAssessments', () => {
+    it('should call service with user sub and undefined limit', () => {
+      controller.listCareerAssessments(mockReq());
+      expect(mockSecondaryService.listCareerAssessments).toHaveBeenCalledWith(
+        'user-1',
+        undefined,
+      );
+    });
+
+    it('should coerce the limit query param to a number', () => {
+      controller.listCareerAssessments(mockReq(), '25');
+      expect(mockSecondaryService.listCareerAssessments).toHaveBeenCalledWith(
+        'user-1',
+        25,
+      );
+    });
+  });
+
+  describe('getCareerStats', () => {
+    it('should call service with user sub', () => {
+      controller.getCareerStats(mockReq());
+      expect(mockSecondaryService.getCareerStats).toHaveBeenCalledWith(
+        'user-1',
       );
     });
   });

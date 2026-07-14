@@ -1,0 +1,46 @@
+import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { PrincipalApprovalsListService } from './principal-approvals-list.service';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+const PRINCIPAL_ROLES = [
+  UserRole.PRINCIPAL,
+  UserRole.DEPUTY_PRINCIPAL,
+  UserRole.TVET_PRINCIPAL,
+  UserRole.ADMIN,
+  UserRole.ORG_ADMIN,
+  UserRole.PLATFORM_ADMIN,
+] as const;
+
+/** Principal approvals-page lists and recent dashboard communications. */
+@ApiTags('Principal')
+@ApiBearerAuth('supabase-jwt')
+@Controller('principal')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class PrincipalApprovalsListController {
+  constructor(private readonly service: PrincipalApprovalsListService) {}
+
+  @Get('approvals/assessments')
+  @Roles(...PRINCIPAL_ROLES)
+  @ApiOperation({ summary: 'Assessments awaiting principal sign-off' })
+  pendingAssessments(@Req() req: AuthenticatedRequest) {
+    return this.service.pendingAssessments(req.user.sub);
+  }
+
+  @Get('approvals/leave-requests')
+  @Roles(...PRINCIPAL_ROLES)
+  @ApiOperation({ summary: 'Staff leave requests awaiting approval' })
+  pendingLeaveRequests(@Req() req: AuthenticatedRequest) {
+    return this.service.pendingLeaveRequests(req.user.sub);
+  }
+
+  @Get('recent-communications')
+  @Roles(...PRINCIPAL_ROLES)
+  @ApiOperation({ summary: 'Recent tenant communications' })
+  recentCommunications(@Req() req: AuthenticatedRequest) {
+    return this.service.recentCommunications(req.user.sub);
+  }
+}

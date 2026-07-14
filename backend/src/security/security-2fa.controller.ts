@@ -1,10 +1,19 @@
-import { Controller, Post, Req, HttpCode, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Req,
+  HttpCode,
+  UseGuards,
+} from '@nestjs/common';
 import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SecurityService } from './security.service';
+import { Security2faService } from './security-2fa.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { Verify2faDto } from './dto/security-extras.dto';
 
 const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
 
@@ -20,7 +29,34 @@ const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
 @Controller('security')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class Security2faController {
-  constructor(private readonly security: SecurityService) {}
+  constructor(
+    private readonly security: SecurityService,
+    private readonly twoFactor: Security2faService,
+  ) {}
+
+  @Post('2fa/enable')
+  @HttpCode(200)
+  @SkipRoles()
+  @ApiOperation({ summary: 'Enable two-factor for the current user' })
+  enable(@Req() req: Request) {
+    return this.twoFactor.enable(sub(req));
+  }
+
+  @Post('2fa/verify')
+  @HttpCode(200)
+  @SkipRoles()
+  @ApiOperation({ summary: 'Verify a two-factor code for the current user' })
+  verify(@Req() req: Request, @Body() dto: Verify2faDto) {
+    return this.twoFactor.verify(sub(req), dto.code);
+  }
+
+  @Post('2fa/regenerate-backup-codes')
+  @HttpCode(200)
+  @SkipRoles()
+  @ApiOperation({ summary: 'Regenerate backup codes for the current user' })
+  regenerateBackupCodes(@Req() req: Request) {
+    return this.twoFactor.regenerateBackupCodes(sub(req));
+  }
 
   @Post('2fa/disable')
   @HttpCode(200)

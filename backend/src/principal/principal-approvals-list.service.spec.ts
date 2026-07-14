@@ -1,0 +1,186 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { PrincipalApprovalsListService } from './principal-approvals-list.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('PrincipalApprovalsListService', () => {
+  let service: PrincipalApprovalsListService;
+
+  const mockPrisma = {
+    profiles: { findUnique: jest.fn() },
+    assessments: { findMany: jest.fn() },
+    staff_leave_requests: { findMany: jest.fn() },
+    communications: { findMany: jest.fn() },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        PrincipalApprovalsListService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+    service = module.get<PrincipalApprovalsListService>(
+      PrincipalApprovalsListService,
+    );
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const withTenant = () =>
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+  const noTenant = () => mockPrisma.profiles.findUnique.mockResolvedValue(null);
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('pendingAssessments', () => {
+    it('returns [] and does not query when the caller has no tenant', async () => {
+      noTenant();
+      expect(await service.pendingAssessments('u-1')).toEqual([]);
+      expect(mockPrisma.assessments.findMany).not.toHaveBeenCalled();
+    });
+
+    it('scopes to the tenant and normalises a null terms relation', async () => {
+      withTenant();
+      mockPrisma.assessments.findMany.mockResolvedValue([
+        { id: 'a1', name: 'Mid', terms: { name: 'T1' } },
+        { id: 'a2', name: 'End', terms: null },
+      ]);
+      const res = await service.pendingAssessments('u-1');
+      expect(res).toEqual([
+        { id: 'a1', name: 'Mid', terms: { name: 'T1' } },
+        { id: 'a2', name: 'End', terms: null },
+      ]);
+      const arg = mockPrisma.assessments.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        tenant_id: 't-1',
+        is_published: false,
+        status: { in: ['pending', 'submitted'] },
+      });
+      expect(arg.take).toBe(1000);
+    });
+  });
+
+  describe('pendingLeaveRequests', () => {
+    it('returns [] when the caller has no tenant', async () => {
+      noTenant();
+      expect(await service.pendingLeaveRequests('u-1')).toEqual([]);
+      expect(mockPrisma.staff_leave_requests.findMany).not.toHaveBeenCalled();
+    });
+
+    it('maps requester name and defaults missing status/staff', async () => {
+      withTenant();
+      const start = new Date('2026-01-01');
+      const end = new Date('2026-01-05');
+      const created = new Date('2026-01-01T09:00:00Z');
+      mockPrisma.staff_leave_requests.findMany.mockResolvedValue([
+        {
+          id: 'l1',
+          start_date: start,
+          end_date: end,
+          leave_type: 'annual',
+          reason: 'holiday',
+          status: 'pending',
+          created_at: created,
+          staff: { profiles: { full_name: 'Jane Doe' } },
+        },
+        {
+          id: 'l2',
+          start_date: start,
+          end_date: end,
+          leave_type: 'sick',
+          reason: 'flu',
+          status: null,
+          created_at: created,
+          staff: { profiles: null },
+        },
+        {
+          id: 'l3',
+          start_date: start,
+          end_date: end,
+          leave_type: 'sick',
+          reason: 'flu',
+          status: 'pending',
+          created_at: created,
+          staff: null,
+        },
+      ]);
+      const res = await service.pendingLeaveRequests('u-1');
+      expect(res[0].staff).toEqual({ profiles: { full_name: 'Jane Doe' } });
+      expect(res[1].status).toBe('pending');
+      expect(res[1].staff).toEqual({ profiles: null });
+      expect(res[2].staff).toBeNull();
+      expect(
+        mockPrisma.staff_leave_requests.findMany.mock.calls[0][0].where,
+      ).toEqual({ tenant_id: 't-1', status: 'pending' });
+    });
+
+    it('defaults a null full_name to an empty string', async () => {
+      withTenant();
+      mockPrisma.staff_leave_requests.findMany.mockResolvedValue([
+        {
+          id: 'l4',
+          start_date: new Date(),
+          end_date: new Date(),
+          leave_type: 'annual',
+          reason: 'r',
+          status: 'pending',
+          created_at: new Date(),
+          staff: { profiles: { full_name: null } },
+        },
+      ]);
+      const res = await service.pendingLeaveRequests('u-1');
+      expect(res[0].staff).toEqual({ profiles: { full_name: '' } });
+    });
+  });
+
+  describe('recentCommunications', () => {
+    it('returns [] when the caller has no tenant', async () => {
+      noTenant();
+      expect(await service.recentCommunications('u-1')).toEqual([]);
+      expect(mockPrisma.communications.findMany).not.toHaveBeenCalled();
+    });
+
+    it('derives channel from type and returns metadata null', async () => {
+      withTenant();
+      const created = new Date('2026-02-02T10:00:00Z');
+      mockPrisma.communications.findMany.mockResolvedValue([
+        {
+          id: 'c1',
+          subject: 'Notice',
+          type: 'email',
+          status: 'sent',
+          created_at: created,
+        },
+        {
+          id: 'c2',
+          subject: null,
+          type: 'sms',
+          status: null,
+          created_at: null,
+        },
+      ]);
+      const res = await service.recentCommunications('u-1');
+      expect(res[0]).toEqual({
+        id: 'c1',
+        subject: 'Notice',
+        channel: 'email',
+        status: 'sent',
+        created_at: created.toISOString(),
+        metadata: null,
+      });
+      expect(res[1]).toEqual({
+        id: 'c2',
+        subject: null,
+        channel: 'sms',
+        status: '',
+        created_at: null,
+        metadata: null,
+      });
+      const arg = mockPrisma.communications.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({ tenant_id: 't-1' });
+      expect(arg.take).toBe(20);
+    });
+  });
+});

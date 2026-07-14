@@ -1,0 +1,48 @@
+import {
+  Controller,
+  Patch,
+  Body,
+  Param,
+  Req,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import { Request } from 'express';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { SecurityIncidentsWriteService } from './security-incidents-write.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { UpdateSecurityIncidentDto } from './dto/security-extras.dto';
+
+const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+
+/**
+ * Write side for security incidents. Reads live on SecurityOnpremController
+ * (@Get('incidents')); creation lives on the security-ops module. This adds the
+ * partial-update route the portal's incident detail view calls.
+ */
+@ApiTags('Security')
+@ApiBearerAuth('supabase-jwt')
+@Controller('security')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class SecurityIncidentsController {
+  constructor(private readonly service: SecurityIncidentsWriteService) {}
+
+  @Patch('incidents/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.SECURITY)
+  @ApiOperation({ summary: 'Update a security incident (partial)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateSecurityIncidentDto,
+    @Req() req: Request,
+  ) {
+    return this.service.update(sub(req), id, dto);
+  }
+}

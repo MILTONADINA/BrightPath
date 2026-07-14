@@ -8,6 +8,10 @@ import { SecurityOnpremController } from './security-onprem.controller';
 import { SecurityWriteController } from './security-write.controller';
 import { SecurityPreferencesController } from './security-preferences.controller';
 import { Security2faController } from './security-2fa.controller';
+import { SecurityLoginAttemptsController } from './security-login-attempts.controller';
+import { SecurityMfaBackupCodesController } from './security-mfa-backup-codes.controller';
+import { SecurityIncidentsController } from './security-incidents.controller';
+import { SecurityVisitorsController } from './security-visitors.controller';
 import { SecurityService } from './security.service';
 import { SecurityWriteService } from './security-write.service';
 import { SecuritySessionsService } from './security-sessions.service';
@@ -18,6 +22,11 @@ import { SecurityOnpremService } from './security-onprem.service';
 import { SecurityApiKeysService } from './security-apikeys.service';
 import { SecuritySettingsService } from './security-settings.service';
 import { SecurityPreferencesService } from './security-preferences.service';
+import { SecurityLoginAttemptsService } from './security-login-attempts.service';
+import { SecurityIncidentsWriteService } from './security-incidents-write.service';
+import { SecurityVisitorsWriteService } from './security-visitors-write.service';
+import { SecurityDevicesService } from './security-devices.service';
+import { Security2faService } from './security-2fa.service';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -32,6 +41,10 @@ import { PrismaService } from '../prisma/prisma.service';
     SecurityWriteController,
     SecurityPreferencesController,
     Security2faController,
+    SecurityLoginAttemptsController,
+    SecurityMfaBackupCodesController,
+    SecurityIncidentsController,
+    SecurityVisitorsController,
   ],
   providers: [
     SecurityService,
@@ -44,6 +57,11 @@ import { PrismaService } from '../prisma/prisma.service';
     SecurityApiKeysService,
     SecuritySettingsService,
     SecurityPreferencesService,
+    SecurityLoginAttemptsService,
+    SecurityIncidentsWriteService,
+    SecurityVisitorsWriteService,
+    SecurityDevicesService,
+    Security2faService,
     SameTenantUserGuard,
     PrismaService,
   ],

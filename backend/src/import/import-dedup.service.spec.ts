@@ -1,0 +1,222 @@
+import { ImportDedupService } from './import-dedup.service';
+
+type PrismaMock = {
+  profiles: { findUnique: jest.Mock; findFirst: jest.Mock };
+  students: { findFirst: jest.Mock; findMany: jest.Mock };
+  guardians: { findFirst: jest.Mock };
+};
+
+describe('ImportDedupService', () => {
+  let service: ImportDedupService;
+  let prisma: PrismaMock;
+
+  beforeEach(() => {
+    prisma = {
+      profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
+      students: { findFirst: jest.fn(), findMany: jest.fn() },
+      guardians: { findFirst: jest.fn() },
+    };
+    service = new ImportDedupService(prisma as never);
+  });
+
+  const withTenant = (t: string | null) =>
+    prisma.profiles.findUnique.mockResolvedValue(t ? { tenant_id: t } : null);
+  const CREATE = { action: 'create', confidence: 'high' };
+
+  describe('dedupStaff', () => {
+    it('creates when no tenant', async () => {
+      withTenant(null);
+      expect(await service.dedupStaff('u1', { email: 'a@b.c' })).toEqual(
+        CREATE,
+      );
+    });
+
+    it('creates when email missing', async () => {
+      withTenant('t1');
+      expect(await service.dedupStaff('u1', { email: '' })).toEqual(CREATE);
+    });
+
+    it('updates on case-insensitive email match', async () => {
+      withTenant('t1');
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'p1' });
+      expect(await service.dedupStaff('u1', { email: 'a@b.c' })).toEqual({
+        action: 'update',
+        matchedId: 'p1',
+        matchReason: 'email',
+        confidence: 'high',
+      });
+      expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          email: { equals: 'a@b.c', mode: 'insensitive' },
+        },
+        select: { id: true },
+      });
+    });
+
+    it('creates when no email match', async () => {
+      withTenant('t1');
+      prisma.profiles.findFirst.mockResolvedValue(null);
+      expect(await service.dedupStaff('u1', { email: 'a@b.c' })).toEqual(
+        CREATE,
+      );
+    });
+  });
+
+  describe('dedupStudent', () => {
+    it('creates when no tenant', async () => {
+      withTenant(null);
+      expect(
+        await service.dedupStudent('u1', { admissionNumber: 'A1' }),
+      ).toEqual(CREATE);
+    });
+
+    it('updates on admission-number match (deleted_at null)', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue({ id: 'st1' });
+      expect(
+        await service.dedupStudent('u1', { admissionNumber: 'A1' }),
+      ).toEqual({
+        action: 'update',
+        matchedId: 'st1',
+        matchReason: 'admission_number',
+        confidence: 'high',
+      });
+      expect(prisma.students.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: 't1', admission_number: 'A1', deleted_at: null },
+        select: { id: true },
+      });
+    });
+
+    it('flags soft match on name + DOB (skip, medium)', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.students.findMany.mockResolvedValue([
+        { id: 'st2', first_name: 'Jane', middle_name: null, last_name: 'Doe' },
+      ]);
+      expect(
+        await service.dedupStudent('u1', {
+          admissionNumber: 'A1',
+          fullName: '  Jane   Doe ',
+          dateOfBirth: '2010-01-01',
+        }),
+      ).toEqual({
+        action: 'skip',
+        matchedId: 'st2',
+        matchReason: 'full_name+date_of_birth',
+        confidence: 'medium',
+      });
+    });
+
+    it('creates when soft candidates do not match name', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.students.findMany.mockResolvedValue([
+        {
+          id: 'st2',
+          first_name: 'John',
+          middle_name: null,
+          last_name: 'Smith',
+        },
+      ]);
+      expect(
+        await service.dedupStudent('u1', {
+          admissionNumber: 'A1',
+          fullName: 'Jane Doe',
+          dateOfBirth: '2010-01-01',
+        }),
+      ).toEqual(CREATE);
+    });
+
+    it('creates when DOB is invalid', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      expect(
+        await service.dedupStudent('u1', {
+          admissionNumber: 'A1',
+          fullName: 'Jane Doe',
+          dateOfBirth: 'not-a-date',
+        }),
+      ).toEqual(CREATE);
+      expect(prisma.students.findMany).not.toHaveBeenCalled();
+    });
+
+    it('creates when no soft signals provided', async () => {
+      withTenant('t1');
+      prisma.students.findFirst.mockResolvedValue(null);
+      expect(
+        await service.dedupStudent('u1', { admissionNumber: 'A1' }),
+      ).toEqual(CREATE);
+    });
+
+    it('skips exact lookup when admission number is empty', async () => {
+      withTenant('t1');
+      prisma.students.findMany.mockResolvedValue([]);
+      expect(
+        await service.dedupStudent('u1', {
+          admissionNumber: '',
+          fullName: 'Jane Doe',
+          dateOfBirth: '2010-01-01',
+        }),
+      ).toEqual(CREATE);
+      expect(prisma.students.findFirst).not.toHaveBeenCalled();
+      expect(prisma.students.findMany).toHaveBeenCalled();
+    });
+  });
+
+  describe('dedupGuardian', () => {
+    it('creates when no tenant', async () => {
+      withTenant(null);
+      expect(await service.dedupGuardian('u1', { email: 'g@b.c' })).toEqual(
+        CREATE,
+      );
+    });
+
+    it('creates when neither email nor phone', async () => {
+      withTenant('t1');
+      expect(await service.dedupGuardian('u1', {})).toEqual(CREATE);
+    });
+
+    it('updates on email match', async () => {
+      withTenant('t1');
+      prisma.guardians.findFirst.mockResolvedValue({ id: 'g1' });
+      expect(await service.dedupGuardian('u1', { email: 'g@b.c' })).toEqual({
+        action: 'update',
+        matchedId: 'g1',
+        matchReason: 'email',
+        confidence: 'high',
+      });
+    });
+
+    it('falls back to phone (primary/secondary) when no email match', async () => {
+      withTenant('t1');
+      prisma.guardians.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: 'g2' });
+      expect(
+        await service.dedupGuardian('u1', { email: 'g@b.c', phone: '+254700' }),
+      ).toEqual({
+        action: 'update',
+        matchedId: 'g2',
+        matchReason: 'phone',
+        confidence: 'high',
+      });
+      expect(prisma.guardians.findFirst).toHaveBeenLastCalledWith({
+        where: {
+          tenant_id: 't1',
+          OR: [{ phone_primary: '+254700' }, { phone_secondary: '+254700' }],
+        },
+        select: { id: true },
+      });
+    });
+
+    it('matches by phone only when no email supplied', async () => {
+      withTenant('t1');
+      prisma.guardians.findFirst.mockResolvedValue(null);
+      expect(await service.dedupGuardian('u1', { phone: '+254700' })).toEqual(
+        CREATE,
+      );
+      expect(prisma.guardians.findFirst).toHaveBeenCalledTimes(1);
+    });
+  });
+});

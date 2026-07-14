@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityWriteController } from './security-write.controller';
 import { Security2faController } from './security-2fa.controller';
+import { Security2faService } from './security-2fa.service';
 import { SecurityWriteService } from './security-write.service';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -34,6 +35,14 @@ describe('SecurityWriteController', () => {
       providers: [
         { provide: SecurityWriteService, useValue: writes },
         { provide: SecurityService, useValue: security },
+        {
+          provide: Security2faService,
+          useValue: {
+            enable: jest.fn(),
+            verify: jest.fn(),
+            regenerateBackupCodes: jest.fn(),
+          },
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)

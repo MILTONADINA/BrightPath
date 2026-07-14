@@ -3540,6 +3540,7 @@
             "required": true,
             "in": "path",
             "schema": {
+              "format": "uuid",
               "type": "string"
             }
           }
@@ -3555,6 +3556,84 @@
           }
         ],
         "summary": "Get trusted devices for a user",
+        "tags": [
+          "Security"
+        ]
+      },
+      "post": {
+        "operationId": "SecurityDevicesController_addTrustedDevice",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTrustedDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Register a trusted device for a user",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/devices/{userId}/check": {
+      "post": {
+        "operationId": "SecurityDevicesController_checkTrustedDevice",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckTrustedDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check whether a device fingerprint is trusted",
         "tags": [
           "Security"
         ]
@@ -4210,6 +4289,44 @@
         "tags": [
           "Security"
         ]
+      },
+      "get": {
+        "operationId": "SecurityLoginAttemptsController_listForUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Max rows (1–100)",
+            "schema": {
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Recent login attempts for a user (tenant-scoped)",
+        "tags": [
+          "Security"
+        ]
       }
     },
     "/api/v1/security/audit-events/{eventId}/resolve": {
@@ -4319,6 +4436,76 @@
         ]
       }
     },
+    "/api/v1/security/2fa/enable": {
+      "post": {
+        "operationId": "Security2faController_enable",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Enable two-factor for the current user",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/2fa/verify": {
+      "post": {
+        "operationId": "Security2faController_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Verify2faDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Verify a two-factor code for the current user",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/2fa/regenerate-backup-codes": {
+      "post": {
+        "operationId": "Security2faController_regenerateBackupCodes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Regenerate backup codes for the current user",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
     "/api/v1/security/2fa/disable": {
       "post": {
         "operationId": "Security2faController_disable",
@@ -4334,6 +4521,196 @@
           }
         ],
         "summary": "Disable two-factor for the current user",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/login-attempts/failed-count": {
+      "get": {
+        "operationId": "SecurityLoginAttemptsController_failedCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Count of the caller's own recent failed login attempts",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/mfa/{userId}/backup-codes/status": {
+      "get": {
+        "operationId": "SecurityMfaBackupCodesController_status",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Total vs. used MFA backup codes for a user",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/mfa/{userId}/backup-codes/validate": {
+      "post": {
+        "operationId": "SecurityMfaBackupCodesController_validate",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateBackupCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Validate (and consume) an MFA backup code",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/incidents/{id}": {
+      "patch": {
+        "operationId": "SecurityIncidentsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSecurityIncidentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a security incident (partial)",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/visitors/check-in": {
+      "post": {
+        "operationId": "SecurityVisitorsController_checkIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInVisitorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check in a new visitor",
+        "tags": [
+          "Security"
+        ]
+      }
+    },
+    "/api/v1/security/visitors/{visitorLogId}/check-out": {
+      "post": {
+        "operationId": "SecurityVisitorsController_checkOut",
+        "parameters": [
+          {
+            "name": "visitorLogId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check out an on-site visitor",
         "tags": [
           "Security"
         ]
@@ -12476,6 +12853,166 @@
         ]
       }
     },
+    "/api/v1/principal/approvals/assessments": {
+      "get": {
+        "operationId": "PrincipalApprovalsListController_pendingAssessments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assessments awaiting principal sign-off",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/approvals/leave-requests": {
+      "get": {
+        "operationId": "PrincipalApprovalsListController_pendingLeaveRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Staff leave requests awaiting approval",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/recent-communications": {
+      "get": {
+        "operationId": "PrincipalApprovalsListController_recentCommunications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Recent tenant communications",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/grade-release/current-term": {
+      "get": {
+        "operationId": "PrincipalGradeReleaseController_currentTerm",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Current term for grade release (or null)",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/grade-release/terms/{termId}/assessments": {
+      "get": {
+        "operationId": "PrincipalGradeReleaseController_termAssessments",
+        "parameters": [
+          {
+            "name": "termId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assessments for a term, for release",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/grade-release/terms/{termId}/grade-stats": {
+      "get": {
+        "operationId": "PrincipalGradeReleaseController_gradeStats",
+        "parameters": [
+          {
+            "name": "termId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Entered-grade counts per assessment for a term",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
+    "/api/v1/principal/students/active-count": {
+      "get": {
+        "operationId": "PrincipalGradeReleaseController_activeStudentCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Active student count for the tenant",
+        "tags": [
+          "Principal"
+        ]
+      }
+    },
     "/api/v1/principal/assign-hod": {
       "post": {
         "operationId": "PrincipalHodController_assignHod",
@@ -16806,6 +17343,216 @@
         "summary": "Per-grade-level enrollment, class count and 30-day attendance for the headteacher dashboard",
         "tags": [
           "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/risk/alerts": {
+      "get": {
+        "operationId": "AnalyticsRiskController_listAlerts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List student risk alerts (status/severity filter)",
+        "tags": [
+          "Risk Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/risk/calculate/{studentId}": {
+      "post": {
+        "operationId": "AnalyticsRiskController_calculate",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Compute a student's risk score from real signals",
+        "tags": [
+          "Risk Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/risk/calculate-bulk": {
+      "post": {
+        "operationId": "AnalyticsRiskController_calculateBulk",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkRiskScoreDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Compute risk scores for a set of students",
+        "tags": [
+          "Risk Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/alerts/recent": {
+      "get": {
+        "operationId": "AnalyticsPredictiveController_recentAlerts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Recent dashboard alerts feed",
+        "tags": [
+          "Predictive Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/policy-templates": {
+      "get": {
+        "operationId": "AnalyticsPredictiveController_policyTemplates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Configured policy templates (category filter)",
+        "tags": [
+          "Predictive Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/grades/trends/{studentId}": {
+      "get": {
+        "operationId": "AnalyticsPredictiveController_gradeTrends",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A student's per-month grade trends",
+        "tags": [
+          "Predictive Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/attendance/patterns/{studentId}": {
+      "get": {
+        "operationId": "AnalyticsPredictiveController_attendancePatterns",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A student's attendance pattern",
+        "tags": [
+          "Predictive Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/attendance/detect-patterns/{studentId}": {
+      "post": {
+        "operationId": "AnalyticsPredictiveController_detectPatterns",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Recompute a student's attendance pattern",
+        "tags": [
+          "Predictive Analytics"
         ]
       }
     },
@@ -30068,6 +30815,210 @@
         ]
       }
     },
+    "/api/v1/institution/junior-secondary/stats": {
+      "get": {
+        "operationId": "InstitutionStatsController_juniorSecondaryStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Junior-secondary dashboard aggregates",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/institution/pre-primary/stats": {
+      "get": {
+        "operationId": "InstitutionStatsController_prePrimaryStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Pre-primary dashboard aggregates",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/institution/primary/stats": {
+      "get": {
+        "operationId": "InstitutionStatsController_primaryStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Primary dashboard aggregates",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/institution/secondary/stats": {
+      "get": {
+        "operationId": "InstitutionStatsController_secondaryStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Secondary dashboard aggregates",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/institution/primary/homework": {
+      "get": {
+        "operationId": "InstitutionPrimaryHomeworkController_listHomework",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List primary homework assignments",
+        "tags": [
+          "Institution"
+        ]
+      },
+      "post": {
+        "operationId": "InstitutionPrimaryHomeworkController_createHomework",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePrimaryHomeworkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a primary homework assignment",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/institution/primary/exam-prep": {
+      "get": {
+        "operationId": "InstitutionPrimaryHomeworkController_examPrep",
+        "parameters": [
+          {
+            "name": "examType",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List exam-prep modules by exam type",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
+    "/api/v1/institution/junior-secondary/students/{studentId}/pathway": {
+      "get": {
+        "operationId": "InstitutionJssPathwayController_studentPathway",
+        "parameters": [
+          {
+            "name": "studentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "A student's current JSS pathway selection",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
     "/api/v1/preprimary/students/{studentId}/daily-report": {
       "post": {
         "operationId": "PortalCompatController_saveDailyReport",
@@ -34023,6 +34974,190 @@
           }
         ],
         "summary": "Get assignment statistics for a teacher",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/lms/dashboard": {
+      "get": {
+        "operationId": "TeacherLmsDashboardController_dashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "LMS dashboard summary counters for the teacher",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/lms/assignments/recent": {
+      "get": {
+        "operationId": "TeacherLmsDashboardController_recentAssignments",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 5,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The teacher's recent LMS assignments",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/materials/with-courses": {
+      "get": {
+        "operationId": "TeacherLmsDashboardController_materialsWithCourses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Teacher materials joined with course info",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/widgets/class-performance": {
+      "get": {
+        "operationId": "TeacherWidgetsController_classPerformance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Average score + roster size per taught class",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/widgets/grading-tasks": {
+      "get": {
+        "operationId": "TeacherWidgetsController_gradingTasks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Assignments with submissions awaiting grading",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/widgets/upcoming-classes": {
+      "get": {
+        "operationId": "TeacherWidgetsController_upcomingClasses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Today's timetable entries for the teacher",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/messages": {
+      "get": {
+        "operationId": "TeacherInboxController_messages",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 5,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The teacher's inbox messages",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/notifications/sent": {
+      "get": {
+        "operationId": "TeacherInboxController_sentNotifications",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The teacher's sent-notification history",
         "tags": [
           "Teacher"
         ]
@@ -48625,6 +49760,234 @@
           "Auth OTP"
         ]
       }
+    },
+    "/api/v1/import/check-staff": {
+      "get": {
+        "operationId": "ImportIdempotencyController_checkStaff",
+        "parameters": [
+          {
+            "name": "email",
+            "required": false,
+            "in": "query",
+            "description": "Email to check for an existing staff profile",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "employeeNumber",
+            "required": false,
+            "in": "query",
+            "description": "Employee (staff) number to check",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check if a staff member already exists (email or employee number)",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/import/check-student": {
+      "get": {
+        "operationId": "ImportIdempotencyController_checkStudent",
+        "parameters": [
+          {
+            "name": "admissionNumber",
+            "required": false,
+            "in": "query",
+            "description": "Admission number (natural key)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenantId",
+            "required": false,
+            "in": "query",
+            "description": "Ignored — tenant resolved from JWT",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check if a student already exists (admission number)",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/import/dedup/staff": {
+      "post": {
+        "operationId": "ImportDedupController_dedupStaff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DedupStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Detect a duplicate staff member by email",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/import/dedup/student": {
+      "post": {
+        "operationId": "ImportDedupController_dedupStudent",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DedupStudentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Detect a duplicate student by admission number / name+DOB",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/import/dedup/guardian": {
+      "post": {
+        "operationId": "ImportDedupController_dedupGuardian",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DedupGuardianDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Detect a duplicate guardian by email or phone",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/import/rate-limit/config/{tenantId}": {
+      "get": {
+        "operationId": "ImportRateLimitController_getConfig",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "description": "Ignored — tenant resolved from JWT",
+            "schema": {
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Plan-based invite limits for the caller tenant",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
+    "/api/v1/import/rate-limit/check": {
+      "post": {
+        "operationId": "ImportRateLimitController_check",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RateLimitCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check a bulk invite against hourly/daily limits",
+        "tags": [
+          "Imports"
+        ]
+      }
     }
   },
   "info": {
@@ -49871,6 +51234,50 @@
           "message"
         ]
       },
+      "AddTrustedDeviceDto": {
+        "type": "object",
+        "properties": {
+          "device_fingerprint": {
+            "type": "string",
+            "description": "Stable device fingerprint"
+          },
+          "device_name": {
+            "type": "string",
+            "description": "Human-readable device name"
+          },
+          "device_type": {
+            "type": "string",
+            "description": "Device type (mobile, desktop, …)"
+          },
+          "browser": {
+            "type": "string",
+            "description": "Browser name/version"
+          },
+          "os": {
+            "type": "string",
+            "description": "Operating system"
+          },
+          "ip_address": {
+            "type": "string",
+            "description": "IP address at registration time"
+          }
+        },
+        "required": [
+          "device_fingerprint"
+        ]
+      },
+      "CheckTrustedDeviceDto": {
+        "type": "object",
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "description": "Device fingerprint to look up"
+          }
+        },
+        "required": [
+          "fingerprint"
+        ]
+      },
       "CreateApiKeyDto": {
         "type": "object",
         "properties": {
@@ -50087,6 +51494,109 @@
             "description": "Notify on security events"
           }
         }
+      },
+      "Verify2faDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "TOTP code from the authenticator app, or a backup code"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ValidateBackupCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "A single-use MFA backup recovery code"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "UpdateSecurityIncidentDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Incident title"
+          },
+          "description": {
+            "type": "string",
+            "description": "Incident description"
+          },
+          "incident_type": {
+            "type": "string",
+            "description": "Incident type/category"
+          },
+          "severity": {
+            "type": "string",
+            "description": "Severity",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "location": {
+            "type": "string",
+            "description": "Location of the incident"
+          },
+          "status": {
+            "type": "string",
+            "description": "Status",
+            "enum": [
+              "open",
+              "reported",
+              "investigating",
+              "resolved",
+              "closed"
+            ]
+          },
+          "action_taken": {
+            "type": "string",
+            "description": "Action taken to address the incident"
+          },
+          "resolution": {
+            "type": "string",
+            "description": "Resolution summary"
+          }
+        }
+      },
+      "CheckInVisitorDto": {
+        "type": "object",
+        "properties": {
+          "visitor_name": {
+            "type": "string",
+            "description": "Visitor full name"
+          },
+          "visitor_phone": {
+            "type": "string",
+            "description": "Visitor phone number"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Purpose of the visit"
+          },
+          "visiting": {
+            "type": "string",
+            "description": "Person/office being visited"
+          },
+          "vehicle_registration": {
+            "type": "string",
+            "description": "Vehicle registration, if any"
+          }
+        },
+        "required": [
+          "visitor_name",
+          "purpose"
+        ]
       },
       "CreateAcademicYearDto": {
         "type": "object",
@@ -54249,6 +55759,10 @@
         "properties": {}
       },
       "DismissAlertDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "BulkRiskScoreDto": {
         "type": "object",
         "properties": {}
       },
@@ -59902,6 +61416,60 @@
         },
         "required": [
           "registration_id"
+        ]
+      },
+      "CreatePrimaryHomeworkDto": {
+        "type": "object",
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "description": "Class this homework is assigned to",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "description": "Subject this homework belongs to",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "Homework title",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string",
+            "description": "Homework description",
+            "maxLength": 10000
+          },
+          "due_date": {
+            "type": "string",
+            "description": "Due date (ISO 8601)"
+          },
+          "max_points": {
+            "type": "number",
+            "description": "Maximum points (maps to lms_assignments.max_score)"
+          },
+          "assigned_date": {
+            "type": "string",
+            "description": "Ignored — assignment date defaults to now()"
+          },
+          "estimated_minutes": {
+            "type": "number",
+            "description": "Ignored — no estimated_minutes column"
+          },
+          "status": {
+            "type": "string",
+            "description": "Ignored — status is derived from due_date on read"
+          },
+          "assigned_by": {
+            "type": "string",
+            "description": "Ignored — derived server-side from the JWT"
+          }
+        },
+        "required": [
+          "class_id",
+          "subject_id",
+          "title"
         ]
       },
       "PortalDailyReportDto": {
@@ -65891,6 +67459,117 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "DedupStaffDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email (case-insensitive) natural key"
+          },
+          "externalSystemId": {
+            "type": "string",
+            "description": "External system id (no backing column — ignored)"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "Ignored — tenant resolved from JWT"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "DedupStudentDto": {
+        "type": "object",
+        "properties": {
+          "admissionNumber": {
+            "type": "string",
+            "description": "Admission number (natural key)"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Full name for soft duplicate detection"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "description": "Date of birth (ISO) for soft detection"
+          },
+          "externalSystemId": {
+            "type": "string",
+            "description": "External system id (no backing column — ignored)"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "Ignored — tenant resolved from JWT"
+          }
+        },
+        "required": [
+          "admissionNumber"
+        ]
+      },
+      "DedupGuardianDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email (case-insensitive) natural key"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone (normalized) natural key"
+          },
+          "tenantId": {
+            "type": "string",
+            "description": "Ignored — tenant resolved from JWT"
+          }
+        }
+      },
+      "RateLimitConfigDto": {
+        "type": "object",
+        "properties": {
+          "maxInvitesPerHour": {
+            "type": "number",
+            "description": "Max invites per rolling hour"
+          },
+          "maxInvitesPerDay": {
+            "type": "number",
+            "description": "Max invites per rolling day"
+          },
+          "maxBulkInviteSize": {
+            "type": "number",
+            "description": "Max rows in a single bulk invite"
+          }
+        },
+        "required": [
+          "maxInvitesPerHour",
+          "maxInvitesPerDay",
+          "maxBulkInviteSize"
+        ]
+      },
+      "RateLimitCheckDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "description": "Ignored — tenant resolved from JWT"
+          },
+          "requestedCount": {
+            "type": "number",
+            "description": "Number of invites the caller wants to send"
+          },
+          "config": {
+            "description": "Client-supplied config override",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RateLimitConfigDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "requestedCount"
         ]
       }
     }

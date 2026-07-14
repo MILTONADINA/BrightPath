@@ -48,7 +48,7 @@ describe('SecondaryService', () => {
     },
     academic_years: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
-    students: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn(), count: jest.fn() },
     class_sections: { findMany: jest.fn() },
     // R5-18 IDOR guard resolves the caller's roles from user_roles; an empty
     // result means non-restricted (staff/internal) so tenant scoping is unchanged.
@@ -207,6 +207,47 @@ describe('SecondaryService', () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.career_assessments.findMany.mockResolvedValue([]);
     await service.getCareerAssessments(userId, 'student-1');
+    expect(mockPrisma.career_assessments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: tenantId }),
+      }),
+    );
+  });
+
+  it('listCareerAssessments delegates and scopes to tenant', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.career_assessments.findMany.mockResolvedValue([{ id: 'ca-1' }]);
+
+    const result = await service.listCareerAssessments(userId, 25);
+
+    expect(result).toHaveLength(1);
+    expect(mockPrisma.career_assessments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenant_id: tenantId }),
+        take: 25,
+      }),
+    );
+  });
+
+  it('getCareerStats delegates and returns tenant-scoped counselor stats', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.career_assessments.findMany.mockResolvedValue([
+      { student_id: 's-1', follow_up_date: null },
+      { student_id: 's-1', follow_up_date: new Date(Date.now() + 86400000) },
+    ]);
+    mockPrisma.students.count.mockResolvedValue(7);
+
+    const result = await service.getCareerStats(userId);
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        totalSessions: 2,
+        studentsCounseled: 1,
+        assessmentsDone: 2,
+        pendingReviews: 1,
+        totalForm4Students: 7,
+      }),
+    );
     expect(mockPrisma.career_assessments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ tenant_id: tenantId }),

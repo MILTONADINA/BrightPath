@@ -31,6 +31,11 @@ import { AdvancedClassComparisonService } from './advanced-class-comparison.serv
 import { AdvancedEngagementService } from './advanced-engagement.service';
 import { InsightsService } from './insights.service';
 import { InsightsGeminiService } from './insights-gemini.service';
+import { AnalyticsRiskController } from './analytics-risk.controller';
+import { AnalyticsRiskService } from './analytics-risk.service';
+import { AnalyticsPredictiveController } from './analytics-predictive.controller';
+import { AnalyticsPredictiveService } from './analytics-predictive.service';
+import { AnalyticsListsService } from './analytics-lists.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -46,6 +51,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     AdvancedAnalyticsController,
     AnalyticsChartsController,
     AnalyticsGradeLevelsController,
+    AnalyticsRiskController,
+    AnalyticsPredictiveController,
   ],
   providers: [
     ActivityFeedService,
@@ -70,6 +77,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     InsightsGeminiService,
     ReportTemplatesService,
     RiskAlertsService,
+    AnalyticsRiskService,
+    AnalyticsPredictiveService,
+    AnalyticsListsService,
   ],
 })
 export class AnalyticsModule {}

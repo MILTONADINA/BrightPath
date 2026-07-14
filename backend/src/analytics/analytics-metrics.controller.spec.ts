@@ -29,6 +29,10 @@ describe('AnalyticsMetricsController', () => {
     getClassComparisons: jest.fn(),
   };
 
+  const mockAttendanceSummaryService = {
+    getAttendanceSummary: jest.fn(),
+  };
+
   const mockUser = { userId: 'user-1', tenant_id: 'tenant-1' };
 
   beforeEach(async () => {
@@ -38,7 +42,7 @@ describe('AnalyticsMetricsController', () => {
         { provide: StatsService, useValue: mockStatsService },
         {
           provide: AttendanceSummaryService,
-          useValue: { getAttendanceSummary: jest.fn() },
+          useValue: mockAttendanceSummaryService,
         },
       ],
     })
@@ -170,6 +174,17 @@ describe('AnalyticsMetricsController', () => {
       tenant_id: 't1',
     } as any);
     expect(mockStatsService.getOnboardingFunnelData).toHaveBeenCalled();
+  });
+
+  it('getAttendanceSummary delegates to AttendanceSummaryService scoped by userId', async () => {
+    mockAttendanceSummaryService.getAttendanceSummary.mockResolvedValue({
+      cards: [],
+      weeklyTrend: [],
+    });
+    await controller.getAttendanceSummary(mockUser);
+    expect(
+      mockAttendanceSummaryService.getAttendanceSummary,
+    ).toHaveBeenCalledWith('user-1');
   });
 
   it('getAttendanceByClass should call service with tenant_id', async () => {

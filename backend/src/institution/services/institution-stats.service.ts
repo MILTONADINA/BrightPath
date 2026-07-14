@@ -1,0 +1,116 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+
+/** University-application statuses that count as "awaiting a decision". */
+const PENDING_APPLICATION_STATUSES = [
+  'pending',
+  'preparing',
+  'drafting',
+  'submitted',
+  'under_review',
+  'waitlisted',
+];
+
+export interface JuniorSecondaryStats {
+  activePathways: number;
+  clubCount: number;
+}
+export interface PrePrimaryStats {
+  totalMilestoneRecords: number;
+  todayReports: number;
+}
+export interface PrimaryStats {
+  activeHomework: number;
+  activePrefects: number;
+}
+export interface SecondaryStats {
+  pendingApplications: number;
+  activeCombinations: number;
+}
+
+/**
+ * Institution dashboard aggregates (tenant-scoped). Every method resolves the
+ * caller's tenant from profiles and returns an all-zero result when the caller
+ * has no tenant — never a fabricated count.
+ *
+ * Notes on honest derivations:
+ *  - JSS activePathways is always 0: there is no subject-pathway-selection table
+ *    in the schema, so no pathways can be "active". clubCount is real.
+ *  - Primary activePrefects counts prefect_board (the only prefect store in the
+ *    schema; primary schools reuse it). activeHomework counts lms_assignments
+ *    that are open (no due date, or due date in the future).
+ */
+@Injectable()
+export class InstitutionStatsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async tenant(userId: string): Promise<string | null> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return u?.tenant_id ?? null;
+  }
+
+  async juniorSecondaryStats(userId: string): Promise<JuniorSecondaryStats> {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) return { activePathways: 0, clubCount: 0 };
+    const clubCount = await this.prisma.student_clubs.count({
+      where: { tenant_id: tenantId, is_active: true },
+    });
+    // No subject-pathway-selection table exists → no pathways can be active.
+    return { activePathways: 0, clubCount };
+  }
+
+  async prePrimaryStats(userId: string): Promise<PrePrimaryStats> {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) return { totalMilestoneRecords: 0, todayReports: 0 };
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    const [totalMilestoneRecords, todayReports] = await Promise.all([
+      this.prisma.child_milestone_progress.count({
+        where: { tenant_id: tenantId },
+      }),
+      this.prisma.daily_activity_reports.count({
+        where: { tenant_id: tenantId, report_date: { gte: start, lt: end } },
+      }),
+    ]);
+    return { totalMilestoneRecords, todayReports };
+  }
+
+  async primaryStats(userId: string): Promise<PrimaryStats> {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) return { activeHomework: 0, activePrefects: 0 };
+    const [activeHomework, activePrefects] = await Promise.all([
+      this.prisma.lms_assignments.count({
+        where: {
+          tenant_id: tenantId,
+          OR: [{ due_date: null }, { due_date: { gte: new Date() } }],
+        },
+      }),
+      this.prisma.prefect_board.count({
+        where: { tenant_id: tenantId, is_active: true },
+      }),
+    ]);
+    return { activeHomework, activePrefects };
+  }
+
+  async secondaryStats(userId: string): Promise<SecondaryStats> {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) return { pendingApplications: 0, activeCombinations: 0 };
+    const [pendingApplications, activeCombinations] = await Promise.all([
+      this.prisma.university_applications.count({
+        where: {
+          tenant_id: tenantId,
+          status: { in: PENDING_APPLICATION_STATUSES },
+        },
+      }),
+      this.prisma.subject_combinations.count({
+        where: { tenant_id: tenantId, is_active: true },
+      }),
+    ]);
+    return { pendingApplications, activeCombinations };
+  }
+}

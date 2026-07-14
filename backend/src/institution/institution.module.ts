@@ -11,8 +11,14 @@ import { InstitutionSecondaryController } from './institution-secondary.controll
 import { InstitutionSecondaryPrefectController } from './institution-secondary-prefect.controller';
 import { InstitutionSecondaryUniController } from './institution-secondary-uni.controller';
 import { InstitutionSecondaryCourseRegController } from './institution-secondary-course-reg.controller';
+import { InstitutionStatsController } from './institution-stats.controller';
+import { InstitutionPrimaryHomeworkController } from './institution-primary-homework.controller';
+import { InstitutionJssPathwayController } from './institution-jss-pathway.controller';
 import { PortalCompatController } from './portal-compat.controller';
 import { PortalCompatService } from './services/portal-compat.service';
+import { InstitutionStatsService } from './services/institution-stats.service';
+import { InstitutionPrimaryHomeworkService } from './services/institution-primary-homework.service';
+import { InstitutionJssPathwayService } from './services/institution-jss-pathway.service';
 import { PrePrimaryService } from './services/pre-primary.service';
 import { PrePrimaryAssessmentsService } from './services/pre-primary-assessments.service';
 import { PrePrimaryMilestonesService } from './services/pre-primary-milestones.service';
@@ -45,10 +51,16 @@ import { PrismaModule } from '../prisma/prisma.module';
     InstitutionSecondaryPrefectController,
     InstitutionSecondaryUniController,
     InstitutionSecondaryCourseRegController,
+    InstitutionStatsController,
+    InstitutionPrimaryHomeworkController,
+    InstitutionJssPathwayController,
     PortalCompatController,
   ],
   providers: [
     PortalCompatService,
+    InstitutionStatsService,
+    InstitutionPrimaryHomeworkService,
+    InstitutionJssPathwayService,
     PrePrimaryService,
     PrePrimaryAssessmentsService,
     PrePrimaryMilestonesService,

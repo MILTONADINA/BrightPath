@@ -7,8 +7,14 @@ import { TeacherAnalyticsController } from './teacher-analytics.controller';
 import { TeacherHomeworkController } from './teacher-homework.controller';
 import { TeacherActivityController } from './teacher-activity.controller';
 import { TeacherStatsController } from './teacher-stats.controller';
+import { TeacherLmsDashboardController } from './teacher-lms-dashboard.controller';
+import { TeacherWidgetsController } from './teacher-widgets.controller';
+import { TeacherInboxController } from './teacher-inbox.controller';
 import { TeacherActivityService } from './teacher-activity.service';
 import { TeacherStatsService } from './teacher-stats.service';
+import { TeacherLmsDashboardService } from './teacher-lms-dashboard.service';
+import { TeacherWidgetsService } from './teacher-widgets.service';
+import { TeacherInboxService } from './teacher-inbox.service';
 import { TeacherService } from './teacher.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
@@ -32,6 +38,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     TeacherHomeworkController,
     TeacherActivityController,
     TeacherStatsController,
+    TeacherLmsDashboardController,
+    TeacherWidgetsController,
+    TeacherInboxController,
   ],
   providers: [
     TeacherService,
@@ -46,6 +55,9 @@ import { PrismaModule } from '../prisma/prisma.module';
     TeacherParentsService,
     GradesOwnershipService,
     GradesTeacherResolverService,
+    TeacherLmsDashboardService,
+    TeacherWidgetsService,
+    TeacherInboxService,
   ],
 })
 export class TeacherModule {}

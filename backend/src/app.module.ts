@@ -99,6 +99,7 @@ import { SignupIntentsModule } from './auth/signup-intents.module';
 import { ReportCardEmailModule } from './notifications/report-card-email.module';
 import { AutomationWorkflowsModule } from './communication/automation-workflows.module';
 import { MiscModule } from './misc/misc.module';
+import { ImportModule } from './import/import.module';
 
 @Module({
   imports: [
@@ -249,6 +250,7 @@ import { MiscModule } from './misc/misc.module';
     ReportCardEmailModule,
     AutomationWorkflowsModule,
     MiscModule,
+    ImportModule,
   ],
   controllers: [AppController],
   providers: [

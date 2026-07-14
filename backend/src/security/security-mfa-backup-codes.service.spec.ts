@@ -139,6 +139,22 @@ describe('SecurityMfaBackupCodesService', () => {
     });
   });
 
+  // ===== status =====
+  describe('status', () => {
+    it('returns total + used counts from a single aggregate query', async () => {
+      queryRaw.mockResolvedValue([{ total: 10, used: 3 }]);
+      expect(await service.status('u1')).toEqual({ total: 10, used: 3 });
+      expect(queryRaw).toHaveBeenCalledTimes(1);
+    });
+
+    it('coerces bigint counts and defaults to zeros with no row', async () => {
+      queryRaw.mockResolvedValueOnce([{ total: BigInt(5), used: BigInt(1) }]);
+      expect(await service.status('u1')).toEqual({ total: 5, used: 1 });
+      queryRaw.mockResolvedValueOnce([]);
+      expect(await service.status('u1')).toEqual({ total: 0, used: 0 });
+    });
+  });
+
   // ===== remaining =====
   describe('remaining', () => {
     it('returns the count of unused codes', async () => {

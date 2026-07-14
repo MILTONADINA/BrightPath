@@ -49,6 +49,20 @@ const securityCheckpoints = <String>[
   'Admin Block',
 ];
 
+/// Formats a round's `round_time` (an ISO8601 timestamptz string like
+/// "2026-07-10T15:30:00.000Z") as the LOCAL wall-clock HH:mm for display.
+/// The log tile previously rendered the raw ISO string in the trailing slot.
+/// Unparseable values pass through verbatim; null/empty yields ''.
+String formatRoundTime(String? iso) {
+  final s = iso?.trim() ?? '';
+  if (s.isEmpty) return '';
+  final dt = DateTime.tryParse(s);
+  if (dt == null) return s;
+  final local = dt.toLocal();
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${two(local.hour)}:${two(local.minute)}';
+}
+
 /// Human-readable label for a patrol-round [status] value.
 String securityRoundStatusLabel(String? status) {
   switch (status) {

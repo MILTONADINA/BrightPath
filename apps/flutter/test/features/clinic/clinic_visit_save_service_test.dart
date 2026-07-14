@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/features/clinic/screens/clinic_visit_save_service.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 
+/// A real students.id UUID — save() now refuses non-UUID student ids (they
+/// would 400 on every sync replay and be silently evicted: a poison op).
+const kStudentUuid = '11111111-1111-4111-8111-111111111111';
+
 /// A pure connectivity drop (no server response) — the ONLY error class that
 /// legitimately falls back to the offline queue.
 DioException _connectionError() => DioException(
@@ -98,6 +102,51 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
+  // save() — non-UUID student id is refused up front (poison-op guard)
+  // ---------------------------------------------------------------------------
+  group('ClinicVisitSaveService.save — UUID student-id guard', () {
+    test('a non-UUID student id fails fast: no POST, nothing enqueued',
+        () async {
+      // The backend @IsUUID() rejects a free-text student id online with a
+      // 400 AND on every offline sync replay — the op would be retried until
+      // silent eviction, losing the medical record. save() must refuse it
+      // before anything is sent or queued.
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: false);
+
+      final result = await service.save(
+        studentId: 'ADM-042', // admission number typed as free text
+        complaint: 'Headache',
+      );
+
+      expect(result.success, isFalse);
+      expect(result.savedOffline, isFalse);
+      expect(result.errorMessage, contains('Select a student'));
+      expect(api.calls, isEmpty);
+      expect(
+        queue.calls,
+        isEmpty,
+        reason: 'a non-UUID student_id must never become an offline op',
+      );
+    });
+
+    test('a valid UUID student id passes the guard', () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final service = _buildService(api: api, queue: queue, isOnline: true);
+
+      final result = await service.save(
+        studentId: kStudentUuid,
+        complaint: 'Headache',
+      );
+
+      expect(result.success, isTrue);
+      expect(api.calls, hasLength(1));
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // save() — online success
   // ---------------------------------------------------------------------------
   group('ClinicVisitSaveService.save — online success path', () {
@@ -107,7 +156,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result = await service.save(
-        studentId: 'stu-1',
+        studentId: kStudentUuid,
         complaint: 'Headache',
         diagnosis: 'Migraine',
         treatment: 'Paracetamol',
@@ -128,7 +177,7 @@ void main() {
       // dedupes on the backend instead of double-inserting a medical record.
       expect(body['id'], isNotNull);
       expect(body['id'], isNotEmpty);
-      expect(body['student_id'], 'stu-1');
+      expect(body['student_id'], kStudentUuid);
       expect(body['complaint'], 'Headache');
       expect(body['diagnosis'], 'Migraine');
       expect(body['treatment'], 'Paracetamol');
@@ -148,14 +197,14 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       await service.save(
-        studentId: 'stu-1',
+        studentId: kStudentUuid,
         complaint: 'Fever',
         diagnosis: '',
         treatment: '',
       );
 
       final body = api.calls.single.body;
-      expect(body['student_id'], 'stu-1');
+      expect(body['student_id'], kStudentUuid);
       expect(body['complaint'], 'Fever');
       expect(body.containsKey('diagnosis'), isFalse);
       expect(body.containsKey('treatment'), isFalse);
@@ -173,7 +222,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: false);
 
       final result = await service.save(
-        studentId: 'stu-1',
+        studentId: kStudentUuid,
         complaint: 'Headache',
         diagnosis: 'Migraine',
         treatment: 'Paracetamol',
@@ -194,7 +243,7 @@ void main() {
       // data must match SyncPushClinicVisitDto exactly (snake_case).
       expect(op.data['id'], isNotNull);
       expect(op.entityId, op.data['id']);
-      expect(op.data['student_id'], 'stu-1');
+      expect(op.data['student_id'], kStudentUuid);
       expect(op.data['complaint'], 'Headache');
       expect(op.data['diagnosis'], 'Migraine');
       expect(op.data['treatment'], 'Paracetamol');
@@ -216,7 +265,7 @@ void main() {
         tenantId: null,
       );
 
-      await service.save(studentId: 'stu-1', complaint: 'Cough');
+      await service.save(studentId: kStudentUuid, complaint: 'Cough');
 
       expect(queue.calls.single.tenantId, '');
     });
@@ -234,7 +283,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result =
-          await service.save(studentId: 'stu-1', complaint: 'Headache');
+          await service.save(studentId: kStudentUuid, complaint: 'Headache');
 
       expect(result.success, isTrue);
       expect(result.savedOffline, isTrue);
@@ -254,7 +303,7 @@ void main() {
       final queue = _RecordingQueue();
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
-      await service.save(studentId: 'stu-1', complaint: 'Headache');
+      await service.save(studentId: kStudentUuid, complaint: 'Headache');
 
       final postedId = api.calls.single.body['id'];
       final queuedId = queue.calls.single.data['id'];
@@ -275,7 +324,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result =
-          await service.save(studentId: 'stu-1', complaint: 'Headache');
+          await service.save(studentId: kStudentUuid, complaint: 'Headache');
 
       expect(result.success, isFalse);
       // A non-StateError enqueue failure surfaces the original online error.
@@ -291,7 +340,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result =
-          await service.save(studentId: 'stu-1', complaint: 'Headache');
+          await service.save(studentId: kStudentUuid, complaint: 'Headache');
 
       expect(result.success, isFalse);
       expect(
@@ -318,7 +367,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result =
-          await service.save(studentId: 'stu-1', complaint: 'Headache');
+          await service.save(studentId: kStudentUuid, complaint: 'Headache');
 
       expect(
         result.success,
@@ -344,7 +393,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result =
-          await service.save(studentId: 'stu-1', complaint: 'x');
+          await service.save(studentId: kStudentUuid, complaint: 'x');
 
       expect(result.success, isFalse);
       expect(result.savedOffline, isFalse);
@@ -357,7 +406,7 @@ void main() {
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
       final result =
-          await service.save(studentId: 'stu-1', complaint: 'x');
+          await service.save(studentId: kStudentUuid, complaint: 'x');
 
       expect(result.success, isFalse);
       expect(result.savedOffline, isFalse);

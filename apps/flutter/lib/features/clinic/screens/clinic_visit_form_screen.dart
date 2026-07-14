@@ -3,16 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/sync_status_indicator.dart';
+import '../data/student_lookup_service.dart';
+import '../data/student_option.dart';
 import '../models/clinic_visit.dart';
 import '../providers/clinic_providers.dart';
 import 'clinic_visit_form_validators.dart';
 import 'clinic_visit_save_service.dart';
+import 'student_picker_field.dart';
 
 /// New clinic-visit form. Route: /clinic/visit/new.
 ///
 /// Works offline at the point of care: on save the visit goes to the API, or
 /// falls back to the offline sync queue. Mirrors the attendance save+snackbar
 /// UX (showClinicVisitSaveSnackBar).
+///
+/// The student is bound via [StudentPickerField] — the visit can only save
+/// once a real student UUID is selected, because a free-text student id made
+/// every offline visit a poison sync op (backend @IsUUID 400s each replay
+/// until the op is silently evicted — medical-record loss).
 class ClinicVisitFormScreen extends ConsumerStatefulWidget {
   const ClinicVisitFormScreen({super.key});
 
@@ -23,7 +31,6 @@ class ClinicVisitFormScreen extends ConsumerStatefulWidget {
 
 class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _studentIdController = TextEditingController();
   final _complaintController = TextEditingController();
   final _diagnosisController = TextEditingController();
   final _treatmentController = TextEditingController();
@@ -32,10 +39,10 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
   String _status = clinicVisitStatuses.first;
   bool _returnToClass = true;
   bool _isSaving = false;
+  StudentOption? _selectedStudent;
 
   @override
   void dispose() {
-    _studentIdController.dispose();
     _complaintController.dispose();
     _diagnosisController.dispose();
     _treatmentController.dispose();
@@ -49,7 +56,9 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
     try {
       final service = ClinicVisitSaveService(ref);
       final result = await service.save(
-        studentId: _studentIdController.text.trim(),
+        // Non-null: the picker's validator blocks save until a student is
+        // selected, so this is always a real backend UUID.
+        studentId: _selectedStudent!.id,
         complaint: _complaintController.text.trim(),
         diagnosis: _diagnosisController.text.trim(),
         treatment: _treatmentController.text.trim(),
@@ -86,15 +95,11 @@ class _ClinicVisitFormScreenState extends ConsumerState<ClinicVisitFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              TextFormField(
-                controller: _studentIdController,
-                decoration: const InputDecoration(
-                  labelText: 'Student ID *',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Student ID is required'
-                    : null,
+              StudentPickerField(
+                selected: _selectedStudent,
+                onChanged: (option) =>
+                    setState(() => _selectedStudent = option),
+                search: ref.read(studentLookupProvider).search,
               ),
               const SizedBox(height: 16),
               TextFormField(

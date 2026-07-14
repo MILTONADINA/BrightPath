@@ -17,7 +17,12 @@ List<Map<String, dynamic>> toCreateGradeDtos(Map<String, dynamic> payload) {
         'student_id': g['student_id'],
         'subject_id': payload['subject_id'],
         'assessment_id': payload['assessment_id'],
-        'class_id': payload['class_id'],
+        // CreateGradeDto.class_id is persisted VERBATIM as
+        // grades.class_section_id (grades-upsert.service.ts), so it must be
+        // the assessment's class_sections.id — NOT the classes.id the screen
+        // selected. Sending classes.id failed the class_sections FK on every
+        // online bulk-upsert.
+        'class_id': payload['class_section_id'] ?? payload['class_id'],
         'term_id': payload['term_id'],
         'marks_obtained': g['marks_obtained'],
         'max_marks': g['max_marks'],

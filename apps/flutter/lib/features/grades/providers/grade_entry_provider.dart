@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/api/self_scope.dart' show unwrapList;
 import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/auth/auth_service.dart';
@@ -17,10 +18,11 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
   late StampedEnqueue _enqueue;
   late String? _tenantId;
 
-  /// F-023: studentId → server updated_at for the selected assessment's
-  /// existing grades, captured at load so an offline edit can carry a base
-  /// version for 409 stale-write detection.
-  Map<String, String> _baseVersions = const {};
+  /// F-023: studentId → existing server grade row (updated_at + marks) for
+  /// the selected assessment, captured at load so an offline edit can carry a
+  /// base version for 409 stale-write detection AND the entry rows can show
+  /// the marks already recorded server-side.
+  Map<String, GradeBaseRow> _baseVersions = const {};
 
   @override
   GradeEntryState build() {
@@ -40,19 +42,15 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
       selectedClassId: classId,
     );
     try {
-      final response = await _api.get<dynamic>(
-        '/grades/assessments',
-        queryParameters: {'class_id': classId},
-      );
-      final data = response.data;
-      final list = data is List
-          ? data
-          : (data is Map && data['data'] is List
-              ? data['data'] as List
-              : <dynamic>[]);
-      final assessments = list
-          .map((e) => AssessmentInfo.fromJson(e as Map<String, dynamic>))
-          .toList();
+      // Deliberately unscoped: the backend's ?classId filter matches
+      // assessments.class_section_id, but classId here is a classes.id (from
+      // GET /classes) — sending it would return an EMPTY list for every real
+      // class. (The previously-sent snake_case class_id param was silently
+      // ignored, so this feed has always been tenant-wide; the save path
+      // scopes correctly via the selected assessment's own class_section_id.)
+      final response = await _api.get<dynamic>('/grades/assessments');
+      final assessments =
+          unwrapList(response.data).map(AssessmentInfo.fromJson).toList();
       state = state.copyWith(
         assessments: assessments,
         isLoadingAssessments: false,
@@ -75,18 +73,17 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
       // records that GradeEntryModel.fromJson parses directly.
       final response = await _api.get<dynamic>(
         '/students',
-        queryParameters: {'class_id': classId},
+        // limit=100 (the backend max): the default of 25 silently truncated
+        // larger class rosters, so students 26+ could never be graded.
+        queryParameters: {'class_id': classId, 'limit': 100},
       );
-      final data = response.data;
-      final list = data is List
-          ? data
-          : (data is Map && data['data'] is List
-              ? data['data'] as List
-              : <dynamic>[]);
-      final entries = list
-          .map((e) => GradeEntryModel.fromJson(e as Map<String, dynamic>,
-              maxMarks: maxMarks,),)
+      final entries = unwrapList(response.data)
+          .map((e) => GradeEntryModel.fromJson(e, maxMarks: maxMarks))
           .toList();
+      // Seed rows with the marks already recorded server-side (fetched into
+      // _baseVersions before this roster load) — a blank re-open invited
+      // unknowing re-entry over existing marks.
+      hydrateEntriesWithBaseRows(entries, _baseVersions);
       state = state.copyWith(entries: entries, isLoadingStudents: false);
     } catch (e) {
       state = state.copyWith(
@@ -102,9 +99,11 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
         state.assessments.where((a) => a.id == assessmentId).firstOrNull;
     if (assessment == null || state.selectedClassId == null) return;
     state = state.copyWith(selectedAssessmentId: assessmentId);
-    await loadStudents(state.selectedClassId!, assessment.maxMarks);
-    // F-023: capture existing grades' server updated_at for conflict detection.
+    // F-023: capture existing grades (server updated_at + marks) BEFORE the
+    // roster loads, so rows render pre-filled with what is already recorded
+    // and offline edits carry a base version for conflict detection.
     _baseVersions = await fetchGradeBaseVersions(_api, assessmentId);
+    await loadStudents(state.selectedClassId!, assessment.maxMarks);
   }
 
   /// Update marks for a specific student (auto-calculates letter grade).
@@ -154,7 +153,7 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
     // stale offline replay is rejected (409) instead of overwriting newer marks.
     for (final g in (payload['grades'] as List).cast<Map<String, dynamic>>()) {
       final base = _baseVersions[g['student_id']];
-      if (base != null) g['base_updated_at'] = base;
+      if (base != null) g['base_updated_at'] = base.updatedAt;
     }
 
     final service = GradeSaveService.withDeps(
@@ -168,7 +167,13 @@ class GradeEntryNotifier extends Notifier<GradeEntryState> {
 
     final result = await service.save(payload);
     if (!result.success) {
-      state = state.copyWith(isSaving: false, error: 'Failed to save grades');
+      // Surface the service's actionable message (queue-full guidance,
+      // missing-FK detail, the backend's rejection) instead of flattening
+      // every failure to a generic string.
+      state = state.copyWith(
+        isSaving: false,
+        error: result.errorMessage ?? 'Failed to save grades',
+      );
       return false;
     }
     state = state.copyWith(
@@ -188,12 +193,6 @@ final gradeEntryProvider =
 /// Classes provider reused from attendance -- teacher's assigned classes.
 final gradeClassesProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final api = ref.read(apiClientProvider);
-  final response = await api.get<dynamic>('/classes');
-  final data = response.data;
-  if (data is List) return data.cast<Map<String, dynamic>>();
-  if (data is Map && data['data'] is List) {
-    return (data['data'] as List).cast<Map<String, dynamic>>();
-  }
-  return [];
+  final response = await ref.read(apiClientProvider).get<dynamic>('/classes');
+  return unwrapList(response.data);
 });

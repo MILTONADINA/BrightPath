@@ -15,6 +15,14 @@ class _Recorder {
   Future<void> enqueue(SyncOperation op) async => ops.add(op);
 }
 
+// Real UUIDs — both save services now refuse non-UUID ids before enqueueing
+// (poison-op guard mirroring the sync DTOs' @IsUUID validation).
+const kStu1 = '11111111-1111-4111-8111-111111111111';
+const kSubj = '44444444-4444-4444-8444-444444444444';
+const kSec = '55555555-5555-4555-8555-555555555555';
+const kTerm = '66666666-6666-4666-8666-666666666666';
+const kAssess = '77777777-7777-4777-8777-777777777777';
+
 void main() {
   group('F-023 — attendance offline op carries the base version', () {
     test('baseUpdatedAt reaches the op as _base_updated_at', () async {
@@ -29,9 +37,9 @@ void main() {
       await service.save(
         classId: 'class-1',
         students: const [
-          AttendanceStudent(id: 's1', name: 'Ada', admissionNumber: 'A1'),
+          AttendanceStudent(id: kStu1, name: 'Ada', admissionNumber: 'A1'),
         ],
-        attendance: const {'s1': true},
+        attendance: const {kStu1: true},
         baseUpdatedAt: '2026-06-01T10:00:00.000Z',
       );
 
@@ -53,9 +61,9 @@ void main() {
       await service.save(
         classId: 'class-1',
         students: const [
-          AttendanceStudent(id: 's1', name: 'Ada', admissionNumber: 'A1'),
+          AttendanceStudent(id: kStu1, name: 'Ada', admissionNumber: 'A1'),
         ],
-        attendance: const {'s1': true},
+        attendance: const {kStu1: true},
       );
 
       expect(queue.ops.single.data.containsKey('_base_updated_at'), isFalse);
@@ -74,15 +82,15 @@ void main() {
       );
 
       final payload = GradeSaveService.buildPayload(
-        assessmentId: 'assess-1',
+        assessmentId: kAssess,
         classId: 'class-1',
         tenantId: 'tenant-1',
-        subjectId: 'subj-1',
-        classSectionId: 'sec-1',
-        termId: 'term-1',
+        subjectId: kSubj,
+        classSectionId: kSec,
+        termId: kTerm,
         filledEntries: [
           GradeEntryModel(
-            studentId: 's1',
+            studentId: kStu1,
             studentName: 'Ada',
             maxMarks: 100,
             marksObtained: 80,
@@ -111,16 +119,16 @@ void main() {
       );
 
       final payload = GradeSaveService.buildPayload(
-        assessmentId: 'assess-1',
+        assessmentId: kAssess,
         classId: 'class-1',
         tenantId: 'tenant-1',
-        subjectId: 'subj-1',
-        classSectionId: 'sec-1',
-        termId: 'term-1',
+        subjectId: kSubj,
+        classSectionId: kSec,
+        termId: kTerm,
         baseUpdatedAt: '2026-06-03T08:00:00.000Z',
         filledEntries: [
           GradeEntryModel(
-            studentId: 's1',
+            studentId: kStu1,
             studentName: 'Ada',
             maxMarks: 100,
             marksObtained: 70,

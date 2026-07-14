@@ -30,6 +30,15 @@ import 'package:brightpath/features/grades/providers/grade_save_service.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
 
+// Real UUIDs — _queueOffline validates every FK id + student_id with isUuid().
+const kStu1 = '11111111-1111-4111-8111-111111111111';
+const kStu2 = '22222222-2222-4222-8222-222222222222';
+const kSubj = '44444444-4444-4444-8444-444444444444';
+const kSec = '55555555-5555-4555-8555-555555555555';
+const kTerm = '66666666-6666-4666-8666-666666666666';
+const kAssess = '77777777-7777-4777-8777-777777777777';
+const kClass = '88888888-8888-4888-8888-888888888888';
+
 // ---------------------------------------------------------------------------
 // Fakes
 // ---------------------------------------------------------------------------
@@ -139,13 +148,13 @@ void main() {
 
       await _withDefaultService(tester, ctx.container, (service) async {
         final result = await service.save(const {
-          'assessment_id': 'a1',
-          'class_id': 'c1',
+          'assessment_id': kAssess,
+          'class_id': kClass,
           'tenant_id': 't1',
-          'subject_id': 'subj-1',
-          'term_id': 'term-1',
+          'subject_id': kSubj,
+          'term_id': kTerm,
           'grades': [
-            {'student_id': 's1', 'marks_obtained': 70, 'max_marks': 100},
+            {'student_id': kStu1, 'marks_obtained': 70, 'max_marks': 100},
           ],
         });
 
@@ -181,8 +190,8 @@ void main() {
         // tenantIdProvider closure read ref.read(authProvider).tenantId.
         expect(op.tenantId, 'tenant-1');
         // data matches SyncPushGradeDto (no bulk keys).
-        expect(op.data['student_id'], 's1');
-        expect(op.data['assessment_id'], 'a1');
+        expect(op.data['student_id'], kStu1);
+        expect(op.data['assessment_id'], kAssess);
         expect(op.data.containsKey('grades'), isFalse);
       });
     });
@@ -224,7 +233,7 @@ void main() {
       addTearDown(ctx.container.dispose);
 
       await _withDefaultService(tester, ctx.container, (service) async {
-        final result = await service.save(const {'assessment_id': 'a1'});
+        final result = await service.save(const {'assessment_id': kAssess});
         expect(result.success, isTrue);
         expect(result.savedOffline, isTrue);
         expect(ctx.queue.pendingCount, 0);
@@ -236,21 +245,21 @@ void main() {
 /// A realistic save payload with two filled grades plus the FK ids the
 /// single-record offline grade DTO requires.
 Map<String, dynamic> _gradePayload() => GradeSaveService.buildPayload(
-      assessmentId: 'a1',
-      classId: 'c1',
+      assessmentId: kAssess,
+      classId: kClass,
       tenantId: 't1',
-      subjectId: 'subj-1',
-      classSectionId: 'sec-1',
-      termId: 'term-1',
+      subjectId: kSubj,
+      classSectionId: kSec,
+      termId: kTerm,
       filledEntries: [
         GradeEntryModel(
-          studentId: 's1',
+          studentId: kStu1,
           studentName: 'Ada',
           maxMarks: 100,
           marksObtained: 80,
         ),
         GradeEntryModel(
-          studentId: 's2',
+          studentId: kStu2,
           studentName: 'Grace',
           maxMarks: 100,
           marksObtained: 90,

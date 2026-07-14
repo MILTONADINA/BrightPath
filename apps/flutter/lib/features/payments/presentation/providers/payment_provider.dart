@@ -81,13 +81,24 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
         amount: amount,
       );
 
+      // HTTP 200 + status:'failed' (empty checkoutRequestId) = the charge
+      // never started (no tenant M-Pesa gateway / bad amount). No STK prompt
+      // exists, so polling would just fake a 90s "check your phone" timeout.
+      if (result.isFailed) {
+        state = state.copyWith(
+          status: MpesaFlowStatus.failed,
+          error: 'M-Pesa payment could not be started. The school may not '
+              'have M-Pesa enabled — please try another payment method or '
+              'contact the school office.',
+        );
+        return;
+      }
+
       state = state.copyWith(
         status: MpesaFlowStatus.waitingForCallback,
         checkoutRequestId: result.checkoutRequestId,
         paymentId: result.paymentId,
       );
-
-      // Start polling for payment status
       _startPolling();
     } catch (e) {
       state = state.copyWith(
@@ -136,14 +147,21 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
           status: MpesaFlowStatus.completed,
           receiptNumber: status.receiptNumber,
         );
-      } else if (status.status == 'failed') {
+      } else if (status.status == 'failed' || status.status == 'cancelled') {
+        // The webhook marks the payment 'cancelled' when the payer dismisses
+        // the STK prompt (Daraja ResultCode 1032/1037). Treating it as
+        // still-pending spun the full 90s poll budget into a misleading
+        // "timed out" — resolve it immediately as a terminal failure.
         _pollingTimer?.cancel();
         state = state.copyWith(
           status: MpesaFlowStatus.failed,
-          error: status.failureReason ?? 'Payment failed',
+          error: status.failureReason ??
+              (status.status == 'cancelled'
+                  ? 'Payment was cancelled on your phone.'
+                  : 'Payment failed'),
         );
       }
-      // If still pending, continue polling
+      // Any other status (e.g. still 'pending') keeps polling.
     } catch (_) {
       // Network error during poll — continue, don't fail the flow
     }

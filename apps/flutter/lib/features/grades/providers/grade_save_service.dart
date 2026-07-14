@@ -8,6 +8,7 @@ import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_payloads.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_retry_policy.dart';
+import '../../../shared/utils/uuid_validation.dart';
 import '../models/grade_entry.dart';
 import 'grade_dto_mapper.dart';
 
@@ -136,17 +137,36 @@ class GradeSaveService {
       final termId = payload['term_id'] as String?;
       final classSectionId =
           (payload['class_section_id'] ?? payload['class_id']) as String?;
-      // Hard-validate FK ids BEFORE enqueueing: empty subject/term/section would
-      // 400 forever on every replay (poison op). F-023: replay updated_at.
-      final missingFk = (subjectId?.isEmpty ?? true) ||
-          (termId?.isEmpty ?? true) ||
-          (classSectionId?.isEmpty ?? true);
+      final assessmentId = payload['assessment_id'] as String?;
+      // Hard-validate FK ids BEFORE enqueueing: SyncPushGradeDto is @IsUUID()
+      // on every FK, so an empty OR non-UUID subject/term/section/assessment
+      // would 400 forever on every replay (poison op) and silently lose the
+      // marks. F-023: replay updated_at.
+      final missingFk = !isUuid(subjectId ?? '') ||
+          !isUuid(termId ?? '') ||
+          !isUuid(classSectionId ?? '') ||
+          !isUuid(assessmentId ?? '');
       if (grades.isNotEmpty && missingFk) {
         return const GradeSaveResult(
           success: false,
           errorMessage: 'Cannot save grades offline — assessment missing '
               'subject/term. Reconnect and retry.',
         );
+      }
+      // Same poison-op guard per grade: a non-UUID student id or marks outside
+      // the DTO's @Min(0)/@Max(9999.99) range fails every replay.
+      for (final g in grades) {
+        final marks = g['marks_obtained'];
+        if (!isUuid(g['student_id'] as String? ?? '') ||
+            marks is! num ||
+            marks < 0 ||
+            marks > 9999.99) {
+          return const GradeSaveResult(
+            success: false,
+            errorMessage: 'Cannot save grades offline — an entry has an '
+                'invalid student or out-of-range marks. Correct it and retry.',
+          );
+        }
       }
       final baseDefault = payload['base_updated_at'] as String?;
       for (final g in grades) {

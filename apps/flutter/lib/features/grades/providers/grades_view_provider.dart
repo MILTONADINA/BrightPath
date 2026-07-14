@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/self_scope.dart';
 import '../../../core/auth/auth_service.dart';
+import 'grade_base_versions.dart' show unwrapPaginatedGradeList;
 
-/// Roles permitted on the staff assessments feed (`GET /grades/assessments`).
+/// Roles permitted on the staff grade list (`GET /grades`).
 /// Mirrors the backend @Roles on that route — anything outside this set would
 /// 403 there, so those callers take a self-service branch instead.
 const _staffGradeRoles = <String>{
@@ -16,17 +17,17 @@ const _staffGradeRoles = <String>{
 };
 
 /// Grades for the signed-in user, resolved by role:
-/// - staff → the assessments feed backing the grade-entry workflow
-///   (`GET /grades/assessments`).
+/// - staff → the tenant's recent grade rows (`GET /grades`, entered_at desc).
 /// - student → their own grades (resolve `students.id`, then
 ///   `GET /grades/student/:id`).
 /// - parent → every linked child's grades (`/parents/:id/linked-students`
 ///   → `GET /grades/student/:id`).
 ///
-/// Previously this always called the staff-only assessments feed, so every
-/// student and parent (incl. the parent dashboard card) got a hard 403. The
-/// self-service rows arrive enriched (nested `subjects`/`assessments`) and are
-/// flattened to the keys the screen renders — no silent dead data.
+/// The staff branch previously fetched `GET /grades/assessments` — the
+/// assessment CATALOG (id/name/max_marks), which has no `score`,
+/// `subject_name` or student, so every staff row rendered 0% with the
+/// assessment title where the subject belongs. `GET /grades` returns real
+/// grade rows with nested `students` + `subjects`, flattened below.
 final gradesProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final api = ref.read(apiClientProvider);
@@ -38,10 +39,16 @@ final gradesProvider =
   final isParent = roles.contains('parent');
   final isStaff = roles.any(_staffGradeRoles.contains);
 
-  // Staff (and not also a student/parent) keep the assessments feed.
+  // Staff (and not also a student/parent): recent grades across the tenant.
   if (isStaff && !isStudent && !isParent) {
-    final response = await api.get<dynamic>('/grades/assessments');
-    return unwrapList(response.data);
+    final response =
+        await api.get<dynamic>('/grades', queryParameters: {'limit': 100});
+    // GET /grades returns {data, meta} which the global interceptor wraps
+    // again — rows live at body.data.data.
+    return unwrapPaginatedGradeList(response.data)
+        .whereType<Map<String, dynamic>>()
+        .map(flattenGrade)
+        .toList();
   }
 
   if (userId == null) return const <Map<String, dynamic>>[];
@@ -80,16 +87,27 @@ final gradesProvider =
 Map<String, dynamic> flattenGrade(Map<String, dynamic> g) {
   final subjects = g['subjects'];
   final assessments = g['assessments'];
+  final students = g['students'];
+  final studentName = students is Map
+      ? '${students['first_name'] ?? ''} ${students['last_name'] ?? ''}'.trim()
+      : null;
   return {
     ...g,
     'score': _asNum(g['score']) ?? _asNum(g['marks_obtained']),
+    // Raw grades rows carry their own max_marks column; the enriched
+    // self-service rows nest it under assessments.max_marks.
     'total_marks': g['total_marks'] ??
+        g['max_marks'] ??
         (assessments is Map ? assessments['max_marks'] : null) ??
         100,
     'subject_name':
         g['subject_name'] ?? (subjects is Map ? subjects['name'] : null),
     'name': g['name'] ?? (assessments is Map ? assessments['name'] : null),
     'teacher_name': g['teacher_name'] ?? '',
+    // Staff list rows nest the student (students.first/last_name) — surface a
+    // display name so the tenant-wide staff view can say whose grade it is.
+    if (studentName != null && studentName.isNotEmpty)
+      'student_name': g['student_name'] ?? studentName,
   };
 }
 

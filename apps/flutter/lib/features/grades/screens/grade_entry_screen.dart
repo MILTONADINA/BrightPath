@@ -84,13 +84,17 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
     _debounceTimer = Timer(const Duration(milliseconds: 300), () {
       if (!mounted) return;
       final marks = double.tryParse(value);
-      if (marks != null && marks > maxMarks) {
-        final clamped = maxMarks.toInt().toString();
+      // Clamp BOTH bounds: @Min(0)/@Max DTOs — a negative poisons the replay.
+      if (marks != null && (marks > maxMarks || marks < 0)) {
+        final clampedValue = marks < 0 ? 0.0 : maxMarks;
+        final clamped = clampedValue.toInt().toString();
         _markControllers[studentId]?.text = clamped;
         _markControllers[studentId]?.selection = TextSelection.fromPosition(
           TextPosition(offset: clamped.length),
         );
-        ref.read(gradeEntryProvider.notifier).updateMarks(studentId, maxMarks);
+        ref
+            .read(gradeEntryProvider.notifier)
+            .updateMarks(studentId, clampedValue);
       } else {
         ref.read(gradeEntryProvider.notifier).updateMarks(studentId, marks);
       }

@@ -314,6 +314,44 @@ void main() {
           'A payment is already being processed. Please wait 2 minutes.',);
     });
 
+    test(
+        'a backend status:"failed" initiate response fails immediately '
+        'instead of entering the poll loop', () async {
+      // POST /finance/mpesa/initiate answers HTTP 200 with
+      // {paymentId:'', checkoutRequestId:'', status:'failed'} when the tenant
+      // has no M-Pesa gateway (or the amount is invalid). No STK prompt was
+      // raised — the old code still went to waitingForCallback, showed a fake
+      // "check your phone" wait and a misleading 90s timeout.
+      final fakeApi = _FakePaymentApi(
+        initiateResult: const MpesaInitiateResponse(
+          checkoutRequestId: '',
+          paymentId: '',
+          status: 'failed',
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          paymentApiProvider.overrideWithValue(fakeApi),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(mpesaFlowProvider.notifier);
+      await notifier.initiate(
+        invoiceId: 'inv-no-gateway',
+        phoneNumber: '254700000000',
+        amount: 100,
+      );
+
+      final state = container.read(mpesaFlowProvider);
+      expect(state.status, MpesaFlowStatus.failed);
+      expect(state.error, contains('could not be started'));
+      // No poll loop was armed — nothing waits for a callback that can never
+      // come. (A leaked periodic timer would trip the test binding's pending
+      // timer check on container.dispose.)
+      expect(state.checkoutRequestId, isNull);
+    });
+
     test('a failed initiate does NOT start a polling timer', () async {
       // If a timer were left running, ProviderContainer.dispose() in tearDown
       // would still be fine, but more importantly the flow must end in failed.
@@ -485,6 +523,33 @@ void main() {
       final state = container.read(mpesaFlowProvider);
       expect(state.status, MpesaFlowStatus.failed);
       expect(state.error, 'Insufficient funds');
+    });
+
+    test('resolves to failed when the backend reports a cancelled status',
+        () async {
+      // The M-Pesa webhook marks the payment 'cancelled' when the payer
+      // dismisses the STK prompt (Daraja ResultCode 1032/1037). Before the fix
+      // the flow treated 'cancelled' as still-pending and spun for the full 90s
+      // poll budget before surfacing a misleading "timed out" — it must resolve
+      // immediately as a terminal failure with an accurate reason.
+      final fakeApi = _FakePaymentApi(
+        initiateResult: const MpesaInitiateResponse(
+          checkoutRequestId: 'ws_CO_cancel',
+          paymentId: 'pay-cancel',
+        ),
+        statusResult: const PaymentStatus(
+          id: 'pay-cancel',
+          status: 'cancelled',
+        ),
+      );
+      final container = await waiting(fakeApi);
+      final notifier = container.read(mpesaFlowProvider.notifier);
+
+      await notifier.forceCheck();
+
+      final state = container.read(mpesaFlowProvider);
+      expect(state.status, MpesaFlowStatus.failed);
+      expect(state.error, 'Payment was cancelled on your phone.');
     });
 
     test('is a no-op (no API call) when there is no in-flight checkout',

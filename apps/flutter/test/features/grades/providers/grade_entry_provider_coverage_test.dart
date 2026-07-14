@@ -464,6 +464,15 @@ void main() {
   // saveGrades
   // -------------------------------------------------------------------------
   group('GradeEntryNotifier.saveGrades', () {
+    // Real UUIDs — the save service refuses non-UUID FK/student ids before
+    // enqueueing (they would 400 on every sync replay: poison ops).
+    const kStu1 = '11111111-1111-4111-8111-111111111111';
+    const kStu2 = '22222222-2222-4222-8222-222222222222';
+    const kSubj = '44444444-4444-4444-8444-444444444444';
+    const kSec = '55555555-5555-4555-8555-555555555555';
+    const kTerm = '66666666-6666-4666-8666-666666666666';
+    const kAssess = '77777777-7777-4777-8777-777777777777';
+
     Future<GradeEntryNotifier> seedSelectionWithMarks(
       ProviderContainer container,
       _FakeApiClient api,
@@ -473,22 +482,22 @@ void main() {
       // them is a 400-forever poison op that GradeSaveService now rejects).
       api.getResponses['/grades/assessments'] = [
         {
-          'id': 'a1',
+          'id': kAssess,
           'name': 'Midterm',
           'max_marks': 100,
-          'subject_id': 'subj-1',
-          'term_id': 'term-1',
-          'class_section_id': 'class-1',
+          'subject_id': kSubj,
+          'term_id': kTerm,
+          'class_section_id': kSec,
         },
       ];
       api.getResponses['/students'] = [
-        {'student_id': 's1', 'student_name': 'Alice'},
-        {'student_id': 's2', 'student_name': 'Bob'},
+        {'student_id': kStu1, 'student_name': 'Alice'},
+        {'student_id': kStu2, 'student_name': 'Bob'},
       ];
       final n = container.read(gradeEntryProvider.notifier);
       await n.loadAssessments('class-1');
-      await n.selectAssessment('a1');
-      n.updateMarks('s1', 75); // only s1 has marks → one filled entry
+      await n.selectAssessment(kAssess);
+      n.updateMarks(kStu1, 75); // only kStu1 has marks → one filled entry
       return n;
     }
 
@@ -542,10 +551,12 @@ void main() {
       final body =
           (ctx.api.posts.single.data as List).cast<Map<String, dynamic>>();
       expect(body, hasLength(1));
-      expect(body.single['assessment_id'], 'a1');
-      expect(body.single['class_id'], 'class-1');
+      expect(body.single['assessment_id'], kAssess);
+      // CreateGradeDto.class_id is persisted as grades.class_section_id, so
+      // the DTO carries the assessment's SECTION id, not the screen's class.
+      expect(body.single['class_id'], kSec);
       expect(body.single['tenant_id'], 'tenant-1');
-      expect(body.single['student_id'], 's1');
+      expect(body.single['student_id'], kStu1);
       expect((ctx.queue).pendingCount, 0);
     });
 

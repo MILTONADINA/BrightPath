@@ -125,9 +125,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Grade 1'), findsOneWidget);
-      // subject 'MATH' and capacity 25 flow into the card subtitle.
+      // code 'MATH' and capacity 25 flow into the card subtitle. The card
+      // labels capacity honestly (it is NOT an enrollment count).
       expect(find.textContaining('MATH'), findsOneWidget);
-      expect(find.textContaining('25 students'), findsOneWidget);
+      expect(find.textContaining('capacity 25'), findsOneWidget);
     });
 
     testWidgets('data is Map with "data" List envelope -> unwraps it',
@@ -145,7 +146,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Form 2'), findsOneWidget);
-      expect(find.textContaining('40 students'), findsOneWidget);
+      expect(find.textContaining('capacity 40'), findsOneWidget);
     });
 
     testWidgets(
@@ -162,7 +163,7 @@ void main() {
       await tester.pumpAndSettle();
       // Screen renders (mobile view) but no class card text — empty list path.
       expect(find.byType(AttendanceListScreen), findsOneWidget);
-      expect(find.textContaining('students'), findsNothing);
+      expect(find.textContaining('capacity'), findsNothing);
     });
 
     testWidgets('data is neither List nor Map -> empty list fallback',
@@ -177,7 +178,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(AttendanceListScreen), findsOneWidget);
-      expect(find.textContaining('students'), findsNothing);
+      expect(find.textContaining('capacity'), findsNothing);
     });
 
     testWidgets('missing/null fields fall back to defaults (Class / 0 / "")',
@@ -193,8 +194,8 @@ void main() {
       await tester.pumpAndSettle();
       // name fallback 'Class' rendered as the card title.
       expect(find.text('Class'), findsOneWidget);
-      // capacity fallback 0 rendered in subtitle.
-      expect(find.textContaining('0 students'), findsOneWidget);
+      // A zero capacity is hidden, not rendered as a fake "0 students".
+      expect(find.textContaining('capacity'), findsNothing);
     });
 
     testWidgets('null capacity num coerces to 0 via ?? 0', (tester) async {
@@ -209,7 +210,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Class X'), findsOneWidget);
-      expect(find.textContaining('0 students'), findsOneWidget);
+      // Coerced-to-0 capacity is hidden from the subtitle.
+      expect(find.textContaining('capacity'), findsNothing);
     });
   });
 

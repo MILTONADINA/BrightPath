@@ -55,6 +55,25 @@ void main() {
     });
   });
 
+  group('formatRoundTime', () {
+    test('formats an ISO timestamptz as local HH:mm (not the raw string)', () {
+      final iso = DateTime(2026, 7, 10, 15, 30).toIso8601String();
+      // A local-time ISO string renders its own wall-clock HH:mm.
+      expect(formatRoundTime(iso), '15:30');
+      // A UTC instant renders in LOCAL time — assert shape, not the exact
+      // hour (the test host's timezone varies).
+      final rendered = formatRoundTime('2026-07-10T07:30:00.000Z');
+      expect(RegExp(r'^\d{2}:\d{2}$').hasMatch(rendered), isTrue);
+      expect(rendered, isNot(contains('T')));
+    });
+
+    test('passes through unparseable values and blanks null/empty', () {
+      expect(formatRoundTime('07:30'), '07:30');
+      expect(formatRoundTime(null), '');
+      expect(formatRoundTime('  '), '');
+    });
+  });
+
   group('securityRoundStatusLabel', () {
     test('labels every allowed status', () {
       expect(securityRoundStatusLabel('clear'), 'All clear');

@@ -24,6 +24,16 @@ class NotificationRouter {
     '/security',
   ];
 
+  /// Bare feature prefixes that are allowed in payloads but have no GoRoute
+  /// of their own — canonicalized to the feature's real home screen so a
+  /// `{route: '/clinic'}` push opens the visits list instead of navigating to
+  /// an unmatched (error) route.
+  static const _bareRouteCanonical = <String, String>{
+    '/clinic': '/clinic/visits',
+    '/security': '/security/log',
+    '/payments': '/payments/fees/current',
+  };
+
   /// Maps a structured `type` to its route, using `id` where the screen needs
   /// an entity id.
   static String? _routeForType(String type, String? id) {
@@ -53,14 +63,18 @@ class NotificationRouter {
 
     // Preferred: explicit route key.
     final explicit = data['route'];
-    if (explicit is String && _isAllowed(explicit)) return explicit;
+    if (explicit is String && _isAllowed(explicit)) {
+      return _bareRouteCanonical[explicit] ?? explicit;
+    }
 
     // Structured fallback: {type, id}.
     final type = data['type'];
     if (type is String) {
       final id = data['id'];
       final route = _routeForType(type, id is String ? id : id?.toString());
-      if (route != null && _isAllowed(route)) return route;
+      if (route != null && _isAllowed(route)) {
+        return _bareRouteCanonical[route] ?? route;
+      }
     }
     return null;
   }

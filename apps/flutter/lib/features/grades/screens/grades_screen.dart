@@ -75,7 +75,11 @@ class GradesScreen extends ConsumerWidget {
                             child: Text(grade, style: TextStyle(fontWeight: FontWeight.bold, color: _gradeColor(grade))),
                           ),
                           title: Text(g['subject_name'] as String? ?? g['name'] as String? ?? 'Subject'),
-                          subtitle: Text('$pct% · ${g['teacher_name'] ?? ''}'),
+                          // Staff rows carry the student's name (tenant-wide
+                          // list); self-service rows fall back to teacher.
+                          subtitle: Text(
+                            '$pct% · ${g['student_name'] ?? g['teacher_name'] ?? ''}',
+                          ),
                           trailing: Text('$score/${total.toInt()}', style: theme.textTheme.bodySmall),
                         ),
                       );

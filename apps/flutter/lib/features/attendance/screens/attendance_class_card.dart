@@ -71,7 +71,14 @@ class AttendanceClassCard extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '${classItem.subject} · ${classItem.students} students · ${classItem.time}',
+          // GET /classes has no subject/time and `capacity` is the room
+          // capacity, NOT an enrollment count — label it honestly and skip
+          // whatever is absent instead of rendering "· 0 students ·".
+          [
+            if (classItem.subject.isNotEmpty) classItem.subject,
+            if (classItem.students > 0) 'capacity ${classItem.students}',
+            if (classItem.time.isNotEmpty) classItem.time,
+          ].join(' · '),
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),

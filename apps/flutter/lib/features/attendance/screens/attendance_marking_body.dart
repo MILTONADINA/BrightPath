@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../shared/utils/uuid_validation.dart';
 import 'attendance_base_version.dart';
 import 'attendance_header.dart';
 import 'attendance_models.dart';
@@ -70,25 +71,28 @@ class _AttendanceMarkingBodyState extends ConsumerState<AttendanceMarkingBody> {
   Future<void> _loadStudents() async {
     try {
       final api = ref.read(apiClientProvider);
-      final response =
-          await api.get<dynamic>('/enrollments/class/${widget.classId}');
+      // Roster via GET /students?class_id= (like the grades roster). The old
+      // GET /enrollments/class/:id expects a class_sections.id but got a
+      // classes.id — roster always EMPTY. limit=100 (25 truncated classes).
+      final response = await api.get<dynamic>(
+        '/students',
+        queryParameters: {'class_id': widget.classId, 'limit': 100},
+      );
       final data = response.data;
-      // Unwrap the backend {success,data,meta} envelope; without this the
-      // roster was always empty (data is the wrapper Map, never a List).
+      // Unwrap the backend {success,data,meta} envelope.
       final list = data is List
           ? data
           : (data is Map && data['data'] is List
               ? data['data'] as List
               : <dynamic>[]);
-      _students = list.map((e) {
-        final m = e as Map<String, dynamic>;
-        final s = m['students'] as Map<String, dynamic>? ?? {};
+      _students = list.whereType<Map<String, dynamic>>().map((s) {
         return AttendanceStudent(
-          id: s['id']?.toString() ?? m['student_id']?.toString() ?? '',
+          id: s['id']?.toString() ?? '',
           name: '${s['first_name'] ?? ''} ${s['last_name'] ?? ''}'.trim(),
           admissionNumber: s['admission_number']?.toString() ?? '',
         );
-      }).toList();
+        // Drop non-UUID ids — they could never sync (@IsUUID on the replay).
+      }).where((s) => isUuid(s.id)).toList();
       _attendance = {for (final s in _students) s.id: true};
       // F-023: capture today's record's server updated_at (if any) so an
       // offline edit carries a base version for 409 stale-write detection.

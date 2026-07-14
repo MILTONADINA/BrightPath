@@ -104,10 +104,25 @@ class MpesaInitiateResponse {
   final String checkoutRequestId;
   final String paymentId;
 
-  const MpesaInitiateResponse({required this.checkoutRequestId, required this.paymentId});
+  /// 'pending' when the STK push was raised; 'failed' when the backend could
+  /// not start the charge (no M-Pesa gateway for the tenant, invalid amount,
+  /// provider outage). POST /finance/mpesa/initiate returns
+  /// `{paymentId: '', checkoutRequestId: '', status: 'failed'}` in that case
+  /// with HTTP 200 — ignoring it made the app wait 90s for a callback that
+  /// can never come and then show a misleading timeout.
+  final String status;
+
+  const MpesaInitiateResponse({
+    required this.checkoutRequestId,
+    required this.paymentId,
+    this.status = 'pending',
+  });
+
+  bool get isFailed => status == 'failed' || checkoutRequestId.isEmpty;
 
   factory MpesaInitiateResponse.fromJson(Map<String, dynamic> json) => MpesaInitiateResponse(
         checkoutRequestId: json['CheckoutRequestID'] as String? ?? json['checkoutRequestId'] as String? ?? '',
         paymentId: json['paymentId'] as String? ?? json['payment_id'] as String? ?? json['id'] as String? ?? '',
+        status: json['status'] as String? ?? 'pending',
       );
 }

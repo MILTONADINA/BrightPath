@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../../features/messaging/data/message_replay.dart' show MessageReplay;
+import '../../features/messaging/repositories/messages_repository.dart';
 import '../api/api_client.dart';
 import '../auth/auth_service.dart';
 import '../services/file_upload_service.dart';
@@ -19,13 +21,19 @@ const backgroundSyncTaskTag = 'brightpath-sync';
 /// R6-02: the [SyncService] MUST be built with an [uploadReplay] so queued
 /// `file_uploads` ops are replayed via the real presigned protocol instead of
 /// null-crashing on `_uploadReplay!` and being burned to permanent `failed`.
-/// When [uploadReplay] is omitted, one is built here from [api]/[queue] (the
-/// background isolate has no Riverpod scope), mirroring the foreground wiring.
+/// The same applies to [messageReplay] for queued `messages` ops (the backend
+/// excludes `messages` from /sync/record; replay must re-run POST /messages) —
+/// without it, a chat message queued offline burned a retry on every 15-min
+/// background cycle until it was permanently failed, even though the send
+/// would have succeeded. When either is omitted, one is built here from
+/// [api]/[queue] (the background isolate has no Riverpod scope), mirroring
+/// the foreground wiring.
 Future<int> runQueueFlush({
   required ApiClient api,
   required SyncQueueManager queue,
   CurrentUserIdProvider? currentUserId,
   FileUploadReplay? uploadReplay,
+  MessageReplay? messageReplay,
 }) async {
   await queue.init();
   if (queue.pendingCount == 0) return 0;
@@ -34,8 +42,27 @@ Future<int> runQueueFlush({
     queue: queue,
     currentUserId: currentUserId,
     uploadReplay: uploadReplay ?? _backgroundUploadReplay(api, queue),
+    messageReplay: messageReplay ?? _backgroundMessageReplay(api),
   );
   return service.processQueue();
+}
+
+/// Builds a message replay for the background isolate (no ProviderScope):
+/// re-issues the idempotent POST /messages send with the queued op's own
+/// clientMessageId, exactly like the foreground messageReplayProvider.
+MessageReplay _backgroundMessageReplay(ApiClient api) {
+  final repo = MessagesRepository(api);
+  return (op) async {
+    final data = op.data;
+    await repo.sendMessage(
+      conversationId: data['conversationId'] as String,
+      content: data['content'] as String,
+      clientMessageId: data['clientMessageId'] as String,
+      contentType: (data['contentType'] as String?) ?? 'text',
+      attachmentUrl: data['attachmentUrl'] as String?,
+      replyToId: data['replyToId'] as String?,
+    );
+  };
 }
 
 /// Builds an upload replay for the background isolate (no ProviderScope). The

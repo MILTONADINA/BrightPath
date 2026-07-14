@@ -33,7 +33,10 @@ class RoundTile extends StatelessWidget {
           ? Text(securityRoundStatusLabel(round.status))
           : null,
       trailing: round.roundTime != null
-          ? Text(round.roundTime!, style: theme.textTheme.bodySmall)
+          // round_time is a full ISO timestamptz string — show local HH:mm,
+          // not the raw "2026-07-10T15:30:00.000Z".
+          ? Text(formatRoundTime(round.roundTime),
+              style: theme.textTheme.bodySmall,)
           : null,
     );
   }

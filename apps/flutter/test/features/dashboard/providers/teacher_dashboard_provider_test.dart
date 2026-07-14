@@ -132,6 +132,24 @@ void main() {
       expect(slots.first.time, '11:00');
     });
 
+    test('renders the real ISO datetime start_time as UTC HH:mm, not "1970-"',
+        () async {
+      // Postgres time(6) serializes as a 1970-anchored ISO UTC datetime;
+      // substring(0, 5) previously rendered "1970-" on the schedule strip.
+      final container = _containerWith([
+        _row(
+          dayOfWeek: todayName,
+          start: '1970-01-01T08:00:00.000Z',
+          subjectName: 'Mathematics',
+          sectionName: 'Form 1 West',
+        ),
+      ]);
+
+      final slots = await container.read(teacherScheduleProvider.future);
+      expect(slots, hasLength(1));
+      expect(slots.first.time, '08:00');
+    });
+
     test('tolerates a numeric-string day_of_week via the shared helper',
         () async {
       final container = _containerWith([

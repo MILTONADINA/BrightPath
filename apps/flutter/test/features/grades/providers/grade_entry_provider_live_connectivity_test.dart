@@ -64,6 +64,14 @@ class _FakeApiClient extends ApiClient {
   }
 }
 
+// Real UUIDs — the offline save path refuses non-UUID FK/student ids
+// (poison-op guard mirroring SyncPushGradeDto's @IsUUID).
+const kStu1 = '11111111-1111-4111-8111-111111111111';
+const kSubj = '44444444-4444-4444-8444-444444444444';
+const kSec = '55555555-5555-4555-8555-555555555555';
+const kTerm = '66666666-6666-4666-8666-666666666666';
+const kAssess = '77777777-7777-4777-8777-777777777777';
+
 class _FakeAuthNotifier extends AuthNotifier {
   @override
   AuthState build() => const AuthState(
@@ -84,16 +92,16 @@ void main() {
     // proves the save is NOT taking the offline branch (which would queue ops).
     api.getResponses['/grades/assessments'] = [
       {
-        'id': 'a1',
+        'id': kAssess,
         'name': 'Midterm',
         'max_marks': 100,
-        'subject_id': 'subj-1',
-        'term_id': 'term-1',
-        'class_section_id': 'class-1',
+        'subject_id': kSubj,
+        'term_id': kTerm,
+        'class_section_id': kSec,
       },
     ];
     api.getResponses['/students'] = [
-      {'student_id': 's1', 'student_name': 'Alice'},
+      {'student_id': kStu1, 'student_name': 'Alice'},
     ];
 
     final queue = SyncQueueManager(storage: FakeSecureStorage());
@@ -128,8 +136,8 @@ void main() {
     final notifier = container.read(gradeEntryProvider.notifier);
     container.listen(gradeEntryProvider, (_, __) {});
     await notifier.loadAssessments('class-1');
-    await notifier.selectAssessment('a1');
-    notifier.updateMarks('s1', 80);
+    await notifier.selectAssessment(kAssess);
+    notifier.updateMarks(kStu1, 80);
 
     // 2) Connectivity RETURNS before the teacher hits Save.
     connectivity.add(true);
@@ -156,16 +164,16 @@ void main() {
     final api = _FakeApiClient();
     api.getResponses['/grades/assessments'] = [
       {
-        'id': 'a1',
+        'id': kAssess,
         'name': 'Midterm',
         'max_marks': 100,
-        'subject_id': 'subj-1',
-        'term_id': 'term-1',
-        'class_section_id': 'class-1',
+        'subject_id': kSubj,
+        'term_id': kTerm,
+        'class_section_id': kSec,
       },
     ];
     api.getResponses['/students'] = [
-      {'student_id': 's1', 'student_name': 'Alice'},
+      {'student_id': kStu1, 'student_name': 'Alice'},
     ];
 
     final queue = SyncQueueManager(storage: FakeSecureStorage());
@@ -195,8 +203,8 @@ void main() {
     final notifier = container.read(gradeEntryProvider.notifier);
     container.listen(gradeEntryProvider, (_, __) {});
     await notifier.loadAssessments('class-1');
-    await notifier.selectAssessment('a1');
-    notifier.updateMarks('s1', 80);
+    await notifier.selectAssessment(kAssess);
+    notifier.updateMarks(kStu1, 80);
 
     connectivity.add(false);
     await Future<void>.delayed(Duration.zero);

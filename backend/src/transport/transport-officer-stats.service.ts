@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 /** Transport-officer dashboard headline counters (portal TransportOfficerStats). */
 export interface TransportOfficerStats {
@@ -38,9 +39,14 @@ export class TransportOfficerStatsService {
     if (!tenantId) return empty;
 
     const now = new Date();
-    const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    // todayTrips must count the TENANT-LOCAL day (matching TransportTripsService
+    // .today()) — a naive server-UTC boundary would count yesterday's/tomorrow's
+    // trips for a non-UTC tenant near midnight, so the headline counter would
+    // contradict the trip list on the same dashboard. trip_date is @db.Date.
+    const localDate = await resolveTenantLocalDate(this.prisma, tenantId);
+    const dayStart = new Date(localDate);
     const dayEnd = new Date(dayStart);
-    dayEnd.setDate(dayEnd.getDate() + 1);
+    dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
     const [totalVehicles, activeRoutes, needsService, todayTrips] =
       await Promise.all([
         this.prisma.transport_vehicles.count({

@@ -7,6 +7,7 @@ describe('TransportOfficerStatsService', () => {
 
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     transport_vehicles: { count: jest.fn() },
     transport_routes: { count: jest.fn() },
     transport_trips: { count: jest.fn() },

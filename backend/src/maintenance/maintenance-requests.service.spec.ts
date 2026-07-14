@@ -7,7 +7,10 @@ describe('MaintenanceRequestsService', () => {
   let service: MaintenanceRequestsService;
 
   const prisma = {
-    profiles: { findUnique: jest.fn() },
+    profiles: {
+      findUnique: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({ id: 'assignee' }), // in-tenant
+    },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     maintenance_requests: {
       count: jest.fn(),
@@ -186,6 +189,17 @@ describe('MaintenanceRequestsService', () => {
       expect(prisma.maintenance_requests.update).not.toHaveBeenCalled();
     });
 
+    it('rejects a cross-tenant assigned_to profile (IDOR guard)', async () => {
+      const { BadRequestException } = require('@nestjs/common');
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
+      prisma.profiles.findFirst.mockResolvedValue(null); // foreign-tenant profile
+      await expect(
+        service.update('u1', 'r1', { assigned_to: 'profile-of-tenant-B' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.maintenance_requests.update).not.toHaveBeenCalled();
+    });
+
     it('sets started_at when moving to in_progress', async () => {
       withTenant();
       prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
@@ -209,6 +223,7 @@ describe('MaintenanceRequestsService', () => {
     it('applies arbitrary field updates and bumps updated_at', async () => {
       withTenant();
       prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'staff-1' }); // in-tenant assignee
       prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
       await service.update('u1', 'r1', {
         title: 'new',

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   resolveTenantTimezone,
@@ -124,8 +128,22 @@ export class MaintenanceRequestsService {
   }
 
   async update(userId: string, id: string, dto: UpdateMaintenanceRequestDto) {
-    // Re-assert tenant ownership before mutating.
+    // Re-assert tenant ownership of the request before mutating.
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) throw new NotFoundException('Maintenance request not found');
     await this.findOne(userId, id);
+    // A caller-supplied assignee (profiles.id) must belong to the caller's
+    // tenant — the column has no FK/RLS at the Prisma (service-role) layer, so a
+    // foreign-tenant profile id would otherwise persist on this tenant's row.
+    if (dto.assigned_to) {
+      const assignee = await this.prisma.profiles.findFirst({
+        where: { id: dto.assigned_to, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!assignee) {
+        throw new BadRequestException('Assignee not found in tenant');
+      }
+    }
 
     // Derive lifecycle timestamps from a status transition.
     const now = new Date();

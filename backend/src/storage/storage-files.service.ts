@@ -175,6 +175,16 @@ export class StorageFilesService {
     if (error || !data) {
       throw new NotFoundException('Resource not found');
     }
+    // SECURITY (DoS): cap the in-memory materialization. download() reads the
+    // WHOLE object into a single heap Buffer (below), so an oversized object —
+    // proxy uploads are 50MB-capped, but a bucket write from another path is not
+    // — would let a handful of concurrent downloads exhaust instance memory.
+    // Reject on the Blob's DECLARED size (available without reading the body)
+    // BEFORE arrayBuffer() so nothing over the ceiling is ever buffered.
+    const declaredSize = (data as { size?: number }).size;
+    if (typeof declaredSize === 'number' && declaredSize > MAX_FILE_BYTES) {
+      throw new BadRequestException('File exceeds the maximum download size');
+    }
     const buffer = Buffer.from(await data.arrayBuffer());
     return {
       buffer,

@@ -75,6 +75,25 @@ describe('StorageService', () => {
     expect(from).not.toHaveBeenCalled();
   });
 
+  it('refuses a path outside the caller tenant prefix (cross-tenant confused deputy)', async () => {
+    // Even if the caller planted a foreign object key in their own resource
+    // row (shared_resources.findFirst would MATCH), the tenant-prefix gate must
+    // reject it BEFORE the ownership lookup — the path is not under `${T}/`.
+    prisma.shared_resources.findFirst.mockResolvedValue({ id: 'planted' });
+    await expect(
+      service.createSignedUrl(U, dto({ path: 'tenant-2/secret/exam.pdf' })),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.shared_resources.findFirst).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('refuses a `..` traversal that would escape the tenant prefix', async () => {
+    await expect(
+      service.createSignedUrl(U, dto({ path: 'tenant-1/../tenant-2/x.pdf' })),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(from).not.toHaveBeenCalled();
+  });
+
   it('verifies ownership tenant-scoped against content.file_paths', async () => {
     await service.createSignedUrl(U, dto());
     expect(prisma.shared_resources.findFirst).toHaveBeenCalledWith({

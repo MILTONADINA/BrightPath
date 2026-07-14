@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { SubjectOptionGroupsService } from './subject-option-groups.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -79,6 +79,19 @@ describe('SubjectOptionGroupsService', () => {
           applicable_levels: ['grade_7', 'grade_8'],
         },
       });
+    });
+
+    it('rejects min_selections > max_selections (unsatisfiable basket)', async () => {
+      withTenant();
+      await expect(
+        service.create('u1', {
+          name: 'Sciences',
+          min_selections: 5,
+          max_selections: 2,
+          applicable_levels: ['grade_7'],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.subject_option_groups.create).not.toHaveBeenCalled();
     });
 
     it('nulls description when omitted', async () => {

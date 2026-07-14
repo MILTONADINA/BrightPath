@@ -9,10 +9,29 @@ export interface ChargeContext {
 }
 
 /**
+ * Terminal, non-payable fee-invoice statuses. A `cancelled`/`void` invoice was
+ * written off (amount_paid reset to 0, per invoice-cancel-guard), and a `paid`/
+ * `refunded` one is closed — none may accept a fresh charge. Without this gate a
+ * bank/momo/stripe initiator would resolve a positive balance for a cancelled
+ * invoice (total − 0) and write a pending payment against it; a later
+ * credit-invoice pass then silently flips the written-off invoice back to
+ * paid/partial and recognizes revenue against it. Mirrors the edge initiators'
+ * isTerminalInvoiceStatus guard (extended with `refunded` for the backend flow).
+ */
+const TERMINAL_INVOICE_STATUSES = new Set([
+  'paid',
+  'cancelled',
+  'void',
+  'refunded',
+]);
+
+/**
  * Resolve a fee invoice's outstanding balance + currency, tenant-scoped, for a
- * payment-gateway charge. Returns null when the invoice is not in the tenant.
- * Shared by the student-fee gateway initiators so the charged amount and
- * currency are anchored to the invoice, not to client-supplied values.
+ * payment-gateway charge. Returns null when the invoice is not in the tenant OR
+ * is in a terminal (non-payable) state. Shared by ALL student-fee gateway
+ * initiators (bank / momo / mpesa / stripe) so the charged amount and currency
+ * are anchored to the invoice, never to client-supplied values, and a closed
+ * invoice can never be re-charged.
  */
 export async function resolveChargeContext(
   prisma: PrismaService,
@@ -26,9 +45,14 @@ export async function resolveChargeContext(
       total_amount: true,
       amount_paid: true,
       currency: true,
+      status: true,
     },
   });
   if (!inv) return null;
+  // Terminal invoices are not chargeable — treat as unresolvable (callers 404).
+  if (inv.status && TERMINAL_INVOICE_STATUSES.has(inv.status.toLowerCase())) {
+    return null;
+  }
   const balance =
     Math.round(
       (Number(inv.total_amount) - (Number(inv.amount_paid) || 0)) * 100,

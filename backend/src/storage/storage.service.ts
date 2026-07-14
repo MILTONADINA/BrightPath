@@ -41,10 +41,34 @@ export class StorageService {
   }
 
   /**
+   * SECURITY (cross-tenant authorization): the object key MUST sit under the
+   * caller's own `${tenantId}/` prefix. pathBelongsToTenant() alone is NOT a
+   * sufficient authz gate — it matches against content.file_paths, a
+   * CLIENT-CONTROLLED field on shared_resources (LibraryResourcesService.create
+   * stores dto.file_paths verbatim with no prefix validation), so a caller could
+   * plant ANOTHER tenant's object key in their own resource row and then sign it
+   * (confused deputy → cross-tenant read of the service-role-signed object).
+   * Every object is stored under `${tenantId}/` (StorageFilesService.upload), so
+   * the prefix check is the authoritative cross-tenant boundary — mirroring the
+   * sibling /download guard. Also reject any `.`/`..`/empty segment so a path can
+   * never normalize out of its tenant prefix.
+   */
+  private assertOwnPrefix(tenantId: string, path: string): void {
+    const segments = path.split('/');
+    if (
+      !path.startsWith(`${tenantId}/`) ||
+      segments.some((s) => s === '..' || s === '.' || s === '')
+    ) {
+      throw new NotFoundException('Resource not found for the requested path');
+    }
+  }
+
+  /**
    * True when `path` appears in the content.file_paths array of a non-deleted
    * shared_resource owned by `tenantId`. shared_resources has no dedicated
    * file_paths column — the paths live inside the content JSON (see
-   * LibraryResourcesService.create), so we match against that.
+   * LibraryResourcesService.create), so we match against that. Defence-in-depth
+   * only: assertOwnPrefix (not this) is the cross-tenant authorization gate.
    */
   private async pathBelongsToTenant(
     tenantId: string,
@@ -77,6 +101,10 @@ export class StorageService {
     if (!tenantId) {
       throw new NotFoundException('Resource not found');
     }
+    // Authoritative cross-tenant gate — the object key must live under the
+    // caller's own tenant prefix (see assertOwnPrefix). Checked BEFORE the
+    // client-controlled file_paths lookup so a planted foreign path is refused.
+    this.assertOwnPrefix(tenantId, dto.path);
     if (!(await this.pathBelongsToTenant(tenantId, dto.path))) {
       throw new NotFoundException('Resource not found for the requested path');
     }

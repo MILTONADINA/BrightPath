@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
   IsArray,
   IsInt,
   IsNotEmpty,
@@ -36,8 +37,13 @@ export class CreateOptionGroupDto {
   @Max(2_147_483_647)
   max_selections!: number;
 
+  // Bound the array size and per-element length — consistent with the scalar
+  // @MaxLength caps above — so a very large array of very long strings can't
+  // bloat the array/jsonb column (storage/memory-pressure vector).
   @ApiProperty({ type: [String], example: ['grade_7', 'grade_8'] })
   @IsArray()
+  @ArrayMaxSize(100)
   @IsString({ each: true })
+  @MaxLength(100, { each: true })
   applicable_levels!: string[];
 }

@@ -1,11 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
   IsArray,
   IsDateString,
   IsIn,
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
 } from 'class-validator';
 
 /**
@@ -27,10 +29,14 @@ export class SelectPathwayDto {
   @IsUUID()
   academic_year_id!: string;
 
+  // Bound array size + per-element length so an unbounded payload can't bloat
+  // the jsonb/array column (storage/memory-pressure vector).
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(200)
   @IsString({ each: true })
+  @MaxLength(200, { each: true })
   selected_electives?: string[];
 
   @ApiPropertyOptional({ example: '2026-07-14' })

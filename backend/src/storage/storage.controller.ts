@@ -25,6 +25,7 @@ import { StorageService } from './storage.service';
 import { StorageFilesService, UploadedFileLike } from './storage-files.service';
 import { CreateSignedUrlDto } from './dto/create-signed-url.dto';
 import { UploadBodyDto, DownloadQueryDto } from './dto/storage-files.dto';
+import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -52,7 +53,7 @@ export class StorageController {
 
   @Post('upload')
   @Roles(...SIGN_ROLES)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload a file to a tenant-scoped bucket/path' })
   @ApiResponse({ status: 201, description: 'File uploaded' })

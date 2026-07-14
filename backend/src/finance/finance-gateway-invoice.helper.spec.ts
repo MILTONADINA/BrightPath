@@ -1,9 +1,72 @@
 import {
   toStripeMinorUnit,
   isValidChargeAmount,
+  resolveChargeContext,
 } from './finance-gateway-invoice.helper';
+import { PrismaService } from '../prisma/prisma.service';
 
 describe('finance-gateway-invoice.helper', () => {
+  describe('resolveChargeContext (terminal-invoice guard)', () => {
+    const T = 'tenant-1';
+    const INV = 'inv-1';
+    const findFirst = jest.fn();
+    const prisma = { invoices: { findFirst } } as unknown as PrismaService;
+
+    afterEach(() => jest.clearAllMocks());
+
+    it('returns a chargeable context for a payable invoice (outstanding balance)', async () => {
+      findFirst.mockResolvedValue({
+        student_id: 'stu-1',
+        total_amount: 1000,
+        amount_paid: 250,
+        currency: 'KES',
+        status: 'partial',
+      });
+      const ctx = await resolveChargeContext(prisma, T, INV);
+      expect(ctx).toEqual({ studentId: 'stu-1', balance: 750, currency: 'kes' });
+    });
+
+    it('returns null when the invoice is not in the tenant', async () => {
+      findFirst.mockResolvedValue(null);
+      expect(await resolveChargeContext(prisma, T, INV)).toBeNull();
+    });
+
+    it.each(['paid', 'cancelled', 'void', 'refunded', 'CANCELLED'])(
+      'returns null for a terminal invoice status (%s) — not re-chargeable',
+      async (status) => {
+        findFirst.mockResolvedValue({
+          student_id: 'stu-1',
+          total_amount: 1000,
+          amount_paid: 0,
+          currency: 'KES',
+          status,
+        });
+        expect(await resolveChargeContext(prisma, T, INV)).toBeNull();
+      },
+    );
+
+    it('scopes the lookup to the tenant + non-deleted and selects status', async () => {
+      findFirst.mockResolvedValue({
+        student_id: 'stu-1',
+        total_amount: 100,
+        amount_paid: 0,
+        currency: 'usd',
+        status: 'pending',
+      });
+      await resolveChargeContext(prisma, T, INV);
+      expect(findFirst).toHaveBeenCalledWith({
+        where: { id: INV, tenant_id: T, deleted_at: null },
+        select: {
+          student_id: true,
+          total_amount: true,
+          amount_paid: true,
+          currency: true,
+          status: true,
+        },
+      });
+    });
+  });
+
   describe('toStripeMinorUnit (R68-03)', () => {
     it('multiplies by 100 for normal two-decimal currencies', () => {
       expect(toStripeMinorUnit(100, 'usd')).toBe(10000);

@@ -27,6 +27,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
 
 /**
  * AssignmentFileUploadsController — multipart attachment uploads for
@@ -43,7 +44,7 @@ export class AssignmentFileUploadsController {
   @Post(':assignmentId/files')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload an attachment for an assignment' })
   @ApiParam({ name: 'assignmentId', format: 'uuid' })
@@ -68,7 +69,7 @@ export class AssignmentFileUploadsController {
     UserRole.PRINCIPAL,
     UserRole.STUDENT,
   )
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload an attachment for a submission' })
   @ApiParam({ name: 'submissionId', format: 'uuid' })

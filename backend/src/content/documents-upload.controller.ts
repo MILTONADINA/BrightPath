@@ -25,6 +25,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
 
 const WRITE_ROLES = [
   UserRole.ADMIN,
@@ -49,7 +50,7 @@ export class DocumentsUploadController {
   @Post('upload-file')
   @HttpCode(HttpStatus.OK)
   @Roles(...WRITE_ROLES)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload a file to storage and return its URL' })
   uploadFile(
@@ -62,7 +63,7 @@ export class DocumentsUploadController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @Roles(...WRITE_ROLES)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Create a document (multipart upload + metadata)' })
   create(

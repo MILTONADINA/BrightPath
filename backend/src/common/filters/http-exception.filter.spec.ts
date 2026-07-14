@@ -191,6 +191,34 @@ describe('HttpExceptionFilter', () => {
   // Plain Error (non-HttpException)
   // =========================================================================
 
+  describe('Multer upload-limit errors', () => {
+    const multerError = (code: string) => {
+      const e = new Error(code) as Error & { code?: string };
+      e.name = 'MulterError';
+      e.code = code;
+      return e;
+    };
+
+    it('maps a LIMIT_FILE_SIZE overflow to a clean 413 (not 500)', () => {
+      filter.catch(multerError('LIMIT_FILE_SIZE'), mockHost);
+      expect(mockResponse.status).toHaveBeenCalledWith(413);
+      const body = mockResponse.json.mock.calls[0][0];
+      expect(body.error.code).toBe('PAYLOAD_TOO_LARGE');
+      expect(body.error.message).toMatch(/maximum allowed size/i);
+    });
+
+    it('maps another Multer limit (LIMIT_FILE_COUNT) to a clean 400', () => {
+      filter.catch(multerError('LIMIT_FILE_COUNT'), mockHost);
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json.mock.calls[0][0].error.code).toBe('BAD_REQUEST');
+    });
+
+    it('does not forward a Multer 4xx to Sentry', () => {
+      filter.catch(multerError('LIMIT_FILE_SIZE'), mockHost);
+      expect(mockSentryService.captureException).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Plain Error', () => {
     it('should handle plain Error with 500 status (sanitized message)', () => {
       const exception = new Error('Something unexpected happened');

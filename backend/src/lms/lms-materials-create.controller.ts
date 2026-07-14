@@ -26,6 +26,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
 
 const WRITE_ROLES = [
   UserRole.ADMIN,
@@ -63,7 +64,7 @@ export class LmsMaterialsCreateController {
   @Post('materials/upload')
   @HttpCode(HttpStatus.OK)
   @Roles(...WRITE_ROLES)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', MULTER_UPLOAD_LIMITS))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload a material file and return its URL' })
   @ApiResponse({ status: 200, description: 'File stored; URL returned' })

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOptionGroupDto } from './dto/subject-option-group.dto';
 
@@ -33,6 +37,14 @@ export class SubjectOptionGroupsService {
   async create(userId: string, dto: CreateOptionGroupDto) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
+    // Cross-field rule the per-field DTO validators can't express: a basket that
+    // requires MORE selections than it permits is logically unsatisfiable
+    // (a student could never pick min from a max-capped set).
+    if (dto.min_selections > dto.max_selections) {
+      throw new BadRequestException(
+        'min_selections cannot exceed max_selections',
+      );
+    }
     return this.prisma.subject_option_groups.create({
       data: {
         tenant_id: tenantId,

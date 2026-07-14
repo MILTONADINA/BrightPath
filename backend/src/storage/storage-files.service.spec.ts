@@ -162,6 +162,18 @@ describe('StorageFilesService', () => {
       expect(res.contentType).toBe('application/pdf');
     });
 
+    it('rejects an oversized object on its declared Blob size (DoS guard)', async () => {
+      // The Blob's size is checked BEFORE arrayBuffer(), so an object over the
+      // 50MB ceiling is never materialized into a Buffer.
+      download.mockResolvedValue({
+        data: { ...blob, size: 51 * 1024 * 1024 },
+        error: null,
+      });
+      await expect(
+        service.download('u1', 'shared-resources', 'tenant-1/huge.bin'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
     it('neutralises a stored text/html type (stored-XSS guard)', async () => {
       download.mockResolvedValue({
         data: {

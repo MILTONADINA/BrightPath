@@ -74,6 +74,24 @@ export class HttpExceptionFilter implements ExceptionFilter {
       if (code === 'INTERNAL_SERVER_ERROR') {
         code = this.httpStatusToCode(status);
       }
+    } else if (this.isMulterError(exception)) {
+      // Multer aborted the upload before the handler ran (fileSize/count/field
+      // limit — the DoS backstop set via MULTER_UPLOAD_LIMITS). This is a client
+      // fault, so return a clean 413/400 rather than letting it fall through to
+      // the generic 500 path below. The type guard narrows `exception` here.
+      const mErr = exception;
+      if (mErr.code === 'LIMIT_FILE_SIZE') {
+        status = HttpStatus.PAYLOAD_TOO_LARGE;
+        code = 'PAYLOAD_TOO_LARGE';
+        message = 'Uploaded file exceeds the maximum allowed size';
+      } else {
+        status = HttpStatus.BAD_REQUEST;
+        code = 'BAD_REQUEST';
+        message = 'Invalid file upload';
+      }
+      this.logger.warn(
+        `Multer rejected an upload (${mErr.code ?? 'unknown'}) on ${request.method} ${request.url}`,
+      );
     } else if (prismaMapped) {
       // Systemic safety net: an UNHANDLED Prisma input/constraint error (P2002
       // unique, P2023 malformed uuid, P2000 value-too-long, …) would otherwise
@@ -155,6 +173,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
     response.status(status).json(errorResponse);
   }
 
+  /**
+   * True for a Multer upload-limit error (thrown by FileInterceptor before the
+   * route handler runs). Duck-typed on `name === 'MulterError'` so the filter
+   * needs no dependency on multer's types.
+   */
+  private isMulterError(
+    exception: unknown,
+  ): exception is Error & { code?: string } {
+    return exception instanceof Error && exception.name === 'MulterError';
+  }
+
   private httpStatusToCode(status: number): string {
     const codeMap: Record<number, string> = {
       400: 'BAD_REQUEST',
@@ -162,6 +191,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       403: 'FORBIDDEN',
       404: 'NOT_FOUND',
       409: 'CONFLICT',
+      413: 'PAYLOAD_TOO_LARGE',
       422: 'UNPROCESSABLE_ENTITY',
       429: 'TOO_MANY_REQUESTS',
       500: 'INTERNAL_SERVER_ERROR',

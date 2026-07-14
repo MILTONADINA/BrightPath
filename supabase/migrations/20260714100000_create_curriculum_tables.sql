@@ -46,6 +46,11 @@ END $$;
 CREATE INDEX IF NOT EXISTS idx_subject_option_groups_tenant ON public.subject_option_groups(tenant_id);
 
 -- ---------- student_pathway_selections ----------
+-- 20260117000000_baseline.sql created an EMPTY, UNUSED placeholder with
+-- different columns (selected_subjects/approved vs selected_electives/status);
+-- 0 rows, no FK dependents (verified on prod), never wired → DROP + recreate to
+-- the real contract. subject_option_groups (above) is genuinely new. Safe.
+DROP TABLE IF EXISTS public.student_pathway_selections CASCADE;
 CREATE TABLE IF NOT EXISTS public.student_pathway_selections (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id         uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,

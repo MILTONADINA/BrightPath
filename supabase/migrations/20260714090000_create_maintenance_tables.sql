@@ -17,9 +17,18 @@
 --          is_platform_admin(). tenant_id is resolved from the JWT by the
 --          backend (service-role writers bypass RLS), never trusted from the
 --          client.
+--
+-- NOTE: 20260117000000_baseline.sql created EMPTY, UNUSED placeholder
+--          `maintenance_requests` / `facilities` tables whose columns differ
+--          from the portal contract this feature serves (e.g. facilities used
+--          floor_area_sqm/location instead of building/floor/description). Those
+--          placeholders were never wired to any backend/model and hold 0 rows
+--          with no FK dependents (verified on prod), so we DROP + recreate them
+--          to the real contract here. Safe: no data, nothing references them.
 -- ============================================================================
 
 -- ---------- maintenance_requests ----------
+DROP TABLE IF EXISTS public.maintenance_requests CASCADE;
 CREATE TABLE IF NOT EXISTS public.maintenance_requests (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id    uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
@@ -55,6 +64,7 @@ CREATE INDEX IF NOT EXISTS idx_maintenance_requests_status  ON public.maintenanc
 CREATE INDEX IF NOT EXISTS idx_maintenance_requests_created ON public.maintenance_requests(tenant_id, created_at DESC);
 
 -- ---------- facilities ----------
+DROP TABLE IF EXISTS public.facilities CASCADE;
 CREATE TABLE IF NOT EXISTS public.facilities (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id   uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,

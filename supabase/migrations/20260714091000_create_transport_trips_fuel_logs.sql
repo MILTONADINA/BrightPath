@@ -21,7 +21,15 @@
 --          the JWT tenant by the backend, never trusted from the client.
 -- ============================================================================
 
+-- NOTE: 20260117000000_baseline.sql created EMPTY, UNUSED placeholder
+--       transport_trips / fuel_logs tables whose columns differ from the portal
+--       contract (passenger_count vs passengers; fuel_station + no fuel_type vs
+--       station + fuel_type). They hold 0 rows with no FK dependents (verified
+--       on prod) and were never wired, so we DROP + recreate to the real
+--       contract here. Safe: no data, nothing references them.
+
 -- ---------- transport_trips ----------
+DROP TABLE IF EXISTS public.transport_trips CASCADE;
 CREATE TABLE IF NOT EXISTS public.transport_trips (
   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id      uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
@@ -57,6 +65,7 @@ CREATE INDEX IF NOT EXISTS idx_transport_trips_vehicle ON public.transport_trips
 CREATE INDEX IF NOT EXISTS idx_transport_trips_route   ON public.transport_trips(route_id);
 
 -- ---------- fuel_logs ----------
+DROP TABLE IF EXISTS public.fuel_logs CASCADE;
 CREATE TABLE IF NOT EXISTS public.fuel_logs (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id        uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,

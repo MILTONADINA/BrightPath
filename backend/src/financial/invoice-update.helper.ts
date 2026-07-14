@@ -1,6 +1,9 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { invoiceStatusForPaid } from '../finance/invoice-status';
+import {
+  invoiceStatusForPaid,
+  TERMINAL_CREDIT_STATUSES,
+} from '../finance/invoice-status';
 
 /**
  * R18-03: builds the Prisma `data` payload for a tenant-scoped invoice PATCH.
@@ -23,16 +26,29 @@ export async function buildInvoiceUpdateData(
   id: string,
   data: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-  const { amount_paid: rawPaid, ...rest } = data;
-  if (rawPaid === undefined) {
-    return { ...rest, updated_at: new Date() };
-  }
+  // Always read the invoice (status + total) — a written-off invoice must not be
+  // mutated via the generic PATCH regardless of which fields are sent. A
+  // {status:'paid'} or amount_paid write against a cancelled/void/refunded
+  // invoice would resurrect it (reverse the write-off / fabricate revenue).
+  // Terminal transitions go through the dedicated cancel/void/refund endpoints.
   const invoice = await prisma.invoices.findFirst({
     where: { id, tenant_id: tenantId },
-    select: { total_amount: true },
+    select: { total_amount: true, status: true },
   });
   if (!invoice) {
     throw new NotFoundException('Invoice not found');
+  }
+  if (
+    invoice.status &&
+    TERMINAL_CREDIT_STATUSES.includes(String(invoice.status).toLowerCase())
+  ) {
+    throw new BadRequestException(
+      `Invoice is ${invoice.status} and cannot be modified`,
+    );
+  }
+  const { amount_paid: rawPaid, ...rest } = data;
+  if (rawPaid === undefined) {
+    return { ...rest, updated_at: new Date() };
   }
   const newPaid = Math.round((Number(rawPaid) || 0) * 100) / 100;
   const total = Math.round((Number(invoice.total_amount) || 0) * 100) / 100;

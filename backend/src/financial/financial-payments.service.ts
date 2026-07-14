@@ -4,7 +4,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolvePaymentStudentId } from './financial-payment-student.helper';
 import { getReceiptScoped } from './financial-child-scope.helper';
 import { findDuplicatePayment } from './financial-payment-dedup.helper';
-import { OUTSTANDING_INVOICE_STATUSES } from '../finance/invoice-status';
+import {
+  OUTSTANDING_INVOICE_STATUSES,
+  TERMINAL_CREDIT_STATUSES,
+} from '../finance/invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
@@ -41,12 +44,28 @@ export class FinancialPaymentsService {
         ? await tx.invoices.findFirst({
             // deleted_at guard (BDB-18): never post against a soft-deleted one.
             where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
-            select: { amount_paid: true, total_amount: true, student_id: true },
+            select: {
+              amount_paid: true,
+              total_amount: true,
+              student_id: true,
+              status: true,
+            },
           })
         : null;
       // Anti-IDOR: reject a foreign/unresolved invoice_id before it is persisted.
       if (invoiceId && !invoice)
         throw new BadRequestException('Invoice not found');
+      // Never record a payment against a written-off invoice — crediting it
+      // would flip its status back to paid/partial (resurrection / over-
+      // collection). Reject up front, before the payment row is created.
+      if (
+        invoice?.status &&
+        TERMINAL_CREDIT_STATUSES.includes(String(invoice.status).toLowerCase())
+      ) {
+        throw new BadRequestException(
+          `Invoice is ${invoice.status} and cannot accept a payment`,
+        );
+      }
       const studentId = await resolvePaymentStudentId(
         this.prisma,
         tenantId,
@@ -98,14 +117,22 @@ export class FinancialPaymentsService {
         // the prior unconditional increment.
         const total =
           Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
+        // The terminal-status filter also lives in the atomic WHERE so a
+        // concurrent cancel between the read above and this write cannot slip a
+        // credit past (race-safe, mirrors creditInvoice).
         const where =
           total > 0
             ? {
                 id: invoiceId,
                 tenant_id: tenantId,
+                status: { notIn: TERMINAL_CREDIT_STATUSES },
                 amount_paid: { lte: Math.round((total - amount) * 100) / 100 },
               }
-            : { id: invoiceId, tenant_id: tenantId };
+            : {
+                id: invoiceId,
+                tenant_id: tenantId,
+                status: { notIn: TERMINAL_CREDIT_STATUSES },
+              };
         const incremented = await tx.invoices.updateMany({
           where,
           data: { amount_paid: { increment: amount } },

@@ -127,7 +127,11 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     // The credit is an increment-only updateMany (no status in the same write).
     expect(txInvoices.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: expect.objectContaining({ amount_paid: { increment: 500 } }),
       }),
     );
@@ -139,6 +143,35 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     expect(
       (incrementCall![0].data as { status?: unknown }).status,
     ).toBeUndefined();
+  });
+
+  it('does NOT credit a written-off (cancelled) invoice on a late success — no resurrection', async () => {
+    mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
+    const txInvoices = {
+      // the invoice was cancelled after the STK push was raised
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'inv-1', status: 'cancelled' }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    };
+    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
+      cb({
+        payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        invoices: txInvoices,
+      }),
+    );
+    mockDaraja('0');
+
+    const result = await service.checkMpesaStatus('t1', 'cr-1');
+
+    // the payment still completes (for manual reconciliation) but the cancelled
+    // invoice is NOT credited/resurrected — no amount_paid increment ran.
+    expect(result.status).toBe('completed');
+    const creditCall = txInvoices.updateMany.mock.calls.find(
+      (c: [{ data?: { amount_paid?: unknown } }]) =>
+        (c[0].data as { amount_paid?: unknown }).amount_paid !== undefined,
+    );
+    expect(creditCall).toBeUndefined();
   });
 
   // R27-01 regression: the invoice status MUST be derived from the

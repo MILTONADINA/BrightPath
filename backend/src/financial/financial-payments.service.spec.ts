@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ValidationPipe, ArgumentMetadata } from '@nestjs/common';
+import {
+  ValidationPipe,
+  ArgumentMetadata,
+  BadRequestException,
+} from '@nestjs/common';
 import { FinancialPaymentsService } from './financial-payments.service';
 import { RecordPaymentDto } from './financial.controller';
 import { PrismaService } from '../prisma/prisma.service';
@@ -138,7 +142,12 @@ describe('FinancialPaymentsService', () => {
       // The increment is its own atomic statement (no status alongside it),
       // now overpayment-guarded with `amount_paid: { lte: total - amount }`.
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 0 } },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+          amount_paid: { lte: 0 },
+        },
         data: { amount_paid: { increment: 50000 } },
       });
       // The status is recomputed from the fresh post-increment read.
@@ -294,7 +303,12 @@ describe('FinancialPaymentsService', () => {
       // Only the increment ran; the status updateMany was skipped.
       expect(mockTx.invoices.updateMany).toHaveBeenCalledTimes(1);
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 0 } },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+          amount_paid: { lte: 0 },
+        },
         data: { amount_paid: { increment: 100 } },
       });
     });
@@ -335,7 +349,11 @@ describe('FinancialPaymentsService', () => {
       // null total -> overpayment check skipped; fresh 50 >= total(0) -> paid.
       expect(result).toBeDefined();
       expect(tx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'inv1', tenant_id: 't1' },
+        where: {
+          id: 'inv1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 50 } },
       });
       expect(tx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
@@ -525,9 +543,46 @@ describe('FinancialPaymentsService', () => {
       // The invoice read scopes by tenant_id and excludes soft-deleted rows.
       expect(mockTx.invoices.findFirst).toHaveBeenNthCalledWith(1, {
         where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
-        select: { amount_paid: true, total_amount: true, student_id: true },
+        select: {
+          amount_paid: true,
+          total_amount: true,
+          student_id: true,
+          status: true,
+        },
       });
     });
+
+    it.each(['cancelled', 'void', 'refunded'])(
+      'refuses to record a payment against a %s (written-off) invoice — no resurrection',
+      async (status) => {
+        const created = jest.fn();
+        const mockTx = {
+          payments: { create: created, findFirst: jest.fn() },
+          invoices: {
+            findFirst: jest.fn().mockResolvedValue({
+              amount_paid: 0,
+              total_amount: 1000,
+              student_id: 'stu-1',
+              status,
+            }),
+            updateMany: jest.fn(),
+          },
+        };
+        (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+          cb(mockTx),
+        );
+        await expect(
+          service.recordPayment('t1', 'user-1', {
+            amount: 1000,
+            payment_method: 'cash',
+            invoice_id: 'inv-1',
+          }),
+        ).rejects.toThrow(BadRequestException);
+        // no payment row is created and the invoice is not credited
+        expect(created).not.toHaveBeenCalled();
+        expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
+      },
+    );
 
     it('rejects an invoice-less payment with no student_id (NOT-NULL FK fail-closed)', async () => {
       const mockTx = {
@@ -663,7 +718,12 @@ describe('FinancialPaymentsService', () => {
       // The invoice IS credited exactly once for a legitimate new payment, via
       // the overpayment-guarded increment (lte: total - amount = 1000 - 500).
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 500 } },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+          amount_paid: { lte: 500 },
+        },
         data: { amount_paid: { increment: 500 } },
       });
     });
@@ -706,7 +766,12 @@ describe('FinancialPaymentsService', () => {
       // recompute never ran (the throw rolled the tx back).
       expect(mockTx.invoices.updateMany).toHaveBeenCalledTimes(1);
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 400 } },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+          amount_paid: { lte: 400 },
+        },
         data: { amount_paid: { increment: 600 } },
       });
     });

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
+import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { classifyMpesaResultCode } from './mpesa-result-code';
 import {
   paymentBelongsToParentChildren,
@@ -162,13 +163,27 @@ export class FinancialMpesaStatusService {
               if (newStatus === 'completed' && payment.invoice_id) {
                 const invoice = await tx.invoices.findFirst({
                   where: { id: payment.invoice_id, tenant_id: tenantId },
-                  select: { id: true },
+                  select: { id: true, status: true },
                 });
-                if (invoice) {
+                // Do NOT credit a written-off invoice. If it was cancelled/void/
+                // refunded after the STK push was raised, a late Daraja success
+                // must leave the payment 'completed' (for manual reconciliation)
+                // but must NOT resurrect the invoice back to paid/partial.
+                const terminal =
+                  !!invoice?.status &&
+                  TERMINAL_CREDIT_STATUSES.includes(
+                    String(invoice.status).toLowerCase(),
+                  );
+                if (invoice && !terminal) {
                   const amt = Math.round(Number(payment.amount) * 100) / 100;
                   // Increment FIRST, then derive status from fresh total (R27-01).
+                  // Terminal filter in the WHERE keeps it race-safe.
                   await tx.invoices.updateMany({
-                    where: { id: invoice.id, tenant_id: tenantId },
+                    where: {
+                      id: invoice.id,
+                      tenant_id: tenantId,
+                      status: { notIn: TERMINAL_CREDIT_STATUSES },
+                    },
                     data: {
                       amount_paid: { increment: amt },
                       updated_at: new Date(),

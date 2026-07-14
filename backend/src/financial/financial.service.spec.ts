@@ -615,7 +615,11 @@ describe('FinancialService', () => {
       await service.updateInvoice('t1', 'inv-1', { status: 'paid' });
 
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: expect.objectContaining({
           status: 'paid',
           updated_at: expect.any(Date),
@@ -776,7 +780,12 @@ describe('FinancialService', () => {
       // Atomic increment first (guarded by amount_paid<=total-amount so a
       // concurrent overpay matches 0 rows), then status from the re-read.
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 0 } },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+          amount_paid: { lte: 0 },
+        },
         data: { amount_paid: { increment: 50000 } },
       });
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
@@ -815,7 +824,12 @@ describe('FinancialService', () => {
       });
 
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(1, {
-        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 40000 } },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+          amount_paid: { lte: 40000 },
+        },
         data: { amount_paid: { increment: 10000 } },
       });
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
@@ -913,7 +927,12 @@ describe('FinancialService', () => {
       // throws inside the $transaction so the whole unit — including the
       // payment row created earlier in the tx — is rolled back atomically.
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1', amount_paid: { lte: 5000 } },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+          amount_paid: { lte: 5000 },
+        },
         data: { amount_paid: { increment: 5000 } },
       });
     });
@@ -1658,7 +1677,11 @@ describe('FinancialService', () => {
 
         // Increment is a standalone write carrying NO inline status...
         expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
-          where: { id: 'inv-1', tenant_id: 't1' },
+          where: {
+            id: 'inv-1',
+            tenant_id: 't1',
+            status: { notIn: ['cancelled', 'void', 'refunded'] },
+          },
           data: expect.objectContaining({ amount_paid: { increment: 5000 } }),
         });
         // ...status is derived from the fresh post-increment total.
@@ -1705,7 +1728,11 @@ describe('FinancialService', () => {
         await liveService.checkMpesaStatus('t1', 'checkout-123');
 
         expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
-          where: { id: 'inv-1', tenant_id: 't1' },
+          where: {
+            id: 'inv-1',
+            tenant_id: 't1',
+            status: { notIn: ['cancelled', 'void', 'refunded'] },
+          },
           data: expect.objectContaining({ amount_paid: { increment: 2000 } }),
         });
         expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({

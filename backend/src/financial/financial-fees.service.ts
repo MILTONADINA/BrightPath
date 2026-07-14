@@ -5,6 +5,7 @@ import {
   buildInvoiceCreateData,
   findExistingInvoice,
 } from './invoice-create.helper';
+import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
 // prettier-ignore
 import { findExistingFeeStructure, buildFeeStructureCreateData } from './fee-structure-dedup.helper';
@@ -192,8 +193,15 @@ export class FinancialFeesService {
       id,
       data,
     );
+    // Defense-in-depth: the terminal-status filter in the WHERE makes the write
+    // race-safe (the helper already rejects a terminal invoice, but a concurrent
+    // cancel between the helper read and this write must not slip through).
     return this.prisma.invoices.updateMany({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: { notIn: TERMINAL_CREDIT_STATUSES },
+      },
       data: updateData,
     });
   }

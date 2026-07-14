@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { InvoicesService } from './invoices.service';
 import { InvoicesQueryService } from './invoices-query.service';
 import { InvoicesAnalyticsService } from './invoices-analytics.service';
@@ -23,6 +24,7 @@ describe('InvoicesService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
       aggregate: jest.fn(),
@@ -581,11 +583,12 @@ describe('InvoicesService', () => {
   // ====================================================================
 
   describe('update', () => {
-    it('should update an invoice', async () => {
+    it('should update an invoice (compare-and-set on a non-terminal source)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockPrismaService.invoices.update.mockResolvedValue({
+      mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
         id: 'inv-1',
         status: 'paid',
       });
@@ -594,12 +597,40 @@ describe('InvoicesService', () => {
         status: 'paid',
       } as any);
 
-      expect(result.status).toBe('paid');
-      expect(mockPrismaService.invoices.update).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: tenantId },
+      expect(result?.status).toBe('paid');
+      // the write is a compare-and-set that excludes terminal source statuses
+      expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'inv-1',
+          tenant_id: tenantId,
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { status: 'paid' },
-        include: { invoiceItems: true },
       });
+    });
+
+    it('rejects a PATCH on a written-off (terminal) invoice — no resurrection', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 0 });
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        status: 'cancelled',
+      });
+      await expect(
+        service.update(userId, 'inv-1', { status: 'paid' } as any),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('throws not-found when the invoice is absent (0 rows, no row)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 0 });
+      mockPrismaService.invoices.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update(userId, 'inv-1', { status: 'paid' } as any),
+      ).rejects.toThrow(DomainException);
     });
 
     it('should throw DomainException when user has no tenant', async () => {

@@ -29,7 +29,7 @@ import {
   Min,
   Max,
 } from 'class-validator';
-import { INVOICE_STATUSES } from '../finance/invoice-status';
+import { PATCHABLE_INVOICE_STATUSES } from '../finance/invoice-status';
 
 // R21-02: the contract is a single scalar `amount`. The service
 // (financial-fees.createInvoice → buildInvoiceCreateData) anchors
@@ -54,11 +54,14 @@ export class CreateInvoiceDto {
 }
 
 export class UpdateInvoiceDto {
-  // status is constrained to the canonical INVOICE_STATUSES vocabulary so a
-  // bursar/admin PATCH can never write a free-text status that drops the
-  // invoice out of every status-filtered outstanding/reconciliation query
-  // (R6-33). Mirrors finance/dto/update-invoice.dto.ts.
-  @IsOptional() @IsIn(INVOICE_STATUSES) status?: string;
+  // status is constrained to PATCHABLE_INVOICE_STATUSES (the canonical vocab
+  // MINUS the terminal cancelled/void/refunded states) so a bursar/admin PATCH
+  // can never (a) write a free-text status that drops the invoice out of every
+  // status-filtered query (R6-33) NOR (b) SET a terminal status here — voiding
+  // goes through the dedicated cancel/void endpoints. Mirrors
+  // finance/dto/update-invoice.dto.ts. The service ALSO rejects updating FROM a
+  // terminal status (invoice-update.helper).
+  @IsOptional() @IsIn(PATCHABLE_INVOICE_STATUSES) status?: string;
   // R18-03: the invoices model column is `amount_paid` (Decimal) — NOT
   // `paid_amount` (which lives only on the unrelated payment_installments
   // model). The previous `paid_amount` field was whitelisted into the Prisma

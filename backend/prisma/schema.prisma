@@ -1357,6 +1357,14 @@ model conversation_messages {
   message_type                String?                 @default("text")
   reply_to_id                 String?                 @db.Uuid
   attachments                 Json?                   @default("[]")
+  // Offline-send idempotency key (device-generated once per message). A DB-only
+  // PARTIAL unique index on (conversation_id, sender_id, client_message_id)
+  // WHERE client_message_id IS NOT NULL enforces exactly-once persistence when
+  // the foreground + background sync isolates both replay the same queued send
+  // (migration 20260714140000). Prisma can't express a partial-WHERE unique, so
+  // the index lives in the migration; the service catches P2002 and returns the
+  // already-persisted row.
+  client_message_id           String?                 @db.VarChar(64)
   is_edited                   Boolean?                @default(false)
   is_deleted                  Boolean?                @default(false)
   created_at                  DateTime?               @default(now()) @db.Timestamptz(6)

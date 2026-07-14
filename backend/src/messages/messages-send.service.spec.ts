@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { MessagesSendService } from './messages-send.service';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -132,6 +133,52 @@ describe('MessagesSendService', () => {
       expect(
         mockPrismaService.conversation_messages.create,
       ).not.toHaveBeenCalled();
+    });
+
+    it('resolves a concurrent-replay P2002 race to the already-persisted row (atomic idempotency)', async () => {
+      // The non-atomic pre-check passes (findFirst → null), but a concurrent
+      // replay inserted first, so create() hits the client_message_id unique
+      // index (P2002). The service must return the winner's row, not throw.
+      const winner = {
+        ...createdMsg,
+        id: 'msg-winner',
+        attachments: { clientMessageId: 'client-msg-1' },
+      };
+      mockPrismaService.conversation_messages.findFirst
+        .mockResolvedValueOnce(null) // pre-check
+        .mockResolvedValueOnce(winner); // post-P2002 fallback lookup
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('unique violation', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+
+      const result = await service.sendMessage(dto as any, senderId, tenantId);
+
+      expect(result.id).toBe('msg-winner');
+    });
+
+    it('rethrows a P2002 when no winning row is found (not an idempotency hit)', async () => {
+      mockPrismaService.conversation_messages.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null);
+      mockPrismaService.$transaction.mockImplementation(async (fn) =>
+        fn(mockPrismaService),
+      );
+      mockPrismaService.conversation_messages.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('unique violation', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+
+      await expect(
+        service.sendMessage(dto as any, senderId, tenantId),
+      ).rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
     });
 
     it('should skip idempotency check when clientMessageId is absent', async () => {

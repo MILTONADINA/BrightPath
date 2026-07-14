@@ -115,7 +115,43 @@ serve(async (req: Request) => {
         }
       );
     }
-    const amount = Number(invoice.total_amount);
+    // Charge the OUTSTANDING balance, never the full face value (mirrors
+    // initiate-mpesa/airtel/mtn-payment). A 'partial' invoice already has
+    // completed subscription_payments; charging total_amount would over-collect
+    // the already-paid portion. FAIL CLOSED if the prior-payments read errors —
+    // a null result would set alreadyPaid=0 and re-charge the full total.
+    const { data: priorPaid, error: priorPaidError } = await supabase
+      .from("subscription_payments")
+      .select("amount")
+      .eq("invoice_id", invoice_id)
+      .eq("status", "completed");
+    if (priorPaidError) {
+      return new Response(
+        JSON.stringify({
+          error: "Could not verify prior payments; please retry",
+          code: "PAYMENT_PRECHECK_FAILED",
+        }),
+        {
+          status: 503,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        },
+      );
+    }
+    const alreadyPaid = (priorPaid ?? []).reduce(
+      (sum: number, r: { amount: number | string }) => sum + Number(r.amount),
+      0,
+    );
+    const amount =
+      Math.round((Number(invoice.total_amount) - alreadyPaid) * 100) / 100;
+    if (amount <= 0) {
+      return new Response(
+        JSON.stringify({ error: "Invoice is already fully paid", code: "INVOICE_NOT_PAYABLE" }),
+        {
+          status: 409,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        },
+      );
+    }
     // Currency comes from the invoice too (schema default 'USD'), never the
     // client body — keeps the Stripe charge, minor-unit conversion, and the
     // persisted subscription_payments row all in the invoice's own currency.

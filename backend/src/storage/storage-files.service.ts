@@ -58,6 +58,23 @@ export class StorageFilesService {
     }
   }
 
+  /**
+   * Reject path traversal. The tenant-prefix guard (`startsWith(${tenantId}/)`)
+   * is bypassable by `${tenantId}/../otherTenant/obj`, which URL-normalizes to
+   * the other tenant's object before it reaches Supabase (the service-role
+   * client bypasses RLS) — a cross-tenant read/write. Reject any `.`/`..`
+   * segment or a leading slash so no path can escape its tenant prefix.
+   */
+  private assertNoTraversal(path: string): void {
+    const segments = path.split('/');
+    if (
+      path.startsWith('/') ||
+      segments.some((s) => s === '..' || s === '.' || s === '')
+    ) {
+      throw new BadRequestException('Invalid path');
+    }
+  }
+
   private safeSegment(name: string): string {
     const cleaned = name.replace(/[^a-zA-Z0-9._/-]/g, '_').slice(0, 200);
     return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
@@ -97,6 +114,7 @@ export class StorageFilesService {
     file?: UploadedFileLike,
   ): Promise<UploadResult> {
     this.assertBucket(bucket);
+    this.assertNoTraversal(path);
     if (!file?.buffer) throw new BadRequestException('No file provided');
     if (file.size > MAX_FILE_BYTES || file.buffer.length > MAX_FILE_BYTES) {
       throw new BadRequestException('File exceeds the 50MB limit');
@@ -133,6 +151,7 @@ export class StorageFilesService {
     path: string,
   ): Promise<{ buffer: Buffer; contentType: string }> {
     this.assertBucket(bucket);
+    this.assertNoTraversal(path);
     const tenantId = await this.tenant(userId);
     // Only objects under the caller's own tenant prefix are downloadable.
     if (!path.startsWith(`${tenantId}/`)) {

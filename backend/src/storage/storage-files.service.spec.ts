@@ -112,6 +112,19 @@ describe('StorageFilesService', () => {
       expect(download).not.toHaveBeenCalled();
     });
 
+    it('rejects a `..` path-traversal that would escape the tenant prefix', async () => {
+      // tenant-1/../tenant-2/obj passes startsWith('tenant-1/') but normalizes
+      // to tenant-2/obj — must be blocked before it reaches storage.
+      await expect(
+        service.download(
+          'u1',
+          'shared-resources',
+          'tenant-1/../tenant-2/secret.pdf',
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(download).not.toHaveBeenCalled();
+    });
+
     it('404s when the object is missing', async () => {
       download.mockResolvedValue({ data: null, error: { message: 'nope' } });
       await expect(

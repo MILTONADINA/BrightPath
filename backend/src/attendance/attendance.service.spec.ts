@@ -48,6 +48,11 @@ describe('AttendanceService', () => {
       // section so enrollment validation runs.
       findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
     },
+    // Object-level authz (assertCanMarkClass): default to the caller being an
+    // assigned subject teacher so the mark path proceeds.
+    class_subjects: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+    },
     classes: {
       findFirst: jest.fn(),
     },

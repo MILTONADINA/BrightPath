@@ -152,13 +152,8 @@ export class ReconciliationMatchingService {
       if (!invoiceRecord)
         throw new NotFoundException(`Invoice ${invoiceId} not found`);
 
-      // A written-off invoice (cancelled/void/refunded) must NOT be reconciled
-      // back to life. This is the direct-increment path (it does not go through
-      // the guarded creditInvoice), so without this a manual match against a
-      // cancelled invoice would credit amount_paid and setInvoiceStatusFromCurrentPaid
-      // would flip status back to paid/partial — silently reversing the write-off
-      // (over-collection). The auto-match engine only ever feeds OUTSTANDING
-      // candidates, so this can only trigger on an explicit-invoiceId manual call.
+      // Reject reconciling a written-off invoice — fast-fail on the pre-read
+      // (auto-match feeds only OUTSTANDING; this hits a manual explicit invoiceId).
       if (
         invoiceRecord.status &&
         TERMINAL_CREDIT_STATUSES.includes(
@@ -181,16 +176,21 @@ export class ReconciliationMatchingService {
       });
       if (claimed.count === 0) return;
 
-      // Atomic, tenant-scoped increment (no lost update), THEN derive the status
-      // from the post-increment paid total (R10-09 sibling). Deriving from the
-      // pre-increment `invoiceRecord.amount_paid` lets two concurrent credits both
-      // write a status off a stale base → last writer can leave a fully-paid
-      // invoice marked 'partial'. Re-reading post-increment (in-tx) sees the truth.
-      await tx.invoices.updateMany({
-        where: { id: invoiceId, tenant_id: tenantId },
+      // Atomic increment + post-increment status recompute (R10-09). The terminal
+      // filter is IN the WHERE too: a concurrent cancel can commit between the
+      // pre-read and here (READ COMMITTED TOCTOU); 0 rows → skip the recompute
+      // (running it on a 0-row increment would itself resurrect the write-off).
+      const credited = await tx.invoices.updateMany({
+        where: {
+          id: invoiceId,
+          tenant_id: tenantId,
+          status: { notIn: TERMINAL_CREDIT_STATUSES },
+        },
         data: { amount_paid: { increment: amt } },
       });
-      await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+      if (credited.count > 0) {
+        await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+      }
     };
 
     // Join the engine's tx when present so the whole multi-invoice

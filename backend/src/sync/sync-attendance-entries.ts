@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { SyncAttendanceEntryDto } from './dto/sync-push-attendance.dto';
 
 /**
@@ -19,6 +20,7 @@ export async function upsertSyncedAttendanceEntries(
   entries: SyncAttendanceEntryDto[],
   recordId: string,
   tenantId: string,
+  classId: string,
 ): Promise<void> {
   if (entries.length === 0) return;
 
@@ -35,6 +37,40 @@ export async function upsertSyncedAttendanceEntries(
       ErrorCode.SYNC_DEPENDENCY_MISSING,
       'One or more students not found in your tenant',
       { studentIds: foreign },
+    );
+  }
+
+  // Mirror the online path's enrollment guard (validateStudentEnrollments): a
+  // synced mark must not attach to a student who is in-tenant but NOT enrolled
+  // in this class (e.g. transferred/withdrawn) — the online markBulkAttendance
+  // 4xxs that, so without this the offline route silently corrupts attendance
+  // stats. classId is a classes.id; enrollments key on class_section_id.
+  const sections = await tx.class_sections.findMany({
+    where: { class_id: classId, tenant_id: tenantId },
+    select: { id: true },
+    take: 200,
+  });
+  const sectionIds = sections.map((s) => s.id);
+  const enrolled = sectionIds.length
+    ? await tx.student_enrollments.findMany({
+        where: {
+          student_id: { in: studentIds },
+          class_section_id: { in: sectionIds },
+          tenant_id: tenantId,
+          status: { in: ENROLLED_STATUSES },
+          deleted_at: null,
+        },
+        select: { student_id: true },
+        take: studentIds.length,
+      })
+    : [];
+  const enrolledIds = new Set(enrolled.map((e) => e.student_id));
+  const notEnrolled = studentIds.filter((id) => !enrolledIds.has(id));
+  if (notEnrolled.length > 0) {
+    throw new DomainException(
+      ErrorCode.STUDENT_NOT_ENROLLED,
+      'One or more students are not enrolled in this class',
+      { studentIds: notEnrolled },
     );
   }
 

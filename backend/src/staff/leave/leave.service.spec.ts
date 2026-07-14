@@ -740,9 +740,11 @@ describe('LeaveService', () => {
       mockPrismaService.staff_leave_requests.findFirst
         .mockResolvedValueOnce(request)
         .mockResolvedValueOnce({ ...request, status: 'cancelled' });
-      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
-        count: 1,
-      });
+      // CAS FROM approved matches 0 rows (it's pending); the other-status CAS
+      // transitions it. No refund because it was never approved.
+      mockPrismaService.staff_leave_requests.updateMany
+        .mockResolvedValueOnce({ count: 0 })
+        .mockResolvedValueOnce({ count: 1 });
 
       const result = await service.cancel('lr-1', 'tenant-1', 'staff-1');
 
@@ -786,7 +788,8 @@ describe('LeaveService', () => {
           },
         }),
       );
-      // Compare-and-set excludes already-cancelled rows
+      // The refund path is a compare-and-set FROM 'approved' (not the pre-read
+      // snapshot) — count>0 proves it was actually approved at write time.
       expect(
         mockPrismaService.staff_leave_requests.updateMany,
       ).toHaveBeenCalledWith(
@@ -795,8 +798,43 @@ describe('LeaveService', () => {
             id: 'lr-1',
             tenant_id: 'tenant-1',
             staff_id: 'staff-1',
-            status: { not: 'cancelled' },
+            status: 'approved',
           }),
+        }),
+      );
+    });
+
+    it('R13: refunds based on the ACTUAL prior status, not the stale pre-read snapshot', async () => {
+      // The pre-read saw 'pending', but a concurrent approve() committed before
+      // the cancel write (debiting the balance). The CAS-FROM-approved matches
+      // (count 1) → the refund MUST fire, or the staff loses the debited days.
+      const request = {
+        id: 'lr-1',
+        status: 'pending', // stale snapshot
+        staff_id: 'staff-1',
+        leave_type: 'annual',
+        total_days: 3,
+        start_date: `${new Date().getFullYear()}-06-15`,
+      };
+      mockPrismaService.staff_leave_requests.findFirst
+        .mockResolvedValueOnce(request)
+        .mockResolvedValueOnce({ ...request, status: 'cancelled' });
+      // The approved-CAS wins (the row was approved by the concurrent commit).
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValueOnce({
+        count: 1,
+      });
+      mockPrismaService.staff_leave_balances.upsert.mockResolvedValue({});
+
+      await service.cancel('lr-1', 'tenant-1', 'staff-1');
+
+      expect(
+        mockPrismaService.staff_leave_balances.upsert,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: {
+            used_days: { decrement: 3 },
+            remaining_days: { increment: 3 },
+          },
         }),
       );
     });

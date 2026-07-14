@@ -128,6 +128,7 @@ export async function upsertAttendance(
       dto.entries ?? [],
       recordId,
       tenantId,
+      dto.class_id,
     );
     return result(recordId, updatedAt, created);
   }, SERIALIZABLE);

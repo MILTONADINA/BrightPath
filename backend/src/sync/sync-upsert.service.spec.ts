@@ -71,6 +71,22 @@ describe('SyncUpsertService', () => {
           .fn()
           .mockResolvedValue([{ id: U.student }, { id: U.student2 }]),
       },
+      // upsertSyncedAttendanceEntries mirrors the online enrollment guard:
+      // resolve the class's sections, then confirm each student is enrolled.
+      // Default: every synced student IS enrolled (echo the requested ids); the
+      // not-enrolled test overrides student_enrollments to []/a subset.
+      class_sections: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+      },
+      student_enrollments: {
+        findMany: jest.fn().mockImplementation(({ where }: any) =>
+          Promise.resolve(
+            (where.student_id?.in ?? []).map((id: string) => ({
+              student_id: id,
+            })),
+          ),
+        ),
+      },
       grades: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest
@@ -281,6 +297,31 @@ describe('SyncUpsertService', () => {
         TEACHER,
       ),
     ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
+    expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
+  });
+
+  it('blocks a synced mark for an in-tenant student NOT enrolled in the class (mirrors online guard)', async () => {
+    // Both students are in-tenant, but student2 is not enrolled in the class
+    // (transferred/withdrawn). The online markBulkAttendance 4xxs this; the sync
+    // path must too, or it corrupts attendance stats.
+    tx.student_enrollments.findMany.mockResolvedValue([
+      { student_id: U.student },
+    ]);
+    await expect(
+      service.upsert(
+        'attendance_records',
+        {
+          ...attRaw(),
+          entries: [
+            { student_id: U.student, status: 'present' },
+            { student_id: U.student2, status: 'absent' },
+          ],
+        },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.STUDENT_NOT_ENROLLED });
     expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
   });
 

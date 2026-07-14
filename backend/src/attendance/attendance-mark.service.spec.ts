@@ -21,6 +21,12 @@ describe('AttendanceMarkService', () => {
       class_sections: {
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
       },
+      // Object-level authz (assertCanMarkClass): default to the caller being an
+      // assigned SUBJECT teacher of the class so the happy path proceeds; the
+      // ownership tests override to null (not assigned).
+      class_subjects: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+      },
       profiles: { findUnique: jest.fn() },
       attendance_records: {
         findUnique: jest.fn(),
@@ -116,6 +122,63 @@ describe('AttendanceMarkService', () => {
           'present',
         ),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('rejects a plain teacher NOT assigned to the class (object-level authz)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      // Not the homeroom teacher (no class_teacher_id match) and not a subject
+      // teacher of the class → cannot mark it.
+      prisma.class_sections.findMany.mockResolvedValue([
+        { id: 'sec-1', class_teacher_id: 'other-teacher' },
+      ]);
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.markBulkAttendance(
+          'teacher-B',
+          'class-1',
+          new Date(),
+          ['s1'],
+          'absent',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      // rejected before any enrollment/record write
+      expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
+      expect(prisma.attendance_records.upsert).not.toHaveBeenCalled();
+    });
+
+    it('allows a privileged role (admin) even when not assigned to the class', async () => {
+      setupHappyPath();
+      prisma.class_sections.findMany.mockResolvedValue([
+        { id: 'sec-1', class_teacher_id: 'other' },
+      ]);
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.markBulkAttendance(
+          'admin-1',
+          'class-1',
+          new Date(),
+          ['s1', 's2'],
+          'present',
+          ['admin'],
+        ),
+      ).resolves.toBeDefined();
+    });
+
+    it("allows the class's homeroom teacher (class_teacher_id) with no subject row", async () => {
+      setupHappyPath();
+      prisma.class_sections.findMany.mockResolvedValue([
+        { id: 'sec-1', class_teacher_id: 'user-1' },
+      ]);
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      await expect(
+        service.markBulkAttendance(
+          'user-1',
+          'class-1',
+          new Date(),
+          ['s1', 's2'],
+          'present',
+        ),
+      ).resolves.toBeDefined();
     });
 
     it('upserts the attendance record on the unique class+date key (R8-27)', async () => {

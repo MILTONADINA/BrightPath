@@ -113,6 +113,7 @@ export class AttendanceService {
     date: Date,
     studentIds: string[],
     status: string,
+    roles?: string[],
   ) {
     return this.markSvc.markBulkAttendance(
       userId,
@@ -120,6 +121,7 @@ export class AttendanceService {
       date,
       studentIds,
       status,
+      roles,
     );
   }
 

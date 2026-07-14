@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ReconciliationService } from './reconciliation.service';
 import { ReconciliationEngineService } from './reconciliation-engine.service';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
@@ -288,6 +292,36 @@ describe('ReconciliationService', () => {
       expect(result.creditNoteStatus).toBe('active');
     });
 
+    it.each(['cancelled', 'void', 'refunded'])(
+      'refuses to apply a credit note to a %s invoice — no resurrection, credit not consumed',
+      async (status) => {
+        (mockPrismaService as any).$transaction = jest.fn((cb) =>
+          cb(mockPrismaService),
+        );
+        (mockPrismaService as any).credit_notes = {
+          updateMany: jest.fn(),
+          findFirst: jest.fn(),
+        };
+        (mockPrismaService as any).credit_note_applications = {
+          create: jest.fn(),
+        };
+        mockPrismaService.invoices.findFirst.mockResolvedValue({
+          id: 'inv-1',
+          status,
+        });
+
+        await expect(
+          service.applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1'),
+        ).rejects.toThrow(BadRequestException);
+
+        // fail-closed BEFORE consuming the credit note or crediting the invoice
+        expect(
+          (mockPrismaService as any).credit_notes.updateMany,
+        ).not.toHaveBeenCalled();
+        expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
+      },
+    );
+
     it('should mark credit note as used when fully consumed', async () => {
       (mockPrismaService as any).$transaction = jest.fn((cb) =>
         cb(mockPrismaService),
@@ -392,10 +426,14 @@ describe('ReconciliationService', () => {
 
       await service.applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1');
 
-      // The increment is written WITHOUT a status (no stale-read status)...
+      // The increment carries the race-safe terminal filter (no stale-read status)
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'inv-1', tenant_id: 'tenant-1' },
+          where: {
+            id: 'inv-1',
+            tenant_id: 'tenant-1',
+            status: { notIn: ['cancelled', 'void', 'refunded'] },
+          },
           data: expect.objectContaining({ amount_paid: { increment: 50 } }),
         }),
       );
@@ -943,7 +981,11 @@ describe('ReconciliationService', () => {
       expect(result.matched_invoices).toEqual(['inv-1']);
       // Only the 2000 balance is credited — never the 5000 total.
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 'tenant-1' },
+        where: {
+          id: 'inv-1',
+          tenant_id: 'tenant-1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 2000 } },
       });
     });
@@ -1002,7 +1044,11 @@ describe('ReconciliationService', () => {
       );
       // Only the 2000 balance is applied to the invoice.
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 'tenant-1' },
+        where: {
+          id: 'inv-1',
+          tenant_id: 'tenant-1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 2000 } },
       });
     });
@@ -1144,7 +1190,11 @@ describe('ReconciliationService', () => {
 
       // Increment written without a status...
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 'tenant-1' },
+        where: {
+          id: 'inv-1',
+          tenant_id: 'tenant-1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 50 } },
       });
       // ...status derived from the post-increment re-read (100/100 → paid).

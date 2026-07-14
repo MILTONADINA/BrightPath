@@ -125,6 +125,7 @@ describe('AttendanceController', () => {
         expect.any(Date),
         ['s1', 's2'],
         'present',
+        req.userRoles, // object-level authz: caller roles are forwarded
       );
     });
   });

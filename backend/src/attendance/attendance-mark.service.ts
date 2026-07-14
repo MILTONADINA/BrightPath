@@ -10,6 +10,7 @@ import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 import { NotificationService } from '../notifications/notification.service';
 import { AttendanceBulkService } from './attendance-bulk.service';
+import { assertCanMarkClass } from './attendance-class-ownership.helper';
 
 @Injectable()
 export class AttendanceMarkService {
@@ -28,6 +29,7 @@ export class AttendanceMarkService {
     date: Date,
     studentIds: string[],
     status: string,
+    roles?: string[],
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -35,6 +37,15 @@ export class AttendanceMarkService {
     });
     if (!user || !user.tenant_id)
       throw new ForbiddenException('User not found or no tenant associated');
+
+    // Object-level authz: a plain teacher may only mark a class assigned to them.
+    await assertCanMarkClass(
+      this.prisma,
+      userId,
+      classId,
+      user.tenant_id,
+      roles,
+    );
 
     await this.bulk.validateStudentEnrollments(
       studentIds,

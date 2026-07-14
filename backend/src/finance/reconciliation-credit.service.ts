@@ -1,7 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
+import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 
 @Injectable()
 export class ReconciliationCreditService {
@@ -67,10 +72,21 @@ export class ReconciliationCreditService {
       // ledger destruction. Fail closed with 404 instead.
       const invoice = await tx.invoices.findFirst({
         where: { id: invoiceId, tenant_id: tenantId },
-        select: { id: true },
+        select: { id: true, status: true },
       });
       if (!invoice) {
         throw new NotFoundException(`Invoice ${invoiceId} not found`);
+      }
+      // Do not apply a credit note to a written-off invoice (cancelled/void/
+      // refunded) — crediting it would flip status back to paid/partial
+      // (resurrection). Fail closed BEFORE consuming the credit note.
+      if (
+        invoice.status &&
+        TERMINAL_CREDIT_STATUSES.includes(String(invoice.status).toLowerCase())
+      ) {
+        throw new BadRequestException(
+          `Invoice ${invoiceId} is ${invoice.status} and cannot receive a credit note`,
+        );
       }
 
       // Atomic conditional decrement: only succeeds if the note is active and
@@ -128,14 +144,22 @@ export class ReconciliationCreditService {
       // pre-increment `invoice.amount_paid` lets a concurrent credit/payment race
       // persist a status from a stale base (e.g. leaving a now fully-paid invoice
       // 'partial'). Re-reading after the increment, inside this tx, is authoritative.
-      await tx.invoices.updateMany({
-        where: { id: invoiceId, tenant_id: tenantId },
+      // Terminal filter in the WHERE too (race-safe with a concurrent cancel);
+      // 0 rows → skip the recompute (it would resurrect the write-off).
+      const credited = await tx.invoices.updateMany({
+        where: {
+          id: invoiceId,
+          tenant_id: tenantId,
+          status: { notIn: TERMINAL_CREDIT_STATUSES },
+        },
         data: {
           amount_paid: { increment: amt },
           updated_at: new Date(),
         },
       });
-      await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+      if (credited.count > 0) {
+        await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+      }
 
       return {
         success: true,

@@ -18,6 +18,7 @@ import {
   findLeaveRequestsByStaff,
   findOpenLeaveRequest,
 } from './leave-requests-query.helper';
+import { cancelLeaveRequestTx } from './leave-cancel.helper';
 
 @Injectable()
 export class LeaveRequestsService {
@@ -155,43 +156,11 @@ export class LeaveRequestsService {
   }
 
   async cancel(id: string, tenantId: string, staffId: string) {
-    // R6-06: refund + status flip must be atomic with a compare-and-set. The
-    // conditional updateMany excludes already-cancelled rows; only the winner
-    // (count===1) of two concurrent cancels refunds, and the refund only fires
-    // when the prior status was APPROVED — preventing a double-refund race.
+    // R6-06 + R13: the refund is keyed on a CAS FROM APPROVED (not a pre-read
+    // snapshot — a concurrent approve() can debit the balance between the read
+    // and the write); see cancelLeaveRequestTx. Atomic with the status flip.
     return this.prisma.$transaction(async (tx) => {
-      const request = await tx.staff_leave_requests.findFirst({
-        where: { id, tenant_id: tenantId, staff_id: staffId },
-      });
-
-      if (!request) throw new NotFoundException('Leave request not found');
-
-      const transitioned = await tx.staff_leave_requests.updateMany({
-        where: {
-          id,
-          tenant_id: tenantId,
-          staff_id: staffId,
-          status: { not: LeaveStatus.CANCELLED },
-        },
-        data: { status: LeaveStatus.CANCELLED, updated_at: new Date() },
-      });
-
-      if (transitioned.count === 0) {
-        throw new BadRequestException('Request is already cancelled');
-      }
-
-      if (String(request.status) === String(LeaveStatus.APPROVED)) {
-        await this.balanceTx.adjust(
-          tx,
-          request.staff_id,
-          request.leave_type,
-          request.total_days,
-          tenantId,
-          1,
-          new Date(request.start_date).getUTCFullYear(),
-        );
-      }
-
+      await cancelLeaveRequestTx(tx, this.balanceTx, { id, tenantId, staffId });
       return tx.staff_leave_requests.findFirst({
         where: { id, tenant_id: tenantId },
       });

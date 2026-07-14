@@ -17,7 +17,9 @@ describe('ReconciliationMatchingService', () => {
       invoices: {
         findFirst: jest.fn(),
         update: jest.fn(),
-        updateMany: jest.fn(),
+        // Default the credit increment to 1 row so the count-gated status
+        // recompute runs (a 0-row increment = a since-cancelled invoice).
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       payments: {
         findMany: jest.fn(),
@@ -610,6 +612,29 @@ describe('ReconciliationMatchingService', () => {
       },
     );
 
+    it('skips the status recompute when the increment races a concurrent cancel (0 rows) — no resurrection', async () => {
+      // Pre-read is non-terminal (passes the fast-fail), but a concurrent cancel
+      // commits before the atomic increment, so the terminal-filtered increment
+      // matches 0 rows. The status recompute MUST be skipped — running it on a
+      // 0-row increment would recompute 'pending' and resurrect the write-off.
+      prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 500 });
+      prisma.invoices.findFirst.mockResolvedValue({
+        id: 'i1',
+        amount_paid: 0,
+        total_amount: 1000,
+        status: 'pending',
+      });
+      prisma.invoices.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.applyPaymentToInvoice('p1', 'i1', 500, 't1');
+
+      const statusWrite = prisma.invoices.updateMany.mock.calls.find(
+        (c: [{ data?: { status?: unknown } }]) =>
+          c[0].data?.status !== undefined,
+      );
+      expect(statusWrite).toBeUndefined();
+    });
+
     it('marks invoice as paid when totals match within tolerance (status from post-increment re-read)', async () => {
       prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
       prisma.invoices.findFirst
@@ -624,7 +649,11 @@ describe('ReconciliationMatchingService', () => {
       });
       // The increment is written WITHOUT a status...
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i1', tenant_id: 't1' },
+        where: {
+          id: 'i1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 100 } },
       });
       // ...then the status is derived from the re-read post-increment total.
@@ -676,7 +705,11 @@ describe('ReconciliationMatchingService', () => {
         .mockResolvedValueOnce({ amount_paid: 50, total_amount: 200 });
       await service.applyPaymentToInvoice('p1', 'i1', 50, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i1', tenant_id: 't1' },
+        where: {
+          id: 'i1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 50 } },
       });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
@@ -696,7 +729,11 @@ describe('ReconciliationMatchingService', () => {
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       await service.applyPaymentToInvoice('p1', 'i1', 100, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i1', tenant_id: 't1' },
+        where: {
+          id: 'i1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 100 } },
       });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({

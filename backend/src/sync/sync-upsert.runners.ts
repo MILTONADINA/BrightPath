@@ -13,6 +13,7 @@ import {
   assertSyncGradeMutable,
 } from './sync-upsert.helpers';
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
+import { assertCanMarkClass } from '../attendance/attendance-class-ownership.helper';
 
 export interface SyncUpsertResult {
   success: true;
@@ -64,8 +65,13 @@ export async function upsertAttendance(
   dto: SyncPushAttendanceDto,
   userId: string,
   tenantId: string,
+  roles?: string[],
 ): Promise<SyncUpsertResult> {
   await assertOwnedInTenant(prisma, 'classes', dto.class_id, tenantId, 'Class');
+  // Object-level authz parity with the online markBulkAttendance: a plain
+  // teacher may only mark a class assigned to them. Without this, the sync route
+  // is a back-door to overwrite another teacher's class attendance.
+  await assertCanMarkClass(prisma, userId, dto.class_id, tenantId, roles);
   return prisma.$transaction(async (tx) => {
     const existing =
       (await tx.attendance_records.findFirst({

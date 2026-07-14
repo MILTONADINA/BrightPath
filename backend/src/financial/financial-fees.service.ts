@@ -19,22 +19,16 @@ import { Prisma } from '@prisma/client';
 export class FinancialFeesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // ============================================================================
-  // FEE STRUCTURES
-  // ============================================================================
+  // ===================== FEE STRUCTURES =====================
 
   async createFeeStructure(tenantId: string, data: Record<string, unknown>) {
-    // R43-01: validate the client academic_year_id/grade_level_id belong to the
-    // caller's tenant before the write (the un-swept financial/ sibling of the
-    // finance/ R41-03 guard); findAllFeeStructures eager-joins them (leak).
+    // R43-01: validate client academic_year_id/grade_level_id are in-tenant before write.
     await assertFeeStructureFksInTenant(this.prisma, tenantId, {
       academic_year_id: data.academic_year_id as string | undefined,
       grade_level_id: data.grade_level_id as string | undefined,
     });
-    // R86-01: idempotency BEFORE the create — fee_structures has no natural
-    // @@unique, so a retry/double-click/offline-replay would insert a second
-    // identical fee line and double-bill every student. Dedup on the tenant-
-    // scoped natural key (academic_year_id, name, category, grade_level_id).
+    // R86-01: idempotency before create (no natural @@unique) — dedup on tenant-scoped
+    // natural key to avoid double-billing on retry/double-click/offline-replay.
     // prettier-ignore
     const existing = await findExistingFeeStructure(this.prisma, tenantId, data);
     if (existing) return existing;
@@ -78,24 +72,15 @@ export class FinancialFeesService {
 
   // ===================== INVOICES =====================
 
-  /**
-   * R21-02: POST /financial/invoices. The body is the scalar CreateInvoiceDto
-   * (`student_id`, `amount`, …); buildInvoiceCreateData validates the student is
-   * in the caller's tenant, derives academic_year_id from the current academic
-   * year, and anchors total_amount/balance on the validated `amount` (the old
-   * code read a stripped `items[]` → total 0 and a stripped academic_year_id FK
-   * → 500). Mirrors finance/invoices.service.ts (R9-07).
-   */
+  // R21-02: POST /financial/invoices. buildInvoiceCreateData validates the student
+  // is in-tenant, derives academic_year_id, and anchors total/balance on `amount`.
   async createInvoice(
     tenantId: string,
     userId: string,
     data: Record<string, unknown>,
   ) {
-    // R71-03: idempotency BEFORE the create — buildInvoiceCreateData mints a
-    // fresh invoice_number each call so @@unique([tenant_id, invoice_number])
-    // never collides on a retry/double-click/offline-replay; without this guard
-    // a double-submit doubles the student's billed balance. Tenant-scoped on
-    // both tiers (client key, else natural key) because the DB role bypasses RLS.
+    // R71-03: idempotency before create (fresh invoice_number each call) — tenant-scoped
+    // dedup avoids doubling billed balance on retry/double-click/offline-replay.
     const existing = await findExistingInvoice(this.prisma, tenantId, data);
     if (existing) return existing;
     const createData = await buildInvoiceCreateData(
@@ -161,11 +146,8 @@ export class FinancialFeesService {
         invoiceItems: true,
       },
     });
-    // R49-01: a parent/student caller may only read an invoice for one of their
-    // OWN children. The list endpoint already scopes this way; the single-fetch
-    // did not, so a guessed invoice id leaked another family's financial record
-    // + guardian PII (the students.profiles join). Return the same null as
-    // not-found so this is not an existence oracle.
+    // R49-01: a parent/student caller may only read an invoice for their OWN child;
+    // else return null (same as not-found, so no existence oracle / cross-family leak).
     if (parentScopeUserId) {
       if (!invoice) return null;
       const childIds = await childStudentIds(

@@ -120,6 +120,6 @@ export class InstitutionJssController {
     @Request() req: AuthenticatedRequest,
     @Body() data: RecordPracticalScoreDto,
   ) {
-    return this.jssService.recordScore(req.user.sub, data);
+    return this.jssService.recordScore(req.user.sub, data, req.userRoles);
   }
 }

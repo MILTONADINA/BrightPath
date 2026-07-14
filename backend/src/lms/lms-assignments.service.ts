@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateLmsAssignmentDto } from './dto/create-lms-assignment.dto';
 import { UpdateLmsAssignmentDto } from './dto/update-lms-assignment.dto';
+import { assertAssignmentMutator } from '../assignments/assignment-tenant-guard';
 import {
   mapAssignment,
   mapSubmission,
@@ -91,17 +92,23 @@ export class LmsAssignmentsService {
     userId: string,
     id: string,
     dto: UpdateLmsAssignmentDto,
+    roles?: string[],
   ): Promise<LmsAssignmentView> {
     const tenantId = await this.tenant(userId);
     const existing = tenantId
       ? await this.prisma.lms_assignments.findFirst({
           where: { id, tenant_id: tenantId },
-          select: { id: true },
+          select: { id: true, created_by: true },
         })
       : null;
     if (!existing) {
       throw new NotFoundException('Assignment not found');
     }
+    // Object-level authz: a plain teacher may only modify their OWN assignment
+    // (created_by). Reuses the same guard the parallel /assignments PATCH path
+    // enforces — both mutate the shared lms_assignments table, so without this
+    // any teacher could tamper with another's assignment via the /lms route.
+    assertAssignmentMutator(existing.created_by, userId, roles);
     const updated = await this.prisma.lms_assignments.update({
       where: { id },
       data: this.buildUpdateData(dto),

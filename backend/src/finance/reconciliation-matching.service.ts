@@ -1,19 +1,10 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  OUTSTANDING_INVOICE_STATUSES,
-  TERMINAL_CREDIT_STATUSES,
-} from './invoice-status';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 // prettier-ignore
 import { applyPaymentAcrossInvoices, invoiceRemainingBalance } from './reconciliation-multi-apply';
-import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import { sameCurrencyWhere } from './reconciliation-currency';
-import { validateReconcileAmount } from './reconciliation-amount';
+import { applyPaymentToInvoiceRun } from './reconciliation-apply.helper';
 import { Prisma } from '@prisma/client';
 
 export interface ReconciliationResult {
@@ -69,9 +60,7 @@ export class ReconciliationMatchingService {
 
     for (const invoice of candidates) {
       if (tempRemaining <= 0) break;
-      // Allocate against the REMAINING BALANCE (total - amount_paid), never the
-      // full total: a 'partial' candidate is already partly paid, so crediting
-      // its total would push amount_paid past total (R13-02 over-credit).
+      // Allocate against remaining balance, not total, to avoid over-credit (R13-02).
       const balance = invoiceRemainingBalance(invoice);
       if (balance <= 0) continue;
       const amount = Math.min(tempRemaining, balance);
@@ -81,8 +70,7 @@ export class ReconciliationMatchingService {
 
     if (Math.abs(tempRemaining) >= 0.01) return null;
 
-    // Credit EACH matched invoice (R4-09 — the prior loop only credited the
-    // first). Report only the invoices actually credited (no overstated match).
+    // Credit each matched invoice (R4-09); report only those actually credited.
     const matchedInvoices = await applyPaymentAcrossInvoices(
       tx,
       payment.id,
@@ -112,8 +100,7 @@ export class ReconciliationMatchingService {
     ) => Promise<void>,
   ): Promise<ReconciliationResult | null> {
     const paymentAmount = Number(payment.amount);
-    // Match on remaining balance (total - amount_paid), not raw total, so the
-    // full-payment apply can't exceed the balance and abort the tx (R13-02).
+    // Match on remaining balance, not total, so apply can't exceed it (R13-02).
     const matchingInvoice = candidates.find(
       (inv) => invoiceRemainingBalance(inv) - paymentAmount >= -0.01,
     );
@@ -139,62 +126,10 @@ export class ReconciliationMatchingService {
   ): Promise<void> {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
-    const run = async (tx: Prisma.TransactionClient) => {
-      const payment = await tx.payments.findFirst({
-        where: { id: paymentId, tenant_id: tenantId },
-      });
-      if (!payment)
-        throw new NotFoundException(`Payment ${paymentId} not found`);
+    const run = (tx: Prisma.TransactionClient) =>
+      applyPaymentToInvoiceRun(tx, { paymentId, invoiceId, amount, tenantId });
 
-      const invoiceRecord = await tx.invoices.findFirst({
-        where: { id: invoiceId, tenant_id: tenantId },
-      });
-      if (!invoiceRecord)
-        throw new NotFoundException(`Invoice ${invoiceId} not found`);
-
-      // Reject reconciling a written-off invoice — fast-fail on the pre-read
-      // (auto-match feeds only OUTSTANDING; this hits a manual explicit invoiceId).
-      if (
-        invoiceRecord.status &&
-        TERMINAL_CREDIT_STATUSES.includes(
-          String(invoiceRecord.status).toLowerCase(),
-        )
-      ) {
-        throw new BadRequestException(
-          `Invoice ${invoiceId} is ${invoiceRecord.status} and cannot be reconciled`,
-        );
-      }
-
-      // Never trust the caller's amount: it cannot exceed what was actually
-      // paid (the tenant-scoped payment row) nor the invoice's open balance.
-      const amt = validateReconcileAmount(amount, payment, invoiceRecord);
-
-      // Idempotency: claim the payment only if not yet applied → no double-credit.
-      const claimed = await tx.payments.updateMany({
-        where: { id: paymentId, tenant_id: tenantId, invoice_id: null },
-        data: { invoice_id: invoiceId },
-      });
-      if (claimed.count === 0) return;
-
-      // Atomic increment + post-increment status recompute (R10-09). The terminal
-      // filter is IN the WHERE too: a concurrent cancel can commit between the
-      // pre-read and here (READ COMMITTED TOCTOU); 0 rows → skip the recompute
-      // (running it on a 0-row increment would itself resurrect the write-off).
-      const credited = await tx.invoices.updateMany({
-        where: {
-          id: invoiceId,
-          tenant_id: tenantId,
-          status: { notIn: TERMINAL_CREDIT_STATUSES },
-        },
-        data: { amount_paid: { increment: amt } },
-      });
-      if (credited.count > 0) {
-        await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
-      }
-    };
-
-    // Join the engine's tx when present so the whole multi-invoice
-    // reconciliation is atomic (no independent nested transaction).
+    // Join the engine's tx when present for atomic multi-invoice reconciliation.
     if (externalTx) {
       await run(externalTx);
     } else {

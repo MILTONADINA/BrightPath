@@ -22,6 +22,42 @@ export function assertJssScoreWithinBounds(
   }
 }
 
+// Roles allowed to overwrite ANY teacher's JSS score. A plain teacher may only
+// overwrite a score they entered themselves (mirrors GradesOwnershipService).
+const PRIVILEGED_JSS_SCORE_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'owner',
+  'hod',
+  'exam_officer',
+];
+
+/**
+ * Object-level authz for OVERWRITING an existing JSS practical score: a plain
+ * teacher may only overwrite a score THEY entered (graded_by). Privileged roles
+ * bypass, and a brand-new score (no prior owner) is allowed. Mirrors
+ * GradesOwnershipService.assertCanMutate — without it any teacher could overwrite
+ * another teacher's recorded score for a student they don't teach.
+ */
+export function assertCanMutateJssScore(
+  existingGradedBy: string | null,
+  userId?: string,
+  roles?: string[],
+): void {
+  const privileged = (roles ?? []).some((r) =>
+    PRIVILEGED_JSS_SCORE_ROLES.includes(r),
+  );
+  if (
+    userId &&
+    !privileged &&
+    existingGradedBy &&
+    existingGradedBy !== userId
+  ) {
+    throw new ForbiddenException('You can only modify a score you entered');
+  }
+}
+
 /**
  * Server-authoritative tenant enforcement for JSS practical-score writes.
  *
@@ -38,6 +74,7 @@ export async function resolveJssScoreTenant(
   userId: string,
   assessmentId: string,
   studentId: string,
+  roles?: string[],
 ): Promise<{ tenantId: string; maxScore: number }> {
   const profile = await prisma.profiles.findUnique({
     where: { id: userId },
@@ -46,7 +83,7 @@ export async function resolveJssScoreTenant(
   if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
   const tenantId = profile.tenant_id;
 
-  const [assessment, student] = await Promise.all([
+  const [assessment, student, existingScore] = await Promise.all([
     prisma.jss_practical_assessments.findFirst({
       where: { id: assessmentId, tenant_id: tenantId },
       select: { id: true, max_score: true },
@@ -55,9 +92,19 @@ export async function resolveJssScoreTenant(
       where: { id: studentId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
     }),
+    prisma.jss_practical_scores.findFirst({
+      where: {
+        assessment_id: assessmentId,
+        student_id: studentId,
+        tenant_id: tenantId,
+      },
+      select: { graded_by: true },
+    }),
   ]);
   if (!assessment) throw new NotFoundException('Assessment not found');
   if (!student) throw new NotFoundException('Student not found');
+  // Object-level authz: a plain teacher may only OVERWRITE a score they entered.
+  assertCanMutateJssScore(existingScore?.graded_by ?? null, userId, roles);
 
   // max_score is the percentage divisor (Decimal(5,2), default 100). Surface it
   // so recordScore can reject a score above the assessment ceiling (>100%).

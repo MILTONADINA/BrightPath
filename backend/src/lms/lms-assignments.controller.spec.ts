@@ -41,7 +41,7 @@ describe('LmsAssignmentsController', () => {
     service.update.mockResolvedValue({ id: 'a1' });
     const dto = { is_published: false } as any;
     await controller.update('a1', dto, req);
-    expect(service.update).toHaveBeenCalledWith('u1', 'a1', dto);
+    expect(service.update).toHaveBeenCalledWith('u1', 'a1', dto, req.userRoles);
   });
 
   it('delegates mySubmission with subject and assignment id', async () => {

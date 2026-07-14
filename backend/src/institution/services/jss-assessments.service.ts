@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { resolveJssScoreTenant, assertJssScoreWithinBounds } from './jss-tenant-guard'; // prettier-ignore
 import { duplicateAssessmentWhere } from './jss-assessment-dedup.helper';
+import { fetchCareerInterests } from './jss-career-interests.helper';
 import {
   CreatePracticalAssessmentDto,
   RecordPracticalScoreDto,
@@ -82,9 +83,14 @@ export class JssAssessmentsService {
     });
   }
 
-  async recordScore(userId: string, data: RecordPracticalScoreDto) {
-    // Tenant guard (404 on miss): both ids confirmed in-tenant pre-upsert.
-    const { tenantId, maxScore } = await resolveJssScoreTenant(this.prisma, userId, data.assessment_id, data.student_id); // prettier-ignore
+  async recordScore(
+    userId: string,
+    data: RecordPracticalScoreDto,
+    roles?: string[],
+  ) {
+    // Tenant + object-level authz guard (404 on miss; a plain teacher may only
+    // overwrite a score they entered). Confirms both ids in-tenant pre-upsert.
+    const { tenantId, maxScore } = await resolveJssScoreTenant(this.prisma, userId, data.assessment_id, data.student_id, roles); // prettier-ignore
     // Per-assessment ceiling: reject a score above the assessment max (>100%).
     assertJssScoreWithinBounds(data.score, maxScore);
 
@@ -153,24 +159,7 @@ export class JssAssessmentsService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    // Tenant + optional studentId scope; absent table degrades to empty list.
-    try {
-      const rows = studentId
-        ? await this.prisma.$queryRaw<Record<string, unknown>[]>`
-            SELECT * FROM student_career_interests
-            WHERE tenant_id = ${profile.tenant_id}::uuid
-              AND student_id = ${studentId}::uuid
-            ORDER BY created_at DESC
-            LIMIT 200`
-        : await this.prisma.$queryRaw<Record<string, unknown>[]>`
-            SELECT * FROM student_career_interests
-            WHERE tenant_id = ${profile.tenant_id}::uuid
-            ORDER BY created_at DESC
-            LIMIT 200`;
-      return rows;
-    } catch {
-      return [] as unknown[];
-    }
+    return fetchCareerInterests(this.prisma, profile.tenant_id, studentId);
   }
 
   async recordCareerInterest(userId: string, data: RecordCareerInterestDto) {

@@ -19,7 +19,12 @@ describe('JssService', () => {
       create: jest.fn(),
       findFirst: jest.fn(),
     },
-    jss_practical_scores: { findMany: jest.fn(), create: jest.fn() },
+    jss_practical_scores: {
+      findMany: jest.fn(),
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      upsert: jest.fn().mockResolvedValue({ id: 'sc-1' }),
+    },
     career_exploration_activities: { findMany: jest.fn(), create: jest.fn() },
     student_clubs: {
       findMany: jest.fn(),
@@ -181,6 +186,61 @@ describe('JssService', () => {
         where: expect.objectContaining({ tenant_id: tenantId }),
       }),
     );
+  });
+
+  describe('recordScore object-level authz (R14)', () => {
+    const scoreData = {
+      assessment_id: 'assess-1',
+      student_id: 'stu-1',
+      score: 20,
+      feedback: 'x',
+    } as any;
+    const setupTenant = () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      // Once (not persistent) — clearAllMocks does NOT reset mockResolvedValue,
+      // so a persistent value would leak into the later createAssessment dedup.
+      mockPrisma.jss_practical_assessments.findFirst.mockResolvedValueOnce({
+        id: 'assess-1',
+        max_score: 100,
+      });
+      mockPrisma.students.findFirst.mockResolvedValueOnce({ id: 'stu-1' });
+    };
+
+    it('rejects a plain teacher overwriting a score entered by ANOTHER teacher', async () => {
+      setupTenant();
+      mockPrisma.jss_practical_scores.findFirst.mockResolvedValue({
+        graded_by: 'other-teacher',
+      });
+      await expect(service.recordScore(userId, scoreData)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockPrisma.jss_practical_scores.upsert).not.toHaveBeenCalled();
+    });
+
+    it('allows a teacher to overwrite a score THEY entered', async () => {
+      setupTenant();
+      mockPrisma.jss_practical_scores.findFirst.mockResolvedValue({
+        graded_by: userId,
+      });
+      await service.recordScore(userId, scoreData);
+      expect(mockPrisma.jss_practical_scores.upsert).toHaveBeenCalled();
+    });
+
+    it('allows a privileged role (admin) to overwrite any score', async () => {
+      setupTenant();
+      mockPrisma.jss_practical_scores.findFirst.mockResolvedValue({
+        graded_by: 'other-teacher',
+      });
+      await service.recordScore(userId, scoreData, ['admin']);
+      expect(mockPrisma.jss_practical_scores.upsert).toHaveBeenCalled();
+    });
+
+    it('allows a brand-new score (no prior owner)', async () => {
+      setupTenant();
+      mockPrisma.jss_practical_scores.findFirst.mockResolvedValue(null);
+      await service.recordScore(userId, scoreData);
+      expect(mockPrisma.jss_practical_scores.upsert).toHaveBeenCalled();
+    });
   });
 
   it('getScores: student projection is a narrow name-only select (no PII)', async () => {

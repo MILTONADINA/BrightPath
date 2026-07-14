@@ -8,6 +8,10 @@ import {
   paymentBelongsToParentChildren,
   shapeMpesaStatus,
 } from './financial-child-scope.helper';
+import {
+  getMpesaAccessToken,
+  generateMpesaPassword,
+} from './financial-mpesa-daraja.helper';
 
 // M-Pesa STK status read/reconcile path (Q-10): queries Daraja for a pending
 // push's result and reconciles the linked invoice. Daraja auth fns duplicated.
@@ -42,39 +46,6 @@ export class FinancialMpesaStatusService {
       this.mpesaConsumerSecret &&
       this.mpesaPasskey
     );
-  }
-
-  private async getMpesaAccessToken(): Promise<string> {
-    const credentials = Buffer.from(
-      `${this.mpesaConsumerKey}:${this.mpesaConsumerSecret}`,
-    ).toString('base64');
-    const res = await fetch(
-      `${this.mpesaBaseUrl}/oauth/v1/generate?grant_type=client_credentials`,
-      {
-        method: 'GET',
-        headers: { Authorization: `Basic ${credentials}` },
-      },
-    );
-    if (!res.ok) {
-      const body = await res.text();
-      throw new Error(
-        `M-Pesa OAuth token request failed (${res.status}): ${body}`,
-      );
-    }
-    const json = (await res.json()) as { access_token: string };
-    return json.access_token;
-  }
-
-  private generateMpesaPassword(): { timestamp: string; password: string } {
-    const now = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const timestamp =
-      `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
-      `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-    const password = Buffer.from(
-      `${this.mpesaShortcode}${this.mpesaPasskey}${timestamp}`,
-    ).toString('base64');
-    return { timestamp, password };
   }
 
   async checkMpesaStatus(
@@ -122,8 +93,15 @@ export class FinancialMpesaStatusService {
 
     if (this.mpesaCredentialsPresent && payment.status === 'pending') {
       try {
-        const accessToken = await this.getMpesaAccessToken();
-        const { timestamp, password } = this.generateMpesaPassword();
+        const accessToken = await getMpesaAccessToken(
+          this.mpesaBaseUrl,
+          this.mpesaConsumerKey,
+          this.mpesaConsumerSecret,
+        );
+        const { timestamp, password } = generateMpesaPassword(
+          this.mpesaShortcode,
+          this.mpesaPasskey,
+        );
         const queryRes = await fetch(
           `${this.mpesaBaseUrl}/mpesa/stkpushquery/v1/query`,
           {

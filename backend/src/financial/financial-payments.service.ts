@@ -16,10 +16,7 @@ import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 export class FinancialPaymentsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // ============================================================================
-  // PAYMENTS
-  // ============================================================================
-
+  // ---- PAYMENTS ----
   async recordPayment(
     tenantId: string,
     userId: string,
@@ -27,19 +24,15 @@ export class FinancialPaymentsService {
   ) {
     const amount = Math.round(Number(data.amount) * 100) / 100;
     const invoiceId = data.invoice_id as string | undefined;
-    // DTO's declared field (transaction_reference); the old data.payment_reference
-    // never matched the whitelisted DTO, so the dedup was dead + a null ref persisted.
+    // DTO field is transaction_reference (old payment_reference never matched whitelist).
     const ref = data.transaction_reference as string | undefined;
-    // NOT-NULL @db.Date column. Default to the tenant-LOCAL calendar date (new
-    // Date() truncates to UTC -> off-by-one; matches other finance writers).
+    // NOT-NULL @db.Date: default to tenant-LOCAL date (UTC new Date() is off-by-one).
     const paymentDate: Date | string = data.payment_date
       ? new Date(data.payment_date as string)
       : await resolveTenantLocalDate(this.prisma, tenantId);
 
     return this.prisma.$transaction(async (tx) => {
-      // Tenant-scoped read for the overpayment guard and status recompute. The
-      // student_id is DERIVED from the invoice (never trusted from the client),
-      // so an admin can't credit another student via a forged FK.
+      // Tenant-scoped read; student_id is DERIVED from the invoice (never client-trusted).
       const invoice = invoiceId
         ? await tx.invoices.findFirst({
             // deleted_at guard (BDB-18): never post against a soft-deleted one.
@@ -55,9 +48,7 @@ export class FinancialPaymentsService {
       // Anti-IDOR: reject a foreign/unresolved invoice_id before it is persisted.
       if (invoiceId && !invoice)
         throw new BadRequestException('Invoice not found');
-      // Never record a payment against a written-off invoice — crediting it
-      // would flip its status back to paid/partial (resurrection / over-
-      // collection). Reject up front, before the payment row is created.
+      // Never post against a written-off invoice — would resurrect its status.
       if (
         invoice?.status &&
         TERMINAL_CREDIT_STATUSES.includes(String(invoice.status).toLowerCase())
@@ -73,9 +64,7 @@ export class FinancialPaymentsService {
         data,
       );
 
-      // R72-14: UNCONDITIONAL idempotency. A transaction_reference rejects a
-      // replay; without one (cash), a natural-key match in a short window is a
-      // double-submit → return the existing payment, don't credit twice.
+      // R72-14: UNCONDITIONAL idempotency — ref rejects a replay; else a short-window natural-key match is a double-submit → return existing.
       const dup = await findDuplicatePayment(tx.payments, tenantId, {
         transactionReference: ref,
         invoiceId,
@@ -90,7 +79,6 @@ export class FinancialPaymentsService {
         });
         if (existing) return existing;
       }
-      // Overpayment is enforced race-safely on the guarded increment below.
 
       const payment = await tx.payments.create({
         data: {
@@ -109,17 +97,9 @@ export class FinancialPaymentsService {
       });
 
       if (invoiceId && invoice) {
-        // Overpayment enforced on the WRITE (mirrors the refund decrement's
-        // `amount_paid: { gte }` guard): for a known positive total, bound the
-        // new paid total with `amount_paid: { lte: total - amount }` so the
-        // stale pre-check can't be raced past the cap. 0 rows => a concurrent
-        // payment consumed the balance and this overpays. Unknown/0 total keeps
-        // the prior unconditional increment.
+        // Overpayment enforced on the WRITE via `amount_paid: { lte: total-amount }` (positive total) so a stale pre-check can't race the cap; 0 rows => overpay. Terminal filter in WHERE = race-safe vs concurrent cancel.
         const total =
           Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
-        // The terminal-status filter also lives in the atomic WHERE so a
-        // concurrent cancel between the read above and this write cannot slip a
-        // credit past (race-safe, mirrors creditInvoice).
         const where =
           total > 0
             ? {
@@ -142,9 +122,9 @@ export class FinancialPaymentsService {
             `Payment amount (${amount}) exceeds outstanding balance`,
           );
         }
-        // Derive status from the POST-increment amount_paid (never the stale
-        // start-of-tx read) — shared with the refund/reconcile paths.
-        await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+        // Recompute status only when credited (a 0-row race-cancel must not resurrect).
+        if (incremented.count > 0)
+          await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
       }
       return payment;
     });
@@ -158,9 +138,7 @@ export class FinancialPaymentsService {
       where: where as { tenant_id: string; student_id?: string },
       take: 100,
       orderBy: { payment_date: 'desc' },
-      // PII clamp: a payments list only labels the payer. `profiles:true`
-      // (email/phone) + the full students row (national_id / date_of_birth /
-      // guardian_*) over-fetch — project the identity fields the UI renders.
+      // PII clamp: project only identity fields the UI renders (no profiles/full row).
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
         invoices: true,
@@ -168,20 +146,15 @@ export class FinancialPaymentsService {
     });
   }
 
-  // R55-01: parent-reachable receipt read — restrict a parent/student caller to
-  // their OWN children (anti cross-family IDOR). See getReceiptScoped.
+  // R55-01: restrict a parent/student caller to their OWN children (anti cross-family IDOR).
   async getReceipt(tenantId: string, id: string, parentScopeUserId?: string) {
     return getReceiptScoped(this.prisma, tenantId, id, parentScopeUserId);
   }
 
-  // ============================================================================
-  // STATS
-
+  // ---- STATS ----
   async getFeeStats(tenantId: string) {
     const totalInvoiced = await this.prisma.invoices.aggregate({
-      // Canonical spelling is 'cancelled' (double-l); the legacy single-l
-      // 'canceled' can never match a persisted row, so the exclusion silently
-      // no-op'd and cancelled invoices inflated the total.
+      // Canonical spelling is 'cancelled' (double-l); legacy 'canceled' never matched.
       // prettier-ignore
       where: { tenant_id: tenantId, status: { not: 'cancelled' }, deleted_at: null },
       _sum: { total_amount: true },
@@ -201,8 +174,7 @@ export class FinancialPaymentsService {
     );
     const paidCount =
       invoiceCounts.find((c) => c.status === 'paid')?._count.id || 0;
-    // Pending = outstanding-but-not-yet-overdue ('pending' + 'partial'; overdue
-    // is reported separately). Sum BOTH groups (a single .find() would miss one).
+    // Pending = outstanding-but-not-overdue; sum BOTH groups (a .find() misses one).
     const pendingStatuses: string[] = OUTSTANDING_INVOICE_STATUSES.filter(
       (s) => s !== 'overdue',
     );

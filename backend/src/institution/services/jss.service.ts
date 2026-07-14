@@ -29,8 +29,8 @@ export class JssService {
   getScores(userId: string, assessmentId?: string, studentId?: string) {
     return this.assessmentsSvc.getScores(userId, assessmentId, studentId);
   }
-  recordScore(userId: string, data: RecordPracticalScoreDto) {
-    return this.assessmentsSvc.recordScore(userId, data);
+  recordScore(userId: string, data: RecordPracticalScoreDto, roles?: string[]) {
+    return this.assessmentsSvc.recordScore(userId, data, roles);
   }
 
   // ===== Career Exploration =====

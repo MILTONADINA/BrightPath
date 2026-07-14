@@ -362,6 +362,47 @@ describe('FinancialPaymentsService', () => {
       });
     });
 
+    it('R14: a total<=0 invoice race-cancelled mid-tx is NOT resurrected (0-row increment skips the status recompute)', async () => {
+      // Pre-read is non-terminal; total is 0/null so the overpayment throw is
+      // skipped. A concurrent cancel commits, so the terminal-filtered increment
+      // matches 0 rows — the status recompute MUST be skipped (recomputing
+      // invoiceStatusForPaid(0,0)='paid' would resurrect the written-off invoice).
+      const tx = {
+        payments: {
+          create: jest.fn().mockResolvedValue({ id: 'p1', amount: 50 }),
+          findFirst: jest.fn().mockResolvedValue(null),
+        },
+        invoices: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'inv1',
+            amount_paid: 0,
+            total_amount: 0,
+            student_id: 's1',
+            status: 'pending',
+          }),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }), // race-cancelled
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
+        cb(tx),
+      );
+
+      await service.recordPayment('t1', 'user-1', {
+        amount: 50,
+        invoice_id: 'inv1',
+        payment_method: 'cash',
+        student_id: 's1',
+        payment_date: '2024-01-01',
+      });
+
+      // Only the (0-row) increment ran; no status-recompute write fired.
+      const statusWrite = tx.invoices.updateMany.mock.calls.find(
+        (c: [{ data?: { status?: unknown } }]) =>
+          c[0].data?.status !== undefined,
+      );
+      expect(statusWrite).toBeUndefined();
+    });
+
     // =======================================================================
     // R20-01 regression: DTO <-> service contract drift over the real HTTP path
     // =======================================================================

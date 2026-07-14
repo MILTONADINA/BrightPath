@@ -54,7 +54,14 @@ export class SyncUpsertService {
     assertSyncUpsertAuthorized(table, roles);
     if (table === 'attendance_records') {
       const dto = await validateSyncDto(SyncPushAttendanceDto, raw);
-      return upsertAttendance(this.prisma, this.audit, dto, userId, tenantId);
+      return upsertAttendance(
+        this.prisma,
+        this.audit,
+        dto,
+        userId,
+        tenantId,
+        roles,
+      );
     }
     if (table === 'grades') {
       const dto = await validateSyncDto(SyncPushGradeDto, raw);

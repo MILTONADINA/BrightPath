@@ -133,9 +133,36 @@ describe('LmsAssignmentsService', () => {
       expect(prisma.lms_assignments.findFirst).not.toHaveBeenCalled();
     });
 
+    it("R14: a plain teacher cannot modify ANOTHER teacher's assignment (object-level authz)", async () => {
+      const { ForbiddenException } = require('@nestjs/common');
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'other-teacher',
+      });
+      await expect(
+        service.update('u1', 'a1', { is_published: false }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.lms_assignments.update).not.toHaveBeenCalled();
+    });
+
+    it('R14: a privileged role (admin) may modify any assignment', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'other-teacher',
+      });
+      prisma.lms_assignments.update.mockResolvedValue(assignmentRow());
+      await service.update('u1', 'a1', { is_published: false }, ['admin']);
+      expect(prisma.lms_assignments.update).toHaveBeenCalled();
+    });
+
     it('applies every provided field after asserting ownership', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.lms_assignments.findFirst.mockResolvedValue({ id: 'a1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
       prisma.lms_assignments.update.mockResolvedValue(assignmentRow());
       await service.update('u1', 'a1', {
         course_id: 'c2',
@@ -154,7 +181,7 @@ describe('LmsAssignmentsService', () => {
       const data = prisma.lms_assignments.update.mock.calls[0][0].data;
       expect(prisma.lms_assignments.findFirst).toHaveBeenCalledWith({
         where: { id: 'a1', tenant_id: 't1' },
-        select: { id: true },
+        select: { id: true, created_by: true },
       });
       expect(data.course_id).toBe('c2');
       expect(data.due_date).toBeInstanceOf(Date);
@@ -165,7 +192,10 @@ describe('LmsAssignmentsService', () => {
 
     it('clears due_date when explicitly set to null and skips omitted fields', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.lms_assignments.findFirst.mockResolvedValue({ id: 'a1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
       prisma.lms_assignments.update.mockResolvedValue(assignmentRow());
       await service.update('u1', 'a1', { due_date: null as any });
       const data = prisma.lms_assignments.update.mock.calls[0][0].data;

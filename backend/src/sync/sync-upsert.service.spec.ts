@@ -106,7 +106,14 @@ describe('SyncUpsertService', () => {
           .mockResolvedValue({ id: U.assessment, max_marks: 100 }),
       },
       subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'subj' }) },
-      class_sections: { findFirst: jest.fn().mockResolvedValue({ id: 'cs' }) },
+      // findFirst: grade sync tenant guard. findMany: assertCanMarkClass resolves
+      // the class's sections (attendance object-level authz). class_teacher_id is
+      // absent here so authz falls through to the class_subjects.findFirst
+      // (default: assigned), so an assigned teacher passes.
+      class_sections: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'cs' }),
+        findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+      },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term' }) },
       // Default: the caller IS assigned to the (class_section, subject) — so an
       // admin/privileged caller AND an assigned teacher both pass object-level
@@ -298,6 +305,28 @@ describe('SyncUpsertService', () => {
       ),
     ).rejects.toMatchObject({ code: ErrorCode.SYNC_DEPENDENCY_MISSING });
     expect(tx.attendance_entries.createMany).not.toHaveBeenCalled();
+  });
+
+  it('R14: blocks a synced attendance mark for a class the teacher is NOT assigned to (online-authz parity)', async () => {
+    // Not the homeroom teacher (class_teacher_id differs) and not a subject
+    // teacher of the class → assertCanMarkClass 403s, same as online markBulk.
+    prisma.class_sections.findMany.mockResolvedValue([
+      { id: 'sec-1', class_teacher_id: 'other-teacher' },
+    ]);
+    prisma.class_subjects.findFirst.mockResolvedValue(null);
+    await expect(
+      service.upsert(
+        'attendance_records',
+        {
+          ...attRaw(),
+          entries: [{ student_id: U.student, status: 'present' }],
+        },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.attendance_records.create).not.toHaveBeenCalled();
   });
 
   it('blocks a synced mark for an in-tenant student NOT enrolled in the class (mirrors online guard)', async () => {

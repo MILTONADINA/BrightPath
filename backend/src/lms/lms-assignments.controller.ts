@@ -61,7 +61,7 @@ export class LmsAssignmentsController {
     @Body() dto: UpdateLmsAssignmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.update(req.user.sub, id, dto);
+    return this.service.update(req.user.sub, id, dto, req.userRoles);
   }
 
   @Get('assignments/:id/my-submission')

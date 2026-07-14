@@ -477,7 +477,11 @@ describe('InstitutionController', () => {
     it('should call service with user sub and data', () => {
       const data = { assessment_id: 'a1', student_id: 's1', score: 75 } as any;
       controller.recordJSSScore(mockReq(), data);
-      expect(mockJssService.recordScore).toHaveBeenCalledWith('user-1', data);
+      expect(mockJssService.recordScore).toHaveBeenCalledWith(
+        'user-1',
+        data,
+        undefined, // req.userRoles forwarded for object-level authz
+      );
     });
   });
 

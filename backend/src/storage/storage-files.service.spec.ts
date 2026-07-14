@@ -67,6 +67,30 @@ describe('StorageFilesService', () => {
         service.upload('u1', 'student-photos', 'stu1', file()),
       ).rejects.toBeTruthy();
     });
+
+    it('sanitises a script-capable stored Content-Type (stored-XSS guard)', async () => {
+      // A text/html (or svg) upload must be stored as a non-rendering type so a
+      // public getPublicUrl() cannot execute it inline on the CDN origin.
+      await service.upload(
+        'u1',
+        'shared-resources',
+        'p',
+        file({ mimetype: 'text/html', originalname: 'evil.html' }),
+      );
+      expect(upload.mock.calls[0][2].contentType).toBe(
+        'application/octet-stream',
+      );
+    });
+
+    it('keeps a safe stored Content-Type (image/png) as-is', async () => {
+      await service.upload(
+        'u1',
+        'shared-resources',
+        'p',
+        file({ mimetype: 'image/png', originalname: 'a.png' }),
+      );
+      expect(upload.mock.calls[0][2].contentType).toBe('image/png');
+    });
   });
 
   describe('download', () => {

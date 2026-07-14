@@ -105,10 +105,16 @@ export class StorageFilesService {
     // Force the object under the tenant prefix; a fresh uuid avoids overwrite.
     const objectPath = `${tenantId}/${this.safeSegment(path)}/${randomUUID()}-${this.safeSegment(file.originalname)}`;
     const client = this.supabase.getClient();
+    // SECURITY: sanitise the STORED Content-Type too, not just the download
+    // response. shared-resources is served via a public getPublicUrl(), so a
+    // script-capable stored type (text/html, image/svg+xml) would execute inline
+    // on the Supabase CDN origin when the returned URL is opened — the same
+    // stored-XSS class the download path guards. safeContentType downgrades
+    // those to a non-rendering octet-stream at rest.
     const { error } = await client.storage
       .from(bucket)
       .upload(objectPath, file.buffer, {
-        contentType: file.mimetype || 'application/octet-stream',
+        contentType: StorageFilesService.safeContentType(file.mimetype),
         upsert: false,
       });
     if (error) {

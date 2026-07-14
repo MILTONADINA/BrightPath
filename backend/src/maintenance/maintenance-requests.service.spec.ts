@@ -8,6 +8,7 @@ describe('MaintenanceRequestsService', () => {
 
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     maintenance_requests: {
       count: jest.fn(),
       findMany: jest.fn(),

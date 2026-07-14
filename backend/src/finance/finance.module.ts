@@ -69,6 +69,8 @@ import { FinanceGatewayPaymentsService } from './finance-gateway-payments.servic
 import { FinanceGatewayStripeService } from './finance-gateway-stripe.service';
 import { FinanceMomoService } from './finance-momo.service';
 import { BankTransferService } from './bank-transfer.service';
+import { PaymentsGatewayController } from './payments-gateway.controller';
+import { PaymentsGatewayService } from './payments-gateway.service';
 import { FinanceDocumentsController } from './finance-documents.controller';
 import { FinancePdfService } from './finance-pdf.service';
 import { FinanceEmailService } from './finance-email.service';
@@ -80,6 +82,10 @@ import { FinanceInvoiceActionsController } from './finance-invoice-actions.contr
 import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
 import { FinanceIdempotencyController } from './finance-idempotency.controller';
 import { FinanceIdempotencyService } from './finance-idempotency.service';
+import { FinancePaymentGatewaysController } from './finance-payment-gateways.controller';
+import { FinancePaymentGatewaysService } from './finance-payment-gateways.service';
+import { FinanceFeeReminderTriggerController } from './finance-fee-reminder-trigger.controller';
+import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger.service';
 
 @Module({
   imports: [PrismaModule, CommonModule],
@@ -106,13 +112,16 @@ import { FinanceIdempotencyService } from './finance-idempotency.service';
     FinanceHouseholdsController,
     FinanceBankAccountsController,
     FinanceMessageTemplatesController,
+    FinanceFeeReminderTriggerController,
     FinanceFeeRemindersController,
     FinanceSubscriptionsController,
     FinanceDashboardController,
     FinancePlatformWritesController,
+    FinancePaymentGatewaysController,
     FinanceGatewaySettingsController,
     FinanceGatewayConfigController,
     FinanceGatewayPaymentsController,
+    PaymentsGatewayController,
     FinanceDocumentsController,
     FinanceProcurementController,
     FinanceOrgMgmtController,
@@ -139,6 +148,8 @@ import { FinanceIdempotencyService } from './finance-idempotency.service';
     FinanceBankAccountsService,
     FinanceMessageTemplatesService,
     FinanceFeeRemindersService,
+    FinanceFeeReminderTriggerService,
+    FinancePaymentGatewaysService,
     FinanceSubscriptionsService,
     FinanceSubscriptionCatalogService,
     FinanceDashboardService,
@@ -150,6 +161,7 @@ import { FinanceIdempotencyService } from './finance-idempotency.service';
     FinanceGatewayStripeService,
     FinanceMomoService,
     BankTransferService,
+    PaymentsGatewayService,
     FinancePdfService,
     FinanceEmailService,
     FinanceProcurementService,

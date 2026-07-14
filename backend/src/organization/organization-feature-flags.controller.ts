@@ -1,6 +1,7 @@
 import {
   Controller,
   Patch,
+  Post,
   Body,
   Param,
   ParseUUIDPipe,
@@ -21,6 +22,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { ToggleFeatureFlagDto } from './dto/toggle-feature-flag.dto';
+import { CreateFeatureFlagDto } from './dto/create-feature-flag.dto';
 
 /**
  * Per-tenant feature-flag override writes for the caller's tenant. Kept in its
@@ -34,6 +36,26 @@ import { ToggleFeatureFlagDto } from './dto/toggle-feature-flag.dto';
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OrganizationFeatureFlagsController {
   constructor(private readonly featureFlags: OrganizationFeatureFlagsService) {}
+
+  @Post('feature-flags')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({
+    summary: 'Create (upsert) a per-tenant feature-flag override',
+  })
+  @ApiResponse({ status: 201, description: 'Override created successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Feature flag not found' })
+  createFlag(@CurrentUser() user: AuthUser, @Body() dto: CreateFeatureFlagDto) {
+    if (!user.tenant_id) {
+      throw new BadRequestException('Tenant ID required');
+    }
+    return this.featureFlags.createTenantFlag(
+      user.tenant_id,
+      dto.feature_key,
+      dto.is_enabled,
+    );
+  }
 
   @Patch('feature-flags/:key')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)

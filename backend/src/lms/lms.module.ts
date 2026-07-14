@@ -9,6 +9,10 @@ import { LmsAssignmentsController } from './lms-assignments.controller';
 import { LmsAssignmentsService } from './lms-assignments.service';
 import { LmsReadsController } from './lms-reads.controller';
 import { LmsReadsService } from './lms-reads.service';
+import { LmsMaterialsCreateController } from './lms-materials-create.controller';
+import { LmsMaterialsCreateService } from './lms-materials-create.service';
+import { LmsSubmissionsController } from './lms-submissions.controller';
+import { LmsSubmissionsService } from './lms-submissions.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { FilesStorageService } from '../files/files-storage.service';
 
@@ -21,12 +25,16 @@ import { FilesStorageService } from '../files/files-storage.service';
     MaterialProgressController,
     LmsAssignmentsController,
     LmsReadsController,
+    LmsMaterialsCreateController,
+    LmsSubmissionsController,
   ],
   providers: [
     MaterialProgressService,
     LmsMaterialsQueryService,
     LmsAssignmentsService,
     LmsReadsService,
+    LmsMaterialsCreateService,
+    LmsSubmissionsService,
     FilesStorageService,
   ],
   exports: [],

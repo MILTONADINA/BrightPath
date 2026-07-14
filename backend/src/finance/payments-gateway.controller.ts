@@ -1,0 +1,79 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { PaymentsGatewayService } from './payments-gateway.service';
+import { AirtelInitiateDto, StripeRefundDto } from './dto/payments-gateway.dto';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+// Payer-capable roles (mirrors FinanceGatewayPaymentsController). A student/
+// parent can only ever touch their OWN payment: initiate/status are anchored to
+// their own invoice server-side, and by-reference scopes to their student_ids.
+const PAY_ROLES = [
+  UserRole.ADMIN,
+  UserRole.FINANCE,
+  UserRole.BURSAR,
+  UserRole.PARENT,
+  UserRole.STUDENT,
+];
+
+// Refunds are a staff-only money-movement action — never parent/student.
+const REFUND_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
+
+/**
+ * `/payments/*` alias surface consumed by the portal's PaymentGateway
+ * abstraction (StripeGateway / AirtelMoneyGateway). Thin — delegates to the
+ * shared, fully-secured finance gateway services.
+ */
+@ApiTags('Finance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('payments')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class PaymentsGatewayController {
+  constructor(private readonly service: PaymentsGatewayService) {}
+
+  @Get('by-reference/:reference')
+  @Roles(...PAY_ROLES)
+  @ApiOperation({
+    summary: 'Look up a payment by its gateway payment_reference',
+  })
+  @ApiParam({ name: 'reference' })
+  byReference(
+    @Param('reference') reference: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.service.findByReference(
+      req.user.sub,
+      reference,
+      req.userRoles ?? [],
+    );
+  }
+
+  @Post('airtel/initiate')
+  @Roles(...PAY_ROLES)
+  @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
+  airtel(@Body() dto: AirtelInitiateDto, @Req() req: AuthenticatedRequest) {
+    return this.service.airtelInitiate(req.user.sub, dto);
+  }
+
+  @Post('stripe/refund')
+  @Roles(...REFUND_ROLES)
+  @ApiOperation({ summary: 'Refund a Stripe payment' })
+  stripeRefund(@Body() dto: StripeRefundDto, @Req() req: AuthenticatedRequest) {
+    return this.service.stripeRefund(req.user.sub, dto);
+  }
+}

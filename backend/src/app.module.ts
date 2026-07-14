@@ -78,6 +78,7 @@ import { OfflineModule } from './offline/offline.module';
 import { AdminModule } from './admin/admin.module';
 import { AuthCalendarBillingModule } from './auth-calendar-billing/auth-calendar-billing.module';
 import { FilesModule } from './files/files.module';
+import { StorageModule } from './storage/storage.module';
 import { RealTimeMessagesModule } from './messages/messages.module';
 import { AppVersionModule } from './app-version/app-version.module';
 import { BackupModule } from './backup/backup.module';
@@ -222,6 +223,7 @@ import { ImportModule } from './import/import.module';
     AdminModule,
     AuthCalendarBillingModule,
     FilesModule,
+    StorageModule,
     // Real-time messaging infrastructure (Batch 10.3)
     RealTimeMessagesModule,
     // Native app version gating (Batch 11.3)

@@ -55,4 +55,42 @@ export class OrganizationFeatureFlagsService {
     }
     return this.setOverrideByKey(tenantId, flag[0].key, enabled);
   }
+
+  /**
+   * Create (upsert) a per-tenant feature-flag override and return the persisted
+   * row shaped as a TenantFeatureFlag. `rollout_percentage`/`metadata` have no
+   * backing column on `tenant_feature_overrides`, so metadata is surfaced as an
+   * empty object and rollout_percentage is omitted (see CreateFeatureFlagDto).
+   */
+  async createTenantFlag(
+    tenantId: string,
+    featureKey: string,
+    enabled: boolean,
+  ) {
+    const flag = await this.prisma.$queryRaw<Array<{ key: string }>>`
+      SELECT key FROM feature_flags WHERE key = ${featureKey} LIMIT 1
+    `;
+    if (flag.length === 0) {
+      throw new NotFoundException(`Feature flag '${featureKey}' not found`);
+    }
+    const rows = await this.prisma.$queryRaw<
+      Array<{ id: string; created_at: Date; updated_at: Date }>
+    >`
+      INSERT INTO tenant_feature_overrides (tenant_id, feature_key, is_enabled)
+      VALUES (${tenantId}::uuid, ${featureKey}, ${enabled})
+      ON CONFLICT (tenant_id, feature_key)
+      DO UPDATE SET is_enabled = ${enabled}, updated_at = NOW()
+      RETURNING id, created_at, updated_at
+    `;
+    const r = rows[0];
+    return {
+      id: r.id,
+      tenant_id: tenantId,
+      feature_key: featureKey,
+      is_enabled: enabled,
+      metadata: {},
+      created_at: r.created_at?.toISOString() ?? '',
+      updated_at: r.updated_at?.toISOString() ?? '',
+    };
+  }
 }

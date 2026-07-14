@@ -1,0 +1,90 @@
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
+
+/**
+ * Creates an initial class-placement row (enrollment_history) — the bare
+ * POST /academic/enrollment used by the portal's createEnrollment(). Sibling of
+ * MiscEnrollmentHistoryService (transfer/repeat/exit); kept separate so neither
+ * controller/service exceeds its line cap. Tenant is resolved from the caller's
+ * profile and every client-supplied FK is re-asserted against it.
+ */
+@Injectable()
+export class AcademicEnrollmentCreateService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async resolveTenant(userId: string): Promise<string> {
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!profile?.tenant_id) {
+      throw new ForbiddenException('User does not have a tenant assigned');
+    }
+    return profile.tenant_id;
+  }
+
+  private async assertStudent(studentId: string, tenantId: string) {
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!student) {
+      throw new NotFoundException('Student not found');
+    }
+  }
+
+  // enrollment_history has no DB FK to classes and the Prisma role bypasses RLS,
+  // so a class id must be proven to belong to the caller's tenant before it is
+  // written. (classes has no deleted_at column.)
+  private async assertClass(classId: string, tenantId: string) {
+    const klass = await this.prisma.classes.findFirst({
+      where: { id: classId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!klass) {
+      throw new NotFoundException('Class not found');
+    }
+  }
+
+  async create(userId: string, dto: CreateEnrollmentDto) {
+    const tenantId = await this.resolveTenant(userId);
+    await this.assertStudent(dto.student_id, tenantId);
+    await this.assertClass(dto.class_id, tenantId);
+    if (dto.transfer_from_class_id) {
+      await this.assertClass(dto.transfer_from_class_id, tenantId);
+    }
+    const enrolledAt = dto.enrolled_at ? new Date(dto.enrolled_at) : new Date();
+
+    // Idempotency: a double-submit must not open a second live placement on the
+    // same class. Reuse the existing open row if one is already there.
+    const existing = await this.prisma.enrollment_history.findFirst({
+      where: {
+        tenant_id: tenantId,
+        student_id: dto.student_id,
+        class_id: dto.class_id,
+        exited_at: null,
+        deleted_at: null,
+      },
+      orderBy: { enrolled_at: 'desc' },
+    });
+    if (existing) return existing;
+
+    return this.prisma.enrollment_history.create({
+      data: {
+        tenant_id: tenantId,
+        student_id: dto.student_id,
+        class_id: dto.class_id,
+        enrolled_at: enrolledAt,
+        is_repeat: dto.is_repeat ?? false,
+        is_transfer: dto.is_transfer ?? false,
+        transfer_from_class_id: dto.transfer_from_class_id ?? null,
+        house: dto.house ?? null,
+      },
+    });
+  }
+}

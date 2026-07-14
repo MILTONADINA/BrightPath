@@ -1,0 +1,73 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { PaymentsGatewayController } from './payments-gateway.controller';
+import { PaymentsGatewayService } from './payments-gateway.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+
+const req = {
+  user: { sub: 'u-1' },
+  userRoles: ['admin'],
+} as unknown as AuthenticatedRequest;
+
+describe('PaymentsGatewayController', () => {
+  let controller: PaymentsGatewayController;
+  let service: jest.Mocked<PaymentsGatewayService>;
+
+  beforeEach(async () => {
+    service = {
+      findByReference: jest.fn().mockResolvedValue({ id: 'pay-1' }),
+      airtelInitiate: jest.fn().mockResolvedValue({ id: 'pay-2' }),
+      stripeRefund: jest
+        .fn()
+        .mockResolvedValue({ success: true, refund_id: 're_1' }),
+    } as unknown as jest.Mocked<PaymentsGatewayService>;
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [PaymentsGatewayController],
+      providers: [{ provide: PaymentsGatewayService, useValue: service }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    controller = module.get(PaymentsGatewayController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('byReference delegates with sub, reference and userRoles', async () => {
+    await controller.byReference('pi_123', req);
+    expect(service.findByReference).toHaveBeenCalledWith('u-1', 'pi_123', [
+      'admin',
+    ]);
+  });
+
+  it('byReference forwards an empty roles array when req.userRoles is absent', async () => {
+    await controller.byReference('pi_123', {
+      user: { sub: 'u-1' },
+    } as unknown as AuthenticatedRequest);
+    expect(service.findByReference).toHaveBeenCalledWith('u-1', 'pi_123', []);
+  });
+
+  it('airtel delegates with sub and dto', async () => {
+    const dto = {
+      invoiceId: 'inv-1',
+      reference: 'AIRTEL-1',
+      phoneNumber: '256772123456',
+      amount: 5000,
+    };
+    await controller.airtel(dto, req);
+    expect(service.airtelInitiate).toHaveBeenCalledWith('u-1', dto);
+  });
+
+  it('stripeRefund delegates with sub and dto', async () => {
+    const dto = {
+      transactionId: 'pay-1',
+      payment_intent_id: 'pi_1',
+      amount: 100,
+    };
+    await controller.stripeRefund(dto, req);
+    expect(service.stripeRefund).toHaveBeenCalledWith('u-1', dto);
+  });
+});

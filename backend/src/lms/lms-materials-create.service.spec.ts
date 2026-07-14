@@ -1,0 +1,197 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
+import { LmsMaterialsCreateService } from './lms-materials-create.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
+
+const D = new Date('2026-01-01T00:00:00.000Z');
+
+function materialRow(over: Record<string, unknown> = {}) {
+  return {
+    id: 'm1',
+    tenant_id: 't1',
+    organization_id: 'o1',
+    course_id: 'c1',
+    subject_id: null,
+    class_id: null,
+    title: 'Notes',
+    description: 'desc',
+    material_type: 'document',
+    file_url: 'https://x/f',
+    external_url: null,
+    file_size_bytes: BigInt(2048),
+    duration_seconds: 60,
+    uploaded_by: 'u1',
+    visibility: 'students_only',
+    display_order: 3,
+    created_at: D,
+    updated_at: D,
+    ...over,
+  };
+}
+
+describe('LmsMaterialsCreateService', () => {
+  let service: LmsMaterialsCreateService;
+  let prisma: any;
+  let storage: { upload: jest.Mock; getPublicUrl: jest.Mock };
+  let supabase: any;
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: { findUnique: jest.fn() },
+      organizations: { findFirst: jest.fn() },
+      course_materials: { create: jest.fn() },
+    };
+    storage = {
+      upload: jest.fn(),
+      getPublicUrl: jest.fn(),
+    };
+    supabase = {
+      getClient: () => ({ storage: { from: () => storage } }),
+    };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        LmsMaterialsCreateService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: SupabaseService, useValue: supabase },
+      ],
+    }).compile();
+    service = module.get(LmsMaterialsCreateService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const file = {
+    originalname: 'my file!.pdf',
+    mimetype: 'application/pdf',
+    buffer: Buffer.from('data'),
+    size: 4,
+  };
+
+  describe('create', () => {
+    it('returns null when the caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      expect(
+        await service.create('u1', {
+          title: 't',
+          material_type: 'document',
+        }),
+      ).toBeNull();
+      expect(prisma.course_materials.create).not.toHaveBeenCalled();
+    });
+
+    it('throws 400 when the tenant has no organization', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.organizations.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create('u1', { title: 't', material_type: 'document' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.course_materials.create).not.toHaveBeenCalled();
+    });
+
+    it('persists with tenant/org/uploaded_by from server and maps the row', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });
+      prisma.course_materials.create.mockResolvedValue(materialRow());
+      const out = await service.create('u1', {
+        title: 'Notes',
+        description: 'desc',
+        material_type: 'document',
+        file_url: 'https://x/f',
+        course_id: 'c1',
+        visibility: 'students_only',
+        file_size_bytes: 2048,
+        duration_seconds: 60,
+        display_order: 3,
+      });
+      const data = prisma.course_materials.create.mock.calls[0][0].data;
+      expect(data.tenant_id).toBe('t1');
+      expect(data.organization_id).toBe('o1');
+      expect(data.uploaded_by).toBe('u1');
+      expect(typeof data.file_size_bytes).toBe('bigint');
+      expect(out).toMatchObject({
+        id: 'm1',
+        file_size_bytes: 2048,
+        created_at: D.toISOString(),
+        visibility: 'students_only',
+      });
+    });
+
+    it('defaults optional fields and null file size when omitted', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });
+      prisma.course_materials.create.mockResolvedValue(
+        materialRow({
+          file_size_bytes: null,
+          duration_seconds: null,
+          display_order: null,
+          visibility: null,
+          description: null,
+          file_url: null,
+        }),
+      );
+      const out = await service.create('u1', {
+        title: 'Notes',
+        material_type: 'link',
+      });
+      const data = prisma.course_materials.create.mock.calls[0][0].data;
+      expect(data.file_size_bytes).toBeNull();
+      expect(data.visibility).toBe('students_only');
+      expect(data.description).toBeNull();
+      expect(out).toMatchObject({
+        file_size_bytes: null,
+        visibility: 'students_only',
+      });
+    });
+  });
+
+  describe('uploadFile', () => {
+    it('throws 400 when no file is provided', async () => {
+      await expect(service.uploadFile('u1', undefined)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('throws 400 when the file exceeds the size ceiling', async () => {
+      const big = {
+        ...file,
+        size: 60 * 1024 * 1024,
+        buffer: Buffer.alloc(1),
+      };
+      await expect(service.uploadFile('u1', big)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('throws 400 when the caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      await expect(service.uploadFile('u1', file)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('throws 500 when storage upload fails', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      storage.upload.mockResolvedValue({ error: { message: 'boom' } });
+      await expect(service.uploadFile('u1', file)).rejects.toBeInstanceOf(
+        InternalServerErrorException,
+      );
+    });
+
+    it('uploads to a tenant-scoped sanitised path and returns the public url', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      storage.upload.mockResolvedValue({ error: null });
+      storage.getPublicUrl.mockReturnValue({
+        data: { publicUrl: 'https://cdn/x' },
+      });
+      const out = await service.uploadFile('u1', file);
+      const path = storage.upload.mock.calls[0][0];
+      expect(path).toMatch(/^t1\/lms-materials\//);
+      expect(path).toContain('my_file_.pdf');
+      expect(out).toEqual({ url: 'https://cdn/x' });
+    });
+  });
+});

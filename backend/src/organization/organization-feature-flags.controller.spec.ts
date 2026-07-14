@@ -11,6 +11,7 @@ describe('OrganizationFeatureFlagsController', () => {
   const service = {
     setOverrideByKey: jest.fn(),
     setOverrideById: jest.fn(),
+    createTenantFlag: jest.fn(),
   };
 
   const user = (tenant_id?: string) => ({ sub: 'u1', tenant_id }) as any;
@@ -60,6 +61,30 @@ describe('OrganizationFeatureFlagsController', () => {
       controller.toggleById(user(undefined), 'id', { isEnabled: true }),
     ).toThrow(BadRequestException);
   });
+
+  it('createFlag delegates key + enabled scoped to the JWT tenant', async () => {
+    service.createTenantFlag.mockResolvedValue({ id: 'ff1' });
+    await controller.createFlag(user('t1'), {
+      feature_key: 'attendance-v2',
+      is_enabled: true,
+      tenant_id: 'ignored',
+      metadata: { a: 1 },
+    });
+    expect(service.createTenantFlag).toHaveBeenCalledWith(
+      't1',
+      'attendance-v2',
+      true,
+    );
+  });
+
+  it('createFlag rejects when tenant context is missing', () => {
+    expect(() =>
+      controller.createFlag(user(undefined), {
+        feature_key: 'k',
+        is_enabled: true,
+      }),
+    ).toThrow(BadRequestException);
+  });
 });
 
 describe('OrganizationFeatureFlagsService', () => {
@@ -107,5 +132,46 @@ describe('OrganizationFeatureFlagsService', () => {
     await expect(
       service.setOverrideById('t1', 'missing', true),
     ).rejects.toThrow("Feature flag 'missing' not found");
+  });
+
+  it('createTenantFlag upserts and maps the returned row', async () => {
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ key: 'k1' }]) // existence check
+      .mockResolvedValueOnce([
+        {
+          id: 'ff-1',
+          created_at: new Date('2026-01-01T00:00:00Z'),
+          updated_at: new Date('2026-01-02T00:00:00Z'),
+        },
+      ]); // INSERT ... RETURNING
+    const res = await service.createTenantFlag('t1', 'k1', true);
+    expect(res).toEqual({
+      id: 'ff-1',
+      tenant_id: 't1',
+      feature_key: 'k1',
+      is_enabled: true,
+      metadata: {},
+      created_at: '2026-01-01T00:00:00.000Z',
+      updated_at: '2026-01-02T00:00:00.000Z',
+    });
+  });
+
+  it('createTenantFlag falls back to empty strings when timestamps are null', async () => {
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ key: 'k1' }])
+      .mockResolvedValueOnce([
+        { id: 'ff-2', created_at: null, updated_at: null },
+      ]);
+    const res = await service.createTenantFlag('t1', 'k1', false);
+    expect(res.created_at).toBe('');
+    expect(res.updated_at).toBe('');
+    expect(res.is_enabled).toBe(false);
+  });
+
+  it('createTenantFlag 404s when the flag key does not exist', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([]);
+    await expect(service.createTenantFlag('t1', 'nope', true)).rejects.toThrow(
+      "Feature flag 'nope' not found",
+    );
   });
 });

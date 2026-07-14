@@ -11,6 +11,8 @@ import { AuthDevController } from './auth-dev.controller';
 import { AuthIdentityController } from './auth-identity.controller';
 import { AuthUsernameController } from './auth-username.controller';
 import { AuthImpersonationController } from './auth-impersonation.controller';
+import { AuthVerificationController } from './auth-verification.controller';
+import { AuthVerificationService } from './auth-verification.service';
 import { ImpersonationService } from './impersonation.service';
 import { ImpersonationAuditService } from './impersonation-audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -32,10 +34,12 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
     AuthIdentityController,
     AuthUsernameController,
     AuthImpersonationController,
+    AuthVerificationController,
   ],
   providers: [
     SupabaseStrategy,
     PrismaService,
+    AuthVerificationService,
     ImpersonationService,
     ImpersonationAuditService,
     SecurityService,

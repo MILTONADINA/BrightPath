@@ -1,0 +1,277 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import axios from 'axios';
+import { PaymentsGatewayService } from './payments-gateway.service';
+import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { FinanceMomoService } from './finance-momo.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+jest.mock('axios');
+const mockedAxios = axios as jest.Mocked<typeof axios>;
+
+const U = 'u-1';
+const T = 'tenant-1';
+
+describe('PaymentsGatewayService', () => {
+  let service: PaymentsGatewayService;
+  let prisma: any;
+  let gateways: { getForCharge: jest.Mock };
+  let momo: { initiate: jest.Mock };
+
+  beforeEach(async () => {
+    prisma = {
+      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      payments: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      },
+      students: { findMany: jest.fn().mockResolvedValue([]) },
+      guardians: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    gateways = { getForCharge: jest.fn().mockResolvedValue(null) };
+    momo = { initiate: jest.fn() };
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        PaymentsGatewayService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: FinanceGatewaySettingsService, useValue: gateways },
+        { provide: FinanceMomoService, useValue: momo },
+      ],
+    }).compile();
+    service = module.get(PaymentsGatewayService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const payRow = {
+    id: 'pay-1',
+    status: 'completed',
+    amount: { toString: () => '5000' } as unknown as number,
+    payment_reference: 'pi_123',
+    updated_at: new Date('2026-01-02T03:04:05.000Z'),
+  };
+
+  // ---- findByReference ----
+
+  it('findByReference returns null when the caller has no tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    expect(await service.findByReference(U, 'pi_123', ['admin'])).toBeNull();
+    expect(prisma.payments.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('findByReference maps a found staff row (Number amount, ISO updated_at)', async () => {
+    prisma.payments.findFirst.mockResolvedValue(payRow);
+    const res = await service.findByReference(U, 'pi_123', ['admin']);
+    expect(res).toEqual({
+      id: 'pay-1',
+      status: 'completed',
+      amount: 5000,
+      payment_reference: 'pi_123',
+      updated_at: '2026-01-02T03:04:05.000Z',
+    });
+    const where = prisma.payments.findFirst.mock.calls[0][0].where;
+    expect(where.tenant_id).toBe(T);
+    expect(where.deleted_at).toBeNull();
+    expect(where.student_id).toBeUndefined(); // staff = no family restriction
+  });
+
+  it('findByReference returns null when no row matches', async () => {
+    prisma.payments.findFirst.mockResolvedValue(null);
+    expect(await service.findByReference(U, 'pi_x', ['admin'])).toBeNull();
+  });
+
+  it('findByReference short-circuits to null for an end-user with no students', async () => {
+    const res = await service.findByReference(U, 'pi_123', ['parent']);
+    expect(res).toBeNull();
+    expect(prisma.payments.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('findByReference scopes the query to an end-user accessible students', async () => {
+    prisma.students.findMany.mockResolvedValue([{ id: 's-1' }]);
+    prisma.payments.findFirst.mockResolvedValue(payRow);
+    await service.findByReference(U, 'pi_123', ['student']);
+    const where = prisma.payments.findFirst.mock.calls[0][0].where;
+    expect(where.student_id).toEqual({ in: ['s-1'] });
+  });
+
+  it('findByReference resolves roles from the DB when none are forwarded', async () => {
+    prisma.payments.findFirst.mockResolvedValue(payRow);
+    await service.findByReference(U, 'pi_123');
+    expect(prisma.user_roles.findMany).toHaveBeenCalled();
+  });
+
+  // ---- airtelInitiate ----
+
+  it('airtelInitiate maps a successful momo result', async () => {
+    momo.initiate.mockResolvedValue({
+      success: true,
+      paymentId: 'pay-9',
+      transaction_id: 'txn-9',
+    });
+    const dto = {
+      invoiceId: 'inv-1',
+      reference: 'AIRTEL-1',
+      phoneNumber: '256772123456',
+      amount: 5000,
+    };
+    const res = await service.airtelInitiate(U, dto);
+    expect(momo.initiate).toHaveBeenCalledWith(U, 'airtel', {
+      invoiceId: 'inv-1',
+      phone: '256772123456',
+      amount: 5000,
+      reference: 'AIRTEL-1',
+    });
+    expect(res).toEqual({
+      id: 'pay-9',
+      transactionId: 'txn-9',
+      error: undefined,
+    });
+  });
+
+  it('airtelInitiate surfaces a failed momo result as an error envelope', async () => {
+    momo.initiate.mockResolvedValue({
+      success: false,
+      error_message: 'Gateway not configured',
+    });
+    const res = await service.airtelInitiate(U, {
+      invoiceId: 'inv-1',
+      reference: 'AIRTEL-1',
+      phoneNumber: '256772123456',
+      amount: 5000,
+    });
+    expect(res).toEqual({
+      id: '',
+      transactionId: undefined,
+      error: 'Gateway not configured',
+    });
+  });
+
+  // ---- stripeRefund ----
+
+  const refundDto = {
+    transactionId: 'pay-1',
+    payment_intent_id: 'pi_123',
+    amount: 5000,
+  };
+  const stripeCfg = { is_enabled: true, secret_key: 'sk_test' };
+
+  it('stripeRefund fails when the caller has no tenant', async () => {
+    prisma.profiles.findUnique.mockResolvedValue(null);
+    expect(await service.stripeRefund(U, refundDto)).toEqual({
+      success: false,
+      refund_id: '',
+    });
+  });
+
+  it('stripeRefund fails when the payment is not found', async () => {
+    prisma.payments.findFirst.mockResolvedValue(null);
+    expect(await service.stripeRefund(U, refundDto)).toEqual({
+      success: false,
+      refund_id: '',
+    });
+    expect(gateways.getForCharge).not.toHaveBeenCalled();
+  });
+
+  it('stripeRefund fails when the gateway is unconfigured/disabled', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-1',
+      payment_reference: 'pi_123',
+      currency: 'USD',
+    });
+    gateways.getForCharge.mockResolvedValue({ is_enabled: false });
+    expect(await service.stripeRefund(U, refundDto)).toEqual({
+      success: false,
+      refund_id: '',
+    });
+  });
+
+  it('stripeRefund fails when there is no PaymentIntent to refund', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-1',
+      payment_reference: null,
+      currency: 'USD',
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    expect(await service.stripeRefund(U, { transactionId: 'pay-1' })).toEqual({
+      success: false,
+      refund_id: '',
+    });
+  });
+
+  it('stripeRefund fails gracefully when Stripe throws', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-1',
+      payment_reference: 'pi_123',
+      currency: 'USD',
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockRejectedValue(new Error('stripe down'));
+    expect(await service.stripeRefund(U, refundDto)).toEqual({
+      success: false,
+      refund_id: '',
+    });
+  });
+
+  it('stripeRefund fails when Stripe returns no refund id', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-1',
+      payment_reference: 'pi_123',
+      currency: 'USD',
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockResolvedValue({ data: {} });
+    expect(await service.stripeRefund(U, refundDto)).toEqual({
+      success: false,
+      refund_id: '',
+    });
+  });
+
+  it('stripeRefund issues the refund with amount and marks the row refunded', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-1',
+      payment_reference: 'pi_123',
+      currency: 'USD',
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockResolvedValue({ data: { id: 're_1' } });
+    const res = await service.stripeRefund(U, refundDto);
+    expect(res).toEqual({ success: true, refund_id: 're_1' });
+    const body = mockedAxios.post.mock.calls[0][1] as string;
+    expect(body).toContain('payment_intent=pi_123');
+    expect(body).toContain('amount=500000'); // 5000 USD -> minor units
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith({
+      where: { id: 'pay-1', tenant_id: T },
+      data: expect.objectContaining({ status: 'refunded' }),
+    });
+  });
+
+  it('stripeRefund issues a full refund (no amount param) when amount omitted', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-1',
+      payment_reference: 'pi_123',
+      currency: 'USD',
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockResolvedValue({ data: { id: 're_2' } });
+    await service.stripeRefund(U, { transactionId: 'pay-1' });
+    const body = mockedAxios.post.mock.calls[0][1] as string;
+    expect(body).not.toContain('amount=');
+  });
+
+  it('stripeRefund still reports success when the status write fails', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-1',
+      payment_reference: 'pi_123',
+      currency: 'USD',
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockResolvedValue({ data: { id: 're_3' } });
+    prisma.payments.updateMany.mockRejectedValue(new Error('db down'));
+    expect(await service.stripeRefund(U, refundDto)).toEqual({
+      success: true,
+      refund_id: 're_3',
+    });
+  });
+});

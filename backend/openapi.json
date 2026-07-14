@@ -2275,6 +2275,81 @@
         ]
       }
     },
+    "/api/v1/auth/verification/generate": {
+      "post": {
+        "operationId": "AuthVerificationController_generate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Generate an email verification code",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verification/resend": {
+      "post": {
+        "operationId": "AuthVerificationController_resend",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Resend an email verification code (60s cooldown)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verification/verify": {
+      "post": {
+        "operationId": "AuthVerificationController_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Verify a submitted email verification code",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/users/me/profile": {
       "get": {
         "operationId": "UsersController_getMyProfile",
@@ -6173,6 +6248,77 @@
         ]
       }
     },
+    "/api/v1/academic/timetable/init-data": {
+      "get": {
+        "operationId": "AcademicTimetableInitController_initData",
+        "parameters": [
+          {
+            "name": "schoolId",
+            "required": false,
+            "in": "query",
+            "description": "Organization/school id — narrows the assignable teacher list",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "academicYearId",
+            "required": false,
+            "in": "query",
+            "description": "Academic year id — narrows class sections and enrollments",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Class sections, courses, teachers and rooms for timetable auto-generation",
+        "tags": [
+          "Academic Timetable"
+        ]
+      }
+    },
+    "/api/v1/academic/enrollment": {
+      "post": {
+        "operationId": "AcademicEnrollmentCreateController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEnrollmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create an initial class-placement enrollment",
+        "tags": [
+          "Academic Enrollment"
+        ]
+      }
+    },
     "/api/v1/finance/payments/unreconciled": {
       "get": {
         "operationId": "FinancePaymentsExtraController_unreconciledPayments",
@@ -8619,6 +8765,36 @@
         ]
       }
     },
+    "/api/v1/finance/fee-reminders/trigger": {
+      "post": {
+        "operationId": "FinanceFeeReminderTriggerController_trigger",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerFeeRemindersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Dispatch fee reminders for a rule (or all active rules)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/fee-reminders/rules": {
       "get": {
         "operationId": "FinanceFeeRemindersController_listRules",
@@ -9405,6 +9581,71 @@
         ]
       }
     },
+    "/api/v1/finance/payment-gateways": {
+      "get": {
+        "operationId": "FinancePaymentGatewaysController_listGateways",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List payment gateways with enablement/config state",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/payment-transactions": {
+      "get": {
+        "operationId": "FinancePaymentGatewaysController_listTransactions",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Gateway transaction feed (from recorded payments)",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/settings/mpesa": {
       "get": {
         "operationId": "FinanceGatewaySettingsController_getMpesa",
@@ -9891,6 +10132,95 @@
           }
         ],
         "summary": "Record a pending bank-transfer payment",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/payments/by-reference/{reference}": {
+      "get": {
+        "operationId": "PaymentsGatewayController_byReference",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Look up a payment by its gateway payment_reference",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/payments/airtel/initiate": {
+      "post": {
+        "operationId": "PaymentsGatewayController_airtel",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AirtelInitiateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Initiate an Airtel Money payment",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/payments/stripe/refund": {
+      "post": {
+        "operationId": "PaymentsGatewayController_stripeRefund",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StripeRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Refund a Stripe payment",
         "tags": [
           "Finance"
         ]
@@ -32124,6 +32454,45 @@
         ]
       }
     },
+    "/api/v1/organization/feature-flags": {
+      "post": {
+        "operationId": "OrganizationFeatureFlagsController_createFlag",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFeatureFlagDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Override created successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - insufficient role"
+          },
+          "404": {
+            "description": "Feature flag not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create (upsert) a per-tenant feature-flag override",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
     "/api/v1/organization/feature-flags/{key}": {
       "patch": {
         "operationId": "OrganizationFeatureFlagsController_setOverrideByKey",
@@ -32260,6 +32629,37 @@
         "tags": [
           "Organization"
         ]
+      },
+      "post": {
+        "operationId": "OrganizationBillingWriteController_createPaymentMethod",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentMethodDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Payment method created"
+          },
+          "404": {
+            "description": "Tenant not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Add a saved payment method to the caller's tenant",
+        "tags": [
+          "Organization"
+        ]
       }
     },
     "/api/v1/organization/usage": {
@@ -32316,6 +32716,39 @@
           }
         ],
         "summary": "The caller tenant's most recent usage snapshot",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/api/v1/organization/billing/invoices/{id}/download": {
+      "get": {
+        "operationId": "OrganizationBillingWriteController_downloadInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed download URL returned"
+          },
+          "404": {
+            "description": "Invoice not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Download a subscription invoice PDF (base64 data-url)",
         "tags": [
           "Organization"
         ]
@@ -45827,6 +46260,34 @@
         "tags": [
           "LMS"
         ]
+      },
+      "post": {
+        "operationId": "LmsMaterialsCreateController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseMaterialDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Course material created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a course-material metadata record",
+        "tags": [
+          "LMS"
+        ]
       }
     },
     "/api/v1/lms/progress/student/{studentId}": {
@@ -45862,6 +46323,69 @@
           }
         ],
         "summary": "A student's learning progress across materials",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/materials/upload": {
+      "post": {
+        "operationId": "LmsMaterialsCreateController_uploadFile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "File stored; URL returned"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upload a material file and return its URL",
+        "tags": [
+          "LMS"
+        ]
+      }
+    },
+    "/api/v1/lms/assignments/{id}/submit": {
+      "post": {
+        "operationId": "LmsSubmissionsController_submit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Submission saved"
+          },
+          "404": {
+            "description": "Assignment or student not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Submit the caller's own work for an assignment",
         "tags": [
           "LMS"
         ]
@@ -46417,6 +46941,45 @@
         "summary": "Soft-delete a file",
         "tags": [
           "Files"
+        ]
+      }
+    },
+    "/api/v1/storage/signed-url": {
+      "post": {
+        "operationId": "StorageController_createSignedUrl",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSignedUrlDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed URL generated"
+          },
+          "400": {
+            "description": "Unsupported storage bucket"
+          },
+          "404": {
+            "description": "Resource not found for path"
+          },
+          "503": {
+            "description": "Storage could not sign the URL"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Mint a short-lived signed download URL for a tenant object",
+        "tags": [
+          "Storage"
         ]
       }
     },
@@ -47068,6 +47631,87 @@
         "summary": "Remove a participant from a conversation",
         "tags": [
           "Conversations"
+        ]
+      }
+    },
+    "/api/v1/messages/unread-count": {
+      "get": {
+        "operationId": "MessagesInboxQueryController_unreadCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Count of the caller's unread messages (badge)",
+        "tags": [
+          "Real-Time Messages"
+        ]
+      }
+    },
+    "/api/v1/messages/search": {
+      "get": {
+        "operationId": "MessagesInboxQueryController_search",
+        "parameters": [
+          {
+            "name": "query",
+            "required": false,
+            "in": "query",
+            "description": "Free-text term matched against message subject and body",
+            "schema": {
+              "example": "field trip",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Search the caller's messages by subject/body",
+        "tags": [
+          "Real-Time Messages"
+        ]
+      }
+    },
+    "/api/v1/messages/{id}/delivery-status": {
+      "get": {
+        "operationId": "MessagesInboxQueryController_deliveryStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Per-recipient delivery status for a sent message",
+        "tags": [
+          "Real-Time Messages"
         ]
       }
     },
@@ -51926,6 +52570,63 @@
           "action"
         ]
       },
+      "GenerateVerificationDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "Signup client id (accepted, not persisted)"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address to verify"
+          }
+        },
+        "required": [
+          "userId",
+          "email"
+        ]
+      },
+      "ResendVerificationDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "Signup client id (accepted, not persisted)"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address to verify"
+          }
+        },
+        "required": [
+          "userId",
+          "email"
+        ]
+      },
+      "VerifyVerificationDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "Signup client id (accepted, not persisted)"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address to verify"
+          },
+          "code": {
+            "type": "string",
+            "description": "The 6-digit code the user received",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "userId",
+          "email",
+          "code"
+        ]
+      },
       "UpdateProfileDto": {
         "type": "object",
         "properties": {
@@ -53383,58 +54084,72 @@
         "properties": {
           "title": {
             "type": "string",
-            "description": "Material title"
+            "maxLength": 500
           },
           "description": {
+            "type": "string"
+          },
+          "material_type": {
             "type": "string",
-            "description": "Material description"
+            "enum": [
+              "document",
+              "video",
+              "audio",
+              "link",
+              "image",
+              "other"
+            ]
+          },
+          "file_url": {
+            "type": "string"
+          },
+          "external_url": {
+            "type": "string"
           },
           "course_id": {
             "type": "string",
-            "description": "Course identifier",
             "format": "uuid"
           },
           "subject_id": {
             "type": "string",
-            "description": "Subject identifier",
             "format": "uuid"
           },
           "class_id": {
             "type": "string",
-            "description": "Class identifier",
             "format": "uuid"
           },
-          "category": {
+          "visibility": {
             "type": "string",
-            "description": "Material category / type (e.g. document, video, link)"
+            "enum": [
+              "public",
+              "students_only",
+              "draft"
+            ]
           },
-          "file_path": {
-            "type": "string",
-            "description": "Stored file path / URL"
-          },
-          "external_url": {
-            "type": "string",
-            "description": "External URL (for link materials)"
-          },
-          "file_name": {
-            "type": "string",
-            "description": "Original file name"
-          },
-          "file_type": {
-            "type": "string",
-            "description": "File MIME type"
-          },
-          "file_size": {
+          "file_size_bytes": {
             "type": "number",
-            "description": "File size in bytes"
+            "minimum": 0
           },
-          "is_published": {
-            "type": "boolean",
-            "description": "Whether the material is published to students"
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "display_order": {
+            "type": "number",
+            "minimum": 0
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
-          "title"
+          "title",
+          "material_type"
         ]
       },
       "CreateAcademicYearCompatDto": {
@@ -53477,6 +54192,41 @@
           "name",
           "start_date",
           "end_date"
+        ]
+      },
+      "CreateEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "description": "Student identifier",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "description": "Class section identifier",
+            "format": "uuid"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "description": "Grade level identifier",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "description": "Academic year identifier",
+            "format": "uuid"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "description": "Enrollment date in ISO 8601 format"
+          }
+        },
+        "required": [
+          "student_id",
+          "class_section_id",
+          "grade_level_id",
+          "academic_year_id"
         ]
       },
       "CreatePendingPaymentDto": {
@@ -54173,6 +54923,16 @@
           }
         }
       },
+      "TriggerFeeRemindersDto": {
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Restrict dispatch to a single rule; omit to run all active rules"
+          }
+        }
+      },
       "CreateFeeReminderRuleDto": {
         "type": "object",
         "properties": {
@@ -54527,6 +55287,61 @@
         "required": [
           "invoice_id",
           "amount"
+        ]
+      },
+      "AirtelInitiateDto": {
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "example": "AIRTEL-1699887766"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "example": "256772123456"
+          },
+          "amount": {
+            "type": "number",
+            "example": 5000
+          },
+          "currency": {
+            "type": "string",
+            "description": "Ignored — invoice currency wins"
+          },
+          "student_id": {
+            "type": "string",
+            "description": "Ignored — derived from the invoice"
+          }
+        },
+        "required": [
+          "invoiceId",
+          "reference",
+          "phoneNumber",
+          "amount"
+        ]
+      },
+      "StripeRefundDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "description": "The payments row id to refund"
+          },
+          "payment_intent_id": {
+            "type": "string",
+            "description": "Stripe PaymentIntent id (pi_…)"
+          },
+          "amount": {
+            "type": "number",
+            "example": 5000,
+            "description": "Major-unit refund amount"
+          }
+        },
+        "required": [
+          "transactionId"
         ]
       },
       "InvoicePdfDto": {
@@ -58163,41 +58978,6 @@
           "min_score",
           "max_score",
           "points"
-        ]
-      },
-      "CreateEnrollmentDto": {
-        "type": "object",
-        "properties": {
-          "student_id": {
-            "type": "string",
-            "description": "Student identifier",
-            "format": "uuid"
-          },
-          "class_section_id": {
-            "type": "string",
-            "description": "Class section identifier",
-            "format": "uuid"
-          },
-          "grade_level_id": {
-            "type": "string",
-            "description": "Grade level identifier",
-            "format": "uuid"
-          },
-          "academic_year_id": {
-            "type": "string",
-            "description": "Academic year identifier",
-            "format": "uuid"
-          },
-          "enrollment_date": {
-            "type": "string",
-            "description": "Enrollment date in ISO 8601 format"
-          }
-        },
-        "required": [
-          "student_id",
-          "class_section_id",
-          "grade_level_id",
-          "academic_year_id"
         ]
       },
       "UpdateEnrollmentDto": {
@@ -63133,6 +63913,34 @@
           "inAppEnabled"
         ]
       },
+      "CreateFeatureFlagDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Unique key for the feature flag (kebab-case)",
+            "example": "new-dashboard"
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name",
+            "example": "New Dashboard"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of what this flag controls"
+          },
+          "default_enabled": {
+            "type": "boolean",
+            "description": "Whether the flag is enabled by default for all tenants",
+            "default": false
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ]
+      },
       "ToggleFeatureFlagDto": {
         "type": "object",
         "properties": {
@@ -63143,6 +63951,48 @@
         },
         "required": [
           "isEnabled"
+        ]
+      },
+      "CreatePaymentMethodDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "description": "Ignored — tenant is taken from the JWT"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "card",
+              "bank_transfer",
+              "mpesa"
+            ]
+          },
+          "is_default": {
+            "type": "boolean",
+            "description": "Make this the default method"
+          },
+          "last_four": {
+            "type": "string",
+            "description": "Last four digits",
+            "maxLength": 4
+          },
+          "brand": {
+            "type": "string",
+            "description": "Card/wallet brand",
+            "maxLength": 50
+          },
+          "expiry_month": {
+            "type": "number",
+            "description": "Expiry month (1-12)"
+          },
+          "expiry_year": {
+            "type": "number",
+            "description": "Expiry year (4-digit)"
+          }
+        },
+        "required": [
+          "type"
         ]
       },
       "CreateTranslationDto": {
@@ -66976,6 +67826,20 @@
           }
         }
       },
+      "SubmitAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "submission_text": {
+            "type": "string"
+          },
+          "file_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CreateOfflinePackDto": {
         "type": "object",
         "properties": {}
@@ -67271,6 +68135,34 @@
           "url",
           "uploadedBy",
           "createdAt"
+        ]
+      },
+      "CreateSignedUrlDto": {
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "Storage bucket name (server-side allowlisted).",
+            "example": "shared-resources",
+            "maxLength": 63
+          },
+          "path": {
+            "type": "string",
+            "description": "Object path within the bucket to sign.",
+            "example": "tenant-uuid/lesson-plans/term1.pdf",
+            "maxLength": 1024
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Signed-URL lifetime in seconds (1–3600). Defaults to 3600.",
+            "example": 300,
+            "minimum": 1,
+            "maximum": 3600
+          }
+        },
+        "required": [
+          "bucket",
+          "path"
         ]
       },
       "CreateMessageDto": {
@@ -67648,34 +68540,6 @@
         },
         "required": [
           "action"
-        ]
-      },
-      "CreateFeatureFlagDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "Unique key for the feature flag (kebab-case)",
-            "example": "new-dashboard"
-          },
-          "name": {
-            "type": "string",
-            "description": "Human-readable name",
-            "example": "New Dashboard"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description of what this flag controls"
-          },
-          "default_enabled": {
-            "type": "boolean",
-            "description": "Whether the flag is enabled by default for all tenants",
-            "default": false
-          }
-        },
-        "required": [
-          "key",
-          "name"
         ]
       },
       "UpdateFeatureFlagDto": {

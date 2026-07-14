@@ -1,0 +1,132 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { TimetableInitQueryDto } from './dto/academic-timetable-init.dto';
+
+const TAKE_CAP = 1000;
+
+export interface TimetableInitClassSection {
+  id: string;
+  name: string;
+  program_id: string;
+  enrollments: { count: number }[];
+}
+
+export interface TimetableInitCourse {
+  id: string;
+  name: string;
+  code?: string;
+  program_id: string;
+}
+
+export interface TimetableInitTeacher {
+  profile_id: string;
+}
+
+export interface TimetableInitData {
+  classSections: TimetableInitClassSection[];
+  courses: TimetableInitCourse[];
+  teachers: TimetableInitTeacher[];
+  rooms: string[];
+}
+
+/**
+ * Bootstrap payload for the portal timetable auto-generator
+ * (apps/portal/src/lib/timetable-generator/generator.ts): class sections with
+ * their live enrollment counts, courses tagged with their owning program,
+ * assignable teachers, and the distinct room list. All tenant-scoped.
+ */
+@Injectable()
+export class AcademicTimetableInitService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async tenant(userId: string): Promise<string | null> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return u?.tenant_id ?? null;
+  }
+
+  async initData(
+    userId: string,
+    query: TimetableInitQueryDto,
+  ): Promise<TimetableInitData> {
+    const empty: TimetableInitData = {
+      classSections: [],
+      courses: [],
+      teachers: [],
+      rooms: [],
+    };
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) return empty;
+
+    const yearScope = query.academicYearId
+      ? { academic_year_id: query.academicYearId }
+      : {};
+
+    const [sections, enrollCounts, programCourses, staffRows, roomRows] =
+      await Promise.all([
+        this.prisma.class_sections.findMany({
+          where: { tenant_id: tenantId, ...yearScope },
+          select: { id: true, name: true, program_id: true },
+          take: TAKE_CAP,
+        }),
+        this.prisma.student_enrollments.groupBy({
+          by: ['class_section_id'],
+          where: { tenant_id: tenantId, deleted_at: null, ...yearScope },
+          _count: { _all: true },
+        }),
+        this.prisma.program_courses.findMany({
+          where: { courses: { tenant_id: tenantId, is_active: true } },
+          select: {
+            program_id: true,
+            courses: {
+              select: { id: true, course_name: true, course_code: true },
+            },
+          },
+          take: TAKE_CAP,
+        }),
+        this.prisma.staff.findMany({
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            profile_id: { not: null },
+            ...(query.schoolId ? { organization_id: query.schoolId } : {}),
+          },
+          select: { profile_id: true },
+          take: TAKE_CAP,
+        }),
+        this.prisma.class_sections.findMany({
+          where: { tenant_id: tenantId, room_number: { not: null } },
+          select: { room_number: true },
+          distinct: ['room_number'],
+          take: TAKE_CAP,
+        }),
+      ]);
+
+    const countBySection = new Map(
+      enrollCounts.map((e) => [e.class_section_id, e._count._all]),
+    );
+
+    return {
+      classSections: sections.map((s) => ({
+        id: s.id,
+        name: s.name,
+        program_id: s.program_id ?? '',
+        enrollments: [{ count: countBySection.get(s.id) ?? 0 }],
+      })),
+      courses: programCourses.map((pc) => ({
+        id: pc.courses.id,
+        name: pc.courses.course_name,
+        code: pc.courses.course_code,
+        program_id: pc.program_id,
+      })),
+      teachers: staffRows
+        .filter((s): s is { profile_id: string } => s.profile_id != null)
+        .map((s) => ({ profile_id: s.profile_id })),
+      rooms: roomRows
+        .map((r) => r.room_number)
+        .filter((r): r is string => r != null),
+    };
+  }
+}

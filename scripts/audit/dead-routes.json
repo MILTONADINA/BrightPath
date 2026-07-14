@@ -1,128 +1,9 @@
 [
   {
     "method": "GET",
-    "path": "/api/v1/academic/classes/*/staff-assignments",
-    "sites": [
-      "apps/portal/src/lib/staffAssignments.ts  \u00ab/academic/classes/${classId}/staff-assignments\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/academic/classes/*/subjects",
-    "sites": [
-      "apps/portal/src/lib/subjects.ts  \u00ab/academic/classes/${classId}/subjects\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/academic/current-term",
-    "sites": [
-      "apps/portal/src/lib/api/teacher/classes-and-materials.ts  \u00ab/academic/current-term\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/academic/enrollment/current-class-enrollments/*",
-    "sites": [
-      "apps/portal/src/lib/enrollmentHistory.ts  \u00ab/academic/enrollment/current-class-enrollments/${classId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/academic/enrollment/current-class/*",
-    "sites": [
-      "apps/portal/src/lib/enrollmentHistory.ts  \u00ab/academic/enrollment/current-class/${studentId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/academic/timetable/init-data",
-    "sites": [
-      "apps/portal/src/lib/timetable-generator/generator.ts  \u00ab/academic/timetable/init-data\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/activities/houses/*/points/history",
-    "sites": [
-      "apps/portal/src/lib/api/activities/houses.ts  \u00ab/activities/houses/${houseId}/points/history\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/activities/students/*/activities",
-    "sites": [
-      "apps/portal/src/lib/api/activities/core.ts  \u00ab/activities/students/${studentId}/activities\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/admin/cost-metrics",
     "sites": [
       "apps/portal/src/lib/api/admin/programs.ts  \u00ab/admin/cost-metrics\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/admin/entity-for-audit/*/*",
-    "sites": [
-      "apps/portal/src/lib/mutations/withAuthAndAudit.ts  \u00ab/admin/entity-for-audit/${table}/${id}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/admin/schools",
-    "sites": [
-      "apps/portal/src/lib/api/index.ts  \u00ab/admin/schools\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/admin/tenants",
-    "sites": [
-      "apps/portal/src/lib/api/contractOverrides.ts  \u00ab/admin/tenants\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/analytics/advanced",
-    "sites": [
-      "apps/portal/src/lib/api/analytics/risk-and-advanced.ts  \u00ab/analytics/advanced\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/analytics/alerts/recent",
-    "sites": [
-      "apps/portal/src/lib/api/analytics/risk-and-advanced.ts  \u00ab/analytics/alerts/recent\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/analytics/attendance/patterns/*",
-    "sites": [
-      "apps/portal/src/lib/api/analytics/risk-and-advanced.ts  \u00ab/analytics/attendance/patterns/${studentId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/analytics/grades/trends/*",
-    "sites": [
-      "apps/portal/src/lib/api/analytics/risk-and-advanced.ts  \u00ab/analytics/grades/trends/${studentId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/analytics/policy-templates",
-    "sites": [
-      "apps/portal/src/lib/api/analytics/risk-and-advanced.ts  \u00ab/analytics/policy-templates\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/analytics/risk/alerts",
-    "sites": [
-      "apps/portal/src/lib/api/analytics/risk-and-advanced.ts  \u00ab/analytics/risk/alerts\u00bb"
     ]
   },
   {
@@ -148,186 +29,9 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/analytics/teacher/*/class-performance",
-    "sites": [
-      "apps/portal/src/hooks/useAttendanceStats.ts  \u00ab/analytics/teacher/${teacherId}/class-performance\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/assessments/stats/teacher/*",
-    "sites": [
-      "apps/portal/src/hooks/useAttendanceStats.ts  \u00ab/assessments/stats/teacher/${teacherId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/assignments/submissions/*",
-    "sites": [
-      "apps/portal/src/lib/api/assignments/extended.ts  \u00ab/assignments/submissions/${submissionId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/assignments/submissions/student/*",
-    "sites": [
-      "apps/portal/src/lib/api/assignments/core.ts  \u00ab/assignments/submissions/student/${studentId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/attendance/student/*",
-    "sites": [
-      "apps/portal/src/lib/api/students/dashboard.ts  \u00ab/attendance/student/${studentId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/auth/me",
-    "sites": [
-      "apps/portal/src/lib/api/consent.ts  \u00ab/auth/me\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/auth/profile",
-    "sites": [
-      "apps/portal/src/lib/api/payments.ts  \u00ab/auth/profile\u00bb",
-      "apps/portal/src/lib/api/user-context.ts  \u00ab/auth/profile\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/auth/profile/context",
-    "sites": [
-      "apps/portal/src/lib/mutations/mutationHelpers.ts  \u00ab/auth/profile/context\u00bb",
-      "apps/portal/src/lib/mutations/withAuthAndAudit.ts  \u00ab/auth/profile/context\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/classes/*/subjects/count",
-    "sites": [
-      "apps/portal/src/lib/api/students/dashboard-extended.ts  \u00ab/classes/${classId}/subjects/count\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/conversations/unread-count",
-    "sites": [
-      "apps/portal/src/lib/api/conversations.ts  \u00ab/conversations/unread-count\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/documents/*",
-    "sites": [
-      "apps/portal/src/lib/api/documents.ts  \u00ab/documents/${id}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/documents/*/access-logs",
-    "sites": [
-      "apps/portal/src/lib/api/documents.ts  \u00ab/documents/${documentId}/access-logs\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/documents/*/download",
-    "sites": [
-      "apps/portal/src/lib/api/documents.ts  \u00ab/documents/${id}/download\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/events/calendar",
-    "sites": [
-      "apps/portal/src/lib/api/events.ts  \u00ab/events/calendar\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/events/range",
-    "sites": [
-      "apps/portal/src/lib/api/events.ts  \u00ab/events/range\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/finance/payment-gateways",
-    "sites": [
-      "apps/portal/src/lib/api/financial/gateway-settings.ts  \u00ab/finance/payment-gateways\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/finance/payment-transactions",
-    "sites": [
-      "apps/portal/src/lib/api/financial/gateway-settings.ts  \u00ab/finance/payment-transactions\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/grades/assessment-coverage",
-    "sites": [
-      "apps/portal/src/lib/api/grades/reports.ts  \u00ab/grades/assessment-coverage\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/grades/assessments/*/stats",
-    "sites": [
-      "apps/portal/src/lib/api/grades/assessments.ts  \u00ab/grades/assessments/${assessmentId}/stats\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/grades/mean-scores",
     "sites": [
       "apps/portal/src/lib/api/grades/reports.ts  \u00ab/grades/mean-scores\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/grades/programs/requirements",
-    "sites": [
-      "apps/portal/src/lib/api/grades/reports.ts  \u00ab/grades/programs/requirements\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/grades/student/*/with-assessments",
-    "sites": [
-      "apps/portal/src/lib/api/students/dashboard-extended.ts  \u00ab/grades/student/${studentId}/with-assessments\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/grades/students/*/enrollments",
-    "sites": [
-      "apps/portal/src/lib/api/grades/academic.ts  \u00ab/grades/students/${studentId}/enrollments\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/grades/students/*/gpa",
-    "sites": [
-      "apps/portal/src/lib/api/grades/academic.ts  \u00ab/grades/students/${userId}/gpa\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/grades/students/*/gpa/current",
-    "sites": [
-      "apps/portal/src/lib/api/grades/academic.ts  \u00ab/grades/students/${studentId}/gpa/current\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/grades/students/*/performance",
-    "sites": [
-      "apps/portal/src/lib/api/grades/academic.ts  \u00ab/grades/students/${studentId}/performance\u00bb"
     ]
   },
   {
@@ -346,13 +50,6 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/hod/department/*/analytics/coverage",
-    "sites": [
-      "apps/portal/src/lib/api/hod/analytics.ts  \u00ab/hod/department/${departmentId}/analytics/coverage\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/hod/department/*/analytics/mean-scores",
     "sites": [
       "apps/portal/src/lib/api/hod/analytics.ts  \u00ab/hod/department/${departmentId}/analytics/mean-scores\u00bb"
@@ -360,191 +57,9 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/hod/department/*/courses",
-    "sites": [
-      "apps/portal/src/lib/api/hod/analytics.ts  \u00ab/hod/department/${departmentId}/courses\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/hod/department/*/courses/list",
-    "sites": [
-      "apps/portal/src/lib/api/hod/analytics.ts  \u00ab/hod/department/${departmentId}/courses/list\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/hod/department/*/staff/assignments",
-    "sites": [
-      "apps/portal/src/lib/api/hod/analytics.ts  \u00ab/hod/department/${departmentId}/staff/assignments\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/hod/department/*/staff/delegation-options",
-    "sites": [
-      "apps/portal/src/lib/api/hod/analytics.ts  \u00ab/hod/department/${departmentId}/staff/delegation-options\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/hod/department/*/staff/members",
-    "sites": [
-      "apps/portal/src/lib/api/hod/analytics.ts  \u00ab/hod/department/${departmentId}/staff/members\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/import/check-staff",
-    "sites": [
-      "apps/portal/src/lib/import/idempotency.ts  \u00ab/import/check-staff\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/import/check-student",
-    "sites": [
-      "apps/portal/src/lib/import/idempotency.ts  \u00ab/import/check-student\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/import/rate-limit/config/*",
-    "sites": [
-      "apps/portal/src/lib/import/rate-limiter.ts  \u00ab/import/rate-limit/config/${tenantId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/institution/junior-secondary/practical-assessments",
-    "sites": [
-      "apps/portal/src/lib/api/institution/junior-secondary.ts  \u00ab/institution/junior-secondary/practical-assessments\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/institution/junior-secondary/stats",
-    "sites": [
-      "apps/portal/src/lib/api/institution/junior-secondary.ts  \u00ab/institution/junior-secondary/stats\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/institution/junior-secondary/students/*/pathway",
-    "sites": [
-      "apps/portal/src/lib/api/institution/junior-secondary.ts  \u00ab/institution/junior-secondary/students/${studentId}/pathway\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/institution/pre-primary/stats",
-    "sites": [
-      "apps/portal/src/lib/api/institution/pre-primary.ts  \u00ab/institution/pre-primary/stats\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/institution/primary/exam-prep",
-    "sites": [
-      "apps/portal/src/lib/api/institution/primary.ts  \u00ab/institution/primary/exam-prep\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/institution/primary/homework",
-    "sites": [
-      "apps/portal/src/lib/api/institution/primary.ts  \u00ab/institution/primary/homework\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/institution/primary/stats",
-    "sites": [
-      "apps/portal/src/lib/api/institution/primary.ts  \u00ab/institution/primary/stats\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/institution/secondary/stats",
-    "sites": [
-      "apps/portal/src/lib/api/institution/secondary.ts  \u00ab/institution/secondary/stats\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/integrations/airtel/status",
-    "sites": [
-      "apps/portal/src/lib/api/communication/integrations-and-workflows.ts  \u00ab/integrations/airtel/status\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/integrations/country-config/*",
     "sites": [
       "apps/portal/src/lib/api/integrations.ts  \u00ab/integrations/country-config/${tenantId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/integrations/google-classroom",
-    "sites": [
-      "apps/portal/src/lib/api/integrations.ts  \u00ab/integrations/google-classroom\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/integrations/mpesa/status",
-    "sites": [
-      "apps/portal/src/lib/api/communication/integrations-and-workflows.ts  \u00ab/integrations/mpesa/status\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/integrations/mtn/status",
-    "sites": [
-      "apps/portal/src/lib/api/communication/integrations-and-workflows.ts  \u00ab/integrations/mtn/status\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/integrations/sms/status",
-    "sites": [
-      "apps/portal/src/lib/api/communication/integrations-and-workflows.ts  \u00ab/integrations/sms/status\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/integrations/whatsapp/status",
-    "sites": [
-      "apps/portal/src/lib/api/communication/integrations-and-workflows.ts  \u00ab/integrations/whatsapp/status\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/invitations/token/*",
-    "sites": [
-      "apps/portal/src/lib/api/invitations.ts  \u00ab/invitations/token/${token}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/lms/assignments",
-    "sites": [
-      "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/assignments\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/lms/assignments/*",
-    "sites": [
-      "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/assignments/${id}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/lms/assignments/*/my-submission",
-    "sites": [
-      "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/assignments/${assignmentId}/my-submission\u00bb"
     ]
   },
   {
@@ -559,20 +74,6 @@
     "path": "/api/v1/lms/forums/*/posts",
     "sites": [
       "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/forums/${forumId}/posts\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/lms/materials",
-    "sites": [
-      "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/materials\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/lms/progress/student/*",
-    "sites": [
-      "apps/portal/src/lib/api/lms/extended.ts  \u00ab/lms/progress/student/${studentId}\u00bb"
     ]
   },
   {
@@ -612,27 +113,6 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/messages/*/delivery-status",
-    "sites": [
-      "apps/portal/src/lib/api/messages.ts  \u00ab/messages/${messageId}/delivery-status\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/messages/search",
-    "sites": [
-      "apps/portal/src/lib/api/messages.ts  \u00ab/messages/search\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/messages/unread-count",
-    "sites": [
-      "apps/portal/src/lib/api/messages.ts  \u00ab/messages/unread-count\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/notifications/system",
     "sites": [
       "apps/portal/src/lib/api/notifications.ts  \u00ab/notifications/system\u00bb"
@@ -654,77 +134,6 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/organization/billing/invoices",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/billing.ts  \u00ab/organization/billing/invoices\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/organization/billing/invoices/*/download",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/billing.ts  \u00ab/organization/billing/invoices/${invoiceId}/download\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/organization/billing/payment-methods",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/billing.ts  \u00ab/organization/billing/payment-methods\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/organization/config",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/plans.ts  \u00ab/organization/config\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/organization/school",
-    "sites": [
-      "apps/portal/src/lib/api/enrollments/batch.ts  \u00ab/organization/school\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/organization/settings",
-    "sites": [
-      "apps/portal/src/lib/api/admin/dashboard.ts  \u00ab/organization/settings\u00bb",
-      "apps/portal/src/lib/api/onboarding.ts  \u00ab/organization/settings\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/organization/tier",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/plans.ts  \u00ab/organization/tier\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/organization/transfer-requests/pending",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/billing.ts  \u00ab/organization/transfer-requests/pending\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/organization/usage",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/billing.ts  \u00ab/organization/usage\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/organization/usage/current",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/billing.ts  \u00ab/organization/usage/current\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/owner/plan-code",
     "sites": [
       "apps/portal/src/lib/api/owner/management.ts  \u00ab/owner/plan-code\u00bb"
@@ -739,230 +148,10 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/payments/*",
-    "sites": [
-      "apps/portal/src/lib/payments/gateways/airtel-gateway.ts  \u00ab/payments/${transactionId}\u00bb",
-      "apps/portal/src/lib/payments/gateways/mpesa-gateway.ts  \u00ab/payments/${transactionId}\u00bb",
-      "apps/portal/src/lib/payments/gateways/mtn-gateway.ts  \u00ab/payments/${transactionId}\u00bb",
-      "apps/portal/src/lib/payments/gateways/stripe-gateway.ts  \u00ab/payments/${transactionId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/payments/by-reference/*",
-    "sites": [
-      "apps/portal/src/lib/payments/gateways/stripe-gateway.ts  \u00ab/payments/by-reference/${transactionId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/platform/audit-logs/filtered",
-    "sites": [
-      "apps/portal/src/lib/api/platform/directory-and-reports.ts  \u00ab/platform/audit-logs/filtered\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/platform/check-admin/*",
-    "sites": [
-      "apps/portal/src/lib/api/platform/core.ts  \u00ab/platform/check-admin/${userId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/platform/departments",
-    "sites": [
-      "apps/portal/src/lib/api/platform/dashboard.ts  \u00ab/platform/departments\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/platform/hod-audit/orphaned",
-    "sites": [
-      "apps/portal/src/lib/api/platform/dashboard.ts  \u00ab/platform/hod-audit/orphaned\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/platform/tenants/*/principal",
-    "sites": [
-      "apps/portal/src/lib/api/platform/directory-and-reports.ts  \u00ab/platform/tenants/${tenantId}/principal\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/principal/approvals/assessments",
-    "sites": [
-      "apps/portal/src/lib/api/principal.ts  \u00ab/principal/approvals/assessments\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/principal/approvals/leave-requests",
-    "sites": [
-      "apps/portal/src/lib/api/principal.ts  \u00ab/principal/approvals/leave-requests\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/principal/grade-release/current-term",
-    "sites": [
-      "apps/portal/src/lib/api/principal.ts  \u00ab/principal/grade-release/current-term\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/principal/grade-release/terms/*/assessments",
-    "sites": [
-      "apps/portal/src/lib/api/principal.ts  \u00ab/principal/grade-release/terms/${termId}/assessments\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/principal/grade-release/terms/*/grade-stats",
-    "sites": [
-      "apps/portal/src/lib/api/principal.ts  \u00ab/principal/grade-release/terms/${termId}/grade-stats\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/principal/overdue-fees",
-    "sites": [
-      "apps/portal/src/lib/api/principal.ts  \u00ab/principal/overdue-fees\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/principal/pending-approvals",
-    "sites": [
-      "apps/portal/src/lib/api/principal.ts  \u00ab/principal/pending-approvals\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/principal/recent-communications",
-    "sites": [
-      "apps/portal/src/lib/api/principal.ts  \u00ab/principal/recent-communications\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/principal/students/active-count",
-    "sites": [
-      "apps/portal/src/lib/api/principal.ts  \u00ab/principal/students/active-count\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/principal/upcoming-events",
-    "sites": [
-      "apps/portal/src/lib/api/principal.ts  \u00ab/principal/upcoming-events\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/reports/academic/class-performance",
-    "sites": [
-      "apps/portal/src/lib/api/reports.ts  \u00ab/reports/academic/class-performance\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/reports/attendance/student/*",
-    "sites": [
-      "apps/portal/src/lib/api/reports.ts  \u00ab/reports/attendance/student/${studentId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/reports/finance/summary",
-    "sites": [
-      "apps/portal/src/lib/api/reports.ts  \u00ab/reports/finance/summary\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/reports/teacher/*/performance",
-    "sites": [
-      "apps/portal/src/lib/api/reports.ts  \u00ab/reports/teacher/${teacherId}/performance\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/security/2fa/status",
     "sites": [
       "apps/portal/src/lib/api/security.ts  \u00ab/security/2fa/status\u00bb",
       "apps/portal/src/lib/api/settings/extended.ts  \u00ab/security/2fa/status\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/security/login-attempts/*",
-    "sites": [
-      "apps/portal/src/lib/api/sessions/mfa-and-devices.ts  \u00ab/security/login-attempts/${userId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/security/login-attempts/failed-count",
-    "sites": [
-      "apps/portal/src/lib/api/sessions/mfa-and-devices.ts  \u00ab/security/login-attempts/failed-count\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/security/mfa/*/backup-codes/status",
-    "sites": [
-      "apps/portal/src/lib/api/sessions/mfa-and-devices.ts  \u00ab/security/mfa/${userId}/backup-codes/status\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/settings/activities",
-    "sites": [
-      "apps/portal/src/lib/api/settings/activities-and-admin.ts  \u00ab/settings/activities\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/settings/admission-number-format",
-    "sites": [
-      "apps/portal/src/lib/api/settings/extended.ts  \u00ab/settings/admission-number-format\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/settings/countries/*",
-    "sites": [
-      "apps/portal/src/lib/api/settings/country-and-signup.ts  \u00ab/settings/countries/${id}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/settings/country-preset",
-    "sites": [
-      "apps/portal/src/lib/api/settings/country-and-signup.ts  \u00ab/settings/country-preset\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/settings/integrations/email",
-    "sites": [
-      "apps/portal/src/lib/api/settings/integrations.ts  \u00ab/settings/integrations/email\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/settings/integrations/sso",
-    "sites": [
-      "apps/portal/src/lib/api/settings/integrations.ts  \u00ab/settings/integrations/sso\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/settings/role-descriptions",
-    "sites": [
-      "apps/portal/src/lib/api/settings/country-and-signup.ts  \u00ab/settings/role-descriptions\u00bb"
     ]
   },
   {
@@ -981,13 +170,6 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/staff/*/assignments/current",
-    "sites": [
-      "apps/portal/src/lib/staffAssignments.ts  \u00ab/staff/${userId}/assignments/current\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/staff/*/is-homeroom-teacher/*",
     "sites": [
       "apps/portal/src/lib/staffAssignments.ts  \u00ab/staff/${userId}/is-homeroom-teacher/${classId}\u00bb"
@@ -998,13 +180,6 @@
     "path": "/api/v1/storage/download",
     "sites": [
       "apps/portal/src/lib/api/storage.ts  \u00ab/storage/download\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/storage/public-url",
-    "sites": [
-      "apps/portal/src/lib/api/storage.ts  \u00ab/storage/public-url\u00bb"
     ]
   },
   {
@@ -1023,72 +198,9 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/students/*/subject-enrollments",
-    "sites": [
-      "apps/portal/src/lib/subjects.ts  \u00ab/students/${studentId}/subject-enrollments\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/teacher/lms/assignments/recent",
-    "sites": [
-      "apps/portal/src/lib/api/teacher/classes-and-materials.ts  \u00ab/teacher/lms/assignments/recent\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/teacher/lms/dashboard",
-    "sites": [
-      "apps/portal/src/lib/api/teacher/classes-and-materials.ts  \u00ab/teacher/lms/dashboard\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/teacher/lms/forum/recent",
     "sites": [
       "apps/portal/src/lib/api/teacher/classes-and-materials.ts  \u00ab/teacher/lms/forum/recent\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/teacher/materials/with-courses",
-    "sites": [
-      "apps/portal/src/lib/api/teacher/materials.ts  \u00ab/teacher/materials/with-courses\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/teacher/messages",
-    "sites": [
-      "apps/portal/src/lib/api/teacher/assignments-and-students.ts  \u00ab/teacher/messages\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/teacher/notifications/sent",
-    "sites": [
-      "apps/portal/src/lib/api/teacher/assessments-and-grades.ts  \u00ab/teacher/notifications/sent\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/teacher/widgets/class-performance",
-    "sites": [
-      "apps/portal/src/lib/api/teacher/assessments-and-grades.ts  \u00ab/teacher/widgets/class-performance\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/teacher/widgets/grading-tasks",
-    "sites": [
-      "apps/portal/src/lib/api/teacher/assessments-and-grades.ts  \u00ab/teacher/widgets/grading-tasks\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/teacher/widgets/upcoming-classes",
-    "sites": [
-      "apps/portal/src/lib/api/teacher/assessments-and-grades.ts  \u00ab/teacher/widgets/upcoming-classes\u00bb"
     ]
   },
   {
@@ -1103,13 +215,6 @@
     "path": "/api/v1/transport/fuel-logs",
     "sites": [
       "apps/portal/src/lib/api/transport/vehicles.ts  \u00ab/transport/fuel-logs\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/transport/officer-stats",
-    "sites": [
-      "apps/portal/src/lib/api/transport/vehicles.ts  \u00ab/transport/officer-stats\u00bb"
     ]
   },
   {
@@ -1142,30 +247,9 @@
   },
   {
     "method": "PATCH",
-    "path": "/api/v1/documents/*",
-    "sites": [
-      "apps/portal/src/lib/api/documents.ts  \u00ab/documents/${id}\u00bb"
-    ]
-  },
-  {
-    "method": "PATCH",
-    "path": "/api/v1/grades/enrollments/*",
-    "sites": [
-      "apps/portal/src/lib/api/grades/academic.ts  \u00ab/grades/enrollments/${enrollmentId}\u00bb"
-    ]
-  },
-  {
-    "method": "PATCH",
     "path": "/api/v1/grades/transcripts/requests/*",
     "sites": [
       "apps/portal/src/lib/api/grades/reports.ts  \u00ab/grades/transcripts/requests/${requestId}\u00bb"
-    ]
-  },
-  {
-    "method": "PATCH",
-    "path": "/api/v1/lms/assignments/*",
-    "sites": [
-      "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/assignments/${id}\u00bb"
     ]
   },
   {
@@ -1180,27 +264,6 @@
     "path": "/api/v1/maintenance/requests/*",
     "sites": [
       "apps/portal/src/lib/api/maintenance.ts  \u00ab/maintenance/requests/${requestId}\u00bb"
-    ]
-  },
-  {
-    "method": "PATCH",
-    "path": "/api/v1/organization/config",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/plans.ts  \u00ab/organization/config\u00bb"
-    ]
-  },
-  {
-    "method": "PATCH",
-    "path": "/api/v1/organization/translations/*",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/billing.ts  \u00ab/organization/translations/${translationId}\u00bb"
-    ]
-  },
-  {
-    "method": "PATCH",
-    "path": "/api/v1/security/incidents/*",
-    "sites": [
-      "apps/portal/src/lib/api/security.ts  \u00ab/security/incidents/${id}\u00bb"
     ]
   },
   {
@@ -1226,51 +289,9 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/academic/enrollment",
-    "sites": [
-      "apps/portal/src/lib/enrollmentHistory.ts  \u00ab/academic/enrollment\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/academic/subjects/option-groups",
     "sites": [
       "apps/portal/src/lib/subjects.ts  \u00ab/academic/subjects/option-groups\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/activities/houses/*/points/award",
-    "sites": [
-      "apps/portal/src/lib/api/activities/houses.ts  \u00ab/activities/houses/${houseId}/points/award\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/activities/houses/*/points/deduct",
-    "sites": [
-      "apps/portal/src/lib/api/activities/houses.ts  \u00ab/activities/houses/${houseId}/points/deduct\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/analytics/attendance/detect-patterns/*",
-    "sites": [
-      "apps/portal/src/lib/api/analytics/risk-and-advanced.ts  \u00ab/analytics/attendance/detect-patterns/${studentId}\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/analytics/risk/calculate-bulk",
-    "sites": [
-      "apps/portal/src/lib/api/analytics/risk-and-advanced.ts  \u00ab/analytics/risk/calculate-bulk\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/analytics/risk/calculate/*",
-    "sites": [
-      "apps/portal/src/lib/api/analytics/risk-and-advanced.ts  \u00ab/analytics/risk/calculate/${studentId}\u00bb"
     ]
   },
   {
@@ -1289,58 +310,9 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/auth/verification/generate",
-    "sites": [
-      "apps/portal/src/lib/api/verification.ts  \u00ab/auth/verification/generate\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/auth/verification/resend",
-    "sites": [
-      "apps/portal/src/lib/api/verification.ts  \u00ab/auth/verification/resend\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/auth/verification/verify",
-    "sites": [
-      "apps/portal/src/lib/api/verification.ts  \u00ab/auth/verification/verify\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/communication/notifications",
-    "sites": [
-      "apps/portal/src/lib/api/communication/messaging.ts  \u00ab/communication/notifications\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/counseling/sessions/*/notes",
     "sites": [
       "apps/portal/src/lib/api/counseling.ts  \u00ab/counseling/sessions/${sessionId}/notes\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/documents",
-    "sites": [
-      "apps/portal/src/lib/api/documents.ts  \u00ab/documents\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/documents/upload-file",
-    "sites": [
-      "apps/portal/src/lib/api/documents.ts  \u00ab/documents/upload-file\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/enrollments/batch-enroll",
-    "sites": [
-      "apps/portal/src/lib/api/enrollments/batch.ts  \u00ab/enrollments/batch-enroll\u00bb"
     ]
   },
   {
@@ -1352,30 +324,9 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/finance/fee-reminders/trigger",
-    "sites": [
-      "apps/portal/src/lib/api/financial/subscription-management.ts  \u00ab/finance/fee-reminders/trigger\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/grades/mean-scores/compute",
     "sites": [
       "apps/portal/src/lib/api/grades/reports.ts  \u00ab/grades/mean-scores/compute\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/grades/students/*/enrollments",
-    "sites": [
-      "apps/portal/src/lib/api/grades/academic.ts  \u00ab/grades/students/${studentId}/enrollments\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/grades/students/*/gpa/calculate",
-    "sites": [
-      "apps/portal/src/lib/api/grades/academic.ts  \u00ab/grades/students/${studentId}/gpa/calculate\u00bb"
     ]
   },
   {
@@ -1387,65 +338,9 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/import/dedup/guardian",
-    "sites": [
-      "apps/portal/src/lib/import/deduplication.ts  \u00ab/import/dedup/guardian\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/import/dedup/staff",
-    "sites": [
-      "apps/portal/src/lib/import/deduplication.ts  \u00ab/import/dedup/staff\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/import/dedup/student",
-    "sites": [
-      "apps/portal/src/lib/import/deduplication.ts  \u00ab/import/dedup/student\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/import/rate-limit/check",
-    "sites": [
-      "apps/portal/src/lib/import/rate-limiter.ts  \u00ab/import/rate-limit/check\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/institution/junior-secondary/pathways/select",
     "sites": [
       "apps/portal/src/lib/api/institution/junior-secondary.ts  \u00ab/institution/junior-secondary/pathways/select\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/institution/junior-secondary/practical-assessments",
-    "sites": [
-      "apps/portal/src/lib/api/institution/junior-secondary.ts  \u00ab/institution/junior-secondary/practical-assessments\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/institution/primary/homework",
-    "sites": [
-      "apps/portal/src/lib/api/institution/primary.ts  \u00ab/institution/primary/homework\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/lms/assignments",
-    "sites": [
-      "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/assignments\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/lms/assignments/*/submit",
-    "sites": [
-      "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/assignments/${assignmentId}/submit\u00bb"
     ]
   },
   {
@@ -1460,21 +355,6 @@
     "path": "/api/v1/lms/forums/*/posts",
     "sites": [
       "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/forums/${forumId}/posts\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/lms/materials",
-    "sites": [
-      "apps/portal/src/lib/api/lms/extended.ts  \u00ab/lms/materials\u00bb",
-      "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/materials\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/lms/materials/upload",
-    "sites": [
-      "apps/portal/src/lib/api/lms/extended.ts  \u00ab/lms/materials/upload\u00bb"
     ]
   },
   {
@@ -1500,65 +380,9 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/organization/billing/payment-methods",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/billing.ts  \u00ab/organization/billing/payment-methods\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/organization/feature-flags",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/plans.ts  \u00ab/organization/feature-flags\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/organization/translations",
-    "sites": [
-      "apps/portal/src/lib/api/tenant/billing.ts  \u00ab/organization/translations\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/payments/airtel/initiate",
-    "sites": [
-      "apps/portal/src/lib/payments/gateways/airtel-gateway.ts  \u00ab/payments/airtel/initiate\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/payments/bank/initiate",
     "sites": [
       "apps/portal/src/lib/payments/PaymentProvider/card-bank-providers.ts  \u00ab/payments/bank/initiate\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/payments/mpesa/initiate",
-    "sites": [
-      "apps/portal/src/lib/payments/gateways/mpesa-gateway.ts  \u00ab/payments/mpesa/initiate\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/payments/mtn/initiate",
-    "sites": [
-      "apps/portal/src/lib/payments/gateways/mtn-gateway.ts  \u00ab/payments/mtn/initiate\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/payments/stripe/create-intent",
-    "sites": [
-      "apps/portal/src/lib/payments/gateways/stripe-gateway.ts  \u00ab/payments/stripe/create-intent\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/payments/stripe/refund",
-    "sites": [
-      "apps/portal/src/lib/payments/gateways/stripe-gateway.ts  \u00ab/payments/stripe/refund\u00bb"
     ]
   },
   {
@@ -1577,27 +401,6 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/platform/hod-audit/assign",
-    "sites": [
-      "apps/portal/src/lib/api/platform/dashboard.ts  \u00ab/platform/hod-audit/assign\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/platform/tenants/*/activate",
-    "sites": [
-      "apps/portal/src/lib/api/platform/directory-and-reports.ts  \u00ab/platform/tenants/${tenantId}/activate\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/platform/tenants/*/suspend",
-    "sites": [
-      "apps/portal/src/lib/api/platform/directory-and-reports.ts  \u00ab/platform/tenants/${tenantId}/suspend\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/reports/report-card",
     "sites": [
       "apps/portal/src/lib/api/parent/fees.ts  \u00ab/reports/report-card\u00bb"
@@ -1605,143 +408,9 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/security/2fa/enable",
-    "sites": [
-      "apps/portal/src/lib/api/security.ts  \u00ab/security/2fa/enable\u00bb",
-      "apps/portal/src/lib/api/settings/extended.ts  \u00ab/security/2fa/enable\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/security/2fa/regenerate-backup-codes",
-    "sites": [
-      "apps/portal/src/lib/api/security.ts  \u00ab/security/2fa/regenerate-backup-codes\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/security/2fa/verify",
-    "sites": [
-      "apps/portal/src/lib/api/security.ts  \u00ab/security/2fa/verify\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/security/devices/*/check",
-    "sites": [
-      "apps/portal/src/lib/api/sessions/mfa-and-devices.ts  \u00ab/security/devices/${userId}/check\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/security/devices/*/trusted",
-    "sites": [
-      "apps/portal/src/lib/api/sessions/mfa-and-devices.ts  \u00ab/security/devices/${userId}/trusted\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/security/incidents",
-    "sites": [
-      "apps/portal/src/lib/api/security.ts  \u00ab/security/incidents\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/security/mfa/*/backup-codes",
-    "sites": [
-      "apps/portal/src/lib/api/sessions/mfa-and-devices.ts  \u00ab/security/mfa/${userId}/backup-codes\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/security/mfa/*/backup-codes/validate",
-    "sites": [
-      "apps/portal/src/lib/api/sessions/mfa-and-devices.ts  \u00ab/security/mfa/${userId}/backup-codes/validate\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/security/visitors/*/check-out",
-    "sites": [
-      "apps/portal/src/lib/api/security.ts  \u00ab/security/visitors/${visitorLogId}/check-out\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/security/visitors/check-in",
-    "sites": [
-      "apps/portal/src/lib/api/security.ts  \u00ab/security/visitors/check-in\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/settings/admission-number-format",
-    "sites": [
-      "apps/portal/src/lib/api/settings/extended.ts  \u00ab/settings/admission-number-format\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/settings/ai/detailed",
-    "sites": [
-      "apps/portal/src/lib/api/settings/integrations.ts  \u00ab/settings/ai/detailed\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/settings/integrations/email",
-    "sites": [
-      "apps/portal/src/lib/api/settings/integrations.ts  \u00ab/settings/integrations/email\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/settings/integrations/email/test",
-    "sites": [
-      "apps/portal/src/lib/api/settings/integrations.ts  \u00ab/settings/integrations/email/test\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/settings/integrations/sso",
-    "sites": [
-      "apps/portal/src/lib/api/settings/integrations.ts  \u00ab/settings/integrations/sso\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/storage/signed-url",
-    "sites": [
-      "apps/portal/src/lib/api/storage.ts  \u00ab/storage/signed-url\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/storage/upload",
     "sites": [
       "apps/portal/src/lib/api/storage.ts  \u00ab/storage/upload\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/students/*/subject-enrollments",
-    "sites": [
-      "apps/portal/src/lib/subjects.ts  \u00ab/students/${studentId}/subject-enrollments\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/timetable",
-    "sites": [
-      "apps/portal/src/lib/api/transport_timetable.ts  \u00ab/timetable\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/timetable/*/entries",
-    "sites": [
-      "apps/portal/src/lib/api/transport_timetable.ts  \u00ab/timetable/${timetableId}/entries\u00bb"
     ]
   },
   {
@@ -1777,13 +446,6 @@
     "path": "/api/v1/university/enrollments",
     "sites": [
       "apps/portal/src/lib/api/tertiary.ts  \u00ab/university/enrollments\u00bb"
-    ]
-  },
-  {
-    "method": "PUT",
-    "path": "/api/v1/settings/ai/*",
-    "sites": [
-      "apps/portal/src/lib/api/settings/core.ts  \u00ab/settings/ai/${id}\u00bb"
     ]
   }
 ]

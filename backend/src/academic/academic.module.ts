@@ -23,6 +23,10 @@ import { CourseMaterialsWriteController } from './course-materials-write.control
 import { CourseMaterialsService } from './course-materials.service';
 import { LmsMaterialsQueryService } from '../lms/lms-materials-query.service';
 import { AcademicYearsCompatController } from './academic-years-compat.controller';
+import { AcademicTimetableInitController } from './academic-timetable-init.controller';
+import { AcademicTimetableInitService } from './academic-timetable-init.service';
+import { AcademicEnrollmentCreateController } from './academic-enrollment-create.controller';
+import { AcademicEnrollmentCreateService } from './academic-enrollment-create.service';
 
 @Module({
   controllers: [
@@ -40,8 +44,12 @@ import { AcademicYearsCompatController } from './academic-years-compat.controlle
     CourseMaterialsController,
     CourseMaterialsWriteController,
     AcademicYearsCompatController,
+    AcademicTimetableInitController,
+    AcademicEnrollmentCreateController,
   ],
   providers: [
+    AcademicTimetableInitService,
+    AcademicEnrollmentCreateService,
     AcademicYearsService,
     TermsService,
     GradeLevelsService,

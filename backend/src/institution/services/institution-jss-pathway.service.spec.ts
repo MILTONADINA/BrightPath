@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { InstitutionJssPathwayService } from './institution-jss-pathway.service';
 import * as helpers from '../../counseling/counseling.helpers';
 
@@ -14,6 +14,7 @@ describe('InstitutionJssPathwayService', () => {
   let service: InstitutionJssPathwayService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    academic_years: { findFirst: jest.fn() },
     student_pathway_selections: { findFirst: jest.fn(), create: jest.fn() },
   };
 
@@ -21,6 +22,7 @@ describe('InstitutionJssPathwayService', () => {
     jest.clearAllMocks();
     service = new InstitutionJssPathwayService(prisma as never);
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: T });
+    prisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' }); // in-tenant
     assertStudentInTenant.mockResolvedValue(undefined);
   });
 
@@ -67,6 +69,14 @@ describe('InstitutionJssPathwayService', () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
       await expect(service.selectPathway(U, dto)).rejects.toBeInstanceOf(
         NotFoundException,
+      );
+      expect(prisma.student_pathway_selections.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-tenant academic_year_id (IDOR guard)', async () => {
+      prisma.academic_years.findFirst.mockResolvedValue(null); // foreign year
+      await expect(service.selectPathway(U, dto)).rejects.toBeInstanceOf(
+        BadRequestException,
       );
       expect(prisma.student_pathway_selections.create).not.toHaveBeenCalled();
     });

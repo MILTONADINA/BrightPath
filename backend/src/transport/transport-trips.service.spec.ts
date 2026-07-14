@@ -8,6 +8,7 @@ describe('TransportTripsService', () => {
 
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
     transport_vehicles: { findFirst: jest.fn() },
     transport_routes: { findFirst: jest.fn() },
     transport_drivers: { findFirst: jest.fn() },

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
 import { SelectPathwayDto } from '../dto/select-pathway.dto';
@@ -38,6 +42,15 @@ export class InstitutionJssPathwayService {
     if (!tenantId) throw new NotFoundException('No tenant for user');
     // Verify the student is in the caller's tenant before writing.
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+    // academic_years is tenant-scoped — a caller-supplied academic_year_id must
+    // belong to the caller's tenant too (mirrors enrollment-bulk-fk-guard R18-05),
+    // else a tenant could reference another tenant's academic year. pathway_id has
+    // no tenant-scoped backing table, so it cannot be similarly verified.
+    const ay = await this.prisma.academic_years.findFirst({
+      where: { id: dto.academic_year_id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!ay) throw new BadRequestException('Academic year not found in tenant');
     return this.prisma.student_pathway_selections.create({
       data: {
         tenant_id: tenantId,

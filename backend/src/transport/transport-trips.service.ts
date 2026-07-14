@@ -9,6 +9,7 @@ import {
   assertRouteInTenant,
   assertDriverInTenant,
 } from './transport-tenant-guards';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 /**
  * Transport trips (portal TransportTrip). Tenant is resolved from the caller's
@@ -51,10 +52,14 @@ export class TransportTripsService {
   async today(userId: string) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    // "Today" must be the TENANT-LOCAL calendar day, not server-UTC — on Vercel
+    // the backend runs UTC, so getDate() would return yesterday's/tomorrow's
+    // trips for a non-UTC tenant near midnight. trip_date is @db.Date (stored as
+    // midnight-UTC of the date), so match [localDate, localDate+1) in UTC.
+    const localDate = await resolveTenantLocalDate(this.prisma, tenantId); // YYYY-MM-DD
+    const start = new Date(localDate);
     const end = new Date(start);
-    end.setDate(end.getDate() + 1);
+    end.setUTCDate(end.getUTCDate() + 1);
     return this.prisma.transport_trips.findMany({
       where: { tenant_id: tenantId, trip_date: { gte: start, lt: end } },
       orderBy: { departure_time: 'asc' },

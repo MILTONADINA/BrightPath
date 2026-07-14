@@ -54,10 +54,17 @@ export interface RiskDashboardStats {
 export async function fetchStudentRiskScores(
   filters?: { classId?: string; gradeLevel?: string }
 ): Promise<StudentRiskScore[]> {
-  const { data } = await backendApi.get<StudentRiskScore[]>('/analytics/risk/scores', {
-    params: filters,
-  });
-  return data;
+  // Predictive-risk scoring is a documented product deferral — no backend route
+  // yet. Degrade to an empty list so the dashboard renders its empty state
+  // instead of surfacing a load error.
+  try {
+    const { data } = await backendApi.get<StudentRiskScore[]>('/analytics/risk/scores', {
+      params: filters,
+    });
+    return data ?? [];
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchStudentRiskScore(studentId: string): Promise<StudentRiskScore | null> {
@@ -138,8 +145,8 @@ export async function detectAttendancePatterns(studentId: string): Promise<Atten
 }
 
 export async function fetchRiskDashboardStats(): Promise<RiskDashboardStats> {
-  const { data } = await backendApi.get<RiskDashboardStats>('/analytics/risk/dashboard-stats');
-  return data;
+  return backendApi.get<RiskDashboardStats>('/analytics/risk/dashboard-stats').then((r) => r.data) // deferred feature — degrade to zeroed stats
+    .catch(() => ({ total_students: 0, at_risk_count: 0, high_risk_count: 0, critical_risk_count: 0, avg_risk_score: 0, pending_alerts: 0 }));
 }
 
 // ============================================================================

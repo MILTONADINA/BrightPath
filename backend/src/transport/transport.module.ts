@@ -6,8 +6,12 @@ import { TransportRouteStopsController } from './transport-route-stops.controlle
 import { TransportAssignmentsController } from './transport-assignments.controller';
 import { TransportStudentAssignmentsController } from './transport-student-assignments.controller';
 import { TransportOfficerStatsController } from './transport-officer-stats.controller';
+import { TransportTripsController } from './transport-trips.controller';
+import { TransportFuelController } from './transport-fuel.controller';
 import { TransportService } from './transport.service';
 import { TransportOfficerStatsService } from './transport-officer-stats.service';
+import { TransportTripsService } from './transport-trips.service';
+import { TransportFuelService } from './transport-fuel.service';
 import { TransportFleetService } from './transport-fleet.service';
 import { TransportRoutesService } from './transport-routes.service';
 import { TransportAssignmentsService } from './transport-assignments.service';
@@ -23,10 +27,14 @@ import { PrismaModule } from '../prisma/prisma.module';
     TransportAssignmentsController,
     TransportStudentAssignmentsController,
     TransportOfficerStatsController,
+    TransportTripsController,
+    TransportFuelController,
   ],
   providers: [
     TransportService,
     TransportOfficerStatsService,
+    TransportTripsService,
+    TransportFuelService,
     TransportFleetService,
     TransportRoutesService,
     TransportAssignmentsService,

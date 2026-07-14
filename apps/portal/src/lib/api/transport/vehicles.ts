@@ -8,28 +8,20 @@ import type { Vehicle, TransportTrip, FuelLog, TransportOfficerStats } from './r
 /**
  * Backend coverage note (honest-degradation flags):
  *
- * The transport backend (`@Controller('transport')`) implements vehicles,
- * routes, route-stops, drivers and student-assignments only. There are NO
- * controllers — and no Prisma models (`transport_trips`, `fuel_logs`) — for
- * trips, fuel logs, or the officer-stats aggregate. The portal previously
- * called those non-existent routes unconditionally, so every read returned a
- * 404 (empty/zero with an error toast) and every write (Schedule Trip / record
- * Fuel Log / Start-Complete trip) always 404'd while still presenting as a
- * functional control.
+ * The transport backend (`@Controller('transport')`) now implements trips
+ * (`transport/trips`, `transport/trips/today`), fuel logs
+ * (`transport/fuel-logs`) and the officer-stats aggregate, backed by the
+ * transport_trips + fuel_logs tables — in addition to vehicles, routes,
+ * route-stops, drivers and student-assignments.
  *
- * Until those routes ship we degrade honestly (mirrors maintenance.ts /
- * security.ts):
- *   - the unbuilt GETs swallow the 404 and return an empty result so the
- *     dashboard renders its empty states instead of throwing a toast on load;
- *   - writes are gated behind TRANSPORT_TRIPS_AVAILABLE / TRANSPORT_FUEL_AVAILABLE
- *     so the UI can disable those controls (disabled + "coming soon" tooltip)
- *     rather than offering an action that always fails.
- *
- * Re-enabling once the backend lands is a one-line flag flip per surface — the
- * call signatures below already match the intended routes/DTOs.
+ * Reads still degrade honestly (mirrors maintenance.ts / security.ts): the GETs
+ * swallow a 404/unreachable response (e.g. before the migration is applied) and
+ * return an empty result so the dashboard renders its empty states instead of
+ * throwing a toast on load. Writes are enabled via TRANSPORT_TRIPS_AVAILABLE /
+ * TRANSPORT_FUEL_AVAILABLE now that the routes ship.
  */
-export const TRANSPORT_TRIPS_AVAILABLE = false;
-export const TRANSPORT_FUEL_AVAILABLE = false;
+export const TRANSPORT_TRIPS_AVAILABLE = true;
+export const TRANSPORT_FUEL_AVAILABLE = true;
 
 const EMPTY_OFFICER_STATS: TransportOfficerStats = {
   totalVehicles: 0,

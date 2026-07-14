@@ -105,10 +105,16 @@ export async function fetchDepartmentForHOD(): Promise<Department | null> {
 export async function fetchDepartmentMeanScores(
   departmentId: string
 ): Promise<DepartmentMeanScore[]> {
-  const { data } = await backendApi.get<DepartmentMeanScore[]>(
-    `/hod/department/${departmentId}/analytics/mean-scores`
-  );
-  return data;
+  // HOD mean-score analytics is a documented product deferral — no backend
+  // route yet. Degrade to an empty list rather than surfacing a load error.
+  try {
+    const { data } = await backendApi.get<DepartmentMeanScore[]>(
+      `/hod/department/${departmentId}/analytics/mean-scores`
+    );
+    return data ?? [];
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchDepartmentAssessmentCoverage(

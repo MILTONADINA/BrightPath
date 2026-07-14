@@ -9,6 +9,7 @@ describe('TransportOfficerStatsService', () => {
     profiles: { findUnique: jest.fn() },
     transport_vehicles: { count: jest.fn() },
     transport_routes: { count: jest.fn() },
+    transport_trips: { count: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -39,22 +40,24 @@ describe('TransportOfficerStatsService', () => {
       });
       expect(prisma.transport_vehicles.count).not.toHaveBeenCalled();
       expect(prisma.transport_routes.count).not.toHaveBeenCalled();
+      expect(prisma.transport_trips.count).not.toHaveBeenCalled();
     });
 
-    it('aggregates tenant-scoped counts and reports todayTrips as 0', async () => {
+    it('aggregates tenant-scoped counts including todayTrips', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-      // vehicles count (total), routes count (active), vehicles count (service)
+      // vehicles count (total), then vehicles count (service)
       prisma.transport_vehicles.count
         .mockResolvedValueOnce(5)
         .mockResolvedValueOnce(2);
       prisma.transport_routes.count.mockResolvedValue(3);
+      prisma.transport_trips.count.mockResolvedValue(4);
 
       const result = await service.officerStats('user-1');
 
       expect(result).toEqual({
         totalVehicles: 5,
         activeRoutes: 3,
-        todayTrips: 0,
+        todayTrips: 4,
         needsService: 2,
       });
 
@@ -67,6 +70,11 @@ describe('TransportOfficerStatsService', () => {
       const serviceCall = prisma.transport_vehicles.count.mock.calls[1][0];
       expect(serviceCall.where.tenant_id).toBe('tenant-1');
       expect(serviceCall.where.next_service_due.lte).toBeInstanceOf(Date);
+      // todayTrips is a same-day [gte, lt) window on trip_date
+      const tripsCall = prisma.transport_trips.count.mock.calls[0][0];
+      expect(tripsCall.where.tenant_id).toBe('tenant-1');
+      expect(tripsCall.where.trip_date.gte).toBeInstanceOf(Date);
+      expect(tripsCall.where.trip_date.lt).toBeInstanceOf(Date);
     });
   });
 });

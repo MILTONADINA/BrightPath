@@ -8,14 +8,13 @@
 import { backendApi } from './backendApi';
 
 /**
- * The maintenance/facilities backend (controller, service, tables) is not yet
- * implemented — there is no @Controller('maintenance') anywhere in backend/src.
- * Read-only GETs therefore degrade gracefully: a 404/unreachable endpoint returns
- * an empty result instead of letting the query throw, so the dashboard renders
- * its empty states (mirroring the sibling catering/stores/warden dashboards).
- * Writes are gated behind MAINTENANCE_WRITE_AVAILABLE so the UI can disable the
- * "Create Work Order"/facility controls honestly until the backend lands, rather
- * than presenting an action that always fails. Flip the flag once the routes ship.
+ * The maintenance/facilities backend is implemented: @Controller('maintenance')
+ * (maintenance-requests + maintenance-facilities) serves stats/requests/
+ * facilities against the maintenance_requests + facilities tables. Read-only
+ * GETs still degrade gracefully — a 404/unreachable endpoint (e.g. before the
+ * migration is applied) returns an empty result instead of throwing, so the
+ * dashboard renders its empty states — and writes are enabled via
+ * MAINTENANCE_WRITE_AVAILABLE now that the routes ship.
  */
 async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T> {
   try {
@@ -28,7 +27,7 @@ async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T>
   }
 }
 
-export const MAINTENANCE_WRITE_AVAILABLE = false;
+export const MAINTENANCE_WRITE_AVAILABLE = true;
 
 // ============================================
 // Types

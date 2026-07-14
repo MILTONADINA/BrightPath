@@ -152,8 +152,11 @@ export async function fetchLMSRecentAssignments(_userId: string, _tenantId: stri
 }
 
 export async function fetchLMSForumActivity(_userId: string, _tenantId: string, limit = 5): Promise<LMSForumActivity[]> {
-  const { data } = await backendApi.get<LMSForumActivity[]>('/teacher/lms/forum/recent', { params: { limit } });
-  return data;
+  // LMS forum activity is a documented product deferral — degrade to [].
+  return backendApi
+    .get<LMSForumActivity[]>('/teacher/lms/forum/recent', { params: { limit } })
+    .then((r) => r.data ?? [])
+    .catch(() => []);
 }
 
 // ============================================================================

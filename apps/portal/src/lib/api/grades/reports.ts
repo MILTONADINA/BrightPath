@@ -150,10 +150,16 @@ export async function fetchMeanScores(
   classId?: string,
   termId?: string
 ): Promise<MeanScore[]> {
-  const { data } = await backendApi.get<MeanScore[]>('/grades/mean-scores', {
-    params: { classId, termId },
-  });
-  return data;
+  // Mean-score aggregation is a documented product deferral — no backend route
+  // yet. Degrade to an empty list so reports render an empty state, not an error.
+  try {
+    const { data } = await backendApi.get<MeanScore[]>('/grades/mean-scores', {
+      params: { classId, termId },
+    });
+    return data ?? [];
+  } catch {
+    return [];
+  }
 }
 
 export async function computeMeanScoresRPC(

@@ -1,0 +1,84 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiParam,
+} from '@nestjs/swagger';
+import { MaintenanceRequestsService } from './maintenance-requests.service';
+import {
+  CreateMaintenanceRequestDto,
+  ListRequestsQueryDto,
+  UpdateMaintenanceRequestDto,
+} from './dto/maintenance.dto';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+
+/** Maintenance work-orders + dashboard stats (portal /maintenance). */
+@ApiTags('Maintenance')
+@ApiBearerAuth('supabase-jwt')
+@Controller('maintenance')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class MaintenanceRequestsController {
+  constructor(private readonly service: MaintenanceRequestsService) {}
+
+  @Get('stats')
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Maintenance dashboard headline counters' })
+  stats(@Req() req: AuthenticatedRequest) {
+    return this.service.stats(req.user.sub);
+  }
+
+  @Get('requests')
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'List maintenance requests (most recent first)' })
+  list(@Req() req: AuthenticatedRequest, @Query() query: ListRequestsQueryDto) {
+    return this.service.list(req.user.sub, query.limit ?? 30);
+  }
+
+  @Get('requests/:id')
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get a single maintenance request' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  findOne(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.service.findOne(req.user.sub, id);
+  }
+
+  @Post('requests')
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Create a maintenance request' })
+  create(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateMaintenanceRequestDto,
+  ) {
+    return this.service.create(req.user.sub, dto);
+  }
+
+  @Patch('requests/:id')
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update a maintenance request (status/fields)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  update(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateMaintenanceRequestDto,
+  ) {
+    return this.service.update(req.user.sub, id, dto);
+  }
+}

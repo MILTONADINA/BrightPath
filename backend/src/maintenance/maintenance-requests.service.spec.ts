@@ -1,0 +1,234 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { MaintenanceRequestsService } from './maintenance-requests.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('MaintenanceRequestsService', () => {
+  let service: MaintenanceRequestsService;
+
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    maintenance_requests: {
+      count: jest.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        MaintenanceRequestsService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+    service = module.get(MaintenanceRequestsService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  const withTenant = () =>
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+  const noTenant = () => prisma.profiles.findUnique.mockResolvedValue(null);
+
+  it('is defined', () => expect(service).toBeDefined());
+
+  describe('stats', () => {
+    it('returns zeros when the user has no tenant', async () => {
+      noTenant();
+      expect(await service.stats('u1')).toEqual({
+        pending: 0,
+        inProgress: 0,
+        completedThisMonth: 0,
+        urgent: 0,
+      });
+      expect(prisma.maintenance_requests.count).not.toHaveBeenCalled();
+    });
+
+    it('aggregates tenant-scoped counters', async () => {
+      withTenant();
+      prisma.maintenance_requests.count
+        .mockResolvedValueOnce(4) // pending
+        .mockResolvedValueOnce(2) // inProgress
+        .mockResolvedValueOnce(7) // completedThisMonth
+        .mockResolvedValueOnce(1); // urgent
+      const res = await service.stats('u1');
+      expect(res).toEqual({
+        pending: 4,
+        inProgress: 2,
+        completedThisMonth: 7,
+        urgent: 1,
+      });
+      // urgent excludes closed statuses
+      const urgentCall = prisma.maintenance_requests.count.mock.calls[3][0];
+      expect(urgentCall.where).toMatchObject({
+        tenant_id: 'tenant-1',
+        priority: 'urgent',
+        status: { notIn: ['completed', 'cancelled'] },
+      });
+      const completedCall = prisma.maintenance_requests.count.mock.calls[2][0];
+      expect(completedCall.where.completed_at.gte).toBeInstanceOf(Date);
+    });
+  });
+
+  describe('list', () => {
+    it('returns [] with no tenant', async () => {
+      noTenant();
+      expect(await service.list('u1')).toEqual([]);
+      expect(prisma.maintenance_requests.findMany).not.toHaveBeenCalled();
+    });
+
+    it('caps the take at MAX_TAKE and scopes by tenant', async () => {
+      withTenant();
+      prisma.maintenance_requests.findMany.mockResolvedValue([{ id: 'r1' }]);
+      await service.list('u1', 9999);
+      const arg = prisma.maintenance_requests.findMany.mock.calls[0][0];
+      expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.take).toBe(200);
+      expect(arg.orderBy).toEqual({ created_at: 'desc' });
+    });
+
+    it('honours a smaller limit', async () => {
+      withTenant();
+      prisma.maintenance_requests.findMany.mockResolvedValue([]);
+      await service.list('u1', 10);
+      expect(prisma.maintenance_requests.findMany.mock.calls[0][0].take).toBe(
+        10,
+      );
+    });
+  });
+
+  describe('findOne', () => {
+    it('throws NotFound when no tenant', async () => {
+      noTenant();
+      await expect(service.findOne('u1', 'r1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it('throws NotFound when the row is not in the tenant', async () => {
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue(null);
+      await expect(service.findOne('u1', 'r1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.maintenance_requests.findFirst).toHaveBeenCalledWith({
+        where: { id: 'r1', tenant_id: 'tenant-1' },
+      });
+    });
+
+    it('returns the row when found', async () => {
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
+      expect(await service.findOne('u1', 'r1')).toEqual({ id: 'r1' });
+    });
+  });
+
+  describe('create', () => {
+    it('throws when the user has no tenant', async () => {
+      noTenant();
+      await expect(
+        service.create('u1', {
+          title: 't',
+          category: 'c',
+          priority: 'normal',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('stamps tenant_id + reported_by from the caller', async () => {
+      withTenant();
+      prisma.maintenance_requests.create.mockResolvedValue({ id: 'new' });
+      await service.create('u1', {
+        title: 'Broken door',
+        description: 'd',
+        category: 'carpentry',
+        priority: 'high',
+        location: 'Block A',
+      });
+      expect(prisma.maintenance_requests.create).toHaveBeenCalledWith({
+        data: {
+          tenant_id: 'tenant-1',
+          title: 'Broken door',
+          description: 'd',
+          category: 'carpentry',
+          priority: 'high',
+          location: 'Block A',
+          reported_by: 'u1',
+        },
+      });
+    });
+
+    it('nulls optional fields when omitted', async () => {
+      withTenant();
+      prisma.maintenance_requests.create.mockResolvedValue({ id: 'new' });
+      await service.create('u1', {
+        title: 't',
+        category: 'c',
+        priority: 'low',
+      });
+      const data = prisma.maintenance_requests.create.mock.calls[0][0].data;
+      expect(data.description).toBeNull();
+      expect(data.location).toBeNull();
+    });
+  });
+
+  describe('update', () => {
+    it('re-asserts ownership (throws if not in tenant)', async () => {
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue(null);
+      await expect(
+        service.update('u1', 'r1', { notes: 'x' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.maintenance_requests.update).not.toHaveBeenCalled();
+    });
+
+    it('sets started_at when moving to in_progress', async () => {
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
+      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
+      await service.update('u1', 'r1', { status: 'in_progress' });
+      const data = prisma.maintenance_requests.update.mock.calls[0][0].data;
+      expect(data.status).toBe('in_progress');
+      expect(data.started_at).toBeInstanceOf(Date);
+      expect(data.completed_at).toBeUndefined();
+    });
+
+    it('sets completed_at when moving to completed', async () => {
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
+      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
+      await service.update('u1', 'r1', { status: 'completed' });
+      const data = prisma.maintenance_requests.update.mock.calls[0][0].data;
+      expect(data.completed_at).toBeInstanceOf(Date);
+    });
+
+    it('applies arbitrary field updates and bumps updated_at', async () => {
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });
+      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
+      await service.update('u1', 'r1', {
+        title: 'new',
+        description: 'd',
+        category: 'c',
+        priority: 'urgent',
+        location: 'L',
+        assigned_to: 'staff-1',
+        notes: 'called contractor',
+      });
+      const data = prisma.maintenance_requests.update.mock.calls[0][0].data;
+      expect(data).toMatchObject({
+        title: 'new',
+        description: 'd',
+        category: 'c',
+        priority: 'urgent',
+        location: 'L',
+        assigned_to: 'staff-1',
+        notes: 'called contractor',
+      });
+      expect(data.updated_at).toBeInstanceOf(Date);
+    });
+  });
+});

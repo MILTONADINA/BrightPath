@@ -162,10 +162,10 @@ describe('api/maintenance', () => {
     });
   });
 
-  // ---- Dead write-path guard (R17-09) ----
-  // No POST /maintenance/* handler exists; the dashboard disables write controls via
-  // this flag rather than firing requests that always fail. Keep false until backend lands.
-  it('MAINTENANCE_WRITE_AVAILABLE is false while the backend is absent', () => {
-    expect(MAINTENANCE_WRITE_AVAILABLE).toBe(false);
+  // ---- Write-path availability (R17-09) ----
+  // The @Controller('maintenance') backend (requests + facilities) now ships, so
+  // the dashboard's write controls are enabled via this flag.
+  it('MAINTENANCE_WRITE_AVAILABLE is true now that the backend ships', () => {
+    expect(MAINTENANCE_WRITE_AVAILABLE).toBe(true);
   });
 });

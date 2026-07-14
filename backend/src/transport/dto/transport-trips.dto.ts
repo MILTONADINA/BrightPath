@@ -1,0 +1,190 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsString,
+  IsOptional,
+  IsUUID,
+  IsInt,
+  IsIn,
+  IsNumber,
+  IsDateString,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+export const TRIP_STATUSES = [
+  'scheduled',
+  'in_progress',
+  'completed',
+  'cancelled',
+] as const;
+
+// ============ TRIPS ============
+
+export class CreateTripDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  vehicle_id!: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  route_id?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  driver_id?: string;
+
+  @ApiProperty({ example: '2026-07-14' })
+  @IsDateString()
+  trip_date!: string;
+
+  @ApiPropertyOptional({ example: '08:00' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  departure_time?: string;
+
+  @ApiPropertyOptional({ example: '09:15' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  arrival_time?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  purpose?: string;
+
+  @ApiPropertyOptional({ enum: TRIP_STATUSES, default: 'scheduled' })
+  @IsOptional()
+  @IsIn(TRIP_STATUSES)
+  status?: (typeof TRIP_STATUSES)[number];
+
+  @ApiPropertyOptional({ example: 32 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  passengers?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  notes?: string;
+}
+
+export class UpdateTripDto {
+  @ApiPropertyOptional({ enum: TRIP_STATUSES })
+  @IsOptional()
+  @IsIn(TRIP_STATUSES)
+  status?: (typeof TRIP_STATUSES)[number];
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  route_id?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  driver_id?: string;
+
+  @ApiPropertyOptional({ example: '2026-07-14' })
+  @IsOptional()
+  @IsDateString()
+  trip_date?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  departure_time?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  arrival_time?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  purpose?: string;
+
+  @ApiPropertyOptional({ example: 32 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  passengers?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  notes?: string;
+}
+
+// ============ FUEL LOGS ============
+
+export class CreateFuelLogDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  vehicle_id!: string;
+
+  @ApiProperty({ example: '2026-07-14' })
+  @IsDateString()
+  date!: string;
+
+  @ApiProperty({ example: 45.5 })
+  @IsNumber()
+  @Min(0)
+  liters!: number;
+
+  @ApiProperty({ example: 6800 })
+  @IsNumber()
+  @Min(0)
+  cost!: number;
+
+  @ApiPropertyOptional({ example: 84210 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  odometer_reading?: number;
+
+  @ApiPropertyOptional({ example: 'diesel' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  fuel_type?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  station?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  receipt_number?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  notes?: string;
+}
+
+export class ListLimitQueryDto {
+  @ApiPropertyOptional({ default: 20, maximum: 200 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  limit?: number;
+}

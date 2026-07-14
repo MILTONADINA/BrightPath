@@ -237,10 +237,16 @@ export async function updateCourseGrade(
  * Generate transcript
  */
 export async function generateTranscript(enrollmentId: string) {
-  const { data } = await backendApi.get<{
-    courses: StudentCourseRegistration[];
-    totalCredits: number;
-    gpa: number;
-  }>(`/university/transcripts/${enrollmentId}`);
-  return data;
+  // University transcript generation is a documented product deferral — no
+  // backend route yet. Degrade to an empty transcript rather than a load error.
+  try {
+    const { data } = await backendApi.get<{
+      courses: StudentCourseRegistration[];
+      totalCredits: number;
+      gpa: number;
+    }>(`/university/transcripts/${enrollmentId}`);
+    return data;
+  } catch {
+    return { courses: [], totalCredits: 0, gpa: 0 };
+  }
 }

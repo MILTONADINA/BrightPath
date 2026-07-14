@@ -1,13 +1,6 @@
 [
   {
     "method": "GET",
-    "path": "/api/v1/admin/cost-metrics",
-    "sites": [
-      "apps/portal/src/lib/api/admin/programs.ts  \u00ab/admin/cost-metrics\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/analytics/risk/dashboard-stats",
     "sites": [
       "apps/portal/src/lib/api/analytics/risk-and-advanced.ts  \u00ab/analytics/risk/dashboard-stats\u00bb"
@@ -43,23 +36,9 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/health/students/*/profile",
-    "sites": [
-      "apps/portal/src/lib/api/health.ts  \u00ab/health/students/${studentId}/profile\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/hod/department/*/analytics/mean-scores",
     "sites": [
       "apps/portal/src/lib/api/hod/analytics.ts  \u00ab/hod/department/${departmentId}/analytics/mean-scores\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/integrations/country-config/*",
-    "sites": [
-      "apps/portal/src/lib/api/integrations.ts  \u00ab/integrations/country-config/${tenantId}\u00bb"
     ]
   },
   {
@@ -78,157 +57,9 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/maintenance/facilities",
-    "sites": [
-      "apps/portal/src/lib/api/maintenance.ts  \u00ab/maintenance/facilities\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/maintenance/facilities/*",
-    "sites": [
-      "apps/portal/src/lib/api/maintenance.ts  \u00ab/maintenance/facilities/${facilityId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/maintenance/requests",
-    "sites": [
-      "apps/portal/src/lib/api/maintenance.ts  \u00ab/maintenance/requests\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/maintenance/requests/*",
-    "sites": [
-      "apps/portal/src/lib/api/maintenance.ts  \u00ab/maintenance/requests/${requestId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/maintenance/stats",
-    "sites": [
-      "apps/portal/src/lib/api/maintenance.ts  \u00ab/maintenance/stats\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/notifications/system",
-    "sites": [
-      "apps/portal/src/lib/api/notifications.ts  \u00ab/notifications/system\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/offline/preload",
-    "sites": [
-      "apps/portal/src/lib/offline/sync-service.ts  \u00ab/offline/preload\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/onboarding/validation",
-    "sites": [
-      "apps/portal/src/lib/onboarding/onboardingValidation.ts  \u00ab/onboarding/validation\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/owner/plan-code",
-    "sites": [
-      "apps/portal/src/lib/api/owner/management.ts  \u00ab/owner/plan-code\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/owner/usage/latest",
-    "sites": [
-      "apps/portal/src/lib/api/owner/management.ts  \u00ab/owner/usage/latest\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/security/2fa/status",
-    "sites": [
-      "apps/portal/src/lib/api/security.ts  \u00ab/security/2fa/status\u00bb",
-      "apps/portal/src/lib/api/settings/extended.ts  \u00ab/security/2fa/status\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/sms/messages",
-    "sites": [
-      "apps/portal/src/lib/api/sms.ts  \u00ab/sms/messages\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/sms/stats",
-    "sites": [
-      "apps/portal/src/lib/api/sms.ts  \u00ab/sms/stats\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/staff/*/is-homeroom-teacher/*",
-    "sites": [
-      "apps/portal/src/lib/staffAssignments.ts  \u00ab/staff/${userId}/is-homeroom-teacher/${classId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/storage/download",
     "sites": [
       "apps/portal/src/lib/api/storage.ts  \u00ab/storage/download\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/students/*/activities",
-    "sites": [
-      "apps/portal/src/lib/api/students/pages-extended.ts  \u00ab/students/${studentId}/activities\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/students/*/class-section",
-    "sites": [
-      "apps/portal/src/lib/api/timetable/teachers.ts  \u00ab/students/${studentId}/class-section\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/teacher/lms/forum/recent",
-    "sites": [
-      "apps/portal/src/lib/api/teacher/classes-and-materials.ts  \u00ab/teacher/lms/forum/recent\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/timetables/student/*",
-    "sites": [
-      "apps/portal/src/lib/api/timetable/entries.ts  \u00ab/timetables/student/${studentId}\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/transport/fuel-logs",
-    "sites": [
-      "apps/portal/src/lib/api/transport/vehicles.ts  \u00ab/transport/fuel-logs\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/transport/trips",
-    "sites": [
-      "apps/portal/src/lib/api/transport/vehicles.ts  \u00ab/transport/trips\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
-    "path": "/api/v1/transport/trips/today",
-    "sites": [
-      "apps/portal/src/lib/api/transport/vehicles.ts  \u00ab/transport/trips/today\u00bb"
     ]
   },
   {
@@ -239,45 +70,10 @@
     ]
   },
   {
-    "method": "GET",
-    "path": "/api/v1/users/me/organization",
-    "sites": [
-      "apps/portal/src/lib/api/profile.ts  \u00ab/users/me/organization\u00bb"
-    ]
-  },
-  {
     "method": "PATCH",
     "path": "/api/v1/grades/transcripts/requests/*",
     "sites": [
       "apps/portal/src/lib/api/grades/reports.ts  \u00ab/grades/transcripts/requests/${requestId}\u00bb"
-    ]
-  },
-  {
-    "method": "PATCH",
-    "path": "/api/v1/maintenance/facilities/*",
-    "sites": [
-      "apps/portal/src/lib/api/maintenance.ts  \u00ab/maintenance/facilities/${facilityId}\u00bb"
-    ]
-  },
-  {
-    "method": "PATCH",
-    "path": "/api/v1/maintenance/requests/*",
-    "sites": [
-      "apps/portal/src/lib/api/maintenance.ts  \u00ab/maintenance/requests/${requestId}\u00bb"
-    ]
-  },
-  {
-    "method": "PATCH",
-    "path": "/api/v1/transport/trips/*",
-    "sites": [
-      "apps/portal/src/lib/api/transport/vehicles.ts  \u00ab/transport/trips/${tripId}\u00bb"
-    ]
-  },
-  {
-    "method": "PATCH",
-    "path": "/api/v1/tvet/equipment/*",
-    "sites": [
-      "apps/portal/src/lib/api/tvet/equipment-and-workload.ts  \u00ab/tvet/equipment/${equipmentId}\u00bb"
     ]
   },
   {
@@ -292,34 +88,6 @@
     "path": "/api/v1/academic/subjects/option-groups",
     "sites": [
       "apps/portal/src/lib/subjects.ts  \u00ab/academic/subjects/option-groups\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/assignments/*/files",
-    "sites": [
-      "apps/portal/src/lib/api/assignments/core.ts  \u00ab/assignments/${assignmentId}/files\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/assignments/submissions/*/files",
-    "sites": [
-      "apps/portal/src/lib/api/assignments/core.ts  \u00ab/assignments/submissions/${submissionId}/files\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/counseling/sessions/*/notes",
-    "sites": [
-      "apps/portal/src/lib/api/counseling.ts  \u00ab/counseling/sessions/${sessionId}/notes\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/events/*/rsvp",
-    "sites": [
-      "apps/portal/src/lib/api/events.ts  \u00ab/events/${eventId}/rsvp\u00bb"
     ]
   },
   {
@@ -345,41 +113,6 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/lms/forums",
-    "sites": [
-      "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/forums\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/lms/forums/*/posts",
-    "sites": [
-      "apps/portal/src/lib/api/lms/materials.ts  \u00ab/lms/forums/${forumId}/posts\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/maintenance/facilities",
-    "sites": [
-      "apps/portal/src/lib/api/maintenance.ts  \u00ab/maintenance/facilities\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/maintenance/requests",
-    "sites": [
-      "apps/portal/src/lib/api/maintenance.ts  \u00ab/maintenance/requests\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/notifications/system/*/read",
-    "sites": [
-      "apps/portal/src/lib/api/notifications.ts  \u00ab/notifications/system/${notificationId}/read\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/payments/bank/initiate",
     "sites": [
       "apps/portal/src/lib/payments/PaymentProvider/card-bank-providers.ts  \u00ab/payments/bank/initiate\u00bb"
@@ -401,13 +134,6 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/reports/report-card",
-    "sites": [
-      "apps/portal/src/lib/api/parent/fees.ts  \u00ab/reports/report-card\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/storage/upload",
     "sites": [
       "apps/portal/src/lib/api/storage.ts  \u00ab/storage/upload\u00bb"
@@ -415,37 +141,9 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/transport/fuel-logs",
-    "sites": [
-      "apps/portal/src/lib/api/transport/vehicles.ts  \u00ab/transport/fuel-logs\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/transport/trips",
-    "sites": [
-      "apps/portal/src/lib/api/transport/vehicles.ts  \u00ab/transport/trips\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/university/course-offerings",
-    "sites": [
-      "apps/portal/src/lib/api/tertiary.ts  \u00ab/university/course-offerings\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/university/course-registrations",
     "sites": [
       "apps/portal/src/lib/api/tertiary.ts  \u00ab/university/course-registrations\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/university/enrollments",
-    "sites": [
-      "apps/portal/src/lib/api/tertiary.ts  \u00ab/university/enrollments\u00bb"
     ]
   }
 ]

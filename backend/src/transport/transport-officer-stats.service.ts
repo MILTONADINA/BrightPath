@@ -10,11 +10,9 @@ export interface TransportOfficerStats {
 }
 
 /**
- * Aggregates the transport-officer dashboard headline stats from the existing
- * fleet tables (transport_vehicles, transport_routes), all tenant-scoped.
- *
- * `todayTrips` has no backing table (no transport_trips model exists in the
- * schema), so it is reported honestly as 0 rather than fabricated.
+ * Aggregates the transport-officer dashboard headline stats from the fleet
+ * tables (transport_vehicles, transport_routes, transport_trips), all
+ * tenant-scoped. `todayTrips` counts trips scheduled for the current day.
  */
 @Injectable()
 export class TransportOfficerStatsService {
@@ -40,19 +38,28 @@ export class TransportOfficerStatsService {
     if (!tenantId) return empty;
 
     const now = new Date();
-    const [totalVehicles, activeRoutes, needsService] = await Promise.all([
-      this.prisma.transport_vehicles.count({
-        where: { tenant_id: tenantId },
-      }),
-      this.prisma.transport_routes.count({
-        where: { tenant_id: tenantId, is_active: true },
-      }),
-      this.prisma.transport_vehicles.count({
-        where: { tenant_id: tenantId, next_service_due: { lte: now } },
-      }),
-    ]);
+    const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1);
+    const [totalVehicles, activeRoutes, needsService, todayTrips] =
+      await Promise.all([
+        this.prisma.transport_vehicles.count({
+          where: { tenant_id: tenantId },
+        }),
+        this.prisma.transport_routes.count({
+          where: { tenant_id: tenantId, is_active: true },
+        }),
+        this.prisma.transport_vehicles.count({
+          where: { tenant_id: tenantId, next_service_due: { lte: now } },
+        }),
+        this.prisma.transport_trips.count({
+          where: {
+            tenant_id: tenantId,
+            trip_date: { gte: dayStart, lt: dayEnd },
+          },
+        }),
+      ]);
 
-    // No transport_trips table exists; trips cannot be counted — report 0 honestly.
-    return { totalVehicles, activeRoutes, todayTrips: 0, needsService };
+    return { totalVehicles, activeRoutes, todayTrips, needsService };
   }
 }

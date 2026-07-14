@@ -1,0 +1,139 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  CreateMaintenanceRequestDto,
+  UpdateMaintenanceRequestDto,
+} from './dto/maintenance.dto';
+
+export interface MaintenanceStats {
+  pending: number;
+  inProgress: number;
+  completedThisMonth: number;
+  urgent: number;
+}
+
+/**
+ * Maintenance work-orders (portal MaintenanceRequest). Tenant is resolved from
+ * the caller's profile — never trusted from the client — and every query is
+ * tenant-scoped. When the caller has no tenant yet the reads return honest
+ * empty/zero rather than leaking cross-tenant rows.
+ */
+@Injectable()
+export class MaintenanceRequestsService {
+  private static readonly MAX_TAKE = 200;
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async tenant(userId: string): Promise<string | null> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return u?.tenant_id ?? null;
+  }
+
+  async stats(userId: string): Promise<MaintenanceStats> {
+    const empty: MaintenanceStats = {
+      pending: 0,
+      inProgress: 0,
+      completedThisMonth: 0,
+      urgent: 0,
+    };
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) return empty;
+
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const [pending, inProgress, completedThisMonth, urgent] = await Promise.all(
+      [
+        this.prisma.maintenance_requests.count({
+          where: { tenant_id: tenantId, status: 'pending' },
+        }),
+        this.prisma.maintenance_requests.count({
+          where: { tenant_id: tenantId, status: 'in_progress' },
+        }),
+        this.prisma.maintenance_requests.count({
+          where: {
+            tenant_id: tenantId,
+            status: 'completed',
+            completed_at: { gte: monthStart },
+          },
+        }),
+        this.prisma.maintenance_requests.count({
+          where: {
+            tenant_id: tenantId,
+            priority: 'urgent',
+            status: { notIn: ['completed', 'cancelled'] },
+          },
+        }),
+      ],
+    );
+    return { pending, inProgress, completedThisMonth, urgent };
+  }
+
+  async list(userId: string, limit = 30) {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) return [];
+    return this.prisma.maintenance_requests.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { created_at: 'desc' },
+      take: Math.min(limit, MaintenanceRequestsService.MAX_TAKE),
+    });
+  }
+
+  async findOne(userId: string, id: string) {
+    const tenantId = await this.tenant(userId);
+    const row = tenantId
+      ? await this.prisma.maintenance_requests.findFirst({
+          where: { id, tenant_id: tenantId },
+        })
+      : null;
+    if (!row) throw new NotFoundException('Maintenance request not found');
+    return row;
+  }
+
+  async create(userId: string, dto: CreateMaintenanceRequestDto) {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) throw new NotFoundException('No tenant for user');
+    return this.prisma.maintenance_requests.create({
+      data: {
+        tenant_id: tenantId,
+        title: dto.title,
+        description: dto.description ?? null,
+        category: dto.category,
+        priority: dto.priority,
+        location: dto.location ?? null,
+        reported_by: userId,
+      },
+    });
+  }
+
+  async update(userId: string, id: string, dto: UpdateMaintenanceRequestDto) {
+    // Re-assert tenant ownership before mutating.
+    await this.findOne(userId, id);
+
+    // Derive lifecycle timestamps from a status transition.
+    const now = new Date();
+    const startedAt =
+      dto.status === 'in_progress' ? { started_at: now } : undefined;
+    const completedAt =
+      dto.status === 'completed' ? { completed_at: now } : undefined;
+
+    return this.prisma.maintenance_requests.update({
+      where: { id },
+      data: {
+        ...(dto.status !== undefined && { status: dto.status }),
+        ...(dto.title !== undefined && { title: dto.title }),
+        ...(dto.description !== undefined && { description: dto.description }),
+        ...(dto.category !== undefined && { category: dto.category }),
+        ...(dto.priority !== undefined && { priority: dto.priority }),
+        ...(dto.location !== undefined && { location: dto.location }),
+        ...(dto.assigned_to !== undefined && { assigned_to: dto.assigned_to }),
+        ...(dto.notes !== undefined && { notes: dto.notes }),
+        ...startedAt,
+        ...completedAt,
+        updated_at: now,
+      },
+    });
+  }
+}

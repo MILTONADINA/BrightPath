@@ -40,6 +40,7 @@ import { IntegrationsModule } from './integrations/integrations.module';
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
 import { TransportModule } from './transport/transport.module';
+import { MaintenanceModule } from './maintenance/maintenance.module';
 import { AlumniModule } from './alumni/alumni.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
@@ -184,6 +185,7 @@ import { ImportModule } from './import/import.module';
     // New modules for 100% BLUEPRINT coverage
     LibraryModule,
     TransportModule,
+    MaintenanceModule,
     AlumniModule,
     BoardingModule,
     DisciplinaryModule,

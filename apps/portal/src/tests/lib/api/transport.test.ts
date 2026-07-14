@@ -455,9 +455,9 @@ describe('Transport API', () => {
   // ============================================================================
 
   describe('unbuilt-backend graceful degradation (R19-08)', () => {
-    it('exposes write-availability flags as false until the backend ships', () => {
-      expect(TRANSPORT_TRIPS_AVAILABLE).toBe(false);
-      expect(TRANSPORT_FUEL_AVAILABLE).toBe(false);
+    it('exposes write-availability flags as true now that the backend ships', () => {
+      expect(TRANSPORT_TRIPS_AVAILABLE).toBe(true);
+      expect(TRANSPORT_FUEL_AVAILABLE).toBe(true);
     });
 
     it('fetchTransportTrips returns [] (does not throw) when the route 404s', async () => {

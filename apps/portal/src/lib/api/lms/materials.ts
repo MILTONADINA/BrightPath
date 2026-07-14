@@ -115,7 +115,8 @@ export async function createDiscussionForum(input: Omit<DiscussionForum, 'id' | 
 }
 
 export async function fetchDiscussionForums(params: { courseId?: string; classId?: string }): Promise<DiscussionForum[]> {
-  const { data } = await backendApi.get<DiscussionForum[]>('/lms/forums', { params }); return data;
+  // LMS discussion forums are a documented product deferral — degrade to [].
+  return backendApi.get<DiscussionForum[]>('/lms/forums', { params }).then((r) => r.data ?? []).catch(() => []);
 }
 
 export async function createForumPost(forumId: string, _userId: string, input: { content: string; parent_post_id?: string; attachments?: Record<string, unknown> }): Promise<ForumPost> {
@@ -123,5 +124,6 @@ export async function createForumPost(forumId: string, _userId: string, input: {
 }
 
 export async function fetchForumPosts(forumId: string): Promise<ForumPost[]> {
-  const { data } = await backendApi.get<ForumPost[]>(`/lms/forums/${forumId}/posts`); return data;
+  // Deferred with the forums feature — degrade to [].
+  return backendApi.get<ForumPost[]>(`/lms/forums/${forumId}/posts`).then((r) => r.data ?? []).catch(() => []);
 }

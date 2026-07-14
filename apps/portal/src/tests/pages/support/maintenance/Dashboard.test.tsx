@@ -32,7 +32,7 @@ vi.mock('@/hooks/useMaintenance', () => ({
   }),
   useCreateMaintenanceRequest: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateMaintenanceRequestStatus: () => ({ mutate: vi.fn(), isPending: false }),
-  MAINTENANCE_WRITE_AVAILABLE: false,
+  MAINTENANCE_WRITE_AVAILABLE: true,
 }));
 
 vi.mock('@/pages/support/maintenance/WorkOrderDialog', () => ({
@@ -113,13 +113,13 @@ describe('MaintenanceDashboard', () => {
     expect(getByText('New Work Order')).toBeTruthy();
   });
 
-  // R17-09: the maintenance backend (controller/service/tables) does not exist yet,
-  // so the "New Work Order" control is disabled honestly until the write route lands.
-  it('disables "New Work Order" while the backend write route is absent', () => {
+  // R17-09: the maintenance backend (controller/service/tables) now ships, so the
+  // "New Work Order" control is enabled and opens the create dialog.
+  it('enables "New Work Order" now that the backend write route ships', () => {
     const { getByText } = wrap(<MaintenanceDashboard />);
     const btn = getByText('New Work Order').closest('button');
     expect(btn).toBeTruthy();
-    expect(btn).toBeDisabled();
+    expect(btn).not.toBeDisabled();
   });
 
   it('does not show urgent alert when urgent is 0', () => {

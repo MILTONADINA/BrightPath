@@ -27,10 +27,10 @@ vi.mock('@/hooks/useTransport', () => ({
   useUpdateTripStatus: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-// Trips/fuel backend is unbuilt; flags gate the Schedule Trip / Fuel Log controls (R19-07/R19-08).
+// Trips/fuel backend now ships; flags enable the Schedule Trip / Fuel Log controls (R19-07/R19-08).
 vi.mock('@/lib/api/transport', () => ({
-  TRANSPORT_TRIPS_AVAILABLE: false,
-  TRANSPORT_FUEL_AVAILABLE: false,
+  TRANSPORT_TRIPS_AVAILABLE: true,
+  TRANSPORT_FUEL_AVAILABLE: true,
 }));
 
 vi.mock('@/pages/support/transport/TransportTabContent', () => ({
@@ -80,24 +80,24 @@ describe('TransportOfficerDashboard', () => {
     expect(getByText('Transport Officer Dashboard')).toBeTruthy();
   });
 
-  // R19-07: the Fuel Log header button must not be a live no-op. With the
-  // fuel-log backend unbuilt it is honestly disabled with a "coming soon" tooltip.
-  it('renders the Fuel Log button disabled with a coming-soon tooltip', () => {
+  // R19-07: the fuel-log backend now ships, so the Fuel Log header button is
+  // enabled (no "coming soon" tooltip) and opens the record-fuel dialog.
+  it('renders the Fuel Log button enabled now that the backend ships', () => {
     const { getByText } = wrap(<TransportOfficerDashboard />);
     const fuelButton = getByText('Fuel Log').closest('button');
     expect(fuelButton).toBeTruthy();
-    expect(fuelButton).toBeDisabled();
-    expect(fuelButton).toHaveAttribute('title', 'Fuel log recording coming soon');
+    expect(fuelButton).not.toBeDisabled();
+    expect(fuelButton).not.toHaveAttribute('title', 'Fuel log recording coming soon');
   });
 
-  // R19-08: the Schedule Trip button hits an unbuilt /transport/trips route, so it
-  // is gated disabled rather than presenting an action that always 404s.
-  it('renders the Schedule Trip button disabled with a coming-soon tooltip', () => {
+  // R19-08: the /transport/trips route now ships, so the Schedule Trip button is
+  // enabled (no "coming soon" tooltip) and opens the schedule-trip dialog.
+  it('renders the Schedule Trip button enabled now that the backend ships', () => {
     const { getByText } = wrap(<TransportOfficerDashboard />);
     const scheduleButton = getByText('Schedule Trip').closest('button');
     expect(scheduleButton).toBeTruthy();
-    expect(scheduleButton).toBeDisabled();
-    expect(scheduleButton).toHaveAttribute('title', 'Trip scheduling coming soon');
+    expect(scheduleButton).not.toBeDisabled();
+    expect(scheduleButton).not.toHaveAttribute('title', 'Trip scheduling coming soon');
   });
 
   // R19-07: the service-alert "View Details" button is wired (no longer handler-less).

@@ -116,6 +116,8 @@ export const APP_ROLES = {
   SECURITY: 'security',
   DRIVER: 'driver',
   STORE_KEEPER: 'store_keeper',
+  TRANSPORT_OFFICER: 'transport_officer',
+  MAINTENANCE_OFFICER: 'maintenance_officer',
   COOK: 'cook',
   CLEANER: 'cleaner',
 
@@ -264,6 +266,8 @@ export const ROLE_HIERARCHY: Record<string, number> = {
   [APP_ROLES.PATRON]: 52,
   [APP_ROLES.WARDEN]: 52,
   [APP_ROLES.STORE_KEEPER]: 55,
+  [APP_ROLES.TRANSPORT_OFFICER]: 55,
+  [APP_ROLES.MAINTENANCE_OFFICER]: 55,
   [APP_ROLES.SECURITY]: 60,
   [APP_ROLES.DRIVER]: 60,
   [APP_ROLES.COOK]: 65,

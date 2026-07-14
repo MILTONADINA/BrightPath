@@ -1,15 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
+import { SelectPathwayDto } from '../dto/select-pathway.dto';
 
 /**
- * JSS subject-pathway selection reads.
- *
- * The schema has no student-pathway-selection table, so a student can never have
- * a stored selection. Rather than 404, this returns null (the portal consumes
- * `StudentPathwaySelection | null` and renders a "no selection yet" state). The
- * student is still tenant-verified first so the endpoint cannot be used as a
- * cross-tenant existence oracle.
+ * JSS subject-pathway selection reads + writes, backed by
+ * student_pathway_selections. Tenant is resolved from the caller's profile and
+ * the referenced student is always verified in-tenant first, so the endpoints
+ * cannot be used as a cross-tenant existence oracle.
  */
 @Injectable()
 export class InstitutionJssPathwayService {
@@ -23,11 +21,36 @@ export class InstitutionJssPathwayService {
     return u?.tenant_id ?? null;
   }
 
-  async studentPathway(userId: string, studentId: string): Promise<null> {
+  /** The student's most recent pathway selection, or null if none. */
+  async studentPathway(userId: string, studentId: string) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
     await assertStudentInTenant(this.prisma, tenantId, studentId);
-    // No pathway-selection store exists → no current selection.
-    return null;
+    return this.prisma.student_pathway_selections.findFirst({
+      where: { tenant_id: tenantId, student_id: studentId },
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
+  /** Record a new (pending) pathway selection for a tenant student. */
+  async selectPathway(userId: string, dto: SelectPathwayDto) {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) throw new NotFoundException('No tenant for user');
+    // Verify the student is in the caller's tenant before writing.
+    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+    return this.prisma.student_pathway_selections.create({
+      data: {
+        tenant_id: tenantId,
+        student_id: dto.student_id,
+        pathway_id: dto.pathway_id,
+        academic_year_id: dto.academic_year_id,
+        selected_electives: dto.selected_electives ?? [],
+        ...(dto.selection_date
+          ? { selection_date: new Date(dto.selection_date) }
+          : {}),
+        // A new selection is always pending and cannot self-approve.
+        status: 'pending',
+      },
+    });
   }
 }

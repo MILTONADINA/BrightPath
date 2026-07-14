@@ -5819,6 +5819,54 @@
         ]
       }
     },
+    "/api/v1/academic/subjects/option-groups": {
+      "get": {
+        "operationId": "SubjectsController_listOptionGroups",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Option groups"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List subject option-groups",
+        "tags": [
+          "Subjects"
+        ]
+      },
+      "post": {
+        "operationId": "SubjectsController_createOptionGroup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOptionGroupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Option group created"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a subject option-group",
+        "tags": [
+          "Subjects"
+        ]
+      }
+    },
     "/api/v1/academic/subjects/{id}": {
       "get": {
         "operationId": "SubjectsController_findOne",
@@ -10364,6 +10412,36 @@
           }
         ],
         "summary": "Initiate an Airtel Money payment",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/payments/bank/initiate": {
+      "post": {
+        "operationId": "PaymentsGatewayController_bankInitiate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankInitiateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a pending bank-transfer payment for an invoice",
         "tags": [
           "Finance"
         ]
@@ -32196,6 +32274,36 @@
         ]
       }
     },
+    "/api/v1/institution/junior-secondary/pathways/select": {
+      "post": {
+        "operationId": "InstitutionJssPathwayController_selectPathway",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectPathwayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a JSS pathway selection for a student",
+        "tags": [
+          "Institution"
+        ]
+      }
+    },
     "/api/v1/preprimary/students/{studentId}/daily-report": {
       "post": {
         "operationId": "PortalCompatController_saveDailyReport",
@@ -48125,6 +48233,81 @@
         ]
       }
     },
+    "/api/v1/storage/upload": {
+      "post": {
+        "operationId": "StorageController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "File uploaded"
+          },
+          "400": {
+            "description": "Unsupported bucket / no file"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Upload a file to a tenant-scoped bucket/path",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/download": {
+      "get": {
+        "operationId": "StorageController_download",
+        "parameters": [
+          {
+            "name": "bucket",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "shared-resources",
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "tenant-uuid/resources/2026/abc-file.pdf",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File stream"
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Download a tenant-owned storage object",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
     "/api/v1/storage/signed-url": {
       "post": {
         "operationId": "StorageController_createSignedUrl",
@@ -55103,6 +55286,42 @@
           }
         }
       },
+      "CreateOptionGroupDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Sciences"
+          },
+          "description": {
+            "type": "string"
+          },
+          "min_selections": {
+            "type": "number",
+            "example": 1
+          },
+          "max_selections": {
+            "type": "number",
+            "example": 2
+          },
+          "applicable_levels": {
+            "example": [
+              "grade_7",
+              "grade_8"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "min_selections",
+          "max_selections",
+          "applicable_levels"
+        ]
+      },
       "CreateSubjectDto": {
         "type": "object",
         "properties": {
@@ -56542,6 +56761,44 @@
           "reference",
           "phoneNumber",
           "amount"
+        ]
+      },
+      "BankInitiateDto": {
+        "type": "object",
+        "properties": {
+          "payment_reference": {
+            "type": "string",
+            "description": "Tenant-scoped invoice id to pay"
+          },
+          "amount": {
+            "type": "number",
+            "example": 5000,
+            "description": "Major-unit amount (<= balance)"
+          },
+          "payment_method": {
+            "type": "string",
+            "example": "bank_transfer"
+          },
+          "currency": {
+            "type": "string",
+            "description": "Ignored — invoice currency wins"
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Ignored — JWT tenant wins"
+          },
+          "description": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Ignored — anchor is server-derived"
+          }
+        },
+        "required": [
+          "payment_reference",
+          "amount",
+          "payment_method"
         ]
       },
       "StripeRefundDto": {
@@ -64956,6 +65213,50 @@
           "title"
         ]
       },
+      "SelectPathwayDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pathway_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "selected_electives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selection_date": {
+            "type": "string",
+            "example": "2026-07-14"
+          },
+          "status": {
+            "type": "string",
+            "description": "Ignored — always created pending"
+          },
+          "approved_by": {
+            "type": "string",
+            "description": "Ignored on create"
+          },
+          "approved_at": {
+            "type": "string",
+            "description": "Ignored on create"
+          }
+        },
+        "required": [
+          "student_id",
+          "pathway_id",
+          "academic_year_id"
+        ]
+      },
       "PortalDailyReportDto": {
         "type": "object",
         "properties": {
@@ -69849,6 +70150,23 @@
           "url",
           "uploadedBy",
           "createdAt"
+        ]
+      },
+      "UploadBodyDto": {
+        "type": "object",
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "example": "shared-resources"
+          },
+          "path": {
+            "type": "string",
+            "example": "resources/2026"
+          }
+        },
+        "required": [
+          "bucket",
+          "path"
         ]
       },
       "CreateSignedUrlDto": {

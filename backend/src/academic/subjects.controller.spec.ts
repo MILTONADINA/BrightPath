@@ -4,7 +4,13 @@ import { SubjectsController } from './subjects.controller';
 import { SubjectsAdminController } from './subjects-admin.controller';
 import { SubjectsEnrollmentsController } from './subjects-enrollments.controller';
 import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
+import { SubjectOptionGroupsService } from './subject-option-groups.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+const makeOptionGroupsMock = () => ({
+  list: jest.fn().mockResolvedValue([{ id: 'og1', name: 'Sciences' }]),
+  create: jest.fn().mockResolvedValue({ id: 'og2', name: 'Humanities' }),
+});
 
 // R73-10/14: enrollStudent's FK-guard + idempotent create moved into
 // SubjectsEnrollmentsService (tested in subjects-enrollments.service.spec).
@@ -43,6 +49,10 @@ describe('SubjectsController', () => {
       providers: [
         { provide: PrismaService, useValue: {} },
         { provide: SubjectsEnrollmentsService, useValue: makeEnrollMock() },
+        {
+          provide: SubjectOptionGroupsService,
+          useValue: makeOptionGroupsMock(),
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -92,6 +102,7 @@ describe('SubjectsController', () => {
 
     const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
     const mockEnroll = makeEnrollMock();
+    const mockOptionGroups = makeOptionGroupsMock();
 
     beforeEach(async () => {
       const mod = await Test.createTestingModule({
@@ -103,6 +114,7 @@ describe('SubjectsController', () => {
         providers: [
           { provide: PrismaService, useValue: mockPrisma },
           { provide: SubjectsEnrollmentsService, useValue: mockEnroll },
+          { provide: SubjectOptionGroupsService, useValue: mockOptionGroups },
         ],
       })
         .overrideGuard(SupabaseGuard)
@@ -197,6 +209,23 @@ describe('SubjectsController', () => {
       );
     });
 
+    it('listOptionGroups delegates to the option-groups service with sub', async () => {
+      const res = await ctrl.listOptionGroups(req);
+      expect(mockOptionGroups.list).toHaveBeenCalledWith('u1');
+      expect(res).toEqual([{ id: 'og1', name: 'Sciences' }]);
+    });
+
+    it('createOptionGroup delegates to the option-groups service with sub + dto', async () => {
+      const dto = {
+        name: 'Humanities',
+        min_selections: 1,
+        max_selections: 2,
+        applicable_levels: ['grade_7'],
+      } as any;
+      await ctrl.createOptionGroup(dto, req);
+      expect(mockOptionGroups.create).toHaveBeenCalledWith('u1', dto);
+    });
+
     it('enrollStudent delegates to the service with the caller tenant', async () => {
       await ctrl.enrollStudent(req, {
         studentId: 'stu1',
@@ -276,6 +305,10 @@ describe('SubjectsController', () => {
         providers: [
           { provide: PrismaService, useValue: mockPrisma2 },
           { provide: SubjectsEnrollmentsService, useValue: mockEnroll2 },
+          {
+            provide: SubjectOptionGroupsService,
+            useValue: makeOptionGroupsMock(),
+          },
         ],
       })
         .overrideGuard(SupabaseGuard)

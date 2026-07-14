@@ -31,14 +31,24 @@ export class MaintenanceFacilitiesController {
   constructor(private readonly service: MaintenanceFacilitiesService) {}
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.MAINTENANCE_OFFICER,
+  )
   @ApiOperation({ summary: 'List facilities' })
   list(@Req() req: AuthenticatedRequest) {
     return this.service.list(req.user.sub);
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.MAINTENANCE_OFFICER,
+  )
   @ApiOperation({ summary: 'Get a single facility' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findOne(
@@ -49,14 +59,24 @@ export class MaintenanceFacilitiesController {
   }
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.MAINTENANCE_OFFICER,
+  )
   @ApiOperation({ summary: 'Create a facility' })
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateFacilityDto) {
     return this.service.create(req.user.sub, dto);
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.MAINTENANCE_OFFICER,
+  )
   @ApiOperation({ summary: 'Update a facility' })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(

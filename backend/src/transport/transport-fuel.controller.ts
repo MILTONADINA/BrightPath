@@ -24,14 +24,24 @@ export class TransportFuelController {
   constructor(private readonly service: TransportFuelService) {}
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TRANSPORT_OFFICER,
+  )
   @ApiOperation({ summary: 'List fuel logs (most recent first)' })
   list(@Req() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
     return this.service.list(req.user.sub, query.limit ?? 15);
   }
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TRANSPORT_OFFICER,
+  )
   @ApiOperation({ summary: 'Record a fuel log' })
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateFuelLogDto) {
     return this.service.create(req.user.sub, dto);

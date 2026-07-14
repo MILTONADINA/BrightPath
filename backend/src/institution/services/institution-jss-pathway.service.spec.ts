@@ -1,52 +1,104 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { InstitutionJssPathwayService } from './institution-jss-pathway.service';
-import { PrismaService } from '../../prisma/prisma.service';
+import * as helpers from '../../counseling/counseling.helpers';
+
+jest.mock('../../counseling/counseling.helpers', () => ({
+  assertStudentInTenant: jest.fn(),
+}));
+const assertStudentInTenant = helpers.assertStudentInTenant as jest.Mock;
 
 const U = 'user-1';
 const T = 'tenant-1';
 
 describe('InstitutionJssPathwayService', () => {
   let service: InstitutionJssPathwayService;
-  let prisma: {
-    profiles: { findUnique: jest.Mock };
-    students: { findFirst: jest.Mock };
+  const prisma = {
+    profiles: { findUnique: jest.fn() },
+    student_pathway_selections: { findFirst: jest.fn(), create: jest.fn() },
   };
 
-  beforeEach(async () => {
-    prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
-      students: { findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }) },
-    };
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        InstitutionJssPathwayService,
-        { provide: PrismaService, useValue: prisma },
-      ],
-    }).compile();
-    service = module.get(InstitutionJssPathwayService);
+  beforeEach(() => {
+    jest.clearAllMocks();
+    service = new InstitutionJssPathwayService(prisma as never);
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: T });
+    assertStudentInTenant.mockResolvedValue(undefined);
   });
 
-  afterEach(() => jest.clearAllMocks());
+  describe('studentPathway', () => {
+    it('returns null without a tenant (no student probe)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      expect(await service.studentPathway(U, 'stu-1')).toBeNull();
+      expect(assertStudentInTenant).not.toHaveBeenCalled();
+    });
 
-  it('returns null without a tenant (no student lookup)', async () => {
-    prisma.profiles.findUnique.mockResolvedValueOnce(null);
-    expect(await service.studentPathway(U, 'stu-1')).toBeNull();
-    expect(prisma.students.findFirst).not.toHaveBeenCalled();
-  });
+    it('verifies the student in-tenant, then returns the latest selection', async () => {
+      prisma.student_pathway_selections.findFirst.mockResolvedValue({
+        id: 'sel-1',
+      });
+      const res = await service.studentPathway(U, 'stu-1');
+      expect(assertStudentInTenant).toHaveBeenCalledWith(prisma, T, 'stu-1');
+      expect(prisma.student_pathway_selections.findFirst).toHaveBeenCalledWith({
+        where: { tenant_id: T, student_id: 'stu-1' },
+        orderBy: { created_at: 'desc' },
+      });
+      expect(res).toEqual({ id: 'sel-1' });
+    });
 
-  it('verifies the student is in-tenant then returns null', async () => {
-    expect(await service.studentPathway(U, 'stu-1')).toBeNull();
-    expect(prisma.students.findFirst).toHaveBeenCalledWith({
-      where: { id: 'stu-1', tenant_id: T, deleted_at: null },
-      select: { id: true },
+    it('propagates a not-in-tenant rejection from the guard', async () => {
+      assertStudentInTenant.mockRejectedValue(new NotFoundException('nope'));
+      await expect(service.studentPathway(U, 'stu-x')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(
+        prisma.student_pathway_selections.findFirst,
+      ).not.toHaveBeenCalled();
     });
   });
 
-  it('404s when the student is not in the caller tenant', async () => {
-    prisma.students.findFirst.mockResolvedValueOnce(null);
-    await expect(service.studentPathway(U, 'stu-x')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+  describe('selectPathway', () => {
+    const dto = {
+      student_id: 'stu-1',
+      pathway_id: 'pw-1',
+      academic_year_id: 'ay-1',
+      selected_electives: ['french'],
+    };
+
+    it('throws when the caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValue(null);
+      await expect(service.selectPathway(U, dto)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.student_pathway_selections.create).not.toHaveBeenCalled();
+    });
+
+    it('verifies the student in-tenant before writing a pending selection', async () => {
+      prisma.student_pathway_selections.create.mockResolvedValue({ id: 'new' });
+      await service.selectPathway(U, dto);
+      expect(assertStudentInTenant).toHaveBeenCalledWith(prisma, T, 'stu-1');
+      const data =
+        prisma.student_pathway_selections.create.mock.calls[0][0].data;
+      expect(data).toMatchObject({
+        tenant_id: T,
+        student_id: 'stu-1',
+        pathway_id: 'pw-1',
+        academic_year_id: 'ay-1',
+        selected_electives: ['french'],
+        status: 'pending', // always pending, never client-supplied
+      });
+    });
+
+    it('coerces a supplied selection_date and defaults electives to []', async () => {
+      prisma.student_pathway_selections.create.mockResolvedValue({ id: 'new' });
+      await service.selectPathway(U, {
+        student_id: 'stu-1',
+        pathway_id: 'pw-1',
+        academic_year_id: 'ay-1',
+        selection_date: '2026-07-14',
+      });
+      const data =
+        prisma.student_pathway_selections.create.mock.calls[0][0].data;
+      expect(data.selection_date).toBeInstanceOf(Date);
+      expect(data.selected_electives).toEqual([]);
+    });
   });
 });

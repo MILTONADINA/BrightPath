@@ -57,13 +57,6 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/storage/download",
-    "sites": [
-      "apps/portal/src/lib/api/storage.ts  \u00ab/storage/download\u00bb"
-    ]
-  },
-  {
-    "method": "GET",
     "path": "/api/v1/university/transcripts/*",
     "sites": [
       "apps/portal/src/lib/api/tertiary.ts  \u00ab/university/transcripts/${enrollmentId}\u00bb"
@@ -85,13 +78,6 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/academic/subjects/option-groups",
-    "sites": [
-      "apps/portal/src/lib/subjects.ts  \u00ab/academic/subjects/option-groups\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/grades/mean-scores/compute",
     "sites": [
       "apps/portal/src/lib/api/grades/reports.ts  \u00ab/grades/mean-scores/compute\u00bb"
@@ -106,20 +92,6 @@
   },
   {
     "method": "POST",
-    "path": "/api/v1/institution/junior-secondary/pathways/select",
-    "sites": [
-      "apps/portal/src/lib/api/institution/junior-secondary.ts  \u00ab/institution/junior-secondary/pathways/select\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/payments/bank/initiate",
-    "sites": [
-      "apps/portal/src/lib/payments/PaymentProvider/card-bank-providers.ts  \u00ab/payments/bank/initiate\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
     "path": "/api/v1/platform/custom-reports",
     "sites": [
       "apps/portal/src/lib/api/platform/directory-and-reports.ts  \u00ab/platform/custom-reports\u00bb"
@@ -130,13 +102,6 @@
     "path": "/api/v1/platform/custom-reports/*/run",
     "sites": [
       "apps/portal/src/lib/api/platform/directory-and-reports.ts  \u00ab/platform/custom-reports/${reportId}/run\u00bb"
-    ]
-  },
-  {
-    "method": "POST",
-    "path": "/api/v1/storage/upload",
-    "sites": [
-      "apps/portal/src/lib/api/storage.ts  \u00ab/storage/upload\u00bb"
     ]
   },
   {

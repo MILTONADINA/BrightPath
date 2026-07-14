@@ -47,6 +47,14 @@ describe('app-roles', () => {
       expect(normalizeRole('platform_admin')).toBe('platform_admin');
       expect(normalizeRole('class_teacher')).toBe('class_teacher');
     });
+
+    it('resolves the support-officer roles (portal↔backend RBAC parity)', () => {
+      // Previously these portal capability roles were NOT in APP_ROLES, so
+      // normalizeRole returned null and a user carrying them was denied every
+      // @Roles-gated endpoint (incl. the transport/maintenance dashboards).
+      expect(normalizeRole('transport_officer')).toBe('transport_officer');
+      expect(normalizeRole('maintenance_officer')).toBe('maintenance_officer');
+    });
   });
 
   describe('isValidRole', () => {

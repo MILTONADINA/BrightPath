@@ -15,7 +15,12 @@ export class TransportOfficerStatsController {
   constructor(private readonly service: TransportOfficerStatsService) {}
 
   @Get('officer-stats')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TRANSPORT_OFFICER,
+  )
   @ApiOperation({ summary: 'Transport-officer dashboard headline counters' })
   officerStats(@Req() req: AuthenticatedRequest) {
     return this.service.officerStats(req.user.sub);

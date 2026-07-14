@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaymentsGatewayController } from './payments-gateway.controller';
 import { PaymentsGatewayService } from './payments-gateway.service';
+import { FinanceBankService } from './finance-bank.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -13,6 +14,7 @@ const req = {
 describe('PaymentsGatewayController', () => {
   let controller: PaymentsGatewayController;
   let service: jest.Mocked<PaymentsGatewayService>;
+  let bank: jest.Mocked<FinanceBankService>;
 
   beforeEach(async () => {
     service = {
@@ -22,9 +24,15 @@ describe('PaymentsGatewayController', () => {
         .fn()
         .mockResolvedValue({ success: true, refund_id: 're_1' }),
     } as unknown as jest.Mocked<PaymentsGatewayService>;
+    bank = {
+      bankInitiate: jest.fn().mockResolvedValue({ id: 'pay-3' }),
+    } as unknown as jest.Mocked<FinanceBankService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PaymentsGatewayController],
-      providers: [{ provide: PaymentsGatewayService, useValue: service }],
+      providers: [
+        { provide: PaymentsGatewayService, useValue: service },
+        { provide: FinanceBankService, useValue: bank },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -69,5 +77,16 @@ describe('PaymentsGatewayController', () => {
     };
     await controller.stripeRefund(dto, req);
     expect(service.stripeRefund).toHaveBeenCalledWith('u-1', dto);
+  });
+
+  it('bankInitiate delegates to the bank service with sub and dto', async () => {
+    const dto = {
+      payment_reference: '11111111-1111-1111-1111-111111111111',
+      amount: 500,
+      payment_method: 'bank_transfer',
+    };
+    const res = await controller.bankInitiate(dto, req);
+    expect(res).toEqual({ id: 'pay-3' });
+    expect(bank.bankInitiate).toHaveBeenCalledWith('u-1', dto);
   });
 });

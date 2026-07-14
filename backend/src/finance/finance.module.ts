@@ -71,6 +71,7 @@ import { FinanceMomoService } from './finance-momo.service';
 import { BankTransferService } from './bank-transfer.service';
 import { PaymentsGatewayController } from './payments-gateway.controller';
 import { PaymentsGatewayService } from './payments-gateway.service';
+import { FinanceBankService } from './finance-bank.service';
 import { FinanceDocumentsController } from './finance-documents.controller';
 import { FinancePdfService } from './finance-pdf.service';
 import { FinanceEmailService } from './finance-email.service';
@@ -162,6 +163,7 @@ import { FinanceFeeReminderTriggerService } from './finance-fee-reminder-trigger
     FinanceMomoService,
     BankTransferService,
     PaymentsGatewayService,
+    FinanceBankService,
     FinancePdfService,
     FinanceEmailService,
     FinanceProcurementService,

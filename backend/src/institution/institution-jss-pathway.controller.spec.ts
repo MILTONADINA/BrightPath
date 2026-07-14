@@ -9,6 +9,7 @@ describe('InstitutionJssPathwayController', () => {
   let controller: InstitutionJssPathwayController;
   const service = {
     studentPathway: jest.fn().mockResolvedValue(null),
+    selectPathway: jest.fn().mockResolvedValue({ id: 'sel-1' }),
   };
   const req = { user: { sub: 'user-1' } } as never;
 
@@ -32,5 +33,16 @@ describe('InstitutionJssPathwayController', () => {
   it('studentPathway delegates with caller + studentId', async () => {
     await controller.studentPathway('stu-1', req);
     expect(service.studentPathway).toHaveBeenCalledWith('user-1', 'stu-1');
+  });
+
+  it('selectPathway delegates with caller + dto', async () => {
+    const dto = {
+      student_id: 'stu-1',
+      pathway_id: 'pw-1',
+      academic_year_id: 'ay-1',
+    } as never;
+    const res = await controller.selectPathway(dto, req);
+    expect(res).toEqual({ id: 'sel-1' });
+    expect(service.selectPathway).toHaveBeenCalledWith('user-1', dto);
   });
 });

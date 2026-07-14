@@ -1,20 +1,30 @@
 import {
   Body,
   Controller,
+  Get,
+  Header,
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   Req,
+  StreamableFile,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
+  ApiConsumes,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { StorageService } from './storage.service';
+import { StorageFilesService, UploadedFileLike } from './storage-files.service';
 import { CreateSignedUrlDto } from './dto/create-signed-url.dto';
+import { UploadBodyDto, DownloadQueryDto } from './dto/storage-files.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -35,7 +45,43 @@ const SIGN_ROLES = [
 @Controller('storage')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StorageController {
-  constructor(private readonly service: StorageService) {}
+  constructor(
+    private readonly service: StorageService,
+    private readonly files: StorageFilesService,
+  ) {}
+
+  @Post('upload')
+  @Roles(...SIGN_ROLES)
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Upload a file to a tenant-scoped bucket/path' })
+  @ApiResponse({ status: 201, description: 'File uploaded' })
+  @ApiResponse({ status: 400, description: 'Unsupported bucket / no file' })
+  upload(
+    @Body() dto: UploadBodyDto,
+    @UploadedFile() file: UploadedFileLike | undefined,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.files.upload(req.user.sub, dto.bucket, dto.path, file);
+  }
+
+  @Get('download')
+  @Roles(...SIGN_ROLES)
+  @Header('Cache-Control', 'private, no-store')
+  @ApiOperation({ summary: 'Download a tenant-owned storage object' })
+  @ApiResponse({ status: 200, description: 'File stream' })
+  @ApiResponse({ status: 404, description: 'Resource not found' })
+  async download(
+    @Query() dto: DownloadQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<StreamableFile> {
+    const { buffer, contentType } = await this.files.download(
+      req.user.sub,
+      dto.bucket,
+      dto.path,
+    );
+    return new StreamableFile(buffer, { type: contentType });
+  }
 
   @Post('signed-url')
   @HttpCode(HttpStatus.OK)

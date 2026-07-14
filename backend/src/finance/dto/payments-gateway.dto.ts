@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsIn,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -83,4 +85,55 @@ export class StripeRefundDto {
   @Min(1)
   @Max(100_000_000)
   amount?: number;
+}
+
+/**
+ * Portal `POST /payments/bank/initiate` body (BankProvider.initiate). A bank
+ * transfer records the payer's INTENT to pay a specific invoice by manual bank
+ * deposit — no external gateway call; a pending payments row is written for
+ * later reconciliation. Security mirrors the momo flow: `payment_reference` is
+ * the tenant-scoped INVOICE id (the portal's `reference` field is the invoice id
+ * across every gateway), the amount is validated against the invoice balance
+ * server-side, `student_id` is DERIVED from the invoice (never client-supplied),
+ * a PARENT/STUDENT caller must be linked to that student, and the JWT tenant
+ * always wins — `tenant_id`/`currency`/`metadata` are accepted (forbidNonWhitelisted)
+ * but IGNORED.
+ */
+export class BankInitiateDto {
+  @ApiProperty({ description: 'Tenant-scoped invoice id to pay' })
+  @IsNotEmpty()
+  @IsUUID()
+  payment_reference!: string;
+
+  @ApiProperty({ example: 5000, description: 'Major-unit amount (<= balance)' })
+  @IsNumber()
+  @Min(0.01)
+  @Max(100_000_000)
+  amount!: number;
+
+  @ApiProperty({ example: 'bank_transfer' })
+  @IsIn(['bank_transfer'])
+  payment_method!: string;
+
+  @ApiPropertyOptional({ description: 'Ignored — invoice currency wins' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  currency?: string;
+
+  @ApiPropertyOptional({ description: 'Ignored — JWT tenant wins' })
+  @IsOptional()
+  @IsUUID()
+  tenant_id?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Ignored — anchor is server-derived' })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
 }

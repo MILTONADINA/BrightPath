@@ -36,21 +36,36 @@ export class MaintenanceRequestsController {
   constructor(private readonly service: MaintenanceRequestsService) {}
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.MAINTENANCE_OFFICER,
+  )
   @ApiOperation({ summary: 'Maintenance dashboard headline counters' })
   stats(@Req() req: AuthenticatedRequest) {
     return this.service.stats(req.user.sub);
   }
 
   @Get('requests')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.MAINTENANCE_OFFICER,
+  )
   @ApiOperation({ summary: 'List maintenance requests (most recent first)' })
   list(@Req() req: AuthenticatedRequest, @Query() query: ListRequestsQueryDto) {
     return this.service.list(req.user.sub, query.limit ?? 30);
   }
 
   @Get('requests/:id')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.MAINTENANCE_OFFICER,
+  )
   @ApiOperation({ summary: 'Get a single maintenance request' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findOne(
@@ -61,7 +76,12 @@ export class MaintenanceRequestsController {
   }
 
   @Post('requests')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.MAINTENANCE_OFFICER,
+  )
   @ApiOperation({ summary: 'Create a maintenance request' })
   create(
     @Req() req: AuthenticatedRequest,
@@ -71,7 +91,12 @@ export class MaintenanceRequestsController {
   }
 
   @Patch('requests/:id')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.MAINTENANCE_OFFICER,
+  )
   @ApiOperation({ summary: 'Update a maintenance request (status/fields)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(

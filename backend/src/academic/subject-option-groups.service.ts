@@ -1,0 +1,47 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateOptionGroupDto } from './dto/subject-option-group.dto';
+
+/**
+ * Subject option-groups (portal SubjectOptionGroup) — named baskets of subjects
+ * with min/max selection rules per level. Tenant is resolved from the caller's
+ * profile (never the client), and every query is tenant-scoped; a tenant-less
+ * caller reads an honest empty list.
+ */
+@Injectable()
+export class SubjectOptionGroupsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async tenant(userId: string): Promise<string | null> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return u?.tenant_id ?? null;
+  }
+
+  async list(userId: string) {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) return [];
+    return this.prisma.subject_option_groups.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { name: 'asc' },
+      take: 500,
+    });
+  }
+
+  async create(userId: string, dto: CreateOptionGroupDto) {
+    const tenantId = await this.tenant(userId);
+    if (!tenantId) throw new NotFoundException('No tenant for user');
+    return this.prisma.subject_option_groups.create({
+      data: {
+        tenant_id: tenantId,
+        name: dto.name,
+        description: dto.description ?? null,
+        min_selections: dto.min_selections,
+        max_selections: dto.max_selections,
+        applicable_levels: dto.applicable_levels,
+      },
+    });
+  }
+}

@@ -14,7 +14,12 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { PaymentsGatewayService } from './payments-gateway.service';
-import { AirtelInitiateDto, StripeRefundDto } from './dto/payments-gateway.dto';
+import { FinanceBankService } from './finance-bank.service';
+import {
+  AirtelInitiateDto,
+  BankInitiateDto,
+  StripeRefundDto,
+} from './dto/payments-gateway.dto';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -44,7 +49,10 @@ const REFUND_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 @Controller('payments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PaymentsGatewayController {
-  constructor(private readonly service: PaymentsGatewayService) {}
+  constructor(
+    private readonly service: PaymentsGatewayService,
+    private readonly bank: FinanceBankService,
+  ) {}
 
   @Get('by-reference/:reference')
   @Roles(...PAY_ROLES)
@@ -68,6 +76,15 @@ export class PaymentsGatewayController {
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
   airtel(@Body() dto: AirtelInitiateDto, @Req() req: AuthenticatedRequest) {
     return this.service.airtelInitiate(req.user.sub, dto);
+  }
+
+  @Post('bank/initiate')
+  @Roles(...PAY_ROLES)
+  @ApiOperation({
+    summary: 'Record a pending bank-transfer payment for an invoice',
+  })
+  bankInitiate(@Body() dto: BankInitiateDto, @Req() req: AuthenticatedRequest) {
+    return this.bank.bankInitiate(req.user.sub, dto);
   }
 
   @Post('stripe/refund')

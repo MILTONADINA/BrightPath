@@ -36,28 +36,48 @@ export class TransportTripsController {
   constructor(private readonly service: TransportTripsService) {}
 
   @Get()
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TRANSPORT_OFFICER,
+  )
   @ApiOperation({ summary: 'List trips (most recent first)' })
   list(@Req() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
     return this.service.list(req.user.sub, query.limit ?? 20);
   }
 
   @Get('today')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TRANSPORT_OFFICER,
+  )
   @ApiOperation({ summary: "List today's trips" })
   today(@Req() req: AuthenticatedRequest) {
     return this.service.today(req.user.sub);
   }
 
   @Post()
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TRANSPORT_OFFICER,
+  )
   @ApiOperation({ summary: 'Schedule a trip' })
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateTripDto) {
     return this.service.create(req.user.sub, dto);
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TRANSPORT_OFFICER,
+  )
   @ApiOperation({ summary: 'Update a trip (status/fields)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(

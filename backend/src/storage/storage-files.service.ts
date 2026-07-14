@@ -1,0 +1,121 @@
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
+
+/** Buckets the generic storage proxy may read/write (defence-in-depth). */
+const ALLOWED_BUCKETS = new Set<string>(['shared-resources', 'student-photos']);
+/** 50 MB upload ceiling (DoS guard, matches the assignment/documents budget). */
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
+
+export interface UploadedFileLike {
+  originalname: string;
+  mimetype: string;
+  buffer: Buffer;
+  size: number;
+}
+
+/** Portal storage contract: UploadResult = { publicUrl, path }. */
+export interface UploadResult {
+  publicUrl: string;
+  path: string;
+}
+
+/**
+ * Generic tenant-scoped storage proxy for the portal's uploadFile/downloadFile
+ * (bucket + path). Every object is written UNDER a `${tenantId}/` prefix and a
+ * download is refused unless the requested path sits under the caller's own
+ * tenant prefix — so one tenant can never read or overwrite another's object.
+ * Tenant is ALWAYS resolved from the JWT subject, never the request body.
+ */
+@Injectable()
+export class StorageFilesService {
+  private readonly logger = new Logger(StorageFilesService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly supabase: SupabaseService,
+  ) {}
+
+  private async tenant(userId: string): Promise<string> {
+    const u = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!u?.tenant_id) throw new BadRequestException('No tenant for user');
+    return u.tenant_id;
+  }
+
+  private assertBucket(bucket: string): void {
+    if (!ALLOWED_BUCKETS.has(bucket)) {
+      throw new BadRequestException('Unsupported storage bucket');
+    }
+  }
+
+  private safeSegment(name: string): string {
+    const cleaned = name.replace(/[^a-zA-Z0-9._/-]/g, '_').slice(0, 200);
+    return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
+  }
+
+  async upload(
+    userId: string,
+    bucket: string,
+    path: string,
+    file?: UploadedFileLike,
+  ): Promise<UploadResult> {
+    this.assertBucket(bucket);
+    if (!file?.buffer) throw new BadRequestException('No file provided');
+    if (file.size > MAX_FILE_BYTES || file.buffer.length > MAX_FILE_BYTES) {
+      throw new BadRequestException('File exceeds the 50MB limit');
+    }
+    const tenantId = await this.tenant(userId);
+    // Force the object under the tenant prefix; a fresh uuid avoids overwrite.
+    const objectPath = `${tenantId}/${this.safeSegment(path)}/${randomUUID()}-${this.safeSegment(file.originalname)}`;
+    const client = this.supabase.getClient();
+    const { error } = await client.storage
+      .from(bucket)
+      .upload(objectPath, file.buffer, {
+        contentType: file.mimetype || 'application/octet-stream',
+        upsert: false,
+      });
+    if (error) {
+      this.logger.warn(
+        `Storage upload failed for "${objectPath}": ${error.message}`,
+      );
+      throw new InternalServerErrorException('Failed to store the file');
+    }
+    const { data } = client.storage.from(bucket).getPublicUrl(objectPath);
+    return { publicUrl: data.publicUrl, path: objectPath };
+  }
+
+  async download(
+    userId: string,
+    bucket: string,
+    path: string,
+  ): Promise<{ buffer: Buffer; contentType: string }> {
+    this.assertBucket(bucket);
+    const tenantId = await this.tenant(userId);
+    // Only objects under the caller's own tenant prefix are downloadable.
+    if (!path.startsWith(`${tenantId}/`)) {
+      throw new NotFoundException('Resource not found');
+    }
+    const { data, error } = await this.supabase
+      .getClient()
+      .storage.from(bucket)
+      .download(path);
+    if (error || !data) {
+      throw new NotFoundException('Resource not found');
+    }
+    const buffer = Buffer.from(await data.arrayBuffer());
+    return {
+      buffer,
+      contentType: data.type || 'application/octet-stream',
+    };
+  }
+}

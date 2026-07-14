@@ -13,6 +13,7 @@ import { AuthUsernameController } from './auth-username.controller';
 import { AuthImpersonationController } from './auth-impersonation.controller';
 import { AuthVerificationController } from './auth-verification.controller';
 import { AuthVerificationService } from './auth-verification.service';
+import { EmailModule } from '../communication/email/email.module';
 import { ImpersonationService } from './impersonation.service';
 import { ImpersonationAuditService } from './impersonation-audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -23,7 +24,7 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
 
 @Global()
 @Module({
-  imports: [PassportModule],
+  imports: [PassportModule, EmailModule],
   controllers: [
     AuthSessionController,
     RolesController,

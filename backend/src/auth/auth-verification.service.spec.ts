@@ -12,6 +12,7 @@ type PrismaMock = {
 describe('AuthVerificationService', () => {
   let prisma: PrismaMock;
   let rateLimit: { check: jest.Mock };
+  let email: { sendEmail: jest.Mock };
   let service: AuthVerificationService;
 
   beforeEach(() => {
@@ -30,7 +31,45 @@ describe('AuthVerificationService', () => {
         remaining: 4,
       }),
     };
-    service = new AuthVerificationService(prisma as never, rateLimit as never);
+    email = { sendEmail: jest.fn().mockResolvedValue({ success: true }) };
+    service = new AuthVerificationService(
+      prisma as never,
+      rateLimit as never,
+      email as never,
+    );
+  });
+
+  it('sends the code OUT-OF-BAND via email (never trusts the caller to have it)', async () => {
+    await service.generate('a@b.com');
+    expect(email.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'a@b.com' }),
+    );
+    // the emailed body carries the minted code
+    const created = prisma.verification_codes.create.mock.calls[0][0].data.code;
+    expect(email.sendEmail.mock.calls[0][0].html).toContain(created);
+  });
+
+  it('verify does NOT auto-succeed on a verified record with the wrong code', async () => {
+    prisma.verification_codes.findFirst.mockResolvedValueOnce({
+      id: 'v1',
+      code: '123456',
+      verified: true,
+      expires_at: new Date(Date.now() + 60000),
+    });
+    const res = await service.verify('a@b.com', '000000');
+    expect(res.success).toBe(false);
+    expect(res.error).toBe('invalid_code');
+  });
+
+  it('verify is idempotent for a verified record WITH the correct code', async () => {
+    prisma.verification_codes.findFirst.mockResolvedValueOnce({
+      id: 'v1',
+      code: '123456',
+      verified: true,
+      expires_at: new Date(Date.now() + 60000),
+    });
+    const res = await service.verify('a@b.com', '123456');
+    expect(res.success).toBe(true);
   });
 
   describe('generate', () => {

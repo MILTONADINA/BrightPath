@@ -9,7 +9,6 @@ import {
   verifyEmailCode as verifyEmailCodeApi,
   resendVerificationCode,
 } from "@/lib/api/verification";
-import { sendVerificationEmail } from "@/lib/services/edgeFunctionService";
 import {
     Card,
     CardContent,
@@ -61,18 +60,10 @@ export function EmailVerificationStep({
                     throw new Error(responseData.message || "Failed to generate code");
                 }
 
-                if (responseData.code) {
-                    try {
-                        await sendVerificationEmail({
-                            to: email,
-                            code: responseData.code,
-                            firstName: email.split('@')[0],
-                        });
-                    } catch (emailErr) {
-                        import("@/lib/production-logger").then(({ prodConsole }) => prodConsole.error('Email sending error:', emailErr)).catch(() => {});
-                    }
-                }
-
+                // The backend now sends the verification email server-side and
+                // does NOT return the code in production (an OTP in the API
+                // response defeats email verification). The client no longer
+                // emails it. In dev the backend echoes the code so we can log it.
                 if (import.meta.env.DEV && responseData.code) {
                     const { prodConsole } = await import("@/lib/production-logger");
                     prodConsole.info(`Verification code for ${email}: ${responseData.code}`);

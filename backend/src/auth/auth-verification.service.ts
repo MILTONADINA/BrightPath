@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimitService } from '../cache/rate-limit.service';
+import { EmailService } from '../communication/email/email.service';
 
 export interface GenerateCodeResult {
   success: boolean;
@@ -44,13 +45,31 @@ export class AuthVerificationService {
   private static readonly VERIFY_MAX_ATTEMPTS = 5; // per email window
   private static readonly VERIFY_WINDOW_SEC = 10 * 60; // 10 minutes
 
+  // SECURITY: the code is a shared secret that gates email ownership — it must
+  // travel out-of-band (the email), NEVER in the API response, or any caller
+  // could "verify" an address they don't control. We send server-side and only
+  // echo the code back in non-production (so local dev, where SMTP is simulated,
+  // can still read it from the response/console).
+  private static readonly ECHO_CODE = process.env.NODE_ENV !== 'production';
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly rateLimit: RateLimitService,
+    private readonly email: EmailService,
   ) {}
 
   private identifier(email: string): string {
     return `email-verify:${email.toLowerCase()}`;
+  }
+
+  private async sendCode(email: string, code: string): Promise<void> {
+    await this.email.sendEmail({
+      to: email,
+      subject: 'Your BrightPath verification code',
+      html: `<p>Your BrightPath email verification code is:</p>
+        <p style="font-size:24px;font-weight:700;letter-spacing:3px">${code}</p>
+        <p>It expires in 10 minutes. If you didn't request it, ignore this email.</p>`,
+    });
   }
 
   private async mint(identifier: string): Promise<string> {
@@ -69,7 +88,12 @@ export class AuthVerificationService {
   /** Issue the initial code (throttled at the controller). */
   async generate(email: string): Promise<GenerateCodeResult> {
     const code = await this.mint(this.identifier(email));
-    return { success: true, code, message: 'Verification code generated' };
+    await this.sendCode(email, code);
+    return {
+      success: true,
+      message: 'Verification code sent',
+      ...(AuthVerificationService.ECHO_CODE ? { code } : {}),
+    };
   }
 
   /**
@@ -96,7 +120,12 @@ export class AuthVerificationService {
       }
     }
     const code = await this.mint(identifier);
-    return { success: true, code, message: 'Verification code resent' };
+    await this.sendCode(email, code);
+    return {
+      success: true,
+      message: 'Verification code resent',
+      ...(AuthVerificationService.ECHO_CODE ? { code } : {}),
+    };
   }
 
   /** Validate a submitted code against the latest challenge for the email. */
@@ -114,7 +143,17 @@ export class AuthVerificationService {
         message: 'Invalid verification code',
       };
     }
-    if (record.verified) return { success: true, message: 'Email verified' };
+    // Idempotent re-verify must STILL require the correct code — a blanket
+    // success on any verified record let a caller pass with an arbitrary code.
+    if (record.verified) {
+      return record.code === code
+        ? { success: true, message: 'Email verified' }
+        : {
+            success: false,
+            error: 'invalid_code',
+            message: 'Invalid verification code',
+          };
+    }
     if (record.expires_at < new Date()) {
       return {
         success: false,

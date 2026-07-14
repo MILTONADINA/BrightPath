@@ -591,6 +591,25 @@ describe('ReconciliationMatchingService', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
+    it.each(['cancelled', 'void', 'refunded', 'CANCELLED'])(
+      'refuses to reconcile a %s (written-off) invoice — no resurrection of the write-off',
+      async (status) => {
+        prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 1000 });
+        prisma.invoices.findFirst.mockResolvedValue({
+          id: 'i1',
+          amount_paid: 0,
+          total_amount: 1000,
+          status,
+        });
+        await expect(
+          service.applyPaymentToInvoice('p1', 'i1', 1000, 't1'),
+        ).rejects.toThrow(BadRequestException);
+        // the payment is NOT claimed and the invoice is NOT credited
+        expect(prisma.payments.updateMany).not.toHaveBeenCalled();
+        expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+      },
+    );
+
     it('marks invoice as paid when totals match within tolerance (status from post-increment re-read)', async () => {
       prisma.payments.findFirst.mockResolvedValue({ id: 'p1', amount: 100 });
       prisma.invoices.findFirst

@@ -2,9 +2,13 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import {
+  OUTSTANDING_INVOICE_STATUSES,
+  TERMINAL_CREDIT_STATUSES,
+} from './invoice-status';
 // prettier-ignore
 import { applyPaymentAcrossInvoices, invoiceRemainingBalance } from './reconciliation-multi-apply';
 import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
@@ -147,6 +151,24 @@ export class ReconciliationMatchingService {
       });
       if (!invoiceRecord)
         throw new NotFoundException(`Invoice ${invoiceId} not found`);
+
+      // A written-off invoice (cancelled/void/refunded) must NOT be reconciled
+      // back to life. This is the direct-increment path (it does not go through
+      // the guarded creditInvoice), so without this a manual match against a
+      // cancelled invoice would credit amount_paid and setInvoiceStatusFromCurrentPaid
+      // would flip status back to paid/partial — silently reversing the write-off
+      // (over-collection). The auto-match engine only ever feeds OUTSTANDING
+      // candidates, so this can only trigger on an explicit-invoiceId manual call.
+      if (
+        invoiceRecord.status &&
+        TERMINAL_CREDIT_STATUSES.includes(
+          String(invoiceRecord.status).toLowerCase(),
+        )
+      ) {
+        throw new BadRequestException(
+          `Invoice ${invoiceId} is ${invoiceRecord.status} and cannot be reconciled`,
+        );
+      }
 
       // Never trust the caller's amount: it cannot exceed what was actually
       // paid (the tenant-scoped payment row) nor the invoice's open balance.

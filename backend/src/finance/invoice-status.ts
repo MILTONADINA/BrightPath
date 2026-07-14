@@ -57,6 +57,21 @@ export const PATCHABLE_INVOICE_STATUSES: InvoiceStatus[] =
   INVOICE_STATUSES.filter((s) => s !== 'cancelled' && s !== 'refunded');
 
 /**
+ * Terminal (written-off) statuses that a POSITIVE credit must NEVER resurrect.
+ * A `cancelled`/`void` invoice was written off (amount_paid reset to 0) and a
+ * `refunded` one was reversed — crediting any of them flips status back to
+ * paid/partial and silently reverses the write-off (over-collection / revenue
+ * fabrication). Shared by every credit path so they agree: the guarded
+ * creditInvoice() atomic filter AND the direct-increment reconciliation apply.
+ * ('void' is a legacy synonym of 'cancelled' — see LEGACY_STATUS_SYNONYMS.)
+ */
+export const TERMINAL_CREDIT_STATUSES: string[] = [
+  'cancelled',
+  'void',
+  'refunded',
+];
+
+/**
  * Coerce any spelling to a canonical status. A genuinely unknown value passes
  * through unchanged (lower-cased) rather than being silently rewritten — the
  * DTO `@IsIn` and the DB CHECK reject invalid input at the edge, so this never

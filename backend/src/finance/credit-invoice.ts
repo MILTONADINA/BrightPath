@@ -1,5 +1,8 @@
 import { Prisma } from '@prisma/client';
-import { invoiceStatusForPaid } from './invoice-status';
+import {
+  invoiceStatusForPaid,
+  TERMINAL_CREDIT_STATUSES,
+} from './invoice-status';
 
 type Tx = Prisma.TransactionClient;
 
@@ -68,7 +71,7 @@ export async function creditInvoice(
       ? {
           id: invoiceId,
           tenant_id: tenantId,
-          status: { notIn: ['cancelled', 'void', 'refunded'] },
+          status: { notIn: TERMINAL_CREDIT_STATUSES },
         }
       : { id: invoiceId, tenant_id: tenantId };
   const claimed = await tx.invoices.updateMany({

@@ -87,7 +87,11 @@ describe('applyPaymentAcrossInvoices', () => {
     // partial; i2: 0+40=40/100 → partial). 2 invoices × (increment + status) = 4.
     expect(tx.invoices.updateMany).toHaveBeenCalledTimes(4);
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'i1', tenant_id: 't1' },
+      where: {
+        id: 'i1',
+        tenant_id: 't1',
+        status: { notIn: ['cancelled', 'void', 'refunded'] },
+      },
       data: { amount_paid: { increment: 60 } },
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
@@ -95,7 +99,11 @@ describe('applyPaymentAcrossInvoices', () => {
       data: { status: 'partial' },
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'i2', tenant_id: 't1' },
+      where: {
+        id: 'i2',
+        tenant_id: 't1',
+        status: { notIn: ['cancelled', 'void', 'refunded'] },
+      },
       data: { amount_paid: { increment: 40 } },
     });
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
@@ -117,7 +125,11 @@ describe('applyPaymentAcrossInvoices', () => {
     expect(credited).toEqual(['i1']);
     // Clamped to the 200 balance — NOT the requested 1000.
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'i1', tenant_id: 't1' },
+      where: {
+        id: 'i1',
+        tenant_id: 't1',
+        status: { notIn: ['cancelled', 'void', 'refunded'] },
+      },
       data: { amount_paid: { increment: 200 } },
     });
     expect(tx.invoices.updateMany).not.toHaveBeenCalledWith(

@@ -18,6 +18,11 @@ Deno.test("terminal statuses are rejected (the re-charge bug)", () => {
   assert(isTerminalInvoiceStatus("PAID")); // case-insensitive
   assert(isTerminalInvoiceStatus("cancelled"));
   assert(isTerminalInvoiceStatus("void"));
+  // 'refunded' is terminal too — stripe-webhook sets it on a full refund and the
+  // completed-payments aggregation excludes the refunded row, so the balance
+  // would otherwise resolve to the full total and double-charge the school.
+  assert(isTerminalInvoiceStatus("refunded"));
+  assert(isTerminalInvoiceStatus("REFUNDED"));
 });
 
 Deno.test("payable statuses stay chargeable (partial top-ups included)", () => {
@@ -49,7 +54,7 @@ Deno.test("index.ts applies the terminal-status guard before charging", () => {
   // The guard must run before the amount is derived / STK push is built.
   assert(
     src.indexOf("isTerminalInvoiceStatus(invoice.status)") <
-      src.indexOf("const amount = Number(invoice.total_amount)"),
+      src.indexOf("const amount ="),
     "the guard must reject before deriving the charge amount",
   );
 });
@@ -76,7 +81,7 @@ for (const sibling of ["initiate-airtel-payment", "initiate-mtn-payment"]) {
     );
     assert(
       siblingSrc.indexOf("isTerminalInvoiceStatus(invoice.status)") <
-        siblingSrc.indexOf("const amount = Number(invoice.total_amount)"),
+        siblingSrc.indexOf("const amount ="),
       "the guard must reject before deriving the charge amount",
     );
   });
@@ -101,7 +106,7 @@ Deno.test("initiate-mtn-payment enforces the finance-role gate", () => {
   // The gate must run before the invoice is charged.
   assert(
     mtnSrc.indexOf("hasFinanceRole") <
-      mtnSrc.indexOf("const amount = Number(invoice.total_amount)"),
+      mtnSrc.indexOf("const amount ="),
     "the role gate must reject before deriving the charge amount",
   );
 });

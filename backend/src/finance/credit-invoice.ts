@@ -56,8 +56,23 @@ export async function creditInvoice(
   amount: Prisma.Decimal | number | string | null | undefined,
 ): Promise<string | null> {
   const paymentAmount = Math.round((Number(amount) || 0) * 100) / 100;
+  // A POSITIVE credit must never resurrect a written-off invoice: if a settlement
+  // (webhook/reconciliation) lands AFTER an admin cancelled/voided/refunded the
+  // invoice, crediting it would flip status back to paid/partial and silently
+  // reverse the write-off (over-collection). Block that by filtering terminal
+  // statuses in the atomic updateMany WHERE (race-safe — no read-modify-write).
+  // A NEGATIVE amount is a reversal (payment-recredit) and is intentionally
+  // allowed on ANY status, so only positive credits carry the terminal filter.
+  const where =
+    paymentAmount > 0
+      ? {
+          id: invoiceId,
+          tenant_id: tenantId,
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        }
+      : { id: invoiceId, tenant_id: tenantId };
   const claimed = await tx.invoices.updateMany({
-    where: { id: invoiceId, tenant_id: tenantId },
+    where,
     data: { amount_paid: { increment: paymentAmount } },
   });
   if (claimed.count === 0) return null;

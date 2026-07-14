@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
+import { safeContentType } from '../common/safe-content-type';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
@@ -105,7 +106,10 @@ export class LmsMaterialsCreateService {
     const { error } = await client.storage
       .from(STORAGE_BUCKET)
       .upload(path, file.buffer, {
-        contentType: file.mimetype || 'application/octet-stream',
+        // SECURITY: sanitise the stored Content-Type — `uploads` is public, so a
+        // script-capable type (text/html, svg) would execute inline on the
+        // storage origin (stored XSS). Downgrade to octet-stream at rest.
+        contentType: safeContentType(file.mimetype),
         upsert: false,
       });
     if (error) {

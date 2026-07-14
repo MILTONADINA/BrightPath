@@ -182,7 +182,11 @@ describe('ReconciliationMatchingService', () => {
       // is an atomic increment followed by a status derived from the post-increment
       // total (i1: 0+100=100/100 → paid; i2: 0+50=50/50 → paid).
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i1', tenant_id: 't1' },
+        where: {
+          id: 'i1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 100 } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
@@ -190,7 +194,11 @@ describe('ReconciliationMatchingService', () => {
         data: { status: 'paid' },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i2', tenant_id: 't1' },
+        where: {
+          id: 'i2',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 50 } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
@@ -257,7 +265,11 @@ describe('ReconciliationMatchingService', () => {
       expect(result?.matched_invoices).toEqual(['i1']);
       // 0+75=75 of 100 → partial, derived from the post-increment re-read.
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'i1', tenant_id: 't1' },
+        where: {
+          id: 'i1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 75 } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
@@ -301,7 +313,11 @@ describe('ReconciliationMatchingService', () => {
       expect(tx.payments.updateMany).not.toHaveBeenCalled();
       expect(tx.invoices.updateMany).not.toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'A', tenant_id: 't1' },
+          where: {
+            id: 'A',
+            tenant_id: 't1',
+            status: { notIn: ['cancelled', 'void', 'refunded'] },
+          },
           data: { amount_paid: { increment: 1000 } },
         }),
       );
@@ -336,7 +352,11 @@ describe('ReconciliationMatchingService', () => {
       // A is credited its REMAINING balance (200), driving paid 800→1000 = paid;
       // never the full 1000 total. B is credited its full 300.
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'A', tenant_id: 't1' },
+        where: {
+          id: 'A',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 200 } },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
@@ -344,7 +364,11 @@ describe('ReconciliationMatchingService', () => {
         data: { status: 'paid' },
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'B', tenant_id: 't1' },
+        where: {
+          id: 'B',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 300 } },
       });
     });
@@ -381,7 +405,11 @@ describe('ReconciliationMatchingService', () => {
         expect.objectContaining({ where: { id: 'A', tenant_id: 't1' } }),
       );
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'B', tenant_id: 't1' },
+        where: {
+          id: 'B',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 100 } },
       });
     });

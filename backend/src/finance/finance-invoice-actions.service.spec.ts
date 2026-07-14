@@ -299,7 +299,11 @@ describe('FinanceInvoiceActionsService', () => {
     // creditInvoice ran: atomic increment, THEN status recomputed from the
     // post-increment re-read (never a stale read alongside the increment).
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T },
+      where: {
+        id: 'inv-1',
+        tenant_id: T,
+        status: { notIn: ['cancelled', 'void', 'refunded'] },
+      },
       data: { amount_paid: { increment: 250 } },
     });
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
@@ -344,7 +348,11 @@ describe('FinanceInvoiceActionsService', () => {
     );
     expect(increments).toHaveLength(1);
     expect(increments[0][0]).toEqual({
-      where: { id: 'inv-1', tenant_id: T },
+      where: {
+        id: 'inv-1',
+        tenant_id: T,
+        status: { notIn: ['cancelled', 'void', 'refunded'] },
+      },
       data: { amount_paid: { increment: 250 } },
     });
   });

@@ -141,7 +141,11 @@ describe('PaymentsWriteService', () => {
 
       // Atomic increment without a status...
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: tenantId },
+        where: {
+          id: 'inv-1',
+          tenant_id: tenantId,
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 4000 } },
       });
       // ...then status from the post-increment re-read (partial).
@@ -365,7 +369,11 @@ describe('PaymentsWriteService', () => {
       expect(claimData.payment_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       // Atomic increment, then status from the post-increment re-read (partial).
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: tenantId },
+        where: {
+          id: 'inv-1',
+          tenant_id: tenantId,
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 5000 } },
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
@@ -391,7 +399,11 @@ describe('PaymentsWriteService', () => {
       const result = await service.reconcile(userId, 'p1', 'REC-001');
       expect(result).toEqual({ success: true });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: tenantId },
+        where: {
+          id: 'inv-1',
+          tenant_id: tenantId,
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 10000 } },
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({

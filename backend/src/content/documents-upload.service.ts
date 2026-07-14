@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
+import { safeContentType } from '../common/safe-content-type';
 import {
   DOCUMENT_SELECT,
   toDocumentDto,
@@ -79,7 +80,10 @@ export class DocumentsUploadService {
     const { error } = await client.storage
       .from(STORAGE_BUCKET)
       .upload(path, file.buffer, {
-        contentType: file.mimetype || 'application/octet-stream',
+        // SECURITY: sanitise the stored Content-Type — `uploads` is public, so a
+        // script-capable type (text/html, svg) would execute inline on the
+        // storage origin (stored XSS). Downgrade to octet-stream at rest.
+        contentType: safeContentType(file.mimetype),
         upsert: false,
       });
     if (error) {
@@ -121,7 +125,8 @@ export class DocumentsUploadService {
         file_name: this.safeName(file.originalname),
         file_url: url,
         file_size: BigInt(file.buffer.length),
-        file_type: file.mimetype || 'application/octet-stream',
+        // Persist the SANITISED type so the DB record matches the stored object.
+        file_type: safeContentType(file.mimetype),
         category: dto.document_type,
         uploaded_by: userId,
         access_level:

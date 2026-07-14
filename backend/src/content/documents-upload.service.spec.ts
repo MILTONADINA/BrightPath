@@ -190,5 +190,24 @@ describe('DocumentsUploadService', () => {
         'application/octet-stream',
       );
     });
+
+    it('sanitises a script-capable stored Content-Type (stored-XSS guard)', async () => {
+      // `uploads` is public; a text/html object would execute inline on the
+      // storage origin. Both the stored object and the persisted file_type must
+      // be the non-rendering octet-stream, never the raw text/html.
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.create.mockResolvedValue(CREATED_ROW);
+      await service.create(
+        'u1',
+        { title: 'T', document_type: 'academic' },
+        makeFile({ mimetype: 'text/html', originalname: 'evil.html' }),
+      );
+      expect(upload.mock.calls[0][2].contentType).toBe(
+        'application/octet-stream',
+      );
+      expect(prisma.documents.create.mock.calls[0][0].data.file_type).toBe(
+        'application/octet-stream',
+      );
+    });
   });
 });

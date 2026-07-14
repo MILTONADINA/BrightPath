@@ -23,7 +23,11 @@ describe('finance-gateway-invoice.helper', () => {
         status: 'partial',
       });
       const ctx = await resolveChargeContext(prisma, T, INV);
-      expect(ctx).toEqual({ studentId: 'stu-1', balance: 750, currency: 'kes' });
+      expect(ctx).toEqual({
+        studentId: 'stu-1',
+        balance: 750,
+        currency: 'kes',
+      });
     });
 
     it('returns null when the invoice is not in the tenant', async () => {

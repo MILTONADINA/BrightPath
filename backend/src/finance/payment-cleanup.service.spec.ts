@@ -161,7 +161,11 @@ describe('PaymentCleanupService', () => {
       // Atomic increment, then status from the post-increment re-read.
       // 0 + 500 === total 500 → 'paid'.
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 500 } },
       });
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({

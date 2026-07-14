@@ -94,7 +94,11 @@ describe('PaymentCleanupResolverService', () => {
       // covers the 500 invoice → 'paid'. The increment is atomic and the status
       // is derived from a tenant-scoped re-read AFTER it (never a stale read).
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 500 } },
       });
       expect(mockTx.invoices.findFirst).toHaveBeenCalledWith({
@@ -135,7 +139,11 @@ describe('PaymentCleanupResolverService', () => {
       );
 
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: {
+          id: 'inv-1',
+          tenant_id: 't1',
+          status: { notIn: ['cancelled', 'void', 'refunded'] },
+        },
         data: { amount_paid: { increment: 200 } },
       });
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({

@@ -193,5 +193,19 @@ describe('LmsMaterialsCreateService', () => {
       expect(path).toContain('my_file_.pdf');
       expect(out).toEqual({ url: 'https://cdn/x' });
     });
+
+    it('sanitises a script-capable stored Content-Type (stored-XSS guard)', async () => {
+      // `uploads` is a public bucket; an image/svg+xml object would execute
+      // inline on the storage origin — store it as a non-rendering type.
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      storage.upload.mockResolvedValue({ error: null });
+      storage.getPublicUrl.mockReturnValue({
+        data: { publicUrl: 'https://cdn/x' },
+      });
+      await service.uploadFile('u1', { ...file, mimetype: 'image/svg+xml' });
+      expect(storage.upload.mock.calls[0][2].contentType).toBe(
+        'application/octet-stream',
+      );
+    });
   });
 });

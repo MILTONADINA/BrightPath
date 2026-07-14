@@ -129,6 +129,32 @@ describe('AssignmentFileUploadsService', () => {
       expect(result.size).toBe(3);
     });
 
+    it('sanitises a script-capable stored Content-Type (stored-XSS guard)', async () => {
+      // `uploads` is a public bucket; a text/html (or svg) object would execute
+      // inline on the storage origin. It must be stored + recorded as a
+      // non-rendering octet-stream.
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ id: 'a1' });
+      prisma.assignment_files.create.mockResolvedValue({
+        id: 'f1',
+        file_name: 'evil.html',
+        file_size: 5,
+        mime_type: 'application/octet-stream',
+      });
+      await service.uploadAssignmentFile(
+        'u1',
+        'a1',
+        makeFile({ mimetype: 'text/html', originalname: 'evil.html' }),
+      );
+      expect(upload.mock.calls[0][2].contentType).toBe(
+        'application/octet-stream',
+      );
+      // the persisted mime_type is the sanitised type, not the raw text/html
+      expect(
+        prisma.assignment_files.create.mock.calls[0][0].data.mime_type,
+      ).toBe('application/octet-stream');
+    });
+
     it('throws BadRequest when no file is provided', async () => {
       await expect(
         service.uploadAssignmentFile('u1', 'a1', undefined),

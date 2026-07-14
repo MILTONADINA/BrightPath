@@ -8,6 +8,7 @@ import {
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { safeContentType } from '../common/safe-content-type';
 
 /** Buckets the generic storage proxy may read/write (defence-in-depth). */
 const ALLOWED_BUCKETS = new Set<string>(['shared-resources', 'student-photos']);
@@ -92,30 +93,13 @@ export class StorageFilesService {
   }
 
   /**
-   * Neutralise a stored (user-controlled) Content-Type for safe download. Any
-   * type a browser could execute script from when rendered inline — html, xhtml,
-   * svg, xml, or anything naming a script MIME — is collapsed to a plain
-   * octet-stream so it can never run on our origin.
+   * Neutralise a stored (user-controlled) Content-Type for safe download.
+   * Delegates to the shared {@link safeContentType} util so every upload/serve
+   * path collapses script-capable types identically. Kept as a static method
+   * for the existing call sites + spec contract.
    */
   static safeContentType(raw?: string): string {
-    const type = (raw ?? '').split(';')[0].trim().toLowerCase();
-    const DANGEROUS = new Set([
-      'text/html',
-      'application/xhtml+xml',
-      'image/svg+xml',
-      'application/xml',
-      'text/xml',
-      'application/xml-external-parsed-entity',
-      'text/xsl',
-    ]);
-    if (
-      !type ||
-      DANGEROUS.has(type) ||
-      /(script|javascript|ecmascript|html)/.test(type)
-    ) {
-      return 'application/octet-stream';
-    }
-    return type;
+    return safeContentType(raw);
   }
 
   async upload(
@@ -175,12 +159,12 @@ export class StorageFilesService {
     if (error || !data) {
       throw new NotFoundException('Resource not found');
     }
-    // SECURITY (DoS): cap the in-memory materialization. download() reads the
-    // WHOLE object into a single heap Buffer (below), so an oversized object —
-    // proxy uploads are 50MB-capped, but a bucket write from another path is not
-    // — would let a handful of concurrent downloads exhaust instance memory.
-    // Reject on the Blob's DECLARED size (available without reading the body)
-    // BEFORE arrayBuffer() so nothing over the ceiling is ever buffered.
+    // SECURITY (DoS): cap the object size. supabase-js already buffers the body
+    // into the returned Blob, so this cannot prevent that first allocation — but
+    // it rejects on the Blob's declared size BEFORE the second full-size copy in
+    // `Buffer.from(arrayBuffer())` below, halving peak memory and refusing an
+    // oversized object cleanly (proxy uploads are 50MB-capped, but a bucket write
+    // from another path is not).
     const declaredSize = (data as { size?: number }).size;
     if (typeof declaredSize === 'number' && declaredSize > MAX_FILE_BYTES) {
       throw new BadRequestException('File exceeds the maximum download size');

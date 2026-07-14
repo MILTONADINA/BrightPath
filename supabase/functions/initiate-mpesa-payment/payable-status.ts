@@ -11,8 +11,19 @@
 // 'pending', 'overdue', etc. remain payable — see finance-platform-writes.service
 // which computes the 'partial' state for partial-payment top-ups.
 
+// 'refunded' is terminal too: stripe-webhook sets subscription_invoices.status
+// ='refunded' (paid_at=null) on a full refund, and the prior-payments aggregation
+// filters status='completed' — so the refunded row is excluded and the balance
+// resolves to the FULL total again. Without 'refunded' here, a re-initiate would
+// double-charge a refunded subscription and silently flip it back to 'paid'.
+// Kept in lockstep with the backend resolveChargeContext terminal set.
 /** Terminal, non-payable subscription-invoice statuses. */
-export const TERMINAL_INVOICE_STATUSES = ["paid", "cancelled", "void"] as const;
+export const TERMINAL_INVOICE_STATUSES = [
+  "paid",
+  "cancelled",
+  "void",
+  "refunded",
+] as const;
 
 /**
  * True when the invoice status is terminal and must NOT accept a new charge.

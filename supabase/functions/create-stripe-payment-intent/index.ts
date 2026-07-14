@@ -59,6 +59,30 @@ serve(async (req: Request) => {
 
     const userTenantId = userProfile?.tenant_id;
 
+    // Fail-closed role gate (mirrors initiate-mpesa-payment). The service_role
+    // key bypasses RLS and there is no NestJS guard, so without this ANY
+    // authenticated tenant member (teacher/student) could mint live Stripe
+    // PaymentIntents + pending subscription_payments rows against owner-billing
+    // invoices. This fn services owner-subscription billing → finance tiers only.
+    const { data: callerRoles } = await supabaseClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("tenant_id", userTenantId ?? "");
+    const FIN_ROLES = ["owner", "admin", "finance", "bursar", "platform_admin"];
+    const hasFinanceRole = (callerRoles ?? []).some((r) =>
+      FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
+    );
+    if (!hasFinanceRole) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+
     // NOTE: This edge function services OWNER SUBSCRIPTION billing only.
     // It writes to `subscription_payments` (NOT the student-fee `payments`
     // table). The stripe-webhook reconciles the matching subscription_payments

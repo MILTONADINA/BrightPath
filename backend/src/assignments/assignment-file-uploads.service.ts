@@ -8,6 +8,7 @@ import {
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { safeContentType } from '../common/safe-content-type';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
@@ -85,7 +86,11 @@ export class AssignmentFileUploadsService {
     const { error } = await client.storage
       .from(STORAGE_BUCKET)
       .upload(path, file.buffer, {
-        contentType: file.mimetype || 'application/octet-stream',
+        // SECURITY: sanitise the STORED Content-Type — `uploads` is served via a
+        // public getPublicUrl, so a script-capable type (text/html, svg) would
+        // execute inline on the storage origin (stored XSS). safeContentType
+        // downgrades those to a non-rendering octet-stream at rest.
+        contentType: safeContentType(file.mimetype),
         upsert: false,
       });
     if (error) {
@@ -111,7 +116,9 @@ export class AssignmentFileUploadsService {
       select: { id: true },
     });
     if (!assignment) throw new NotFoundException('Assignment not found');
-    const type = file.mimetype || 'application/octet-stream';
+    // Persist the SANITISED type so the DB record + read path match the stored
+    // object's (downgraded) Content-Type — never the raw client mimetype.
+    const type = safeContentType(file.mimetype);
     const { path, url } = await this.putObject(
       `${tenantId}/assignments/${assignmentId}`,
       file,
@@ -163,7 +170,9 @@ export class AssignmentFileUploadsService {
     if (student && submission.student_id !== student.id) {
       throw new NotFoundException('Submission not found');
     }
-    const type = file.mimetype || 'application/octet-stream';
+    // Persist the SANITISED type so the DB record + read path match the stored
+    // object's (downgraded) Content-Type — never the raw client mimetype.
+    const type = safeContentType(file.mimetype);
     const { path, url } = await this.putObject(
       `${tenantId}/submissions/${submissionId}`,
       file,

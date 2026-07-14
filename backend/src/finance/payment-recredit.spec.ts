@@ -129,7 +129,11 @@ describe('applyPaymentUpdate (R6-20)', () => {
       data: { amount_paid: { increment: -5000 } },
     });
     expect(incs[1]).toMatchObject({
-      where: { id: 'inv-1', tenant_id: T },
+      where: {
+        id: 'inv-1',
+        tenant_id: T,
+        status: { notIn: ['cancelled', 'void', 'refunded'] },
+      },
       data: { amount_paid: { increment: 5000 } },
     });
     // no increment write ever carries a status (that would be a stale read).
@@ -167,7 +171,11 @@ describe('applyPaymentUpdate (R6-20)', () => {
     const incs = incrementCalls(tx.invoices.updateMany);
     expect(incs).toHaveLength(1);
     expect(incs[0]).toMatchObject({
-      where: { id: 'inv-new', tenant_id: T },
+      where: {
+        id: 'inv-new',
+        tenant_id: T,
+        status: { notIn: ['cancelled', 'void', 'refunded'] },
+      },
       data: { amount_paid: { increment: 1000 } },
     });
   });

@@ -81,6 +81,17 @@ export class StorageFilesService {
   }
 
   /**
+   * Sanitise a single-segment FILE NAME (a filename must not carry path
+   * structure). Unlike safeSegment this strips '/' too, so an uploaded filename
+   * like `z/../../../secret` cannot inject `..` path segments into the object key
+   * and escape the tenant prefix (a filename's `..` without any '/' is inert).
+   */
+  private safeFileName(name: string): string {
+    const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200);
+    return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
+  }
+
+  /**
    * Neutralise a stored (user-controlled) Content-Type for safe download. Any
    * type a browser could execute script from when rendered inline — html, xhtml,
    * svg, xml, or anything naming a script MIME — is collapsed to a plain
@@ -121,7 +132,7 @@ export class StorageFilesService {
     }
     const tenantId = await this.tenant(userId);
     // Force the object under the tenant prefix; a fresh uuid avoids overwrite.
-    const objectPath = `${tenantId}/${this.safeSegment(path)}/${randomUUID()}-${this.safeSegment(file.originalname)}`;
+    const objectPath = `${tenantId}/${this.safeSegment(path)}/${randomUUID()}-${this.safeFileName(file.originalname)}`;
     const client = this.supabase.getClient();
     // SECURITY: sanitise the STORED Content-Type too, not just the download
     // response. shared-resources is served via a public getPublicUrl(), so a

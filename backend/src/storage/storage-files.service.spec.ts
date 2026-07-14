@@ -68,6 +68,24 @@ describe('StorageFilesService', () => {
       ).rejects.toBeTruthy();
     });
 
+    it('a malicious filename cannot inject path segments (stays under tenant prefix)', async () => {
+      // `z/../../../secret` filename must not escape the tenant prefix — the
+      // filename sanitizer strips '/', so the object key stays under tenant-1/.
+      await service.upload(
+        'u1',
+        'shared-resources',
+        'a',
+        file({ originalname: 'z/../../../secret', mimetype: 'image/png' }),
+      );
+      const objectPath = upload.mock.calls[0][0] as string;
+      expect(objectPath.startsWith('tenant-1/a/')).toBe(true);
+      // no path-separators after the tenant/path prefix's filename component
+      const filenamePart = objectPath.split('/').pop() as string;
+      expect(filenamePart).not.toContain('/');
+      // and the whole key has no traversable ".." segment
+      expect(objectPath.split('/')).not.toContain('..');
+    });
+
     it('sanitises a script-capable stored Content-Type (stored-XSS guard)', async () => {
       // A text/html (or svg) upload must be stored as a non-rendering type so a
       // public getPublicUrl() cannot execute it inline on the CDN origin.

@@ -118,8 +118,11 @@ export class SyncHelperService {
   ): Promise<void> {
     switch (table) {
       case 'grades':
+        // verified_at IS NULL: a LIVE verified grade is immutable — an atomic
+        // CAS (not a separate authz read) so a concurrent publish can't be raced
+        // past into a silent tombstone (GRADE_LOCKED parity with grades-crud).
         await this.prisma
-          .$executeRaw`UPDATE grades SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`;
+          .$executeRaw`UPDATE grades SET deleted_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid AND verified_at IS NULL`;
         break;
       case 'students':
         await this.prisma

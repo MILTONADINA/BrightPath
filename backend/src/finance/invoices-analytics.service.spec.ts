@@ -199,7 +199,12 @@ describe('InvoicesAnalyticsService', () => {
       expect(prisma.invoices.groupBy).toHaveBeenCalledWith(
         expect.objectContaining({
           by: ['status'],
-          where: { tenant_id: T, term_id: 'term-1', deleted_at: null },
+          where: {
+            tenant_id: T,
+            term_id: 'term-1',
+            deleted_at: null,
+            status: { in: ['pending', 'partial', 'overdue', 'paid'] },
+          },
         }),
       );
     });

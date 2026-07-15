@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface SmsRecipient {
@@ -56,7 +57,7 @@ export class SmsRecipientsService {
         deleted_at: null,
         tenant_id: tenantId,
         class_section_id: classId,
-        status: 'active',
+        status: { in: ENROLLED_STATUSES },
       },
       select: { student_id: true },
       take: 1000,
@@ -99,7 +100,7 @@ export class SmsRecipientsService {
       where: {
         deleted_at: null,
         tenant_id: tenantId,
-        status: 'active',
+        status: { in: ENROLLED_STATUSES },
         grade_level_id: gradeLevelId,
       },
       select: { student_id: true },

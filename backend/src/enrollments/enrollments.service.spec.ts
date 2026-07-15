@@ -1421,7 +1421,8 @@ describe('EnrollmentsService', () => {
           where: expect.objectContaining({
             tenant_id: 'tenant-1',
             academic_year_id: 'year-1',
-            status: 'enrolled',
+            // dedup on the currently-enrolled set (incl. legacy 'active')
+            status: { in: ['active', 'enrolled'] },
             deleted_at: null,
           }),
         }),

@@ -174,15 +174,25 @@ export class FinanceFeeRemindersService {
     let sent = 0;
     for (const g of groups) {
       const c = g._count._all;
-      if (g.status === 'delivered') delivered += c;
+      // The backend has no separate delivery-confirmation webhook: a 'sent' row
+      // IS a delivered reminder (no 'delivered' value is ever written). Counting
+      // only 'delivered' made delivery_rate permanently 0%.
+      if (g.status === 'sent' || g.status === 'delivered') {
+        delivered += c;
+        sent += c;
+      }
       if (g.status === 'failed') failed += c;
-      if (g.status === 'sent' || g.status === 'delivered') sent += c;
     }
     return {
       total_sent: sent,
       total_delivered: delivered,
       total_failed: failed,
-      delivery_rate: sent ? Math.round((delivered / sent) * 10000) / 100 : 0,
+      // Of the reminders that reached a terminal outcome (sent or failed), the
+      // fraction delivered — queued rows aren't counted as attempts yet.
+      delivery_rate:
+        sent + failed
+          ? Math.round((delivered / (sent + failed)) * 10000) / 100
+          : 0,
     };
   }
 }

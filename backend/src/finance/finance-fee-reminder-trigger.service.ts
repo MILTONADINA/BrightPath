@@ -1,8 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 
-// Invoices that are issued and still owing — the population a reminder targets.
-const OPEN_INVOICE_STATUSES = ['sent', 'overdue', 'partial'];
+// Issued-and-owing invoices — the reminder target. Uses the canonical set
+// (pending/partial/overdue); the legacy 'sent' was removed by the status backfill
+// and 'pending' is the canonical issued state, so the old ['sent',…] filter
+// matched ~nothing.
+const OPEN_INVOICE_STATUSES = OUTSTANDING_INVOICE_STATUSES;
 
 type TriggerResult = { triggered: number; errors: number; processed: number };
 

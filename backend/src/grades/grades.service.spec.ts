@@ -322,10 +322,12 @@ describe('GradesService', () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a1', max_marks: 100 },
       ]);
-      mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockResolvedValue([{ id: 'g1' }, { id: 'g2' }]);
+      mockPrismaService.grades.upsert
+        .mockReturnValueOnce({ id: 'g1' })
+        .mockReturnValueOnce({ id: 'g2' });
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
 
       const result = await service.createBulk(grades as any, 'user-1');
 
@@ -356,9 +358,9 @@ describe('GradesService', () => {
       const createManySpy = jest.fn();
       (mockPrismaService as any).grades.createMany = createManySpy;
       mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockResolvedValue([{ id: 'g1' }]);
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
 
       await service.createBulk(grades as any, 'user-1');
 
@@ -421,9 +423,9 @@ describe('GradesService', () => {
         { id: 'a1', max_marks: 100 },
       ]);
       mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockResolvedValue([{ id: 'g1' }]);
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
     });
 
     it('persists when every referenced FK is in the caller tenant', async () => {
@@ -615,9 +617,9 @@ describe('GradesService', () => {
         { id: 'a1', max_marks: 100 },
       ]);
       mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockResolvedValue([{ id: 'g1' }]);
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
 
       await service.createBulk([{ ...foreignDto }] as any, 'user-1');
 
@@ -641,7 +643,9 @@ describe('GradesService', () => {
     });
 
     it('skips the student check for an empty bulkUpsert (no students to verify)', async () => {
-      (mockPrismaService as any).$transaction = jest.fn().mockResolvedValue([]);
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
       const result = await service.bulkUpsert([] as any, 'user-1');
       expect(result).toEqual([]);
       expect(mockPrismaService.students.findMany).not.toHaveBeenCalled();
@@ -1318,9 +1322,9 @@ describe('GradesService', () => {
         },
       ];
       mockPrismaService.grades.upsert.mockResolvedValue({ id: 'g1' });
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockResolvedValue([{ id: 'g1' }]);
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
 
       const result = await service.bulkUpsert(dtos as any, 'user-1');
 
@@ -1375,9 +1379,9 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       mockPrismaService.grades.upsert.mockReturnValue({ id: 'g1' });
-      (mockPrismaService as any).$transaction = jest
-        .fn()
-        .mockResolvedValue([{ id: 'g1' }]);
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
 
       await service.bulkUpsert(dtos as any, 'user-1');
 

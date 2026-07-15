@@ -4,6 +4,7 @@ import { CreateGradeDto } from './dto/create-grade.dto';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { assertNoVerifiedGradeInBatch } from './grades-verified-lock.helper';
 import {
   assertGradeMarksWithinAssessmentMax,
   resolveAssessmentMaxByAssessment,
@@ -123,27 +124,6 @@ export class GradesUpsertService {
 
   async bulkUpsert(dtos: CreateGradeDto[], userId: string) {
     if (dtos.length === 0) return [];
-    // Published-lock: prisma.upsert can't guard verified_at inline — reject the
-    // batch if ANY target key is an already-verified LIVE grade.
-    const locked = await this.prisma.grades.findFirst({
-      where: {
-        deleted_at: null,
-        verified_at: { not: null },
-        OR: dtos.map((dto) => ({
-          student_id: dto.student_id,
-          subject_id: dto.subject_id,
-          assessment_id: dto.assessment_id,
-          term_id: dto.term_id,
-        })),
-      },
-      select: { id: true },
-    });
-    if (locked)
-      throw new DomainException(
-        ErrorCode.GRADE_LOCKED,
-        `A verified grade in the batch cannot be modified`,
-        { gradeId: locked.id },
-      );
     // Resolve each assessment's SERVER max (and validate marks) so the persisted
     // divisor is authoritative regardless of the client dto.max_marks.
     const maxByAssessment = await resolveAssessmentMaxByAssessment(
@@ -152,48 +132,56 @@ export class GradesUpsertService {
     );
     const now = new Date();
     return this.prisma.$transaction(
-      dtos.map((dto) => {
-        // SERVER-AUTHORITATIVE max for this assessment, never the client
-        // dto.max_marks. Falls back to dto.max_marks only for an ad-hoc
-        // assessment with no max (null), matching `upsert`.
-        const maxMarks =
-          maxByAssessment.get(dto.assessment_id) ?? dto.max_marks;
-        return this.prisma.grades.upsert({
-          where: {
-            student_id_subject_id_assessment_id_term_id: {
-              student_id: dto.student_id,
-              subject_id: dto.subject_id,
-              assessment_id: dto.assessment_id,
-              term_id: dto.term_id,
-            },
-          },
-          create: {
-            tenant_id: dto.tenant_id,
-            student_id: dto.student_id,
-            subject_id: dto.subject_id,
-            assessment_id: dto.assessment_id,
-            class_section_id: dto.class_id,
-            term_id: dto.term_id,
-            marks_obtained: dto.marks_obtained,
-            max_marks: maxMarks,
-            letter_grade: dto.letter_grade,
-            points: dto.points,
-            remarks: dto.remarks,
-            entered_by: userId,
-            entered_at: now,
-          },
-          update: {
-            marks_obtained: dto.marks_obtained,
-            max_marks: maxMarks,
-            letter_grade: dto.letter_grade,
-            remarks: dto.remarks,
-            updated_at: now,
-            entered_by: userId,
-            // BDB-3: resurrect a soft-deleted row occupying the unique slot.
-            deleted_at: null,
-          },
-        });
-      }),
+      async (tx) => {
+        // Published-lock INSIDE the tx (Serializable): a concurrent publish
+        // between the check and the upserts aborts+retries, never overwrites.
+        await assertNoVerifiedGradeInBatch(tx, dtos);
+        return Promise.all(
+          dtos.map((dto) => {
+            // SERVER-AUTHORITATIVE max for this assessment, never the client
+            // dto.max_marks. Falls back to dto.max_marks only for an ad-hoc
+            // assessment with no max (null), matching `upsert`.
+            const maxMarks =
+              maxByAssessment.get(dto.assessment_id) ?? dto.max_marks;
+            return tx.grades.upsert({
+              where: {
+                student_id_subject_id_assessment_id_term_id: {
+                  student_id: dto.student_id,
+                  subject_id: dto.subject_id,
+                  assessment_id: dto.assessment_id,
+                  term_id: dto.term_id,
+                },
+              },
+              create: {
+                tenant_id: dto.tenant_id,
+                student_id: dto.student_id,
+                subject_id: dto.subject_id,
+                assessment_id: dto.assessment_id,
+                class_section_id: dto.class_id,
+                term_id: dto.term_id,
+                marks_obtained: dto.marks_obtained,
+                max_marks: maxMarks,
+                letter_grade: dto.letter_grade,
+                points: dto.points,
+                remarks: dto.remarks,
+                entered_by: userId,
+                entered_at: now,
+              },
+              update: {
+                marks_obtained: dto.marks_obtained,
+                max_marks: maxMarks,
+                letter_grade: dto.letter_grade,
+                remarks: dto.remarks,
+                updated_at: now,
+                entered_by: userId,
+                // BDB-3: resurrect a soft-deleted row occupying the unique slot.
+                deleted_at: null,
+              },
+            });
+          }),
+        );
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
   }
 }

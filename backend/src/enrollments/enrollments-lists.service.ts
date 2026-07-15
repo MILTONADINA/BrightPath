@@ -41,13 +41,19 @@ export class EnrollmentsListsService {
       deleted_at: null;
       class_section_id?: string;
       academic_year_id?: string;
-      status?: string;
+      status?: string | { in: string[] };
     } = { tenant_id: tenantId, deleted_at: null };
     if (filters?.classSectionId)
       where.class_section_id = filters.classSectionId;
     if (filters?.academicYearId)
       where.academic_year_id = filters.academicYearId;
-    if (filters?.status) where.status = filters.status;
+    // A caller asking for "enrolled" means currently-enrolled — expand to the
+    // transitional set so legacy un-backfilled 'active' rows aren't dropped.
+    if (filters?.status)
+      where.status =
+        filters.status === 'enrolled'
+          ? { in: [...ENROLLED_STATUSES] }
+          : filters.status;
 
     const [data, total] = await Promise.all([
       this.prisma.student_enrollments.findMany({

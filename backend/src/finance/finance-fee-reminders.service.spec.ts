@@ -44,9 +44,9 @@ describe('FinanceFeeRemindersService', () => {
           },
         ]),
         groupBy: jest.fn().mockResolvedValue([
-          { status: 'sent', _count: { _all: 3 } },
-          { status: 'delivered', _count: { _all: 5 } },
-          { status: 'failed', _count: { _all: 2 } },
+          { status: 'sent', _count: { _all: 5 } },
+          { status: 'failed', _count: { _all: 3 } },
+          { status: 'queued', _count: { _all: 2 } },
         ]),
       },
     };
@@ -146,10 +146,12 @@ describe('FinanceFeeRemindersService', () => {
   it('stats aggregates delivery rate', async () => {
     const res = await service.stats(U);
     expect(res).toEqual({
-      total_sent: 8, // sent 3 + delivered 5
+      // 'sent' IS delivered (no 'delivered' value is ever written); 'queued' is
+      // not yet an attempt, so it's excluded from the rate denominator.
+      total_sent: 5,
       total_delivered: 5,
-      total_failed: 2,
-      delivery_rate: 62.5, // 5/8
+      total_failed: 3,
+      delivery_rate: 62.5, // 5 / (5 sent + 3 failed)
     });
   });
 

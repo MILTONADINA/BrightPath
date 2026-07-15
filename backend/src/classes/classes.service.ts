@@ -10,6 +10,7 @@ import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { assertClassFksInTenant, ClassFkInput } from './class-fk-guard';
 import { CLASS_WITH_TEACHER_INCLUDE } from './class-teacher-select';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { softDeleteClassCascade } from './class-soft-delete.helper';
 
 @Injectable()
 export class ClassesService {
@@ -133,10 +134,9 @@ export class ClassesService {
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Class not found');
-    return this.prisma.classes.update({
-      where: { id },
-      data: { is_active: false },
-    });
+    // Cascade to class_sections so the "deleted" class doesn't stay live via an
+    // orphaned active section (reads filter class_sections.is_active).
+    return softDeleteClassCascade(this.prisma, id, tenantId);
   }
 
   /**

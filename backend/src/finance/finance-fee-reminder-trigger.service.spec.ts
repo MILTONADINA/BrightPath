@@ -92,7 +92,7 @@ describe('FinanceFeeReminderTriggerService', () => {
         where: {
           tenant_id: T,
           deleted_at: null,
-          status: { in: ['sent', 'overdue', 'partial'] },
+          status: { in: ['pending', 'partial', 'overdue'] },
         },
       }),
     );

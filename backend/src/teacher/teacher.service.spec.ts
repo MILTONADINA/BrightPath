@@ -317,7 +317,10 @@ describe('TeacherService', () => {
         max_marks: 100,
       });
       // $transaction receives an array of PrismaPromise and resolves them
-      mockPrismaService.$transaction.mockResolvedValue([{}, {}]);
+      // Interactive Serializable tx: run the callback against the mock.
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
       mockPrismaService.grades.upsert.mockResolvedValue({});
 
       const result = await service.saveGrades(
@@ -332,9 +335,8 @@ describe('TeacherService', () => {
 
       expect(result).toEqual({ success: true });
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-      // The transaction receives an array of 2 upsert PrismaPromises
-      const transactionArg = mockPrismaService.$transaction.mock.calls[0][0];
-      expect(transactionArg).toHaveLength(2);
+      // One upsert per student, inside the transaction.
+      expect(mockPrismaService.grades.upsert).toHaveBeenCalledTimes(2);
     });
 
     // R88 object-level authz: a teacher NOT assigned to the class+subject

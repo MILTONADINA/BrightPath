@@ -520,12 +520,24 @@ describe('ClassesService', () => {
         id: 'c1',
         is_active: false,
       });
+      // Soft-delete now cascades to class_sections inside a transaction.
+      (mockPrismaService as any).class_sections = {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      };
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        fn(mockPrismaService),
+      );
 
       const result = await service.remove('c1', 'tenant-1');
 
       expect(result.is_active).toBe(false);
       expect(mockPrismaService.classes.update).toHaveBeenCalledWith({
         where: { id: 'c1' },
+        data: { is_active: false },
+      });
+      // Cascade: the class's sections are deactivated too.
+      expect(mockPrismaService.class_sections.updateMany).toHaveBeenCalledWith({
+        where: { class_id: 'c1', tenant_id: 'tenant-1', is_active: true },
         data: { is_active: false },
       });
     });

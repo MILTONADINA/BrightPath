@@ -92,7 +92,7 @@ export class EnrollmentsPromotionsService {
           class_section_id: toClassSectionId,
           academic_year_id: academicYearId,
           tenant_id: tenantId,
-          status: 'enrolled',
+          status: { in: ENROLLED_STATUSES },
           student_id: { in: enrollments.map((e) => e.student_id) },
         },
         // prisma-scan-allow-unbounded: one row per just-promoted student in this

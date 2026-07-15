@@ -59,13 +59,10 @@ export class StudentsCoreService {
     const [students, total] = await Promise.all([
       this.prisma.students.findMany({
         where,
-        // PII clamp (HIGH): the student LIST renders only id / admission_number /
-        // name / status + the enrolled class name + a primary-guardian display
-        // line (name + primary phone). A bare `students` row (or
-        // `guardians: true`) leaked national_id / date_of_birth / notes /
-        // special_needs / guardian_email|phone to every ADMIN/TEACHER/FINANCE/
-        // NURSE/COUNSELOR/PRINCIPAL list reader. Project ONLY list columns; the
-        // wider bio-data stays on the access-controlled detail (findOne) path.
+        // PII clamp (HIGH): project ONLY list columns via STUDENTS_LIST_SELECT —
+        // a bare `students`/`guardians:true` leaked national_id/date_of_birth/
+        // notes/guardian_email|phone to every list reader. Bio-data stays on the
+        // access-controlled findOne path.
         select: STUDENTS_LIST_SELECT,
         skip: (page - 1) * limit,
         take: limit,
@@ -94,10 +91,9 @@ export class StudentsCoreService {
     const student = await this.prisma.students.findFirst({
       where: { id, tenant_id: user.tenant_id, deleted_at: null },
       include: {
-        // Medical PII deliberately excluded — see findAll: served only via the
-        // access-controlled /medical-records endpoints, decrypted there.
-        // Guardian PII clamp (HIGH): see STUDENT_GUARDIANS_DETAIL_INCLUDE — a
-        // bare `guardians: true` leaked national_id/address/etc to TEACHER/PARENT.
+        // Medical PII excluded (served via /medical-records). Guardian PII clamp
+        // (HIGH): STUDENT_GUARDIANS_DETAIL_INCLUDE — bare `guardians:true` leaked
+        // national_id/address to TEACHER/PARENT.
         student_guardians: STUDENT_GUARDIANS_DETAIL_INCLUDE,
         student_enrollments: {
           where: { deleted_at: null },
@@ -127,15 +123,19 @@ export class StudentsCoreService {
     await this.findOne(id, userId);
     return this.prisma.students.update({
       where: { id },
-      data: { current_status: status, updated_at: new Date() },
+      // 'enrolled' → 'active' (canonical): active-count readers match only
+      // 'active', so a raw 'enrolled' write drops the student from active stats.
+      data: {
+        current_status: status === 'enrolled' ? 'active' : status,
+        updated_at: new Date(),
+      },
     });
   }
 
   async remove(id: string, userId: string) {
     const student = await this.findOne(id, userId);
-    // Cascade the soft-delete to enrollments so the student leaves rosters,
-    // attendance eligibility, and active counts (they filter enrollment
-    // deleted_at, not students.deleted_at).
+    // Cascade the soft-delete to enrollments so the student leaves rosters /
+    // attendance / active counts (they filter enrollment deleted_at).
     return softDeleteStudentCascade(this.prisma, id, student.tenant_id);
   }
 

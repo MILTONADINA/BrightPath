@@ -15,7 +15,7 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     max_marks: 100,
   };
 
-  function makeService(txImpl: jest.Mock = jest.fn().mockResolvedValue([])) {
+  function makeService(txImpl?: jest.Mock) {
     const prisma = {
       assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
       grades: {
@@ -47,7 +47,11 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
           );
         }),
       },
-      $transaction: txImpl,
+      $transaction:
+        txImpl ??
+        jest.fn(async (fn: any) =>
+          typeof fn === 'function' ? fn(prisma) : Promise.all(fn),
+        ),
     } as any;
     // Object-level authz helper (R88 parity with importGrades). Default: allow.
     const ownership = {
@@ -138,7 +142,8 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
         't1',
       ),
     ).rejects.toMatchObject({ code: ErrorCode.STUDENT_NOT_ENROLLED });
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    // The STUDENT_NOT_ENROLLED throw is raised inside the Serializable tx now
+    // (buildGradeUpserts) — the invariant is that NO grade is written.
     expect(prisma.grades.upsert).not.toHaveBeenCalled();
   });
 

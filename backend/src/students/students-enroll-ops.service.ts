@@ -76,7 +76,10 @@ export class StudentsEnrollOpsService {
         enrollment_date: dto.admission_date
           ? new Date(dto.admission_date)
           : new Date(),
-        current_status: dto.status ?? 'active',
+        // 'enrolled' → 'active' (canonical attending value; active-count readers
+        // match only 'active', so a raw 'enrolled' would drop the student).
+        current_status:
+          dto.status === 'enrolled' ? 'active' : (dto.status ?? 'active'),
         guardian_name: dto.guardian_name ?? null,
         guardian_phone: dto.guardian_phone ?? null,
         guardian_email: dto.guardian_email ?? null,

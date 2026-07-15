@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   PromotionResult,
   PromotionTarget,
@@ -35,7 +36,7 @@ export async function writePromotedEnrollments(
       class_section_id: target.toClassSectionId,
       academic_year_id: target.academicYearId,
       tenant_id: tenantId,
-      status: 'enrolled',
+      status: { in: ENROLLED_STATUSES },
       student_id: { in: studentIds },
     },
     // prisma-scan-allow-unbounded: one row per already-active student.
@@ -51,7 +52,7 @@ export async function writePromotedEnrollments(
       class_section_id: target.toClassSectionId,
       academic_year_id: target.academicYearId,
       tenant_id: tenantId,
-      status: 'enrolled',
+      status: { in: ENROLLED_STATUSES },
       student_id: { in: studentIds },
     },
     // prisma-scan-allow-unbounded: one row per just-promoted student.

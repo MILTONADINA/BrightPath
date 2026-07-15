@@ -7,8 +7,9 @@ import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherCaller } from './teacher-caller';
 import { computeGradeStatus } from './teacher-grade-status.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { assertNoVerifiedGradeInBatch } from '../grades/grades-verified-lock.helper';
 // prettier-ignore
-import { assertClassSubjectAccess, assertGradeStudentsInTenant, assertNoVerifiedGrades, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
+import { assertClassSubjectAccess, assertGradeStudentsInTenant, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
 
 // TeacherGradesService — grade/assessment entry, split from TeacherAssessmentsService.
 @Injectable()
@@ -125,8 +126,7 @@ export class TeacherGradesService {
     if (!termId || !subjectId || !classId) {
       throw new NotFoundException('Assessment missing required fields');
     }
-    // Object-level auth (R88 parity): a plain teacher may only save grades for a
-    // (class, subject) they teach.
+    // Object-level auth (R88 parity): teacher may only save for a taught (class, subject).
     await assertClassSubjectAccess(
       this.prisma,
       this.ownership,
@@ -157,37 +157,43 @@ export class TeacherGradesService {
       }
     }
 
-    // grades.class_section_id FKs class_sections.id — resolve each student's
-    // section under the parent class from their live enrollment.
+    // Resolve each student's class_sections.id (grades.class_section_id FK) from enrollment.
     const sectionByStudent = await resolveEnrolledSections(
       this.prisma,
       grades.map((g) => g.student_id),
       classId,
       tenantId,
     );
-    // Grade-immutability: reject the batch if any target grade is verified —
-    // the bulk upsert below would otherwise silently overwrite a locked record.
-    await assertNoVerifiedGrades(
-      this.prisma,
-      grades.map((g) => g.student_id),
-      { subjectId, assessmentId, termId, tenantId },
-    );
+    // Grade-immutability: verified-lock check INSIDE a Serializable tx so a
+    // concurrent publish aborts+retries, never silently overwrites (atomic).
     await this.prisma.$transaction(
-      buildGradeUpserts(this.prisma, grades, sectionByStudent, {
-        assessmentId,
-        subjectId,
-        termId,
-        tenantId,
-        maxMarks: assessment.max_marks,
-        enteredBy,
-      }),
+      async (tx) => {
+        await assertNoVerifiedGradeInBatch(
+          tx,
+          grades.map((g) => ({
+            student_id: g.student_id,
+            subject_id: subjectId,
+            assessment_id: assessmentId,
+            term_id: termId,
+          })),
+        );
+        await Promise.all(
+          buildGradeUpserts(tx, grades, sectionByStudent, {
+            assessmentId,
+            subjectId,
+            termId,
+            tenantId,
+            maxMarks: assessment.max_marks,
+            enteredBy,
+          }),
+        );
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
     return { success: true };
   }
 
-  // Ownership (assertCanImport) is enforced by the controller before this runs,
-  // so a plain teacher can't read grade-status for a class/subject they don't
-  // teach. Kept param-light to avoid threading a caller through the facades.
+  // Ownership (assertCanImport) enforced by the controller before this runs.
   async getGradeStatus(classId: string, subjectId: string, tenantId: string) {
     return computeGradeStatus(this.prisma, classId, subjectId, tenantId);
   }

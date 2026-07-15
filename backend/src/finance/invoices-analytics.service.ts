@@ -34,8 +34,7 @@ export class InvoicesAnalyticsService {
           where: base,
           _sum: { amount_paid: true },
         }),
-        // `balance` is a generated column that is NULL on many rows, so it
-        // can't be summed reliably — derive outstanding from total - paid.
+        // `balance` is a NULL-heavy generated column — derive from total - paid.
         this.prisma.invoices.aggregate({
           where: { ...base, status: { in: OUTSTANDING_INVOICE_STATUSES } },
           _sum: { total_amount: true, amount_paid: true },
@@ -93,11 +92,17 @@ export class InvoicesAnalyticsService {
         },
         take: 2000,
       }),
-      // Totals/counts from status-grouped aggregates (unbounded), not a reduce
-      // over the take:2000 display array — >2000-invoice terms don't undercount.
+      // Status-grouped aggregates (unbounded) — not a reduce over the display array.
       this.prisma.invoices.groupBy({
         by: ['status'],
-        where: { tenant_id: user.tenant_id, term_id: termId, deleted_at: null },
+        // Exclude non-owing (cancelled/draft/refunded) — else a written-off/
+        // not-yet-issued invoice inflates totals + pendingCount (getSummaryStats parity).
+        where: {
+          tenant_id: user.tenant_id,
+          term_id: termId,
+          deleted_at: null,
+          status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
+        },
         _sum: { total_amount: true, amount_paid: true },
         _count: { _all: true },
       }),
@@ -136,9 +141,8 @@ export class InvoicesAnalyticsService {
   }
 
   /**
-   * R62: unbounded tenant+student-scoped sum of invoice totals — the per-student
-   * balance derives from this, NOT a reduce over the 100-row findAll display
-   * array, so a student with >100 lifetime invoices doesn't understate amount owed.
+   * R62: unbounded tenant+student sum of invoice totals (not a reduce over the
+   * 100-row display array) so >100-invoice students don't understate owed.
    */
   async sumTotalForStudent(userId: string, studentId: string): Promise<number> {
     const user = await this.prisma.profiles.findUnique({
@@ -165,10 +169,8 @@ export class InvoicesAnalyticsService {
     });
     if (!user?.tenant_id) return [];
 
-    // R62-pattern: sum amount_paid over EVERY paid/partial invoice (unbounded),
-    // grouped by the student's latest enrolled grade — a bounded take:100 findMany
-    // undercounted collection for schools with >100 such invoices. Grade lives on
-    // a relation, so this is a raw LATERAL aggregate not a scalar-column groupBy.
+    // R62: sum amount_paid over EVERY paid/partial invoice (unbounded), grouped by
+    // the student's latest enrolled grade (raw LATERAL — grade lives on a relation).
     const rows = await this.prisma.$queryRaw<
       Array<{ grade: string; amount: unknown }>
     >(Prisma.sql`

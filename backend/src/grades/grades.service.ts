@@ -73,8 +73,8 @@ export class GradesService {
       tenantId,
     );
   }
-  update(id: string, tenantId: string, dto: UpdateGradeDto) {
-    return this.crud.update(id, tenantId, dto);
+  update(id: string, tenantId: string, dto: UpdateGradeDto, userId?: string) {
+    return this.crud.update(id, tenantId, dto, userId);
   }
   publish(id: string, tenantId: string, userId: string) {
     return this.crud.publish(id, tenantId, userId);
@@ -89,8 +89,8 @@ export class GradesService {
   ) {
     return this.grading.publishByAssessments(assessmentIds, tenantId, userId);
   }
-  remove(id: string, tenantId: string) {
-    return this.crud.remove(id, tenantId);
+  remove(id: string, tenantId: string, userId?: string) {
+    return this.crud.remove(id, tenantId, userId);
   }
   upsert(dto: CreateGradeDto, userId: string, roles?: string[]) {
     return this.crud.upsert(dto, userId, roles);

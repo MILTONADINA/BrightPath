@@ -117,7 +117,7 @@ export class GradesController {
       req.user.sub,
       req.userRoles,
     );
-    return this.gradesService.update(id, tenantId, updateDto);
+    return this.gradesService.update(id, tenantId, updateDto, req.user.sub);
   }
 
   @Delete(':id')
@@ -141,6 +141,6 @@ export class GradesController {
       req.user.sub,
       req.userRoles,
     );
-    return this.gradesService.remove(id, tenantId);
+    return this.gradesService.remove(id, tenantId, req.user.sub);
   }
 }

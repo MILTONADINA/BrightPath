@@ -10,6 +10,7 @@ import { GradesOwnershipService } from './grades-ownership.service';
 import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
 import { assertGradeMarksWithinAssessmentMax } from './grades-marks-guard.helper';
 import { buildGradeUpdateData } from './grades-update-data.helper';
+import { logGradeMutation } from './grade-audit.helper';
 import {
   type GradeRange,
   calculateLetterGrade,
@@ -40,10 +41,7 @@ export class GradesCrudService {
   }
 
   async create(createDto: CreateGradeDto, userId: string, roles?: string[]) {
-    // Anti cross-tenant: force caller tenant + verify the student is theirs.
-    // Object-level auth: a plain teacher must be assigned to the (class,
-    // subject) — assertCanImportMany (same check the PATCH path reuses) 403s
-    // BEFORE any write; privileged roles bypass.
+    // Tenant + student-ownership + object-level auth guard (403 before write).
     await scopeAndAuthorizeGradeWrites(
       this.prisma,
       this.ownership,
@@ -79,18 +77,17 @@ export class GradesCrudService {
       entered_at: new Date(),
     });
 
-    this.auditService.log({
-      tenantId: createDto.tenant_id,
+    logGradeMutation(
+      this.auditService,
+      createDto.tenant_id,
       userId,
-      action: 'CREATE',
-      resourceType: 'Grade',
-      resourceId: grade.id,
-      changes: {
+      'CREATE',
+      grade.id,
+      {
         marksObtained: createDto.marks_obtained,
         letterGrade,
-        studentId: createDto.student_id,
       },
-    });
+    );
     return grade;
   }
 
@@ -107,28 +104,39 @@ export class GradesCrudService {
     return grade;
   }
 
-  async update(id: string, tenantId: string, updateDto: UpdateGradeDto) {
+  async update(
+    id: string,
+    tenantId: string,
+    updateDto: UpdateGradeDto,
+    userId?: string,
+  ) {
     const grade = await this.findGradeOrThrow(id, tenantId);
-    // A verified (published) grade is locked; un-verify before changing.
     if (grade.verified_at)
       throw new DomainException(
         ErrorCode.GRADE_LOCKED,
         `Grade ${id} is verified and cannot be modified`,
         { gradeId: id },
       );
-    // Bounds marks by assessment max, persists the SERVER divisor (R106), and
-    // recomputes letter_grade when marks/max change so it never goes stale.
+    // Bounds marks by max, persists the SERVER divisor (R106), recomputes letter.
     const data = await buildGradeUpdateData(
       this.prisma,
       tenantId,
       grade,
       updateDto,
     );
-    return this.prisma.grades.update({ where: { id }, data });
+    const updated = await this.prisma.grades.update({ where: { id }, data });
+    logGradeMutation(this.auditService, tenantId, userId, 'UPDATE', id, {
+      marksObtained: updateDto.marks_obtained,
+      letterGrade: updateDto.letter_grade,
+    });
+    return updated;
   }
 
   async publish(id: string, tenantId: string, userId: string) {
     await this.findGradeOrThrow(id, tenantId);
+    logGradeMutation(this.auditService, tenantId, userId, 'UPDATE', id, {
+      operation: 'publish',
+    });
     return this.prisma.grades.update({
       where: { id },
       data: {
@@ -140,6 +148,10 @@ export class GradesCrudService {
   }
 
   async publishBulk(ids: string[], tenantId: string, userId: string) {
+    logGradeMutation(this.auditService, tenantId, userId, 'UPDATE', 'bulk', {
+      operation: 'publish',
+      gradeIds: ids,
+    });
     return this.prisma.grades.updateMany({
       where: { id: { in: ids }, tenant_id: tenantId, deleted_at: null },
       data: {
@@ -150,7 +162,7 @@ export class GradesCrudService {
     });
   }
 
-  async remove(id: string, tenantId: string) {
+  async remove(id: string, tenantId: string, userId?: string) {
     const grade = await this.findGradeOrThrow(id, tenantId);
     if (grade.verified_at)
       throw new DomainException(
@@ -158,7 +170,7 @@ export class GradesCrudService {
         `Grade ${id} is verified and cannot be deleted`,
         { gradeId: id },
       );
-    // BDB-3: soft delete — same { count } shape callers rely on.
+    logGradeMutation(this.auditService, tenantId, userId, 'DELETE', id, {});
     return this.prisma.grades.updateMany({
       where: { id, tenant_id: tenantId, deleted_at: null },
       data: { deleted_at: new Date() },

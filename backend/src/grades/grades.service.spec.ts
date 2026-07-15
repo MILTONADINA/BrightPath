@@ -16,6 +16,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 
 describe('GradesService', () => {
   let service: GradesService;
+  let audit: AuditService;
 
   const mockPrismaService = {
     grades: {
@@ -92,6 +93,7 @@ describe('GradesService', () => {
     }).compile();
 
     service = module.get<GradesService>(GradesService);
+    audit = module.get<AuditService>(AuditService);
     // importGrades verifies the teacher is assigned to the class+subject —
     // default to "assigned" so existing import tests exercise the happy path.
     mockPrismaService.class_subjects.findFirst.mockResolvedValue({
@@ -943,6 +945,48 @@ describe('GradesService', () => {
       await expect(
         service.publish('nonexistent', 'tenant-1', 'user-1'),
       ).rejects.toThrow('Grade with ID nonexistent not found');
+    });
+  });
+
+  // R20/verify: every grade mutation must leave an audit trail (create already
+  // did; update/publish/remove previously did not — silent grade tampering).
+  describe('audit trail on grade mutations', () => {
+    it('update audits an UPDATE for the acting user', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1' });
+      mockPrismaService.grades.update.mockResolvedValue({ id: 'g1' });
+      await service.update('g1', 'tenant-1', { remarks: 'x' }, 'user-1');
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'UPDATE',
+          resourceType: 'Grade',
+          resourceId: 'g1',
+          userId: 'user-1',
+        }),
+      );
+    });
+
+    it('publish audits the verify', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1' });
+      mockPrismaService.grades.update.mockResolvedValue({ id: 'g1' });
+      await service.publish('g1', 'tenant-1', 'user-1');
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'UPDATE', resourceId: 'g1' }),
+      );
+    });
+
+    it('remove audits a DELETE', async () => {
+      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1' });
+      (mockPrismaService.grades as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+      await service.remove('g1', 'tenant-1', 'user-1');
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'DELETE',
+          resourceType: 'Grade',
+          resourceId: 'g1',
+        }),
+      );
     });
   });
 

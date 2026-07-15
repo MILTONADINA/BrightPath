@@ -210,9 +210,12 @@ describe('GradesController', () => {
         mockReq,
       );
       expect(result).toEqual({ id: 'g-1', score: 95 });
-      expect(mockGradesService.update).toHaveBeenCalledWith('g-1', 'tenant-1', {
-        score: 95,
-      });
+      expect(mockGradesService.update).toHaveBeenCalledWith(
+        'g-1',
+        'tenant-1',
+        { score: 95 },
+        'user-1',
+      );
     });
   });
 
@@ -221,7 +224,11 @@ describe('GradesController', () => {
       mockGradesService.remove.mockReturnValue({ success: true });
       const result = await controller.remove('g-1', mockReq);
       expect(result).toEqual({ success: true });
-      expect(mockGradesService.remove).toHaveBeenCalledWith('g-1', 'tenant-1');
+      expect(mockGradesService.remove).toHaveBeenCalledWith(
+        'g-1',
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 
@@ -273,7 +280,7 @@ describe('GradesController', () => {
     it('should fall back to empty string', async () => {
       mockGradesService.update.mockReturnValue({});
       await controller.update('g1', {} as any, noTenantReq2);
-      expect(mockGradesService.update).toHaveBeenCalledWith('g1', '', {});
+      expect(mockGradesService.update).toHaveBeenCalledWith('g1', '', {}, 'u1');
     });
   });
 
@@ -281,7 +288,7 @@ describe('GradesController', () => {
     it('should fall back to empty string', async () => {
       mockGradesService.remove.mockReturnValue({});
       await controller.remove('g1', noTenantReq2);
-      expect(mockGradesService.remove).toHaveBeenCalledWith('g1', '');
+      expect(mockGradesService.remove).toHaveBeenCalledWith('g1', '', 'u1');
     });
   });
 
@@ -373,13 +380,18 @@ describe('GradesController', () => {
         'g1',
         'tenant-1',
         {},
+        'user-1',
       );
     });
 
     it('remove with tenant present', async () => {
       mockGradesService.remove.mockReturnValue({});
       await controller.remove('g1', mockReq);
-      expect(mockGradesService.remove).toHaveBeenCalledWith('g1', 'tenant-1');
+      expect(mockGradesService.remove).toHaveBeenCalledWith(
+        'g1',
+        'tenant-1',
+        'user-1',
+      );
     });
   });
 

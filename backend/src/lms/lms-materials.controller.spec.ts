@@ -47,6 +47,7 @@ describe('LmsMaterialsController', () => {
 
     it('deletes a tenant-owned material', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
       });
@@ -88,6 +89,7 @@ describe('LmsMaterialsController', () => {
 
     it('clears file_url for a tenant-owned material', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
         file_url: 'http://x/file.pdf',

@@ -1,21 +1,11 @@
 import {
   Injectable,
   BadRequestException,
-  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCourseMaterialDto } from './dto/course-material.dto';
-
-// Roles that may delete ANY course material; a plain teacher may only delete
-// their own uploads (hard delete is irreversible).
-const PRIVILEGED_MATERIAL_ROLES = [
-  'admin',
-  'school_admin',
-  'principal',
-  'owner',
-  'hod',
-];
+import { assertCourseMaterialOwner } from './course-material-ownership.helper';
 
 /**
  * CourseMaterialsService — create/delete operations for course_materials.
@@ -108,14 +98,7 @@ export class CourseMaterialsService {
     }
     // Object-level authz: a plain teacher may only delete a material THEY
     // uploaded (this is a HARD, irreversible delete). Privileged roles bypass.
-    const privileged = (roles ?? []).some((r) =>
-      PRIVILEGED_MATERIAL_ROLES.includes(r),
-    );
-    if (userId && !privileged && existing.uploaded_by !== userId) {
-      throw new ForbiddenException(
-        'You can only delete a course material you uploaded',
-      );
-    }
+    assertCourseMaterialOwner(existing.uploaded_by, userId, roles);
     await this.prisma.course_materials.deleteMany({
       where: { id, tenant_id: tenantId },
     });

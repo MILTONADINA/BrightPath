@@ -97,7 +97,13 @@ export class AttendanceController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.updateRecord(id, dto, tenantId);
+    return this.attendanceService.updateRecord(
+      id,
+      dto,
+      tenantId,
+      req.user?.sub,
+      req.userRoles,
+    );
   }
 
   @Delete('records/:id')
@@ -110,6 +116,11 @@ export class AttendanceController {
   })
   removeRecord(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.removeRecord(id, tenantId);
+    return this.attendanceService.removeRecord(
+      id,
+      tenantId,
+      req.user?.sub,
+      req.userRoles,
+    );
   }
 }

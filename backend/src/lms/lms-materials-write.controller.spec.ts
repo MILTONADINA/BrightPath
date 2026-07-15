@@ -53,6 +53,7 @@ describe('LmsMaterialsWriteController', () => {
 
     it('maps isPublished=true → visibility students_only', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
       });
@@ -76,6 +77,7 @@ describe('LmsMaterialsWriteController', () => {
 
     it('maps isPublished=false → visibility draft', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
       });
@@ -114,6 +116,7 @@ describe('LmsMaterialsWriteController', () => {
 
     it('signs the stored file_url and returns the url', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
         title: 'Notes',
@@ -135,6 +138,7 @@ describe('LmsMaterialsWriteController', () => {
 
     it('falls back to the filePath query param when file_url is empty', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
         title: 'Notes',
@@ -153,6 +157,7 @@ describe('LmsMaterialsWriteController', () => {
 
     it('rejects a path that escapes the caller tenant', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
         title: 'Notes',
@@ -165,6 +170,7 @@ describe('LmsMaterialsWriteController', () => {
 
     it('throws 404 when the material has no stored file', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
         title: 'Notes',
@@ -177,6 +183,7 @@ describe('LmsMaterialsWriteController', () => {
 
     it('throws 404 when signing yields no url', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
+        uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
         title: 'Notes',

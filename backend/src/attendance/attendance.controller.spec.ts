@@ -269,6 +269,8 @@ describe('AttendanceController', () => {
       expect(mockAttendanceService.removeRecord).toHaveBeenCalledWith(
         'r1',
         't1',
+        'u1',
+        req.userRoles,
       );
     });
   });
@@ -390,7 +392,13 @@ describe('AttendanceController', () => {
     it('should fall back to empty string', async () => {
       getSvc().updateRecord = jest.fn().mockResolvedValue({});
       await controller.updateRecord('r1', {} as any, noTenantReq());
-      expect(getSvc().updateRecord).toHaveBeenCalledWith('r1', {}, '');
+      expect(getSvc().updateRecord).toHaveBeenCalledWith(
+        'r1',
+        {},
+        '',
+        'u1',
+        undefined,
+      );
     });
   });
 
@@ -398,7 +406,12 @@ describe('AttendanceController', () => {
     it('should fall back to empty string', async () => {
       getSvc().removeRecord = jest.fn().mockResolvedValue({});
       await controller.removeRecord('r1', noTenantReq());
-      expect(getSvc().removeRecord).toHaveBeenCalledWith('r1', '');
+      expect(getSvc().removeRecord).toHaveBeenCalledWith(
+        'r1',
+        '',
+        'u1',
+        undefined,
+      );
     });
   });
 
@@ -645,7 +658,13 @@ describe('AttendanceController', () => {
     it('should fall back to empty string', () => {
       getSvc().updateRecord = jest.fn().mockResolvedValue({});
       controller.updateRecord('r1', {} as any, noTenantReq());
-      expect(getSvc().updateRecord).toHaveBeenCalledWith('r1', {}, '');
+      expect(getSvc().updateRecord).toHaveBeenCalledWith(
+        'r1',
+        {},
+        '',
+        'u1',
+        undefined,
+      );
     });
   });
 
@@ -653,7 +672,12 @@ describe('AttendanceController', () => {
     it('should fall back to empty string', () => {
       getSvc().removeRecord = jest.fn().mockResolvedValue({});
       controller.removeRecord('r1', noTenantReq());
-      expect(getSvc().removeRecord).toHaveBeenCalledWith('r1', '');
+      expect(getSvc().removeRecord).toHaveBeenCalledWith(
+        'r1',
+        '',
+        'u1',
+        undefined,
+      );
     });
   });
 

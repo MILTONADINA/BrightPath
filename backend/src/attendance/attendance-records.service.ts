@@ -1,11 +1,13 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 import { toTimeOfDay } from '../common/time-of-day.helper';
 import { assertClassInTenant } from './attendance-record-fk-guard';
-import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
+import {
+  ATTENDANCE_ENTRIES_INCLUDE,
+  ATTENDANCE_LIST_INCLUDE,
+} from './attendance-entries-include';
+import { assertAttendanceRecordMutable } from './attendance-record-authz.helper';
 
 @Injectable()
 export class AttendanceRecordsService {
@@ -97,21 +99,7 @@ export class AttendanceRecordsService {
         where,
         take,
         skip,
-        include: {
-          classes: true,
-          attendance_entries: {
-            include: {
-              students: {
-                select: {
-                  id: true,
-                  first_name: true,
-                  last_name: true,
-                  admission_number: true,
-                },
-              },
-            },
-          },
-        },
+        include: ATTENDANCE_LIST_INCLUDE,
         orderBy: { date: 'desc' },
       }),
       this.prisma.attendance_records.count({ where }),
@@ -153,24 +141,21 @@ export class AttendanceRecordsService {
       date: e.attendance_records.date.toISOString().slice(0, 10),
     }));
   }
-  private async assertRecordInTenant(id: string, tenantId: string) {
-    const record = await this.prisma.attendance_records.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!record)
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'Attendance record not found or access denied',
-        { recordId: id },
-      );
-  }
   // Narrow allowlist (no spread) — a phantom field can never reach Prisma.
   async updateRecord(
     id: string,
     data: { date?: string; status?: string; notes?: string },
     tenantId: string,
+    userId?: string,
+    roles?: string[],
   ) {
-    await this.assertRecordInTenant(id, tenantId);
+    await assertAttendanceRecordMutable(
+      this.prisma,
+      id,
+      tenantId,
+      userId,
+      roles,
+    );
     return this.prisma.attendance_records.update({
       where: { id },
       data: {
@@ -184,8 +169,19 @@ export class AttendanceRecordsService {
       },
     });
   }
-  async removeRecord(id: string, tenantId: string) {
-    await this.assertRecordInTenant(id, tenantId);
+  async removeRecord(
+    id: string,
+    tenantId: string,
+    userId?: string,
+    roles?: string[],
+  ) {
+    await assertAttendanceRecordMutable(
+      this.prisma,
+      id,
+      tenantId,
+      userId,
+      roles,
+    );
     return this.prisma.attendance_records.deleteMany({
       where: { id, tenant_id: tenantId },
     });

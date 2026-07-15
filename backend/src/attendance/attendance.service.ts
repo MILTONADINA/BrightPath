@@ -95,12 +95,14 @@ export class AttendanceService {
     // session_type phantom), so the facade must use the same narrowed shape.
     data: { date?: string; status?: string; notes?: string },
     tenantId: string,
+    userId?: string,
+    roles?: string[],
   ) {
-    return this.recordsSvc.updateRecord(id, data, tenantId);
+    return this.recordsSvc.updateRecord(id, data, tenantId, userId, roles);
   }
 
-  removeRecord(id: string, tenantId: string) {
-    return this.recordsSvc.removeRecord(id, tenantId);
+  removeRecord(id: string, tenantId: string, userId?: string, roles?: string[]) {
+    return this.recordsSvc.removeRecord(id, tenantId, userId, roles);
   }
 
   findOneRecord(id: string, tenantId: string) {

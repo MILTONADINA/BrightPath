@@ -25,6 +25,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { FilesStorageService } from '../files/files-storage.service';
 import { assertSafeTenantPath } from '../files/path-safety.helper';
 import { UpdateMaterialPublishDto } from './dto/update-material-publish.dto';
+import { assertCourseMaterialOwner } from '../academic/course-material-ownership.helper';
 
 /**
  * LmsMaterialsWriteController — publish-toggle + signed-download operations on
@@ -42,13 +43,21 @@ export class LmsMaterialsWriteController {
   ) {}
 
   /** Resolve a course material owned by the caller's tenant or throw 404. */
-  private async getOwnedMaterial(materialId: string, tenantId: string) {
+  private async getOwnedMaterial(
+    materialId: string,
+    tenantId: string,
+    userId?: string,
+    roles?: string[],
+  ) {
     const material = await this.prisma.course_materials.findFirst({
       where: { id: materialId, tenant_id: tenantId },
     });
     if (!material) {
       throw new NotFoundException('Course material not found');
     }
+    // Ownership is enforced only for MUTATIONS (publish toggle) — callers that
+    // read (download) pass no userId, so the check is skipped there.
+    assertCourseMaterialOwner(material.uploaded_by, userId, roles);
     return material;
   }
 
@@ -70,7 +79,7 @@ export class LmsMaterialsWriteController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    await this.getOwnedMaterial(id, tenantId);
+    await this.getOwnedMaterial(id, tenantId, req.user?.sub, req.userRoles);
     return this.prisma.course_materials.update({
       where: { id },
       data: {

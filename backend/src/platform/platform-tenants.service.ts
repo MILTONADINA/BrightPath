@@ -118,12 +118,7 @@ export class PlatformTenantsService {
       }),
       this.prisma.class_sections.count({ where: { tenant_id: tenantId } }),
     ]);
-
-    return {
-      studentCount,
-      staffCount,
-      classCount,
-    };
+    return { studentCount, staffCount, classCount };
   }
 
   async getTenantSubscription(tenantId: string) {
@@ -152,25 +147,33 @@ export class PlatformTenantsService {
     },
   ) {
     const existing = await this.getTenantSubscription(tenantId);
+    const status = data.status || 'active';
+    // 'trial'/'trialing' MUST carry trial_ends_at or the lifecycle cron (exits
+    // trial only via trial_ends_at < now) wedges the tenant in permanent free access.
+    const isTrial = status === 'trial' || status === 'trialing';
+    const now = new Date();
+    const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const trialEndsAt = isTrial ? periodEnd : null;
 
     if (existing) {
       return this.prisma.tenant_subscription.update({
         where: { tenant_id: tenantId },
         data: {
           plan_id: data.plan_id,
-          status: data.status || 'active',
-          updated_at: new Date(),
+          status,
+          trial_ends_at: trialEndsAt,
+          updated_at: now,
         },
       });
     }
-
     return this.prisma.tenant_subscription.create({
       data: {
         tenant_id: tenantId,
         plan_id: data.plan_id,
-        status: data.status || 'active',
-        current_period_start: new Date(),
-        current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        status,
+        current_period_start: now,
+        current_period_end: periodEnd,
+        trial_ends_at: trialEndsAt,
       },
     });
   }

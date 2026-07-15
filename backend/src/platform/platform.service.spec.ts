@@ -1463,6 +1463,61 @@ describe('PlatformService', () => {
   });
 
   // =========================================================================
+  // R25-C: a trial/trialing subscription MUST carry trial_ends_at, or the
+  // lifecycle cron (exits trial only via trial_ends_at < now) can never expire
+  // it — the tenant would keep free paid-tier access forever.
+  // =========================================================================
+  describe('upsertTenantSubscription — trial_ends_at wedge fix', () => {
+    beforeEach(() => {
+      prisma.tenant_subscription = {
+        findUnique: jest.fn(),
+        update: jest.fn().mockResolvedValue({}),
+        create: jest.fn().mockResolvedValue({}),
+      };
+    });
+
+    it('sets trial_ends_at + current_period_end when creating a trial', async () => {
+      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
+      await service.upsertTenantSubscription('t1', {
+        plan_id: 'p1',
+        status: 'trial',
+      });
+      const data = prisma.tenant_subscription.create.mock.calls[0][0].data;
+      expect(data.trial_ends_at).toBeInstanceOf(Date);
+      expect(data.current_period_end).toBeInstanceOf(Date);
+    });
+
+    it('treats trialing like trial (both carry trial_ends_at)', async () => {
+      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
+      await service.upsertTenantSubscription('t1', {
+        plan_id: 'p1',
+        status: 'trialing',
+      });
+      const data = prisma.tenant_subscription.create.mock.calls[0][0].data;
+      expect(data.trial_ends_at).toBeInstanceOf(Date);
+    });
+
+    it('leaves trial_ends_at null for a non-trial (active) subscription', async () => {
+      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
+      await service.upsertTenantSubscription('t1', { plan_id: 'p1' });
+      const data = prisma.tenant_subscription.create.mock.calls[0][0].data;
+      expect(data.trial_ends_at).toBeNull();
+    });
+
+    it('sets trial_ends_at when flipping an existing subscription to trial', async () => {
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        tenant_id: 't1',
+      });
+      await service.upsertTenantSubscription('t1', {
+        plan_id: 'p1',
+        status: 'trial',
+      });
+      const data = prisma.tenant_subscription.update.mock.calls[0][0].data;
+      expect(data.trial_ends_at).toBeInstanceOf(Date);
+    });
+  });
+
+  // =========================================================================
   // Branch coverage: getAuditLogs — default limit
   // =========================================================================
   describe('getAuditLogs — default limit', () => {

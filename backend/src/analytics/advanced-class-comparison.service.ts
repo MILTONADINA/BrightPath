@@ -22,7 +22,12 @@ export class AdvancedClassComparisonService {
     if (!tenantId) return [];
 
     const classSections = await this.prisma.class_sections.findMany({
-      where: { academic_year_id: academicYearId, tenant_id: tenantId },
+      // is_active:true — keep soft-deleted classes off the performance leaderboard.
+      where: {
+        academic_year_id: academicYearId,
+        tenant_id: tenantId,
+        is_active: true,
+      },
       select: { id: true, name: true },
       take: 100,
     });

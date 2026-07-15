@@ -44,7 +44,9 @@ export class ExamsReportsService {
 
   async getClassSections(tenantId: string) {
     return this.prisma.class_sections.findMany({
-      where: { tenant_id: tenantId },
+      // is_active:true — sections of soft-deleted classes must not appear in the
+      // exam-completeness class filter (else phantom "ungraded" students).
+      where: { tenant_id: tenantId, is_active: true },
       take: 100,
       select: { id: true, name: true },
       orderBy: { name: 'asc' },

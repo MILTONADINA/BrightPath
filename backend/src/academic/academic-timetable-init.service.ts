@@ -67,7 +67,9 @@ export class AcademicTimetableInitService {
     const [sections, enrollCounts, programCourses, staffRows, roomRows] =
       await Promise.all([
         this.prisma.class_sections.findMany({
-          where: { tenant_id: tenantId, ...yearScope },
+          // is_active:true — exclude sections of soft-deleted classes (the
+          // class-soft-delete cascade flips is_active=false; no deleted_at col).
+          where: { tenant_id: tenantId, is_active: true, ...yearScope },
           select: { id: true, name: true, program_id: true },
           take: TAKE_CAP,
         }),

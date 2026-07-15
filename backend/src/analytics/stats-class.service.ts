@@ -15,7 +15,9 @@ export class StatsClassService {
     if (!tenantId) return [];
 
     const sections = await this.prisma.class_sections.findMany({
-      where: { tenant_id: tenantId },
+      // is_active:true — a soft-deleted class must not reappear as a row on the
+      // class-comparison leaderboard with its historical grades/enrollments.
+      where: { tenant_id: tenantId, is_active: true },
       select: { id: true, name: true },
       take: 100,
     });

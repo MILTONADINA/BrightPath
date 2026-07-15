@@ -57,18 +57,23 @@ export class ClassesController {
   @ApiResponse({ status: 200, description: 'Classes returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  findAll(
+  async findAll(
     @Req() req: Request,
     @Query() pagination: PaginationQueryDto,
     @Query('academic_year_id') academicYearId?: string,
     @Query('class_teacher_id') teacherId?: string,
   ) {
-    return this.classesService.findAll(req.user!.sub, {
+    const result = await this.classesService.findAll(req.user!.sub, {
       academicYearId,
       teacherId,
       page: pagination.page ?? 1,
       limit: pagination.limit ?? 25,
     });
+    // F-043: hoist to a single envelope (data = bare array, meta at envelope
+    // level) so the global ResponseInterceptor's `success` pass-through avoids
+    // {data:{data,meta}} double-nesting — the native Flutter attendance &
+    // grade-entry class pickers use a single-level unwrap and else get [].
+    return { success: true, data: result.data, meta: result.meta };
   }
 
   @Get(':id')

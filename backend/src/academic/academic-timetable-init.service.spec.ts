@@ -86,6 +86,7 @@ describe('AcademicTimetableInitService', () => {
     const sectionsArg = mockPrisma.class_sections.findMany.mock.calls[0][0];
     expect(sectionsArg.where).toEqual({
       tenant_id: 't-1',
+      is_active: true,
       academic_year_id: 'ay-9',
     });
     // enrollment counts scoped by tenant, deleted_at null, academic year
@@ -130,6 +131,7 @@ describe('AcademicTimetableInitService', () => {
 
     expect(mockPrisma.class_sections.findMany.mock.calls[0][0].where).toEqual({
       tenant_id: 't-1',
+      is_active: true,
     });
     expect(
       mockPrisma.student_enrollments.groupBy.mock.calls[0][0].where,

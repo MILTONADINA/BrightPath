@@ -582,7 +582,11 @@ describe('AdvancedAnalyticsService', () => {
         (mockPrismaService as any).class_sections.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { academic_year_id: 'ay-9', tenant_id: 'tenant-1' },
+          where: {
+            academic_year_id: 'ay-9',
+            tenant_id: 'tenant-1',
+            is_active: true,
+          },
         }),
       );
       expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(

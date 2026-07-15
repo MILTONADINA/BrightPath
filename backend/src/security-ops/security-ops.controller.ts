@@ -46,11 +46,15 @@ export class SecurityOpsController {
   @Get('rounds')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List patrol rounds (paginated)' })
-  listRounds(
+  async listRounds(
     @Query() query: RoundQueryDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.roundsService.list(req.user.sub, query);
+    // F-043 envelope hoist: bare array + envelope-level meta so the global
+    // ResponseInterceptor doesn't double-nest {data,meta}; the native security
+    // app's single-level _parseList unwrap else yields an empty patrol history.
+    const result = await this.roundsService.list(req.user.sub, query);
+    return { success: true, data: result.data, meta: result.meta };
   }
 
   @Post('rounds')
@@ -66,11 +70,14 @@ export class SecurityOpsController {
   @Get('incidents')
   @Roles(UserRole.SECURITY, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List incidents (paginated)' })
-  listIncidents(
+  async listIncidents(
     @Query() query: IncidentQueryDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.incidentsService.list(req.user.sub, query);
+    // F-043 envelope hoist (see listRounds): avoids {data:{data,meta}} double
+    // nesting so the native security incident log isn't always empty.
+    const result = await this.incidentsService.list(req.user.sub, query);
+    return { success: true, data: result.data, meta: result.meta };
   }
 
   @Post('incidents')

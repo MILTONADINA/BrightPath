@@ -122,9 +122,7 @@ export class FinanceAnalyticsService {
   async paymentMethods(userId: string) {
     const t = await this.tenant(userId);
     if (!t) return [];
-    // Collected-money rollup: sum only settled rows (mirrors mrr /
-    // paymentAnalytics / payments-aggregates.util) so pending/failed/refunded
-    // initiations don't inflate each method's total.
+    // Method rollup: only settled rows (mirrors mrr) so pending/failed don't inflate.
     const groups = await this.prisma.payments.groupBy({
       by: ['payment_method'],
       where: { tenant_id: t, status: 'completed', deleted_at: null },
@@ -154,9 +152,10 @@ export class FinanceAnalyticsService {
     if (!t) return empty;
     const base = { tenant_id: t, deleted_at: null };
     const [collected, pending, overdue, methods, timing] = await Promise.all([
-      this.prisma.payments.aggregate({
-        where: { ...base, status: 'completed' },
-        _sum: { amount: true },
+      // Collected = Σ amount_paid (ledger); else a refund double-counts (R18).
+      this.prisma.invoices.aggregate({
+        where: { ...base, status: { not: 'cancelled' } },
+        _sum: { amount_paid: true },
       }),
       this.prisma.invoices.aggregate({
         where: { ...base, status: { in: OUTSTANDING_INVOICE_STATUSES } },
@@ -178,7 +177,7 @@ export class FinanceAnalyticsService {
         WHERE p.tenant_id = ${t}::uuid AND p.status = 'completed' AND p.deleted_at IS NULL AND i.deleted_at IS NULL
       `),
     ]);
-    const total_collected = n(collected._sum.amount);
+    const total_collected = n(collected._sum.amount_paid);
     const total_pending =
       n(pending._sum.total_amount) - n(pending._sum.amount_paid);
     const total_overdue =

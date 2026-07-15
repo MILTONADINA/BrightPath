@@ -164,6 +164,30 @@ describe('SubscriptionGuard', () => {
     });
   });
 
+  // R21: a subscription cancelled with cancel_at_period_end keeps access until
+  // the paid period ends (graceful), but is denied once the period has passed.
+  describe('when tenant has a cancelled subscription', () => {
+    it('allows access while the paid period is still in the future', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'cancelled',
+        current_period_end: new Date(Date.now() + 86400000),
+      });
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+
+    it('denies (402) once the paid period has ended', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'cancelled',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      await expect(guard.canActivate(context)).rejects.toThrow();
+    });
+  });
+
   describe('when tenant has expired subscription', () => {
     it('should throw 402 Payment Required', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);

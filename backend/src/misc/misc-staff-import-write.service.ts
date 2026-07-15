@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
 import {
   StaffImportAssignClassTeacherDto,
@@ -165,7 +166,11 @@ export class MiscStaffImportWriteService {
       where: { id: department.id },
       data: { head_of_department_id: staffRow.id },
     });
-    const startDate = new Date(new Date().toISOString().slice(0, 10));
+    // start_date is @db.Date and part of the upsert @@unique key — tenant-LOCAL
+    // day, not server-UTC (off-by-one near tenant midnight drifts the dedup key).
+    const startDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
     const assignment = await this.prisma.hod_assignments.upsert({
       where: {
         department_id_user_id_start_date: {

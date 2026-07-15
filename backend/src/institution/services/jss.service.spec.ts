@@ -14,6 +14,10 @@ describe('JssService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    // resolveTenantLocalDate → tenants.findUnique (default assessment_date is tenant-local).
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     jss_practical_assessments: {
       findMany: jest.fn(),
       create: jest.fn(),

@@ -115,14 +115,18 @@ describe('FinanceAnalyticsService', () => {
   });
 
   it('paymentAnalytics derives pending/overdue from total - paid', async () => {
-    prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 8000 } });
-    prisma.invoices.aggregate.mockImplementation((arg: any) =>
-      Promise.resolve(
-        arg.where.status === 'overdue'
-          ? { _sum: { total_amount: 3000, amount_paid: 1000 } }
-          : { _sum: { total_amount: 5000, amount_paid: 1000 } },
-      ),
-    );
+    prisma.invoices.aggregate.mockImplementation((arg: any) => {
+      const st = arg.where.status;
+      if (st === 'overdue')
+        return Promise.resolve({ _sum: { total_amount: 3000, amount_paid: 1000 } }); // prettier-ignore
+      // collected = Σ amount_paid over non-cancelled invoices (R18 ledger source)
+      if (st && st.not === 'cancelled')
+        return Promise.resolve({ _sum: { amount_paid: 8000 } });
+      // pending = OUTSTANDING invoices (total - paid)
+      return Promise.resolve({
+        _sum: { total_amount: 5000, amount_paid: 1000 },
+      });
+    });
     prisma.payments.groupBy.mockResolvedValueOnce([
       { payment_method: 'cash', _count: { _all: 2 }, _sum: { amount: 8000 } },
     ]);

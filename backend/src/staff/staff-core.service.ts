@@ -3,6 +3,7 @@ import {
   Inject,
   BadRequestException,
   InternalServerErrorException,
+  ConflictException,
   NotFoundException,
   forwardRef,
 } from '@nestjs/common';
@@ -126,6 +127,17 @@ export class StaffCoreService {
       });
     } catch (error) {
       await this.supabase.auth.admin.deleteUser(userId);
+      // A duplicate staff_number (unique[tenant_id, staff_number]) is a client
+      // conflict, not a server fault — 409, not a 500 + false Sentry alert. The
+      // wrapping InternalServerError would otherwise mask P2002 from the filter.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'A staff member with this staff number already exists',
+        );
+      }
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error';
       throw new InternalServerErrorException(

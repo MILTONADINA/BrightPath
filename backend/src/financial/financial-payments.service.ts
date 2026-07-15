@@ -159,9 +159,10 @@ export class FinancialPaymentsService {
       where: { tenant_id: tenantId, status: { not: 'cancelled' }, deleted_at: null },
       _sum: { total_amount: true },
     });
-    const totalCollected = await this.prisma.payments.aggregate({
-      where: { tenant_id: tenantId, status: 'completed', deleted_at: null },
-      _sum: { amount: true },
+    // Collected = Σ invoice.amount_paid (ledger); a refund leaves the payment 'completed' (R18). // prettier-ignore
+    const totalCollected = await this.prisma.invoices.aggregate({
+      where: { tenant_id: tenantId, status: { not: 'cancelled' }, deleted_at: null }, // prettier-ignore
+      _sum: { amount_paid: true },
     });
     const invoiceCounts = await this.prisma.invoices.groupBy({
       by: ['status'],
@@ -185,10 +186,10 @@ export class FinancialPaymentsService {
       invoiceCounts.find((c) => c.status === 'overdue')?._count.id || 0;
     const totalPending =
       (Number(totalInvoiced._sum.total_amount) || 0) -
-      (Number(totalCollected._sum.amount) || 0);
+      (Number(totalCollected._sum.amount_paid) || 0);
     return {
       totalInvoiced: Number(totalInvoiced._sum.total_amount) || 0,
-      totalCollected: Number(totalCollected._sum.amount) || 0,
+      totalCollected: Number(totalCollected._sum.amount_paid) || 0,
       totalPending: totalPending > 0 ? totalPending : 0,
       totalInvoices,
       paidCount,

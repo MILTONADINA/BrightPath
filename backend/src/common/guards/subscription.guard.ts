@@ -95,9 +95,22 @@ export class SubscriptionGuard implements CanActivate {
     if (!tenantId) return true;
 
     // 4. Check subscription status (cached)
-    const status = await this.getSubscriptionStatus(tenantId);
+    const { status, currentPeriodEnd } =
+      await this.getSubscriptionSnapshot(tenantId);
 
     if (SubscriptionGuard.ALLOWED_STATUSES.has(status)) {
+      return true;
+    }
+
+    // Graceful cancellation: a subscription cancelled with cancel_at_period_end
+    // keeps access until the paid period ends (the lifecycle cron expires it
+    // then). Without this, setting status='cancelled' on cancel would lock the
+    // tenant out immediately despite having paid through the period.
+    if (
+      status === 'cancelled' &&
+      currentPeriodEnd &&
+      new Date(currentPeriodEnd) > new Date()
+    ) {
       return true;
     }
 
@@ -155,12 +168,18 @@ export class SubscriptionGuard implements CanActivate {
    * Returns the status string ('active', 'trial', 'expired', etc.)
    * or 'none' if no subscription exists.
    */
-  private async getSubscriptionStatus(tenantId: string): Promise<string> {
+  private async getSubscriptionSnapshot(
+    tenantId: string,
+  ): Promise<{ status: string; currentPeriodEnd: string | null }> {
     const cacheKey = `sub:status:${tenantId}`;
 
     // Try cache first
     const cached = await this.getCached(cacheKey);
-    if (cached) return cached.status;
+    if (cached)
+      return {
+        status: cached.status,
+        currentPeriodEnd: cached.currentPeriodEnd,
+      };
 
     // Query database
     const subscription = await this.prisma.tenant_subscription.findUnique({
@@ -182,7 +201,7 @@ export class SubscriptionGuard implements CanActivate {
     };
     await this.setCached(cacheKey, entry);
 
-    return status;
+    return { status, currentPeriodEnd: periodEnd };
   }
 
   // ==================== Caching Helpers ====================

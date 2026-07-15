@@ -123,6 +123,10 @@ export class EntitlementsPlansService {
     const { count } = await this.prisma.tenant_subscription.updateMany({
       where: { tenant_id: tenantId },
       data: {
+        // status='cancelled' so the lifecycle cron gracefully expires this at
+        // period_end instead of the dunning ladder suspending it; the guard
+        // keeps access until period_end.
+        status: 'cancelled',
         cancel_at_period_end: true,
         cancelled_at: new Date(),
         updated_at: new Date(),

@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { resolveJssScoreTenant, assertJssScoreWithinBounds } from './jss-tenant-guard'; // prettier-ignore
 import { duplicateAssessmentWhere } from './jss-assessment-dedup.helper';
 import { fetchCareerInterests } from './jss-career-interests.helper';
@@ -45,6 +46,11 @@ export class JssAssessmentsService {
     });
     if (existing) return existing;
 
+    // assessment_date is @db.Date and part of the dedup key — default to the
+    // TENANT-LOCAL calendar day, not server-UTC (off-by-one near midnight).
+    const assessmentDate = data.due_date
+      ? new Date(data.due_date)
+      : new Date(await resolveTenantLocalDate(this.prisma, profile.tenant_id));
     return this.prisma.jss_practical_assessments.create({
       data: {
         tenant_id: profile.tenant_id,
@@ -53,7 +59,7 @@ export class JssAssessmentsService {
         description: data.description,
         max_score: data.max_score ?? 100,
         skills_assessed: data.skills_assessed ?? [],
-        assessment_date: data.due_date ? new Date(data.due_date) : new Date(),
+        assessment_date: assessmentDate,
         created_by: userId,
       },
     });

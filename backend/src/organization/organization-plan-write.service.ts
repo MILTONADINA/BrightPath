@@ -81,6 +81,11 @@ export class OrganizationPlanWriteService {
     const updated = await this.prisma.tenant_subscription.update({
       where: { tenant_id: tenantId },
       data: {
+        // status='cancelled' so the lifecycle cron's graceful-expiry branch
+        // (status=CANCELLED + cancel_at_period_end + period_end<now) matches and
+        // the tenant is NOT run through the past_due dunning/suspend ladder. The
+        // SubscriptionGuard grants access until period_end (graceful window).
+        status: 'cancelled',
         cancel_at_period_end: true,
         cancelled_at: new Date(),
         updated_at: new Date(),

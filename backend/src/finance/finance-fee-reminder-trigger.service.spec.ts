@@ -104,7 +104,9 @@ describe('FinanceFeeReminderTriggerService', () => {
       invoice_id: 'inv-1',
       student_id: 's-1',
       channel: 'sms',
-      status: 'sent',
+      // Contract honesty: bulk trigger only LOGS, so it queues (never 'sent').
+      status: 'queued',
+      sent_at: null,
     });
     // r-2 has null reminder_type -> defaults to email
     expect(arg.data.find((d: any) => d.rule_id === 'r-2').channel).toBe(

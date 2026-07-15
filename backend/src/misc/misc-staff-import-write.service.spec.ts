@@ -18,6 +18,10 @@ describe('MiscStaffImportWriteService', () => {
       class_sections: { findFirst: jest.fn(), update: jest.fn() },
       departments: { findFirst: jest.fn(), update: jest.fn() },
       hod_assignments: { upsert: jest.fn() },
+      // resolveTenantLocalDate → tenants.findUnique for the tenant-local start_date.
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
     };
     supabase = {
       auth: {

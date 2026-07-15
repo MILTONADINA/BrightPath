@@ -62,6 +62,10 @@ describe('CounselingSessionsService', () => {
       staff: {
         findFirst: jest.fn().mockResolvedValue({ id: 'c-1' }),
       },
+      // resolveTenantLocalDate → tenants.findUnique for the tenant-local "today".
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

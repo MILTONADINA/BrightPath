@@ -166,35 +166,22 @@ export class CalendarEventsService {
       updateData.is_recurring = true;
     }
 
-    try {
-      const updated = await this.prisma.calendar_events.update({
-        where: { id: eventId, tenant_id: tenantId },
-        data: updateData,
-      });
-
-      this.logger.log(`Calendar event updated: ${eventId}`);
-      return this.rowToEvent(updated);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Failed to update calendar event: ${message}`);
-      throw new NotFoundException(
-        `Failed to update calendar event: ${message}`,
-      );
-    }
+    // No catch-all: a missing/cross-tenant row raises P2025 which the global
+    // filter maps to 404; real faults (P2024 pool timeout, etc.) stay 500 so
+    // they alert Sentry and don't leak the Prisma message as a false "not found".
+    const updated = await this.prisma.calendar_events.update({
+      where: { id: eventId, tenant_id: tenantId },
+      data: updateData,
+    });
+    this.logger.log(`Calendar event updated: ${eventId}`);
+    return this.rowToEvent(updated);
   }
 
   async deleteEvent(eventId: string, tenantId: string): Promise<void> {
-    try {
-      await this.prisma.calendar_events.delete({
-        where: { id: eventId, tenant_id: tenantId },
-      });
-      this.logger.log(`Calendar event deleted: ${eventId}`);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Failed to delete calendar event: ${message}`);
-      throw new NotFoundException(
-        `Failed to delete calendar event: ${message}`,
-      );
-    }
+    // P2025 -> 404 via the global filter; server faults stay 500 (see updateEvent).
+    await this.prisma.calendar_events.delete({
+      where: { id: eventId, tenant_id: tenantId },
+    });
+    this.logger.log(`Calendar event deleted: ${eventId}`);
   }
 }

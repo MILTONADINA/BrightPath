@@ -440,7 +440,7 @@ describe('CalendarService', () => {
 
       await expect(
         service.updateEvent('bad-id', 'tenant-1', { title: 'X' }),
-      ).rejects.toThrow('Failed to update calendar event');
+      ).rejects.toThrow('Record not found'); // raw error propagates; global filter maps P2025->404
     });
 
     it('should update type, startDate and endDate when supplied', async () => {
@@ -586,7 +586,7 @@ describe('CalendarService', () => {
       );
 
       await expect(service.deleteEvent('bad-id', 'tenant-1')).rejects.toThrow(
-        'Failed to delete calendar event',
+        'Record not found', // raw error propagates; global filter maps P2025->404
       );
     });
   });

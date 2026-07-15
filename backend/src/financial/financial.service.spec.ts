@@ -991,12 +991,9 @@ describe('FinancialService', () => {
 
   describe('getFeeStats', () => {
     it('should return aggregated fee statistics', async () => {
-      mockPrismaService.invoices.aggregate.mockResolvedValue({
-        _sum: { total_amount: 100000 },
-      });
-      mockPrismaService.payments.aggregate.mockResolvedValue({
-        _sum: { amount: 60000 },
-      });
+      mockPrismaService.invoices.aggregate
+        .mockResolvedValueOnce({ _sum: { total_amount: 100000 } })
+        .mockResolvedValueOnce({ _sum: { amount_paid: 60000 } });
       mockPrismaService.invoices.groupBy = jest.fn().mockResolvedValue([
         { status: 'paid', _count: { id: 5 } },
         // R10-04: pendingCount counts the canonical OUTSTANDING statuses
@@ -1042,12 +1039,9 @@ describe('FinancialService', () => {
     });
 
     it('should clamp totalPending to zero when collected exceeds invoiced', async () => {
-      mockPrismaService.invoices.aggregate.mockResolvedValue({
-        _sum: { total_amount: 50000 },
-      });
-      mockPrismaService.payments.aggregate.mockResolvedValue({
-        _sum: { amount: 60000 },
-      });
+      mockPrismaService.invoices.aggregate
+        .mockResolvedValueOnce({ _sum: { total_amount: 50000 } })
+        .mockResolvedValueOnce({ _sum: { amount_paid: 60000 } });
       mockPrismaService.invoices.groupBy = jest.fn().mockResolvedValue([]);
 
       const result = await service.getFeeStats('t1');

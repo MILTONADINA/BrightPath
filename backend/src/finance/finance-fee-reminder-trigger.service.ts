@@ -52,7 +52,12 @@ export class FinanceFeeReminderTriggerService {
     });
     if (!invoices.length) return zero;
 
-    const now = new Date();
+    // Contract honesty (mirrors R16-06 in sendReminder): this bulk path only
+    // LOGS the reminders — it performs no email/SMS delivery — so it must NOT
+    // stamp 'sent'/sent_at (that would inflate the delivery-rate dashboard and
+    // the bursar UI with reminders no family received). Record them as 'queued'
+    // (logged, not delivered by this backend). Actual bulk delivery is a
+    // separate async feature (guardian-email resolution + batched send).
     const data = rules.flatMap((rule) =>
       invoices.map((inv) => ({
         tenant_id: t,
@@ -60,8 +65,8 @@ export class FinanceFeeReminderTriggerService {
         invoice_id: inv.id,
         student_id: inv.student_id,
         channel: rule.reminder_type ?? 'email',
-        status: 'sent',
-        sent_at: now,
+        status: 'queued',
+        sent_at: null,
       })),
     );
     const { count } = await this.prisma.fee_reminder_logs.createMany({ data });

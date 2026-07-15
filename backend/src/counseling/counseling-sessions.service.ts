@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCounselingSessionDto } from './dto/create-counseling-session.dto';
 import { UpdateCounselingSessionDto } from './dto/update-counseling-session.dto';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import {
   SessionRow,
   fetchStudentNames,
@@ -34,8 +35,10 @@ export interface SessionFilters {
 export class CounselingSessionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private static today(): string {
-    return new Date().toISOString().slice(0, 10);
+  // Tenant-LOCAL "today" — session_date is @db.Date; server-UTC would store the
+  // wrong calendar day (and skew the "upcoming" filters) near tenant midnight.
+  private todayLocal(tenantId: string): Promise<string> {
+    return resolveTenantLocalDate(this.prisma, tenantId);
   }
 
   private async withStudents(tenantId: string, rows: SessionRow[]) {
@@ -52,7 +55,7 @@ export class CounselingSessionsService {
     if (dto.counselor_id)
       await assertStaffInTenant(this.prisma, tenantId, dto.counselor_id);
     const dateSource =
-      dto.session_date ?? dto.date ?? CounselingSessionsService.today();
+      dto.session_date ?? dto.date ?? (await this.todayLocal(tenantId));
     const timeSource =
       dto.session_time ?? (dto.date ? dto.date.slice(11, 19) : undefined);
     const data: Prisma.counseling_sessionsUncheckedCreateInput = {
@@ -113,7 +116,7 @@ export class CounselingSessionsService {
         tenant_id: tenantId,
         counselor_id: counselorId,
         status: 'scheduled',
-        session_date: { gte: toDateOnly(CounselingSessionsService.today()) },
+        session_date: { gte: toDateOnly(await this.todayLocal(tenantId)) },
       },
       orderBy: [{ session_date: 'asc' }, { session_time: 'asc' }],
       take: 100,
@@ -163,7 +166,7 @@ export class CounselingSessionsService {
       where,
       select: { session_type: true, status: true, session_date: true },
     });
-    const today = CounselingSessionsService.today();
+    const today = await this.todayLocal(tenantId);
     const byType: Record<string, number> = {};
     let completedSessions = 0;
     let upcoming = 0;

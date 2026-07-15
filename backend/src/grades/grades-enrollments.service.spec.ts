@@ -204,6 +204,54 @@ describe('GradesEnrollmentsService', () => {
     );
   });
 
+  // R17: idempotent enrol — a double-submit / offline replay must not insert a
+  // duplicate (student, course, term) row (would double-count GPA credit hours).
+  it('createEnrollment returns the existing row when already enrolled (no duplicate insert)', async () => {
+    prisma.student_course_enrollments.findFirst.mockResolvedValueOnce({
+      id: 'e-existing',
+      student_id: 'stu-1',
+      course_id: 'c1',
+      status: 'enrolled',
+      grade: null,
+      enrollment_date: new Date('2026-01-01T00:00:00.000Z'),
+      courses: courseRel,
+    });
+    const res = await service.createEnrollment(U, 'stu-1', { courseId: 'c1' });
+    expect(prisma.student_course_enrollments.create).not.toHaveBeenCalled();
+    expect(prisma.student_course_enrollments.update).not.toHaveBeenCalled();
+    expect(res).toMatchObject({ id: 'e-existing', status: 'enrolled' });
+  });
+
+  it('createEnrollment reactivates a withdrawn row instead of inserting a duplicate', async () => {
+    prisma.student_course_enrollments.findFirst.mockResolvedValueOnce({
+      id: 'e-old',
+      student_id: 'stu-1',
+      course_id: 'c1',
+      status: 'withdrawn',
+      grade: null,
+      enrollment_date: new Date('2026-01-01T00:00:00.000Z'),
+      courses: courseRel,
+    });
+    prisma.student_course_enrollments.update.mockResolvedValueOnce({
+      id: 'e-old',
+      student_id: 'stu-1',
+      course_id: 'c1',
+      status: 'enrolled',
+      grade: null,
+      enrollment_date: new Date('2026-01-01T00:00:00.000Z'),
+      courses: courseRel,
+    });
+    const res = await service.createEnrollment(U, 'stu-1', { courseId: 'c1' });
+    expect(prisma.student_course_enrollments.create).not.toHaveBeenCalled();
+    expect(prisma.student_course_enrollments.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'e-old' },
+        data: expect.objectContaining({ status: 'enrolled' }),
+      }),
+    );
+    expect(res).toMatchObject({ id: 'e-old', status: 'enrolled' });
+  });
+
   // ---- updateEnrollment ------------------------------------------------
   it('updateEnrollment throws Forbidden without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);

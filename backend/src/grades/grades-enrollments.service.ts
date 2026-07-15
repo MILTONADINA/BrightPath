@@ -42,6 +42,16 @@ const COURSE_SELECT = {
   credit_hours: true,
 } as const;
 
+const ENROLLMENT_SELECT = {
+  id: true,
+  student_id: true,
+  course_id: true,
+  status: true,
+  grade: true,
+  enrollment_date: true,
+  courses: { select: COURSE_SELECT },
+} as const;
+
 /**
  * Course-enrollment reads/writes for the tertiary Course Credits surface,
  * backed by `student_course_enrollments`. Tenant is resolved from the caller;
@@ -90,15 +100,7 @@ export class GradesEnrollmentsService {
         student_id: studentId,
         ...(termId ? { semester_id: termId } : {}),
       },
-      select: {
-        id: true,
-        student_id: true,
-        course_id: true,
-        status: true,
-        grade: true,
-        enrollment_date: true,
-        courses: { select: COURSE_SELECT },
-      },
+      select: ENROLLMENT_SELECT,
       orderBy: { enrollment_date: 'desc' },
       take: 1000,
     });
@@ -132,6 +134,29 @@ export class GradesEnrollmentsService {
       }))
         ? dto.termId
         : null;
+    // Idempotent enrol: a double-submit / offline replay must not insert a
+    // duplicate (student, course, term) row — a second graded copy would
+    // double-count credit hours in GPA. Mirror the sibling enrol paths
+    // (SubjectsEnrollmentsService.enroll, UniversityWriteService.createEnrollment):
+    // reactivate a withdrawn/dropped row, otherwise return the existing one.
+    const existing = await this.prisma.student_course_enrollments.findFirst({
+      where: {
+        tenant_id: tenantId,
+        student_id: studentId,
+        course_id: dto.courseId,
+        semester_id: semesterId,
+      },
+      select: ENROLLMENT_SELECT,
+    });
+    if (existing) {
+      if (existing.status === 'enrolled') return this.map(existing);
+      const reactivated = await this.prisma.student_course_enrollments.update({
+        where: { id: existing.id },
+        data: { status: 'enrolled', updated_at: new Date() },
+        select: ENROLLMENT_SELECT,
+      });
+      return this.map(reactivated);
+    }
     const created = await this.prisma.student_course_enrollments.create({
       data: {
         tenant_id: tenantId,
@@ -140,15 +165,7 @@ export class GradesEnrollmentsService {
         semester_id: semesterId,
         status: 'enrolled',
       },
-      select: {
-        id: true,
-        student_id: true,
-        course_id: true,
-        status: true,
-        grade: true,
-        enrollment_date: true,
-        courses: { select: COURSE_SELECT },
-      },
+      select: ENROLLMENT_SELECT,
     });
     return this.map(created);
   }
@@ -173,15 +190,7 @@ export class GradesEnrollmentsService {
         ...(dto.grade !== undefined ? { grade: dto.grade } : {}),
         updated_at: new Date(),
       },
-      select: {
-        id: true,
-        student_id: true,
-        course_id: true,
-        status: true,
-        grade: true,
-        enrollment_date: true,
-        courses: { select: COURSE_SELECT },
-      },
+      select: ENROLLMENT_SELECT,
     });
     return this.map(updated);
   }

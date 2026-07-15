@@ -67,9 +67,14 @@ export class ParentChildGuard implements CanActivate {
       return true;
     }
 
-    // Extract studentId from request
-    const studentId = this.extractStudentId(request);
-    if (!studentId) {
+    // Extract EVERY studentId candidate the request carries (params, query,
+    // body). Validating only the highest-precedence one is exploitable: a
+    // POST handler that reads body.studentId can be bypassed by ALSO sending
+    // ?studentId=<my-own-child> — the guard would validate the query id (mine)
+    // and wave through the body id (a victim's). So the caller must be
+    // authorized for ALL distinct candidates; any unauthorized id => 403.
+    const studentIds = this.extractStudentIds(request);
+    if (studentIds.length === 0) {
       // No studentId in the request -- nothing to guard.
       // The endpoint either doesn't need this check or the ID is elsewhere.
       return true;
@@ -77,27 +82,26 @@ export class ParentChildGuard implements CanActivate {
 
     const tenantId = user.tenant_id;
 
-    // A student may always read their OWN record: the students row whose
-    // id == studentId must be owned by this auth user (profile_id == sub).
-    const isSelf = await this.isStudentSelf(user.sub, studentId, tenantId);
-    if (isSelf) {
-      return true;
-    }
+    for (const studentId of studentIds) {
+      // A student may always act on their OWN record: the students row whose
+      // id == studentId must be owned by this auth user (profile_id == sub).
+      const isSelf = await this.isStudentSelf(user.sub, studentId, tenantId);
+      if (isSelf) continue;
 
-    // Check if this parent/user is linked to the student
-    const isLinked = await this.isParentLinkedToStudent(
-      user.sub,
-      studentId,
-      tenantId,
-    );
-
-    if (!isLinked) {
-      this.logger.warn(
-        `Parent-child access denied: user=${user.sub} attempted to access student=${studentId}`,
+      // Otherwise the parent/user must be linked to the student.
+      const isLinked = await this.isParentLinkedToStudent(
+        user.sub,
+        studentId,
+        tenantId,
       );
-      throw new ForbiddenException(
-        "You can only access your own children's data",
-      );
+      if (!isLinked) {
+        this.logger.warn(
+          `Parent-child access denied: user=${user.sub} attempted to access student=${studentId}`,
+        );
+        throw new ForbiddenException(
+          "You can only access your own children's data",
+        );
+      }
     }
 
     return true;
@@ -118,34 +122,28 @@ export class ParentChildGuard implements CanActivate {
   }
 
   /**
-   * Extract studentId from various request locations.
+   * Collect EVERY distinct studentId the request carries — route params
+   * (:studentId or :id), query string (?studentId / ?student_id, camel + snake
+   * because the portal/dart-sdk wire both), and body ({student_id}/{studentId}).
+   * The caller must be authorized for all of them, so we can't stop at the
+   * first source found (see canActivate).
    */
-  private extractStudentId(request: {
+  private extractStudentIds(request: {
     params?: Record<string, string>;
     query?: Record<string, string>;
     body?: Record<string, unknown>;
-  }): string | undefined {
-    // Route params: :studentId or :id
-    const paramStudentId = request.params?.studentId ?? request.params?.id;
-    if (paramStudentId) return paramStudentId;
-
-    // Query string: ?studentId=... (camelCase) or ?student_id=... (snake_case).
-    // The portal/dart-sdk wire snake_case on some per-student reads, so the
-    // guard must read both spellings or it would silently no-op on those routes.
-    const queryStudentId =
-      request.query?.studentId ?? request.query?.student_id;
-    if (queryStudentId) return queryStudentId;
-
-    // Request body: { student_id: ... } or { studentId: ... }
-    const body = request.body;
-    if (body) {
-      const bodyStudentId =
-        (body.student_id as string | undefined) ??
-        (body.studentId as string | undefined);
-      if (bodyStudentId) return bodyStudentId;
-    }
-
-    return undefined;
+  }): string[] {
+    const ids = new Set<string>();
+    const add = (v: unknown) => {
+      if (typeof v === 'string' && v.length > 0) ids.add(v);
+    };
+    add(request.params?.studentId);
+    add(request.params?.id);
+    add(request.query?.studentId);
+    add(request.query?.student_id);
+    add(request.body?.student_id);
+    add(request.body?.studentId);
+    return [...ids];
   }
 
   /**

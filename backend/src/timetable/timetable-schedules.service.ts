@@ -86,8 +86,10 @@ export class TimetableSchedulesService {
       day_of_week: data.dayOfWeek,
       OR: [
         {
-          start_time: { lte: timetableTimeToDate(data.endTime) },
-          end_time: { gte: timetableTimeToDate(data.startTime) },
+          // Half-open [start, end): back-to-back periods that touch at a
+          // boundary don't conflict, so strict lt/gt (not lte/gte).
+          start_time: { lt: timetableTimeToDate(data.endTime) },
+          end_time: { gt: timetableTimeToDate(data.startTime) },
         },
       ],
     };
@@ -158,9 +160,8 @@ export class TimetableSchedulesService {
     },
     _activeTimetableId: string | null,
   ) {
-    // Verify teacher/class-section/subject all belong to the caller's tenant —
-    // the upsert key is a GLOBAL @@unique and Prisma bypasses RLS, so a tenant-A
-    // admin knowing a tenant-B pair could otherwise overwrite its teacher_id.
+    // Verify teacher/class-section/subject belong to the caller's tenant — the
+    // upsert key is a GLOBAL @@unique + Prisma bypasses RLS (cross-tenant guard).
     const [staff, classSection, subject] = await Promise.all([
       this.prisma.staff.findFirst({
         where: { user_id: data.userId, tenant_id: tenantId },
@@ -179,8 +180,7 @@ export class TimetableSchedulesService {
     if (!classSection) throw new NotFoundException('Class section not found');
     if (!subject) throw new NotFoundException('Subject not found');
 
-    // Persist in the purpose-built class_subjects table (upsert on the unique
-    // class+subject), not a junk monday/00:00/period-0 timetable row.
+    // Persist in class_subjects (upsert on unique class+subject), not a junk row.
     return this.prisma.class_subjects.upsert({
       where: {
         class_section_id_subject_id: {

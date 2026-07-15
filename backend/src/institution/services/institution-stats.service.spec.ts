@@ -9,6 +9,7 @@ describe('InstitutionStatsService', () => {
   let service: InstitutionStatsService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
+    tenants: { findUnique: jest.Mock };
     student_clubs: { count: jest.Mock };
     child_milestone_progress: { count: jest.Mock };
     daily_activity_reports: { count: jest.Mock };
@@ -21,6 +22,9 @@ describe('InstitutionStatsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       student_clubs: { count: jest.fn().mockResolvedValue(2) },
       child_milestone_progress: { count: jest.fn().mockResolvedValue(5) },
       daily_activity_reports: { count: jest.fn().mockResolvedValue(1) },
@@ -91,8 +95,14 @@ describe('InstitutionStatsService', () => {
     });
     const reportArg = prisma.daily_activity_reports.count.mock.calls[0][0];
     expect(reportArg.where.tenant_id).toBe(T);
-    expect(reportArg.where.report_date.gte).toBeInstanceOf(Date);
-    expect(reportArg.where.report_date.lt).toBeInstanceOf(Date);
+    const { gte, lt } = reportArg.where.report_date;
+    expect(gte).toBeInstanceOf(Date);
+    expect(lt).toBeInstanceOf(Date);
+    // R18: today's window is the TENANT-LOCAL calendar day — a single day,
+    // anchored at a date-only UTC midnight (from resolveTenantLocalDate).
+    expect(lt.getTime() - gte.getTime()).toBe(24 * 60 * 60 * 1000);
+    expect(gte.toISOString()).toMatch(/T00:00:00\.000Z$/);
+    expect(prisma.tenants.findUnique).toHaveBeenCalled();
   });
 
   it('primaryStats counts open homework and active prefects', async () => {

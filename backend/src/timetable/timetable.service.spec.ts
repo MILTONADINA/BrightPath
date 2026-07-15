@@ -1301,6 +1301,28 @@ describe('TimetableService', () => {
       );
     });
 
+    // R18 regression: overlap uses strict lt/gt (half-open interval), so two
+    // back-to-back periods that only touch at a boundary are NOT a conflict.
+    it('uses strict lt/gt bounds so touching periods do not conflict', async () => {
+      mockPrismaService.timetables.findFirst.mockResolvedValue({
+        id: 'tt-1',
+        is_active: true,
+      });
+      mockPrismaService.timetable_entries.count.mockResolvedValue(0);
+
+      await service.checkConflicts('tenant-1', {
+        classSectionId: 'cs-1',
+        dayOfWeek: 'monday',
+        startTime: '09:00',
+        endTime: '10:00',
+      });
+
+      const arg = mockPrismaService.timetable_entries.count.mock.calls[0][0];
+      const overlap = arg.where.OR[0];
+      expect(Object.keys(overlap.start_time)).toEqual(['lt']);
+      expect(Object.keys(overlap.end_time)).toEqual(['gt']);
+    });
+
     it('should add period_number to OR conditions when provided', async () => {
       mockPrismaService.timetables.findFirst.mockResolvedValue({
         id: 'tt-1',

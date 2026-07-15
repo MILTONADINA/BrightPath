@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 
 /** University-application statuses that count as "awaiting a decision". */
 const PENDING_APPLICATION_STATUSES = [
@@ -65,10 +66,13 @@ export class InstitutionStatsService {
   async prePrimaryStats(userId: string): Promise<PrePrimaryStats> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { totalMilestoneRecords: 0, todayReports: 0 };
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
+    // report_date is @db.Date; "today" must be the TENANT-LOCAL calendar day.
+    // Server-local setHours(0,0,0,0) is UTC midnight on Vercel, so near midnight
+    // an EAT (UTC+3) tenant would count the wrong day's reports.
+    const todayLocal = await resolveTenantLocalDate(this.prisma, tenantId);
+    const start = new Date(`${todayLocal}T00:00:00.000Z`);
     const end = new Date(start);
-    end.setDate(end.getDate() + 1);
+    end.setUTCDate(end.getUTCDate() + 1);
     const [totalMilestoneRecords, todayReports] = await Promise.all([
       this.prisma.child_milestone_progress.count({
         where: { tenant_id: tenantId },

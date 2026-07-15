@@ -25,7 +25,9 @@ describe('FinanceStudentsService', () => {
       invoices: {
         findFirst: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
-        aggregate: jest.fn().mockResolvedValue({ _sum: { total_amount: 0 } }),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _sum: { total_amount: 0, amount_paid: 0 } }),
       },
       payments: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -129,16 +131,14 @@ describe('FinanceStudentsService', () => {
       { total_amount: 10000 },
       { total_amount: 5000 },
     ]);
+    // totalInvoiced AND totalPaid both come from the invoice ledger aggregate.
     prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 15000 },
+      _sum: { total_amount: 15000, amount_paid: 4000 },
     });
-    // The display list may carry mixed-status rows, but totalPaid is taken from
-    // the status:'completed' aggregate (R9-06), not the raw row sum.
     prisma.payments.findMany.mockResolvedValueOnce([
       { amount: 4000, status: 'completed' },
       { amount: 9999, status: 'pending' },
     ]);
-    prisma.payments.aggregate.mockResolvedValueOnce({ _sum: { amount: 4000 } });
     const res = await service.getStatement(U, 's-1');
     expect(res.summary).toEqual({
       totalInvoiced: 15000,
@@ -156,12 +156,9 @@ describe('FinanceStudentsService', () => {
       { total_amount: 3000 },
     ]);
     prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 250000 },
+      _sum: { total_amount: 250000, amount_paid: 100000 },
     });
     prisma.payments.findMany.mockResolvedValueOnce([]);
-    prisma.payments.aggregate.mockResolvedValueOnce({
-      _sum: { amount: 100000 },
-    });
     const res = await service.getStatement(U, 's-1');
     // totalInvoiced aggregate excludes voided/draft invoices so a written-off
     // one can't inflate the student's outstanding balance.
@@ -173,7 +170,7 @@ describe('FinanceStudentsService', () => {
           deleted_at: null,
           status: { notIn: ['cancelled', 'refunded', 'draft'] },
         },
-        _sum: { total_amount: true },
+        _sum: { total_amount: true, amount_paid: true },
       }),
     );
     expect(prisma.payments.findMany).toHaveBeenCalledWith(
@@ -188,32 +185,21 @@ describe('FinanceStudentsService', () => {
     });
   });
 
-  it('getStatement excludes pending/failed/refunded payments from totalPaid (R9-06)', async () => {
+  it('getStatement follows the invoice ledger, so a refund re-opens the balance (R18)', async () => {
+    // A payment of 10000 was refunded via the manual workflow: it decremented
+    // invoice.amount_paid to 6000 but left the payment row status 'completed'.
+    // The OLD code summed 'completed' payments (10000) and reported 0 owed; the
+    // ledger aggregate (amount_paid 6000) correctly reports 4000 still owed.
     prisma.invoices.findMany.mockResolvedValueOnce([{ total_amount: 10000 }]);
     prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 10000 },
+      _sum: { total_amount: 10000, amount_paid: 6000 },
     });
-    // Raw rows include a pending + refunded + failed amount that must NOT count.
     prisma.payments.findMany.mockResolvedValueOnce([
-      { amount: 6000, status: 'completed' },
-      { amount: 5000, status: 'pending' },
-      { amount: 3000, status: 'refunded' },
-      { amount: 2000, status: 'failed' },
+      { amount: 10000, status: 'completed' }, // still 'completed' post-refund
     ]);
-    // The aggregate is filtered to status:'completed' → only 6000 settled.
-    prisma.payments.aggregate.mockResolvedValueOnce({ _sum: { amount: 6000 } });
     const res = await service.getStatement(U, 's-1');
-    expect(prisma.payments.aggregate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          tenant_id: T,
-          student_id: 's-1',
-          status: 'completed',
-          deleted_at: null,
-        },
-        _sum: { amount: true },
-      }),
-    );
+    // totalPaid must NOT sum the payment rows (that would show 0 owed).
+    expect(prisma.payments.aggregate).not.toHaveBeenCalled();
     expect(res.summary).toEqual({
       totalInvoiced: 10000,
       totalPaid: 6000,
@@ -224,10 +210,9 @@ describe('FinanceStudentsService', () => {
   it('getStatement treats null aggregates as zero invoiced/paid', async () => {
     prisma.invoices.findMany.mockResolvedValueOnce([{ total_amount: 8000 }]);
     prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: 8000 },
+      _sum: { total_amount: 8000, amount_paid: null },
     });
     prisma.payments.findMany.mockResolvedValueOnce([]);
-    prisma.payments.aggregate.mockResolvedValueOnce({ _sum: { amount: null } });
     const res = await service.getStatement(U, 's-1');
     expect(res.summary.totalPaid).toBe(0);
     expect(res.summary.totalOutstanding).toBe(8000);
@@ -236,10 +221,9 @@ describe('FinanceStudentsService', () => {
   it('getStatement treats a null invoiced aggregate as zero invoiced', async () => {
     prisma.invoices.findMany.mockResolvedValueOnce([]);
     prisma.invoices.aggregate.mockResolvedValueOnce({
-      _sum: { total_amount: null },
+      _sum: { total_amount: null, amount_paid: 0 },
     });
     prisma.payments.findMany.mockResolvedValueOnce([]);
-    prisma.payments.aggregate.mockResolvedValueOnce({ _sum: { amount: 0 } });
     const res = await service.getStatement(U, 's-1');
     expect(res.summary.totalInvoiced).toBe(0);
     expect(res.summary.totalOutstanding).toBe(0);

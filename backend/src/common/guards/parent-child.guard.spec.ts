@@ -232,6 +232,43 @@ describe('ParentChildGuard', () => {
     );
   });
 
+  // R18 regression: the guard must validate EVERY studentId candidate, not just
+  // the highest-precedence source. A parent/student cannot smuggle a victim's id
+  // in the body while passing their own child in the query (or vice versa).
+  it('denies when a victim studentId is smuggled in the body past an own-child query id', async () => {
+    prisma.guardians.findFirst.mockImplementation((args: unknown) => {
+      const sid = (
+        args as {
+          where?: { student_guardians?: { some?: { student_id?: string } } };
+        }
+      ).where?.student_guardians?.some?.student_id;
+      return Promise.resolve(sid === 'own-child' ? { id: 'g1' } : null);
+    });
+
+    const context = createMockContext({
+      user: { sub: 'parent-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent'],
+      query: { studentId: 'own-child' },
+      body: { studentId: 'victim-child' },
+    });
+
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('allows when every studentId candidate resolves to the caller’s own child', async () => {
+    prisma.guardians.findFirst.mockResolvedValue({ id: 'g1' });
+
+    const context = createMockContext({
+      user: { sub: 'parent-1', tenant_id: 'tenant-1' },
+      userRoles: ['parent'],
+      body: { studentId: 'own-child' },
+    });
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+  });
+
   // ============ EDGE CASES ============
 
   it('should pass through when no user on request', async () => {

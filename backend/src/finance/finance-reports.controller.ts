@@ -59,6 +59,10 @@ export class FinanceReportsController {
     const dateFilter: { gte?: Date; lte?: Date } = {};
     const gte = parseDate(startDate, 'start_date');
     const lte = parseDate(endDate, 'end_date');
+    // A date-only ?end_date parses to UTC midnight; without extending it to the
+    // end of that day, every created_at Timestamptz row from the final day is
+    // dropped (created_at > 00:00:00). Cover the whole UTC day.
+    if (lte) lte.setUTCHours(23, 59, 59, 999);
     if (gte) dateFilter.gte = gte;
     if (lte) dateFilter.lte = lte;
 

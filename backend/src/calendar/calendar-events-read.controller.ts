@@ -76,6 +76,10 @@ export class CalendarEventsReadController {
 
     if (!query.startDate && !query.endDate) {
       start.setDate(1);
+      // Set the day to 1 BEFORE bumping the month, else setMonth on the 29th–31st
+      // overflows into the month after next (Jan 31 -> "Feb 31" -> Mar 3) and the
+      // range spans two months. From the 1st, +1 month then day 0 = month's end.
+      end.setDate(1);
       end.setMonth(end.getMonth() + 1);
       end.setDate(0);
     }

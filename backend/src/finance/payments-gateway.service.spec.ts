@@ -24,12 +24,21 @@ describe('PaymentsGatewayService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      invoices: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ amount_paid: 0, total_amount: 10000 }),
+      },
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
       },
       students: { findMany: jest.fn().mockResolvedValue([]) },
       guardians: { findMany: jest.fn().mockResolvedValue([]) },
     };
+    // applyRefundToLedger runs its flip + invoice reversal in a transaction;
+    // execute the callback against the same mock (tx === prisma).
+    prisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
     gateways = { getForCharge: jest.fn().mockResolvedValue(null) };
     momo = { initiate: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
@@ -228,11 +237,13 @@ describe('PaymentsGatewayService', () => {
     });
   });
 
-  it('stripeRefund issues the refund with amount and marks the row refunded', async () => {
+  it('stripeRefund issues the refund, flips the payment, and reverses the invoice ledger', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-1',
       payment_reference: 'pi_123',
       currency: 'USD',
+      amount: 5000,
+      invoice_id: 'inv-1',
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: { id: 're_1' } });
@@ -241,10 +252,43 @@ describe('PaymentsGatewayService', () => {
     const body = mockedAxios.post.mock.calls[0][1] as string;
     expect(body).toContain('payment_intent=pi_123');
     expect(body).toContain('amount=500000'); // 5000 USD -> minor units
+    // Payment flipped only from a still-crediting status (idempotency guard)…
     expect(prisma.payments.updateMany).toHaveBeenCalledWith({
-      where: { id: 'pay-1', tenant_id: T },
+      where: {
+        id: 'pay-1',
+        tenant_id: T,
+        status: { in: ['completed', 'paid'] },
+      },
       data: expect.objectContaining({ status: 'refunded' }),
     });
+    // …and the invoice paid-total decremented in the same transaction.
+    expect(prisma.invoices.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'inv-1',
+          tenant_id: T,
+          amount_paid: { gte: 5000 },
+        }),
+        data: { amount_paid: { decrement: 5000 } },
+      }),
+    );
+  });
+
+  it('stripeRefund does NOT reverse the invoice when the payment is already refunded (idempotent)', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-1',
+      payment_reference: 'pi_123',
+      currency: 'USD',
+      amount: 5000,
+      invoice_id: 'inv-1',
+    });
+    // Terminal-filter matched 0 rows -> the payment was already refunded.
+    prisma.payments.updateMany.mockResolvedValue({ count: 0 });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockResolvedValue({ data: { id: 're_1' } });
+    const res = await service.stripeRefund(U, refundDto);
+    expect(res).toEqual({ success: true, refund_id: 're_1' });
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
   });
 
   it('stripeRefund issues a full refund (no amount param) when amount omitted', async () => {

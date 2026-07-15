@@ -6,7 +6,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
+import { reverseInvoiceCreditForRefund } from './refund-invoice-reversal.helper';
 import { claimPendingRefund } from './refund-claim';
 import { AuditService } from '../audit/audit.service';
 
@@ -137,31 +137,17 @@ export class RefundsWorkflowService {
       // and collected revenue were never reversed — permanently overstating
       // revenue and leaving the invoice falsely "paid". The atomic claim above
       // + this transaction make the reversal exactly-once.
+      // Reverse the refunded amount from the linked invoice's paid total via
+      // the shared primitive both refund paths use (atomic DECREMENT guarded by
+      // `amount_paid: { gte }` so it can't underflow, then recompute status).
+      // The atomic approved→processed claim above makes the reversal exactly-once.
       const refundAmount = Math.round(Number(refund.amount ?? 0) * 100) / 100;
-      const invoiceId = refund.payments?.invoice_id;
-      let invoiceBalanceReversed = false;
-      if (invoiceId && refundAmount > 0) {
-        // Atomic, tenant-scoped DECREMENT of the paid total, THEN derive the
-        // status from the post-decrement amount (R10-09 sibling). The previous
-        // absolute write (`amount_paid: newPaid`) computed both the new balance
-        // and the status from a pre-read value: a credit landing concurrently
-        // would be clobbered AND the status left stale. The conditional
-        // `amount_paid: { gte: refundAmount }` guard keeps the decrement from
-        // driving the balance negative; if it can't (already reversed below the
-        // refund amount) we skip rather than under-flow.
-        const decremented = await tx.invoices.updateMany({
-          where: {
-            id: invoiceId,
-            tenant_id: tenantId,
-            amount_paid: { gte: refundAmount },
-          },
-          data: { amount_paid: { decrement: refundAmount } },
-        });
-        if (decremented.count > 0) {
-          await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
-          invoiceBalanceReversed = true;
-        }
-      }
+      const invoiceBalanceReversed = await reverseInvoiceCreditForRefund(
+        tx,
+        tenantId,
+        refund.payments?.invoice_id,
+        refundAmount,
+      );
 
       this.auditService.log({
         tenantId,

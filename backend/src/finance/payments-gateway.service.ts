@@ -6,6 +6,7 @@ import { FinanceMomoService } from './finance-momo.service';
 import { toStripeMinorUnit } from './finance-gateway-invoice.helper';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolveCallerRoles } from './payments-roles.util';
+import { applyRefundToLedger } from './refund-invoice-reversal.helper';
 import { AirtelInitiateDto, StripeRefundDto } from './dto/payments-gateway.dto';
 
 type PaymentByReference = {
@@ -15,17 +16,14 @@ type PaymentByReference = {
   payment_reference: string | null;
   updated_at: string;
 } | null;
-
 type RefundResult = { success: boolean; refund_id: string };
-
 type AirtelResult = { id: string; transactionId?: string; error?: string };
 
 /**
- * Backs the portal's `/payments/*` PaymentGateway abstraction (a thin alias over
- * the finance gateway services). Every read/write is tenant-scoped from the
- * caller's JWT (never a client-supplied tenant), a no-tenant caller gets an
- * honest empty/failure result, and parent/student callers are constrained to
- * their own accessible students on the by-reference lookup.
+ * Backs the portal's `/payments/*` PaymentGateway abstraction. Every read/write
+ * is tenant-scoped from the caller's JWT (never a client-supplied tenant); a
+ * no-tenant caller gets an honest empty/failure; parent/student callers are
+ * constrained to their accessible students on the by-reference lookup.
  */
 @Injectable()
 export class PaymentsGatewayService {
@@ -48,8 +46,7 @@ export class PaymentsGatewayService {
   /**
    * Look up a payment by its gateway payment_reference (e.g. a Stripe
    * PaymentIntent id). Tenant-scoped; a PARENT/STUDENT-only caller is further
-   * constrained to their accessible student_ids so they cannot read another
-   * family's payment by guessing a reference. Returns null when absent.
+   * constrained to their accessible student_ids (no other family). Null if absent.
    */
   async findByReference(
     userId: string,
@@ -96,10 +93,9 @@ export class PaymentsGatewayService {
   }
 
   /**
-   * Airtel Money initiation — delegates to the shared, fully-secured
-   * FinanceMomoService (invoice-anchored amount, per-charge ownership check,
-   * idempotency) and re-shapes its result to the `{ id, transactionId, error }`
-   * envelope the portal's AirtelMoneyGateway consumes.
+   * Airtel Money initiation — delegates to the fully-secured FinanceMomoService
+   * (invoice-anchored amount, per-charge ownership, idempotency) and re-shapes
+   * its result to the `{ id, transactionId, error }` envelope the portal wants.
    */
   async airtelInitiate(
     userId: string,
@@ -119,11 +115,10 @@ export class PaymentsGatewayService {
   }
 
   /**
-   * Live Stripe refund. Resolves the tenant-scoped payment (by our row id or the
-   * Stripe PaymentIntent reference), issues the refund against the tenant's own
-   * decrypted Stripe secret, and marks the row refunded. A missing payment,
-   * unconfigured gateway, or Stripe error returns { success:false } so the portal
-   * falls back to its manual refund-request path (never a 500).
+   * Live Stripe refund. Resolves the tenant-scoped payment (row id or Stripe
+   * PaymentIntent ref), issues the refund on the tenant's decrypted secret, then
+   * reverses the invoice ledger. A missing payment/gateway/Stripe error returns
+   * { success:false } so the portal falls back to its manual path (never a 500).
    */
   async stripeRefund(
     userId: string,
@@ -143,7 +138,13 @@ export class PaymentsGatewayService {
             : []),
         ],
       },
-      select: { id: true, payment_reference: true, currency: true },
+      select: {
+        id: true,
+        payment_reference: true,
+        currency: true,
+        amount: true,
+        invoice_id: true,
+      },
     });
     if (!pay) return fail;
     const cfg = await this.gateways.getForCharge(userId, 'stripe');
@@ -178,16 +179,19 @@ export class PaymentsGatewayService {
       return fail;
     }
     if (!refundId) return fail;
-    // The refund is already issued at Stripe; a status-write failure must not
-    // report failure (the portal would double-refund). Log + still succeed.
+    // Refund already issued at Stripe: reverse the invoice ledger + flip the
+    // payment atomically, but log-and-succeed on failure (never double-refund).
     try {
-      await this.prisma.payments.updateMany({
-        where: { id: pay.id, tenant_id: t },
-        data: { status: 'refunded', updated_at: new Date() },
-      });
+      await applyRefundToLedger(
+        this.prisma,
+        t,
+        pay.id,
+        pay.invoice_id,
+        Number(dto.amount ?? pay.amount ?? 0),
+      );
     } catch (err) {
       this.logger.error(
-        `Stripe refund ${refundId} issued for payment ${pay.id} (tenant ${t}) but the status update failed — reconcile manually: ${(err as Error)?.message ?? err}`,
+        `Stripe refund ${refundId} issued for payment ${pay.id} (tenant ${t}) but the ledger reversal failed — reconcile manually: ${(err as Error)?.message ?? err}`,
       );
     }
     return { success: true, refund_id: refundId };

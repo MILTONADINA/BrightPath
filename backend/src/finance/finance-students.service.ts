@@ -150,11 +150,16 @@ export class FinanceStudentsService {
       student_id: studentId,
       deleted_at: null,
     };
-    // R9-06/R62: totalPaid sums ONLY status:'completed' payments (pending/failed/
-    // refunded rows would understate balance); totalInvoiced comes from an
-    // UNBOUNDED aggregate (not the 100-row display reduce) so a student with >100
-    // lifetime invoices isn't silently truncated. Both mirror finance-analytics.
-    const [invoices, payments, invoicedAgg, paidAgg] = await Promise.all([
+    // R18: totalPaid/totalInvoiced both come from the INVOICE LEDGER over the
+    // owing set (status notIn NON_OWING), so outstanding = Σtotal − Σamount_paid
+    // matches every other balance view (invoiceRemainingBalance / getSummaryStats).
+    // The prior totalPaid = Σ(payments status:'completed') diverged after a refund:
+    // the manual path decrements invoice.amount_paid but leaves the payment
+    // 'completed', so the statement showed 0 owed when the student owed again.
+    // UNBOUNDED aggregate (not the 100-row display reduce) so >100 invoices aren't
+    // silently truncated.
+    const owingWhere = { ...where, status: { notIn: NON_OWING_STATUSES } };
+    const [invoices, payments, ledgerAgg] = await Promise.all([
       this.prisma.invoices.findMany({
         where,
         take: 100,
@@ -166,22 +171,12 @@ export class FinanceStudentsService {
         orderBy: { created_at: 'desc' },
       }),
       this.prisma.invoices.aggregate({
-        // display findMany still shows all rows; only totalInvoiced excludes them.
-        where: { ...where, status: { notIn: NON_OWING_STATUSES } },
-        _sum: { total_amount: true },
-      }),
-      this.prisma.payments.aggregate({
-        where: {
-          tenant_id: t,
-          student_id: studentId,
-          status: 'completed',
-          deleted_at: null,
-        },
-        _sum: { amount: true },
+        where: owingWhere,
+        _sum: { total_amount: true, amount_paid: true },
       }),
     ]);
-    const totalInvoiced = Number(invoicedAgg._sum.total_amount ?? 0);
-    const totalPaid = Number(paidAgg._sum.amount ?? 0);
+    const totalInvoiced = Number(ledgerAgg._sum.total_amount ?? 0);
+    const totalPaid = Number(ledgerAgg._sum.amount_paid ?? 0);
     return {
       invoices,
       payments,

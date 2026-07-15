@@ -49,7 +49,11 @@ export class GradesReadsService {
           },
           subjects: { select: { id: true, name: true, code: true } },
         },
-        orderBy: [{ entered_at: 'desc' }, { created_at: 'desc' }],
+        orderBy: [
+          { entered_at: 'desc' },
+          { created_at: 'desc' },
+          { id: 'desc' },
+        ],
         skip: (page - 1) * limit,
         take: limit,
       }),

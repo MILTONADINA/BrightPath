@@ -54,7 +54,7 @@ export class AssetsReadsService {
         include: { asset_categories: true },
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: { asset_name: 'asc' },
+        orderBy: [{ asset_name: 'asc' }, { id: 'asc' }],
       }),
       this.prisma.assets.count({ where }),
     ]);

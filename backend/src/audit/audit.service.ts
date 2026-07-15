@@ -107,7 +107,7 @@ export class AuditService {
     const [data, total] = await Promise.all([
       this.prisma.audit_logs.findMany({
         where,
-        orderBy: { created_at: 'desc' },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),

@@ -29,6 +29,13 @@ describe('StudentsService', () => {
       delete: jest.fn(),
       count: jest.fn(),
     },
+    // softDeleteStudentCascade cascades the soft-delete to enrollments in a tx.
+    student_enrollments: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+      cb(mockPrismaService),
+    ),
     student_guardians: {
       findMany: jest.fn(),
     },
@@ -944,12 +951,25 @@ describe('StudentsService', () => {
         ...mockStudent,
         deleted_at: new Date(),
       });
+      // Run the cascade tx against the full mock (an earlier enroll test may
+      // have reassigned $transaction to a narrower tx).
+      mockPrismaService.$transaction = jest.fn((cb: (tx: unknown) => unknown) =>
+        cb(mockPrismaService),
+      );
 
       const result = await service.remove('s-1', 'user-1');
 
       expect(result.deleted_at).toBeDefined();
       expect(mockPrismaService.students.update).toHaveBeenCalledWith({
         where: { id: 's-1' },
+        data: expect.objectContaining({ deleted_at: expect.any(Date) }),
+      });
+      // R20: the soft-delete cascades to the student's enrollments so a removed
+      // student leaves rosters / attendance eligibility / active counts.
+      expect(
+        mockPrismaService.student_enrollments.updateMany,
+      ).toHaveBeenCalledWith({
+        where: { student_id: 's-1', tenant_id: 'tenant-1', deleted_at: null },
         data: expect.objectContaining({ deleted_at: expect.any(Date) }),
       });
     });

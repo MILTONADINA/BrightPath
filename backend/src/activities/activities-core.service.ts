@@ -89,7 +89,7 @@ export class ActivitiesCoreService {
             },
           },
         },
-        orderBy: { activity_name: 'asc' },
+        orderBy: [{ activity_name: 'asc' }, { id: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),

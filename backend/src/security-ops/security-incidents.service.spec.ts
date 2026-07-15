@@ -118,7 +118,7 @@ describe('SecurityIncidentsService', () => {
       expect(prisma.security_incidents.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: TENANT },
-          orderBy: { occurred_at: 'desc' },
+          orderBy: [{ occurred_at: 'desc' }, { id: 'desc' }],
           skip: 10,
           take: 10,
         }),

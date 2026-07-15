@@ -72,6 +72,7 @@ export class ClassesService {
         where,
         skip: (page - 1) * limit,
         take: limit,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }], // stable: unique id tiebreaker
         include: CLASS_WITH_TEACHER_INCLUDE, // PII-clamped class teacher
       }),
       this.prisma.classes.count({ where }),
@@ -158,8 +159,7 @@ export class ClassesService {
 
   async getStudentCount(classId: string, tenantId: string) {
     try {
-      // `classId` is the class_sections id; student_enrollments keys on
-      // class_section_id (NOT class_id) — typed model keeps the column honest.
+      // `classId` is the class_sections id; enrollments key on class_section_id.
       return await this.prisma.student_enrollments.count({
         where: {
           class_section_id: classId,

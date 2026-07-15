@@ -69,7 +69,7 @@ export class SecurityRoundsService {
     const [data, total] = await Promise.all([
       this.prisma.security_rounds.findMany({
         where,
-        orderBy: { round_time: 'desc' },
+        orderBy: [{ round_time: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),

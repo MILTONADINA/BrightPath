@@ -107,7 +107,7 @@ describe('SecurityRoundsService', () => {
       expect(prisma.security_rounds.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: TENANT },
-          orderBy: { round_time: 'desc' },
+          orderBy: [{ round_time: 'desc' }, { id: 'desc' }],
           skip: 10,
           take: 10,
         }),

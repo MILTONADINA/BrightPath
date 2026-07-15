@@ -6,6 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import { STUDENTS_LIST_SELECT } from './students-list-select';
 import { STUDENT_GUARDIANS_DETAIL_INCLUDE } from './student-guardians-detail-include';
+import { softDeleteStudentCascade } from './student-soft-delete.helper';
 
 interface FindAllOptions {
   userId: string;
@@ -68,7 +69,7 @@ export class StudentsCoreService {
         select: STUDENTS_LIST_SELECT,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: { admission_number: 'asc' },
+        orderBy: [{ admission_number: 'asc' }, { id: 'asc' }],
       }),
       this.prisma.students.count({ where }),
     ]);
@@ -131,11 +132,11 @@ export class StudentsCoreService {
   }
 
   async remove(id: string, userId: string) {
-    await this.findOne(id, userId);
-    return this.prisma.students.update({
-      where: { id },
-      data: { deleted_at: new Date(), updated_at: new Date() },
-    });
+    const student = await this.findOne(id, userId);
+    // Cascade the soft-delete to enrollments so the student leaves rosters,
+    // attendance eligibility, and active counts (they filter enrollment
+    // deleted_at, not students.deleted_at).
+    return softDeleteStudentCascade(this.prisma, id, student.tenant_id);
   }
 
   async getStats(userId: string) {

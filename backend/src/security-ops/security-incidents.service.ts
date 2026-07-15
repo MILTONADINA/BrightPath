@@ -84,7 +84,7 @@ export class SecurityIncidentsService {
     const [data, total] = await Promise.all([
       this.prisma.security_incidents.findMany({
         where,
-        orderBy: { occurred_at: 'desc' },
+        orderBy: [{ occurred_at: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),

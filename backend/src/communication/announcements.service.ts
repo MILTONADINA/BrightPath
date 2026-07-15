@@ -54,7 +54,7 @@ export class AnnouncementsService {
         where,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: { created_at: 'desc' },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         include: {
           users: { select: { first_name: true, last_name: true } },
         },

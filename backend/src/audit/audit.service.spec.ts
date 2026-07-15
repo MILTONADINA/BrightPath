@@ -294,7 +294,7 @@ describe('AuditService', () => {
 
       expect(mockPrismaService.audit_logs.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { created_at: 'desc' },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
       );
     });

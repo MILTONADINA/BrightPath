@@ -94,10 +94,21 @@ describe('OfflinePreloadService', () => {
       );
     });
 
-    it('tenant-scopes messages newest-first with a cap', async () => {
+    it('scopes messages to the caller (party-only), newest-first with a cap', async () => {
       await service.preload('user-1');
       const arg = prisma.messages.findMany.mock.calls[0][0];
-      expect(arg.where).toEqual({ tenant_id: 't1' });
+      // Only messages the caller sent or received — never tenant-wide leakage.
+      expect(arg.where).toEqual({
+        tenant_id: 't1',
+        OR: [
+          { sender_id: 'user-1' },
+          {
+            message_recipients: {
+              some: { recipient_id: 'user-1', deleted_at: null },
+            },
+          },
+        ],
+      });
       expect(arg.orderBy).toEqual({ created_at: 'desc' });
       expect(arg.take).toBe(200);
     });

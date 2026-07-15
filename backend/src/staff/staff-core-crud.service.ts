@@ -149,7 +149,7 @@ export class StaffCoreCrudService {
         take: limit,
         skip,
         include: { users: { select: STAFF_USER_SAFE_SELECT }, profiles: true },
-        orderBy: { created_at: 'desc' },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       }),
       this.prisma.staff.count({ where }),
     ]);

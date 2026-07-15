@@ -104,10 +104,10 @@ export class UniversityFacultyService {
     const updated = await this.prisma.faculties.update({
       where: { id },
       data: {
-        ...(data.faculty_name !== undefined && {
+        ...(data.faculty_name != null && {
           faculty_name: data.faculty_name.trim(),
         }),
-        ...(data.faculty_code !== undefined && {
+        ...(data.faculty_code != null && {
           faculty_code: data.faculty_code.toUpperCase().trim(),
         }),
         ...(data.dean_id !== undefined && { dean_id: data.dean_id }),

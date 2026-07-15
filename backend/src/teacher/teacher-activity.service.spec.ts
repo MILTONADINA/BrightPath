@@ -57,7 +57,7 @@ describe('TeacherActivityService', () => {
         where: { tenant_id: 'tenant-1', user_id: 'user-1' },
         take: 10,
         skip: 2,
-        orderBy: { created_at: 'desc' },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       }),
     );
     expect(result).toEqual([

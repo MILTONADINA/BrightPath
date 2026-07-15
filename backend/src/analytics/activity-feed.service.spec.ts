@@ -68,7 +68,7 @@ describe('ActivityFeedService', () => {
           where: { tenant_id: 'tenant-1' },
           take: 5,
           skip: 2,
-          orderBy: { created_at: 'desc' },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
       );
       expect(result).toEqual([

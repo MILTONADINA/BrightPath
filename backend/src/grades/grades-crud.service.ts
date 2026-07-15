@@ -11,6 +11,7 @@ import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
 import { assertGradeMarksWithinAssessmentMax } from './grades-marks-guard.helper';
 import { buildGradeUpdateData } from './grades-update-data.helper';
 import { logGradeMutation } from './grade-audit.helper';
+import { assertGradeMutated } from './grade-lock.helper';
 import {
   type GradeRange,
   calculateLetterGrade,
@@ -111,12 +112,6 @@ export class GradesCrudService {
     userId?: string,
   ) {
     const grade = await this.findGradeOrThrow(id, tenantId);
-    if (grade.verified_at)
-      throw new DomainException(
-        ErrorCode.GRADE_LOCKED,
-        `Grade ${id} is verified and cannot be modified`,
-        { gradeId: id },
-      );
     // Bounds marks by max, persists the SERVER divisor (R106), recomputes letter.
     const data = await buildGradeUpdateData(
       this.prisma,
@@ -124,12 +119,18 @@ export class GradesCrudService {
       grade,
       updateDto,
     );
-    const updated = await this.prisma.grades.update({ where: { id }, data });
+    // Compare-and-set on verified_at: a concurrent publish between the read
+    // above and this write must not be overwritten (GRADE_LOCKED, race-safe).
+    const res = await this.prisma.grades.updateMany({
+      where: { id, tenant_id: tenantId, verified_at: null },
+      data,
+    });
+    assertGradeMutated(res.count, id, 'modified');
     logGradeMutation(this.auditService, tenantId, userId, 'UPDATE', id, {
       marksObtained: updateDto.marks_obtained,
       letterGrade: updateDto.letter_grade,
     });
-    return updated;
+    return this.findGradeOrThrow(id, tenantId);
   }
 
   async publish(id: string, tenantId: string, userId: string) {
@@ -163,18 +164,16 @@ export class GradesCrudService {
   }
 
   async remove(id: string, tenantId: string, userId?: string) {
-    const grade = await this.findGradeOrThrow(id, tenantId);
-    if (grade.verified_at)
-      throw new DomainException(
-        ErrorCode.GRADE_LOCKED,
-        `Grade ${id} is verified and cannot be deleted`,
-        { gradeId: id },
-      );
-    logGradeMutation(this.auditService, tenantId, userId, 'DELETE', id, {});
-    return this.prisma.grades.updateMany({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+    await this.findGradeOrThrow(id, tenantId); // 404 if absent/already-deleted
+    // Compare-and-set: verified_at:null in the WHERE so a concurrent publish
+    // can't be raced past (a verified grade is immutable, delete included).
+    const res = await this.prisma.grades.updateMany({
+      where: { id, tenant_id: tenantId, deleted_at: null, verified_at: null },
       data: { deleted_at: new Date() },
     });
+    assertGradeMutated(res.count, id, 'deleted');
+    logGradeMutation(this.auditService, tenantId, userId, 'DELETE', id, {});
+    return res;
   }
 
   async upsert(dto: CreateGradeDto, userId: string, roles?: string[]) {

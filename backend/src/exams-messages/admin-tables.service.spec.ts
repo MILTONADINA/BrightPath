@@ -55,7 +55,7 @@ describe('AdminTablesService', () => {
       where: { tenant_id: 'ten-1' },
       skip: 0,
       take: 25,
-      orderBy: { created_at: 'desc' },
+      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
     });
     expect(mockPrisma.students.count).toHaveBeenCalledWith({
       where: { tenant_id: 'ten-1' },
@@ -79,7 +79,7 @@ describe('AdminTablesService', () => {
       // 0-indexed: offset = page * pageSize = 3 * 10
       skip: 30,
       take: 10,
-      orderBy: { updated_at: 'asc' },
+      orderBy: [{ updated_at: 'asc' }, { id: 'asc' }],
     });
   });
 
@@ -111,7 +111,10 @@ describe('AdminTablesService', () => {
       await service.getTable('user-1', 'students', { sort: `${col}:asc` });
 
       expect(mockPrisma.students.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ orderBy: { [col]: 'asc' } }),
+        expect.objectContaining({
+          orderBy:
+            col === 'id' ? [{ id: 'asc' }] : [{ [col]: 'asc' }, { id: 'asc' }],
+        }),
       );
     }
   });
@@ -136,7 +139,9 @@ describe('AdminTablesService', () => {
     await service.getTable('user-1', 'students', { sort: ':asc' });
 
     expect(mockPrisma.students.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ orderBy: { created_at: 'desc' } }),
+      expect.objectContaining({
+        orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+      }),
     );
   });
 
@@ -151,7 +156,7 @@ describe('AdminTablesService', () => {
       where: { id: 'ten-1' },
       skip: 0,
       take: 25,
-      orderBy: { created_at: 'desc' },
+      orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
     });
     expect(mockPrisma.tenants.count).toHaveBeenCalledWith({
       where: { id: 'ten-1' },

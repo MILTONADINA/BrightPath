@@ -16,7 +16,7 @@ interface TableDelegate {
     where: { tenant_id: string };
     skip: number;
     take: number;
-    orderBy: Record<string, 'asc' | 'desc'>;
+    orderBy: Array<Record<string, 'asc' | 'desc'>>;
   }): Promise<Record<string, unknown>[]>;
   count(args: { where: { tenant_id: string } }): Promise<number>;
 }
@@ -32,7 +32,7 @@ interface SelfScopedDelegate {
     where: { id: string };
     skip: number;
     take: number;
-    orderBy: Record<string, 'asc' | 'desc'>;
+    orderBy: Array<Record<string, 'asc' | 'desc'>>;
   }): Promise<Record<string, unknown>[]>;
   count(args: { where: { id: string } }): Promise<number>;
 }
@@ -102,9 +102,11 @@ export class AdminTablesService {
     'updated_at',
   ]);
 
-  private parseSort(sort?: string): Record<string, 'asc' | 'desc'> {
+  private parseSort(sort?: string): Array<Record<string, 'asc' | 'desc'>> {
+    // Always end in a unique `id` tiebreaker so offset pagination is stable
+    // (a bare created_at/updated_at sort duplicates/skips rows across pages).
     const [column, dir] = (sort ?? 'created_at:desc').split(':');
-    if (!column) return { created_at: 'desc' };
+    if (!column) return [{ created_at: 'desc' }, { id: 'asc' }];
     if (!AdminTablesService.SORTABLE_COLUMNS.has(column)) {
       throw new BadRequestException(
         `Sort column "${column}" is not sortable. Allowed: ${[
@@ -112,7 +114,11 @@ export class AdminTablesService {
         ].join(', ')}`,
       );
     }
-    return { [column]: dir === 'asc' ? 'asc' : 'desc' };
+    const primary = { [column]: dir === 'asc' ? 'asc' : 'desc' } as Record<
+      string,
+      'asc' | 'desc'
+    >;
+    return column === 'id' ? [primary] : [primary, { id: 'asc' }];
   }
 
   async getTable(

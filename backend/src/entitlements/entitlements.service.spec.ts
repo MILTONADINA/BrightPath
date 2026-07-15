@@ -536,6 +536,12 @@ describe('EntitlementsService', () => {
       const result = await service.subscribeToPlan('tenant-1', 'plan-1', true);
 
       expect(result.status).toBe('trial');
+      // R22 regression: a trial MUST carry trial_ends_at, or the lifecycle cron
+      // (which exits 'trial' only via trial_ends_at < now) can never expire it —
+      // perpetual free access. Set in BOTH create and update.
+      const arg = mockPrismaService.tenant_subscription.upsert.mock.calls[0][0];
+      expect(arg.create.trial_ends_at).toBeInstanceOf(Date);
+      expect(arg.update.trial_ends_at).toBeInstanceOf(Date);
     });
 
     it('should create an active subscription when startTrial is false', async () => {
@@ -555,6 +561,9 @@ describe('EntitlementsService', () => {
       const result = await service.subscribeToPlan('tenant-1', 'plan-1', false);
 
       expect(result.status).toBe('active');
+      // A non-trial ('active') subscription has no trial window.
+      const arg = mockPrismaService.tenant_subscription.upsert.mock.calls[0][0];
+      expect(arg.create.trial_ends_at).toBeNull();
     });
 
     it('should throw NotFoundException for non-existent plan', async () => {

@@ -60,7 +60,7 @@ export class TeacherActivityService {
         where: { tenant_id: resolved, user_id: userId },
         take,
         skip,
-        orderBy: { created_at: 'desc' },
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         select: {
           id: true,
           tenant_id: true,

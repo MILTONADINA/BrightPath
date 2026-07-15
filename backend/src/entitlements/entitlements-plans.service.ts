@@ -98,6 +98,11 @@ export class EntitlementsPlansService {
       now.getDate(),
     );
 
+    // A trial MUST carry a trial_ends_at, or the lifecycle cron (which exits
+    // 'trial' only via trial_ends_at < now) can never expire it — the tenant
+    // would keep free paid-tier access forever and never enter dunning. Non-trial
+    // ('active') subscriptions have no trial window.
+    const trialEndsAt = startTrial ? periodEnd : null;
     return this.prisma.tenant_subscription.upsert({
       where: { tenant_id: tenantId },
       create: {
@@ -106,12 +111,14 @@ export class EntitlementsPlansService {
         status: startTrial ? 'trial' : 'active',
         current_period_start: now,
         current_period_end: periodEnd,
+        trial_ends_at: trialEndsAt,
       },
       update: {
         plan_id: planId,
         status: startTrial ? 'trial' : 'active',
         current_period_start: now,
         current_period_end: periodEnd,
+        trial_ends_at: trialEndsAt,
         cancel_at_period_end: false,
         cancelled_at: null,
         updated_at: now,

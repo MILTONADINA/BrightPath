@@ -30,7 +30,7 @@ export class RefundsQueryService {
       where,
       skip: filters?.skip ?? 0,
       take: Math.min(filters?.take ?? 100, 100),
-      orderBy: { created_at: 'desc' },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       include: {
         payments: {
           select: {

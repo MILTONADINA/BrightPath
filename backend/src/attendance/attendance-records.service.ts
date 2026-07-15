@@ -100,7 +100,7 @@ export class AttendanceRecordsService {
         take,
         skip,
         include: ATTENDANCE_LIST_INCLUDE,
-        orderBy: { date: 'desc' },
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
       }),
       this.prisma.attendance_records.count({ where }),
     ]);

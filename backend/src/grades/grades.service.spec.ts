@@ -105,6 +105,11 @@ describe('GradesService', () => {
     // Assignment form (not .mockResolvedValue) re-establishes findFirst even
     // for transcript tests that replace mockPrismaService.grades wholesale.
     mockPrismaService.grades.findFirst = jest.fn().mockResolvedValue(null);
+    // update()/remove() now compare-and-set via updateMany (verified_at:null) —
+    // default to a successful 1-row write; locked-race tests override to count 0.
+    mockPrismaService.grades.updateMany = jest
+      .fn()
+      .mockResolvedValue({ count: 1 });
     // Grade-write tenant guard (scopeGradesToCaller): the caller resolves to
     // 'tenant-1', and every referenced student is owned by default so the
     // guard passes. Individual tests override these to exercise the rejections.
@@ -739,12 +744,10 @@ describe('GradesService', () => {
 
   describe('update', () => {
     it('should update an existing grade', async () => {
-      mockPrismaService.grades.findFirst.mockResolvedValue({
-        id: 'g1',
-        tenant_id: 'tenant-1',
-      });
       const updated = { id: 'g1', marks_obtained: 90 };
-      mockPrismaService.grades.update.mockResolvedValue(updated);
+      mockPrismaService.grades.findFirst
+        .mockResolvedValueOnce({ id: 'g1', tenant_id: 'tenant-1' }) // initial read
+        .mockResolvedValueOnce(updated); // re-fetch return
 
       const result = await service.update('g1', 'tenant-1', {
         marks_obtained: 90,
@@ -767,10 +770,10 @@ describe('GradesService', () => {
         tenant_id: 'tenant-1',
         verified_at: new Date(),
       });
+      mockPrismaService.grades.updateMany.mockResolvedValue({ count: 0 });
       await expect(
         service.update('g1', 'tenant-1', { marks_obtained: 90 }),
       ).rejects.toThrow('is verified and cannot be modified');
-      expect(mockPrismaService.grades.update).not.toHaveBeenCalled();
     });
 
     it('rejects PATCH marks_obtained above the assessment max (no write)', async () => {
@@ -793,7 +796,7 @@ describe('GradesService', () => {
         where: { id: 'a1', tenant_id: 'tenant-1' },
         select: { max_marks: true },
       });
-      expect(mockPrismaService.grades.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.grades.updateMany).not.toHaveBeenCalled();
     });
 
     it('allows PATCH marks_obtained within the assessment max', async () => {
@@ -808,14 +811,22 @@ describe('GradesService', () => {
         max_marks: 100,
       });
       const updated = { id: 'g1', marks_obtained: 90 };
-      mockPrismaService.grades.update.mockResolvedValue(updated);
+      mockPrismaService.grades.findFirst
+        .mockResolvedValueOnce({
+          id: 'g1',
+          tenant_id: 'tenant-1',
+          assessment_id: 'a1',
+          marks_obtained: 40,
+          verified_at: null,
+        })
+        .mockResolvedValueOnce(updated);
 
       const result = await service.update('g1', 'tenant-1', {
         marks_obtained: 90,
       });
 
       expect(result).toEqual(updated);
-      expect(mockPrismaService.grades.update).toHaveBeenCalled();
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalled();
     });
 
     it('R106: persists the SERVER assessment max_marks, not a forged client value', async () => {
@@ -839,7 +850,7 @@ describe('GradesService', () => {
         max_marks: 10,
       });
 
-      expect(mockPrismaService.grades.update).toHaveBeenCalledWith(
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ max_marks: 100 }),
         }),
@@ -866,7 +877,7 @@ describe('GradesService', () => {
 
       await service.update('g1', 'tenant-1', { marks_obtained: 40 });
 
-      expect(mockPrismaService.grades.update).toHaveBeenCalledWith(
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ letter_grade: 'F' }),
         }),
@@ -893,7 +904,7 @@ describe('GradesService', () => {
         letter_grade: 'B',
       });
 
-      expect(mockPrismaService.grades.update).toHaveBeenCalledWith(
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ letter_grade: 'B' }),
         }),
@@ -917,7 +928,7 @@ describe('GradesService', () => {
 
       await service.update('g1', 'tenant-1', { remarks: 'great work' });
 
-      const call = mockPrismaService.grades.update.mock.calls.at(-1)?.[0];
+      const call = mockPrismaService.grades.updateMany.mock.calls.at(-1)?.[0];
       expect(call.data.letter_grade).toBeUndefined();
       // grading-scale lookup must not even run when there is nothing to recompute
       expect(
@@ -1056,7 +1067,13 @@ describe('GradesService', () => {
 
       expect(result).toEqual({ count: 1 });
       expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith({
-        where: { id: 'g1', tenant_id: 'tenant-1', deleted_at: null },
+        // verified_at:null CAS so a concurrent publish can't be raced past.
+        where: {
+          id: 'g1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          verified_at: null,
+        },
         data: { deleted_at: expect.any(Date) },
       });
       // Regression (BDB-3): rows must never be hard-deleted.
@@ -1087,6 +1104,8 @@ describe('GradesService', () => {
         id: 'g1',
         verified_at: new Date(),
       });
+      // CAS updateMany matches 0 rows (verified_at is not null) → GRADE_LOCKED.
+      mockPrismaService.grades.updateMany.mockResolvedValue({ count: 0 });
       await expect(service.remove('g1', 'tenant-1')).rejects.toThrow(
         'is verified and cannot be deleted',
       );

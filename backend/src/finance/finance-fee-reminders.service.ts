@@ -100,8 +100,7 @@ export class FinanceFeeRemindersService {
     if (dto.name !== undefined) data.name = dto.name;
     if (dto.trigger_type !== undefined)
       Object.assign(data, days(dto.trigger_type, dto.days_offset ?? 0));
-    if (dto.channels !== undefined)
-      data.reminder_type = dto.channels[0] ?? 'email';
+    if (dto.channels != null) data.reminder_type = dto.channels[0] ?? 'email';
     if (dto.message_template_id !== undefined)
       data.template_id = dto.message_template_id;
     if (dto.is_enabled !== undefined) data.is_active = dto.is_enabled;

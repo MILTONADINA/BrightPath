@@ -165,7 +165,20 @@ export class OfflinePreloadService {
           take: CAP_ATTENDANCE,
         }),
         this.prisma.messages.findMany({
-          where: { tenant_id: tenantId },
+          // Only messages the caller is a PARTY to (sender or recipient) — the
+          // preload bundle must not leak tenant-wide private correspondence to
+          // any staff member. Mirrors communication-student-thread scoping.
+          where: {
+            tenant_id: tenantId,
+            OR: [
+              { sender_id: userId },
+              {
+                message_recipients: {
+                  some: { recipient_id: userId, deleted_at: null },
+                },
+              },
+            ],
+          },
           select: {
             id: true,
             sender_id: true,

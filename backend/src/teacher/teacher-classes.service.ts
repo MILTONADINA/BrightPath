@@ -4,6 +4,7 @@ import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { TeacherCaller } from './teacher-caller';
 import { assertCallerOwnsClass } from './teacher-class-ownership';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 @Injectable()
 export class TeacherClassesService {
@@ -59,8 +60,7 @@ export class TeacherClassesService {
 
   async getTimetable(userId: string, tenantId: string, date?: string) {
     const staffId = await this.getStaffId(userId, tenantId);
-    // R70-09: weekday in the TENANT timezone, not server-UTC (Vercel) — near
-    // midnight an EAT teacher would otherwise see the previous day's timetable.
+    // R70-09: weekday in the TENANT timezone, not server-UTC (Vercel) — near midnight EAT would otherwise show the previous day's timetable.
     const tz = await resolveTenantTimezone(this.prisma, tenantId);
     const dayOfWeek = (date ? new Date(date) : new Date())
       .toLocaleDateString('en-US', { weekday: 'long', timeZone: tz })
@@ -123,7 +123,7 @@ export class TeacherClassesService {
         deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
       },
       // SECURITY: clamp embedded students to identity fields (no PII).
       include: { students: { select: STUDENT_IDENTITY_SELECT } },
@@ -176,7 +176,7 @@ export class TeacherClassesService {
         deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
       },
       // SECURITY: returns raw enrollment rows on the wire — clamp embedded
       // students to identity fields so the FULL students row (date_of_birth/

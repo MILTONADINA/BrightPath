@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { UpdateEnrollmentDto } from './dto/update-enrollment.dto';
 import { letterToPoints } from './grades-academic.helper';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 type EnrollmentWithCourse = {
   id: string;
@@ -149,7 +150,8 @@ export class GradesEnrollmentsService {
       select: ENROLLMENT_SELECT,
     });
     if (existing) {
-      if (existing.status === 'enrolled') return this.map(existing);
+      if (ENROLLED_STATUSES.includes(existing.status ?? ''))
+        return this.map(existing);
       const reactivated = await this.prisma.student_course_enrollments.update({
         where: { id: existing.id },
         data: { status: 'enrolled', updated_at: new Date() },

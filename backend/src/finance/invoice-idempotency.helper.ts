@@ -23,6 +23,10 @@ import { PrismaService } from '../prisma/prisma.service';
  *
  * Mirrors financial/invoice-create.helper.ts:findExistingInvoice (R71-03).
  */
+// Natural-key idempotency window: a double-submit/retry lands within minutes;
+// a real re-bill of the same amount later must NOT be swallowed as a replay.
+const INVOICE_DEDUP_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
+
 export async function findExistingFinanceInvoice(
   prisma: PrismaService,
   tenantId: string,
@@ -52,6 +56,11 @@ export async function findExistingFinanceInvoice(
       // candidate — a settled one must not absorb a fresh, legitimate re-bill.
       status: 'pending',
       deleted_at: null,
+      // Recency window: the natural-key fallback (no clientRequestId) must only
+      // treat a JUST-created identical invoice as a double-submit replay. Without
+      // it, a legitimately-distinct re-bill of the same amount weeks later is
+      // silently dropped (under-billing).
+      created_at: { gte: new Date(Date.now() - INVOICE_DEDUP_WINDOW_MS) },
     },
     include: { invoiceItems: true },
     orderBy: { created_at: 'desc' },

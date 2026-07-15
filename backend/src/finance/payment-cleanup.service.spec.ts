@@ -13,7 +13,11 @@ describe('PaymentCleanupService', () => {
     payments: {
       findMany: jest.fn(),
       update: jest.fn(),
+      // needs_review now uses a CAS updateMany (status:'pending' guard).
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    // logResolution audits the needs_review transition (parity w/ completed/failed).
+    payment_history: { create: jest.fn() },
     fee_balances: {
       update: jest.fn(),
     },
@@ -72,12 +76,19 @@ describe('PaymentCleanupService', () => {
 
       await service.handleStalePendingPayments();
 
-      expect(mockPrismaService.payments.update).toHaveBeenCalledWith(
+      // CAS: only a still-'pending' payment is flipped (guards against a callback
+      // completing it between the findMany and here), and the transition is audited.
+      expect(mockPrismaService.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-1' },
+          where: { id: 'pay-1', status: 'pending' },
           data: expect.objectContaining({
             status: 'needs_review',
           }),
+        }),
+      );
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ new_status: 'needs_review' }),
         }),
       );
     });
@@ -407,7 +418,7 @@ describe('PaymentCleanupService', () => {
       // Two fetches: full batch forced a second query; short batch ended it.
       expect(mockPrismaService.payments.findMany).toHaveBeenCalledTimes(2);
       // All 60 stale payments were resolved (50 + 10).
-      expect(mockPrismaService.payments.update).toHaveBeenCalledTimes(60);
+      expect(mockPrismaService.payments.updateMany).toHaveBeenCalledTimes(60);
     });
 
     it('excludes already-seen ids on the second batch to avoid reprocessing', async () => {
@@ -723,11 +734,11 @@ describe('PaymentCleanupService', () => {
           tenant_id: 't1',
         },
       ]);
-      mockPrismaService.payments.update.mockResolvedValue({});
+      mockPrismaService.payments.updateMany.mockResolvedValue({ count: 1 });
       await service.handleStalePendingPayments();
-      expect(mockPrismaService.payments.update).toHaveBeenCalledWith(
+      expect(mockPrismaService.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-1' },
+          where: { id: 'pay-1', status: 'pending' },
           data: expect.objectContaining({ status: 'needs_review' }),
         }),
       );

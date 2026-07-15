@@ -228,7 +228,11 @@ export async function upsertGrade(
       assertSyncGradeMutable(existing.entered_by, userId, roles);
       const u = await tx.grades.update({
         where: { id: existing.id },
-        data: { ...data, updated_at: new Date() },
+        // Resurrect a soft-deleted tombstone (deleted_at:null) — mirror the
+        // online GradesUpsertService. Without it, an offline re-entry over a
+        // deleted slot updates a hidden row and the mark is silently lost (the
+        // client acks the op). No-op on a live grade.
+        data: { ...data, deleted_at: null, updated_at: new Date() },
       });
       logSync(audit, tenantId, userId, 'UPDATE', existing.id, 'Grade');
       return result(existing.id, u.updated_at, false);

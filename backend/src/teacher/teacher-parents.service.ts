@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TeacherClassesService } from './teacher-classes.service';
 import { APP_ROLES } from '../auth/app-roles';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 @Injectable()
 export class TeacherParentsService {
@@ -129,7 +130,7 @@ export class TeacherParentsService {
         deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
       },
       select: { student_id: true },
       take: 100,
@@ -151,7 +152,7 @@ export class TeacherParentsService {
         deleted_at: null,
         class_section_id: { in: classIds },
         tenant_id: tenantId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
       },
       select: { student_id: true },
       take: 1000,

@@ -407,7 +407,7 @@ describe('ReportCardsService', () => {
           deleted_at: null,
           class_section_id: 'class-1',
           tenant_id: 'tenant-1',
-          status: 'enrolled',
+          status: { in: ['active', 'enrolled'] },
         },
         include: {
           students: {

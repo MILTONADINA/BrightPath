@@ -12,6 +12,7 @@ import { assertTeacherAssessmentRefsInTenant } from './teacher-assessment-tenant
 import { resolveSectionToClass } from '../assessments/assessment-tenant-guard';
 import { assertCallerOwnsClass } from './teacher-class-ownership';
 import { TeacherCaller } from './teacher-caller';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 @Injectable()
 export class TeacherAssessmentsService {
@@ -49,8 +50,7 @@ export class TeacherAssessmentsService {
     },
     caller?: AssessmentCaller,
   ) {
-    // R12-04: client FKs must be in the caller's tenant before write (Prisma
-    // bypasses RLS) — else the row leaks PII via include joins.
+    // R12-04: client FKs must be in the caller's tenant before write (Prisma bypasses RLS; else PII leaks via include joins).
     await assertTeacherAssessmentRefsInTenant(this.prisma, data.tenant_id, {
       subject_id: data.subject_id,
       class_section_id: data.class_id,
@@ -137,7 +137,7 @@ export class TeacherAssessmentsService {
         deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
       },
     });
   }

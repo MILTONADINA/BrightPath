@@ -676,7 +676,7 @@ describe('EnrollmentsService', () => {
           where: expect.objectContaining({
             tenant_id: 'tenant-1',
             deleted_at: null,
-            status: 'enrolled',
+            status: { in: ['active', 'enrolled'] },
           }),
         }),
       );
@@ -905,7 +905,7 @@ describe('EnrollmentsService', () => {
         where: {
           id: { in: ['enroll-1'] },
           tenant_id: 'tenant-1',
-          status: 'enrolled',
+          status: { in: ['active', 'enrolled'] },
         },
         data: { status: 'completed' },
       });
@@ -1012,7 +1012,7 @@ describe('EnrollmentsService', () => {
         where: {
           id: { in: ['enroll-1'] },
           tenant_id: 'tenant-1',
-          status: 'enrolled',
+          status: { in: ['active', 'enrolled'] },
         },
         data: { status: 'completed' },
       });
@@ -1202,7 +1202,7 @@ describe('EnrollmentsService', () => {
         where: {
           id: { in: ['enroll-1'] },
           tenant_id: 'tenant-1',
-          status: 'enrolled',
+          status: { in: ['active', 'enrolled'] },
         },
         data: { status: 'completed' },
       });

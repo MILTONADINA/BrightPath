@@ -6,8 +6,9 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherCaller } from './teacher-caller';
 import { computeGradeStatus } from './teacher-grade-status.helper';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 // prettier-ignore
-import { assertClassSubjectAccess, assertGradeStudentsInTenant, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
+import { assertClassSubjectAccess, assertGradeStudentsInTenant, assertNoVerifiedGrades, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
 
 // TeacherGradesService — grade/assessment entry, split from TeacherAssessmentsService.
 @Injectable()
@@ -79,7 +80,7 @@ export class TeacherGradesService {
         // parent classes.id — match every section under that class.
         class_sections: { class_id: assessment.class_section_id },
         tenant_id: tenantId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
       },
       // SECURITY: clamp OUTER students to identity fields (bare include leaks PII).
       include: ROSTER_STUDENT_INCLUDE,
@@ -163,6 +164,13 @@ export class TeacherGradesService {
       grades.map((g) => g.student_id),
       classId,
       tenantId,
+    );
+    // Grade-immutability: reject the batch if any target grade is verified —
+    // the bulk upsert below would otherwise silently overwrite a locked record.
+    await assertNoVerifiedGrades(
+      this.prisma,
+      grades.map((g) => g.student_id),
+      { subjectId, assessmentId, termId, tenantId },
     );
     await this.prisma.$transaction(
       buildGradeUpserts(this.prisma, grades, sectionByStudent, {

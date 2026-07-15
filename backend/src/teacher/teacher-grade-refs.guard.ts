@@ -4,6 +4,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 /**
  * Read shape for getClassGrades: clamps the students relation to
@@ -79,7 +80,7 @@ export async function resolveEnrolledSections(
     where: {
       deleted_at: null,
       tenant_id: tenantId,
-      status: 'enrolled',
+      status: { in: ENROLLED_STATUSES },
       student_id: { in: studentIds },
       class_sections: { class_id: classId },
     },
@@ -94,6 +95,44 @@ export async function resolveEnrolledSections(
  * STUDENT_NOT_ENROLLED for a student with no live section under the class before
  * the transaction runs — so no partial write persists.
  */
+/**
+ * Grade-immutability guard for the bulk teacher save path. A verified/published
+ * grade is locked (mirrors grades-crud CAS + grades-upsert): if ANY target slot
+ * already holds a LIVE verified grade, reject the whole batch so the upserts
+ * below can't silently overwrite a published academic record. Must run BEFORE
+ * the buildGradeUpserts transaction.
+ */
+export async function assertNoVerifiedGrades(
+  prisma: PrismaService,
+  studentIds: string[],
+  ctx: {
+    subjectId: string;
+    assessmentId: string;
+    termId: string;
+    tenantId: string;
+  },
+): Promise<void> {
+  const locked = await prisma.grades.findFirst({
+    where: {
+      tenant_id: ctx.tenantId,
+      subject_id: ctx.subjectId,
+      assessment_id: ctx.assessmentId,
+      term_id: ctx.termId,
+      student_id: { in: studentIds },
+      verified_at: { not: null },
+      deleted_at: null,
+    },
+    select: { id: true, student_id: true },
+  });
+  if (locked) {
+    throw new DomainException(
+      ErrorCode.GRADE_LOCKED,
+      'A grade in this batch is verified and cannot be modified — unverify it first',
+      { gradeId: locked.id, studentId: locked.student_id },
+    );
+  }
+}
+
 export function buildGradeUpserts(
   prisma: PrismaService,
   grades: { student_id: string; marks: number; grade?: string }[],

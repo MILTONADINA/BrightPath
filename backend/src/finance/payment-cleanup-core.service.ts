@@ -111,14 +111,18 @@ export class PaymentCleanupCoreService {
     // Batch-update all needs_review payments at once
     if (needsReviewPayments.length > 0) {
       await Promise.all(
-        needsReviewPayments.map((payment) => {
+        needsReviewPayments.map(async (payment) => {
           const metadata = (payment.metadata as Record<string, unknown>) || {};
           const retryCount = (metadata.cleanup_retries as number) || 0;
           this.logger.warn(
             `Payment ${payment.id} → NEEDS_REVIEW after ${retryCount} retries`,
           );
-          return this.prisma.payments.update({
-            where: { id: payment.id },
+          // CAS (status:'pending') — mirror the sibling completed/failed
+          // transitions so a provider callback that completed+credited this
+          // payment between the findMany and here isn't clobbered back to
+          // needs_review (invoice paid but payment 'needs_review' desync).
+          const { count } = await this.prisma.payments.updateMany({
+            where: { id: payment.id, status: 'pending' },
             data: {
               status: 'needs_review',
               metadata: {
@@ -128,6 +132,14 @@ export class PaymentCleanupCoreService {
               },
             },
           });
+          // Audit the transition (parity with completed/failed) only when it
+          // actually flipped; a 0-row CAS means a callback already resolved it.
+          if (count > 0)
+            await this.resolver.logResolution(
+              payment,
+              'needs_review',
+              retryCount,
+            );
         }),
       );
     }

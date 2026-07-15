@@ -6,6 +6,7 @@ import {
   markAllAlreadyPromoted,
 } from './enrollment-promotion-partition';
 import { writePromotedEnrollments } from './enrollment-promotion-writer';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 // Promotion flows extracted from EnrollmentsMutationsService for Q-10.
 // Single-class and batch promotion both move enrollments from one class
@@ -53,7 +54,7 @@ export class EnrollmentsPromotionsService {
       // drop students — see enrollments.service.spec "without a take cap").
       where: {
         class_section_id: fromClassSectionId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
         tenant_id: tenantId,
         deleted_at: null,
       },
@@ -66,7 +67,11 @@ export class EnrollmentsPromotionsService {
       // promotion that already completed them makes count===0, so we gate the
       // createMany on the claim and bail instead of duplicating the new roster.
       const claim = await tx.student_enrollments.updateMany({
-        where: { id: { in: oldIds }, tenant_id: tenantId, status: 'enrolled' },
+        where: {
+          id: { in: oldIds },
+          tenant_id: tenantId,
+          status: { in: ENROLLED_STATUSES },
+        },
         data: { status: 'completed' },
       });
       if (claim.count === 0) return { promoted: 0, failed: enrollments.length };
@@ -154,7 +159,7 @@ export class EnrollmentsPromotionsService {
         where: {
           id: { in: validIds },
           tenant_id: tenantId,
-          status: 'enrolled',
+          status: { in: ENROLLED_STATUSES },
         },
         data: { status: 'completed' },
       });

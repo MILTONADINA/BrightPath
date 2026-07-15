@@ -60,6 +60,8 @@ describe('TeacherService', () => {
       findMany: jest.fn(),
       upsert: jest.fn(),
       count: jest.fn(),
+      // saveGrades pre-checks for verified grades (assertNoVerifiedGrades).
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     assessments: {
       findMany: jest.fn(),

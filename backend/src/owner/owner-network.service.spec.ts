@@ -208,7 +208,14 @@ describe('OwnerNetworkService', () => {
         where: { id: 'plan-1' },
       });
       expect(mockPrisma.tenant_subscription.create).toHaveBeenCalledWith({
-        data: { tenant_id: 'new-tenant', plan_id: 'plan-1', status: 'active' },
+        // R23: a billing period so the lifecycle cron can transition it.
+        data: expect.objectContaining({
+          tenant_id: 'new-tenant',
+          plan_id: 'plan-1',
+          status: 'active',
+          current_period_start: expect.any(Date),
+          current_period_end: expect.any(Date),
+        }),
       });
     });
 

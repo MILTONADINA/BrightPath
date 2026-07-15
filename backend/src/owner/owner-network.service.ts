@@ -126,11 +126,19 @@ export class OwnerNetworkService {
           where: { id: data.plan_id },
         });
         if (!plan) throw new NotFoundException('Plan not found');
+        // Set the billing period, or the lifecycle cron (active→past_due needs
+        // current_period_end < now) can never transition this subscription —
+        // a permanently-active, never-billed wedge (cf. the trial-ends_at fix).
+        const periodStart = new Date();
+        const periodEnd = new Date(periodStart);
+        periodEnd.setMonth(periodEnd.getMonth() + 1);
         await tx.tenant_subscription.create({
           data: {
             tenant_id: tenant.id,
             plan_id: data.plan_id,
             status: 'active',
+            current_period_start: periodStart,
+            current_period_end: periodEnd,
           },
         });
       }

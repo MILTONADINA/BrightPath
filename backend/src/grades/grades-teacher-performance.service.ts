@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesTeacherResolverService } from './grades-teacher-resolver.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 export interface TeacherClassPerformance {
   classId: string;
@@ -65,7 +66,7 @@ export class GradesTeacherPerformanceService {
         where: {
           tenant_id: tenantId,
           deleted_at: null,
-          status: 'enrolled',
+          status: { in: ENROLLED_STATUSES },
           class_section_id: { in: classIds },
         },
         _count: { _all: true },

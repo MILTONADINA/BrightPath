@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 // Bulk enrollment + bulk withdraw operations extracted from
 // EnrollmentsMutationsService for Q-10. bulkEnroll and bulkEnrollStudents
@@ -46,7 +47,7 @@ export class EnrollmentsBulkService {
         where: {
           deleted_at: null,
           tenant_id: tenantId,
-          status: 'enrolled',
+          status: { in: ENROLLED_STATUSES },
           student_id: { in: enrollments.map((e) => e.student_id) },
           academic_year_id: { in: enrollments.map((e) => e.academic_year_id) },
         },

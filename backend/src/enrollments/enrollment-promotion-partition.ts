@@ -1,4 +1,5 @@
 // Pure partition helper for batchPromote, extracted so the service stays under
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 // the 200-line gate. Mirrors the single promote(), which filters
 // status:'enrolled': only an ACTIVELY enrolled student may be promoted.
 // Promoting a withdrawn/completed/graduated row would re-activate it AND create
@@ -37,7 +38,7 @@ export function partitionPromotable<T extends { id: string; status: string }>(
       success: false,
       error: 'Not in enrolled state',
     });
-  const eligible = existing.filter((e) => e.status === 'enrolled');
+  const eligible = existing.filter((e) => ENROLLED_STATUSES.includes(e.status));
   return { eligible, results };
 }
 

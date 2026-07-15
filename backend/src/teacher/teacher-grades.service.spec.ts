@@ -18,7 +18,10 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
   function makeService(txImpl: jest.Mock = jest.fn().mockResolvedValue([])) {
     const prisma = {
       assessments: { findFirst: jest.fn().mockResolvedValue(assessment) },
-      grades: { upsert: jest.fn() },
+      grades: {
+        upsert: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
       // R16-01 FK guard: saveGrades asserts every student is in-tenant first.
       // Default: all owned (echo the requested ids back).
       students: {

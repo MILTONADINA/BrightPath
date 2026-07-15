@@ -102,6 +102,8 @@ export async function buildInvoiceCreateData(
  *     total_amount]) partial index would make even the keyless path durable.
  *     We deliberately do NOT add that index here (read-only on schema).
  */
+const INVOICE_CREATE_DEDUP_WINDOW_MS = 10 * 60 * 1000; // 10-min idempotency window
+
 export async function findExistingInvoice(
   prisma: PrismaService,
   tenantId: string,
@@ -128,6 +130,10 @@ export async function findExistingInvoice(
       status: 'pending',
       deleted_at: null,
       ...(dueDate ? { due_date: dueDate } : {}),
+      // Recency window: only a JUST-created identical invoice is a double-submit
+      // replay; a legitimate re-bill of the same amount later must create (else
+      // under-billing). Mirrors invoice-idempotency.helper.
+      created_at: { gte: new Date(Date.now() - INVOICE_CREATE_DEDUP_WINDOW_MS) },
     },
     include: { invoiceItems: true },
     orderBy: { created_at: 'desc' },

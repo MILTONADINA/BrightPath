@@ -17,6 +17,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
@@ -87,15 +88,13 @@ export class ExportStudentsController {
     const flattenedStudents = (students || []).map(
       (s: Record<string, unknown>) => {
         const enrollments = s.student_enrollments as
-          | Array<Record<string, unknown>>
-          | undefined;
-        const enrollment = enrollments?.find(
-          (e: Record<string, unknown>) => e.status === 'enrolled',
+          Array<Record<string, unknown>> | undefined;
+        const enrollment = enrollments?.find((e: Record<string, unknown>) =>
+          ENROLLED_STATUSES.includes(e.status as string),
         );
         const profiles = s.profiles as Record<string, unknown> | undefined;
         const gradeLevels = enrollment?.grade_levels as
-          | Record<string, unknown>
-          | undefined;
+          Record<string, unknown> | undefined;
         return {
           admission_number: s.admission_number,
           first_name:

@@ -637,9 +637,11 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 'tombstone-grade-id' } }),
     );
-    // The update never clears deleted_at, so the soft-delete still wins.
+    // R23: the update RESURRECTS the tombstone (deleted_at:null) so an offline
+    // re-entry over a soft-deleted slot is not silently lost (the client would
+    // otherwise ack the op while the mark stayed hidden). Mirrors online upsert.
     const updateData = tx.grades.update.mock.calls[0][0].data;
-    expect(updateData).not.toHaveProperty('deleted_at');
+    expect(updateData.deleted_at).toBeNull();
   });
 
   it('dedup lookups do NOT filter out soft-deleted rows (tombstone visible)', async () => {

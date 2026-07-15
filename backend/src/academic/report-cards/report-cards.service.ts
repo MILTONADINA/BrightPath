@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
 import {
@@ -83,7 +84,7 @@ export class ReportCardsService {
         deleted_at: null,
         class_section_id: classId,
         tenant_id: tenantId,
-        status: 'enrolled',
+        status: { in: ENROLLED_STATUSES },
       },
       include: {
         students: {

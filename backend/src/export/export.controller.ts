@@ -7,6 +7,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
 // Type-safe string extraction: returns fallback if not a string.
 function asString(value: unknown, fallback = ''): string {
@@ -63,12 +64,12 @@ export class ExportController {
     return (students || []).map((s: Record<string, unknown>) => {
       const profiles = s.profiles as Record<string, unknown> | undefined;
       const enrollments = s.student_enrollments as
-        | Array<Record<string, unknown>>
-        | undefined;
-      const enrollment = enrollments?.find((e) => e.status === 'enrolled');
+        Array<Record<string, unknown>> | undefined;
+      const enrollment = enrollments?.find((e) =>
+        ENROLLED_STATUSES.includes(e.status as string),
+      );
       const gradeLevels = enrollment?.grade_levels as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
 
       return {
         admission_number: s.admission_number,
@@ -94,8 +95,7 @@ export class ExportController {
     const client = this.supabase.getClient();
     const { data: staff, error } = await client
       .from('staff')
-      // The column is staff_number (not employee_number), and user_roles is not
-      // a PostgREST relation on staff (it keys on user_id) — the old select
+      // staff_number (not employee_number); user_roles keys on user_id — old select
       // 500'd on both. Select user_id and resolve roles separately below.
       .select(
         `

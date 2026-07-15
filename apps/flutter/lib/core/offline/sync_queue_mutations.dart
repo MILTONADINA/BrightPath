@@ -1,0 +1,74 @@
+import 'sync_operation.dart';
+
+/// Pure list-mutation helpers for [SyncQueueManager]'s read-modify-write. They
+/// operate on the freshly re-loaded queue snapshot inside `_mutate`, so the
+/// cross-isolate merge semantics are unchanged — extracted only to keep
+/// sync_queue.dart within the file-size budget.
+class SyncQueueMutations {
+  const SyncQueueMutations._();
+
+  /// Dedup-or-append an operation. An in-place update of an existing pending op
+  /// never grows the queue, so it is allowed even when the queue is full;
+  /// otherwise the capacity guard (Finding #23) may evict a TERMINAL op to make
+  /// room, and throws if none can be freed.
+  static void enqueue(
+    List<SyncOperation> q,
+    SyncOperation operation, {
+    required int maxQueueSize,
+    required int maxRetries,
+  }) {
+    // Deduplicate FIRST: an in-place update of an existing pending op never
+    // grows the queue, so it must be allowed even when the queue is full.
+    final existingIndex = q.indexWhere(
+      (op) =>
+          op.table == operation.table &&
+          op.entityId == operation.entityId &&
+          op.type == operation.type &&
+          op.status == SyncStatus.pending,
+    );
+
+    if (existingIndex >= 0) {
+      q[existingIndex] = operation.copyWith(
+        data: operation.data,
+        timestamp: operation.timestamp,
+      );
+      return;
+    }
+
+    // Capacity guard (Finding #23). Only evict TERMINAL (retry-exhausted) ops,
+    // oldest-first; never drop an unresolved op — surface an error.
+    if (q.length >= maxQueueSize) {
+      evictOldestTerminal(q, maxRetries: maxRetries);
+      if (q.length >= maxQueueSize) {
+        throw StateError(
+          'Sync queue is full ($maxQueueSize unresolved operations); '
+          'cannot accept new offline write without dropping pending data. '
+          'Reconnect to sync before saving more.',
+        );
+      }
+    }
+
+    q.add(operation);
+  }
+
+  /// Removes the oldest terminal op to make room (R4-24: conflicted ops are
+  /// server-wins-resolved + never otherwise drained, so they are evictable too).
+  static void evictOldestTerminal(
+    List<SyncOperation> q, {
+    required int maxRetries,
+  }) {
+    var oldestIndex = -1;
+    int? oldestTs;
+    for (var i = 0; i < q.length; i++) {
+      final op = q[i];
+      final terminal = op.status == SyncStatus.conflicted ||
+          (op.status == SyncStatus.failed && op.retries >= maxRetries);
+      if (!terminal) continue;
+      if (oldestTs == null || op.timestamp < oldestTs) {
+        oldestTs = op.timestamp;
+        oldestIndex = i;
+      }
+    }
+    if (oldestIndex >= 0) q.removeAt(oldestIndex);
+  }
+}

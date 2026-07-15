@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'sync_operation.dart';
+import 'sync_queue_mutations.dart';
 import 'sync_queue_persistence.dart';
 
 // Re-export the SyncOperation types so callers importing sync_queue.dart do not
@@ -82,58 +83,16 @@ class SyncQueueManager extends ChangeNotifier {
   }
 
   Future<void> enqueue(SyncOperation operation) async {
-    await _mutate((q) {
-      // Deduplicate FIRST: an in-place update of an existing pending op never
-      // grows the queue, so it must be allowed even when the queue is full.
-      final existingIndex = q.indexWhere(
-        (op) =>
-            op.table == operation.table &&
-            op.entityId == operation.entityId &&
-            op.type == operation.type &&
-            op.status == SyncStatus.pending,
-      );
-
-      if (existingIndex >= 0) {
-        q[existingIndex] = operation.copyWith(
-          data: operation.data,
-          timestamp: operation.timestamp,
-        );
-        return;
-      }
-
-      // Capacity guard (Finding #23). Only evict TERMINAL (retry-exhausted)
-      // ops, oldest-first; never drop an unresolved op — surface an error.
-      if (q.length >= maxQueueSize) {
-        _evictOldestTerminal(q);
-        if (q.length >= maxQueueSize) {
-          throw StateError(
-            'Sync queue is full ($maxQueueSize unresolved operations); '
-            'cannot accept new offline write without dropping pending data. '
-            'Reconnect to sync before saving more.',
-          );
-        }
-      }
-
-      q.add(operation);
-    });
-  }
-
-  /// Removes the oldest terminal op to make room (R4-24: conflicted ops are
-  /// server-wins-resolved + never otherwise drained, so they are evictable too).
-  void _evictOldestTerminal(List<SyncOperation> q) {
-    var oldestIndex = -1;
-    int? oldestTs;
-    for (var i = 0; i < q.length; i++) {
-      final op = q[i];
-      final terminal = op.status == SyncStatus.conflicted ||
-          (op.status == SyncStatus.failed && op.retries >= maxRetries);
-      if (!terminal) continue;
-      if (oldestTs == null || op.timestamp < oldestTs) {
-        oldestTs = op.timestamp;
-        oldestIndex = i;
-      }
-    }
-    if (oldestIndex >= 0) q.removeAt(oldestIndex);
+    // Dedup / capacity-guard logic lives in SyncQueueMutations; it runs against
+    // the freshly re-loaded queue so cross-isolate merges are preserved.
+    await _mutate(
+      (q) => SyncQueueMutations.enqueue(
+        q,
+        operation,
+        maxQueueSize: maxQueueSize,
+        maxRetries: maxRetries,
+      ),
+    );
   }
 
   Future<void> markSyncing(String id) async {

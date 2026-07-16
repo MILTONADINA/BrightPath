@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  resolveTenantTimezone,
+  tenantDayStartUtc,
+} from '../common/tenant-timezone.util';
 
 /**
  * Tenant-scoped plan-usage metrics for the Settings > Plan "Usage & Limits"
@@ -13,10 +17,19 @@ export class UsageMetricsService {
 
   async calculateRealTimeUsage(tenantId: string) {
     // Monthly quotas (SMS/WhatsApp) reset per billing cycle — count usage from
-    // the start of the current calendar month. Storage is a cumulative total.
-    const periodStart = new Date();
-    periodStart.setDate(1);
-    periodStart.setHours(0, 0, 0, 0);
+    // the start of the current calendar month. TENANT-LOCAL month boundary (a
+    // server-UTC month start would exclude the first hours of the tenant-local
+    // month for east-of-UTC tenants, undercounting the quota bar); sent_at is a
+    // UTC instant, so resolve the UTC moment of the tenant-local 1st-of-month,
+    // mirroring maintenance-requests.service.ts. Storage is a cumulative total.
+    const tz = await resolveTenantTimezone(this.prisma, tenantId);
+    const localMonth = new Intl.DateTimeFormat('en-CA', { timeZone: tz })
+      .format(new Date())
+      .slice(0, 7); // YYYY-MM
+    const periodStart = tenantDayStartUtc(
+      tz,
+      new Date(`${localMonth}-01T12:00:00Z`),
+    );
 
     const [seats, staffCount, smsAgg, whatsappAgg, storageAgg] =
       await Promise.all([

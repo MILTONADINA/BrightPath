@@ -756,6 +756,40 @@ describe('StatsService', () => {
         api_calls: null,
       });
     });
+
+    it('anchors the monthly SMS/WhatsApp window to the TENANT-LOCAL month start', async () => {
+      // East-of-UTC tenant: the quota window must begin at the tenant-local
+      // 1st-of-month 00:00 (not the server-UTC month start, which would drop
+      // the first ~3h of the local month for EAT tenants).
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.students.count.mockResolvedValue(0);
+      mockPrismaService.profiles.count.mockResolvedValue(0);
+      mockPrismaService.broadcast_logs.aggregate.mockResolvedValue({
+        _sum: { sent_count: null },
+      });
+      mockPrismaService.file_records.aggregate.mockResolvedValue({
+        _sum: { size_bytes: null },
+      });
+
+      await service.calculateRealTimeUsage('user-1');
+
+      const periodStart = mockPrismaService.broadcast_logs.aggregate.mock
+        .calls[0][0].where.sent_at.gte as Date;
+      // Formatted in the tenant tz it must land on the 1st at 00:00 local.
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Nairobi',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).formatToParts(periodStart);
+      const part = (t: string) => parts.find((p) => p.type === t)?.value;
+      expect(part('day')).toBe('01');
+      expect(['00', '24']).toContain(part('hour')); // midnight (h23 or h24)
+      expect(part('minute')).toBe('00');
+    });
   });
 
   describe('fetchSystemHealthMetrics', () => {

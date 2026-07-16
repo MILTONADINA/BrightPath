@@ -2,7 +2,6 @@ import { useMutation } from "@tanstack/react-query";
 import * as smsApi from "@/lib/api/sms";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { incrementUsage } from "@/lib/entitlements/quotaService";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
@@ -31,16 +30,9 @@ export function useSMS() {
         details: { recipients },
       });
 
-      // Track usage after successful send
-      if (data.success) {
-        try {
-          await incrementUsage(profile.tenant_id, 'sms_sent', recipients);
-        } catch (usageError) {
-          // Log but don't fail the send operation if usage tracking fails
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to track SMS usage:", usageError);
-        }
-      }
+      // Usage metering is now server-authoritative: POST /sms/send increments
+      // the tenant's sms_sent counter for the SMS it actually dispatched. A
+      // second client-side increment here would double-count.
 
       return data;
     },
@@ -71,14 +63,8 @@ export function useSMS() {
         details: { recipients: result.sent, group: params.recipientType },
       });
 
-      if (result.sent > 0) {
-        try {
-          await incrementUsage(profile.tenant_id, 'sms_sent', result.sent);
-        } catch (usageError) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to track SMS usage:", usageError);
-        }
-      }
+      // Metering is server-authoritative (POST /sms/send-bulk); no client-side
+      // increment — it would double-count the sms_sent quota.
 
       return result;
     },

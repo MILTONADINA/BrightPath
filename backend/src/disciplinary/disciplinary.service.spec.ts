@@ -1111,6 +1111,8 @@ describe('DisciplinaryService', () => {
         { id: 'i-1' },
         { id: 'i-2' },
       ]);
+      // recentIncidents is capped at take:10; totalIncidents is the uncapped count.
+      mockPrismaService.behavior_incidents.count.mockResolvedValue(15);
       mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([
         { id: 's-1' },
       ]);
@@ -1121,7 +1123,8 @@ describe('DisciplinaryService', () => {
 
       const result = await service.getStudentBehaviorSummary('s-1', 'tenant-1');
 
-      expect(result.totalIncidents).toBe(2);
+      expect(result.totalIncidents).toBe(15);
+      expect(result.recentIncidents).toHaveLength(2);
       expect(result.activeSanctions).toHaveLength(1);
       expect(result.totalCounselingSessions).toBe(3);
       expect(result.incidentsByType).toHaveLength(1);

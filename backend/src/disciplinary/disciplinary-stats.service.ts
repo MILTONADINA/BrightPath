@@ -9,24 +9,39 @@ export class DisciplinaryStatsService {
     // R6-04: behavior_incidents is soft-deleted (deleted_at). Every read here
     // must filter deleted_at: null so soft-deleted incidents never leak into a
     // student's behavior summary or its by-type / by-severity rollups.
-    const [incidents, activeSanctions, counselingSessions] = await Promise.all([
-      this.prisma.behavior_incidents.findMany({
-        where: {
-          student_id: studentId,
-          tenant_id: tenantId,
-          deleted_at: null,
-        },
-        orderBy: { incident_date: 'desc' },
-        take: 10,
-      }),
-      this.prisma.disciplinary_sanctions.findMany({
-        where: { student_id: studentId, tenant_id: tenantId, status: 'active' },
-        take: 100,
-      }),
-      this.prisma.counseling_sessions.count({
-        where: { student_id: studentId, tenant_id: tenantId },
-      }),
-    ]);
+    const [incidents, totalIncidents, activeSanctions, counselingSessions] =
+      await Promise.all([
+        this.prisma.behavior_incidents.findMany({
+          where: {
+            student_id: studentId,
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
+          orderBy: { incident_date: 'desc' },
+          take: 10,
+        }),
+        // totalIncidents must be the true (uncapped) count — the `incidents`
+        // list above is capped at 10, so incidents.length understated the total
+        // and contradicted the uncapped by-type/by-severity rollups below.
+        this.prisma.behavior_incidents.count({
+          where: {
+            student_id: studentId,
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
+        }),
+        this.prisma.disciplinary_sanctions.findMany({
+          where: {
+            student_id: studentId,
+            tenant_id: tenantId,
+            status: 'active',
+          },
+          take: 100,
+        }),
+        this.prisma.counseling_sessions.count({
+          where: { student_id: studentId, tenant_id: tenantId },
+        }),
+      ]);
 
     const incidentsByType = await this.prisma.behavior_incidents.groupBy({
       by: ['incident_type'],
@@ -45,7 +60,7 @@ export class DisciplinaryStatsService {
       totalCounselingSessions: counselingSessions,
       incidentsByType,
       incidentsBySeverity,
-      totalIncidents: incidents.length,
+      totalIncidents,
     };
   }
 

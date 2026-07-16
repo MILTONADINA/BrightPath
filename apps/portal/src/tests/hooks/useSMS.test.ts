@@ -218,7 +218,7 @@ describe('useSMS', () => {
       );
     });
 
-    it('increments usage quota after successful send', async () => {
+    it('does NOT meter usage client-side (metering is server-authoritative)', async () => {
       const { result } = renderHook(() => useSMS(), {
         wrapper: makeWrapper(),
       });
@@ -228,7 +228,9 @@ describe('useSMS', () => {
       });
 
       await act(async () => {});
-      expect(mockIncrementUsage).toHaveBeenCalledWith('tenant-abc', 'sms_sent', 1);
+      // POST /sms/send now meters sms_sent server-side; a client-side increment
+      // would double-count the tenant's quota.
+      expect(mockIncrementUsage).not.toHaveBeenCalled();
     });
 
     it('does not fail the send if usage tracking fails', async () => {

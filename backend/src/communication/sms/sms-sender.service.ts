@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EntitlementsService } from '../../entitlements/entitlements.service';
 import { SmsRecipient } from './sms-recipients.service';
 
 export interface SendSmsResult {
@@ -36,7 +37,10 @@ export class SmsSenderService {
   private readonly logger = new Logger(SmsSenderService.name);
   africastalking: AfricasTalkingClient | null = null;
 
-  constructor(private prisma: PrismaService) {
+  constructor(
+    private prisma: PrismaService,
+    private readonly entitlements: EntitlementsService,
+  ) {
     if (
       process.env.AFRICASTALKING_API_KEY &&
       process.env.AFRICASTALKING_USERNAME
@@ -155,6 +159,12 @@ export class SmsSenderService {
         }
       }
     }
+
+    // Server-authoritative metering: bump sms_sent by the count actually sent so
+    // a direct/non-portal caller is metered too. Best-effort (swallows its own).
+    const sentCount = results.filter((r) => r.success).length;
+    if (tenantId && sentCount > 0)
+      await this.entitlements.incrementUsage(tenantId, 'sms_sent', sentCount);
 
     return results;
   }

@@ -3,6 +3,7 @@ import { SmsService } from './sms.service';
 import { SmsSenderService } from './sms-sender.service';
 import { SmsRecipientsService } from './sms-recipients.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EntitlementsService } from '../../entitlements/entitlements.service';
 
 describe('SmsService', () => {
   let service: SmsService;
@@ -12,6 +13,7 @@ describe('SmsService', () => {
       create: jest.fn(),
     },
   };
+  const mockEntitlements = { incrementUsage: jest.fn() };
 
   beforeEach(async () => {
     // Ensure Africa's Talking doesn't initialize
@@ -24,6 +26,7 @@ describe('SmsService', () => {
         SmsSenderService,
         SmsRecipientsService,
         { provide: PrismaService, useValue: mockPrismaService },
+        { provide: EntitlementsService, useValue: mockEntitlements },
       ],
     }).compile();
 
@@ -96,6 +99,27 @@ describe('SmsService', () => {
       expect(mockPrismaService.broadcast_logs.create).not.toHaveBeenCalled();
     });
 
+    it('meters sms_sent server-side by the number actually sent', async () => {
+      await service.sendSms(
+        [{ phone: '+254700000001' }, { phone: '+254700000002' }],
+        'Metered',
+        undefined,
+        'tenant-1',
+      );
+      // Server-authoritative: increment sms_sent by the count actually sent (2),
+      // so a direct/non-portal caller is metered — not client-trusted.
+      expect(mockEntitlements.incrementUsage).toHaveBeenCalledWith(
+        'tenant-1',
+        'sms_sent',
+        2,
+      );
+    });
+
+    it('does not meter when no tenant context is present', async () => {
+      await service.sendSms([{ phone: '+254700000001' }], 'No tenant');
+      expect(mockEntitlements.incrementUsage).not.toHaveBeenCalled();
+    });
+
     it('should handle empty recipients array', async () => {
       const results = await service.sendSms([], 'No one to send to');
 
@@ -132,6 +156,7 @@ describe('SmsService', () => {
           SmsSenderService,
           SmsRecipientsService,
           { provide: PrismaService, useValue: mockPrismaService },
+          { provide: EntitlementsService, useValue: mockEntitlements },
         ],
       }).compile();
 
@@ -534,6 +559,7 @@ describe('SmsService', () => {
           SmsSenderService,
           SmsRecipientsService,
           { provide: PrismaService, useValue: mockPrismaService },
+          { provide: EntitlementsService, useValue: mockEntitlements },
         ],
       }).compile();
       const svc2 = module2.get<SmsService>(SmsService);

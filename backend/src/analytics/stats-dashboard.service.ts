@@ -114,41 +114,38 @@ export class StatsDashboardService {
 
   async getAcademicPerformance(userId: string, termId?: string) {
     const tenantId = await this.getTenantId(userId);
-    const where: Prisma.gradesWhereInput = {
-      tenant_id: tenantId,
-      deleted_at: null,
-    };
-    if (termId) where.term_id = termId;
-    const grades = await this.prisma.grades.findMany({
-      where,
-      include: { subjects: true },
-      take: 100,
-    });
-    const subjectStats = new Map<
-      string,
-      { name: string; scores: number[]; passed: number }
-    >();
-    grades.forEach((g) => {
-      if (!g.subject_id) return;
-      const score = Number(g.percentage || 0);
-      if (!subjectStats.has(g.subject_id))
-        subjectStats.set(g.subject_id, {
-          name: g.subjects?.name ?? 'Unknown',
-          scores: [],
-          passed: 0,
-        });
-      const entry = subjectStats.get(g.subject_id)!;
-      entry.scores.push(score);
-      if (score >= 50) entry.passed++;
-    });
-    return Array.from(subjectStats.entries()).map(([id, stats]) => ({
-      subjectId: id,
-      subjectName: stats.name,
-      averageScore: Math.round(
-        stats.scores.reduce((a, b) => a + b, 0) / stats.scores.length || 0,
-      ),
-      passRate: Math.round((stats.passed / stats.scores.length) * 100 || 0),
-      studentCount: stats.scores.length,
+    // Aggregate the FULL grade set DB-side — a take:100 unordered page is a
+    // random slice that drops subjects/biases averages; studentCount is DISTINCT
+    // students (not grade rows). Null percentage -> 0 (prior semantics).
+    const termFilter = termId
+      ? Prisma.sql`AND g.term_id = ${termId}`
+      : Prisma.empty;
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        subject_id: string;
+        subject_name: string;
+        average_score: number;
+        pass_rate: number;
+        student_count: number;
+      }>
+    >(Prisma.sql`
+      SELECT g.subject_id AS subject_id,
+             COALESCE(s.name, 'Unknown') AS subject_name,
+             ROUND(AVG(COALESCE(g.percentage, 0)))::int AS average_score,
+             ROUND(100.0 * COUNT(*) FILTER (WHERE COALESCE(g.percentage, 0) >= 50) / NULLIF(COUNT(*), 0))::int AS pass_rate,
+             COUNT(DISTINCT g.student_id)::int AS student_count
+      FROM grades g
+      LEFT JOIN subjects s ON s.id = g.subject_id
+      WHERE g.tenant_id = ${tenantId} AND g.deleted_at IS NULL AND g.subject_id IS NOT NULL
+        ${termFilter}
+      GROUP BY g.subject_id, s.name
+    `);
+    return rows.map((r) => ({
+      subjectId: r.subject_id,
+      subjectName: r.subject_name,
+      averageScore: Number(r.average_score) || 0,
+      passRate: Number(r.pass_rate) || 0,
+      studentCount: Number(r.student_count) || 0,
     }));
   }
 

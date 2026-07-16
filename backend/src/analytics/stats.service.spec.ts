@@ -489,72 +489,84 @@ describe('StatsService', () => {
       });
     });
 
-    it('should return academic performance grouped by subject', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { subject_id: 'sub-1', percentage: 80, subjects: { name: 'Math' } },
-        { subject_id: 'sub-1', percentage: 60, subjects: { name: 'Math' } },
-        { subject_id: 'sub-2', percentage: 45, subjects: { name: 'English' } },
+    it('maps the DB-side per-subject aggregate (full set, distinct students)', async () => {
+      // The service now aggregates the FULL grade set in SQL — never a take:100
+      // sample — and returns DISTINCT student counts (not grade-row counts).
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          subject_id: 'sub-1',
+          subject_name: 'Math',
+          average_score: 70,
+          pass_rate: 100,
+          student_count: 2,
+        },
+        {
+          subject_id: 'sub-2',
+          subject_name: 'English',
+          average_score: 45,
+          pass_rate: 0,
+          student_count: 1,
+        },
       ]);
 
       const result = await service.getAcademicPerformance('user-1');
 
-      expect(result).toHaveLength(2);
-      const math = result.find((r) => r.subjectName === 'Math');
-      expect(math).toMatchObject({
-        averageScore: 70,
-        passRate: 100,
-        studentCount: 2,
-      });
-      const english = result.find((r) => r.subjectName === 'English');
-      expect(english).toMatchObject({
-        averageScore: 45,
+      expect(result).toEqual([
+        {
+          subjectId: 'sub-1',
+          subjectName: 'Math',
+          averageScore: 70,
+          passRate: 100,
+          studentCount: 2,
+        },
+        {
+          subjectId: 'sub-2',
+          subjectName: 'English',
+          averageScore: 45,
+          passRate: 0,
+          studentCount: 1,
+        },
+      ]);
+    });
+
+    it('coerces bigint/null aggregate columns to safe numbers', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          subject_id: 'sub-1',
+          subject_name: 'Art',
+          average_score: null,
+          pass_rate: null,
+          student_count: BigInt(3),
+        },
+      ]);
+
+      const result = await service.getAcademicPerformance('user-1');
+
+      expect(result[0]).toEqual({
+        subjectId: 'sub-1',
+        subjectName: 'Art',
+        averageScore: 0,
         passRate: 0,
-        studentCount: 1,
+        studentCount: 3,
       });
     });
 
-    it('should skip grades without subject_id', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { subject_id: null, percentage: 80, subjects: null },
-        { subject_id: 'sub-1', percentage: 70, subjects: { name: 'Math' } },
-      ]);
-
-      const result = await service.getAcademicPerformance('user-1');
-
-      expect(result).toHaveLength(1);
-    });
-
-    it('should filter by termId when provided', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+    it('scopes the aggregate to the caller tenant and the term when provided', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await service.getAcademicPerformance('user-1', 'term-1');
 
-      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ term_id: 'term-1' }),
-        }),
-      );
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        values: unknown[];
+      };
+      // tenant + term are bound parameters of the aggregate query.
+      expect(sql.values).toContain('tenant-1');
+      expect(sql.values).toContain('term-1');
     });
 
-    it('should handle grades with null percentage', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { subject_id: 'sub-1', percentage: null, subjects: { name: 'Art' } },
-      ]);
-
-      const result = await service.getAcademicPerformance('user-1');
-
-      expect(result[0].averageScore).toBe(0);
-      expect(result[0].passRate).toBe(0);
-    });
-
-    it('should use "Unknown" for missing subject name', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { subject_id: 'sub-1', percentage: 70, subjects: null },
-      ]);
-
-      const result = await service.getAcademicPerformance('user-1');
-
-      expect(result[0].subjectName).toBe('Unknown');
+    it('returns an empty list when the tenant has no grades', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+      expect(await service.getAcademicPerformance('user-1')).toEqual([]);
     });
   });
 

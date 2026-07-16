@@ -80,6 +80,34 @@ describe('GradesTeacherStatsService', () => {
     });
   });
 
+  it('scopes queries to the EXACT (class,subject) pairs, not the cross-product', async () => {
+    mockResolver.resolveStaffId.mockResolvedValue('staff-1');
+    mockResolver.getTeacherClassSubjects.mockResolvedValue([
+      { class_section_id: 'A', subject_id: 'Math' },
+      { class_section_id: 'B', subject_id: 'English' },
+    ]);
+    mockPrisma.assessments.count.mockResolvedValue(0);
+    mockPrisma.assignment_submissions.count.mockResolvedValue(0);
+    mockPrisma.grades.aggregate.mockResolvedValue({
+      _avg: { percentage: null },
+    });
+
+    await service.getAssessmentStats('user-1', 'tenant-1');
+
+    // The queries must OR the real pairs — an IN×IN cross-product would also
+    // match (A,English)/(B,Math), assessments/grades taught by OTHER teachers.
+    const pairOr = [
+      { class_section_id: 'A', subject_id: 'Math' },
+      { class_section_id: 'B', subject_id: 'English' },
+    ];
+    expect(mockPrisma.assessments.count).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-1', OR: pairOr },
+    });
+    const aggWhere = mockPrisma.grades.aggregate.mock.calls[0][0].where;
+    expect(aggWhere.OR).toEqual(pairOr);
+    expect(aggWhere.subject_id).toBeUndefined();
+  });
+
   it('returns null average when no grades exist', async () => {
     mockResolver.resolveStaffId.mockResolvedValue('staff-1');
     mockResolver.getTeacherClassSubjects.mockResolvedValue([

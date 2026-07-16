@@ -6,9 +6,10 @@ import { SmsMessagesService } from './sms-messages.service';
 import { SmsController } from './sms.controller';
 import { SmsMessagesController } from './sms-messages.controller';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { EntitlementsModule } from '../../entitlements/entitlements.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, EntitlementsModule],
   controllers: [SmsController, SmsMessagesController],
   providers: [
     SmsService,

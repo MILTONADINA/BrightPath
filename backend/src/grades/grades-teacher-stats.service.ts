@@ -38,25 +38,23 @@ export class GradesTeacherStatsService {
     if (pairs.length === 0) return empty;
 
     const classIds = [...new Set(pairs.map((p) => p.class_section_id))];
-    const subjectIds = [...new Set(pairs.map((p) => p.subject_id))];
+    // Match ONLY the teacher's actual (class_section, subject) pairs. Flattening
+    // into two independent IN-lists would match the full class×subject CROSS-
+    // PRODUCT, counting assessments/grades for (class, subject) combos taught by
+    // OTHER teachers and inflating the totals + polluting the class average.
+    const pairOr = pairs.map((p) => ({
+      class_section_id: p.class_section_id,
+      subject_id: p.subject_id,
+    }));
     const now = new Date();
 
     const [totalAssessments, upcomingAssessments, ungradedSubmissions, agg] =
       await Promise.all([
         this.prisma.assessments.count({
-          where: {
-            tenant_id: tenantId,
-            class_section_id: { in: classIds },
-            subject_id: { in: subjectIds },
-          },
+          where: { tenant_id: tenantId, OR: pairOr },
         }),
         this.prisma.assessments.count({
-          where: {
-            tenant_id: tenantId,
-            class_section_id: { in: classIds },
-            subject_id: { in: subjectIds },
-            due_date: { gte: now },
-          },
+          where: { tenant_id: tenantId, OR: pairOr, due_date: { gte: now } },
         }),
         this.prisma.assignment_submissions.count({
           where: {
@@ -76,12 +74,7 @@ export class GradesTeacherStatsService {
           },
         }),
         this.prisma.grades.aggregate({
-          where: {
-            tenant_id: tenantId,
-            class_section_id: { in: classIds },
-            subject_id: { in: subjectIds },
-            deleted_at: null,
-          },
+          where: { tenant_id: tenantId, OR: pairOr, deleted_at: null },
           _avg: { percentage: true },
         }),
       ]);

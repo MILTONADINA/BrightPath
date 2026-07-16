@@ -34,23 +34,19 @@ export class PlanTemplatesService {
   }
 
   async create(data: CreatePlanTemplateDto) {
-    try {
-      return await this.prisma.plan_templates.create({
-        data: {
-          name: data.name,
-          version: data.version || 1,
-          status: data.status || 'draft',
-          features: (data.features || {}) as Prisma.InputJsonValue,
-          parameters: (data.parameters || {}) as Prisma.InputJsonValue,
-          pricing: (data.pricing || {}) as Prisma.InputJsonValue,
-        },
-      });
-    } catch (error) {
-      return {
-        error: 'Failed to create plan template',
-        details: String(error),
-      };
-    }
+    // Let prisma errors propagate — the global HttpExceptionFilter +
+    // prisma-error.mapper turn them into the correct HTTP status. Swallowing
+    // here would emit a false 201 with no row written.
+    return this.prisma.plan_templates.create({
+      data: {
+        name: data.name,
+        version: data.version || 1,
+        status: data.status || 'draft',
+        features: (data.features || {}) as Prisma.InputJsonValue,
+        parameters: (data.parameters || {}) as Prisma.InputJsonValue,
+        pricing: (data.pricing || {}) as Prisma.InputJsonValue,
+      },
+    });
   }
 
   async update(id: string, data: UpdatePlanTemplateDto) {

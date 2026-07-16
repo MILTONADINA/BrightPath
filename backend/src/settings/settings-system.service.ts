@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { mergeTenantSettings } from '../organization/tenant-settings-merge.helper';
 
 /**
  * Write-side service for tenant-scoped system settings and the caller's own
@@ -47,26 +48,23 @@ export class SettingsSystemService {
       settings?: Record<string, unknown>;
     },
   ) {
+    // Existence check only (select id) — NOT the settings blob, so there is no
+    // read-modify-write to lose. The settings patch is then merged ATOMICALLY
+    // (jsonb ||, right operand wins per top-level key), so a concurrent sub-key
+    // save (taxConfig/calendar/...) is never clobbered. Scalars are direct.
     const tenant = await this.prisma.tenants.findUnique({
       where: { id: tenantId },
-      select: { settings: true },
+      select: { id: true },
     });
     if (!tenant) throw new NotFoundException('Tenant not found');
+
+    if (data.settings !== undefined) {
+      await mergeTenantSettings(this.prisma, tenantId, data.settings);
+    }
 
     const update: Prisma.tenantsUpdateInput = { updated_at: new Date() };
     if (data.timezone !== undefined) update.timezone = data.timezone;
     if (data.currency !== undefined) update.currency = data.currency;
-    if (data.settings !== undefined) {
-      const current =
-        tenant.settings && typeof tenant.settings === 'object'
-          ? (tenant.settings as Record<string, unknown>)
-          : {};
-      update.settings = {
-        ...current,
-        ...data.settings,
-      } as Prisma.InputJsonValue;
-    }
-
     return this.prisma.tenants.update({
       where: { id: tenantId },
       data: update,

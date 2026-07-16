@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { setTenantSettingsKey } from '../organization/tenant-settings-merge.helper';
 import {
   AuthCalendarBillingService,
   CalendarSettingsResult,
@@ -42,29 +43,20 @@ export class CalendarSettingsWriteService {
     },
   ): Promise<CalendarSettingsResult | null> {
     if (!tenantId) return null;
-    const tenant = await this.prisma.tenants.findUnique({
-      where: { id: tenantId },
-      select: { settings: true },
-    });
-    if (!tenant) return null;
-
-    const base =
-      tenant.settings && typeof tenant.settings === 'object'
-        ? (tenant.settings as Record<string, unknown>)
-        : {};
-    const nextSettings = {
-      ...base,
-      calendar: {
+    // Atomic single-statement merge of ONLY settings.calendar (jsonb_set) so a
+    // concurrent write to another settings sub-key (taxConfig/config/...) is
+    // never clobbered by a stale read-modify-write. 0 rows = tenant not found.
+    const affected = await setTenantSettingsKey(
+      this.prisma,
+      tenantId,
+      'calendar',
+      {
         weekend_days: overrides.weekend_days,
         work_week_start: overrides.work_week_start,
         academic_year_start_month: overrides.academic_year_start_month,
       },
-    };
-
-    await this.prisma.tenants.update({
-      where: { id: tenantId },
-      data: { settings: nextSettings },
-    });
+    );
+    if (affected === 0) return null;
 
     return this.read.getCalendarSettings(tenantId);
   }

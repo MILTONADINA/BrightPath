@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildAssessmentCoverage } from './grades-academic-reports.util';
 
 /** Shape consumed by apps/portal grades/reports.ts `AssessmentCoverage`. */
 export interface AssessmentCoverageRow {
@@ -52,52 +53,18 @@ export class GradesAcademicReportsService {
     return u?.tenant_id ?? null;
   }
 
-  /** Per-subject count of assessments vs. those with at least one grade. */
+  /**
+   * Per-subject count of assessments vs. those with at least one grade.
+   * Delegates to a DB-side full-set aggregation (see the util) so tenants with
+   * more than a few thousand assessments are not undercounted by a sample cap.
+   */
   async assessmentCoverage(
     userId: string,
     classId?: string,
   ): Promise<AssessmentCoverageRow[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    const assessments = await this.prisma.assessments.findMany({
-      where: {
-        tenant_id: tenantId,
-        subject_id: { not: null },
-        ...(classId ? { class_section_id: classId } : {}),
-      },
-      select: {
-        id: true,
-        subject_id: true,
-        subjects: { select: { name: true } },
-      },
-      take: 1000,
-    });
-    if (!assessments.length) return [];
-    const gradedGroups = await this.prisma.grades.groupBy({
-      by: ['assessment_id'],
-      where: { deleted_at: null, tenant_id: tenantId },
-    });
-    const gradedIds = new Set(gradedGroups.map((g) => g.assessment_id));
-    const bySubject = new Map<string, AssessmentCoverageRow>();
-    for (const a of assessments) {
-      if (!a.subject_id) continue;
-      const row = bySubject.get(a.subject_id) ?? {
-        subject_id: a.subject_id,
-        subject_name: a.subjects?.name ?? 'Subject',
-        total_assessments: 0,
-        graded_count: 0,
-        coverage_rate: 0,
-      };
-      row.total_assessments += 1;
-      if (gradedIds.has(a.id)) row.graded_count += 1;
-      bySubject.set(a.subject_id, row);
-    }
-    return [...bySubject.values()].map((r) => ({
-      ...r,
-      coverage_rate: r.total_assessments
-        ? Math.round((r.graded_count / r.total_assessments) * 100)
-        : 0,
-    }));
+    return buildAssessmentCoverage(this.prisma, tenantId, classId);
   }
 
   /** Derives a requirement row per tenant program from program_courses. */

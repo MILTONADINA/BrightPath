@@ -8,6 +8,9 @@ describe('SettingsSystemService', () => {
   const mockPrisma = {
     system_settings: { upsert: jest.fn() },
     tenants: { findUnique: jest.fn(), update: jest.fn() },
+    // Atomic jsonb top-level merge (mergeTenantSettings); the settings blob is
+    // no longer read-modify-written through tenants.update.
+    $executeRaw: jest.fn().mockResolvedValue(1),
   };
 
   beforeEach(async () => {
@@ -69,10 +72,8 @@ describe('SettingsSystemService', () => {
       ).rejects.toThrow('Tenant not found');
     });
 
-    it('merges settings JSON and updates timezone/currency', async () => {
-      mockPrisma.tenants.findUnique.mockResolvedValue({
-        settings: { language: 'en' },
-      });
+    it('merges settings ATOMICALLY (jsonb ||) and updates timezone/currency scalars', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({ id: 't-1' });
       mockPrisma.tenants.update.mockResolvedValue({ id: 't-1' });
 
       await service.updateLocalization('t-1', {
@@ -81,26 +82,34 @@ describe('SettingsSystemService', () => {
         settings: { date_format: 'DD/MM/YYYY' },
       });
 
-      expect(mockPrisma.tenants.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 't-1' },
-          data: expect.objectContaining({
-            timezone: 'Africa/Lagos',
-            currency: 'NGN',
-            settings: { language: 'en', date_format: 'DD/MM/YYYY' },
-          }),
-        }),
+      // The settings patch is merged via an atomic jsonb concat (no whole-column
+      // read-modify-write that could clobber a concurrent sub-key save).
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+      const sql = mockPrisma.$executeRaw.mock.calls[0][0] as {
+        values: unknown[];
+      };
+      expect(sql.values).toContain(
+        JSON.stringify({ date_format: 'DD/MM/YYYY' }),
       );
+      // tenants.update carries ONLY the scalar columns, never settings.
+      const data = mockPrisma.tenants.update.mock.calls[0][0].data;
+      expect(data.timezone).toBe('Africa/Lagos');
+      expect(data.currency).toBe('NGN');
+      expect(data).not.toHaveProperty('settings');
     });
 
-    it('starts from an empty object when existing settings are not an object', async () => {
-      mockPrisma.tenants.findUnique.mockResolvedValue({ settings: null });
+    it('merges the settings patch atomically without a prior settings read', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({ id: 't-1' });
       mockPrisma.tenants.update.mockResolvedValue({ id: 't-1' });
       await service.updateLocalization('t-1', {
         settings: { theme: 'dark' },
       });
+      const sql = mockPrisma.$executeRaw.mock.calls[0][0] as {
+        values: unknown[];
+      };
+      expect(sql.values).toContain(JSON.stringify({ theme: 'dark' }));
       const data = mockPrisma.tenants.update.mock.calls[0][0].data;
-      expect(data.settings).toEqual({ theme: 'dark' });
+      expect(data).not.toHaveProperty('settings');
       expect(data).not.toHaveProperty('timezone');
       expect(data).not.toHaveProperty('currency');
     });

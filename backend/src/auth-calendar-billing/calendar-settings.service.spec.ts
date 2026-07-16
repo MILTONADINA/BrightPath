@@ -7,6 +7,7 @@ describe('CalendarSettingsWriteService', () => {
   let service: CalendarSettingsWriteService;
   let prisma: {
     tenants: { findUnique: jest.Mock; update: jest.Mock };
+    $executeRaw: jest.Mock;
   };
   let read: {
     getTenantId: jest.Mock;
@@ -22,6 +23,9 @@ describe('CalendarSettingsWriteService', () => {
   beforeEach(async () => {
     prisma = {
       tenants: { findUnique: jest.fn(), update: jest.fn() },
+      // Atomic jsonb_set merge (1 row = tenant exists) — the read-modify-write
+      // findUnique/update path is gone.
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     read = {
       getTenantId: jest.fn(),
@@ -51,63 +55,32 @@ describe('CalendarSettingsWriteService', () => {
     expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
   });
 
-  it('returns null when the tenant does not exist', async () => {
-    prisma.tenants.findUnique.mockResolvedValue(null);
+  it('returns null when the tenant does not exist (0 rows affected)', async () => {
+    prisma.$executeRaw.mockResolvedValue(0);
     const result = await service.saveCalendarSettings('t-1', overrides);
     expect(result).toBeNull();
-    expect(prisma.tenants.update).not.toHaveBeenCalled();
+    expect(read.getCalendarSettings).not.toHaveBeenCalled();
   });
 
-  it('merges calendar overrides into the existing settings blob and re-reads', async () => {
-    prisma.tenants.findUnique.mockResolvedValue({
-      settings: { branding: { logo: 'x' }, calendar: { weekend_days: [5] } },
-    });
-    prisma.tenants.update.mockResolvedValue({});
+  it('atomically merges ONLY settings.calendar (jsonb_set) and re-reads', async () => {
+    prisma.$executeRaw.mockResolvedValue(1);
     const fresh = { id: 't-1', tenant_id: 't-1', country_code: 'KE' };
     read.getCalendarSettings.mockResolvedValue(fresh);
 
     const result = await service.saveCalendarSettings('t-1', overrides);
 
-    expect(prisma.tenants.update).toHaveBeenCalledWith({
-      where: { id: 't-1' },
-      data: {
-        settings: {
-          branding: { logo: 'x' },
-          calendar: overrides,
-        },
-      },
-    });
+    // One atomic statement, NOT a whole-column read-modify-write.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
+    expect(prisma.tenants.update).not.toHaveBeenCalled();
+    // The bound values carry the calendar sub-key path + the overrides + tenant,
+    // proving only that sub-key is touched (concurrent taxConfig/config saves
+    // are not clobbered).
+    const sql = prisma.$executeRaw.mock.calls[0][0] as { values: unknown[] };
+    expect(sql.values).toContain('{calendar}');
+    expect(sql.values).toContain(JSON.stringify(overrides));
+    expect(sql.values).toContain('t-1');
     expect(result).toBe(fresh);
     expect(read.getCalendarSettings).toHaveBeenCalledWith('t-1');
-  });
-
-  it('handles a tenant with no prior settings blob', async () => {
-    prisma.tenants.findUnique.mockResolvedValue({ settings: null });
-    prisma.tenants.update.mockResolvedValue({});
-    read.getCalendarSettings.mockResolvedValue(null);
-
-    await service.saveCalendarSettings('t-1', overrides);
-
-    expect(prisma.tenants.update).toHaveBeenCalledWith({
-      where: { id: 't-1' },
-      data: { settings: { calendar: overrides } },
-    });
-  });
-
-  it('starts from an empty blob when settings is truthy but not an object', async () => {
-    // settings is a non-object truthy value (e.g. a legacy string) — the
-    // `typeof === 'object'` arm is false, so we must fall back to {}.
-    prisma.tenants.findUnique.mockResolvedValue({
-      settings: 'legacy-string' as unknown,
-    });
-    prisma.tenants.update.mockResolvedValue({});
-    read.getCalendarSettings.mockResolvedValue(null);
-
-    await service.saveCalendarSettings('t-1', overrides);
-
-    expect(prisma.tenants.update).toHaveBeenCalledWith({
-      where: { id: 't-1' },
-      data: { settings: { calendar: overrides } },
-    });
   });
 });

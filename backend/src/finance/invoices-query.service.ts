@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { buildInvoiceListWhere } from './invoice-list-where.helper';
+import { computeInvoiceStats, emptyInvoiceStats } from './invoice-stats.helper';
 
 /** InvoicesQueryService — read-side methods (findAll/findOne/findRecent/findUnpaid/getStats) split from InvoicesService. */
 @Injectable()
@@ -149,51 +150,8 @@ export class InvoicesQueryService {
       select: { tenant_id: true },
     });
 
-    if (!user?.tenant_id) {
-      return {
-        totalInvoiced: 0,
-        totalCollected: 0,
-        totalPending: 0,
-        totalInvoices: 0,
-        paidCount: 0,
-        pendingCount: 0,
-        overdueCount: 0,
-      };
-    }
+    if (!user?.tenant_id) return emptyInvoiceStats();
 
-    const aggregations = await this.prisma.invoices.aggregate({
-      where: { tenant_id: user.tenant_id, deleted_at: null },
-      _sum: { total_amount: true, amount_paid: true },
-      _count: { id: true },
-    });
-
-    const paidCount = await this.prisma.invoices.count({
-      where: { tenant_id: user.tenant_id, deleted_at: null, status: 'paid' },
-    });
-
-    const pendingCount = await this.prisma.invoices.count({
-      where: {
-        tenant_id: user.tenant_id,
-        deleted_at: null,
-        status: { in: ['pending', 'draft'] },
-      },
-    });
-
-    const overdueCount = await this.prisma.invoices.count({
-      where: { tenant_id: user.tenant_id, deleted_at: null, status: 'overdue' },
-    });
-
-    const totalInvoiced = Number(aggregations._sum.total_amount) || 0;
-    const totalCollected = Number(aggregations._sum.amount_paid) || 0;
-
-    return {
-      totalInvoiced,
-      totalCollected,
-      totalPending: totalInvoiced - totalCollected,
-      totalInvoices: aggregations._count.id || 0,
-      paidCount,
-      pendingCount,
-      overdueCount,
-    };
+    return computeInvoiceStats(this.prisma, user.tenant_id);
   }
 }

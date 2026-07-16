@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 
@@ -17,63 +18,70 @@ export class AdvancedPerformanceService {
     });
     if (!user?.tenant_id) return [];
 
-    // grades.created_at is @db.Timestamptz; bucket by the tenant-local month so
-    // a record near a month boundary isn't mis-attributed to the UTC month for
-    // non-UTC tenants.
+    // grades.created_at is @db.Timestamptz; bucket by the tenant-local month
+    // (Postgres `AT TIME ZONE` uses the same IANA db as Intl) so a record near a
+    // month boundary isn't mis-attributed to the UTC month for non-UTC tenants —
+    // e.g. 2026-02-01T01:00Z is Jan for a UTC-10 tenant.
     const tz = await resolveTenantTimezone(this.prisma, user.tenant_id);
-    const monthFmt = new Intl.DateTimeFormat('en-CA', {
-      timeZone: tz,
-      year: 'numeric',
-      month: '2-digit',
-    });
 
-    const whereClause: Record<string, unknown> = {
-      tenant_id: user.tenant_id,
-      deleted_at: null,
-    };
-    if (studentId) whereClause.student_id = studentId;
+    // Aggregate the FULL matching set DB-side: GROUP BY course + tenant-local
+    // month, AVG(marks_obtained). The old take:100 DESC page averaged only the
+    // newest 100 grades across ALL students on a tenant-wide (studentId omitted)
+    // call — courses silently vanished and `average` became one session's mean.
+    // Mirrors getAdvancedAnalytics in this file, which aggregates DB-side.
+    const studentFilter = studentId
+      ? Prisma.sql`AND g.student_id = ${studentId}::uuid`
+      : Prisma.empty;
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        course_id: string;
+        course_name: string;
+        month: string;
+        avg_marks: number | null;
+      }>
+    >(Prisma.sql`
+      SELECT a.course_id AS course_id,
+             COALESCE(c.course_name, 'Unknown') AS course_name,
+             to_char(g.created_at AT TIME ZONE ${tz}, 'YYYY-MM') AS month,
+             AVG(g.marks_obtained) AS avg_marks
+      FROM grades g
+      JOIN assessments a ON a.id = g.assessment_id
+      LEFT JOIN courses c ON c.id = a.course_id
+      WHERE g.tenant_id = ${user.tenant_id}::uuid
+        AND g.deleted_at IS NULL
+        AND a.course_id IS NOT NULL
+        ${studentFilter}
+      GROUP BY a.course_id, c.course_name,
+               to_char(g.created_at AT TIME ZONE ${tz}, 'YYYY-MM')
+    `);
 
-    const grades = await this.prisma.grades.findMany({
-      where: whereClause,
-      include: { assessments: { include: { courses: true } } },
-      // DESC so the 100-row cap samples the MOST RECENT grades — an asc cap
-      // permanently shows the oldest 100 (stale trend) once a tenant crosses
-      // 100 grades. The month buckets are re-sorted ascending downstream.
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-
-    const courseData: Record<
+    // Group the per-(course, month) averages back into one entry per course,
+    // preserving first-seen order. monthly maps month -> that month's DB-side
+    // average of marks_obtained.
+    const courseData = new Map<
       string,
-      {
-        courseName: string;
-        courseId: string;
-        monthlyScores: Record<string, number[]>;
+      { courseName: string; courseId: string; monthly: Map<string, number> }
+    >();
+    for (const r of rows ?? []) {
+      if (!r.course_id) continue;
+      let entry = courseData.get(r.course_id);
+      if (!entry) {
+        entry = {
+          courseName: r.course_name || 'Unknown',
+          courseId: r.course_id,
+          monthly: new Map(),
+        };
+        courseData.set(r.course_id, entry);
       }
-    > = {};
-
-    for (const g of grades) {
-      const courseId = g.assessments?.course_id;
-      if (!courseId) continue;
-      const courseName = g.assessments?.courses?.course_name || 'Unknown';
-      const month = g.created_at
-        ? monthFmt.format(new Date(g.created_at)).slice(0, 7)
-        : 'unknown';
-      const score = Number(g.marks_obtained) || 0;
-
-      if (!courseData[courseId])
-        courseData[courseId] = { courseName, courseId, monthlyScores: {} };
-      if (!courseData[courseId].monthlyScores[month])
-        courseData[courseId].monthlyScores[month] = [];
-      courseData[courseId].monthlyScores[month].push(score);
+      entry.monthly.set(r.month, Number(r.avg_marks) || 0);
     }
 
-    return Object.values(courseData).map((course) => {
-      const months = Object.keys(course.monthlyScores).sort();
-      const scores = months.map((month) => {
-        const ms = course.monthlyScores[month];
-        return ms.reduce((sum, s) => sum + s, 0) / ms.length;
-      });
+    return Array.from(courseData.values()).map((course) => {
+      const months = Array.from(course.monthly.keys()).sort();
+      // scores = unrounded per-month means (in month order). `average` is the
+      // mean of those monthly means (each month weighted equally), matching the
+      // prior JS semantics; the returned scores are rounded to 1dp.
+      const scores = months.map((month) => course.monthly.get(month) as number);
       const average =
         scores.length > 0
           ? scores.reduce((sum, s) => sum + s, 0) / scores.length

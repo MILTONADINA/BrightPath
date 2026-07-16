@@ -10,6 +10,8 @@ describe('OrganizationTaxConfigService', () => {
   const prisma = {
     profiles: { findUnique: jest.fn() },
     tenants: { findUnique: jest.fn(), update: jest.fn() },
+    // Atomic jsonb_set merge (1 row affected = tenant exists).
+    $executeRaw: jest.fn().mockResolvedValue(1),
   };
 
   const sample: TaxConfig = {
@@ -23,6 +25,7 @@ describe('OrganizationTaxConfigService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    prisma.$executeRaw.mockResolvedValue(1);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         OrganizationTaxConfigService,
@@ -87,31 +90,29 @@ describe('OrganizationTaxConfigService', () => {
       expect(prisma.tenants.update).not.toHaveBeenCalled();
     });
 
-    it('persists under settings.taxConfig and preserves other settings', async () => {
-      prisma.tenants.findUnique.mockResolvedValue({
-        settings: { config: { keep: 1 } },
-      });
-      prisma.tenants.update.mockResolvedValue({});
+    it('atomically merges ONLY settings.taxConfig (jsonb_set), not the whole blob', async () => {
       const res = await service.saveTaxConfig('u1', sample, 't1');
       expect(res).toEqual(sample);
-      const arg = prisma.tenants.update.mock.calls[0][0];
-      expect(arg.where).toEqual({ id: 't1' });
-      expect(arg.data.settings).toMatchObject({
-        config: { keep: 1 },
-        taxConfig: sample,
-      });
-      expect(arg.data.updated_at).toBeInstanceOf(Date);
+      // One atomic statement — no whole-column read-modify-write (which could
+      // clobber a concurrent calendar/config/translations save).
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.tenants.update).not.toHaveBeenCalled();
+      const sql = prisma.$executeRaw.mock.calls[0][0] as { values: unknown[] };
+      expect(sql.values).toContain('{taxConfig}');
+      expect(sql.values).toContain(JSON.stringify(sample));
+      expect(sql.values).toContain('t1');
     });
 
     it('normalizes the incoming config before persisting', async () => {
-      prisma.tenants.findUnique.mockResolvedValue({ settings: null });
-      prisma.tenants.update.mockResolvedValue({});
       const res = await service.saveTaxConfig(
         'u1',
         { ...sample, type: 'invalid' as TaxConfig['type'] },
         't1',
       );
       expect(res?.type).toBe('vat');
+      // The normalized (not raw) config is what gets persisted.
+      const sql = prisma.$executeRaw.mock.calls[0][0] as { values: unknown[] };
+      expect(sql.values).toContain(JSON.stringify({ ...sample, type: 'vat' }));
     });
   });
 });

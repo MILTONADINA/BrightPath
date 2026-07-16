@@ -9,7 +9,8 @@ describe('GradesAcademicReportsService', () => {
   let service: GradesAcademicReportsService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    assessments: { findMany: jest.Mock };
+    assessments: { groupBy: jest.Mock };
+    subjects: { findMany: jest.Mock };
     grades: { groupBy: jest.Mock; findMany: jest.Mock };
     programs: { findFirst: jest.Mock; findMany: jest.Mock };
   };
@@ -17,7 +18,8 @@ describe('GradesAcademicReportsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
-      assessments: { findMany: jest.fn().mockResolvedValue([]) },
+      assessments: { groupBy: jest.fn().mockResolvedValue([]) },
+      subjects: { findMany: jest.fn().mockResolvedValue([]) },
       grades: {
         groupBy: jest.fn().mockResolvedValue([]),
         findMany: jest.fn().mockResolvedValue([]),
@@ -49,16 +51,25 @@ describe('GradesAcademicReportsService', () => {
   });
 
   it('assessmentCoverage aggregates per subject, computes coverage, filters by class', async () => {
-    prisma.assessments.findMany.mockResolvedValueOnce([
-      { id: 'a1', subject_id: 's1', subjects: { name: 'Math' } },
-      { id: 'a2', subject_id: 's1', subjects: { name: 'Math' } },
-      { id: 'a3', subject_id: 's2', subjects: null },
-      { id: 'a4', subject_id: null, subjects: null }, // defensive skip branch
-    ]);
+    prisma.assessments.groupBy
+      // total per subject (full set) — includes a null subject_id row that is skipped
+      .mockResolvedValueOnce([
+        { subject_id: 's1', _count: 2 },
+        { subject_id: 's2', _count: 1 },
+        { subject_id: null, _count: 3 },
+      ])
+      // graded assessments per subject (restricted to graded ids, full set)
+      .mockResolvedValueOnce([{ subject_id: 's1', _count: 1 }]);
     prisma.grades.groupBy.mockResolvedValueOnce([{ assessment_id: 'a1' }]);
+    // s2 has no name row -> falls back to 'Subject'
+    prisma.subjects.findMany.mockResolvedValueOnce([
+      { id: 's1', name: 'Math' },
+    ]);
     const res = await service.assessmentCoverage(U, 'class-1');
-    expect(prisma.assessments.findMany).toHaveBeenCalledWith(
+    expect(prisma.assessments.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
+        by: ['subject_id'],
+        _count: true,
         where: expect.objectContaining({
           tenant_id: T,
           class_section_id: 'class-1',
@@ -81,6 +92,34 @@ describe('GradesAcademicReportsService', () => {
         coverage_rate: 0,
       },
     ]);
+  });
+
+  it('assessmentCoverage counts the FULL set via groupBy (no 1000-row sampling cap)', async () => {
+    // A tenant with far more assessments than the old take:1000 sample would
+    // have truncated: the DB-side groupBy must report the true totals.
+    prisma.assessments.groupBy
+      .mockResolvedValueOnce([{ subject_id: 's1', _count: 5000 }]) // total (full set)
+      .mockResolvedValueOnce([{ subject_id: 's1', _count: 4000 }]); // graded subset
+    prisma.grades.groupBy.mockResolvedValueOnce(
+      Array.from({ length: 4000 }, (_, i) => ({ assessment_id: `a${i}` })),
+    );
+    prisma.subjects.findMany.mockResolvedValueOnce([
+      { id: 's1', name: 'Math' },
+    ]);
+    const res = await service.assessmentCoverage(U);
+    expect(res).toEqual([
+      {
+        subject_id: 's1',
+        subject_name: 'Math',
+        total_assessments: 5000,
+        graded_count: 4000,
+        coverage_rate: 80,
+      },
+    ]);
+    // No sampling cap: the aggregation must not carry a `take`.
+    expect(prisma.assessments.groupBy).toHaveBeenCalledWith(
+      expect.not.objectContaining({ take: expect.anything() }),
+    );
   });
 
   // ---- programRequirements ---------------------------------------------

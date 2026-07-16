@@ -55,10 +55,10 @@ describe('PlanTemplatesService', () => {
       );
     });
 
-    it('returns an error object on failure', async () => {
-      prisma.plan_templates.create.mockRejectedValue(new Error('constraint'));
-      const result = await service.create({ name: 'Bad' } as never);
-      expect(result).toHaveProperty('error');
+    it('rejects (throws) on a prisma error instead of swallowing it', async () => {
+      const err = new Error('constraint');
+      prisma.plan_templates.create.mockRejectedValue(err);
+      await expect(service.create({ name: 'Bad' } as never)).rejects.toBe(err);
     });
   });
 

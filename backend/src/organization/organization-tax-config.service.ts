@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { setTenantSettingsKey } from './tenant-settings-merge.helper';
 
 export interface TaxConfig {
   enabled: boolean;
@@ -95,21 +95,11 @@ export class OrganizationTaxConfigService {
     const tenantId = await this.resolveTenant(userId, jwtTenantId);
     if (!tenantId) return null;
 
-    const tenant = await this.prisma.tenants.findUnique({
-      where: { id: tenantId },
-      select: { settings: true },
-    });
-    const settings = (tenant?.settings as Record<string, unknown> | null) ?? {};
     const next = this.normalize(config);
-    settings.taxConfig = next;
-
-    await this.prisma.tenants.update({
-      where: { id: tenantId },
-      data: {
-        settings: settings as Prisma.InputJsonValue,
-        updated_at: new Date(),
-      },
-    });
+    // Atomic single-statement merge of ONLY settings.taxConfig — never a
+    // read-modify-write of the whole blob, so a concurrent save to another
+    // sub-key (calendar/config/translations) is never clobbered.
+    await setTenantSettingsKey(this.prisma, tenantId, 'taxConfig', next);
     return next;
   }
 }

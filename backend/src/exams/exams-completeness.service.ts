@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
@@ -20,103 +21,93 @@ export class ExamsCompletenessService {
     });
     if (assessments.length === 0) return [];
 
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        tenant_id: tenantId,
-        assessment_id: { in: assessments.map((a) => a.id) },
-      },
-      select: {
-        student_id: true,
-        subject_id: true,
-        assessment_id: true,
-        class_section_id: true,
-        class_sections: { select: { id: true, name: true } },
-        subjects: { select: { id: true, name: true } },
-      },
-      take: 500,
-    });
-    const enrollments = await this.prisma.student_enrollments.findMany({
+    // Full-set DB aggregation. The old take:500 grade page (no orderBy) and
+    // take:500 tenant-wide enrolment page truncated realistic terms: they
+    // undercounted graded/enrolled students and, once an enrolled class fell
+    // past the cap, drove total_students onto the ||1 fallback and produced a
+    // completion_rate of 3000%. graded_students is now COUNT(DISTINCT
+    // student_id) per assessment × class-section × subject over ALL grades.
+    const gradeGroups = await this.prisma.$queryRaw<
+      Array<{
+        assessment_id: string;
+        class_section_id: string | null;
+        subject_id: string | null;
+        class_name: string | null;
+        subject_name: string | null;
+        graded_students: number | bigint;
+      }>
+    >(Prisma.sql`
+      SELECT g.assessment_id AS assessment_id,
+             g.class_section_id AS class_section_id,
+             g.subject_id AS subject_id,
+             cs.name AS class_name,
+             s.name AS subject_name,
+             COUNT(DISTINCT g.student_id) AS graded_students
+      FROM grades g
+      LEFT JOIN class_sections cs ON cs.id = g.class_section_id
+      LEFT JOIN subjects s ON s.id = g.subject_id
+      WHERE g.deleted_at IS NULL
+        AND g.tenant_id = ${tenantId}::uuid
+        AND g.assessment_id IN (${Prisma.join(assessments.map((a) => a.id))})
+      GROUP BY g.assessment_id, g.class_section_id, g.subject_id, cs.name, s.name
+      ORDER BY g.assessment_id, g.class_section_id, g.subject_id
+    `);
+    if (gradeGroups.length === 0) return [];
+
+    // Per-class enrolled headcount over the FULL enrolment set, same
+    // status/deleted_at scope as before (no cap). The ||1 below is now purely a
+    // divide-by-zero guard for a class with grades but no matching enrolment.
+    const enrollmentGroups = await this.prisma.student_enrollments.groupBy({
+      by: ['class_section_id'],
       where: {
         deleted_at: null,
         tenant_id: tenantId,
         status: { in: ENROLLED_STATUSES },
       },
-      select: { student_id: true, class_section_id: true },
-      take: 500,
+      _count: { student_id: true },
     });
+    const enrolledByClass = new Map(
+      enrollmentGroups.map((g): [string, number] => [
+        g.class_section_id,
+        g._count.student_id,
+      ]),
+    );
 
-    const completionMap = new Map<
-      string,
-      {
-        assessment_id: string;
-        assessment_name: string;
-        assessment_type: string;
-        class_section_id: string;
-        class_name: string;
-        subject_id: string;
-        subject_name: string;
-        total_students: number;
-        graded_students: number;
-        completion_rate: number;
-        is_complete: boolean;
-      }
-    >();
-
+    const result: Array<{
+      assessment_id: string;
+      assessment_name: string;
+      assessment_type: string;
+      class_section_id: string;
+      class_name: string;
+      subject_id: string;
+      subject_name: string;
+      total_students: number;
+      graded_students: number;
+      completion_rate: number;
+      is_complete: boolean;
+    }> = [];
     for (const assessment of assessments) {
-      const assessmentGrades = grades.filter(
-        (g) => g.assessment_id === assessment.id,
-      );
-      const classSubjectCombos = new Map<
-        string,
-        {
-          classSectionId: string;
-          className: string;
-          subjectId: string;
-          subjectName: string;
-          gradedStudents: Set<string>;
-        }
-      >();
-
-      for (const grade of assessmentGrades) {
-        const key = `${grade.class_section_id}-${grade.subject_id}`;
-        if (!classSubjectCombos.has(key)) {
-          classSubjectCombos.set(key, {
-            classSectionId: grade.class_section_id || '',
-            className: grade.class_sections?.name || 'Unknown',
-            subjectId: grade.subject_id || '',
-            subjectName: grade.subjects?.name || 'Unknown',
-            gradedStudents: new Set(),
-          });
-        }
-        classSubjectCombos.get(key)?.gradedStudents.add(grade.student_id);
-      }
-
-      for (const [key, combo] of classSubjectCombos) {
-        const classEnrollments = enrollments.filter(
-          (e) => e.class_section_id === combo.classSectionId,
-        );
-        const totalStudents = classEnrollments.length || 1;
-        const gradedStudents = combo.gradedStudents.size;
-        const completionRate = Math.round(
-          (gradedStudents / totalStudents) * 100,
-        );
-        completionMap.set(`${assessment.id}-${key}`, {
+      for (const row of gradeGroups) {
+        if (row.assessment_id !== assessment.id) continue;
+        const totalStudents =
+          enrolledByClass.get(row.class_section_id || '') || 1;
+        const gradedStudents = Number(row.graded_students) || 0;
+        result.push({
           assessment_id: assessment.id,
           assessment_name: assessment.name,
           assessment_type: assessment.type || 'unknown',
-          class_section_id: combo.classSectionId,
-          class_name: combo.className,
-          subject_id: combo.subjectId,
-          subject_name: combo.subjectName,
+          class_section_id: row.class_section_id || '',
+          class_name: row.class_name || 'Unknown',
+          subject_id: row.subject_id || '',
+          subject_name: row.subject_name || 'Unknown',
           total_students: totalStudents,
           graded_students: gradedStudents,
-          completion_rate: completionRate,
+          completion_rate: Math.round((gradedStudents / totalStudents) * 100),
           is_complete: gradedStudents >= totalStudents,
         });
       }
     }
-    return Array.from(completionMap.values());
+    return result;
   }
 
   async getMissingGrades(

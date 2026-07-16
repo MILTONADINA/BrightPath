@@ -7,12 +7,14 @@ describe('OrganizationConfigWriteService', () => {
   let prisma: {
     profiles: { findUnique: jest.Mock };
     tenants: { findUnique: jest.Mock; update: jest.Mock };
+    $executeRaw: jest.Mock;
   };
 
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       tenants: { findUnique: jest.fn(), update: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -24,10 +26,7 @@ describe('OrganizationConfigWriteService', () => {
   });
 
   describe('saveTenantConfig', () => {
-    it('writes config under tenants.settings.config for the caller tenant', async () => {
-      prisma.tenants.findUnique.mockResolvedValue({ settings: { x: 1 } });
-      prisma.tenants.update.mockResolvedValue({});
-
+    it('atomically writes ONLY settings.config (jsonb_set) for the caller tenant', async () => {
       const res = await service.saveTenantConfig(
         'user-1',
         'tenant-1',
@@ -35,12 +34,13 @@ describe('OrganizationConfigWriteService', () => {
         'tenant-1',
       );
 
-      const updateArg = prisma.tenants.update.mock.calls[0][0];
-      expect(updateArg.where).toEqual({ id: 'tenant-1' });
-      expect(updateArg.data.settings).toEqual({
-        x: 1,
-        config: { privacy: true },
-      });
+      // One atomic jsonb_set statement — no whole-column read-modify-write.
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.tenants.update).not.toHaveBeenCalled();
+      const sql = prisma.$executeRaw.mock.calls[0][0] as { values: unknown[] };
+      expect(sql.values).toContain('{config}');
+      expect(sql.values).toContain(JSON.stringify({ privacy: true }));
+      expect(sql.values).toContain('tenant-1');
       expect(res).toEqual({ config: { privacy: true } });
     });
 
@@ -57,8 +57,6 @@ describe('OrganizationConfigWriteService', () => {
 
     it('resolves tenant from profiles when JWT tenant is absent', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-9' });
-      prisma.tenants.findUnique.mockResolvedValue({ settings: null });
-      prisma.tenants.update.mockResolvedValue({});
 
       const res = await service.saveTenantConfig(
         'user-1',
@@ -67,6 +65,7 @@ describe('OrganizationConfigWriteService', () => {
         undefined,
       );
       expect(prisma.profiles.findUnique).toHaveBeenCalled();
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
       expect(res).toEqual({ config: { a: 1 } });
     });
   });

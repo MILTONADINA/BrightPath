@@ -8,12 +8,24 @@ describe('OrganizationTranslationsWriteService', () => {
   let prisma: {
     profiles: { findUnique: jest.Mock };
     tenants: { findUnique: jest.Mock; update: jest.Mock };
+    $executeRaw: jest.Mock;
+  };
+
+  // The persisted translations list is the JSON-array param bound into the
+  // atomic jsonb_set statement (settings.translations sub-key).
+  const persistedList = (call = 0): unknown[] => {
+    const sql = prisma.$executeRaw.mock.calls[call][0] as { values: unknown[] };
+    const arr = sql.values.find(
+      (v) => typeof v === 'string' && v.startsWith('['),
+    ) as string;
+    return JSON.parse(arr);
   };
 
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       tenants: { findUnique: jest.fn(), update: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -45,10 +57,13 @@ describe('OrganizationTranslationsWriteService', () => {
         value: 'jambo',
       });
       expect(rec.id).toBeTruthy();
-      const updateArg = prisma.tenants.update.mock.calls[0][0];
-      expect(updateArg.where).toEqual({ id: 'tenant-1' });
-      expect(updateArg.data.settings.config).toEqual({ x: 1 });
-      expect(updateArg.data.settings.translations).toHaveLength(1);
+      // Atomic jsonb_set of ONLY settings.translations — config is untouched
+      // (preserved by the DB), no whole-column read-modify-write.
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.tenants.update).not.toHaveBeenCalled();
+      const sql = prisma.$executeRaw.mock.calls[0][0] as { values: unknown[] };
+      expect(sql.values).toContain('{translations}');
+      expect(persistedList()).toHaveLength(1);
     });
 
     it('preserves an existing translations array', async () => {
@@ -67,14 +82,13 @@ describe('OrganizationTranslationsWriteService', () => {
           ],
         },
       });
-      prisma.tenants.update.mockResolvedValue({});
       await service.create(
         'user-1',
         { key: 'b', language: 'en', value: 'B' },
         'tenant-1',
       );
-      const updateArg = prisma.tenants.update.mock.calls[0][0];
-      expect(updateArg.data.settings.translations).toHaveLength(2);
+      // The existing record is preserved and the new one appended (length 2).
+      expect(persistedList()).toHaveLength(2);
     });
 
     it('resolves tenant from profiles when JWT tenant absent', async () => {
@@ -114,7 +128,6 @@ describe('OrganizationTranslationsWriteService', () => {
       prisma.tenants.findUnique.mockResolvedValue({
         settings: { translations: [{ ...existing }] },
       });
-      prisma.tenants.update.mockResolvedValue({});
       const rec = await service.update(
         'user-1',
         't1',
@@ -123,7 +136,8 @@ describe('OrganizationTranslationsWriteService', () => {
       );
       expect(rec).toMatchObject({ key: 'a', language: 'sw', value: 'B' });
       expect(rec.updated_at).not.toBe('x');
-      expect(prisma.tenants.update).toHaveBeenCalled();
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.tenants.update).not.toHaveBeenCalled();
     });
 
     it('leaves fields unchanged when the dto omits them', async () => {

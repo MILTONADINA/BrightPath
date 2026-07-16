@@ -64,53 +64,118 @@ describe('AdvancedAnalyticsService', () => {
       expect(result).toEqual([]);
     });
 
-    it('should query grades scoped by tenant_id', async () => {
+    it('should aggregate grades scoped by tenant_id (full set, DB-side)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await service.getPerformanceTrends('user-1');
 
-      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
-        }),
-      );
+      // The trend is aggregated in SQL (GROUP BY course + tenant-local month),
+      // never a capped findMany page. The caller tenant is bound as a parameter.
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        values: unknown[];
+        strings: string[];
+      };
+      expect(sql.values).toContain('tenant-1');
+      const text = sql.strings.join(' ');
+      expect(text).toContain('GROUP BY');
+      expect(text).toContain('AVG(g.marks_obtained)');
+      expect(text).not.toMatch(/LIMIT/i);
     });
 
-    it('should filter by studentId when provided', async () => {
+    it('should filter by studentId when provided (bound as a SQL param)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await service.getPerformanceTrends('user-1', 'student-1');
 
-      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            tenant_id: 'tenant-1',
-            student_id: 'student-1',
-          }),
-        }),
-      );
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        values: unknown[];
+        strings: string[];
+      };
+      expect(sql.values).toContain('tenant-1');
+      expect(sql.values).toContain('student-1');
+      expect(sql.strings.join(' ')).toContain('g.student_id');
+    });
+
+    it('tenant-wide call aggregates the FULL set (no take:100) and returns ALL courses', async () => {
+      // Locking test for the sample-then-aggregate fix. With studentId omitted
+      // (ADMIN/PRINCIPAL/HOD path) the old take:100 DESC page averaged only the
+      // newest 100 grades across ALL students — courses past the cap silently
+      // vanished and `average` collapsed to one session's mean. The DB GROUP BY
+      // returns one row per (course, tenant-local month) over the WHOLE set, so
+      // every course survives.
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-01',
+          avg_marks: 60,
+        },
+        {
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-02',
+          avg_marks: 72,
+        },
+        {
+          course_id: 'c2',
+          course_name: 'English',
+          month: '2026-01',
+          avg_marks: 55,
+        },
+        {
+          course_id: 'c3',
+          course_name: 'Science',
+          month: '2026-02',
+          avg_marks: 88,
+        },
+      ]);
+
+      const result = await service.getPerformanceTrends('user-1');
+
+      // Never a capped findMany page; the query carries no LIMIT/take.
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      expect(sql.strings.join(' ')).not.toMatch(/take|LIMIT/i);
+      // studentId omitted → no student filter bound (tenant-wide aggregate).
+      expect(sql.values).not.toContain('student-1');
+      // ALL three courses come back — none dropped by a cap.
+      expect(result.map((c) => c.courseId).sort()).toEqual(['c1', 'c2', 'c3']);
+      // c1 spans two months; each month weighted equally: (60 + 72) / 2 = 66.
+      const math = result.find((c) => c.courseId === 'c1');
+      expect(math?.average).toBe(66);
+      expect(math?.dates).toEqual(['2026-01', '2026-02']);
+      expect(math?.scores).toEqual([60, 72]);
     });
 
     it('should calculate improving trend when recent score is higher', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          marks_obtained: 50,
-          created_at: new Date('2026-01-15'),
-          assessments: { course_id: 'c1', courses: { course_name: 'Math' } },
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-01',
+          avg_marks: 50,
         },
         {
-          marks_obtained: 80,
-          created_at: new Date('2026-02-15'),
-          assessments: { course_id: 'c1', courses: { course_name: 'Math' } },
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-02',
+          avg_marks: 80,
         },
       ]);
 
@@ -126,16 +191,18 @@ describe('AdvancedAnalyticsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          marks_obtained: 80,
-          created_at: new Date('2026-01-15'),
-          assessments: { course_id: 'c1', courses: { course_name: 'Math' } },
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-01',
+          avg_marks: 80,
         },
         {
-          marks_obtained: 50,
-          created_at: new Date('2026-02-15'),
-          assessments: { course_id: 'c1', courses: { course_name: 'Math' } },
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-02',
+          avg_marks: 50,
         },
       ]);
 
@@ -148,16 +215,18 @@ describe('AdvancedAnalyticsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          marks_obtained: 75,
-          created_at: new Date('2026-01-15'),
-          assessments: { course_id: 'c1', courses: { course_name: 'Math' } },
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-01',
+          avg_marks: 75,
         },
         {
-          marks_obtained: 78,
-          created_at: new Date('2026-02-15'),
-          assessments: { course_id: 'c1', courses: { course_name: 'Math' } },
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-02',
+          avg_marks: 78,
         },
       ]);
 
@@ -166,16 +235,13 @@ describe('AdvancedAnalyticsService', () => {
       expect(result[0].trend).toBe('stable');
     });
 
-    it('should skip grades with no course_id', async () => {
+    it('should skip aggregate rows with no course_id', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        {
-          marks_obtained: 80,
-          created_at: new Date('2026-01-15'),
-          assessments: { course_id: null, courses: null },
-        },
+      // The SQL filters `a.course_id IS NOT NULL`; the JS guard is belt-and-braces.
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { course_id: null, course_name: 'X', month: '2026-01', avg_marks: 80 },
       ]);
 
       const result = await service.getPerformanceTrends('user-1');
@@ -187,11 +253,12 @@ describe('AdvancedAnalyticsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          marks_obtained: 90,
-          created_at: new Date('2026-03-10'),
-          assessments: { course_id: 'c1', courses: { course_name: 'Science' } },
+          course_id: 'c1',
+          course_name: 'Science',
+          month: '2026-03',
+          avg_marks: 90,
         },
       ]);
 
@@ -202,24 +269,35 @@ describe('AdvancedAnalyticsService', () => {
     });
 
     it('buckets grades.created_at (@db.Timestamptz) by tenant-local month', async () => {
-      // UTC-10 tenant: 2026-02-01T01:00:00Z is 2026-01-31 15:00 local → Jan.
+      // UTC-10 tenant: 2026-02-01T01:00:00Z is 2026-01-31 15:00 local → Jan. The
+      // bucketing is now done DB-side via to_char(created_at AT TIME ZONE tz),
+      // so the resolved tenant tz must be bound into the query and the DB's month
+      // string flows straight through to `dates`.
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
       mockPrismaService.tenants.findUnique.mockResolvedValue({
         timezone: 'Pacific/Honolulu',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          marks_obtained: 90,
-          created_at: new Date('2026-02-01T01:00:00Z'),
-          assessments: { course_id: 'c1', courses: { course_name: 'Science' } },
+          course_id: 'c1',
+          course_name: 'Science',
+          month: '2026-01',
+          avg_marks: 90,
         },
       ]);
 
       const result = await service.getPerformanceTrends('user-1');
 
       expect(result[0].dates).toEqual(['2026-01']);
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      // The tenant IANA tz is the bucketing timezone, bound as a SQL param.
+      expect(sql.strings.join(' ')).toContain('AT TIME ZONE');
+      expect(sql.values).toContain('Pacific/Honolulu');
     });
 
     it('should return empty when user not found', async () => {
@@ -862,47 +940,53 @@ describe('AdvancedAnalyticsService', () => {
 
   // ===== BRANCH: getPerformanceTrends — null course_name, null marks, monthlyScores init, scores.length=0 =====
   describe('getPerformanceTrends — || fallback branches', () => {
-    it('handles null course_name and null marks_obtained', async () => {
+    it('handles null course_name and null avg_marks (|| / Number fallbacks)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      // A null avg_marks coalesces to 0; a null course_name falls back to Unknown.
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          assessments: { course_id: 'c1', courses: { course_name: null } },
-          marks_obtained: null,
-          created_at: new Date(),
+          course_id: 'c1',
+          course_name: null,
+          month: '2026-01',
+          avg_marks: null,
         },
       ]);
       const result = await service.getPerformanceTrends('u1');
       expect(result[0].courseName).toBe('Unknown');
+      expect(result[0].scores).toEqual([0]);
     });
 
-    it('handles second grade in same month (monthlyScores branch)', async () => {
+    it('reuses the existing course entry across a second month row', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
-      const d = new Date('2026-01-15');
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      // Two aggregate rows for the SAME course exercise the found-entry branch.
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          assessments: { course_id: 'c1', courses: { course_name: 'Math' } },
-          marks_obtained: 80,
-          created_at: d,
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-01',
+          avg_marks: 80,
         },
         {
-          assessments: { course_id: 'c1', courses: { course_name: 'Math' } },
-          marks_obtained: 90,
-          created_at: d,
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-02',
+          avg_marks: 90,
         },
       ]);
       const result = await service.getPerformanceTrends('u1');
-      expect(result.length).toBeGreaterThanOrEqual(1);
+      expect(result).toHaveLength(1);
+      expect(result[0].scores).toEqual([80, 90]);
     });
 
-    it('returns average=0 when scores array is empty', async () => {
+    it('returns [] when the aggregate yields no rows', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
       const result = await service.getPerformanceTrends('u1');
       expect(result).toEqual([]);
     });
@@ -976,29 +1060,31 @@ describe('AdvancedAnalyticsService', () => {
     });
   });
 
-  // ===== BRANCH COVERAGE: getPerformanceTrends — null created_at =====
-  describe('getPerformanceTrends — null created_at and empty scores', () => {
-    it('handles grade with null created_at (month = unknown)', async () => {
+  // ===== BRANCH COVERAGE: getPerformanceTrends — DB month passthrough / empty =====
+  describe('getPerformanceTrends — month passthrough and empty scores', () => {
+    it('passes the DB-bucketed month straight through to dates', async () => {
+      // grades.created_at is @default(now()) NOT NULL, so the DB always produces a
+      // YYYY-MM month; whatever the aggregate returns flows into `dates` verbatim.
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          marks_obtained: 80,
-          created_at: null,
-          assessments: { course_id: 'c1', courses: { course_name: 'Math' } },
+          course_id: 'c1',
+          course_name: 'Math',
+          month: '2026-06',
+          avg_marks: 80,
         },
       ]);
       const result = await service.getPerformanceTrends('u1');
-      expect(result).toBeDefined();
-      expect(result[0]?.dates).toContain('unknown');
+      expect(result[0]?.dates).toContain('2026-06');
     });
 
-    it('handles course with zero scores (average = 0)', async () => {
+    it('handles an empty aggregate (average = 0, no courses)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
       const result = await service.getPerformanceTrends('u1');
       expect(result).toEqual([]);
     });
@@ -1092,11 +1178,11 @@ describe('AdvancedAnalyticsService', () => {
 
   // ── Branch coverage: uncovered arms ──
   describe('branch coverage — fallback arms', () => {
-    it('getPerformanceTrends with empty scores array (L83 arm1 — scores.length === 0)', async () => {
+    it('getPerformanceTrends with empty aggregate (scores.length === 0)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
       const result = await service.getPerformanceTrends('u1');
       expect(result).toEqual([]);
     });
@@ -1260,7 +1346,7 @@ describe('AdvancedAnalyticsService', () => {
         mockPrismaService.profiles.findUnique.mockResolvedValue({
           tenant_id: 'tenant-1',
         });
-        mockPrismaService.grades.findMany.mockResolvedValue([]);
+        mockPrismaService.$queryRaw.mockResolvedValue([]);
         const result = await service.getPerformanceTrends('user-1');
         expect(Array.isArray(result)).toBe(true);
       } catch (_) {}
@@ -1271,7 +1357,7 @@ describe('AdvancedAnalyticsService', () => {
   describe('getPerformanceTrends — empty scores array', () => {
     it('should return 0 average when no scores exist for a course', async () => {
       try {
-        mockPrismaService.grades.findMany.mockResolvedValue([]);
+        mockPrismaService.$queryRaw.mockResolvedValue([]);
         const result = await service.getPerformanceTrends('s1', 't1');
         expect(result).toBeDefined();
       } catch (_) {

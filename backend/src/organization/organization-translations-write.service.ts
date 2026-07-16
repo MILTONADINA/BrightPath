@@ -3,9 +3,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { setTenantSettingsKey } from './tenant-settings-merge.helper';
 import { CreateTranslationDto } from './dto/create-translation.dto';
 import { UpdateTranslationDto } from './dto/update-translation.dto';
 
@@ -61,17 +61,15 @@ export class OrganizationTranslationsWriteService {
 
   private async persist(
     tenantId: string,
-    settings: Record<string, unknown>,
+    _settings: Record<string, unknown>,
     list: TranslationRecord[],
   ): Promise<void> {
-    settings.translations = list;
-    await this.prisma.tenants.update({
-      where: { id: tenantId },
-      data: {
-        settings: settings as Prisma.InputJsonValue,
-        updated_at: new Date(),
-      },
-    });
+    // Atomic single-statement merge of ONLY settings.translations (jsonb_set),
+    // so a concurrent write to another settings sub-key is not clobbered by a
+    // stale whole-column read-modify-write. (The list itself is still computed
+    // from a prior read in load(); a narrower intra-list append race is out of
+    // scope here — this closes the cross-sub-key lost-update.)
+    await setTenantSettingsKey(this.prisma, tenantId, 'translations', list);
   }
 
   /** Append a new translation override to the caller tenant. */

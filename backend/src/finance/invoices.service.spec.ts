@@ -6,6 +6,7 @@ import { InvoicesAnalyticsService } from './invoices-analytics.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { NotFoundException } from '@nestjs/common';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 
 describe('InvoicesService', () => {
   let service: InvoicesService;
@@ -717,6 +718,37 @@ describe('InvoicesService', () => {
       expect(result.totalInvoiced).toBe(0);
       expect(result.totalCollected).toBe(0);
       expect(result.totalPending).toBe(0);
+    });
+
+    it('scopes the Σtotal/Σpaid aggregate to REAL invoices so a cancelled/refunded/draft invoice cannot inflate totalInvoiced/totalPending', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 100000, amount_paid: 60000 },
+        _count: { id: 25 },
+      });
+      mockPrismaService.invoices.count
+        .mockResolvedValueOnce(10)
+        .mockResolvedValueOnce(8)
+        .mockResolvedValueOnce(3);
+
+      await service.getStats(userId);
+
+      // The money aggregate must exclude non-owing statuses. A cancelled/refunded
+      // invoice keeps total_amount intact with amount_paid 0, and a draft was never
+      // issued — including any of them inflates totalInvoiced + totalPending and
+      // contradicts every sibling balance view.
+      const aggWhere =
+        mockPrismaService.invoices.aggregate.mock.calls[0][0].where;
+      expect(aggWhere.status).toEqual({
+        in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'],
+      });
+      expect(aggWhere.status.in).not.toContain('cancelled');
+      expect(aggWhere.status.in).not.toContain('refunded');
+      expect(aggWhere.status.in).not.toContain('draft');
+      expect(aggWhere.tenant_id).toBe(profileWithTenant.tenant_id);
+      expect(aggWhere.deleted_at).toBeNull();
     });
   });
 

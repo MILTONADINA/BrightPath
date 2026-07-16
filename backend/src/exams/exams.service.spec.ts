@@ -83,6 +83,7 @@ describe('ExamsService', () => {
     },
     student_enrollments: {
       findMany: jest.fn(),
+      groupBy: jest.fn(),
     },
     // Exam-report stats are now aggregated in SQL via $queryRaw (no
     // fetch-and-slice). Default to an empty aggregate (→ null stats); tests
@@ -1124,29 +1125,20 @@ describe('ExamsService', () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Test 1', type: 'CAT' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      // graded_students is a DB-side COUNT(DISTINCT student_id) per
+      // assessment × class × subject; total comes from the full-set groupBy.
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          student_id: 'stu-1',
-          subject_id: 'subj-1',
           assessment_id: 'a-1',
           class_section_id: 'cs-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A' },
-          subjects: { id: 'subj-1', name: 'Math' },
-        },
-        {
-          student_id: 'stu-2',
           subject_id: 'subj-1',
-          assessment_id: 'a-1',
-          class_section_id: 'cs-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A' },
-          subjects: { id: 'subj-1', name: 'Math' },
+          class_name: 'Form 1A',
+          subject_name: 'Math',
+          graded_students: 2,
         },
       ]);
-      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
-        { student_id: 'stu-1', class_section_id: 'cs-1' },
-        { student_id: 'stu-2', class_section_id: 'cs-1' },
-        { student_id: 'stu-3', class_section_id: 'cs-1' },
-        { student_id: 'stu-4', class_section_id: 'cs-1' },
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([
+        { class_section_id: 'cs-1', _count: { student_id: 4 } },
       ]);
 
       const result = await service.getGradeCompleteness('tenant-1', 'term-1');
@@ -1162,18 +1154,18 @@ describe('ExamsService', () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Test 1', type: 'CAT' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          student_id: 'stu-1',
-          subject_id: 'subj-1',
           assessment_id: 'a-1',
           class_section_id: 'cs-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A' },
-          subjects: { id: 'subj-1', name: 'Math' },
+          subject_id: 'subj-1',
+          class_name: 'Form 1A',
+          subject_name: 'Math',
+          graded_students: 1,
         },
       ]);
-      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
-        { student_id: 'stu-1', class_section_id: 'cs-1' },
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([
+        { class_section_id: 'cs-1', _count: { student_id: 1 } },
       ]);
 
       const result = await service.getGradeCompleteness('tenant-1', 'term-1');
@@ -1187,67 +1179,100 @@ describe('ExamsService', () => {
         { id: 'a-1', name: 'Test 1', type: 'CAT' },
         { id: 'a-2', name: 'Test 2', type: 'exam' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          student_id: 'stu-1',
-          subject_id: 'subj-1',
           assessment_id: 'a-1',
           class_section_id: 'cs-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A' },
-          subjects: { id: 'subj-1', name: 'Math' },
+          subject_id: 'subj-1',
+          class_name: 'Form 1A',
+          subject_name: 'Math',
+          graded_students: 1,
         },
         {
-          student_id: 'stu-1',
-          subject_id: 'subj-2',
           assessment_id: 'a-2',
           class_section_id: 'cs-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A' },
-          subjects: { id: 'subj-2', name: 'English' },
+          subject_id: 'subj-2',
+          class_name: 'Form 1A',
+          subject_name: 'English',
+          graded_students: 1,
         },
       ]);
-      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
-        { student_id: 'stu-1', class_section_id: 'cs-1' },
-        { student_id: 'stu-2', class_section_id: 'cs-1' },
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([
+        { class_section_id: 'cs-1', _count: { student_id: 2 } },
       ]);
 
       const result = await service.getGradeCompleteness('tenant-1', 'term-1');
 
-      expect(result.length).toBeGreaterThanOrEqual(1);
+      // Two assessments each contribute a combo — both are emitted, grouped
+      // under their own assessment (outer-assessment ordering preserved).
+      expect(result).toHaveLength(2);
+      expect(result.map((r) => r.assessment_id)).toEqual(['a-1', 'a-2']);
     });
 
     it('counts canonical "enrolled" students, not just legacy "active" (status drift)', async () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Test 1', type: 'CAT' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      mockPrismaService.$queryRaw.mockResolvedValue([
         {
-          student_id: 'stu-1',
-          subject_id: 'subj-1',
           assessment_id: 'a-1',
           class_section_id: 'cs-1',
-          class_sections: { id: 'cs-1', name: 'Form 1A' },
-          subjects: { id: 'subj-1', name: 'Math' },
+          subject_id: 'subj-1',
+          class_name: 'Form 1A',
+          subject_name: 'Math',
+          graded_students: 1,
         },
       ]);
-      // Two students enrolled with the canonical 'enrolled' value plus the
-      // one graded student; total_students must reflect all three so the rate
-      // is not prematurely inflated to 100%.
-      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
-        { student_id: 'stu-1', class_section_id: 'cs-1' },
-        { student_id: 'stu-2', class_section_id: 'cs-1' },
-        { student_id: 'stu-3', class_section_id: 'cs-1' },
+      // Three students enrolled (canonical 'enrolled') — total_students must
+      // reflect all three so the rate is not prematurely inflated to 100%.
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([
+        { class_section_id: 'cs-1', _count: { student_id: 3 } },
       ]);
 
       const result = await service.getGradeCompleteness('tenant-1', 'term-1');
 
-      // The enrollments query must filter on BOTH legacy and canonical values.
-      const where =
-        mockPrismaService.student_enrollments.findMany.mock.calls.at(-1)[0]
-          .where;
-      expect(where.status).toEqual({ in: ['active', 'enrolled'] });
+      // The enrolment aggregate must filter on BOTH legacy and canonical values.
+      const groupByArgs =
+        mockPrismaService.student_enrollments.groupBy.mock.calls.at(-1)[0];
+      expect(groupByArgs.where.status).toEqual({ in: ['active', 'enrolled'] });
       expect(result[0].total_students).toBe(3);
       expect(result[0].completion_rate).toBe(33);
       expect(result[0].is_complete).toBe(false);
+    });
+
+    // Locking test for the truncation fix: the capped grades.findMany and the
+    // tenant-wide take:500 enrolment page are GONE. total_students comes from
+    // the full-set groupBy _count, graded_students from the DB COUNT(DISTINCT)
+    // (bigint-safe) — so a fully-graded class reads 100%, never the old
+    // dropped-class 3000% (total falling onto ||1 while graded stayed high).
+    it('uses full-set DB aggregation — no capped reads, no inflated rate', async () => {
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a-1', name: 'Midterm', type: 'exam' },
+      ]);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          assessment_id: 'a-1',
+          class_section_id: 'cs-1',
+          subject_id: 'subj-1',
+          class_name: 'Form 1A',
+          subject_name: 'Math',
+          // bigint as Postgres COUNT(DISTINCT) returns — must be coerced.
+          graded_students: 30n,
+        },
+      ]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([
+        { class_section_id: 'cs-1', _count: { student_id: 30 } },
+      ]);
+
+      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+
+      // The capped grade page is gone entirely.
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+      // Full-set aggregation drives the numbers (bigint coerced to number).
+      expect(result[0].graded_students).toBe(30);
+      expect(result[0].total_students).toBe(30);
+      expect(result[0].completion_rate).toBe(100);
+      expect(result[0].is_complete).toBe(true);
     });
   });
 
@@ -1676,27 +1701,30 @@ describe('ExamsService', () => {
       prisma.assessments.findMany.mockResolvedValue([
         { id: 'a1', name: 'Test', type: null },
       ]);
-      prisma.grades = {
-        ...prisma.grades,
-        findMany: jest.fn().mockResolvedValue([
-          {
-            student_id: 's1',
-            subject_id: null,
-            assessment_id: 'a1',
-            class_section_id: null,
-            class_sections: null,
-            subjects: null,
-          },
-        ]),
-      };
-      prisma.student_enrollments = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
+      // Aggregate row with every joined/id field null — exercises the
+      // `|| ''` / `|| 'Unknown'` / `|| 'unknown'` fallbacks and the ||1
+      // divide-by-zero guard (no matching enrolment group).
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          assessment_id: 'a1',
+          class_section_id: null,
+          subject_id: null,
+          class_name: null,
+          subject_name: null,
+          graded_students: 1,
+        },
+      ]);
+      prisma.student_enrollments.groupBy.mockResolvedValue([]);
 
       const result = await service.getGradeCompleteness('tn1', 't1');
 
-      expect(result).toBeDefined();
-      expect(Array.isArray(result)).toBe(true);
+      expect(result).toHaveLength(1);
+      expect(result[0].assessment_type).toBe('unknown');
+      expect(result[0].class_section_id).toBe('');
+      expect(result[0].class_name).toBe('Unknown');
+      expect(result[0].subject_id).toBe('');
+      expect(result[0].subject_name).toBe('Unknown');
+      expect(result[0].total_students).toBe(1);
     });
 
     it('should return empty when no assessments found', async () => {

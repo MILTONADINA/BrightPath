@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { setTenantSettingsKey } from './tenant-settings-merge.helper';
 import { TenantConfigEnvelope } from './organization-config.service';
 
 /**
@@ -43,20 +43,10 @@ export class OrganizationConfigWriteService {
       return null;
     }
 
-    const tenant = await this.prisma.tenants.findUnique({
-      where: { id: tenantId },
-      select: { settings: true },
-    });
-    const settings = (tenant?.settings as Record<string, unknown> | null) ?? {};
-    settings.config = config;
-
-    await this.prisma.tenants.update({
-      where: { id: tenantId },
-      data: {
-        settings: settings as Prisma.InputJsonValue,
-        updated_at: new Date(),
-      },
-    });
+    // Atomic single-statement merge of ONLY settings.config (jsonb_set) — never
+    // a whole-column read-modify-write that could clobber a concurrent sub-key
+    // save (taxConfig/calendar/...).
+    await setTenantSettingsKey(this.prisma, tenantId, 'config', config);
     return { config };
   }
 

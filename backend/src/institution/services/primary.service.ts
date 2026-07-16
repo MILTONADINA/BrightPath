@@ -74,8 +74,7 @@ export class PrimaryService {
 
     // Accept the DTO field (student_id/module_id) and legacy camelCase keys.
     const suppliedStudentId = (data.student_id ?? data.studentId) as
-      | string
-      | undefined;
+      string | undefined;
     const moduleId = (data.module_id ?? data.moduleId) as string;
 
     // Resolve the target students.id (supplied → guarded; omitted → caller's
@@ -119,13 +118,20 @@ export class PrimaryService {
       _count: true,
     });
 
-    // Derive top/weakest subject from per-subject average scores (no data → null).
-    const subjectRows = await this.prisma.kcpe_student_progress.findMany({
-      where: { tenant_id: profile.tenant_id, score: { not: null } },
-      select: { score: true, kcpe_prep_modules: { select: { subject: true } } },
-      take: 1000,
-    });
-    const { topSubject, weakestSubject } = computeSubjectExtremes(subjectRows);
+    // Derive top/weakest subject from per-subject average scores over the FULL
+    // set (no row cap) — GROUP BY module subject in SQL, then pick the
+    // highest/lowest average. A capped findMany would rank an arbitrary sample.
+    const subjectAverages = await this.prisma.$queryRaw<
+      { subject: string; avg_score: number | null }[]
+    >`
+      SELECT m.subject AS subject, AVG(p.score) AS avg_score
+      FROM kcpe_student_progress p
+      JOIN kcpe_prep_modules m ON m.id = p.module_id
+      WHERE p.tenant_id = ${profile.tenant_id}::uuid AND p.score IS NOT NULL
+      GROUP BY m.subject
+    `;
+    const { topSubject, weakestSubject } =
+      computeSubjectExtremes(subjectAverages);
 
     return {
       averageScore: Number(progress._avg.score || 0),

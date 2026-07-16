@@ -17,79 +17,75 @@ export class InsightsGeminiService {
 
   async gatherTenantData(tenantId: string) {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const attendanceWindow = {
+      tenant_id: tenantId,
+      created_at: { gte: thirtyDaysAgo },
+    };
+    const gradeWhere = {
+      deleted_at: null,
+      tenant_id: tenantId,
+      created_at: { gte: thirtyDaysAgo },
+    };
+    // R101: exclude soft-deleted invoices from the AI finance metrics.
+    const invoiceWhere = { tenant_id: tenantId, deleted_at: null };
 
-    const [studentCount, attendanceRecords, grades, invoices] =
-      await Promise.all([
-        this.prisma.students.count({
-          where: {
-            tenant_id: tenantId,
-            deleted_at: null,
-            current_status: 'active',
-          },
-        }),
-        this.prisma.attendance_entries.findMany({
-          where: { tenant_id: tenantId, created_at: { gte: thirtyDaysAgo } },
-          select: { status: true, created_at: true },
-          take: 500,
-        }),
-        this.prisma.grades.findMany({
-          where: {
-            deleted_at: null,
-            tenant_id: tenantId,
-            created_at: { gte: thirtyDaysAgo },
-          },
-          select: { marks_obtained: true, max_marks: true },
-          take: 500,
-        }),
-        this.prisma.invoices.findMany({
-          // R101: exclude soft-deleted invoices from the AI finance metrics.
-          where: { tenant_id: tenantId, deleted_at: null },
-          select: {
-            total_amount: true,
-            amount_paid: true,
-            balance: true,
-            status: true,
-          },
-          take: 500,
-        }),
-      ]);
+    // Every figure is aggregated over the FULL matching set DB-side. A capped
+    // findMany page was an unordered sample that silently truncated/biased the
+    // principal-facing AI numbers for any tenant past the cap.
+    const [
+      studentCount,
+      totalPresent,
+      totalAbsent,
+      gradeStats,
+      failingStudents,
+      invoiceStats,
+      overdueCount,
+    ] = await Promise.all([
+      this.prisma.students.count({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          current_status: 'active',
+        },
+      }),
+      this.prisma.attendance_entries.count({
+        where: { ...attendanceWindow, status: 'present' },
+      }),
+      this.prisma.attendance_entries.count({
+        where: { ...attendanceWindow, status: 'absent' },
+      }),
+      this.prisma.grades.aggregate({
+        where: gradeWhere,
+        _avg: { percentage: true },
+        _count: { _all: true },
+      }),
+      this.prisma.grades.count({
+        where: { ...gradeWhere, percentage: { lt: 50 } },
+      }),
+      this.prisma.invoices.aggregate({
+        where: invoiceWhere,
+        _sum: { total_amount: true, amount_paid: true },
+      }),
+      this.prisma.invoices.count({
+        where: { ...invoiceWhere, status: 'overdue' },
+      }),
+    ]);
 
-    const totalPresent = attendanceRecords.filter(
-      (a) => a.status === 'present',
-    ).length;
-    const totalAbsent = attendanceRecords.filter(
-      (a) => a.status === 'absent',
-    ).length;
     const attendanceRate =
       totalPresent + totalAbsent > 0
         ? Math.round((totalPresent / (totalPresent + totalAbsent)) * 100)
         : 0;
 
+    const gradeCount = gradeStats._count._all;
     const avgScore =
-      grades.length > 0
-        ? Math.round(
-            grades.reduce(
-              (sum, g) =>
-                sum +
-                (Number(g.marks_obtained) / Number(g.max_marks || 100)) * 100,
-              0,
-            ) / grades.length,
-          )
-        : 0;
+      gradeCount > 0 ? Math.round(Number(gradeStats._avg.percentage || 0)) : 0;
 
-    const totalInvoiced = invoices.reduce(
-      (sum, i) => sum + Number(i.total_amount || 0),
-      0,
-    );
-    const totalCollected = invoices.reduce(
-      (sum, i) => sum + Number(i.amount_paid || 0),
-      0,
-    );
+    const totalInvoiced = Number(invoiceStats._sum.total_amount || 0);
+    const totalCollected = Number(invoiceStats._sum.amount_paid || 0);
     const collectionRate =
       totalInvoiced > 0
         ? Math.round((totalCollected / totalInvoiced) * 100)
         : 0;
-    const overdueCount = invoices.filter((i) => i.status === 'overdue').length;
 
     return {
       studentCount,
@@ -97,16 +93,13 @@ export class InsightsGeminiService {
       totalPresent,
       totalAbsent,
       avgScore,
-      gradeCount: grades.length,
+      gradeCount,
       collectionRate,
       totalInvoiced: Math.round(totalInvoiced),
       totalCollected: Math.round(totalCollected),
       outstanding: Math.round(totalInvoiced - totalCollected),
       overdueCount,
-      failingStudents: grades.filter(
-        (g) =>
-          (Number(g.marks_obtained) / Number(g.max_marks || 100)) * 100 < 50,
-      ).length,
+      failingStudents,
     };
   }
 

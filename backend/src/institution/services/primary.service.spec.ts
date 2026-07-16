@@ -10,6 +10,7 @@ describe('PrimaryService', () => {
   const profileWithTenant = { id: userId, tenant_id: tenantId };
 
   const mockPrisma = {
+    $queryRaw: jest.fn().mockResolvedValue([]),
     profiles: { findUnique: jest.fn() },
     kcpe_prep_modules: {
       findMany: jest.fn(),
@@ -126,13 +127,14 @@ describe('PrimaryService', () => {
       _avg: { score: 72 },
       _count: 10,
     });
-    mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([
-      { score: 90, kcpe_prep_modules: { subject: 'Maths' } },
-      { score: 40, kcpe_prep_modules: { subject: 'Science' } },
+    // Per-subject averages come back from a full-set GROUP BY (no row cap).
+    mockPrisma.$queryRaw.mockResolvedValue([
+      { subject: 'Maths', avg_score: 90 },
+      { subject: 'Science', avg_score: 40 },
     ]);
     mockPrisma.students.count.mockResolvedValue(5);
     const result = await service.getStats(userId);
-    // top/weakest are now derived from real per-subject averages, not hardcoded.
+    // top/weakest are derived from real per-subject averages, not hardcoded.
     expect(result.topSubject).toBe('Maths');
     expect(result.weakestSubject).toBe('Science');
   });
@@ -144,34 +146,69 @@ describe('PrimaryService', () => {
       _avg: { score: null },
       _count: 0,
     });
-    mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([]);
+    mockPrisma.$queryRaw.mockResolvedValue([]);
     const result = await service.getStats(userId);
     expect(result.topSubject).toBeNull();
     expect(result.weakestSubject).toBeNull();
   });
 
-  it('getStats skips rows with no subject and tolerates null scores; ranks a middling subject', async () => {
+  it('getStats skips rows with no subject and tolerates null averages; ranks a middling subject', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.kcpe_prep_modules.count.mockResolvedValue(3);
     mockPrisma.kcpe_student_progress.aggregate.mockResolvedValue({
       _avg: { score: 60 },
       _count: 4,
     });
-    mockPrisma.kcpe_student_progress.findMany.mockResolvedValue([
-      // No subject → `if (!subject) continue` (line 141)
-      { score: 99, kcpe_prep_modules: { subject: null } },
-      // Null score → `Number(r.score) || 0` falls to 0 (line 143)
-      { score: null, kcpe_prep_modules: { subject: 'English' } },
+    // Full-set per-subject averages (already grouped DB-side).
+    mockPrisma.$queryRaw.mockResolvedValue([
+      // No subject → `if (!r.subject) continue`
+      { subject: null, avg_score: 99 },
+      // Null average → `Number(r.avg_score) || 0` falls to 0 → weakest
+      { subject: 'English', avg_score: null },
       // Top
-      { score: 95, kcpe_prep_modules: { subject: 'Maths' } },
-      // Middle: not > topAvg and not < weakestAvg → both if-false arms (line 162)
-      { score: 60, kcpe_prep_modules: { subject: 'Kiswahili' } },
+      { subject: 'Maths', avg_score: 95 },
+      // Middle: not > topAvg and not < weakestAvg → both if-false arms
+      { subject: 'Kiswahili', avg_score: 60 },
     ]);
     mockPrisma.students.count.mockResolvedValue(2);
     const result = await service.getStats(userId);
-    // Maths (95) is top, English (0 from null score) is weakest.
+    // Maths (95) is top, English (0 from null average) is weakest.
     expect(result.topSubject).toBe('Maths');
     expect(result.weakestSubject).toBe('English');
+  });
+
+  // LOCK (sample-then-aggregate): top/weakest must come from a full-set
+  // GROUP BY AVG(score) in SQL, NOT a capped findMany sample. This guards the
+  // ranking for any tenant with more progress rows than the old take:1000 cap.
+  it('getStats ranks over the FULL set via GROUP BY with no row cap and coerces Decimal averages', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.kcpe_prep_modules.count.mockResolvedValue(4);
+    mockPrisma.kcpe_student_progress.aggregate.mockResolvedValue({
+      _avg: { score: 65 },
+      _count: 5000,
+    });
+    // AVG(score) returns Decimal-as-string from $queryRaw — must be coerced.
+    mockPrisma.$queryRaw.mockResolvedValue([
+      { subject: 'Science', avg_score: '88.50' },
+      { subject: 'Kiswahili', avg_score: '42.00' },
+    ]);
+
+    const result = await service.getStats(userId);
+    expect(result.topSubject).toBe('Science');
+    expect(result.weakestSubject).toBe('Kiswahili');
+
+    // The aggregate path is the raw GROUP BY — never the capped sample findMany.
+    expect(mockPrisma.kcpe_student_progress.findMany).not.toHaveBeenCalled();
+    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+
+    const [strings, ...values] = mockPrisma.$queryRaw.mock.calls[0];
+    const rawSql = Array.from(strings as string[]).join(' ');
+    expect(rawSql).toMatch(/GROUP BY\s+m\.subject/i);
+    expect(rawSql).toMatch(/AVG\(p\.score\)/i);
+    // No row cap anywhere on the aggregate path.
+    expect(rawSql).not.toMatch(/\bLIMIT\b/i);
+    // Tenant scoping is carried as a bound parameter, not inlined.
+    expect(values).toContain(tenantId);
   });
 
   it('getReadingLevels scopes to tenant', async () => {

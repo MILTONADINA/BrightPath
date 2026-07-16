@@ -58,6 +58,10 @@ describe('TeacherService', () => {
     },
     grades: {
       findMany: jest.fn(),
+      // getAnalyticsPerformance aggregates over the FULL set (no row cap) via
+      // two grouped queries: _avg marks_obtained + total _count, and a
+      // gte-50 filtered _count for the pass fraction.
+      groupBy: jest.fn().mockResolvedValue([]),
       upsert: jest.fn(),
       count: jest.fn(),
       // saveGrades pre-checks for verified grades (assertNoVerifiedGrades).
@@ -1535,18 +1539,28 @@ describe('TeacherService', () => {
           subjects: { id: 'subj-1', name: 'Math' },
         },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        {
-          class_section_id: 'cs-1',
-          subject_id: 'subj-1',
-          marks_obtained: { toNumber: () => 80 },
-        },
-        {
-          class_section_id: 'cs-1',
-          subject_id: 'subj-1',
-          marks_obtained: { toNumber: () => 40 },
-        },
-      ]);
+      // Full-set DB aggregation: mean marks_obtained=60 over 2 graded rows, 1
+      // of which is >=50 → pass_rate 50. The two grouped queries are told apart
+      // by the pass filter (marks_obtained.gte).
+      mockPrismaService.grades.groupBy.mockImplementation(({ where }: any) => {
+        if (where?.marks_obtained?.gte === 50) {
+          return Promise.resolve([
+            {
+              class_section_id: 'cs-1',
+              subject_id: 'subj-1',
+              _count: { _all: 1 },
+            },
+          ]);
+        }
+        return Promise.resolve([
+          {
+            class_section_id: 'cs-1',
+            subject_id: 'subj-1',
+            _avg: { marks_obtained: 60 },
+            _count: { _all: 2 },
+          },
+        ]);
+      });
 
       const result = await service.getAnalyticsPerformance(
         'user-1',
@@ -1556,6 +1570,8 @@ describe('TeacherService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].average_score).toBe(60);
       expect(result[0].pass_rate).toBe(50);
+      // Figures come from the DB aggregate, not a capped JS reduce.
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
     });
 
     it('should return zero scores when no grades exist for a class', async () => {
@@ -1573,7 +1589,7 @@ describe('TeacherService', () => {
           subjects: { id: 'subj-1', name: 'Math' },
         },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.groupBy.mockResolvedValue([]);
 
       const result = await service.getAnalyticsPerformance(
         'user-1',
@@ -1582,6 +1598,82 @@ describe('TeacherService', () => {
 
       expect(result[0].average_score).toBe(0);
       expect(result[0].pass_rate).toBe(0);
+    });
+
+    // Locking test: the figures MUST be aggregated DB-side over the FULL set,
+    // one distinct aggregate per (class_section, subject) — never a capped
+    // findMany sample. Guards the sample-then-aggregate regression.
+    it('aggregates over the FULL set (distinct per class/subject, no row cap)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        {
+          class_section_id: 'cs-1',
+          subject_id: 'subj-1',
+          class_sections: {
+            id: 'cs-1',
+            name: 'Form 1A',
+            grade_levels: null,
+            _count: { student_enrollments: 3 },
+          },
+          subjects: { id: 'subj-1', name: 'Math' },
+        },
+        {
+          class_section_id: 'cs-2',
+          subject_id: 'subj-2',
+          class_sections: {
+            id: 'cs-2',
+            name: 'Form 2B',
+            grade_levels: null,
+            _count: { student_enrollments: 5 },
+          },
+          subjects: { id: 'subj-2', name: 'English' },
+        },
+      ]);
+      // Each grouped row is the exact aggregate for its OWN (class,subject) over
+      // the whole set: cs-1 avg 90 with 2/3 passing, cs-2 avg 40 with 0/5.
+      mockPrismaService.grades.groupBy.mockImplementation(({ where }: any) => {
+        if (where?.marks_obtained?.gte === 50) {
+          return Promise.resolve([
+            {
+              class_section_id: 'cs-1',
+              subject_id: 'subj-1',
+              _count: { _all: 2 },
+            },
+          ]);
+        }
+        return Promise.resolve([
+          {
+            class_section_id: 'cs-1',
+            subject_id: 'subj-1',
+            _avg: { marks_obtained: 90 },
+            _count: { _all: 3 },
+          },
+          {
+            class_section_id: 'cs-2',
+            subject_id: 'subj-2',
+            _avg: { marks_obtained: 40 },
+            _count: { _all: 5 },
+          },
+        ]);
+      });
+
+      const result = await service.getAnalyticsPerformance(
+        'user-1',
+        'tenant-1',
+      );
+
+      // Each class maps to its OWN full-set aggregate (distinct keys).
+      expect(result).toEqual([
+        { class_id: 'cs-1', average_score: 90, pass_rate: (2 / 3) * 100 },
+        { class_id: 'cs-2', average_score: 40, pass_rate: 0 },
+      ]);
+      // DB-side aggregation: no capped findMany, and NO take cap on either
+      // grouped query (a take would re-introduce the sample-then-aggregate bug).
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.grades.groupBy).toHaveBeenCalledTimes(2);
+      for (const [arg] of mockPrismaService.grades.groupBy.mock.calls) {
+        expect(arg).not.toHaveProperty('take');
+      }
     });
   });
 

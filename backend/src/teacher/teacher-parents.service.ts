@@ -20,51 +20,51 @@ export class TeacherParentsService {
     if (classes.length === 0) return [];
 
     const classIds = classes.map((c) => c.class_id);
-    const allGrades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        class_section_id: { in: classIds },
-        tenant_id: tenantId,
-      },
-      take: 500,
-    });
+    // Full-set DB aggregation (NO row cap): mean marks_obtained and the >=50
+    // pass fraction over EVERY matching grade per (class_section, subject),
+    // not a capped 500-row sample that silently drops rows and skews the
+    // figures. Mirrors GradesTeacherPerformanceService.getClassPerformance /
+    // TeacherWidgetsService.classPerformance (grades.groupBy).
+    const gradeScope = {
+      deleted_at: null,
+      class_section_id: { in: classIds },
+      tenant_id: tenantId,
+    };
+    const [avgAgg, passAgg] = await Promise.all([
+      this.prisma.grades.groupBy({
+        by: ['class_section_id', 'subject_id'],
+        where: gradeScope,
+        _avg: { marks_obtained: true },
+        _count: { _all: true },
+      }),
+      this.prisma.grades.groupBy({
+        by: ['class_section_id', 'subject_id'],
+        where: { ...gradeScope, marks_obtained: { gte: 50 } },
+        _count: { _all: true },
+      }),
+    ]);
 
-    const gradesByKey = new Map<string, typeof allGrades>();
-    for (const g of allGrades) {
-      const key = `${g.class_section_id}|${g.subject_id}`;
-      if (!gradesByKey.has(key)) gradesByKey.set(key, []);
-      gradesByKey.get(key)!.push(g);
-    }
+    const keyOf = (c: string, s: string) => `${c}|${s}`;
+    const avgByKey = new Map(
+      avgAgg.map((g) => [keyOf(g.class_section_id, g.subject_id), g]),
+    );
+    const passByKey = new Map(
+      passAgg.map((g) => [
+        keyOf(g.class_section_id, g.subject_id),
+        g._count._all,
+      ]),
+    );
 
-    const results: Array<{
-      class_id: string;
-      average_score: number;
-      pass_rate: number;
-    }> = [];
-    for (const c of classes) {
-      const grades = gradesByKey.get(`${c.class_id}|${c.subject_id}`) ?? [];
-      const total = grades.length;
-      const avgScore =
-        total > 0
-          ? grades.reduce(
-              (a, g) => a + (g.marks_obtained?.toNumber() ?? 0),
-              0,
-            ) / total
-          : 0;
-      const passRate =
-        total > 0
-          ? (grades.filter((g) => (g.marks_obtained?.toNumber() ?? 0) >= 50)
-              .length /
-              total) *
-            100
-          : 0;
-      results.push({
+    return classes.map((c) => {
+      const agg = avgByKey.get(keyOf(c.class_id, c.subject_id));
+      const total = agg?._count._all ?? 0;
+      const passCount = passByKey.get(keyOf(c.class_id, c.subject_id)) ?? 0;
+      return {
         class_id: c.class_id,
-        average_score: avgScore,
-        pass_rate: passRate,
-      });
-    }
-    return results;
+        average_score: total > 0 ? Number(agg?._avg.marks_obtained ?? 0) : 0,
+        pass_rate: total > 0 ? (passCount / total) * 100 : 0,
+      };
+    });
   }
 
   // R69-06: shared guardian resolver — ONE student_guardians query for a set of

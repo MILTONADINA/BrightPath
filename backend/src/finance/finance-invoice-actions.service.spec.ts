@@ -6,12 +6,14 @@ import {
 } from '@nestjs/common';
 import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 const U = 'user-1';
 const T = 'tenant-1';
 
 describe('FinanceInvoiceActionsService', () => {
   let service: FinanceInvoiceActionsService;
+  let audit: { log: jest.Mock };
   let prisma: {
     profiles: { findUnique: jest.Mock };
     invoices: {
@@ -54,10 +56,12 @@ describe('FinanceInvoiceActionsService', () => {
       // Interactive transaction passes the same mock client through as tx.
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
+    audit = { log: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceInvoiceActionsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: AuditService, useValue: audit },
       ],
     }).compile();
     service = module.get(FinanceInvoiceActionsService);
@@ -505,6 +509,105 @@ describe('FinanceInvoiceActionsService', () => {
     });
     // The status-guarded downgrade claim must NOT have been used.
     expect(prisma.payments.updateMany).not.toHaveBeenCalled();
+  });
+
+  // --- audit trail: BOTH money-moving receipt transitions are logged ---
+
+  it('verifyReceipt audits the money-received completion (claimed.count > 0)', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'pending',
+      amount: 250,
+    });
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      amount_paid: 250,
+      total_amount: 250,
+    });
+    await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
+    // Mirrors PaymentsWriteService.reconcile's audit shape exactly.
+    expect(audit.log).toHaveBeenCalledTimes(1);
+    expect(audit.log).toHaveBeenCalledWith({
+      tenantId: T,
+      userId: U,
+      action: 'UPDATE',
+      resourceType: 'Payment',
+      resourceId: 'pay-1',
+      changes: {
+        action: 'verify-receipt',
+        newStatus: 'completed',
+        // completion credits (does not reverse) the invoice.
+        creditReversed: false,
+      },
+    });
+  });
+
+  it('verifyReceipt does NOT audit a completion whose claim lost (count 0, idempotent re-verify)', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'completed',
+      amount: 250,
+    });
+    // The compare-and-set claim matches 0 rows (already completed) → no credit,
+    // and — like reconcile — no fresh audit row for a no-op transition.
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
+    await service.verifyReceipt(U, 'pay-1', { status: 'completed' });
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it('verifyReceipt audits the chargeback/fraud downgrade (credit reversal) branch', async () => {
+    // A money-received receipt flipped to rejected reverses the prior credit —
+    // the sensitive transition that previously left NO audit trail.
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'completed',
+      amount: 250,
+    });
+    prisma.payments.updateMany.mockResolvedValueOnce({ count: 1 });
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      amount_paid: 0,
+      total_amount: 250,
+    });
+    await service.verifyReceipt(U, 'pay-1', {
+      status: 'rejected',
+      notes: 'chargeback',
+    });
+    expect(audit.log).toHaveBeenCalledTimes(1);
+    expect(audit.log).toHaveBeenCalledWith({
+      tenantId: T,
+      userId: U,
+      action: 'UPDATE',
+      resourceType: 'Payment',
+      resourceId: 'pay-1',
+      changes: {
+        action: 'verify-receipt',
+        newStatus: 'rejected',
+        // completed → non-money backs out the prior invoice credit.
+        creditReversed: true,
+      },
+    });
+  });
+
+  it('verifyReceipt marks creditReversed:false for a non-money verify that never credited', async () => {
+    // A 'verified' receipt never credited, so flipping it to 'rejected' still
+    // audits (sensitive) but is not a reversal.
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      invoice_id: 'inv-1',
+      status: 'verified',
+      amount: 250,
+    });
+    await service.verifyReceipt(U, 'pay-1', { status: 'rejected' });
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'UPDATE',
+        resourceType: 'Payment',
+        resourceId: 'pay-1',
+        changes: expect.objectContaining({
+          newStatus: 'rejected',
+          creditReversed: false,
+        }),
+      }),
+    );
   });
 
   it('every action forbids a user without a tenant', async () => {

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
 
@@ -19,22 +20,13 @@ export interface GradeDistributionPoint {
 
 const GRADE_ORDER = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-/** Canonical letter for a percentage when no letter_grade was stored. */
-function letterFromPercentage(pct: number): string {
-  if (pct >= 80) return 'A';
-  if (pct >= 70) return 'B';
-  if (pct >= 60) return 'C';
-  if (pct >= 50) return 'D';
-  if (pct >= 40) return 'E';
-  return 'F';
-}
-
 /**
  * Chart-data aggregators for the portal Analytics dashboard charts
  * (apps/portal/src/components/analytics/StudentPerformanceChart.tsx and
  * EnrollmentChart.tsx). Both resolve the tenant from the caller's JWT via
  * the dashboard service's getTenantId helper (profiles.tenant_id) and never
- * trust a tenant supplied in the request.
+ * trust a tenant supplied in the request. Every figure is aggregated over the
+ * FULL matching set DB-side — never a capped, unordered findMany page.
  */
 @Injectable()
 export class AnalyticsChartsService {
@@ -54,45 +46,38 @@ export class AnalyticsChartsService {
     const tenantId = await this.dashboard.getTenantId(userId);
     if (!tenantId) return [];
 
-    const grades = await this.prisma.grades.findMany({
+    // Average the FULL grade set DB-side (groupBy _avg), not a take:1000 sample
+    // — a capped page drops subjects and biases the per-subject average once a
+    // tenant crosses the cap. Subject names are joined via a separate lookup.
+    const grouped = await this.prisma.grades.groupBy({
+      by: ['subject_id'],
       where: {
         tenant_id: tenantId,
         deleted_at: null,
         ...(filters?.subjectId ? { subject_id: filters.subjectId } : {}),
         ...(filters?.classId ? { class_section_id: filters.classId } : {}),
       },
-      select: {
-        subject_id: true,
-        percentage: true,
-        subjects: { select: { name: true } },
-      },
-      take: 1000,
+      _avg: { percentage: true },
     });
 
-    const bySubject = new Map<
-      string,
-      { name: string; sum: number; count: number }
-    >();
-    grades.forEach((g) => {
-      if (!g.subject_id) return;
-      const pct = Number(g.percentage ?? 0);
-      const existing = bySubject.get(g.subject_id);
-      if (existing) {
-        existing.sum += pct;
-        existing.count += 1;
-      } else {
-        bySubject.set(g.subject_id, {
-          name: g.subjects?.name ?? 'Unknown',
-          sum: pct,
-          count: 1,
-        });
-      }
-    });
+    const subjectIds = grouped
+      .map((g) => g.subject_id)
+      .filter((id): id is string => !!id);
+    const subjects = subjectIds.length
+      ? await this.prisma.subjects.findMany({
+          // prisma-scan-allow-unbounded: bounded by the in:subjectIds set (the
+          // distinct subject_ids from the grouped-grade aggregate above).
+          where: { id: { in: subjectIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const nameById = new Map(subjects.map((s) => [s.id, s.name]));
 
-    return Array.from(bySubject.values())
-      .map((s) => ({
-        name: s.name,
-        average: s.count > 0 ? Math.round((s.sum / s.count) * 100) / 100 : 0,
+    return grouped
+      .filter((g) => !!g.subject_id)
+      .map((g) => ({
+        name: nameById.get(g.subject_id) ?? 'Unknown',
+        average: Math.round(Number(g._avg.percentage ?? 0) * 100) / 100,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -110,28 +95,38 @@ export class AnalyticsChartsService {
     const tenantId = await this.dashboard.getTenantId(userId);
     if (!tenantId) return [];
 
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        ...(filters?.subjectId ? { subject_id: filters.subjectId } : {}),
-        ...(filters?.classId ? { class_section_id: filters.classId } : {}),
-      },
-      select: { letter_grade: true, percentage: true },
-      take: 5000,
-    });
+    // Bucket the FULL grade set DB-side. The CASE mirrors the old JS
+    // normalization: a stored letter_grade (trimmed, upper-cased) wins, else a
+    // percentage-derived letter (>=80 A … <40 F). take:5000 dropped rows past
+    // the cap, undercounting buckets for any large tenant.
+    const subjectFilter = filters?.subjectId
+      ? Prisma.sql`AND subject_id = ${filters.subjectId}::uuid`
+      : Prisma.empty;
+    const classFilter = filters?.classId
+      ? Prisma.sql`AND class_section_id = ${filters.classId}::uuid`
+      : Prisma.empty;
+    const rows = await this.prisma.$queryRaw<
+      Array<{ grade: string; count: number }>
+    >(Prisma.sql`
+      SELECT CASE
+               WHEN btrim(coalesce(letter_grade, '')) <> ''
+                 THEN upper(btrim(letter_grade))
+               WHEN coalesce(percentage, 0) >= 80 THEN 'A'
+               WHEN coalesce(percentage, 0) >= 70 THEN 'B'
+               WHEN coalesce(percentage, 0) >= 60 THEN 'C'
+               WHEN coalesce(percentage, 0) >= 50 THEN 'D'
+               WHEN coalesce(percentage, 0) >= 40 THEN 'E'
+               ELSE 'F'
+             END AS grade,
+             COUNT(*)::int AS count
+      FROM grades
+      WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL
+        ${subjectFilter} ${classFilter}
+      GROUP BY 1
+    `);
 
-    const buckets = new Map<string, number>();
-    grades.forEach((g) => {
-      const letter = (
-        g.letter_grade?.trim() ||
-        letterFromPercentage(Number(g.percentage ?? 0))
-      ).toUpperCase();
-      buckets.set(letter, (buckets.get(letter) ?? 0) + 1);
-    });
-
-    return Array.from(buckets.entries())
-      .map(([grade, count]) => ({ grade, count }))
+    return rows
+      .map((r) => ({ grade: r.grade, count: Number(r.count) || 0 }))
       .sort((a, b) => {
         const ia = GRADE_ORDER.indexOf(a.grade);
         const ib = GRADE_ORDER.indexOf(b.grade);
@@ -157,25 +152,24 @@ export class AnalyticsChartsService {
     startDate.setMonth(startDate.getMonth() - (months - 1));
     startDate.setDate(1);
 
-    const students = await this.prisma.students.findMany({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        enrollment_date: { gte: startDate },
-      },
-      select: { enrollment_date: true },
-      take: 5000,
-    });
+    // Count enrollments per month over the FULL set DB-side; a take:5000 sample
+    // silently undercounts a large tenant's trailing-window enrollment curve.
+    // to_char on the @db.Date column yields the same 'YYYY-MM' key the JS did.
+    const rows = await this.prisma.$queryRaw<
+      Array<{ month: string; enrollments: number }>
+    >(Prisma.sql`
+      SELECT to_char(enrollment_date, 'YYYY-MM') AS month,
+             COUNT(*)::int AS enrollments
+      FROM students
+      WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL
+        AND enrollment_date >= ${startDate}
+      GROUP BY 1
+      ORDER BY 1
+    `);
 
-    const buckets = new Map<string, number>();
-    students.forEach((s) => {
-      if (!s.enrollment_date) return;
-      const month = s.enrollment_date.toISOString().slice(0, 7);
-      buckets.set(month, (buckets.get(month) ?? 0) + 1);
-    });
-
-    return Array.from(buckets.entries())
-      .map(([month, enrollments]) => ({ month, enrollments }))
-      .sort((a, b) => a.month.localeCompare(b.month));
+    return rows.map((r) => ({
+      month: r.month,
+      enrollments: Number(r.enrollments) || 0,
+    }));
   }
 }

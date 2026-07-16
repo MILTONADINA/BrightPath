@@ -389,18 +389,33 @@ describe('TvetIndustryFacade', () => {
   });
 
   describe('getCompetencyPassRates', () => {
-    it('should calculate pass rates per unit', async () => {
-      mockPrismaService.competency_assessments.findMany.mockResolvedValue([
-        { unit_id: 'cu1', overall_result: 'competent' },
-        { unit_id: 'cu1', overall_result: 'not_yet_competent' },
-        { unit_id: 'cu1', overall_result: 'competent' },
-        { unit_id: 'cu2', overall_result: 'not_yet_competent' },
+    it('calculates per-unit pass rates from full-set grouped counts (no take cap)', async () => {
+      mockPrismaService.competency_assessments.groupBy.mockResolvedValue([
+        { unit_id: 'cu1', overall_result: 'competent', _count: 2 },
+        { unit_id: 'cu1', overall_result: 'not_yet_competent', _count: 1 },
+        { unit_id: 'cu2', overall_result: 'not_yet_competent', _count: 1 },
       ]);
 
       const result = await facade.getCompetencyPassRates('t1');
 
+      // Per-unit return shape preserved: { total, passed } keyed by unit_id.
       expect(result['cu1']).toEqual({ total: 3, passed: 2 });
       expect(result['cu2']).toEqual({ total: 1, passed: 0 });
+
+      // Aggregated DB-side over the FULL set — grouped, never a capped page.
+      const call =
+        mockPrismaService.competency_assessments.groupBy.mock.calls[0][0];
+      expect(call).toEqual(
+        expect.objectContaining({
+          by: ['unit_id', 'overall_result'],
+          where: { tenant_id: 't1' },
+          _count: true,
+        }),
+      );
+      expect(call).not.toHaveProperty('take');
+      expect(
+        mockPrismaService.competency_assessments.findMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

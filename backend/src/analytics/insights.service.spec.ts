@@ -15,13 +15,76 @@ describe('InsightsService', () => {
       count: jest.fn(),
       groupBy: jest.fn(),
     },
+    attendance_entries: {
+      count: jest.fn(),
+      findMany: jest.fn(),
+      groupBy: jest.fn(),
+    },
     invoices: {
       findMany: jest.fn(),
       count: jest.fn(),
+      aggregate: jest.fn(),
     },
     grades: {
       findMany: jest.fn(),
+      count: jest.fn(),
+      aggregate: jest.fn(),
     },
+  };
+
+  // gatherTenantData now aggregates the FULL set DB-side (no take cap). This
+  // seeds the seven mocked queries it fires: two attendance_entries.count
+  // (present/absent), grades.aggregate (_avg.percentage/_count._all) +
+  // grades.count (failing), invoices.aggregate (_sum) + invoices.count
+  // (overdue), plus students.count.
+  const seedGatherMocks = (opts?: {
+    studentCount?: number;
+    present?: number;
+    absent?: number;
+    avgPercentage?: number | null;
+    gradeCount?: number;
+    failing?: number;
+    totalInvoiced?: number | null;
+    totalCollected?: number | null;
+    overdue?: number;
+  }) => {
+    const o = opts ?? {};
+    // Reassign the sub-objects wholesale so this is robust even when an earlier
+    // test replaced e.g. `mockPrismaService.grades` with a bare {findMany}.
+    mockPrismaService.students = {
+      count: jest.fn().mockResolvedValue(o.studentCount ?? 0),
+    };
+    mockPrismaService.attendance_entries = {
+      count: jest
+        .fn()
+        .mockImplementation((args: { where?: { status?: string } }) =>
+          Promise.resolve(
+            args?.where?.status === 'present'
+              ? (o.present ?? 0)
+              : (o.absent ?? 0),
+          ),
+        ),
+      findMany: jest.fn(),
+      groupBy: jest.fn(),
+    };
+    mockPrismaService.grades = {
+      aggregate: jest.fn().mockResolvedValue({
+        _avg: { percentage: o.avgPercentage ?? null },
+        _count: { _all: o.gradeCount ?? 0 },
+      }),
+      count: jest.fn().mockResolvedValue(o.failing ?? 0),
+      findMany: jest.fn(),
+    };
+    mockPrismaService.invoices = {
+      aggregate: jest.fn().mockResolvedValue({
+        _sum: {
+          total_amount: o.totalInvoiced ?? null,
+          amount_paid: o.totalCollected ?? null,
+        },
+      }),
+      count: jest.fn().mockResolvedValue(o.overdue ?? 0),
+      findMany: jest.fn(),
+    };
   };
 
   const mockConfigService = {
@@ -100,15 +163,7 @@ describe('InsightsService', () => {
       });
 
       // Mock gatherTenantData dependencies
-      mockPrismaService.students.count.mockResolvedValue(100);
-      mockPrismaService.attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      seedGatherMocks({ studentCount: 100 });
 
       // No GEMINI_API_KEY => falls back to buildFallbackFromData
       mockConfigService.get.mockReturnValue(null);
@@ -157,18 +212,7 @@ describe('InsightsService', () => {
     });
 
     it('should return fallback insights when callGemini throws and no cache', async () => {
-      mockPrismaService.students.count.mockResolvedValue(50);
-      mockPrismaService.attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([
-          { status: 'present', created_at: new Date() },
-          { status: 'absent', created_at: new Date() },
-        ]),
-      };
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      seedGatherMocks({ studentCount: 50, present: 1, absent: 1 });
 
       // Force callGemini to throw by providing a key but making import fail
       mockConfigService.get.mockReturnValue('fake-key');
@@ -183,15 +227,7 @@ describe('InsightsService', () => {
     });
 
     it('should cache results after successful generation', async () => {
-      mockPrismaService.students.count.mockResolvedValue(100);
-      mockPrismaService.attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      seedGatherMocks({ studentCount: 100 });
       mockConfigService.get.mockReturnValue(null); // no API key => fallback
 
       await service.getInsights('tenant-cache-test');
@@ -206,22 +242,8 @@ describe('InsightsService', () => {
   // gatherTenantData
   // ============================================
   describe('gatherTenantData (via private access)', () => {
-    beforeEach(() => {
-      mockPrismaService.attendance_entries = { findMany: jest.fn() };
-      mockPrismaService.payments = { findMany: jest.fn() };
-    });
-
     it('should compute attendance rate correctly', async () => {
-      mockPrismaService.students.count.mockResolvedValue(200);
-      mockPrismaService.attendance_entries.findMany.mockResolvedValue([
-        { status: 'present', created_at: new Date() },
-        { status: 'present', created_at: new Date() },
-        { status: 'present', created_at: new Date() },
-        { status: 'absent', created_at: new Date() },
-      ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments.findMany.mockResolvedValue([]);
-      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      seedGatherMocks({ studentCount: 200, present: 3, absent: 1 });
 
       const data = await (service as any).gatherTenantData('tenant-1');
 
@@ -232,14 +254,13 @@ describe('InsightsService', () => {
     });
 
     it('should compute average score correctly', async () => {
-      mockPrismaService.students.count.mockResolvedValue(10);
-      mockPrismaService.attendance_entries.findMany.mockResolvedValue([]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 80, max_marks: 100 },
-        { marks_obtained: 60, max_marks: 100 },
-      ]);
-      mockPrismaService.payments.findMany.mockResolvedValue([]);
-      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      // avgScore now reads the DB-side AVG(percentage); (80+60)/2 = 70.
+      seedGatherMocks({
+        studentCount: 10,
+        avgPercentage: 70,
+        gradeCount: 2,
+        failing: 0,
+      });
 
       const data = await (service as any).gatherTenantData('tenant-1');
 
@@ -249,15 +270,13 @@ describe('InsightsService', () => {
     });
 
     it('should count failing students (below 50%)', async () => {
-      mockPrismaService.students.count.mockResolvedValue(10);
-      mockPrismaService.attendance_entries.findMany.mockResolvedValue([]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 30, max_marks: 100 }, // 30% - failing
-        { marks_obtained: 90, max_marks: 100 }, // 90% - passing
-        { marks_obtained: 40, max_marks: 100 }, // 40% - failing
-      ]);
-      mockPrismaService.payments.findMany.mockResolvedValue([]);
-      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      // grades.count({ percentage: { lt: 50 } }) is the DB-side failing tally.
+      seedGatherMocks({
+        studentCount: 10,
+        avgPercentage: 53.3,
+        gradeCount: 3,
+        failing: 2,
+      });
 
       const data = await (service as any).gatherTenantData('tenant-1');
 
@@ -265,24 +284,13 @@ describe('InsightsService', () => {
     });
 
     it('should compute finance metrics correctly', async () => {
-      mockPrismaService.students.count.mockResolvedValue(10);
-      mockPrismaService.attendance_entries.findMany.mockResolvedValue([]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments.findMany.mockResolvedValue([]);
-      mockPrismaService.invoices.findMany.mockResolvedValue([
-        {
-          total_amount: 10000,
-          amount_paid: 8000,
-          balance: 2000,
-          status: 'partial',
-        },
-        {
-          total_amount: 5000,
-          amount_paid: 0,
-          balance: 5000,
-          status: 'overdue',
-        },
-      ]);
+      // invoices.aggregate sums the FULL ledger: total_amount / amount_paid.
+      seedGatherMocks({
+        studentCount: 10,
+        totalInvoiced: 15000,
+        totalCollected: 8000,
+        overdue: 1,
+      });
 
       const data = await (service as any).gatherTenantData('tenant-1');
 
@@ -294,17 +302,58 @@ describe('InsightsService', () => {
     });
 
     it('should handle zero attendance records gracefully', async () => {
-      mockPrismaService.students.count.mockResolvedValue(0);
-      mockPrismaService.attendance_entries.findMany.mockResolvedValue([]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments.findMany.mockResolvedValue([]);
-      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      seedGatherMocks({ studentCount: 0 });
 
       const data = await (service as any).gatherTenantData('tenant-1');
 
       expect(data.attendanceRate).toBe(0);
       expect(data.avgScore).toBe(0);
       expect(data.collectionRate).toBe(0);
+    });
+
+    it('aggregates the FULL set with no take cap (locking test)', async () => {
+      // Locks the sample-then-aggregate fix: every figure comes from a DB-side
+      // aggregate/count over the whole matching set, never a capped findMany
+      // page. 900 invoices past the old take:500 cap must all be summed.
+      seedGatherMocks({
+        studentCount: 900,
+        present: 700,
+        absent: 100,
+        avgPercentage: 64,
+        gradeCount: 900,
+        failing: 250,
+        totalInvoiced: 9_000_000,
+        totalCollected: 4_500_000,
+        overdue: 400,
+      });
+
+      const data = await (service as any).gatherTenantData('tenant-full');
+
+      // Full-set numbers, not a truncated 500-row slice.
+      expect(data.totalInvoiced).toBe(9_000_000);
+      expect(data.totalCollected).toBe(4_500_000);
+      expect(data.outstanding).toBe(4_500_000);
+      expect(data.collectionRate).toBe(50);
+      expect(data.overdueCount).toBe(400);
+      expect(data.attendanceRate).toBe(88); // 700/(700+100)
+      expect(data.gradeCount).toBe(900);
+      expect(data.avgScore).toBe(64);
+      expect(data.failingStudents).toBe(250);
+
+      // No `take` cap on any aggregate path.
+      const assertNoTake = (mock: jest.Mock) => {
+        for (const call of mock.mock.calls) {
+          expect(call[0]).not.toHaveProperty('take');
+        }
+      };
+      assertNoTake(mockPrismaService.invoices.aggregate);
+      assertNoTake(mockPrismaService.invoices.count);
+      assertNoTake(mockPrismaService.grades.aggregate);
+      assertNoTake(mockPrismaService.grades.count);
+      assertNoTake(mockPrismaService.attendance_entries.count);
+      // The aggregate path replaced the capped findMany entirely.
+      expect(mockPrismaService.invoices.findMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -491,15 +540,7 @@ describe('InsightsService', () => {
     });
 
     it('should return data-based fallback when gatherTenantData succeeds', async () => {
-      mockPrismaService.students.count.mockResolvedValue(10);
-      mockPrismaService.attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      mockPrismaService.payments = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      seedGatherMocks({ studentCount: 10 });
 
       const result = await (service as any).getFallbackInsights('tenant-ok');
 
@@ -572,15 +613,7 @@ describe('InsightsService', () => {
   describe('generateAiInsights — lines 161,164-166 (AI success path)', () => {
     it('should parse AI response and return insights', async () => {
       // Mock gatherTenantData deps
-      mockPrismaService.students.count.mockResolvedValue(100);
-      (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
-      (mockPrismaService as any).payments = {
-        findMany: jest.fn().mockResolvedValue([]),
-      };
-      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      seedGatherMocks({ studentCount: 100 });
 
       // Provide GEMINI_API_KEY so AI path is entered
       mockConfigService.get.mockImplementation((key: string) => {
@@ -709,37 +742,36 @@ describe('InsightsService', () => {
   });
 
   // ====================================================================
-  // BRANCH COVERAGE: gatherTenantData — falsy fallbacks
-  // L115 arm=1: Number(g.max_marks || 100) → max_marks is null/0
-  // L118 arm=1: Number(i.total_amount || 0) → total_amount is null
-  // L135 arm=1: Number(g.max_marks || 100) in failingStudents filter
-  // L166 arm=1: parsed.insights || [] → parsed has no insights key
-  // L220 arm=1: error instanceof Error ? error.message : error
+  // BRANCH COVERAGE: gatherTenantData — falsy aggregate fallbacks
+  // Number(invoiceStats._sum.total_amount || 0) → _sum is null (no rows)
+  // Number(gradeStats._avg.percentage || 0)     → _avg is null (no rows)
   // ====================================================================
-  describe('gatherTenantData — falsy field fallbacks', () => {
-    it('should handle grades with null max_marks and invoices with null amounts (L115,L118,L135)', async () => {
-      mockPrismaService.students.count.mockResolvedValue(10);
-      (mockPrismaService as any).attendance_entries = {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ status: 'present' }, { status: 'absent' }]),
-      };
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 30, max_marks: null },
-        { marks_obtained: 80, max_marks: 0 },
-        { marks_obtained: 20, max_marks: '' },
-      ]);
-      mockPrismaService.invoices.findMany.mockResolvedValue([
-        { total_amount: null, amount_paid: null, status: 'overdue' },
-        { total_amount: '', amount_paid: 0, status: 'paid' },
-        { total_amount: undefined, amount_paid: undefined, status: 'pending' },
-      ]);
+  describe('gatherTenantData — falsy aggregate fallbacks', () => {
+    it('should coalesce null aggregate results to zero', async () => {
+      // A tenant with grade rows but a null AVG (e.g. all null percentage) and
+      // null invoice sums must not NaN — everything coalesces to 0.
+      seedGatherMocks({
+        studentCount: 10,
+        present: 1,
+        absent: 1,
+        avgPercentage: null,
+        gradeCount: 3,
+        failing: 3,
+        totalInvoiced: null,
+        totalCollected: null,
+        overdue: 1,
+      });
 
-      try {
-        const data = await (service as any).gatherTenantData('tn1');
-        expect(data).toBeDefined();
-        expect(data.failingStudents).toBeDefined();
-      } catch (_) {}
+      const data = await (service as any).gatherTenantData('tn1');
+
+      expect(data).toBeDefined();
+      expect(data.avgScore).toBe(0);
+      expect(data.totalInvoiced).toBe(0);
+      expect(data.totalCollected).toBe(0);
+      expect(data.outstanding).toBe(0);
+      expect(data.collectionRate).toBe(0);
+      expect(data.failingStudents).toBe(3);
+      expect(data.overdueCount).toBe(1);
     });
   });
 

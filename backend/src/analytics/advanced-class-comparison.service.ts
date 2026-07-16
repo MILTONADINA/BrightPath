@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Cross-class performance comparison extracted from
@@ -32,41 +33,59 @@ export class AdvancedClassComparisonService {
       take: 100,
     });
     const sectionIds = classSections.map((cs) => cs.id);
+    if (sectionIds.length === 0) return [];
 
-    const allSectionGrades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        tenant_id: tenantId,
-        assessments: { class_section_id: { in: sectionIds } },
-      },
-      include: { assessments: true },
-      take: 500,
-    });
+    // Aggregate the FULL grade set DB-side, grouped by the assessment's
+    // class_section_id (a relation column). A take:500 findMany was an arbitrary,
+    // unordered page: once a tenant crossed 500 grades it biased every average
+    // and undercounted students/assessments. AVG of the per-row marks/max ratio
+    // mirrors the old JS mean; COUNT(DISTINCT student_id) is the distinct-student
+    // headcount; COUNT(*) is the assessment (grade-row) count. Fallbacks match
+    // the previous `|| 0` (marks->0) and `|| 100` (max_marks 0/null->100).
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        class_section_id: string;
+        average_performance: number | null;
+        student_count: bigint;
+        assessment_count: bigint;
+      }>
+    >(Prisma.sql`
+      SELECT a.class_section_id AS class_section_id,
+             AVG((COALESCE(g.marks_obtained, 0) / COALESCE(NULLIF(a.max_marks, 0), 100)) * 100) AS average_performance,
+             COUNT(DISTINCT g.student_id) AS student_count,
+             COUNT(*) AS assessment_count
+      FROM grades g
+      JOIN assessments a ON a.id = g.assessment_id
+      WHERE g.tenant_id = ${tenantId}::uuid
+        AND g.deleted_at IS NULL
+        AND a.class_section_id IN (${Prisma.join(sectionIds)})
+      GROUP BY a.class_section_id
+    `);
 
-    const gradesBySection = new Map<string, typeof allSectionGrades>();
-    for (const grade of allSectionGrades) {
-      const sectionId = grade.assessments?.class_section_id;
-      if (!sectionId) continue;
-      if (!gradesBySection.has(sectionId)) gradesBySection.set(sectionId, []);
-      gradesBySection.get(sectionId)!.push(grade);
+    const statsBySection = new Map<
+      string,
+      {
+        averagePerformance: number;
+        studentCount: number;
+        assessmentCount: number;
+      }
+    >();
+    for (const r of rows) {
+      statsBySection.set(r.class_section_id, {
+        averagePerformance: Number(r.average_performance) || 0,
+        studentCount: Number(r.student_count) || 0,
+        assessmentCount: Number(r.assessment_count) || 0,
+      });
     }
 
     const classPerformance = classSections.map((classSection) => {
-      const grades = gradesBySection.get(classSection.id) || [];
-      const averagePercentage =
-        grades.length > 0
-          ? grades.reduce((sum, g) => {
-              const score = Number(g.marks_obtained) || 0;
-              const totalMarks = Number(g.assessments?.max_marks) || 100;
-              return sum + (score / totalMarks) * 100;
-            }, 0) / grades.length
-          : 0;
+      const stats = statsBySection.get(classSection.id);
       return {
         classId: classSection.id,
         className: classSection.name,
-        averagePerformance: averagePercentage,
-        studentCount: new Set(grades.map((g) => g.student_id)).size,
-        assessmentCount: grades.length,
+        averagePerformance: stats?.averagePerformance ?? 0,
+        studentCount: stats?.studentCount ?? 0,
+        assessmentCount: stats?.assessmentCount ?? 0,
       };
     });
 

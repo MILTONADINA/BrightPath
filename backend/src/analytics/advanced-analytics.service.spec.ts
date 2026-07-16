@@ -14,7 +14,10 @@ describe('AdvancedAnalyticsService', () => {
     },
     grades: {
       findMany: jest.fn(),
+      aggregate: jest.fn(),
+      groupBy: jest.fn(),
     },
+    $queryRaw: jest.fn(),
     attendance: {
       findMany: jest.fn(),
       groupBy: jest.fn(),
@@ -243,9 +246,9 @@ describe('AdvancedAnalyticsService', () => {
       });
       mockPrismaService.students.findMany.mockResolvedValue([]);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
+        groupBy: jest.fn().mockResolvedValue([]),
       };
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.groupBy.mockResolvedValue([]);
 
       const result = await service.getStudentsAtRisk('user-1');
 
@@ -263,19 +266,17 @@ describe('AdvancedAnalyticsService', () => {
           profiles: { full_name: 'John Doe' },
         },
       ]);
-      // Low grades (avg 40)
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's1', marks_obtained: 40, created_at: new Date() },
-        { student_id: 's1', marks_obtained: 40, created_at: new Date() },
+      // Low grades (full-set avg 40, computed DB-side)
+      mockPrismaService.grades.groupBy.mockResolvedValue([
+        { student_id: 's1', _avg: { marks_obtained: 40 } },
       ]);
-      // Poor attendance (all absent)
+      // Poor attendance (all 4 absent → 0% present)
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([
-          { student_id: 's1', status: 'absent', created_at: new Date() },
-          { student_id: 's1', status: 'absent', created_at: new Date() },
-          { student_id: 's1', status: 'absent', created_at: new Date() },
-          { student_id: 's1', status: 'absent', created_at: new Date() },
-        ]),
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([
+            { student_id: 's1', status: 'absent', _count: { _all: 4 } },
+          ]),
       };
 
       const result = await service.getStudentsAtRisk('user-1');
@@ -300,20 +301,15 @@ describe('AdvancedAnalyticsService', () => {
           profiles: { full_name: 'Jane' },
         },
       ]);
-      // Below average grades (avg 55) + declining attendance (80%)
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's1', marks_obtained: 55, created_at: new Date() },
+      // Below average grades (avg 55) + declining attendance (80% = 8/10)
+      mockPrismaService.grades.groupBy.mockResolvedValue([
+        { student_id: 's1', _avg: { marks_obtained: 55 } },
       ]);
-      const attendanceEntries = [];
-      for (let i = 0; i < 10; i++) {
-        attendanceEntries.push({
-          student_id: 's1',
-          status: i < 8 ? 'present' : 'absent',
-          created_at: new Date(),
-        });
-      }
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue(attendanceEntries),
+        groupBy: jest.fn().mockResolvedValue([
+          { student_id: 's1', status: 'present', _count: { _all: 8 } },
+          { student_id: 's1', status: 'absent', _count: { _all: 2 } },
+        ]),
       };
 
       const result = await service.getStudentsAtRisk('user-1');
@@ -335,14 +331,14 @@ describe('AdvancedAnalyticsService', () => {
           profiles: { full_name: 'Good Student' },
         },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's1', marks_obtained: 90, created_at: new Date() },
+      mockPrismaService.grades.groupBy.mockResolvedValue([
+        { student_id: 's1', _avg: { marks_obtained: 90 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest
+        groupBy: jest
           .fn()
           .mockResolvedValue([
-            { student_id: 's1', status: 'present', created_at: new Date() },
+            { student_id: 's1', status: 'present', _count: { _all: 1 } },
           ]),
       };
 
@@ -367,41 +363,17 @@ describe('AdvancedAnalyticsService', () => {
           profiles: { full_name: 'Student B' },
         },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's1', marks_obtained: 55, created_at: new Date() },
-        { student_id: 's2', marks_obtained: 30, created_at: new Date() },
+      mockPrismaService.grades.groupBy.mockResolvedValue([
+        { student_id: 's1', _avg: { marks_obtained: 55 } },
+        { student_id: 's2', _avg: { marks_obtained: 30 } },
       ]);
       // s1: 80% attendance (declining), s2: 50% attendance (poor)
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([
-          ...Array(8)
-            .fill(null)
-            .map(() => ({
-              student_id: 's1',
-              status: 'present',
-              created_at: new Date(),
-            })),
-          ...Array(2)
-            .fill(null)
-            .map(() => ({
-              student_id: 's1',
-              status: 'absent',
-              created_at: new Date(),
-            })),
-          ...Array(5)
-            .fill(null)
-            .map(() => ({
-              student_id: 's2',
-              status: 'present',
-              created_at: new Date(),
-            })),
-          ...Array(5)
-            .fill(null)
-            .map(() => ({
-              student_id: 's2',
-              status: 'absent',
-              created_at: new Date(),
-            })),
+        groupBy: jest.fn().mockResolvedValue([
+          { student_id: 's1', status: 'present', _count: { _all: 8 } },
+          { student_id: 's1', status: 'absent', _count: { _all: 2 } },
+          { student_id: 's2', status: 'present', _count: { _all: 5 } },
+          { student_id: 's2', status: 'absent', _count: { _all: 5 } },
         ]),
       };
 
@@ -414,26 +386,34 @@ describe('AdvancedAnalyticsService', () => {
       }
     });
 
-    it('should handle student with no grades and no attendance', async () => {
+    it('does NOT flag a student with zero grades and zero attendance', async () => {
+      // Locking test for the sample-then-aggregate fix: a student who simply has
+      // no data must NOT be defaulted to avgScore=0 and false-flagged 'Low
+      // academic performance'. Missing grades → not assessed (mirrors missing
+      // attendance defaulting to the safe 100%). No aggregate rows come back.
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
       mockPrismaService.students.findMany.mockResolvedValue([
         { id: 's1', admission_number: null, profiles: null },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.groupBy.mockResolvedValue([]);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
+        groupBy: jest.fn().mockResolvedValue([]),
       };
 
-      // avg 0 → riskScore 40 from low academic, attendance defaults to 100
       const result = await service.getStudentsAtRisk('user-1');
 
-      expect(result).toHaveLength(1);
-      expect(result[0].name).toBe('Unknown');
-      expect(result[0].admissionNumber).toBe('N/A');
-      expect(result[0].averageGrade).toBe(0);
-      expect(result[0].attendanceRate).toBe(100);
+      expect(result).toEqual([]);
+      // The per-student aggregate is computed over the FULL set with NO row cap.
+      const gradeArgs = mockPrismaService.grades.groupBy.mock.calls[0][0];
+      expect(gradeArgs).not.toHaveProperty('take');
+      expect(gradeArgs.by).toEqual(['student_id']);
+      expect(gradeArgs._avg).toEqual({ marks_obtained: true });
+      const attArgs = (mockPrismaService as any).attendance_entries.groupBy.mock
+        .calls[0][0];
+      expect(attArgs).not.toHaveProperty('take');
+      expect(attArgs.by).toEqual(['student_id', 'status']);
     });
   });
 
@@ -465,30 +445,33 @@ describe('AdvancedAnalyticsService', () => {
         tenant_id: 'tenant-1',
       });
       mockPrismaService.students.findMany.mockResolvedValue([{ id: 's1' }]);
+      // present / total counted DB-side over the FULL set (3 present of 4).
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest
+        count: jest
           .fn()
-          .mockResolvedValue([
-            { status: 'present' },
-            { status: 'present' },
-            { status: 'absent' },
-            { status: 'present' },
-          ]),
+          .mockResolvedValueOnce(3) // present
+          .mockResolvedValueOnce(4), // total
       };
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 80 },
-        { marks_obtained: 90 },
-      ]);
+      // avg marks 85 over 2 graded records, aggregated DB-side.
+      mockPrismaService.grades.aggregate.mockResolvedValue({
+        _avg: { marks_obtained: 85 },
+        _count: { _all: 2 },
+      });
 
       const result = await service.getStudentEngagement('user-1');
 
       expect(result.attendance.score).toBe(75);
       expect(result.attendance.trend).toBe('stable');
-      // submissions.score is now a REAL average of marks_obtained (80,90 -> 85),
+      expect(result.attendance.description).toBe('Present 3/4 days');
+      // submissions.score is now a REAL average of marks_obtained (85),
       // not a fabricated constant; participation has no data source -> honest 0.
       expect(result.submissions.score).toBe(85);
       expect(result.submissions.description).toBe('2 graded records (avg 85%)');
       expect(result.participation.score).toBe(0);
+      // The average path uses aggregate() with no row cap — never a capped page.
+      const aggArgs = mockPrismaService.grades.aggregate.mock.calls[0][0];
+      expect(aggArgs).not.toHaveProperty('take');
+      expect(aggArgs._avg).toEqual({ marks_obtained: true });
     });
 
     it('should set attendance trend to up when above 85%', async () => {
@@ -497,13 +480,15 @@ describe('AdvancedAnalyticsService', () => {
       });
       mockPrismaService.students.findMany.mockResolvedValue([{ id: 's1' }]);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue(
-          Array(10)
-            .fill(null)
-            .map(() => ({ status: 'present' })),
-        ),
+        count: jest
+          .fn()
+          .mockResolvedValueOnce(10) // present
+          .mockResolvedValueOnce(10), // total
       };
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.aggregate.mockResolvedValue({
+        _avg: { marks_obtained: null },
+        _count: { _all: 0 },
+      });
 
       const result = await service.getStudentEngagement('user-1');
 
@@ -517,9 +502,12 @@ describe('AdvancedAnalyticsService', () => {
       });
       mockPrismaService.students.findMany.mockResolvedValue([{ id: 's1' }]);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       };
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.aggregate.mockResolvedValue({
+        _avg: { marks_obtained: null },
+        _count: { _all: 0 },
+      });
 
       const result = await service.getStudentEngagement('user-1');
 
@@ -527,24 +515,25 @@ describe('AdvancedAnalyticsService', () => {
       expect(result.submissions.score).toBe(0);
     });
 
-    it('treats a null marks_obtained as 0 in the submission average (L174 arm)', async () => {
+    it('excludes null marks from the DB-side submission average', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
       mockPrismaService.students.findMany.mockResolvedValue([{ id: 's1' }]);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([{ status: 'present' }]),
+        count: jest.fn().mockResolvedValue(1),
       };
-      // One null mark (→ 0) + one 80 over 2 graded records → avg 40.
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: null },
-        { marks_obtained: 80 },
-      ]);
+      // grades.aggregate({_avg}) ignores NULL marks_obtained, so the average is
+      // 80 over the one scored record; _count._all still counts both rows.
+      mockPrismaService.grades.aggregate.mockResolvedValue({
+        _avg: { marks_obtained: 80 },
+        _count: { _all: 2 },
+      });
 
       const result = await service.getStudentEngagement('user-1');
 
-      expect(result.submissions.score).toBe(40);
-      expect(result.submissions.description).toBe('2 graded records (avg 40%)');
+      expect(result.submissions.score).toBe(80);
+      expect(result.submissions.description).toBe('2 graded records (avg 80%)');
     });
   });
 
@@ -553,6 +542,7 @@ describe('AdvancedAnalyticsService', () => {
       (mockPrismaService as any).class_sections = {
         findMany: jest.fn(),
       };
+      (mockPrismaService as any).$queryRaw = jest.fn().mockResolvedValue([]);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -572,9 +562,11 @@ describe('AdvancedAnalyticsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('scopes both queries to the caller tenant (no cross-tenant leak)', async () => {
-      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+    it('scopes the section list AND the grade aggregate to the caller tenant', async () => {
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([
+        { id: 'cs1', name: 'Class A' },
+      ]);
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([]);
 
       await service.getClassPerformanceComparison('user-1', 'ay-9');
 
@@ -589,16 +581,52 @@ describe('AdvancedAnalyticsService', () => {
           },
         }),
       );
-      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
-        }),
+      // The full-set aggregate binds the caller tenant + the section ids as
+      // parameters — no cross-tenant leak, and every matching grade is counted.
+      const sql = (mockPrismaService as any).$queryRaw.mock.calls[0][0] as {
+        values: unknown[];
+      };
+      expect(sql.values).toContain('tenant-1');
+      expect(sql.values).toContain('cs1');
+    });
+
+    it('aggregates the FULL grade set DB-side (GROUP BY + COUNT DISTINCT, no row cap)', async () => {
+      (mockPrismaService as any).class_sections.findMany.mockResolvedValue([
+        { id: 'cs1', name: 'Class A' },
+      ]);
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        {
+          class_section_id: 'cs1',
+          average_performance: 73.5,
+          student_count: 42n,
+          assessment_count: 900n,
+        },
+      ]);
+
+      const result = await service.getClassPerformanceComparison(
+        'user-1',
+        'ay-1',
       );
+
+      // Distinct-student headcount (42) and full assessment count (900) both
+      // exceed any capped page — they come straight from the DB aggregate.
+      expect(result[0].averagePerformance).toBe(73.5);
+      expect(result[0].studentCount).toBe(42);
+      expect(result[0].assessmentCount).toBe(900);
+
+      // The capped findMany path is gone; the figure is computed in SQL.
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
+      const sql = (mockPrismaService as any).$queryRaw.mock.calls[0][0] as {
+        strings: string[];
+      };
+      const text = sql.strings.join(' ');
+      expect(text).toContain('GROUP BY');
+      expect(text).toContain('COUNT(DISTINCT');
+      expect(text).not.toMatch(/LIMIT/i);
     });
 
     it('should return empty array when no class sections exist', async () => {
       (mockPrismaService as any).class_sections.findMany.mockResolvedValue([]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
 
       const result = await service.getClassPerformanceComparison(
         'user-1',
@@ -606,6 +634,8 @@ describe('AdvancedAnalyticsService', () => {
       );
 
       expect(result).toEqual([]);
+      // No sections -> no aggregate query fired at all.
+      expect((mockPrismaService as any).$queryRaw).not.toHaveBeenCalled();
     });
 
     it('should calculate performance for each class section', async () => {
@@ -613,21 +643,19 @@ describe('AdvancedAnalyticsService', () => {
         { id: 'cs1', name: 'Class A' },
         { id: 'cs2', name: 'Class B' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      // cs1: two students averaging 70; cs2: one student at 90.
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
         {
-          student_id: 's1',
-          marks_obtained: 80,
-          assessments: { class_section_id: 'cs1', max_marks: 100 },
+          class_section_id: 'cs1',
+          average_performance: 70,
+          student_count: 2n,
+          assessment_count: 2n,
         },
         {
-          student_id: 's2',
-          marks_obtained: 60,
-          assessments: { class_section_id: 'cs1', max_marks: 100 },
-        },
-        {
-          student_id: 's3',
-          marks_obtained: 90,
-          assessments: { class_section_id: 'cs2', max_marks: 100 },
+          class_section_id: 'cs2',
+          average_performance: 90,
+          student_count: 1n,
+          assessment_count: 1n,
         },
       ]);
 
@@ -650,7 +678,8 @@ describe('AdvancedAnalyticsService', () => {
       (mockPrismaService as any).class_sections.findMany.mockResolvedValue([
         { id: 'cs1', name: 'Empty Class' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      // Aggregate returns no row for the section -> zero-filled figures.
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([]);
 
       const result = await service.getClassPerformanceComparison(
         'user-1',
@@ -663,17 +692,13 @@ describe('AdvancedAnalyticsService', () => {
       expect(result[0].assessmentCount).toBe(0);
     });
 
-    it('should skip grades with no class_section_id', async () => {
+    it('zero-fills a section with no matching aggregate row', async () => {
       (mockPrismaService as any).class_sections.findMany.mockResolvedValue([
         { id: 'cs1', name: 'Class A' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        {
-          student_id: 's1',
-          marks_obtained: 80,
-          assessments: { class_section_id: null, max_marks: 100 },
-        },
-      ]);
+      // Grades whose assessment has no class_section_id never join the group,
+      // so cs1 has no aggregate row and reports zero counts.
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([]);
 
       const result = await service.getClassPerformanceComparison(
         'user-1',
@@ -928,27 +953,26 @@ describe('AdvancedAnalyticsService', () => {
     });
   });
 
-  // ===== BRANCH: getClassPerformanceComparison — null marks fallbacks =====
-  describe('getClassPerformanceComparison — null marks', () => {
-    it('handles null marks_obtained and null max_marks in comparison', async () => {
+  // ===== BRANCH: getClassPerformanceComparison — null aggregate fallbacks =====
+  describe('getClassPerformanceComparison — null aggregate', () => {
+    it('coerces a null average_performance from the aggregate to 0', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
       (mockPrismaService as any).class_sections = {
         findMany: jest.fn().mockResolvedValue([{ id: 'cs1', name: 'Class A' }]),
       };
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      (mockPrismaService as any).$queryRaw = jest.fn().mockResolvedValue([
         {
           class_section_id: 'cs1',
-          student_id: 's1',
-          marks_obtained: null,
-          assessments: { max_marks: null, class_section_id: 'cs1' },
+          average_performance: null,
+          student_count: 0n,
+          assessment_count: 0n,
         },
       ]);
-      try {
-        const result = await service.getClassPerformanceComparison('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getClassPerformanceComparison('u1');
+      expect(result[0].averagePerformance).toBe(0);
+      expect(result[0].studentCount).toBe(0);
     });
   });
 
@@ -989,58 +1013,39 @@ describe('AdvancedAnalyticsService', () => {
       mockPrismaService.students.findMany.mockResolvedValue([
         { id: 's1', profiles: { full_name: 'Test' }, admission_number: 'A01' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        {
-          student_id: 's1',
-          marks_obtained: 20,
-          assessments: { max_marks: 100 },
-          created_at: new Date(),
-        },
+      mockPrismaService.grades.groupBy.mockResolvedValue([
+        { student_id: 's1', _avg: { marks_obtained: 20 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([
-          { student_id: 's1', status: 'absent' },
-          { student_id: 's1', status: 'absent' },
-          { student_id: 's1', status: 'absent' },
-          { student_id: 's1', status: 'absent' },
-        ]),
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([
+            { student_id: 's1', status: 'absent', _count: { _all: 4 } },
+          ]),
       };
-      try {
-        const result = await service.getStudentsAtRisk('u1');
-        expect(result.length).toBeGreaterThanOrEqual(0);
-      } catch (_) {}
+      const result = await service.getStudentsAtRisk('u1');
+      expect(result[0].riskLevel).toBe('high');
     });
 
-    it('returns medium risk level', async () => {
+    it('returns low risk level at the 40-point threshold', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
       mockPrismaService.students.findMany.mockResolvedValue([
         { id: 's1', profiles: { full_name: 'Test' }, admission_number: 'A01' },
       ]);
-      // avgScore < 60 → +20, attendance < 85 → +20, total=40 → medium risk
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        {
-          student_id: 's1',
-          marks_obtained: 55,
-          assessments: { max_marks: 100 },
-          created_at: new Date(),
-        },
+      // avgScore < 60 → +20, 75 <= attendance < 85 → +20, total=40 → low risk
+      mockPrismaService.grades.groupBy.mockResolvedValue([
+        { student_id: 's1', _avg: { marks_obtained: 55 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue([
-          ...Array(20)
-            .fill(null)
-            .map(() => ({ student_id: 's1', status: 'present' })),
-          ...Array(5)
-            .fill(null)
-            .map(() => ({ student_id: 's1', status: 'absent' })),
+        groupBy: jest.fn().mockResolvedValue([
+          { student_id: 's1', status: 'present', _count: { _all: 20 } },
+          { student_id: 's1', status: 'absent', _count: { _all: 5 } },
         ]),
       };
-      try {
-        const result = await service.getStudentsAtRisk('u1');
-        expect(result).toBeDefined();
-      } catch (_) {}
+      const result = await service.getStudentsAtRisk('u1');
+      expect(result[0].riskLevel).toBe('low');
     });
   });
 
@@ -1096,26 +1101,30 @@ describe('AdvancedAnalyticsService', () => {
       expect(result).toEqual([]);
     });
 
-    it('getStudentsAtRisk with marks_obtained=0 triggers || fallback (L176)', async () => {
+    it('flags a real grade of 0 (avg 0 from actual data, not a defaulted 0)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
       mockPrismaService.students.findMany.mockResolvedValue([
         { id: 's1', profiles: { full_name: 'Test' }, admission_number: 'A1' },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { student_id: 's1', marks_obtained: 0 },
+      // _avg 0 is a REAL scored mark (not null) → academic risk applies.
+      mockPrismaService.grades.groupBy.mockResolvedValue([
+        { student_id: 's1', _avg: { marks_obtained: 0 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest
+        groupBy: jest
           .fn()
-          .mockResolvedValue([{ student_id: 's1', status: 'absent' }]),
+          .mockResolvedValue([
+            { student_id: 's1', status: 'absent', _count: { _all: 1 } },
+          ]),
       };
       const result = await service.getStudentsAtRisk('u1');
       expect(result.length).toBeGreaterThanOrEqual(1);
+      expect(result[0].averageGrade).toBe(0);
     });
 
-    it('getStudentsAtRisk risk level medium (L222 arm0 — 50<=riskScore<70)', async () => {
+    it('getStudentsAtRisk risk level medium (50<=riskScore<70)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tn1',
       });
@@ -1123,17 +1132,14 @@ describe('AdvancedAnalyticsService', () => {
         { id: 's1', profiles: { full_name: 'Test' }, admission_number: 'A1' },
       ]);
       // avgScore < 50 => +40, 75 <= attendanceRate < 85 => +20. riskScore = 60 => medium
-      const grades = Array.from({ length: 10 }, () => ({
-        student_id: 's1',
-        marks_obtained: 30,
-      }));
-      mockPrismaService.grades.findMany.mockResolvedValue(grades);
-      const att = Array.from({ length: 30 }, (_, i) => ({
-        student_id: 's1',
-        status: i < 24 ? 'present' : 'absent', // 80% attendance
-      }));
+      mockPrismaService.grades.groupBy.mockResolvedValue([
+        { student_id: 's1', _avg: { marks_obtained: 30 } },
+      ]);
       (mockPrismaService as any).attendance_entries = {
-        findMany: jest.fn().mockResolvedValue(att),
+        groupBy: jest.fn().mockResolvedValue([
+          { student_id: 's1', status: 'present', _count: { _all: 24 } },
+          { student_id: 's1', status: 'absent', _count: { _all: 6 } },
+        ]),
       };
       const result = await service.getStudentsAtRisk('u1');
       const student = result.find((s: any) => s.id === 's1');

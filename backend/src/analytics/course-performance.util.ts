@@ -6,11 +6,25 @@ export interface CoursePerformancePoint {
   trend: 'up' | 'down' | 'stable';
 }
 
-export interface CoursePerformanceGradeRow {
+/**
+ * One row per subject from the FULL-set DB aggregate (grades grouped by
+ * subject_id). `average` is AVG(COALESCE(percentage, 0)) over every matching
+ * grade — never a capped page — and may arrive as a Decimal/string/number.
+ */
+export interface CoursePerformanceAverageRow {
+  subject_id: string | null;
+  name: string | null;
+  average: Prisma.Decimal | number | string | null;
+}
+
+/**
+ * A single grade row from the bounded MOST-RECENT window, used only to derive
+ * the trend arrow. Callers must supply rows ordered by created_at ascending so
+ * the recent/older split is chronological.
+ */
+export interface CoursePerformanceTrendRow {
   subject_id: string | null;
   percentage: Prisma.Decimal | number | null;
-  created_at: Date;
-  subjects: { name: string | null } | null;
 }
 
 function avg(values: number[]): number {
@@ -36,35 +50,32 @@ function trendFor(percentages: number[]): 'up' | 'down' | 'stable' {
 }
 
 /**
- * Group tenant grades by subject into per-course average percentage plus a
- * data-derived trend. Grades MUST be supplied ordered by created_at ascending
- * so the recent/older split reflects real chronology. Subjects with no
- * subject_id are skipped. Output is sorted alphabetically by subject name.
+ * Assemble the Course Performance card rows ({ name, average, trend }). The
+ * per-subject `average` is taken straight from the full-set DB aggregate
+ * (`averages`) — NOT re-derived from the sample — so large tenants are not
+ * biased by a capped page. The `trend` arrow is derived from `trendRows`, a
+ * bounded most-recent window supplied in created_at-ascending order. Subjects
+ * with no subject_id are skipped. Output is sorted alphabetically by name.
  */
 export function computeCoursePerformance(
-  grades: CoursePerformanceGradeRow[],
+  averages: CoursePerformanceAverageRow[],
+  trendRows: CoursePerformanceTrendRow[],
 ): CoursePerformancePoint[] {
-  const bySubject = new Map<string, { name: string; pcts: number[] }>();
-
-  for (const g of grades) {
-    if (!g.subject_id) continue;
-    const pct = Number(g.percentage ?? 0);
-    const existing = bySubject.get(g.subject_id);
-    if (existing) {
-      existing.pcts.push(pct);
-    } else {
-      bySubject.set(g.subject_id, {
-        name: g.subjects?.name ?? 'Unknown',
-        pcts: [pct],
-      });
-    }
+  const trendBySubject = new Map<string, number[]>();
+  for (const r of trendRows) {
+    if (!r.subject_id) continue;
+    const pct = Number(r.percentage ?? 0);
+    const existing = trendBySubject.get(r.subject_id);
+    if (existing) existing.push(pct);
+    else trendBySubject.set(r.subject_id, [pct]);
   }
 
-  return Array.from(bySubject.values())
-    .map((s) => ({
-      name: s.name,
-      average: Math.round(avg(s.pcts) * 100) / 100,
-      trend: trendFor(s.pcts),
+  return averages
+    .filter((a) => a.subject_id)
+    .map((a) => ({
+      name: a.name ?? 'Unknown',
+      average: Math.round((Number(a.average ?? 0) || 0) * 100) / 100,
+      trend: trendFor(trendBySubject.get(a.subject_id as string) ?? []),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

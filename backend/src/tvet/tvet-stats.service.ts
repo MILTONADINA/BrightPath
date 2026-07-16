@@ -183,17 +183,18 @@ export class TvetStatsService {
   }
 
   async getCompetencyPassRates(tenantId: string) {
-    const assessments = await this.prisma.competency_assessments.findMany({
+    const groups = await this.prisma.competency_assessments.groupBy({
+      by: ['unit_id', 'overall_result'],
       where: { tenant_id: tenantId },
-      select: { unit_id: true, overall_result: true },
-      take: 500,
+      _count: true,
     });
     const rates: Record<string, { total: number; passed: number }> = {};
-    assessments.forEach((a) => {
-      if (!rates[a.unit_id]) rates[a.unit_id] = { total: 0, passed: 0 };
-      rates[a.unit_id].total++;
-      if (a.overall_result === 'competent') rates[a.unit_id].passed++;
-    });
+    for (const g of groups) {
+      const n = Number(g._count) || 0;
+      if (!rates[g.unit_id]) rates[g.unit_id] = { total: 0, passed: 0 };
+      rates[g.unit_id].total += n;
+      if (g.overall_result === 'competent') rates[g.unit_id].passed += n;
+    }
     return rates;
   }
 }

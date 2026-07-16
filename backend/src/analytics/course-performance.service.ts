@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
 import {
   computeCoursePerformance,
+  CoursePerformanceAverageRow,
   CoursePerformancePoint,
 } from './course-performance.util';
+
+// Bounded most-recent window used ONLY for the trend arrow (not the average).
+const TREND_WINDOW = 2000;
 
 /**
  * Serves the portal Analytics dashboard "Course Performance" card
@@ -21,10 +26,10 @@ export class CoursePerformanceService {
 
   /**
    * Per-subject average percentage plus a data-derived trend, shaped for the
-   * Course Performance card ({ name, average, trend }). The trend is computed
-   * from a period-over-period split of each subject's grades (recent vs older
-   * half by created_at) — never a hardcoded direction. Optionally narrowed by
-   * class or subject.
+   * Course Performance card ({ name, average, trend }). The average is
+   * aggregated over the FULL grade set DB-side; the trend is derived from a
+   * period-over-period split of each subject's most-recent grades. Optionally
+   * narrowed by class or subject.
    */
   async getCoursePerformance(
     userId: string,
@@ -33,23 +38,50 @@ export class CoursePerformanceService {
     const tenantId = await this.dashboard.getTenantId(userId);
     if (!tenantId) return [];
 
-    const grades = await this.prisma.grades.findMany({
+    const subjectFilter = filters?.subjectId
+      ? Prisma.sql`AND g.subject_id = ${filters.subjectId}`
+      : Prisma.empty;
+    const classFilter = filters?.classId
+      ? Prisma.sql`AND g.class_section_id = ${filters.classId}`
+      : Prisma.empty;
+
+    // AVERAGE: aggregate the FULL grade set DB-side. An asc take:N page returns
+    // only the OLDEST N grades, so a large tenant's per-subject average was a
+    // stale, truncated sample that silently dropped rows. Null percentage -> 0
+    // preserves the prior in-JS semantics.
+    const averages = await this.prisma.$queryRaw<CoursePerformanceAverageRow[]>(
+      Prisma.sql`
+        SELECT g.subject_id AS subject_id,
+               s.name AS name,
+               AVG(COALESCE(g.percentage, 0)) AS average
+        FROM grades g
+        LEFT JOIN subjects s ON s.id = g.subject_id
+        WHERE g.tenant_id = ${tenantId}
+          AND g.deleted_at IS NULL
+          AND g.subject_id IS NOT NULL
+          ${subjectFilter}
+          ${classFilter}
+        GROUP BY g.subject_id, s.name
+      `,
+    );
+
+    // TREND: a bounded sample is correct here — the arrow should reflect the
+    // MOST-RECENT grades. DESC + take grabs the newest window (an asc cap would
+    // freeze the arrow on the oldest rows); reversed to ascending so the
+    // recent/older split stays chronological.
+    const recent = await this.prisma.grades.findMany({
       where: {
         tenant_id: tenantId,
         deleted_at: null,
         ...(filters?.subjectId ? { subject_id: filters.subjectId } : {}),
         ...(filters?.classId ? { class_section_id: filters.classId } : {}),
       },
-      select: {
-        subject_id: true,
-        percentage: true,
-        created_at: true,
-        subjects: { select: { name: true } },
-      },
-      orderBy: { created_at: 'asc' },
-      take: 2000,
+      select: { subject_id: true, percentage: true },
+      orderBy: { created_at: 'desc' },
+      take: TREND_WINDOW,
     });
+    recent.reverse();
 
-    return computeCoursePerformance(grades);
+    return computeCoursePerformance(averages, recent);
   }
 }

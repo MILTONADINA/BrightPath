@@ -4,11 +4,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { SendInvoiceReminderDto } from './dto/send-invoice-reminder.dto';
 import { VoidInvoiceDto } from './dto/void-invoice.dto';
 import { VerifyReceiptStatusDto } from './dto/verify-receipt-status.dto';
 import { creditInvoice } from './credit-invoice';
 import { writeNonMoneyReceiptStatus } from './receipt-status-write';
+import { emitReceiptAudit } from './receipt-audit.util';
 import { deliverInvoiceReminder } from './finance-reminder-delivery.helper';
 import { applyInvoiceCancel } from './invoice-cancel-guard';
 
@@ -20,7 +22,10 @@ import { applyInvoiceCancel } from './invoice-cancel-guard';
  */
 @Injectable()
 export class FinanceInvoiceActionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -129,12 +134,11 @@ export class FinanceInvoiceActionsService {
   }
 
   /**
-   * Mark a payment receipt (a payments row) as verified / rejected. The read is
-   * tenant- and soft-delete-scoped so an out-of-tenant or deleted receipt 404s
-   * rather than being mutated. The money-received transition (→ 'completed') is
-   * claimed with a status-guarded updateMany compare-and-set and credits the
-   * linked invoice exactly once on the winning claim (R14-03); all other
-   * statuses never credit, so a plain scoped update suffices.
+   * Mark a payment receipt verified / rejected. Read is tenant + soft-delete
+   * scoped (else 404). The →'completed' transition is a status-guarded
+   * compare-and-set that credits the invoice exactly once (R14-03); BOTH it and
+   * a credit-reversing chargeback/fraud downgrade emit an audit row, mirroring
+   * PaymentsWriteService.reconcile so nothing money-moving is silent.
    */
   async verifyReceipt(
     userId: string,
@@ -144,10 +148,8 @@ export class FinanceInvoiceActionsService {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     return this.prisma.$transaction(async (tx) => {
-      // Read the prior state so a transition INTO 'completed' (the only
-      // money-received status) credits the linked invoice exactly once — never
-      // flipping the payment to paid while the invoice stays pending/partial
-      // (R4-18). Re-verifying an already-completed receipt must not re-credit.
+      // Prior state drives exactly-once crediting on a →'completed' transition,
+      // re-credit avoidance on re-verify (R4-18), and the audit reversed flag.
       const receipt = await tx.payments.findFirst({
         where: { id: receiptId, tenant_id: t, deleted_at: null },
         select: { invoice_id: true, status: true, amount: true },
@@ -155,17 +157,12 @@ export class FinanceInvoiceActionsService {
       if (!receipt) throw new NotFoundException('Receipt not found');
 
       const notesPatch = dto.notes !== undefined ? { notes: dto.notes } : {};
+      const ax = { audit: this.audit, t, userId, receiptId };
 
       if (dto.status === 'completed') {
-        // R14-03: the in-memory `receipt.status !== 'completed'` read above is a
-        // stale-read guard, NOT a claim. Under Read-Committed (Prisma default)
-        // two concurrent verify-completed calls for the same pending receipt both
-        // read status !== 'completed' and would each call the additive
-        // creditInvoice() → permanent double-credit of amount_paid. Claim the
-        // →completed transition with a status-guarded updateMany (compare-and-set,
-        // still tenant + soft-delete scoped) and credit ONLY on the winning claim
-        // (claimed.count > 0) — exactly-once, mirroring payments-write.service.ts
-        // reconcile (R9-08) and reconciliation-matching.service.ts.
+        // R14-03: claim the →completed transition with a status-guarded
+        // updateMany (compare-and-set, tenant + soft-delete scoped) and credit
+        // ONLY on the winning claim — exactly-once, mirroring reconcile (R9-08).
         const claimed = await tx.payments.updateMany({
           where: {
             id: receiptId,
@@ -175,17 +172,19 @@ export class FinanceInvoiceActionsService {
           },
           data: { status: 'completed', ...notesPatch, updated_at: new Date() },
         });
-        if (claimed.count > 0 && receipt.invoice_id) {
-          await creditInvoice(tx, t, receipt.invoice_id, receipt.amount);
+        if (claimed.count > 0) {
+          if (receipt.invoice_id) {
+            await creditInvoice(tx, t, receipt.invoice_id, receipt.amount);
+          }
+          emitReceiptAudit(ax, receipt.status, 'completed');
         }
         return { success: true, id: receiptId, status: 'completed' };
       }
 
-      // Non-money statuses never credit going IN, but a receipt that WAS
-      // money-received and had already credited the invoice can be downgraded
-      // here (chargeback / bounced cheque / fraud); writeNonMoneyReceiptStatus
-      // reverses that prior credit exactly-once via a status-guarded claim so
-      // the invoice is not left over-credited and falsely paid (R6-20 mirror).
+      // Non-money statuses never credit going IN, but a money-received receipt
+      // can be downgraded here (chargeback / bounced cheque / fraud);
+      // writeNonMoneyReceiptStatus reverses that prior credit exactly-once via a
+      // status-guarded claim (R6-20 mirror). The audit records the downgrade.
       const status = await writeNonMoneyReceiptStatus(
         tx,
         t,
@@ -194,6 +193,7 @@ export class FinanceInvoiceActionsService {
         receipt,
         notesPatch,
       );
+      emitReceiptAudit(ax, receipt.status, status);
       return { success: true, id: receiptId, status };
     });
   }

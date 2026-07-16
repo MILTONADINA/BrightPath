@@ -26,21 +26,25 @@ export class AdvancedEngagementService {
 
     const studentIds = students.map((s) => s.id);
 
-    const allGrades = await this.prisma.grades.findMany({
-      where: { deleted_at: null, student_id: { in: studentIds } },
-      orderBy: { created_at: 'desc' },
-      select: { student_id: true, marks_obtained: true, created_at: true },
-      take: 500,
-    });
+    // Aggregate each student's FULL grade/attendance set DB-side. A single global
+    // take:500 window silently dropped every row for students past the cap, so
+    // their average collapsed to 0 and they were false-flagged 'Low academic
+    // performance'. groupBy computes per-student figures over every matching row
+    // with no cap; computeAtRiskStudents scores each student from their own data.
+    const [gradeAgg, attendanceAgg] = await Promise.all([
+      this.prisma.grades.groupBy({
+        by: ['student_id'],
+        where: { deleted_at: null, student_id: { in: studentIds } },
+        _avg: { marks_obtained: true },
+      }),
+      this.prisma.attendance_entries.groupBy({
+        by: ['student_id', 'status'],
+        where: { student_id: { in: studentIds } },
+        _count: { _all: true },
+      }),
+    ]);
 
-    const allAttendance = await this.prisma.attendance_entries.findMany({
-      where: { student_id: { in: studentIds } },
-      orderBy: { created_at: 'desc' },
-      select: { student_id: true, status: true, created_at: true },
-      take: 500,
-    });
-
-    return computeAtRiskStudents(students, allGrades, allAttendance);
+    return computeAtRiskStudents(students, gradeAgg, attendanceAgg);
   }
 
   async getStudentEngagement(userId: string) {
@@ -70,43 +74,44 @@ export class AdvancedEngagementService {
     const studentIds = (students || []).map((s) => s.id);
     if (studentIds.length === 0) return emptyResult;
 
-    const attendance = await this.prisma.attendance_entries.findMany({
-      where: { tenant_id: user.tenant_id, student_id: { in: studentIds } },
-      select: { status: true },
-      take: 500,
-    });
-
-    const presentCount = attendance.filter(
-      (a) => a.status === 'present',
-    ).length;
+    // Count present/total attendance over the FULL matching set DB-side. A
+    // take:500 page of a large tenant is an arbitrary, often-unordered sample
+    // that skews the rate; count() aggregates every row with no cap.
+    const attendanceWhere = {
+      tenant_id: user.tenant_id,
+      student_id: { in: studentIds },
+    };
+    const [presentCount, totalAttendance] = await Promise.all([
+      this.prisma.attendance_entries.count({
+        where: { ...attendanceWhere, status: 'present' },
+      }),
+      this.prisma.attendance_entries.count({ where: attendanceWhere }),
+    ]);
     const attendanceScore =
-      attendance.length > 0 ? (presentCount / attendance.length) * 100 : 0;
+      totalAttendance > 0 ? (presentCount / totalAttendance) * 100 : 0;
 
-    // "Submissions" = graded work performance. Compute a real average from
-    // marks_obtained rather than a fixed 85; never fabricate the score.
-    const grades = await this.prisma.grades.findMany({
+    // "Submissions" = graded work performance. Average marks_obtained over the
+    // full set DB-side rather than a capped page; never fabricate the score.
+    const gradeAgg = await this.prisma.grades.aggregate({
+      _avg: { marks_obtained: true },
+      _count: { _all: true },
       where: {
         deleted_at: null,
         tenant_id: user.tenant_id,
         student_id: { in: studentIds },
       },
-      select: { marks_obtained: true },
-      take: 500,
     });
 
-    const gradedCount = grades.length;
+    const gradedCount = gradeAgg._count._all;
     const submissionScore =
-      gradedCount > 0
-        ? grades.reduce((sum, g) => sum + (Number(g.marks_obtained) || 0), 0) /
-          gradedCount
-        : 0;
+      gradedCount > 0 ? Number(gradeAgg._avg.marks_obtained) || 0 : 0;
 
     return {
       attendance: {
         score: Math.round(attendanceScore),
         change: 0,
         trend: attendanceScore > 85 ? 'up' : 'stable',
-        description: `Present ${presentCount}/${attendance.length} days`,
+        description: `Present ${presentCount}/${totalAttendance} days`,
       },
       submissions: {
         score: Math.round(submissionScore),

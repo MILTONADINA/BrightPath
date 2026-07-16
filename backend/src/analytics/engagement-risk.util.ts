@@ -1,6 +1,11 @@
-// Pure at-risk-student scoring extracted verbatim from
-// AdvancedEngagementService.getStudentsAtRisk to honour the god-files limit.
-// No behaviour change: identical thresholds, slicing windows, and ordering.
+// Pure at-risk-student scoring. Consumes FULL-SET DB aggregates
+// (grades.groupBy _avg + attendance_entries.groupBy _count) rather than a
+// capped page. A single global take:500 window dropped every row for students
+// past the cap, collapsing their average to 0 and false-flagging them with
+// 'Low academic performance'. Here each student is scored from their OWN full
+// data, and a student with no scorable grades is treated as SAFE (no academic
+// penalty) — never defaulted to 0/at-risk — mirroring missing attendance which
+// defaults to the safe 100% value.
 
 type StudentRow = {
   id: string;
@@ -8,16 +13,15 @@ type StudentRow = {
   profiles: { full_name: string | null } | null;
 };
 
-type GradeRow = {
+type GradeAggRow = {
   student_id: string;
-  marks_obtained: unknown;
-  created_at: Date | null;
+  _avg: { marks_obtained: unknown };
 };
 
-type AttendanceRow = {
+type AttendanceAggRow = {
   student_id: string;
   status: string | null;
-  created_at: Date | null;
+  _count: { _all: number };
 };
 
 export interface AtRiskStudent {
@@ -32,51 +36,52 @@ export interface AtRiskStudent {
   attendanceRate: number;
 }
 
-function groupByStudent<T extends { student_id: string }>(
-  rows: T[],
-): Map<string, T[]> {
-  const map = new Map<string, T[]>();
-  for (const row of rows) {
-    if (!map.has(row.student_id)) map.set(row.student_id, []);
-    map.get(row.student_id)!.push(row);
-  }
-  return map;
-}
-
 export function computeAtRiskStudents(
   students: StudentRow[],
-  allGrades: GradeRow[],
-  allAttendance: AttendanceRow[],
+  gradeAgg: GradeAggRow[],
+  attendanceAgg: AttendanceAggRow[],
 ): AtRiskStudent[] {
-  const gradesByStudent = groupByStudent(allGrades);
-  const attendanceByStudent = groupByStudent(allAttendance);
+  // Average grade per student over that student's FULL grade set. A null _avg
+  // (no scorable marks) is kept as null → the student is NOT assessed for
+  // academic risk rather than defaulted to 0.
+  const avgByStudent = new Map<string, number | null>();
+  for (const g of gradeAgg) {
+    const avg = g._avg?.marks_obtained;
+    avgByStudent.set(g.student_id, avg == null ? null : Number(avg));
+  }
+
+  // Present/total attendance per student over the FULL set.
+  const attByStudent = new Map<string, { present: number; total: number }>();
+  for (const a of attendanceAgg) {
+    const cur = attByStudent.get(a.student_id) || { present: 0, total: 0 };
+    const n = a._count?._all || 0;
+    cur.total += n;
+    if (a.status === 'present') cur.present += n;
+    attByStudent.set(a.student_id, cur);
+  }
 
   const atRiskStudents: AtRiskStudent[] = [];
 
   for (const student of students) {
-    const grades = (gradesByStudent.get(student.id) || []).slice(0, 10);
-    const avgScore =
-      grades.length > 0
-        ? grades.reduce((sum, g) => sum + (Number(g.marks_obtained) || 0), 0) /
-          grades.length
-        : 0;
+    const avgScore = avgByStudent.get(student.id) ?? null;
 
-    const attendance = (attendanceByStudent.get(student.id) || []).slice(0, 30);
-    const presentCount = attendance.filter(
-      (a) => a.status === 'present',
-    ).length;
+    const att = attByStudent.get(student.id);
     const attendanceRate =
-      attendance.length > 0 ? (presentCount / attendance.length) * 100 : 100;
+      att && att.total > 0 ? (att.present / att.total) * 100 : 100;
 
     let riskScore = 0;
     const reasons: string[] = [];
 
-    if (avgScore < 50) {
-      riskScore += 40;
-      reasons.push('Low academic performance');
-    } else if (avgScore < 60) {
-      riskScore += 20;
-      reasons.push('Below average grades');
+    // Only assess academic risk when the student HAS scorable grades — a student
+    // with zero grades must not be false-flagged 'Low academic performance'.
+    if (avgScore != null) {
+      if (avgScore < 50) {
+        riskScore += 40;
+        reasons.push('Low academic performance');
+      } else if (avgScore < 60) {
+        riskScore += 20;
+        reasons.push('Below average grades');
+      }
     }
 
     if (attendanceRate < 75) {
@@ -97,7 +102,7 @@ export function computeAtRiskStudents(
       riskScore: Math.min(100, riskScore),
       riskLevel: riskScore >= 70 ? 'high' : riskScore >= 50 ? 'medium' : 'low',
       reasons,
-      averageGrade: Math.round(avgScore),
+      averageGrade: avgScore != null ? Math.round(avgScore) : 0,
       attendanceRate: Math.round(attendanceRate),
     });
   }

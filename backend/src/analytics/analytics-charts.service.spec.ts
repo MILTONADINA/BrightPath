@@ -7,8 +7,10 @@ describe('AnalyticsChartsService', () => {
   let service: AnalyticsChartsService;
 
   const mockPrisma = {
-    grades: { findMany: jest.fn() },
+    grades: { groupBy: jest.fn(), findMany: jest.fn() },
+    subjects: { findMany: jest.fn() },
     students: { findMany: jest.fn() },
+    $queryRaw: jest.fn(),
   };
   const mockDashboard = { getTenantId: jest.fn() };
 
@@ -32,16 +34,21 @@ describe('AnalyticsChartsService', () => {
       const result = await service.getStudentPerformanceChart('user-1');
 
       expect(result).toEqual([]);
-      expect(mockPrisma.grades.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.grades.groupBy).not.toHaveBeenCalled();
     });
 
-    it('scopes the query to the JWT-derived tenant and averages by subject', async () => {
+    it('averages the FULL grade set DB-side (groupBy _avg), scoped to the JWT tenant', async () => {
       mockDashboard.getTenantId.mockResolvedValue('tenant-1');
-      mockPrisma.grades.findMany.mockResolvedValue([
-        { subject_id: 's1', percentage: 80, subjects: { name: 'Math' } },
-        { subject_id: 's1', percentage: 60, subjects: { name: 'Math' } },
-        { subject_id: 's2', percentage: 90, subjects: { name: 'English' } },
-        { subject_id: null, percentage: 10, subjects: null },
+      // The DB does the averaging over every matching row (not a capped page):
+      // s1 -> 70, s2 -> 90. A null subject_id bucket is defensively dropped.
+      mockPrisma.grades.groupBy.mockResolvedValue([
+        { subject_id: 's1', _avg: { percentage: 70 } },
+        { subject_id: 's2', _avg: { percentage: 90 } },
+        { subject_id: null, _avg: { percentage: 5 } },
+      ]);
+      mockPrisma.subjects.findMany.mockResolvedValue([
+        { id: 's1', name: 'Math' },
+        { id: 's2', name: 'English' },
       ]);
 
       const result = await service.getStudentPerformanceChart('user-1', {
@@ -49,20 +56,38 @@ describe('AnalyticsChartsService', () => {
         subjectId: 's1',
       });
 
-      expect(mockPrisma.grades.findMany).toHaveBeenCalledWith(
+      const groupByArg = mockPrisma.grades.groupBy.mock.calls[0][0];
+      expect(groupByArg).toEqual(
         expect.objectContaining({
+          by: ['subject_id'],
           where: expect.objectContaining({
             tenant_id: 'tenant-1',
             deleted_at: null,
             subject_id: 's1',
             class_section_id: 'c1',
           }),
+          _avg: { percentage: true },
         }),
       );
+      // Locking assertion: the aggregate path must NOT cap rows with a page.
+      expect(groupByArg).not.toHaveProperty('take');
+      // Sorted by subject name; null-subject bucket excluded.
       expect(result).toEqual([
         { name: 'English', average: 90 },
         { name: 'Math', average: 70 },
       ]);
+    });
+
+    it('rounds the DB average to two decimals and falls back to "Unknown"', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.grades.groupBy.mockResolvedValue([
+        { subject_id: 's9', _avg: { percentage: 73.456 } },
+      ]);
+      mockPrisma.subjects.findMany.mockResolvedValue([]); // no name row
+
+      const result = await service.getStudentPerformanceChart('user-1');
+
+      expect(result).toEqual([{ name: 'Unknown', average: 73.46 }]);
     });
   });
 
@@ -73,16 +98,20 @@ describe('AnalyticsChartsService', () => {
       const result = await service.getGradeDistributionChart('user-1');
 
       expect(result).toEqual([]);
-      expect(mockPrisma.grades.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
-    it('buckets by letter_grade in canonical order, scoped to the JWT tenant', async () => {
+    it('buckets the FULL set DB-side ($queryRaw GROUP BY) and orders A..F, unknowns last', async () => {
       mockDashboard.getTenantId.mockResolvedValue('tenant-1');
-      mockPrisma.grades.findMany.mockResolvedValue([
-        { letter_grade: 'A', percentage: 85 },
-        { letter_grade: 'a', percentage: 81 },
-        { letter_grade: 'C', percentage: 65 },
-        { letter_grade: 'B', percentage: 72 },
+      // The DB already normalized/bucketed every matching row; the service only
+      // coerces the count (bigint-safe) and applies canonical ordering. Rows
+      // arrive unordered to prove the sort. No grades.findMany page is used.
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { grade: 'C', count: 1 },
+        { grade: 'A', count: 2n },
+        { grade: 'X', count: 3 },
+        { grade: 'B', count: 1 },
+        { grade: 'Y', count: 4 },
       ]);
 
       const result = await service.getGradeDistributionChart('user-1', {
@@ -90,37 +119,14 @@ describe('AnalyticsChartsService', () => {
         subjectId: 's1',
       });
 
-      expect(mockPrisma.grades.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            tenant_id: 'tenant-1',
-            deleted_at: null,
-            subject_id: 's1',
-            class_section_id: 'c1',
-          }),
-        }),
-      );
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.grades.findMany).not.toHaveBeenCalled();
       expect(result).toEqual([
         { grade: 'A', count: 2 },
         { grade: 'B', count: 1 },
         { grade: 'C', count: 1 },
-      ]);
-    });
-
-    it('derives a letter from percentage when letter_grade is missing', async () => {
-      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
-      mockPrisma.grades.findMany.mockResolvedValue([
-        { letter_grade: null, percentage: 95 }, // A
-        { letter_grade: null, percentage: 30 }, // F
-        { letter_grade: '', percentage: 55 }, // D
-      ]);
-
-      const result = await service.getGradeDistributionChart('user-1');
-
-      expect(result).toEqual([
-        { grade: 'A', count: 1 },
-        { grade: 'D', count: 1 },
-        { grade: 'F', count: 1 },
+        { grade: 'X', count: 3 },
+        { grade: 'Y', count: 4 },
       ]);
     });
   });
@@ -132,28 +138,22 @@ describe('AnalyticsChartsService', () => {
       const result = await service.getEnrollmentChart('user-1');
 
       expect(result).toEqual([]);
-      expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
-    it('buckets students by enrollment month, sorted ascending', async () => {
+    it('counts enrollments per month over the FULL set DB-side ($queryRaw GROUP BY)', async () => {
       mockDashboard.getTenantId.mockResolvedValue('tenant-1');
-      mockPrisma.students.findMany.mockResolvedValue([
-        { enrollment_date: new Date('2026-01-15T00:00:00Z') },
-        { enrollment_date: new Date('2026-01-20T00:00:00Z') },
-        { enrollment_date: new Date('2026-02-02T00:00:00Z') },
-        { enrollment_date: null },
+      // Month buckets come pre-grouped and ORDER BY 1 from SQL; the service maps
+      // the shape and coerces counts. No students.findMany page is used.
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { month: '2026-01', enrollments: 2n },
+        { month: '2026-02', enrollments: 1 },
       ]);
 
       const result = await service.getEnrollmentChart('user-1', 6);
 
-      expect(mockPrisma.students.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            tenant_id: 'tenant-1',
-            deleted_at: null,
-          }),
-        }),
-      );
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.students.findMany).not.toHaveBeenCalled();
       expect(result).toEqual([
         { month: '2026-01', enrollments: 2 },
         { month: '2026-02', enrollments: 1 },

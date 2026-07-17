@@ -46,9 +46,16 @@ export async function aggregateExamStats(
   // (course_id is left NULL) — filter on subject_id, not course_id.
   if (subjectId) conditions.push(Prisma.sql`a.subject_id = ${subjectId}::uuid`);
   const where = Prisma.join(conditions, ' AND ');
+  // Roll up to ONE row per student first: a term has multiple assessments per
+  // student (CAT1/CAT2/Final), so COUNT(*) over the grade⋈assessment join counted
+  // (student × assessment) rows — inflating "Total Students" (and the derived
+  // "Failed") by the assessments-per-student factor. per_student averages each
+  // student's assessment percentages, so total_students is a true DISTINCT
+  // headcount and passed/failed/passRate stay consistent (passed+failed = total).
   const rows = await prisma.$queryRaw<ExamStatsRow[]>`
-    WITH normalised AS (
+    WITH per_grade AS (
       SELECT
+        g.student_id AS student_id,
         CASE
           WHEN a.max_marks > 0
             THEN (g.marks_obtained::numeric / a.max_marks::numeric) * 100
@@ -57,14 +64,19 @@ export async function aggregateExamStats(
       FROM grades g
       JOIN assessments a ON a.id = g.assessment_id
       WHERE ${where}
+    ),
+    per_student AS (
+      SELECT student_id, AVG(pct) AS avg_pct
+      FROM per_grade
+      GROUP BY student_id
     )
     SELECT
-      COUNT(*)::int                          AS total_students,
-      AVG(pct)::float8                        AS average_score,
-      MAX(pct)::float8                        AS highest_score,
-      MIN(pct)::float8                        AS lowest_score,
-      COUNT(*) FILTER (WHERE pct >= 50)::int  AS passed
-    FROM normalised
+      COUNT(*)::int                              AS total_students,
+      AVG(avg_pct)::float8                        AS average_score,
+      MAX(avg_pct)::float8                        AS highest_score,
+      MIN(avg_pct)::float8                        AS lowest_score,
+      COUNT(*) FILTER (WHERE avg_pct >= 50)::int  AS passed
+    FROM per_student
   `;
   const row = rows[0];
   const totalStudents = Number(row?.total_students ?? 0);

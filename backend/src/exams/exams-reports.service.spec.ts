@@ -128,6 +128,28 @@ describe('ExamsReportsService (direct)', () => {
       expect(sql.values).toContain('sub-1');
     });
 
+    it('rolls up per student so Total Students is a DISTINCT headcount, not grade rows', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          total_students: 40,
+          average_score: 65,
+          highest_score: 90,
+          lowest_score: 20,
+          passed: 32,
+        },
+      ]);
+      const res = await service.getExamReportStats('tenant-1', 'term-1');
+      expect(res!.totalStudents).toBe(40);
+      expect(res!.passed).toBe(32);
+      expect(res!.failed).toBe(8); // 40 - 32 — passed + failed == total (consistent)
+      // A term has many assessments per student, so COUNT(*) over the
+      // grade⋈assessment join would inflate the headcount. The SQL must roll up
+      // to one row per student first.
+      const strings = (prisma.$queryRaw.mock.calls[0][0] as string[]).join(' ');
+      expect(strings).toContain('per_student');
+      expect(strings).toContain('GROUP BY student_id');
+    });
+
     it('computes pass-rate/avg/high/low from the full SQL aggregate (no 100-row cap)', async () => {
       // A realistic term that would have been silently truncated under the old
       // take:100 path. The aggregate returns the true full-set numbers.

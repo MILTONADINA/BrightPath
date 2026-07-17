@@ -12,8 +12,7 @@ import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identit
 export class TransportRoutesService {
   constructor(private prisma: PrismaService) {}
 
-  // pickup_time/dropoff_time are @db.Time(6); a bare "HH:mm" 500s at runtime.
-  // Convert to a full datetime first, mirroring ClinicVisitsService.
+  // pickup/dropoff are @db.Time(6): a bare "HH:mm" 500s — convert to a datetime.
   private static toTime(t?: string | null): Date | undefined {
     if (!t) return undefined;
     const full = /^\d{2}:\d{2}$/.test(t) ? `${t}:00` : t;
@@ -51,14 +50,18 @@ export class TransportRoutesService {
     });
   }
 
-  async findRouteById(id: string, tenantId: string) {
+  async findRouteById(id: string, tenantId: string, includeRoster = true) {
+    // Roster (other families' children: names, admission numbers, boarding stops)
+    // is STAFF-ONLY — parents get route + stops only (mirrors GET /assignments).
     const route = await this.prisma.transport_routes.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
         route_stops: { orderBy: { stop_order: 'asc' } },
-        transport_assignments: {
-          include: { students: { select: STUDENT_IDENTITY_SELECT } },
-        },
+        ...(includeRoster && {
+          transport_assignments: {
+            include: { students: { select: STUDENT_IDENTITY_SELECT } },
+          },
+        }),
       },
     });
     if (!route) throw new NotFoundException('Route not found');
@@ -79,10 +82,8 @@ export class TransportRoutesService {
 
   async deleteRoute(id: string, tenantId: string) {
     await this.findRouteById(id, tenantId);
-    // R28-02: transport_assignments.route_id is onDelete: Cascade with no
-    // deleted_at — deleting a route would hard-wipe every student's transport
-    // assignment. Block the delete when active assignments exist. (route_stops
-    // are pure children of the route, so they are NOT a blocker.)
+    // R28-02: transport_assignments.route_id cascades on delete (no deleted_at),
+    // so block deleting a route while assignments reference it.
     const assignments = await this.prisma.transport_assignments.count({
       where: { route_id: id, tenant_id: tenantId },
     });
@@ -105,8 +106,7 @@ export class TransportRoutesService {
       'route_id' | 'tenant_id'
     >,
   ) {
-    // Ownership: the route must belong to the caller's tenant before we attach
-    // a stop (Prisma bypasses RLS). Mirror updateRouteStop.
+    // Ownership: route must be in the caller's tenant before attaching a stop.
     const route = await this.prisma.transport_routes.findFirst({
       where: { id: routeId, tenant_id: tenantId },
       select: { id: true },

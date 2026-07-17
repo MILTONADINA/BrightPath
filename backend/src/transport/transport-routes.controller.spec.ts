@@ -29,6 +29,7 @@ describe('TransportRoutesController', () => {
   ) =>
     ({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
+      userRoles: ['admin'],
     }) as unknown as Request;
 
   beforeEach(async () => {
@@ -111,11 +112,41 @@ describe('TransportRoutesController', () => {
   });
 
   describe('findRoute', () => {
-    it('should call service with id and tenant_id', () => {
+    it('should call service with id and tenant_id (staff → roster included)', () => {
       controller.findRoute('r1', mockReq());
       expect(mockTransportService.findRouteById).toHaveBeenCalledWith(
         'r1',
         'tenant-1',
+        true,
+      );
+    });
+
+    // Child-safety IDOR fix: a parent-only caller must NOT get the full student
+    // roster of a route — findRouteById is called with includeRoster=false so a
+    // parent sees the route + stops only, never other families' children.
+    it('excludes the roster for a parent-only caller (includeRoster=false)', () => {
+      const parentReq = {
+        user: { tenant_id: 'tenant-1', sub: 'p1' },
+        userRoles: ['parent'],
+      } as unknown as Request;
+      controller.findRoute('r1', parentReq);
+      expect(mockTransportService.findRouteById).toHaveBeenCalledWith(
+        'r1',
+        'tenant-1',
+        false,
+      );
+    });
+
+    it('includes the roster for a teacher caller', () => {
+      const teacherReq = {
+        user: { tenant_id: 'tenant-1', sub: 't1' },
+        userRoles: ['teacher'],
+      } as unknown as Request;
+      controller.findRoute('r1', teacherReq);
+      expect(mockTransportService.findRouteById).toHaveBeenCalledWith(
+        'r1',
+        'tenant-1',
+        true,
       );
     });
   });
@@ -173,7 +204,11 @@ describe('TransportRoutesController', () => {
     });
     it('findRoute with missing tenant_id', () => {
       controller.findRoute('r1', reqNoTenant());
-      expect(mockTransportService.findRouteById).toHaveBeenCalledWith('r1', '');
+      expect(mockTransportService.findRouteById).toHaveBeenCalledWith(
+        'r1',
+        '',
+        false,
+      );
     });
     it('updateRoute with missing tenant_id', () => {
       controller.updateRoute('r1', {} as any, reqNoTenant());

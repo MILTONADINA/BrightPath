@@ -377,6 +377,60 @@ describe('SmsService', () => {
       expect(result.failed).toBe(0);
     });
 
+    it('reaches EVERY class guardian across pages (no silent 500 cap)', async () => {
+      // Enrollments resolve in one short page; guardians span two pages so the
+      // resolver must cursor past the first 500 — proving no guardian is dropped
+      // from the ACTUAL send (each recipient is one billable SMS).
+      mockPrismaService.student_enrollments = {
+        findMany: jest.fn().mockResolvedValue(
+          Array.from({ length: 3 }, (_, i) => ({
+            id: `e-${i}`,
+            student_id: `s-${i}`,
+          })),
+        ),
+      };
+      const fullG = Array.from({ length: 500 }, (_, i) => ({
+        id: `sg-${String(i).padStart(4, '0')}`,
+        guardians: {
+          phone_primary: `+2547${String(i).padStart(6, '0')}`,
+          first_name: 'G',
+          last_name: `${i}`,
+          sms_opt_in: true,
+        },
+      }));
+      const tailG = Array.from({ length: 20 }, (_, i) => ({
+        id: `sg-1${String(i).padStart(4, '0')}`,
+        guardians: {
+          phone_primary: `+2548${String(i).padStart(6, '0')}`,
+          first_name: 'H',
+          last_name: `${i}`,
+          sms_opt_in: true,
+        },
+      }));
+      const gFind = jest
+        .fn()
+        .mockResolvedValueOnce(fullG)
+        .mockResolvedValueOnce(tailG);
+      mockPrismaService.student_guardians = { findMany: gFind };
+
+      const result = await service.sendBulkSms(
+        'class',
+        'Emergency',
+        'tenant-1',
+        ['class-1'],
+      );
+
+      expect(result.sent).toBe(520); // 500 + 20 — not capped at one page
+      expect(gFind).toHaveBeenCalledTimes(2);
+      expect(gFind.mock.calls[1][0]).toEqual(
+        expect.objectContaining({
+          cursor: { id: fullG[fullG.length - 1].id },
+          skip: 1,
+          orderBy: { id: 'asc' },
+        }),
+      );
+    });
+
     it('should return 0 sent/failed for class type without filterIds', async () => {
       const result = await service.sendBulkSms(
         'class',

@@ -129,6 +129,27 @@ describe('TransportRoutesService', () => {
         service.findRouteById('r1', 'tenant-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
+
+    // Child-safety IDOR: a parent-only caller (includeRoster=false) must NOT get
+    // the transport_assignments → students roster; staff (default true) does.
+    it('omits the student roster include when includeRoster is false', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      await service.findRouteById('r1', 'tenant-1', false);
+      const arg = mockPrismaService.transport_routes.findFirst.mock.calls[0][0];
+      expect(arg.include.transport_assignments).toBeUndefined();
+      expect(arg.include.route_stops).toBeDefined();
+    });
+
+    it('includes the student roster by default (staff)', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+      });
+      await service.findRouteById('r1', 'tenant-1', true);
+      const arg = mockPrismaService.transport_routes.findFirst.mock.calls[0][0];
+      expect(arg.include.transport_assignments).toBeDefined();
+    });
   });
 
   describe('updateRoute', () => {

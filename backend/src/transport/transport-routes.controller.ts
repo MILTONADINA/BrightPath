@@ -28,6 +28,17 @@ import { CreateRouteDto, UpdateRouteDto } from './dto/transport.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
 
+// Roles allowed to see a route's full student roster on GET /routes/:id. A
+// parent-only caller gets the route + stops without other families' children.
+const STAFF_ROSTER_ROLES = [
+  'admin',
+  'school_admin',
+  'principal',
+  'owner',
+  'teacher',
+  'hod',
+];
+
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
 @Controller('transport')
@@ -82,7 +93,10 @@ export class TransportRoutesController {
   @ApiResponse({ status: 200, description: 'Route details' })
   findRoute(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.findRouteById(id, tenantId);
+    const includeRoster = (req.userRoles ?? []).some((r) =>
+      STAFF_ROSTER_ROLES.includes(r),
+    );
+    return this.transportService.findRouteById(id, tenantId, includeRoster);
   }
 
   @Patch('routes/:id')

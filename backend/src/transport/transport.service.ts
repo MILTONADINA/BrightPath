@@ -70,8 +70,8 @@ export class TransportService {
   ) {
     return this.routes.findAllRoutes(tenantId, filters);
   }
-  findRouteById(id: string, tenantId: string) {
-    return this.routes.findRouteById(id, tenantId);
+  findRouteById(id: string, tenantId: string, includeRoster = true) {
+    return this.routes.findRouteById(id, tenantId, includeRoster);
   }
   updateRoute(
     id: string,

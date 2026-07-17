@@ -72,6 +72,7 @@ describe('GradesService', () => {
       findMany: jest.fn(),
     },
     $transaction: jest.fn(),
+    $queryRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -172,6 +173,37 @@ describe('GradesService', () => {
         }
         return undefined;
       });
+    // generateTranscript now aggregates the FULL grade set DB-side via
+    // $queryRaw (no take:1000 cap) — the sole $queryRaw caller in this module.
+    // The default mock faithfully simulates Postgres: GROUP BY (term, subject)
+    // with SUM(marks_obtained)/SUM(max_marks), skipping null term/subject rows,
+    // ordered by first-seen (mirrors ORDER BY MIN(created_at) ASC). It reads the
+    // rows the test staged via grades.findMany.mockResolvedValue, so every
+    // existing transcript assertion holds without editing each test.
+    mockPrismaService.$queryRaw = jest.fn().mockImplementation(async () => {
+      const gradeRows: any[] =
+        (await mockPrismaService.grades.findMany()) ?? [];
+      const groups = new Map<string, any>();
+      for (const g of gradeRows) {
+        if (!g?.term_id || !g?.subject_id) continue;
+        const key = `${g.term_id}::${g.subject_id}`;
+        let grp = groups.get(key);
+        if (!grp) {
+          grp = {
+            term_id: g.term_id,
+            subject_id: g.subject_id,
+            subject_name: g.subjects?.name ?? null,
+            subject_code: g.subjects?.code ?? null,
+            total_points: 0,
+            total_max: 0,
+          };
+          groups.set(key, grp);
+        }
+        grp.total_points += Number(g.marks_obtained) || 0;
+        grp.total_max += Number(g.max_marks) || 0;
+      }
+      return Array.from(groups.values());
+    });
   });
 
   afterEach(() => {
@@ -2909,6 +2941,94 @@ describe('GradesService', () => {
 
       expect(result.history).toHaveLength(0);
       expect(result.cumulativeAverage).toBe(0);
+    });
+
+    // LOCKING TEST — guards the sample-then-aggregate regression. The old
+    // impl pulled grades.findMany({ take: 1000, orderBy created_at ASC }) and
+    // reduced the capped page in JS, so a long-history student's newest terms
+    // were silently dropped. The fix aggregates the FULL set DB-side with a
+    // single un-capped $queryRaw (GROUP BY term+subject, SUM(marks)/SUM(max)).
+    it('aggregates the FULL grade set DB-side — GROUP BY + SUM, no take/LIMIT cap', async () => {
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 's1',
+          first_name: 'Long',
+          last_name: 'History',
+          student_enrollments: [],
+        }),
+      };
+      // The aggregate path must NOT read a capped grades.findMany page — the
+      // transcript is built purely from the DB-side $queryRaw result. Feed the
+      // pre-summed rows directly and assert both the SQL shape and the values.
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        // A subject with MULTIPLE assessments already summed DB-side
+        // (SUM 150 / SUM 200 = 75%) — proves the ratio is computed over the
+        // full set, not a single arbitrary row.
+        {
+          term_id: 'term-old',
+          subject_id: 'sub1',
+          subject_name: 'Math',
+          subject_code: 'MAT',
+          total_points: 150,
+          total_max: 200,
+        },
+        // The MOST RECENT term — under the old take:1000 ASC cap this would be
+        // dropped for a >1000-grade student. It must appear in the transcript.
+        {
+          term_id: 'term-recent',
+          subject_id: 'sub2',
+          subject_name: 'Science',
+          subject_code: 'SCI',
+          total_points: 90,
+          total_max: 100,
+        },
+      ]);
+      (mockPrismaService as any).terms = {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'term-old',
+            name: 'Term 1',
+            start_date: new Date('2020-01-01'),
+          },
+          {
+            id: 'term-recent',
+            name: 'Term 12',
+            start_date: new Date('2026-01-01'),
+          },
+        ]),
+      };
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      const result = await service.generateTranscript('s1', 'tenant-1');
+
+      // Full-set values: both terms present, incl. the most recent one.
+      expect(result.history).toHaveLength(2);
+      const recent = result.history.find((h) => h.termId === 'term-recent');
+      expect(recent).toBeDefined();
+      expect(recent!.termName).toBe('Term 12');
+      expect(recent!.subjects[0].percentage).toBe(90);
+      // 150/200 aggregated DB-side → 75%, not a single-row sample.
+      const old = result.history.find((h) => h.termId === 'term-old');
+      expect(old!.subjects[0].percentage).toBe(75);
+      // cumulativeAverage over the FULL set = mean(75, 90) = 82.5.
+      expect(result.cumulativeAverage).toBe(82.5);
+
+      // The aggregate query is a single un-capped GROUP BY over the full set,
+      // parameterized by tenant + student — no row cap anywhere.
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      const text = sql.strings.join(' ');
+      expect(text).toContain('GROUP BY');
+      expect(text).toContain('SUM(g.marks_obtained)');
+      expect(text).toContain('SUM(g.max_marks)');
+      expect(text).not.toMatch(/take|LIMIT/i);
+      expect(sql.values).toContain('tenant-1');
+      expect(sql.values).toContain('s1');
     });
   });
 

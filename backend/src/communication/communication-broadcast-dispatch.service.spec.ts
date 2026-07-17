@@ -105,9 +105,9 @@ describe('CommunicationBroadcastDispatchService', () => {
 
   it('type=role resolves user ids from tenant-scoped user_roles', async () => {
     prisma.user_roles.findMany.mockResolvedValueOnce([
-      { user_id: 'u-1' },
-      { user_id: 'u-1' },
-      { user_id: 'u-3' },
+      { id: 'r-1', user_id: 'u-1' },
+      { id: 'r-2', user_id: 'u-1' },
+      { id: 'r-3', user_id: 'u-3' },
     ]);
     await service.dispatch({
       tenant_id: T,
@@ -123,6 +123,89 @@ describe('CommunicationBroadcastDispatchService', () => {
     expect(
       prisma.broadcast_logs.create.mock.calls[0][0].data.recipient_count,
     ).toBe(2);
+  });
+
+  // ── Locking tests: the audience must be resolved in FULL (cursor-paged),
+  // never capped at a page size, or recipients past the cap are both
+  // undercounted AND silently never delivered the broadcast. ────────────────
+  it('type=all resolves an OVER-CAP audience in full via cursor paging (no take cap on the audience)', async () => {
+    // First page is a FULL page (=== page size) → the walk must continue;
+    // second page is short → the walk stops. Total audience = 1000 + 3.
+    const page1 = Array.from({ length: 1000 }, (_, i) => ({ id: `u-${i}` }));
+    const page2 = [{ id: 'u-a' }, { id: 'u-b' }, { id: 'u-c' }];
+    prisma.profiles.findMany
+      .mockResolvedValueOnce(page1)
+      .mockResolvedValueOnce(page2);
+
+    await service.dispatch({
+      tenant_id: T,
+      sender_id: 's-1',
+      message: 'hello everyone',
+      recipient_type: 'all',
+    });
+
+    // Paged: exactly two findMany calls, each capped by an explicit `take`.
+    expect(prisma.profiles.findMany).toHaveBeenCalledTimes(2);
+    for (const call of prisma.profiles.findMany.mock.calls) {
+      expect(typeof call[0].take).toBe('number');
+      expect(call[0].take).toBeLessThanOrEqual(1000);
+      expect(call[0].where).toEqual({ tenant_id: T });
+    }
+    // First page has no cursor; the second seeks past the last id of page 1.
+    expect(prisma.profiles.findMany.mock.calls[0][0].cursor).toBeUndefined();
+    expect(prisma.profiles.findMany.mock.calls[1][0].cursor).toEqual({
+      id: 'u-999',
+    });
+    expect(prisma.profiles.findMany.mock.calls[1][0].skip).toBe(1);
+
+    // recipient_count equals the TRUE audience size (1003), not a capped page.
+    expect(
+      prisma.broadcast_logs.create.mock.calls[0][0].data.recipient_count,
+    ).toBe(1003);
+
+    // …and every one of the 1003 recipients is actually delivered to (batched,
+    // never dropped): sum of all batch sizes across the send calls.
+    const delivered = notifications.createBulkNotifications.mock.calls.reduce(
+      (n, call) => n + call[0].length,
+      0,
+    );
+    expect(delivered).toBe(1003);
+  });
+
+  it('type=role paged resolution de-dups across pages and never caps the audience', async () => {
+    const page1 = Array.from({ length: 1000 }, (_, i) => ({
+      id: `r-${i}`,
+      user_id: `u-${i}`,
+    }));
+    // second page repeats u-0 (dup) and adds one new user → distinct = 1001
+    const page2 = [
+      { id: 'r-x', user_id: 'u-0' },
+      { id: 'r-y', user_id: 'u-new' },
+    ];
+    prisma.user_roles.findMany
+      .mockResolvedValueOnce(page1)
+      .mockResolvedValueOnce(page2);
+
+    await service.dispatch({
+      tenant_id: T,
+      sender_id: 's-1',
+      message: 'staff notice',
+      recipient_type: 'role',
+      filter_ids: ['teacher'],
+    });
+
+    expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(2);
+    for (const call of prisma.user_roles.findMany.mock.calls) {
+      expect(typeof call[0].take).toBe('number');
+      expect(call[0].take).toBeLessThanOrEqual(1000);
+    }
+    expect(prisma.user_roles.findMany.mock.calls[1][0].cursor).toEqual({
+      id: 'r-999',
+    });
+    // 1000 from page1 + 1 new from page2, u-0 de-duplicated
+    expect(
+      prisma.broadcast_logs.create.mock.calls[0][0].data.recipient_count,
+    ).toBe(1001);
   });
 
   it('idempotency: a recent matching log short-circuits (no 2nd fan-out or log)', async () => {

@@ -27,7 +27,7 @@ describe('GradesStudentStatsService', () => {
   let service: GradesStudentStatsService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
-    grades: { findMany: jest.Mock };
+    grades: { findMany: jest.Mock; count: jest.Mock; aggregate: jest.Mock };
   };
   const crud = {
     loadGradeRanges: jest.fn().mockResolvedValue(null),
@@ -37,7 +37,12 @@ describe('GradesStudentStatsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
-      grades: { findMany: jest.fn().mockResolvedValue([]) },
+      grades: {
+        findMany: jest.fn().mockResolvedValue([]),
+        // Full-set aggregates: total count, pass count, average.
+        count: jest.fn().mockResolvedValue(0),
+        aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: null } }),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -73,6 +78,13 @@ describe('GradesStudentStatsService', () => {
   });
 
   it('aggregates average, pass rate, subjects and recent assessments', async () => {
+    // Totals/avg/passRate come from the uncapped count()/aggregate() calls;
+    // subjects + recent list come from the bounded window rows.
+    prisma.grades.count.mockImplementation(
+      ({ where }: { where: { percentage?: { gte?: number } } }) =>
+        Promise.resolve(where.percentage?.gte === 50 ? 1 : 2),
+    );
+    prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 60 } });
     prisma.grades.findMany.mockResolvedValueOnce([
       grade({ percentage: 80, marks_obtained: 80 }),
       grade({
@@ -84,7 +96,7 @@ describe('GradesStudentStatsService', () => {
     ]);
     const res = await service.studentStats(U, 'stu-1');
     expect(res.totalAssessments).toBe(2);
-    expect(res.averagePercentage).toBe(60); // (80 + 40) / 2
+    expect(res.averagePercentage).toBe(60); // _avg over the full set
     expect(res.passRate).toBe(50); // 1 of 2 >= 50
     expect(res.subjectStats).toEqual([
       { code: 'MTH', name: 'Math', average: 80, grade: 'C', count: 1 },
@@ -101,7 +113,10 @@ describe('GradesStudentStatsService', () => {
   });
 
   it('flags an improving trend when recent grades beat older ones', async () => {
-    // findMany is ordered desc; first half (recent) high, second half low.
+    // Trend is derived from the ordered window rows; findMany is desc so the
+    // first half (recent) is high, the second half low.
+    prisma.grades.count.mockResolvedValue(2);
+    prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 70 } });
     prisma.grades.findMany.mockResolvedValueOnce([
       grade({ percentage: 90, marks_obtained: 90 }),
       grade({ percentage: 50, marks_obtained: 50 }),
@@ -112,6 +127,8 @@ describe('GradesStudentStatsService', () => {
   });
 
   it('flags a declining trend when recent grades trail older ones', async () => {
+    prisma.grades.count.mockResolvedValue(2);
+    prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 65 } });
     prisma.grades.findMany.mockResolvedValueOnce([
       grade({ percentage: 40, marks_obtained: 40 }),
       grade({ percentage: 90, marks_obtained: 90 }),
@@ -120,7 +137,9 @@ describe('GradesStudentStatsService', () => {
     expect(res.trend).toBe('declining');
   });
 
-  it('passes the term filter through to the query and tolerates null relations', async () => {
+  it('passes the term filter through to every query and tolerates null relations', async () => {
+    prisma.grades.count.mockResolvedValue(1);
+    prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 50 } });
     prisma.grades.findMany.mockResolvedValueOnce([
       grade({
         percentage: null,
@@ -132,14 +151,56 @@ describe('GradesStudentStatsService', () => {
       }),
     ]);
     const res = await service.studentStats(U, 'stu-1', 'term-9');
+    // term_id must scope the aggregate path AND the window, not just findMany.
+    expect(prisma.grades.count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ term_id: 'term-9' }),
+      }),
+    );
+    expect(prisma.grades.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ term_id: 'term-9' }),
+        _avg: { percentage: true },
+      }),
+    );
     expect(prisma.grades.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ term_id: 'term-9' }),
       }),
     );
-    // percentage null → 30/60*100 = 50; falls back to crud grade + subject id.
+    // _avg drives averagePercentage; subject/recent still fall back per-row.
     expect(res.averagePercentage).toBe(50);
     expect(res.subjectStats[0]).toMatchObject({ name: 'Subject', code: '' });
     expect(res.recentAssessments[0]).toMatchObject({ id: 's1', grade: 'C' });
+  });
+
+  it('reports FULL-SET totals from count/aggregate, never the capped page (locking test)', async () => {
+    // Simulate a student whose history far exceeds the bounded window: the
+    // findMany page returns only 2 rows, but the uncapped count()/aggregate()
+    // report the true 5000-row totals. Regression guard for the
+    // sample-then-aggregate bug — totals must NOT be rows.length.
+    prisma.grades.count.mockImplementation(
+      ({ where }: { where: { percentage?: { gte?: number } } }) =>
+        Promise.resolve(where.percentage?.gte === 50 ? 3800 : 5000),
+    );
+    prisma.grades.aggregate.mockResolvedValueOnce({
+      _avg: { percentage: 72.5 },
+    });
+    prisma.grades.findMany.mockResolvedValueOnce([
+      grade({ percentage: 80, marks_obtained: 80 }),
+      grade({ percentage: 40, marks_obtained: 40 }),
+    ]);
+    const res = await service.studentStats(U, 'stu-1');
+    expect(res.totalAssessments).toBe(5000); // count(), not rows.length (=2)
+    expect(res.averagePercentage).toBe(72.5); // _avg over the full set
+    expect(res.passRate).toBe(76); // 3800 / 5000 * 100
+
+    // The aggregate path carries NO row cap.
+    const aggArg = prisma.grades.aggregate.mock.calls[0][0];
+    expect(aggArg).not.toHaveProperty('take');
+    expect(aggArg._avg).toEqual({ percentage: true });
+    prisma.grades.count.mock.calls.forEach(([arg]) =>
+      expect(arg).not.toHaveProperty('take'),
+    );
   });
 });

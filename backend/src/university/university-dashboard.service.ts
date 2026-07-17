@@ -96,27 +96,30 @@ export class UniversityDashboardService {
   }
 
   async getLecturerStats(tenantId: string, userId: string) {
-    const sections = await this.prisma.course_sections.findMany({
-      where: { tenant_id: tenantId, instructor_id: userId },
-      include: { _count: { select: { course_enrollments: true } } },
-      take: 100,
-    });
-    const myCourses = sections.length;
-    const totalStudents = sections.reduce(
-      (acc, section) => acc + section._count.course_enrollments,
-      0,
-    );
-    const pendingGrades = await this.prisma.course_enrollments.count({
-      where: {
-        course_sections: { instructor_id: userId, tenant_id: tenantId },
-        final_grade: null,
-      },
-    });
-    const upcomingClasses = await this.prisma.timetable_entries.count({
-      where: {
-        class_sections: { class_teacher_id: userId, tenant_id: tenantId },
-      },
-    });
+    // Aggregate DB-side over the FULL set (an instructor's sections span many
+    // terms and can exceed any single page) — no row cap, no JS reduction.
+    const [myCourses, totalStudents, pendingGrades, upcomingClasses] =
+      await Promise.all([
+        this.prisma.course_sections.count({
+          where: { tenant_id: tenantId, instructor_id: userId },
+        }),
+        this.prisma.course_enrollments.count({
+          where: {
+            course_sections: { instructor_id: userId, tenant_id: tenantId },
+          },
+        }),
+        this.prisma.course_enrollments.count({
+          where: {
+            course_sections: { instructor_id: userId, tenant_id: tenantId },
+            final_grade: null,
+          },
+        }),
+        this.prisma.timetable_entries.count({
+          where: {
+            class_sections: { class_teacher_id: userId, tenant_id: tenantId },
+          },
+        }),
+      ]);
     return { myCourses, totalStudents, pendingGrades, upcomingClasses };
   }
 

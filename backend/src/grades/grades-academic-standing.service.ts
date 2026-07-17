@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CalculateGpaDto } from './dto/calculate-gpa.dto';
 import {
-  gradePct,
   letterToPoints,
   round2,
   standingFromGpa,
@@ -139,40 +138,35 @@ export class GradesAcademicStandingService {
     };
     const tenantId = await this.tenant(userId);
     if (!tenantId) return empty;
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        tenant_id: tenantId,
-        student_id: studentId,
-        ...(termId ? { term_id: termId } : {}),
-      },
-      select: {
-        subject_id: true,
-        class_section_id: true,
-        percentage: true,
-        marks_obtained: true,
-        max_marks: true,
-      },
-      take: 1000,
+    const where = {
+      deleted_at: null,
+      tenant_id: tenantId,
+      student_id: studentId,
+      ...(termId ? { term_id: termId } : {}),
+    };
+    // Per-subject average over the FULL set (no take cap) → exact distinct
+    // subject + pass counts even past the old 1000-row page.
+    const bySubject = await this.prisma.grades.groupBy({
+      by: ['subject_id'],
+      where,
+      _avg: { percentage: true },
     });
-    if (!grades.length) return empty;
-    const bySubject = new Map<string, number[]>();
-    let sum = 0;
-    for (const g of grades) {
-      const p = gradePct(g);
-      sum += p;
-      const arr = bySubject.get(g.subject_id) ?? [];
-      arr.push(p);
-      bySubject.set(g.subject_id, arr);
-    }
-    const average = round2(sum / grades.length);
-    let passedSubjects = 0;
-    for (const arr of bySubject.values()) {
-      if (arr.reduce((s, x) => s + x, 0) / arr.length >= PASS_MARK)
-        passedSubjects += 1;
-    }
+    if (!bySubject.length) return empty;
+    const agg = await this.prisma.grades.aggregate({
+      where,
+      _avg: { percentage: true },
+    });
+    const average = round2(Number(agg._avg.percentage ?? 0) || 0);
+    const passedSubjects = bySubject.filter(
+      (s) => (Number(s._avg.percentage ?? 0) || 0) >= PASS_MARK,
+    ).length;
     const ranges = await loadGradeRanges(this.prisma, tenantId);
-    const classSectionIds = [...new Set(grades.map((g) => g.class_section_id))];
+    // Distinct class sections for this student over the FULL set → peer cohort.
+    const sections = await this.prisma.grades.groupBy({
+      by: ['class_section_id'],
+      where,
+    });
+    const classSectionIds = sections.map((s) => s.class_section_id);
     const peers = await this.prisma.grades.groupBy({
       by: ['student_id'],
       where: {
@@ -191,7 +185,7 @@ export class GradesAcademicStandingService {
     return {
       average,
       averageGrade: calculateLetterGrade(average, ranges),
-      totalSubjects: bySubject.size,
+      totalSubjects: bySubject.length,
       passedSubjects,
       rank,
       classAverage,

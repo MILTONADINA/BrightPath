@@ -11,7 +11,7 @@ describe('GradesAcademicStandingService', () => {
     profiles: { findUnique: jest.Mock };
     student_program_enrollments: { findMany: jest.Mock };
     student_course_enrollments: { findMany: jest.Mock };
-    grades: { findMany: jest.Mock; groupBy: jest.Mock };
+    grades: { findMany: jest.Mock; groupBy: jest.Mock; aggregate: jest.Mock };
     grading_systems: { findFirst: jest.Mock };
   };
 
@@ -25,6 +25,7 @@ describe('GradesAcademicStandingService', () => {
       grades: {
         findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest.fn().mockResolvedValue([]),
+        aggregate: jest.fn().mockResolvedValue({ _avg: { percentage: 0 } }),
       },
       grading_systems: { findFirst: jest.fn().mockResolvedValue(null) },
     };
@@ -189,68 +190,102 @@ describe('GradesAcademicStandingService', () => {
     expect(await service.performance(U, 'stu-1')).toMatchObject({ average: 0 });
   });
 
+  // Route the three groupBy calls (subject / class_section / student peers) by
+  // their `by` key so tests stay order-independent.
+  const routeGroupBy =
+    (subjects: unknown[], sections: unknown[], peers: unknown[]) =>
+    ({ by }: { by: string[] }) => {
+      if (by[0] === 'subject_id') return Promise.resolve(subjects);
+      if (by[0] === 'class_section_id') return Promise.resolve(sections);
+      return Promise.resolve(peers); // student_id (peer cohort)
+    };
+
   it('performance computes average, pass count, class average and rank', async () => {
-    prisma.grades.findMany.mockResolvedValueOnce([
-      {
-        subject_id: 's1',
-        class_section_id: 'cs1',
-        percentage: 80,
-        marks_obtained: 80,
-        max_marks: 100,
-      },
-      {
-        subject_id: 's1',
-        class_section_id: 'cs1',
-        percentage: 60,
-        marks_obtained: 60,
-        max_marks: 100,
-      },
-      {
-        subject_id: 's2',
-        class_section_id: 'cs1',
-        percentage: 40,
-        marks_obtained: 40,
-        max_marks: 100,
-      },
-    ]);
-    prisma.grades.groupBy.mockResolvedValueOnce([
-      { student_id: 'stu-1', _avg: { percentage: 60 } },
-      { student_id: 'other', _avg: { percentage: 90 } },
-    ]);
+    // Per-subject averages come DB-side from groupBy(_avg), not JS reduction.
+    prisma.grades.groupBy.mockImplementation(
+      routeGroupBy(
+        [
+          { subject_id: 's1', _avg: { percentage: 70 } },
+          { subject_id: 's2', _avg: { percentage: 40 } },
+        ],
+        [{ class_section_id: 'cs1' }],
+        [
+          { student_id: 'stu-1', _avg: { percentage: 60 } },
+          { student_id: 'other', _avg: { percentage: 90 } },
+        ],
+      ),
+    );
+    prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 60 } });
     const res = await service.performance(U, 'stu-1');
     expect(res).toEqual({
       average: 60,
       averageGrade: 'D',
       totalSubjects: 2,
-      passedSubjects: 1,
+      passedSubjects: 1, // s1 (70) passes, s2 (40) fails
       rank: 2,
       classAverage: 75,
     });
+    // Overall average + distinct counts are computed over the full set, never
+    // from a capped page of raw rows.
+    expect(prisma.grades.findMany).not.toHaveBeenCalled();
   });
 
-  it('performance falls back to marks when percentage is null and handles no peers', async () => {
-    prisma.grades.findMany.mockResolvedValueOnce([
-      {
-        subject_id: 's1',
-        class_section_id: 'cs1',
-        percentage: null,
-        marks_obtained: 45,
-        max_marks: 90,
-      },
-    ]);
-    prisma.grades.groupBy.mockResolvedValueOnce([]);
+  it('performance handles a term filter and no peers', async () => {
+    prisma.grades.groupBy.mockImplementation(
+      routeGroupBy(
+        [{ subject_id: 's1', _avg: { percentage: 50 } }],
+        [{ class_section_id: 'cs1' }],
+        [], // no peers
+      ),
+    );
+    prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 50 } });
     const res = await service.performance(U, 'stu-1', 'term-9');
-    expect(prisma.grades.findMany).toHaveBeenCalledWith(
+    // The term filter reaches BOTH the aggregate and the groupBy where clause.
+    expect(prisma.grades.aggregate).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ term_id: 'term-9' }),
       }),
     );
+    expect(prisma.grades.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ['subject_id'],
+        where: expect.objectContaining({ term_id: 'term-9' }),
+      }),
+    );
     expect(res).toMatchObject({
-      average: 50, // 45/90*100
+      average: 50,
       averageGrade: 'E',
-      passedSubjects: 1,
+      passedSubjects: 1, // 50 >= PASS_MARK
       rank: 1,
       classAverage: undefined,
     });
+  });
+
+  it('performance aggregates the FULL set DB-side — exact distinct counts, no take cap', async () => {
+    // 1200 distinct subjects would be truncated by any take:1000 page; the
+    // DB-side groupBy must count every one of them.
+    const subjectGroups = Array.from({ length: 1200 }, (_, i) => ({
+      subject_id: `s${i}`,
+      _avg: { percentage: i < 600 ? 80 : 20 }, // first 600 pass, rest fail
+    }));
+    prisma.grades.groupBy.mockImplementation(
+      routeGroupBy(subjectGroups, [{ class_section_id: 'cs1' }], []),
+    );
+    prisma.grades.aggregate.mockResolvedValueOnce({ _avg: { percentage: 55 } });
+    const res = await service.performance(U, 'stu-1');
+    expect(res.totalSubjects).toBe(1200);
+    expect(res.passedSubjects).toBe(600);
+    expect(res.average).toBe(55);
+    // No capped row scan, and neither the aggregate nor any groupBy carries a
+    // `take` cap — the whole point of the fix.
+    expect(prisma.grades.findMany).not.toHaveBeenCalled();
+    expect(prisma.grades.aggregate).toHaveBeenCalledWith(
+      expect.not.objectContaining({ take: expect.anything() }),
+    );
+    for (const call of prisma.grades.groupBy.mock.calls) {
+      expect(call[0]).toEqual(
+        expect.not.objectContaining({ take: expect.anything() }),
+      );
+    }
   });
 });

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -51,18 +52,42 @@ export class GradesTranscriptService {
         { studentId },
       );
 
-    const grades = await this.prisma.grades.findMany({
-      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
-      include: { subjects: true, assessments: true },
-      orderBy: { created_at: 'asc' },
-      take: 1000,
-    });
+    // Aggregate the FULL grade set DB-side. The old findMany take:1000 +
+    // orderBy created_at ASC silently dropped the most RECENT terms for a
+    // long-history student (>1000 grades) — their newest terms never reached
+    // the transcript. SUM(marks_obtained)/SUM(max_marks) per (term, subject)
+    // over every non-deleted grade with NO row cap, ordered by MIN(created_at)
+    // so the original first-seen term/subject ordering is preserved. Mirrors
+    // advanced-performance.getPerformanceTrends ($queryRaw GROUP BY).
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        term_id: string;
+        subject_id: string;
+        subject_name: string | null;
+        subject_code: string | null;
+        total_points: number | null;
+        total_max: number | null;
+      }>
+    >(Prisma.sql`
+      SELECT g.term_id AS term_id,
+             g.subject_id AS subject_id,
+             s.name AS subject_name,
+             s.code AS subject_code,
+             SUM(g.marks_obtained) AS total_points,
+             SUM(g.max_marks) AS total_max
+      FROM grades g
+      LEFT JOIN subjects s ON s.id = g.subject_id
+      WHERE g.tenant_id = ${tenantId}::uuid
+        AND g.student_id = ${studentId}::uuid
+        AND g.deleted_at IS NULL
+        AND g.term_id IS NOT NULL
+        AND g.subject_id IS NOT NULL
+      GROUP BY g.term_id, g.subject_id, s.name, s.code
+      ORDER BY MIN(g.created_at) ASC
+    `);
 
-    const termIds = [
-      ...new Set(
-        grades.map((g) => g.term_id).filter((id): id is string => Boolean(id)),
-      ),
-    ];
+    // termIds only feeds the follow-up terms lookup for name/start_date.
+    const termIds = [...new Set(rows.map((r) => r.term_id))];
     const terms = await this.prisma.terms.findMany({
       where: { id: { in: termIds }, tenant_id: tenantId },
       take: 100,
@@ -71,12 +96,11 @@ export class GradesTranscriptService {
 
     const transcript = new Map<string, TranscriptTermEntry>();
 
-    for (const grade of grades) {
-      if (!grade.term_id || !grade.subject_id) continue;
-      const term = termMap.get(grade.term_id);
+    for (const row of rows) {
+      const term = termMap.get(row.term_id);
       if (!term) continue;
-      if (!transcript.has(grade.term_id)) {
-        transcript.set(grade.term_id, {
+      if (!transcript.has(row.term_id)) {
+        transcript.set(row.term_id, {
           termName: term.name,
           startDate: term.start_date,
           subjects: new Map<
@@ -90,18 +114,14 @@ export class GradesTranscriptService {
           >(),
         });
       }
-      const termEntry = transcript.get(grade.term_id)!;
-      if (!termEntry.subjects.has(grade.subject_id)) {
-        termEntry.subjects.set(grade.subject_id, {
-          name: grade.subjects?.name,
-          code: grade.subjects?.code,
-          totalPoints: 0,
-          totalMax: 0,
-        });
-      }
-      const subjEntry = termEntry.subjects.get(grade.subject_id)!;
-      subjEntry.totalPoints += Number(grade.marks_obtained);
-      subjEntry.totalMax += Number(grade.max_marks);
+      const termEntry = transcript.get(row.term_id)!;
+      // One pre-aggregated row per (term, subject) — set the DB-side totals.
+      termEntry.subjects.set(row.subject_id, {
+        name: row.subject_name,
+        code: row.subject_code,
+        totalPoints: Number(row.total_points) || 0,
+        totalMax: Number(row.total_max) || 0,
+      });
     }
 
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);

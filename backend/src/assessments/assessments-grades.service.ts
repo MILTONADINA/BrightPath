@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { assertAssessmentHasNoGrades } from './assessment-delete-guard';
@@ -23,16 +24,29 @@ export class AssessmentsGradesService {
   constructor(private prisma: PrismaService) {}
 
   async getStatistics(assessmentId: string, tenantId: string) {
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        assessment_id: assessmentId,
-        tenant_id: tenantId,
-      },
-      select: { marks_obtained: true, max_marks: true },
-      take: 500,
-    });
-    if (grades.length === 0) {
+    // Aggregate over the FULL grade set DB-side (uncapped) — a 500-row cap +
+    // in-JS reduce biased every figure. Pass = marks/max ratio >= 50% (as before).
+    const [agg] = await this.prisma.$queryRaw<
+      {
+        count: bigint;
+        average: number | null;
+        highest: number | null;
+        lowest: number | null;
+        passed: bigint;
+      }[]
+    >(Prisma.sql`
+      SELECT COUNT(*)::bigint AS count,
+             AVG(marks_obtained) AS average,
+             MAX(marks_obtained) AS highest,
+             MIN(marks_obtained) AS lowest,
+             COUNT(*) FILTER (WHERE max_marks > 0 AND marks_obtained >= 0.5 * max_marks)::bigint AS passed
+      FROM grades
+      WHERE deleted_at IS NULL
+        AND assessment_id = ${assessmentId}::uuid
+        AND tenant_id = ${tenantId}::uuid
+    `);
+    const count = Number(agg?.count ?? 0);
+    if (count === 0) {
       return {
         count: 0,
         average: 0,
@@ -42,28 +56,14 @@ export class AssessmentsGradesService {
         lowest: 0,
       };
     }
-
-    const marks = grades.map((g) => Number(g.marks_obtained));
-    const total = marks.reduce((a, b) => a + b, 0);
-    const average = total / grades.length;
-    const max = Math.max(...marks);
-    const min = Math.min(...marks);
-
-    const passed = grades.filter(
-      (g) =>
-        (g.max_marks && g.max_marks > 0
-          ? Number(g.marks_obtained) / g.max_marks
-          : 0) >= 0.5,
-    ).length;
-    const passRate = (passed / grades.length) * 100;
-
+    const passRate = (Number(agg?.passed ?? 0) / count) * 100;
     return {
-      count: grades.length,
-      average: Math.round(average * 100) / 100,
+      count,
+      average: Math.round(Number(agg?.average ?? 0) * 100) / 100,
       passRate: Math.round(passRate),
       failRate: 100 - Math.round(passRate),
-      highest: max,
-      lowest: min,
+      highest: Number(agg?.highest ?? 0),
+      lowest: Number(agg?.lowest ?? 0),
     };
   }
 

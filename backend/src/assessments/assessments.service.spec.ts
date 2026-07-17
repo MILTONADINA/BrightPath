@@ -23,6 +23,10 @@ describe('AssessmentsService', () => {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    // getStatistics now aggregates the FULL grade set DB-side (uncapped) —
+    // count/avg/max/min + a FILTER pass-count in one $queryRaw, never a
+    // capped grades.findMany reduced in JS.
+    $queryRaw: jest.fn(),
     // R8-03 scopeAssessmentToCaller deps: profile resolves the caller tenant,
     // and each referenced FK is owned by that tenant by default (echo the id).
     profiles: {
@@ -153,9 +157,11 @@ describe('AssessmentsService', () => {
     );
   });
 
-  // getStatistics
+  // getStatistics — DB-side aggregate over the FULL grade set (no row cap)
   it('getStatistics returns zeros for assessment with no grades', async () => {
-    mockPrisma.grades.findMany.mockResolvedValue([]);
+    mockPrisma.$queryRaw.mockResolvedValue([
+      { count: 0n, average: null, highest: null, lowest: null, passed: 0n },
+    ]);
     const result = await service.getStatistics('a1', tenantId);
     expect(result).toEqual({
       count: 0,
@@ -165,13 +171,14 @@ describe('AssessmentsService', () => {
       highest: 0,
       lowest: 0,
     });
+    // The reduced figures come from an uncapped aggregate, not a paged findMany.
+    expect(mockPrisma.grades.findMany).not.toHaveBeenCalled();
   });
 
   it('getStatistics calculates correct pass/fail rates', async () => {
-    mockPrisma.grades.findMany.mockResolvedValue([
-      { marks_obtained: 80, max_marks: 100 },
-      { marks_obtained: 40, max_marks: 100 },
-      { marks_obtained: 60, max_marks: 100 },
+    // DB-side equivalent of grades [80/100, 40/100, 60/100]: 2 of 3 pass (>=50%).
+    mockPrisma.$queryRaw.mockResolvedValue([
+      { count: 3n, average: 60, highest: 80, lowest: 40, passed: 2n },
     ]);
     const result = await service.getStatistics('a1', tenantId);
     expect(result.count).toBe(3);
@@ -179,6 +186,39 @@ describe('AssessmentsService', () => {
     expect(result.lowest).toBe(40);
     expect(result.passRate).toBe(67); // 2/3 pass (>=50%)
     expect(result.failRate).toBe(33);
+    expect(result.average).toBe(60);
+  });
+
+  // Locking test: a grade-wide exam with 800 grades (past the old take:500 cap)
+  // must report the true totals, never a truncated/biased page reduced in JS.
+  it('getStatistics aggregates the FULL set uncapped (no take:500)', async () => {
+    mockPrisma.$queryRaw.mockResolvedValue([
+      { count: 800n, average: 72.5, highest: 99, lowest: 5, passed: 600n },
+    ]);
+    const result = await service.getStatistics('a1', tenantId);
+    // 800 > the old 500 cap: proves the count is the DB-side total, not a page.
+    expect(result.count).toBe(800);
+    expect(result.average).toBe(72.5);
+    expect(result.highest).toBe(99);
+    expect(result.lowest).toBe(5);
+    expect(result.passRate).toBe(75); // 600/800 = 75%, computed over the full set
+    expect(result.failRate).toBe(25);
+    // No capped page pulled into JS.
+    expect(mockPrisma.grades.findMany).not.toHaveBeenCalled();
+    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
+    // The aggregate is unbounded: no LIMIT/take in the SQL, and it computes the
+    // figures with COUNT/AVG/MAX/MIN + a FILTER pass-count DB-side.
+    const sql = mockPrisma.$queryRaw.mock.calls[0][0] as {
+      strings?: string[];
+      values: unknown[];
+    };
+    const text = (sql.strings ?? []).join(' ');
+    expect(text).toContain('COUNT(*)');
+    expect(text).toContain('FILTER');
+    expect(text).not.toMatch(/LIMIT/i);
+    // assessment_id + tenant_id are bound parameters, never interpolated.
+    expect(sql.values).toContain('a1');
+    expect(sql.values).toContain(tenantId);
   });
 
   // update
@@ -954,16 +994,19 @@ describe('AssessmentsService', () => {
       } catch (_) {}
     });
 
-    it('getStatistics with max_marks=0 (L124 arm1)', async () => {
+    it('getStatistics with max_marks=0 excluded from pass count (arm1)', async () => {
       (mockPrisma as any).profiles = {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tn1' }),
       };
-      mockPrisma.grades.findMany.mockResolvedValue([
-        { marks_obtained: 50, max_marks: 0 },
+      // A lone max_marks=0 grade: the FILTER (max_marks > 0 ...) excludes it, so
+      // passed=0 → passRate 0 even though count=1.
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { count: 1n, average: 50, highest: 50, lowest: 50, passed: 0n },
       ]);
-      try {
-        (await service.getStatistics?.('a1', 'u1')) ?? true;
-      } catch (_) {}
+      const res = await service.getStatistics('a1', 'u1');
+      expect(res.count).toBe(1);
+      expect(res.passRate).toBe(0);
+      expect(res.failRate).toBe(100);
     });
 
     it('update with due_date provided (L184 arm0)', async () => {

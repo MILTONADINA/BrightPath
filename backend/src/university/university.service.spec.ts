@@ -994,11 +994,12 @@ describe('UniversityService', () => {
   // =========================================================================
   describe('getLecturerStats', () => {
     it('should return lecturer stats', async () => {
-      mockPrismaService.course_sections.findMany.mockResolvedValue([
-        { id: 'cs1', _count: { course_enrollments: 30 } },
-        { id: 'cs2', _count: { course_enrollments: 25 } },
-      ]);
-      mockPrismaService.course_enrollments.count.mockResolvedValue(5);
+      // myCourses via count over the FULL set of sections (no page cap).
+      mockPrismaService.course_sections.count.mockResolvedValue(2);
+      // course_enrollments.count is called twice: totalStudents then pendingGrades.
+      mockPrismaService.course_enrollments.count
+        .mockResolvedValueOnce(55) // totalStudents (all enrollments across sections)
+        .mockResolvedValueOnce(5); // pendingGrades (final_grade: null)
       mockPrismaService.timetable_entries.count.mockResolvedValue(3);
 
       const result = await service.getLecturerStats(TENANT, 'user-1');
@@ -1009,8 +1010,44 @@ describe('UniversityService', () => {
       expect(result.upcomingClasses).toBe(3);
     });
 
+    // Locking test: the sample-then-aggregate bug capped sections at take:100
+    // then summed section._count in JS. An instructor with >100 sections across
+    // terms would undercount myCourses and totalStudents. Both figures must now
+    // be computed DB-side over the full set with NO row cap (no findMany).
+    it('should count myCourses and totalStudents DB-side with no row cap', async () => {
+      mockPrismaService.course_sections.count.mockResolvedValue(137);
+      mockPrismaService.course_enrollments.count
+        .mockResolvedValueOnce(4210) // totalStudents across ALL 137 sections
+        .mockResolvedValueOnce(88); // pendingGrades
+      mockPrismaService.timetable_entries.count.mockResolvedValue(0);
+
+      const result = await service.getLecturerStats(TENANT, 'user-1');
+
+      // Full-set figures survive past any 100-row page.
+      expect(result.myCourses).toBe(137);
+      expect(result.totalStudents).toBe(4210);
+
+      // myCourses is a scoped count(), never a capped findMany().
+      expect(mockPrismaService.course_sections.count).toHaveBeenCalledWith({
+        where: { tenant_id: TENANT, instructor_id: 'user-1' },
+      });
+      expect(mockPrismaService.course_sections.findMany).not.toHaveBeenCalled();
+
+      // totalStudents is a relation-filtered count over every section — no take.
+      expect(mockPrismaService.course_enrollments.count).toHaveBeenCalledWith({
+        where: {
+          course_sections: { instructor_id: 'user-1', tenant_id: TENANT },
+        },
+      });
+      const enrollmentCalls =
+        mockPrismaService.course_enrollments.count.mock.calls;
+      for (const [arg] of enrollmentCalls) {
+        expect(arg).not.toHaveProperty('take');
+      }
+    });
+
     it('should tenant-scope the upcomingClasses timetable count', async () => {
-      mockPrismaService.course_sections.findMany.mockResolvedValue([]);
+      mockPrismaService.course_sections.count.mockResolvedValue(0);
       mockPrismaService.course_enrollments.count.mockResolvedValue(0);
       mockPrismaService.timetable_entries.count.mockResolvedValue(0);
 

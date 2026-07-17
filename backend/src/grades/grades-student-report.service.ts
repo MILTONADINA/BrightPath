@@ -1,17 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesCrudService } from './grades-crud.service';
+import {
+  queryGradeCardAverages,
+  querySubjectTermCells,
+} from './grades-student-report.helper';
 
-const pct = (g: {
-  percentage: unknown;
-  marks_obtained: unknown;
-  max_marks: number;
-}) =>
-  g.percentage != null
-    ? Number(g.percentage)
-    : g.max_marks > 0
-      ? (Number(g.marks_obtained) / g.max_marks) * 100
-      : 0;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
@@ -38,36 +32,14 @@ export class GradesStudentReportService {
   async gradeCard(userId: string, studentId: string) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { subjects: [], overallAverage: 0 };
-    const grades = await this.prisma.grades.findMany({
-      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
-      select: {
-        subject_id: true,
-        percentage: true,
-        marks_obtained: true,
-        max_marks: true,
-        subjects: { select: { name: true } },
-      },
-      take: 1000,
-    });
+    // Per-subject mean of pct over the student's FULL history, aggregated
+    // DB-side — no take:1000 cap that would bias/drop past 1000 grades.
+    const rows = await queryGradeCardAverages(this.prisma, tenantId, studentId);
     const ranges = await this.crud.loadGradeRanges(tenantId);
-    const bySubject = new Map<
-      string,
-      { name: string; sum: number; n: number }
-    >();
-    for (const g of grades) {
-      const e = bySubject.get(g.subject_id) ?? {
-        name: g.subjects?.name ?? 'Subject',
-        sum: 0,
-        n: 0,
-      };
-      e.sum += pct(g);
-      e.n += 1;
-      bySubject.set(g.subject_id, e);
-    }
-    const subjects = [...bySubject.values()].map((e) => {
-      const score = round2(e.sum / e.n);
+    const subjects = rows.map((r) => {
+      const score = round2(Number(r.avg_pct) || 0);
       return {
-        name: e.name,
+        name: r.name ?? 'Subject',
         score,
         grade: this.crud.calculateLetterGrade(score, ranges),
       };
@@ -82,20 +54,11 @@ export class GradesStudentReportService {
   async subjectPerformance(userId: string, studentId: string) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    const grades = await this.prisma.grades.findMany({
-      where: { deleted_at: null, student_id: studentId, tenant_id: tenantId },
-      select: {
-        subject_id: true,
-        term_id: true,
-        class_section_id: true,
-        percentage: true,
-        marks_obtained: true,
-        max_marks: true,
-        subjects: { select: { name: true } },
-      },
-      take: 1000,
-    });
-    if (!grades.length) return [];
+    // Per-(subject, term, section) pct sum+count over the FULL history,
+    // aggregated DB-side (no take:1000 cap). sum/count reconstruct the slot
+    // averages and the row-weighted per-subject overall exactly.
+    const cells = await querySubjectTermCells(this.prisma, tenantId, studentId);
+    if (!cells.length) return [];
     const ranges = await this.crud.loadGradeRanges(tenantId);
     // Order terms so they map to term1/2/3 slots.
     const terms = await this.prisma.terms.findMany({
@@ -108,24 +71,35 @@ export class GradesStudentReportService {
 
     const bySubject = new Map<
       string,
-      { name: string; classSection: string; slots: number[][]; all: number[] }
+      {
+        name: string;
+        classSection: string;
+        slotSum: number[];
+        slotN: number[];
+        allSum: number;
+        allN: number;
+      }
     >();
-    for (const g of grades) {
-      const e = bySubject.get(g.subject_id) ?? {
-        name: g.subjects?.name ?? 'Subject',
-        classSection: g.class_section_id,
-        slots: [[], [], []],
-        all: [],
+    for (const c of cells) {
+      const e = bySubject.get(c.subject_id) ?? {
+        name: c.name ?? 'Subject',
+        classSection: c.class_section_id,
+        slotSum: [0, 0, 0],
+        slotN: [0, 0, 0],
+        allSum: 0,
+        allN: 0,
       };
-      const p = pct(g);
-      e.all.push(p);
-      const slot = termSlot.get(g.term_id);
-      if (slot != null && slot < 3) e.slots[slot].push(p);
-      bySubject.set(g.subject_id, e);
+      const sum = Number(c.sum_pct) || 0;
+      const n = Number(c.n) || 0;
+      e.allSum += sum;
+      e.allN += n;
+      const slot = termSlot.get(c.term_id);
+      if (slot != null && slot < 3) {
+        e.slotSum[slot] += sum;
+        e.slotN[slot] += n;
+      }
+      bySubject.set(c.subject_id, e);
     }
-
-    const avg = (a: number[]) =>
-      a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
 
     // R68-04: batch every class-position lookup into ONE groupBy instead of one
     // grades.groupBy per subject (was an N+1 over the student's subject list).
@@ -161,12 +135,12 @@ export class GradesStudentReportService {
 
     const result = [];
     for (const [subjectId, e] of bySubject) {
-      const overall = avg(e.all) ?? 0;
+      const overall = e.allN ? e.allSum / e.allN : 0;
       result.push({
         subject: e.name,
-        term1: e.slots[0].length ? round2(avg(e.slots[0])!) : null,
-        term2: e.slots[1].length ? round2(avg(e.slots[1])!) : null,
-        term3: e.slots[2].length ? round2(avg(e.slots[2])!) : null,
+        term1: e.slotN[0] ? round2(e.slotSum[0] / e.slotN[0]) : null,
+        term2: e.slotN[1] ? round2(e.slotSum[1] / e.slotN[1]) : null,
+        term3: e.slotN[2] ? round2(e.slotSum[2] / e.slotN[2]) : null,
         average: round2(overall),
         grade: this.crud.calculateLetterGrade(overall, ranges),
         position: positionOf(subjectId, e.classSection, overall),

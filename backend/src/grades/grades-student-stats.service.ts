@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesCrudService } from './grades-crud.service';
 
@@ -79,48 +80,59 @@ export class GradesStudentStatsService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return GradesStudentStatsService.empty();
 
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        student_id: studentId,
-        tenant_id: tenantId,
-        ...(termId ? { term_id: termId } : {}),
-      },
-      select: {
-        subject_id: true,
-        percentage: true,
-        marks_obtained: true,
-        max_marks: true,
-        letter_grade: true,
-        entered_at: true,
-        subjects: { select: { name: true, code: true } },
-        assessments: {
-          select: {
-            id: true,
-            name: true,
-            due_date: true,
-            courses: { select: { course_name: true } },
+    const where: Prisma.gradesWhereInput = {
+      deleted_at: null,
+      student_id: studentId,
+      tenant_id: tenantId,
+      ...(termId ? { term_id: termId } : {}),
+    };
+
+    // totalAssessments / averagePercentage / passRate are FULL-SET aggregates
+    // computed DB-side over the student's ENTIRE history — never rows.length of
+    // a capped page — so a long history is not undercounted or biased. The
+    // bounded DESC window (take:1000) below feeds ONLY the recent-window trend,
+    // the per-subject breakdown and the latest-5 list.
+    const [totalAssessments, passedCount, avgAgg, grades] = await Promise.all([
+      this.prisma.grades.count({ where }),
+      this.prisma.grades.count({
+        where: { ...where, percentage: { gte: 50 } },
+      }),
+      this.prisma.grades.aggregate({ where, _avg: { percentage: true } }),
+      this.prisma.grades.findMany({
+        where,
+        select: {
+          subject_id: true,
+          percentage: true,
+          marks_obtained: true,
+          max_marks: true,
+          letter_grade: true,
+          entered_at: true,
+          subjects: { select: { name: true, code: true } },
+          assessments: {
+            select: {
+              id: true,
+              name: true,
+              due_date: true,
+              courses: { select: { course_name: true } },
+            },
           },
         },
-      },
-      orderBy: { entered_at: 'desc' },
-      take: 1000,
-    });
-    if (!grades.length) return GradesStudentStatsService.empty();
+        orderBy: { entered_at: 'desc' },
+        take: 1000,
+      }),
+    ]);
+    if (!totalAssessments) return GradesStudentStatsService.empty();
 
     const ranges = await this.crud.loadGradeRanges(tenantId);
-    const percentages = grades.map((g) => pct(g));
-    const totalAssessments = grades.length;
-    const averagePercentage = round2(
-      percentages.reduce((s, x) => s + x, 0) / totalAssessments,
-    );
-    const passRate = round2(
-      (percentages.filter((p) => p >= 50).length / totalAssessments) * 100,
-    );
+    const averagePercentage = round2(Number(avgAgg._avg.percentage) || 0);
+    const passRate = round2((passedCount / totalAssessments) * 100);
 
-    // Trend: most-recent half vs the older half (grades are entered_at desc).
-    const recentSlice = percentages.slice(0, Math.ceil(totalAssessments / 2));
-    const priorSlice = percentages.slice(Math.ceil(totalAssessments / 2));
+    // Trend: most-recent half vs the older half of the bounded window
+    // (grades are entered_at desc) — an explicitly recent-window signal.
+    const percentages = grades.map((g) => pct(g));
+    const windowLen = percentages.length;
+    const recentSlice = percentages.slice(0, Math.ceil(windowLen / 2));
+    const priorSlice = percentages.slice(Math.ceil(windowLen / 2));
     const mean = (a: number[]) =>
       a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
     const trendPercentage =

@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
+import {
+  batchRecipients,
+  collectPagedIds,
+} from './communication-broadcast-dispatch.util';
 
 interface BroadcastInput {
   tenant_id: string;
@@ -36,7 +40,7 @@ export class CommunicationBroadcastDispatchService {
     if (!tenantId) return { id: null, status: 'failed', recipientCount: 0 };
 
     // Idempotency: a double-click would otherwise re-fan-out to the whole tenant
-    // (up to 5000 users) and write a 2nd log row. Dedup BEFORE resolving the
+    // audience and write a 2nd log row. Dedup BEFORE resolving the
     // audience on a recent (60s) natural match — same tenant, type, content and
     // initiator — and return the existing log without a 2nd createBulkNotifications.
     const existing = await this.prisma.broadcast_logs.findFirst({
@@ -62,9 +66,13 @@ export class CommunicationBroadcastDispatchService {
       data.recipient_type,
       data.filter_ids ?? [],
     );
-    if (recipientIds.length) {
+    // Deliver in bounded batches: resolveRecipients now yields the FULL audience
+    // (possibly tens of thousands), so a single fan-out would be an unbounded
+    // synchronous Promise.allSettled that could time out. Chunk the send so peak
+    // concurrency stays bounded while every resolved recipient is still delivered.
+    for (const batch of batchRecipients(recipientIds)) {
       await this.notifications.createBulkNotifications(
-        recipientIds.map((uid) => ({
+        batch.map((uid) => ({
           tenant_id: tenantId,
           user_id: uid,
           title: 'Announcement',
@@ -97,27 +105,45 @@ export class CommunicationBroadcastDispatchService {
     };
   }
 
-  /** Resolve the audience to a de-duplicated set of tenant-scoped user ids. */
+  /**
+   * Resolve the audience to a de-duplicated set of tenant-scoped user ids.
+   *
+   * A broadcast targets the WHOLE tenant, so we cursor-page the full result set
+   * (no audience-wide `take` cap) — otherwise every recipient past the cap is
+   * silently dropped from both recipient_count AND actual delivery. Each page is
+   * itself a bounded findMany, so there is no unbounded scan.
+   */
   private async resolveRecipients(
     tenantId: string,
     type: string,
     filterIds: string[],
   ): Promise<string[]> {
     if (type === 'all') {
-      const rows = await this.prisma.profiles.findMany({
-        where: { tenant_id: tenantId },
-        select: { id: true },
-        take: 5000,
-      });
-      return rows.map((r) => r.id);
+      return collectPagedIds(
+        (cursor, take) =>
+          this.prisma.profiles.findMany({
+            where: { tenant_id: tenantId },
+            select: { id: true },
+            orderBy: { id: 'asc' },
+            take,
+            ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+          }),
+        (r) => r.id,
+      );
     }
     if (type === 'role' && filterIds.length) {
-      const rows = await this.prisma.user_roles.findMany({
-        where: { tenant_id: tenantId, role: { in: filterIds } },
-        select: { user_id: true },
-        take: 5000,
-      });
-      return [...new Set(rows.map((r) => r.user_id))];
+      const ids = await collectPagedIds(
+        (cursor, take) =>
+          this.prisma.user_roles.findMany({
+            where: { tenant_id: tenantId, role: { in: filterIds } },
+            select: { id: true, user_id: true },
+            orderBy: { id: 'asc' },
+            take,
+            ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+          }),
+        (r) => r.user_id,
+      );
+      return [...new Set(ids)];
     }
     // individual / explicit ids — re-validated against the tenant downstream.
     return [...new Set(filterIds)];

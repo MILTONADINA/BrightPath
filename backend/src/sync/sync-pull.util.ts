@@ -1,0 +1,100 @@
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+
+// HIGH-PII (offline parity): the offline-pack PULL must mirror the ONLINE LIST
+// projection — NOT SELECT *. SELECT * leaked national_id / date_of_birth /
+// guardian_* (students) and salary / bank_* / national_id / tax_pin / nssf /
+// nhif / address / emergency_* (staff) to every device. These column lists are
+// the broadest SAFE set the online list endpoints expose, so the offline roster
+// still renders while PII stays on the access-controlled detail path.
+//
+// The identifiers are static, code-controlled literals (no user input), so
+// Prisma.raw is safe here; tenant_id / since / cursor stay parameterized below.
+
+// Mirrors STUDENTS_LIST_SELECT: identity scalars the portal Students list
+// renders + the sync-protocol columns (tenant scope + updated_at cursor).
+const STUDENTS_SYNC_COLUMNS = Prisma.raw(
+  'id, organization_id, admission_number, first_name, last_name, ' +
+    'current_status, updated_at',
+);
+
+// Mirrors STAFF_IDENTITY_SELECT: staff identity fields a roster/timetable cell
+// renders + department (non-PII, online list renders it) + sync columns.
+const STAFF_SYNC_COLUMNS = Prisma.raw(
+  'id, organization_id, user_id, staff_number, designation, ' +
+    'department, updated_at',
+);
+
+// Rows per internal page. The pull returns the FULL set (all pages stitched);
+// each query stays bounded so there is no unbounded scan.
+const PAGE = 500;
+
+/**
+ * Cursor-paginate a raw offline-pack pull over the ENTIRE result set.
+ *
+ * The old single `LIMIT 100` truncated any roster table with >100 rows, and
+ * because getOfflinePack advances the sync cursor (lastSync) to `now` on every
+ * success, the undelivered rows (updated_at <= now) were PERMANENTLY excluded
+ * from every later `since` pull — offline-first silently broke for any school
+ * with a >100-row roster. This walks id ASC past `cursor` until a short page,
+ * so the device receives the complete roster.
+ */
+async function pullAll(
+  buildPage: (cursor: string | null) => Promise<Array<{ id: string }>>,
+): Promise<unknown[]> {
+  const out: Array<{ id: string }> = [];
+  let cursor: string | null = null;
+  for (;;) {
+    const page = await buildPage(cursor);
+    if (!page.length) break;
+    out.push(...page);
+    if (page.length < PAGE) break;
+    cursor = page[page.length - 1].id;
+  }
+  return out;
+}
+
+/**
+ * Offline-pack roster pull. Each table maps to its own parameterized query (no
+ * table-name interpolation); soft-delete predicates and the SAFE column
+ * projections match the prior behavior. Every table now pulls its FULL set via
+ * an id-cursor loop instead of a fixed LIMIT 100.
+ */
+export async function pullOfflineTable(
+  prisma: PrismaService,
+  table: string,
+  tenantId: string,
+  since: Date | null,
+): Promise<unknown[]> {
+  switch (table) {
+    case 'students':
+      // students carries deleted_at — never pull tombstoned rows to a device.
+      return pullAll((cursor) =>
+        since
+          ? prisma.$queryRaw`SELECT ${STUDENTS_SYNC_COLUMNS} FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL AND updated_at > ${since} AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`
+          : prisma.$queryRaw`SELECT ${STUDENTS_SYNC_COLUMNS} FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`,
+      );
+    case 'classes':
+      // classes uses is_active=false as its soft-delete tombstone.
+      return pullAll((cursor) =>
+        since
+          ? prisma.$queryRaw`SELECT * FROM classes WHERE tenant_id = ${tenantId}::uuid AND is_active = true AND updated_at > ${since} AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`
+          : prisma.$queryRaw`SELECT * FROM classes WHERE tenant_id = ${tenantId}::uuid AND is_active = true AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`,
+      );
+    case 'subjects':
+      return pullAll((cursor) =>
+        since
+          ? prisma.$queryRaw`SELECT * FROM subjects WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since} AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`
+          : prisma.$queryRaw`SELECT * FROM subjects WHERE tenant_id = ${tenantId}::uuid AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`,
+      );
+    case 'staff':
+      // staff carries deleted_at — a tombstoned staff row must not sync as live.
+      return pullAll((cursor) =>
+        since
+          ? prisma.$queryRaw`SELECT ${STAFF_SYNC_COLUMNS} FROM staff WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL AND updated_at > ${since} AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`
+          : prisma.$queryRaw`SELECT ${STAFF_SYNC_COLUMNS} FROM staff WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`,
+      );
+    default:
+      return [];
+  }
+}

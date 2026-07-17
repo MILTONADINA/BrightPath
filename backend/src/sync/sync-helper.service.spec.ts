@@ -59,6 +59,28 @@ describe('SyncHelperService', () => {
       },
     );
 
+    // Offline-first completeness (HIGH): the pull must return the FULL roster,
+    // not a fixed LIMIT 100 page. Since getOfflinePack advances lastSync to now,
+    // any row not delivered on the first pull is permanently excluded from later
+    // `since` pulls — so a >100-row roster must page to exhaustion, here across
+    // two pages (a full 500 then a short tail).
+    it('pages the full roster past one page (no fixed-LIMIT truncation)', async () => {
+      const fullPage = Array.from({ length: 500 }, (_, i) => ({
+        id: `id-${String(i).padStart(4, '0')}`,
+      }));
+      const tailPage = Array.from({ length: 12 }, (_, i) => ({
+        id: `id-1${String(i).padStart(4, '0')}`,
+      }));
+      prisma.$queryRaw
+        .mockResolvedValueOnce(fullPage)
+        .mockResolvedValueOnce(tailPage);
+
+      const rows = await service.queryTableSafe('students', tenant, since);
+
+      expect(rows).toHaveLength(512); // 500 + 12 — not capped at one page
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    });
+
     it('returns [] for unknown tables (default branch)', async () => {
       const rows = await service.queryTableSafe(
         'evil_drop_table',

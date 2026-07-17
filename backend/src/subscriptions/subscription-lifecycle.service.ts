@@ -79,54 +79,57 @@ export class SubscriptionLifecycleService {
   }
 
   private async processDunning(now: Date): Promise<void> {
-    const pastDueSubscriptions = await this.prisma.tenant_subscription.findMany(
-      {
+    // Cursor-paginate the FULL past-due set: a fixed take:500 starved the tail
+    // once >500 tenants were PAST_DUE (reminder tiers don't change status, so the
+    // same 500 re-occupied the window) → some auto-suspended with no notice.
+    // tenant_id is unique per subscription, so it is a stable id cursor.
+    const PAGE = 500;
+    let cursor: string | undefined;
+    for (;;) {
+      const page = await this.prisma.tenant_subscription.findMany({
         where: { status: SubscriptionStatus.PAST_DUE },
         select: { tenant_id: true, current_period_end: true },
-        take: 500,
-      },
-    );
-
-    for (const sub of pastDueSubscriptions) {
-      if (!sub.current_period_end) continue;
-
-      // Per-tenant dunning config (schedule + channels). Falls back to platform
-      // defaults when the tenant never configured it; never throws.
-      const cfg = await this.dunningSettings.getSettingsForCron(sub.tenant_id);
-      if (!cfg.enabled) {
-        continue;
+        orderBy: { tenant_id: 'asc' },
+        take: PAGE,
+        ...(cursor ? { skip: 1, cursor: { tenant_id: cursor } } : {}),
+      });
+      if (!page.length) break;
+      for (const sub of page) {
+        if (!sub.current_period_end) continue;
+        // Per-tenant config (platform defaults if unconfigured; never throws).
+        const cfg = await this.dunningSettings.getSettingsForCron(sub.tenant_id);
+        if (!cfg.enabled) continue;
+        const daysPastDue = Math.floor(
+          (now.getTime() - sub.current_period_end.getTime()) /
+            (1000 * 60 * 60 * 24),
+        );
+        // Ladder (incl. second-reminder tier) resolved in one pure place.
+        const step = resolveDunningStep(daysPastDue, cfg);
+        if (!step) continue;
+        if (step.kind === 'suspend') {
+          await this.prisma.tenant_subscription.update({
+            where: { tenant_id: sub.tenant_id },
+            data: { status: SubscriptionStatus.SUSPENDED, updated_at: now },
+          });
+          this.logger.warn(
+            `SUSPENDED tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
+          );
+        } else {
+          this.logger.log(
+            `DUNNING ${step.level}: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
+          );
+          await this.sendDunningNotification(
+            sub.tenant_id,
+            daysPastDue,
+            step.level,
+            cfg,
+            step.title,
+            step.message,
+          );
+        }
       }
-
-      const daysPastDue = Math.floor(
-        (now.getTime() - sub.current_period_end.getTime()) /
-          (1000 * 60 * 60 * 24),
-      );
-
-      // Ladder (incl. the previously-dead second-reminder tier) resolved in one
-      // pure place so each tier gets its own idempotency level.
-      const step = resolveDunningStep(daysPastDue, cfg);
-      if (!step) continue;
-      if (step.kind === 'suspend') {
-        await this.prisma.tenant_subscription.update({
-          where: { tenant_id: sub.tenant_id },
-          data: { status: SubscriptionStatus.SUSPENDED, updated_at: now },
-        });
-        this.logger.warn(
-          `SUSPENDED tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
-        );
-      } else {
-        this.logger.log(
-          `DUNNING ${step.level}: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
-        );
-        await this.sendDunningNotification(
-          sub.tenant_id,
-          daysPastDue,
-          step.level,
-          cfg,
-          step.title,
-          step.message,
-        );
-      }
+      if (page.length < PAGE) break;
+      cursor = page[page.length - 1].tenant_id;
     }
   }
 

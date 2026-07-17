@@ -201,6 +201,38 @@ describe('SubscriptionService', () => {
 
       expect(prisma.tenant_subscription.update).not.toHaveBeenCalled();
     });
+
+    // Dunning completeness (MED): the past-due set is cursor-paginated over the
+    // FULL population, not a fixed take:500 — otherwise the tail is starved of
+    // reminders and can be auto-suspended with no notice. Two pages (a full 500
+    // then a short tail) must all be processed, page two cursoring past page one.
+    it('cursor-pages the full past-due set (no take:500 tail starvation)', async () => {
+      const pastDate = new Date(Date.now() - 86400000 * 15); // 15 days → suspend
+      const fullPage = Array.from({ length: 500 }, (_, i) => ({
+        tenant_id: `t-${String(i).padStart(4, '0')}`,
+        current_period_end: pastDate,
+      }));
+      const tailPage = Array.from({ length: 3 }, (_, i) => ({
+        tenant_id: `t-1${String(i).padStart(4, '0')}`,
+        current_period_end: pastDate,
+      }));
+      prisma.tenant_subscription.findMany
+        .mockResolvedValueOnce(fullPage)
+        .mockResolvedValueOnce(tailPage);
+      prisma.tenant_subscription.update.mockResolvedValue({});
+
+      await service.handleExpiration();
+
+      // Every past-due tenant across BOTH pages processed (503 suspends).
+      expect(prisma.tenant_subscription.update).toHaveBeenCalledTimes(503);
+      const calls = prisma.tenant_subscription.findMany.mock.calls;
+      expect(calls[calls.length - 1][0]).toEqual(
+        expect.objectContaining({
+          cursor: { tenant_id: fullPage[fullPage.length - 1].tenant_id },
+          skip: 1,
+        }),
+      );
+    });
   });
 
   describe('invalidateTenantCache', () => {

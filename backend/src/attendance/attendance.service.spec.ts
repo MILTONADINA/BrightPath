@@ -24,6 +24,7 @@ describe('AttendanceService', () => {
       create: jest.fn(),
       update: jest.fn(),
       upsert: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     attendance: {
       findMany: jest.fn(),
@@ -826,19 +827,10 @@ describe('AttendanceService', () => {
   describe('getTeacherStats', () => {
     it('should return teacher session stats', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([
-        {
-          id: 'rec-1',
-          attendance_entries: [
-            { status: 'present' },
-            { status: 'present' },
-            { status: 'absent' },
-          ],
-        },
-        {
-          id: 'rec-2',
-          attendance_entries: [{ status: 'present' }],
-        },
+      mockPrismaService.attendance_records.count.mockResolvedValue(2);
+      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([
+        { status: 'present', _count: { status: 3 } },
+        { status: 'absent', _count: { status: 1 } },
       ]);
 
       const result = await service.getTeacherStats('user-1', 'teacher-1');
@@ -859,7 +851,8 @@ describe('AttendanceService', () => {
 
     it('should return 0 rate when no entries', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+      mockPrismaService.attendance_records.count.mockResolvedValue(0);
+      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([]);
 
       const result = await service.getTeacherStats('user-1', 'teacher-1');
 
@@ -867,14 +860,58 @@ describe('AttendanceService', () => {
       expect(result.attendanceRate).toBe(0);
     });
 
+    // Locking test: the reported figures MUST come from DB-side aggregates over
+    // the full 30-day window — never from a capped page of records. A teacher
+    // who marked far more than the old take:200 cap must be counted in full and
+    // given an unbiased rate. Regression guard for the sample-then-aggregate bug.
+    it('reports the full session count and unbiased rate above the old 200 cap', async () => {
+      mockUserProfile('tenant-1');
+      // 500 sessions and 5000 entries — well past the retired take:200 page.
+      mockPrismaService.attendance_records.count.mockResolvedValue(500);
+      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([
+        { status: 'present', _count: { status: 4000 } },
+        { status: 'absent', _count: { status: 1000 } },
+      ]);
+
+      const result = await service.getTeacherStats('user-1', 'teacher-1');
+
+      // Full count, not a truncated 200.
+      expect(result.totalSessions).toBe(500);
+      expect(result.markedSessions).toBe(500);
+      expect(result.attendanceRate).toBe(80); // 4000 / 5000
+      // The figure is derived from count + groupBy, not a row-capped findMany.
+      expect(mockPrismaService.attendance_records.count).toHaveBeenCalledTimes(
+        1,
+      );
+      const countArg = mockPrismaService.attendance_records.count.mock
+        .calls[0][0] as any;
+      expect(countArg.take).toBeUndefined();
+      expect(countArg.where).toMatchObject({
+        tenant_id: 'tenant-1',
+        marked_by: 'teacher-1',
+      });
+      const groupByArg = mockPrismaService.attendance_entries.groupBy.mock
+        .calls[0][0] as any;
+      expect(groupByArg.take).toBeUndefined();
+      expect(groupByArg.where.attendance_records).toMatchObject({
+        tenant_id: 'tenant-1',
+        marked_by: 'teacher-1',
+      });
+      // No record page is fetched to derive these figures.
+      expect(
+        mockPrismaService.attendance_records.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
     it('uses a UTC-midnight 30-day boundary against the @db.Date column', async () => {
       mockUserProfile('tenant-1');
-      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+      mockPrismaService.attendance_records.count.mockResolvedValue(0);
+      mockPrismaService.attendance_entries.groupBy.mockResolvedValue([]);
 
       await service.getTeacherStats('user-1', 'teacher-1');
 
       const boundary = (
-        mockPrismaService.attendance_records.findMany.mock.calls[0][0] as any
+        mockPrismaService.attendance_records.count.mock.calls[0][0] as any
       ).where.date.gte as Date;
       // Zeroed in UTC so the gte boundary doesn't drift a day for non-UTC
       // tenants comparing against the date-only column.

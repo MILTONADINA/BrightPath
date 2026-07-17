@@ -44,3 +44,70 @@ export function findDuplicateCompetencyAssessment(
     include: COMPETENCY_ASSESSMENT_INCLUDE,
   });
 }
+
+export interface CompetencyProgressCounts {
+  totalUnits: number;
+  competentUnits: number;
+  notYetCompetent: number;
+  notAssessed: number;
+}
+
+interface CompetencyLatestResultRow {
+  competent: bigint | number | null;
+  not_yet: bigint | number | null;
+  assessed: bigint | number | null;
+}
+
+/**
+ * R33: full-set summary aggregate for getStudentCompetencyProgress. The service
+ * still returns a bounded per-unit `progress` page, but the SUMMARY figures must
+ * cover the WHOLE program: `allUnits` (findMany take:200) previously truncated
+ * the denominator (`totalUnits = allUnits.length`) and derived competent /
+ * not-yet / not-assessed by iterating that same capped page, biasing
+ * progressPercentage for any program with >200 competency units. These are
+ * computed DB-side with NO row cap.
+ *
+ * Per-unit status mirrors the JS exactly: the LATEST assessment (assessment_date
+ * DESC) for a unit decides competent vs not_yet_competent; a unit with no
+ * assessment is not_assessed. DISTINCT ON (unit_id) selects that latest row over
+ * the full set, and the counts partition it the same way the JS filters did
+ * (independent COUNT(*) FILTER per bucket, notAssessed = total - assessed).
+ */
+export async function queryCompetencyProgressCounts(
+  prisma: PrismaService,
+  tenantId: string,
+  studentId: string,
+  programId?: string,
+): Promise<CompetencyProgressCounts> {
+  const totalUnits = await prisma.competency_units.count({
+    where: {
+      tenant_id: tenantId,
+      ...(programId && { program_id: programId }),
+    },
+  });
+  const programFilter = programId
+    ? Prisma.sql`AND cu.program_id = ${programId}::uuid`
+    : Prisma.empty;
+  const [row] = await prisma.$queryRaw<CompetencyLatestResultRow[]>(Prisma.sql`
+    SELECT
+      COUNT(*) FILTER (WHERE latest_result = 'competent') AS competent,
+      COUNT(*) FILTER (WHERE latest_result = 'not_yet_competent') AS not_yet,
+      COUNT(*) AS assessed
+    FROM (
+      SELECT DISTINCT ON (ca.unit_id)
+             ca.unit_id, ca.overall_result AS latest_result
+      FROM competency_assessments ca
+      JOIN competency_units cu ON cu.id = ca.unit_id
+      WHERE ca.student_id = ${studentId}::uuid
+        AND ca.tenant_id = ${tenantId}::uuid
+        AND cu.tenant_id = ${tenantId}::uuid
+        ${programFilter}
+      ORDER BY ca.unit_id, ca.assessment_date DESC
+    ) latest
+  `);
+  const competentUnits = Number(row?.competent) || 0;
+  const notYetCompetent = Number(row?.not_yet) || 0;
+  const assessedUnits = Number(row?.assessed) || 0;
+  const notAssessed = totalUnits - assessedUnits;
+  return { totalUnits, competentUnits, notYetCompetent, notAssessed };
+}

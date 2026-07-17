@@ -76,6 +76,7 @@ describe('TvetService', () => {
     staff: {
       count: jest.fn(),
     },
+    $queryRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -1151,6 +1152,13 @@ describe('TvetService', () => {
         { id: 'cu2', unit_title: 'Unit 2' },
         { id: 'cu3', unit_title: 'Unit 3' },
       ]);
+      // Summary now comes from DB-side aggregates over the FULL set, not the
+      // capped findMany page: count() for the denominator, $queryRaw for the
+      // per-unit latest-result buckets.
+      mockPrismaService.competency_units.count.mockResolvedValue(3);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { competent: 1n, not_yet: 1n, assessed: 2n },
+      ]);
 
       const result = await service.getStudentCompetencyProgress('s1', 't1');
 
@@ -1162,9 +1170,41 @@ describe('TvetService', () => {
       expect(result.progress).toHaveLength(3);
     });
 
+    it('reports the FULL unit total, not the capped progress page', async () => {
+      // Regression lock (R33): a program with >200 competency units used to
+      // truncate the denominator at allUnits.length (findMany take:200), so
+      // totalUnits maxed out at 200 and progressPercentage was inflated. The
+      // summary must instead reflect the DB-side count over the full set.
+      const cappedPage = Array.from({ length: 200 }, (_, i) => ({
+        id: `cu${i}`,
+        unit_title: `Unit ${i}`,
+      }));
+      mockPrismaService.competency_units.findMany.mockResolvedValue(cappedPage);
+      mockPrismaService.competency_assessments.findMany.mockResolvedValue([]);
+      // Full population is 350 units; 175 competent DB-side.
+      mockPrismaService.competency_units.count.mockResolvedValue(350);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { competent: 175n, not_yet: 25n, assessed: 200n },
+      ]);
+
+      const result = await service.getStudentCompetencyProgress('s1', 't1');
+
+      // Not 200 (the capped page length).
+      expect(result.summary.totalUnits).toBe(350);
+      expect(result.summary.competentUnits).toBe(175);
+      expect(result.summary.notYetCompetent).toBe(25);
+      expect(result.summary.notAssessed).toBe(150); // 350 - 200 assessed
+      expect(result.summary.progressPercentage).toBe(50); // 175/350
+      // The denominator never came from the findMany page.
+      expect(mockPrismaService.competency_units.count).toHaveBeenCalled();
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalled();
+    });
+
     it('should filter by programId', async () => {
       mockPrismaService.competency_assessments.findMany.mockResolvedValue([]);
       mockPrismaService.competency_units.findMany.mockResolvedValue([]);
+      mockPrismaService.competency_units.count.mockResolvedValue(0);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await service.getStudentCompetencyProgress('s1', 't1', 'p1');
 
@@ -1176,11 +1216,17 @@ describe('TvetService', () => {
       const unitCall =
         mockPrismaService.competency_units.findMany.mock.calls[0][0];
       expect(unitCall.where.program_id).toBe('p1');
+      // The full-set denominator count is program-scoped too.
+      const countCall =
+        mockPrismaService.competency_units.count.mock.calls[0][0];
+      expect(countCall.where).toEqual({ tenant_id: 't1', program_id: 'p1' });
     });
 
     it('should return 0 progress when no units', async () => {
       mockPrismaService.competency_assessments.findMany.mockResolvedValue([]);
       mockPrismaService.competency_units.findMany.mockResolvedValue([]);
+      mockPrismaService.competency_units.count.mockResolvedValue(0);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       const result = await service.getStudentCompetencyProgress('s1', 't1');
 

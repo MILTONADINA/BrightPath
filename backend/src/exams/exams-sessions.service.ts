@@ -106,25 +106,29 @@ export class ExamsSessionsService {
   }
 
   async getStatistics(examSessionId: string, tenantId: string) {
-    const entries = await this.prisma.exam_timetable_entries.findMany({
-      where: { exam_session_id: examSessionId, tenant_id: tenantId },
-      select: { id: true },
-      take: 100,
-    });
-    const entryIds = entries.map((e) => e.id);
-    const [seatingCount, invigilatorsCount] = await Promise.all([
+    // All three totals are DB-side counts over the FULL session (a university/
+    // TVET session can hold hundreds of papers). The prior take:100 page capped
+    // totalExams at 100 and counted seating/invigilators over only that arbitrary
+    // subset — under-reporting every metric. Relation filter scopes seating +
+    // invigilator counts to this session's entries without an unbounded id list.
+    const [totalExams, totalCandidates, totalInvigilators] = await Promise.all([
+      this.prisma.exam_timetable_entries.count({
+        where: { exam_session_id: examSessionId, tenant_id: tenantId },
+      }),
       this.prisma.exam_seating.count({
-        where: { exam_timetable_entry_id: { in: entryIds } },
+        where: {
+          tenant_id: tenantId,
+          exam_timetable_entries: { exam_session_id: examSessionId },
+        },
       }),
       this.prisma.invigilator_assignments.count({
-        where: { exam_timetable_entry_id: { in: entryIds } },
+        where: {
+          tenant_id: tenantId,
+          exam_timetable_entries: { exam_session_id: examSessionId },
+        },
       }),
     ]);
-    return {
-      totalExams: entries.length,
-      totalCandidates: seatingCount,
-      totalInvigilators: invigilatorsCount,
-    };
+    return { totalExams, totalCandidates, totalInvigilators };
   }
 
   async assignInvigilator(data: {

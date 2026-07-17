@@ -57,6 +57,11 @@ describe('NotificationService', () => {
     grades: {
       findMany: jest.fn(),
     },
+    // fanOutGradeRelease resolves the FULL DISTINCT recipient set DB-side via
+    // $queryRaw (SELECT DISTINCT s.profile_id …) with NO row cap — a large
+    // assessment (>1000 grade rows) must still reach every recipient. Rows are
+    // shaped { profile_id }. Default: [] (no recipients).
+    $queryRaw: jest.fn().mockResolvedValue([]),
     // Atomic device-token register/remove issue a single $executeRaw UPDATE
     // (no whole-column read-modify-write). Default: 1 row affected (row exists).
     $executeRaw: jest.fn().mockResolvedValue(1),
@@ -1250,9 +1255,9 @@ describe('NotificationService', () => {
     it('returns the prior recipient count WITHOUT re-sending on a re-submit', async () => {
       // A re-submit must not re-notify + re-push. A prior grade-release row for
       // this assessment short-circuits the fan-out (count returned, no creates).
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { students: { profile_id: 'profile-1' } },
-        { students: { profile_id: 'profile-2' } },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { profile_id: 'profile-1' },
+        { profile_id: 'profile-2' },
       ]);
       mockPrismaService.notifications.findFirst.mockResolvedValue({
         id: 'prior-notif',
@@ -1283,9 +1288,9 @@ describe('NotificationService', () => {
 
     it('should send notifications to all students with grades', async () => {
       // R31-01: recipient resolved via students.profile_id, never students.id.
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { students: { profile_id: 'profile-1' } },
-        { students: { profile_id: 'profile-2' } },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { profile_id: 'profile-1' },
+        { profile_id: 'profile-2' },
       ]);
       // sendNotification calls
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
@@ -1318,10 +1323,10 @@ describe('NotificationService', () => {
     // batch the preference read into exactly ONE findMany over the whole
     // audience and issue zero per-recipient findUnique.
     it('reads preferences ONCE (one findMany, no per-recipient findUnique)', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { students: { profile_id: 'profile-1' } },
-        { students: { profile_id: 'profile-2' } },
-        { students: { profile_id: 'profile-3' } },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { profile_id: 'profile-1' },
+        { profile_id: 'profile-2' },
+        { profile_id: 'profile-3' },
       ]);
       mockPrismaService.notification_preferences.findMany.mockResolvedValue([]);
       mockPrismaService.notifications.create.mockResolvedValue({
@@ -1354,9 +1359,9 @@ describe('NotificationService', () => {
     // R75: per-user channel decisions are unchanged after batching. Each
     // recipient's own prefs row still gates their channels independently.
     it('applies each recipient prefs row to their own channels (push gating)', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { students: { profile_id: 'profile-1' } },
-        { students: { profile_id: 'profile-2' } },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { profile_id: 'profile-1' },
+        { profile_id: 'profile-2' },
       ]);
       // profile-1: push disabled → its only ('push') channel filtered → fully
       // suppressed (no notification row created). profile-2: push enabled.
@@ -1388,7 +1393,7 @@ describe('NotificationService', () => {
     });
 
     it('should return 0 when no grades found', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       const count = await service.fanOutGradeRelease(
         'tenant-1',
@@ -1399,6 +1404,40 @@ describe('NotificationService', () => {
       );
 
       expect(count).toBe(0);
+    });
+
+    // Locking test (delivery-drop regression): a large assessment yields far
+    // more than the old take:1000 grade-row cap. fanOutGradeRelease must resolve
+    // ALL distinct recipients (the uncapped $queryRaw SELECT DISTINCT s.profile_id)
+    // and notify every one — never truncate to a capped page. Guards against a
+    // reintroduced grades.findMany({ take }) that would silently drop recipients.
+    it('resolves ALL distinct recipients for a >1000-recipient assessment (no take cap)', async () => {
+      const recipients = Array.from({ length: 2500 }, (_, i) => ({
+        profile_id: `profile-${i}`,
+      }));
+      mockPrismaService.$queryRaw.mockResolvedValue(recipients);
+      mockPrismaService.notification_preferences.findMany.mockResolvedValue([]);
+      mockPrismaService.notifications.create.mockResolvedValue({
+        id: 'n-1',
+        created_at: new Date(),
+      });
+      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+
+      const count = await service.fanOutGradeRelease(
+        'tenant-1',
+        'assess-1',
+        'Midterm',
+        'Math',
+        'Form 1A',
+      );
+
+      expect(count).toBe(2500);
+      // Every recipient was delivered to — none dropped past a cap.
+      expect(mockPrismaService.notifications.create).toHaveBeenCalledTimes(
+        2500,
+      );
+      // The reported total is driven by the uncapped query, not a JS page cap.
+      expect(mockPrismaService.grades.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -1664,8 +1703,8 @@ describe('NotificationService', () => {
   describe('fanOutGradeRelease — message content', () => {
     it('should include assessment name and course in notification message', async () => {
       mockPrismaService.notifications.findFirst.mockResolvedValue(null);
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { students: { profile_id: 'profile-1' } },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { profile_id: 'profile-1' },
       ]);
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,
@@ -2987,8 +3026,8 @@ describe('NotificationService', () => {
   // =========================================================================
   describe('fanOutGradeRelease — empty strings fallback', () => {
     it('should handle empty courseName and className', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { students: { profile_id: 'profile-1' } },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { profile_id: 'profile-1' },
       ]);
       mockPrismaService.notification_preferences.findUnique.mockResolvedValue(
         null,

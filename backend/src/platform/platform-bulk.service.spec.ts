@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformBulkService } from './platform-bulk.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ROLE_PAGE_SIZE } from './platform-bulk.util';
 
 describe('PlatformBulkService', () => {
   let service: PlatformBulkService;
@@ -86,6 +87,63 @@ describe('PlatformBulkService', () => {
       expect(res).toEqual({ tenantsTargeted: 1, recipients: 0, queued: 0 });
       expect(prisma.profiles.findMany).not.toHaveBeenCalled();
       expect(prisma.job_queue.create).not.toHaveBeenCalled();
+    });
+
+    // Locking test: the audience must come from the FULL cursor-paged role set —
+    // NOT a single capped page. A tenant whose admins only appear on a later page
+    // must still be emailed, and `recipients` must count the whole roster.
+    it('cursor-pages the whole admin roster so a later tenant is never dropped', async () => {
+      // Page 1 is a FULL page of t1 admins (forces the walk to continue); t2's
+      // admins only appear on page 2, which a single flat-capped fetch that
+      // ordered t1 first would never reach.
+      const page1 = Array.from({ length: ROLE_PAGE_SIZE }, (_, i) => ({
+        id: `r${i}`,
+        tenant_id: 't1',
+        user_id: `u${i}`,
+      }));
+      const page2 = [
+        {
+          id: `r${ROLE_PAGE_SIZE}`,
+          tenant_id: 't2',
+          user_id: `u${ROLE_PAGE_SIZE}`,
+        },
+        {
+          id: `r${ROLE_PAGE_SIZE + 1}`,
+          tenant_id: 't2',
+          user_id: `u${ROLE_PAGE_SIZE + 1}`,
+        },
+      ];
+      prisma.user_roles.findMany
+        .mockResolvedValueOnce(page1)
+        .mockResolvedValueOnce(page2)
+        .mockResolvedValue([]);
+      // Resolve each chunk to one profile per requested id.
+      prisma.profiles.findMany.mockImplementation(
+        ({ where }: { where: { id: { in: string[] } } }) =>
+          Promise.resolve(
+            where.id.in.map((id) => ({
+              id,
+              email: `${id}@x.com`,
+              full_name: id.toUpperCase(),
+            })),
+          ),
+      );
+
+      const res = await service.sendBulkEmail(['t1', 't2'], 'S', 'B', 'actor');
+
+      const totalAdmins = ROLE_PAGE_SIZE + 2;
+      expect(res.recipients).toBe(totalAdmins); // whole roster counted
+      expect(res.queued).toBe(2); // BOTH tenants queued — page-2 tenant kept
+      expect(res.tenantsTargeted).toBe(2);
+      // The cursor walked past the first full page (no single flat cap).
+      expect(
+        prisma.user_roles.findMany.mock.calls.length,
+      ).toBeGreaterThanOrEqual(2);
+      // No resolving findMany carries the old flat 5000 cap; each page is bounded
+      // by the page size, and the union of pages covers the whole set.
+      for (const call of prisma.user_roles.findMany.mock.calls) {
+        expect(call[0].take).toBe(ROLE_PAGE_SIZE);
+      }
     });
   });
 

@@ -1,4 +1,5 @@
 import { Injectable, Inject, forwardRef } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
@@ -41,31 +42,54 @@ export class EnrollmentsMutationsService {
       data.academic_year_id,
     );
     if (existing) return existing;
-    const enrollment = await this.prisma.student_enrollments.create({
-      data: {
-        student_id: data.student_id,
-        class_section_id: data.class_section_id,
-        grade_level_id: data.grade_level_id,
-        academic_year_id: data.academic_year_id,
-        tenant_id: data.tenant_id,
-        enrollment_date: data.enrollment_date
-          ? new Date(data.enrollment_date)
-          : new Date(),
-        status: 'enrolled',
-      },
-    });
-    this.auditService.log({
-      tenantId: data.tenant_id,
-      userId: 'system',
-      action: 'CREATE',
-      resourceType: 'Enrollment',
-      resourceId: enrollment.id,
-      changes: {
-        studentId: data.student_id,
-        classSectionId: data.class_section_id,
-      },
-    });
-    return enrollment;
+    // The checkExisting → create above is NON-atomic: two concurrent POSTs
+    // (double-click, or an offline-sync replay racing a manual create) both read
+    // null before either commits, so both would INSERT. The partial unique index
+    // `student_enrollments_active_unique` on (student, class_section, year) WHERE
+    // active (migration 20260717000000) enforces the natural key at the DB — the
+    // @@unique(student,year,term) can't, term_id is NULL (NULLS DISTINCT). On its
+    // violation the loser returns the winner's row idempotently, not a 5xx/dup.
+    try {
+      const enrollment = await this.prisma.student_enrollments.create({
+        data: {
+          student_id: data.student_id,
+          class_section_id: data.class_section_id,
+          grade_level_id: data.grade_level_id,
+          academic_year_id: data.academic_year_id,
+          tenant_id: data.tenant_id,
+          enrollment_date: data.enrollment_date
+            ? new Date(data.enrollment_date)
+            : new Date(),
+          status: 'enrolled',
+        },
+      });
+      this.auditService.log({
+        tenantId: data.tenant_id,
+        userId: 'system',
+        action: 'CREATE',
+        resourceType: 'Enrollment',
+        resourceId: enrollment.id,
+        changes: {
+          studentId: data.student_id,
+          classSectionId: data.class_section_id,
+        },
+      });
+      return enrollment;
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        const winner = await this.querySvc.checkExisting(
+          data.tenant_id,
+          data.student_id,
+          data.class_section_id,
+          data.academic_year_id,
+        );
+        if (winner) return winner;
+      }
+      throw e;
+    }
   }
 
   async update(tenantId: string, id: string, updates: { status?: string }) {

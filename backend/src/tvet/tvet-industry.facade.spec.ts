@@ -10,6 +10,7 @@ describe('TvetIndustryFacade', () => {
   let facade: TvetIndustryFacade;
 
   const mockPrismaService = {
+    $queryRaw: jest.fn(),
     competency_units: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -464,38 +465,61 @@ describe('TvetIndustryFacade', () => {
   // ===== INSTRUCTOR WORKLOAD =====
 
   describe('getInstructorWorkload', () => {
-    it('should aggregate units & hours per instructor', async () => {
-      mockPrismaService.tvet_unit_instructor_assignments.findMany.mockResolvedValue(
-        [
-          { instructor_id: 'i1', competency_unit_id: 'cu1' },
-          { instructor_id: 'i1', competency_unit_id: 'cu2' },
-          { instructor_id: 'i2', competency_unit_id: 'cu1' },
-        ],
-      );
-      mockPrismaService.competency_units.findMany.mockResolvedValue([
-        { id: 'cu1', total_hours: 30 },
-        { id: 'cu2', total_hours: 20 },
+    it('aggregates units & hours per instructor from a DB-side grouped query', async () => {
+      // Grouped rows come straight from the DB (COUNT/SUM), never a capped page.
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { instructor_id: 'i1', units: 2, hours: 50 },
+        { instructor_id: 'i2', units: 1, hours: 30 },
       ]);
 
       const result = await facade.getInstructorWorkload('t1');
 
+      // Return shape preserved: Record<instructorId, {units, hours}>.
       expect(result).toEqual({
         i1: { units: 2, hours: 50 },
         i2: { units: 1, hours: 30 },
       });
+      // Aggregated via raw SQL — the old capped findMany paths are gone.
+      expect(
+        mockPrismaService.tvet_unit_instructor_assignments.findMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.competency_units.findMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should return an empty record when there are no assignments', async () => {
-      mockPrismaService.tvet_unit_instructor_assignments.findMany.mockResolvedValue(
-        [],
-      );
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       const result = await facade.getInstructorWorkload('t1');
 
       expect(result).toEqual({});
-      expect(
-        mockPrismaService.competency_units.findMany,
-      ).not.toHaveBeenCalled();
+    });
+
+    it('reflects the FULL population with no row cap (>1000 assignments) and coerces bigint', async () => {
+      // A single instructor with 1500 active assignments — the old take:1000
+      // page would have truncated units at ~1000. DB COUNT/SUM return bigint.
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { instructor_id: 'i1', units: 1500n, hours: 45000n },
+      ]);
+
+      const result = await facade.getInstructorWorkload('t1');
+
+      // Full value passed through, bigint coerced to number.
+      expect(result).toEqual({ i1: { units: 1500, hours: 45000 } });
+      expect(typeof result.i1.units).toBe('number');
+      expect(typeof result.i1.hours).toBe('number');
+
+      // Locking assertion: aggregation is a single grouped raw query with no
+      // LIMIT/row cap driving the reported figure.
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      const sqlParts = mockPrismaService.$queryRaw.mock.calls[0][0];
+      const sql = (
+        Array.isArray(sqlParts) ? sqlParts.join(' ') : String(sqlParts)
+      ).toLowerCase();
+      expect(sql).toContain('group by');
+      expect(sql).toContain('count(*)');
+      expect(sql).not.toContain('limit');
     });
   });
 

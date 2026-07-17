@@ -24,6 +24,7 @@ describe('ExamsService', () => {
       findMany: jest.fn(),
       findUnique: jest.fn(),
       findFirst: jest.fn(),
+      count: jest.fn(),
     },
     exam_seating: {
       findMany: jest.fn(),
@@ -483,10 +484,7 @@ describe('ExamsService', () => {
 
   describe('getStatistics', () => {
     it('should return exam session statistics', async () => {
-      mockPrismaService.exam_timetable_entries.findMany.mockResolvedValue([
-        { id: 'entry-1' },
-        { id: 'entry-2' },
-      ]);
+      mockPrismaService.exam_timetable_entries.count.mockResolvedValue(2);
       mockPrismaService.exam_seating.count.mockResolvedValue(60);
       mockPrismaService.invigilator_assignments.count.mockResolvedValue(4);
 
@@ -498,7 +496,7 @@ describe('ExamsService', () => {
     });
 
     it('should return zero counts when no entries exist', async () => {
-      mockPrismaService.exam_timetable_entries.findMany.mockResolvedValue([]);
+      mockPrismaService.exam_timetable_entries.count.mockResolvedValue(0);
       mockPrismaService.exam_seating.count.mockResolvedValue(0);
       mockPrismaService.invigilator_assignments.count.mockResolvedValue(0);
 
@@ -506,6 +504,33 @@ describe('ExamsService', () => {
 
       expect(result.totalExams).toBe(0);
       expect(result.totalCandidates).toBe(0);
+    });
+
+    // Sample-then-aggregate (MED): a session with >100 papers must report the
+    // TRUE totals, not a take:100 page. All three metrics are DB-side counts
+    // over the full session; seating/invigilators scope via the relation filter,
+    // never an id list from a capped page.
+    it('reports full counts for a >100-entry session (no take:100 page)', async () => {
+      mockPrismaService.exam_timetable_entries.count.mockResolvedValue(250);
+      mockPrismaService.exam_seating.count.mockResolvedValue(9000);
+      mockPrismaService.invigilator_assignments.count.mockResolvedValue(500);
+
+      const result = await service.getStatistics('session-1', 'tenant-1');
+
+      expect(result.totalExams).toBe(250);
+      expect(result.totalCandidates).toBe(9000);
+      expect(result.totalInvigilators).toBe(500);
+      // The stats path must NOT load a capped page of entries.
+      expect(
+        mockPrismaService.exam_timetable_entries.findMany,
+      ).not.toHaveBeenCalled();
+      // Seating/invigilator counts scope by the session relation, not an id set.
+      expect(mockPrismaService.exam_seating.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          exam_timetable_entries: { exam_session_id: 'session-1' },
+        },
+      });
     });
   });
 

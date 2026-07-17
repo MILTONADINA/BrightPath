@@ -119,25 +119,31 @@ export class AttendanceStatsService {
     thirtyDaysAgo.setUTCHours(0, 0, 0, 0);
     thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 30);
 
-    const records = await this.prisma.attendance_records.findMany({
-      where: {
-        tenant_id: tenantId,
-        marked_by: teacherId,
-        date: { gte: thirtyDaysAgo },
-      },
-      include: { attendance_entries: { select: { status: true } } },
-      take: 200,
-    });
+    const recordsWhere: Prisma.attendance_recordsWhereInput = {
+      tenant_id: tenantId,
+      marked_by: teacherId,
+      date: { gte: thirtyDaysAgo },
+    };
 
-    const totalSessions = records.length;
+    // Aggregate DB-side over the FULL 30-day window (no row cap). A teacher who
+    // marked >200 classes in the window would otherwise be undercounted and
+    // handed a biased attendance rate derived from only the first page.
+    const [totalSessions, entries] = await Promise.all([
+      this.prisma.attendance_records.count({ where: recordsWhere }),
+      this.prisma.attendance_entries.groupBy({
+        by: ['status'],
+        where: { attendance_records: recordsWhere },
+        _count: { status: true },
+      }),
+    ]);
+
     let presentCount = 0;
     let totalEntries = 0;
 
-    records.forEach((record) => {
-      record.attendance_entries.forEach((entry) => {
-        totalEntries++;
-        if (entry.status === 'present') presentCount++;
-      });
+    entries.forEach((entry) => {
+      const n = Number(entry._count.status) || 0;
+      totalEntries += n;
+      if (entry.status === 'present') presentCount += n;
     });
 
     return {

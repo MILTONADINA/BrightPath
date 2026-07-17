@@ -49,13 +49,18 @@ export class OrganizationMetricsService {
   constructor(private prisma: PrismaService) {}
 
   async getOrgMetrics(tenantId: string): Promise<OrgMetrics> {
-    const schools = await this.prisma.schools.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true, name: true },
-      take: 100,
-    });
-
-    const [studentCount, staffCount] = await Promise.all([
+    // schoolList is a bounded display preview; the totals are DB-side counts
+    // over the FULL set. Deriving totalSchools from a take:100 page capped the
+    // headline at 100 while totalStudents/totalStaff (count()) showed the true
+    // population — an inconsistent, undercounted headline for a group/board
+    // tenant with >100 schools. count() mirrors the sibling org services.
+    const [schools, schoolCount, studentCount, staffCount] = await Promise.all([
+      this.prisma.schools.findMany({
+        where: { tenant_id: tenantId },
+        select: { id: true, name: true },
+        take: 100,
+      }),
+      this.prisma.schools.count({ where: { tenant_id: tenantId } }),
       this.prisma.students.count({
         where: {
           tenant_id: tenantId,
@@ -77,10 +82,10 @@ export class OrganizationMetricsService {
     }));
 
     return {
-      totalSchools: schoolList.length,
+      totalSchools: schoolCount,
       totalStudents: studentCount,
       totalStaff: staffCount,
-      activeSchools: schoolList.length,
+      activeSchools: schoolCount,
       schools: schoolList,
     };
   }

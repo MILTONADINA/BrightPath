@@ -14,6 +14,7 @@ describe('OrganizationService', () => {
     schools: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      count: jest.fn(),
     },
     students: {
       count: jest.fn(),
@@ -93,6 +94,7 @@ describe('OrganizationService', () => {
         { id: 'school-1', name: 'Main Campus' },
         { id: 'school-2', name: 'Branch Campus' },
       ]);
+      mockPrismaService.schools.count.mockResolvedValue(2);
       mockPrismaService.students.count.mockResolvedValue(300);
       mockPrismaService.staff.count.mockResolvedValue(25);
 
@@ -106,6 +108,7 @@ describe('OrganizationService', () => {
 
     it('should return zero counts when organisation has no data', async () => {
       mockPrismaService.schools.findMany.mockResolvedValue([]);
+      mockPrismaService.schools.count.mockResolvedValue(0);
       mockPrismaService.students.count.mockResolvedValue(0);
       mockPrismaService.staff.count.mockResolvedValue(0);
 
@@ -114,6 +117,28 @@ describe('OrganizationService', () => {
       expect(result.totalSchools).toBe(0);
       expect(result.totalStudents).toBe(0);
       expect(result.schools).toHaveLength(0);
+    });
+
+    // Sample-then-aggregate (LOW): a tenant with >100 schools must report the
+    // TRUE total (DB-side count), not the take:100 display page's length.
+    it('reports the full school count when the tenant has >100 schools', async () => {
+      mockPrismaService.schools.findMany.mockResolvedValue(
+        Array.from({ length: 100 }, (_, i) => ({
+          id: `school-${i}`,
+          name: `School ${i}`,
+        })),
+      );
+      mockPrismaService.schools.count.mockResolvedValue(150);
+      mockPrismaService.students.count.mockResolvedValue(9000);
+      mockPrismaService.staff.count.mockResolvedValue(700);
+
+      const result = await service.getOrgMetrics('tenant-1');
+
+      expect(result.totalSchools).toBe(150); // full count, not the 100-page length
+      expect(result.activeSchools).toBe(150);
+      expect(mockPrismaService.schools.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+      });
     });
   });
 

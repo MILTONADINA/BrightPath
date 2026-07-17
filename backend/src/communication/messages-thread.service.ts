@@ -155,8 +155,13 @@ export class MessagesThreadService {
       );
     }
 
+    const replyWhere = {
+      parent_message_id: parentMessageId,
+      tenant_id: tenantId,
+    };
+
     const replies = await this.prisma.messages.findMany({
-      where: { parent_message_id: parentMessageId, tenant_id: tenantId },
+      where: replyWhere,
       include: {
         users: { select: { first_name: true, last_name: true, email: true } },
         message_recipients: {
@@ -174,6 +179,14 @@ export class MessagesThreadService {
       take: 100,
     });
 
-    return { root: rootMessage, replies, totalReplies: replies.length };
+    // R33: totalReplies must reflect the WHOLE thread, not the capped display
+    // page. `replies` is take:100 for rendering; counting replies.length
+    // undercounts an active thread that exceeds 100. Count DB-side over the
+    // exact same filter as the findMany (no row cap).
+    const totalReplies = await this.prisma.messages.count({
+      where: replyWhere,
+    });
+
+    return { root: rootMessage, replies, totalReplies };
   }
 }

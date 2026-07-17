@@ -17,6 +17,8 @@ describe('GradesAssessmentDetailService', () => {
     },
     grades: {
       findMany: jest.fn(),
+      aggregate: jest.fn(),
+      count: jest.fn(),
     },
   };
 
@@ -52,10 +54,14 @@ describe('GradesAssessmentDetailService', () => {
       subjects: { name: 'Mathematics' },
       terms: { name: 'Term 1' },
     });
-    mockPrismaService.grades.findMany.mockResolvedValue([
-      { marks_obtained: 80 },
-      { marks_obtained: 60 },
-    ]);
+    // Stats are now DB-side aggregates over the full set (no take cap).
+    mockPrismaService.grades.aggregate.mockResolvedValue({
+      _count: 2,
+      _avg: { marks_obtained: 70 },
+      _max: { marks_obtained: 80 },
+      _min: { marks_obtained: 60 },
+    });
+    mockPrismaService.grades.count.mockResolvedValue(2);
 
     const result = await service.getAssessmentDetailWithStats('a1', 'tenant-1');
 
@@ -80,7 +86,12 @@ describe('GradesAssessmentDetailService', () => {
       subjects: null,
       terms: null,
     });
-    mockPrismaService.grades.findMany.mockResolvedValue([]);
+    mockPrismaService.grades.aggregate.mockResolvedValue({
+      _count: 0,
+      _avg: { marks_obtained: null },
+      _max: { marks_obtained: null },
+      _min: { marks_obtained: null },
+    });
 
     const result = await service.getAssessmentDetailWithStats('a2', 'tenant-1');
 

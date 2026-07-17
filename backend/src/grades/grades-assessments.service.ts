@@ -17,7 +17,7 @@ import {
   dedupeOrCreateAssessment,
 } from '../assessments/assessment-tenant-guard';
 import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
-import { computeAssessmentStats } from './assessment-stats.util';
+import { aggregateAssessmentStatistics } from './assessment-stats.util';
 import { upsertImportedGrade } from './grades-import.helper';
 
 @Injectable()
@@ -119,15 +119,12 @@ export class GradesAssessmentsService {
   }
 
   async getAssessmentStatistics(id: string, tenantId: string) {
-    const grades = await this.prisma.grades.findMany({
-      where: { deleted_at: null, assessment_id: id, tenant_id: tenantId },
-      take: 500,
-    });
-    if (!grades.length)
-      return { count: 0, average: 0, highest: 0, lowest: 0, passRate: 0 };
-    const marks = grades.map((g) => Number(g.marks_obtained));
-    const assessment = await this.findAssessmentById(id, tenantId);
-    return computeAssessmentStats(marks, Number(assessment.max_marks || 100));
+    // R33: aggregate the reported figures DB-side over the FULL cohort — the old
+    // findMany({ take: 500 }) sample biased count/average/highest/lowest/passRate
+    // into a truncated undercount for any assessment with more than 500 grades.
+    return aggregateAssessmentStatistics(this.prisma, id, tenantId, (aid) =>
+      this.findAssessmentById(aid, tenantId),
+    );
   }
 
   async getAssessmentGrades(id: string, tenantId: string) {

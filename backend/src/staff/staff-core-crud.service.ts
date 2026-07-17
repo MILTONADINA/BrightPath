@@ -44,17 +44,11 @@ export class StaffCoreCrudService {
       deleted_at: null,
     };
 
-    // "Teaching" = has a subject_assignments row (what the writer populates),
-    // matched by teacher_user_id → staff.user_id. The old relation filter read
-    // staff_subject_assignments (never written) so teaching was always 0.
-    const assigned = await this.prisma.subject_assignments.findMany({
-      where: { tenant_id: tenantId },
-      select: { teacher_user_id: true },
-      distinct: ['teacher_user_id'],
-      take: 1000,
-    });
-    const teacherUserIds = assigned.map((a) => a.teacher_user_id);
-
+    // "Teaching" = the linked user has a subject_assignments row (what the
+    // writer populates; teacher_user_id → staff.user_id). Counted DB-side over
+    // the FULL set via the users→subject_assignments relation filter — a capped
+    // distinct-id materialization undercounts teaching for tenants with >N
+    // distinct teachers (university / multi-school). nonTeaching stays total - teaching.
     const [total, active, onLeave, teaching, fullTime, partTime, contract] =
       await Promise.all([
         this.prisma.staff.count({ where }),
@@ -65,7 +59,10 @@ export class StaffCoreCrudService {
           where: { ...where, employment_status: 'on_leave' },
         }),
         this.prisma.staff.count({
-          where: { ...where, user_id: { in: teacherUserIds } },
+          where: {
+            ...where,
+            users: { subject_assignments: { some: { tenant_id: tenantId } } },
+          },
         }),
         this.prisma.staff.count({
           where: { ...where, employee_type: 'full_time' },
@@ -121,18 +118,15 @@ export class StaffCoreCrudService {
     if (employmentType) where.employee_type = employmentType;
     if (employmentStatus) where.employment_status = employmentStatus;
     if (department) where.department = department;
-    // "Teaching" = has a subject_assignments row (teacher_user_id → staff.user_id), mirroring getStats.
+    // "Teaching" = the linked user has a subject_assignments row (teacher_user_id
+    // → staff.user_id), mirroring getStats. Filtered DB-side via the
+    // users→subject_assignments relation so BOTH the returned page and the
+    // reported total reflect the full population — a capped distinct-id list
+    // truncated tenants with >N teachers.
     if (isTeachingStaff !== undefined) {
-      const assigned = await this.prisma.subject_assignments.findMany({
-        where: { tenant_id: tenantId },
-        select: { teacher_user_id: true },
-        distinct: ['teacher_user_id'],
-        take: 1000,
-      });
-      const teacherUserIds = assigned.map((a) => a.teacher_user_id);
-      where.user_id = isTeachingStaff
-        ? { in: teacherUserIds }
-        : { notIn: teacherUserIds };
+      where.users = isTeachingStaff
+        ? { subject_assignments: { some: { tenant_id: tenantId } } }
+        : { subject_assignments: { none: { tenant_id: tenantId } } };
     }
     if (search) {
       where.OR = [

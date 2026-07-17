@@ -10,7 +10,7 @@ import {
   toDateOnly,
 } from '../counseling/counseling.helpers';
 // prettier-ignore
-import { findDuplicateCompetencyAssessment, COMPETENCY_ASSESSMENT_INCLUDE } from './tvet-assessments.helpers';
+import { findDuplicateCompetencyAssessment, COMPETENCY_ASSESSMENT_INCLUDE, queryCompetencyProgressCounts } from './tvet-assessments.helpers';
 // prettier-ignore
 import { assertCallerCanMutateCompetencyAssessment, CompetencyAssessmentCaller } from './tvet-assessment-ownership';
 
@@ -176,24 +176,24 @@ export class TvetAssessmentsService {
         attemptCount: unitAssessments.length,
       };
     });
-
-    const competentCount = unitProgress.filter(
-      (p) => p.status === 'competent',
-    ).length;
-    const totalUnits = allUnits.length;
-
+    // R33: `progress` stays a bounded page, but the summary must cover the WHOLE
+    // program — allUnits (take:200) truncated the denominator. Full-set, DB-side.
+    const { totalUnits, competentUnits, notYetCompetent, notAssessed } =
+      await queryCompetencyProgressCounts(
+        this.prisma,
+        tenantId,
+        studentId,
+        programId,
+      );
     return {
       progress: unitProgress,
       summary: {
         totalUnits,
-        competentUnits: competentCount,
+        competentUnits,
         progressPercentage:
-          totalUnits > 0 ? Math.round((competentCount / totalUnits) * 100) : 0,
-        notYetCompetent: unitProgress.filter(
-          (p) => p.status === 'not_yet_competent',
-        ).length,
-        notAssessed: unitProgress.filter((p) => p.status === 'not_assessed')
-          .length,
+          totalUnits > 0 ? Math.round((competentUnits / totalUnits) * 100) : 0,
+        notYetCompetent,
+        notAssessed,
       },
     };
   }

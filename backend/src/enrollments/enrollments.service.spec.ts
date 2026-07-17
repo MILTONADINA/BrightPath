@@ -6,6 +6,7 @@ import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 
@@ -305,6 +306,36 @@ describe('EnrollmentsService', () => {
           }),
         }),
       );
+    });
+
+    // R33 concurrency backstop: the checkExisting → create pre-check is
+    // non-atomic, so a partial unique index enforces the natural key at the DB.
+    // When the loser of a concurrent create hits it (P2002), the service must
+    // return the winner's row idempotently — not surface a 5xx or duplicate.
+    it('returns the winner row when a concurrent create loses the unique race (P2002)', async () => {
+      const createData = {
+        student_id: 'student-1',
+        class_section_id: 'class-1',
+        grade_level_id: 'grade-1',
+        academic_year_id: 'year-1',
+        tenant_id: 'tenant-1',
+      };
+      const winner = { id: 'enroll-winner', ...createData, status: 'enrolled' };
+      // First checkExisting → null (nothing yet); after the P2002, the second
+      // checkExisting → the row the winning request inserted.
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(winner);
+      mockPrismaService.student_enrollments.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+
+      const result = await service.create(createData);
+
+      expect(result).toEqual(winner);
     });
 
     // R9-02 regression: a cross-tenant student_id must 404 BEFORE the write.

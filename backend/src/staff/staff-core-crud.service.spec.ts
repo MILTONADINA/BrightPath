@@ -23,7 +23,10 @@ describe('StaffCoreCrudService', () => {
               deleteMany: jest.fn(),
               delete: jest.fn(),
             },
-            // getStats derives the teaching set from subject_assignments.
+            // Legacy: getStats/findAll USED to materialize the teaching set via
+            // subject_assignments.findMany (take-capped). It now filters DB-side
+            // via the users→subject_assignments relation — the locking tests
+            // assert this mock is NEVER called.
             subject_assignments: {
               findMany: jest.fn().mockResolvedValue([]),
             },
@@ -271,40 +274,42 @@ describe('StaffCoreCrudService', () => {
       ]);
     });
 
-    it('filters user_id to the subject-assignment teachers when isTeachingStaff=true', async () => {
-      prisma.subject_assignments.findMany.mockResolvedValueOnce([
-        { teacher_user_id: 'u-1' },
-        { teacher_user_id: 'u-2' },
-      ]);
-
+    it('filters the page AND the count by the users→subject_assignments relation when isTeachingStaff=true (no take cap)', async () => {
       await service.findAll({ tenantId: 't-1', isTeachingStaff: true });
 
-      expect(prisma.subject_assignments.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 't-1' },
-        select: { teacher_user_id: true },
-        distinct: ['teacher_user_id'],
-        take: 1000,
-      });
+      // Locking test: the teaching filter must be a DB-side relation filter over
+      // the FULL assignment set — never a capped distinct-id materialization
+      // (subject_assignments.findMany + take:1000) that truncates >1000-teacher
+      // tenants and silently drops them from both the page and the total.
+      expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
       const where = prisma.staff.findMany.mock.calls[0][0].where;
-      expect(where.user_id).toEqual({ in: ['u-1', 'u-2'] });
+      expect(where.users).toEqual({
+        subject_assignments: { some: { tenant_id: 't-1' } },
+      });
+      expect(where.user_id).toBeUndefined();
+      // The identical where object drives the reported total, so the page and
+      // the count reflect the same full population.
+      expect(prisma.staff.count.mock.calls[0][0].where).toBe(where);
     });
 
-    it('excludes the subject-assignment teachers when isTeachingStaff=false', async () => {
-      prisma.subject_assignments.findMany.mockResolvedValueOnce([
-        { teacher_user_id: 'u-1' },
-      ]);
-
+    it('excludes staff whose user has no subject_assignments when isTeachingStaff=false (relation none filter, no cap)', async () => {
       await service.findAll({ tenantId: 't-1', isTeachingStaff: false });
 
+      expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
       const where = prisma.staff.findMany.mock.calls[0][0].where;
-      expect(where.user_id).toEqual({ notIn: ['u-1'] });
+      expect(where.users).toEqual({
+        subject_assignments: { none: { tenant_id: 't-1' } },
+      });
+      expect(where.user_id).toBeUndefined();
+      expect(prisma.staff.count.mock.calls[0][0].where).toBe(where);
     });
 
-    it('leaves user_id unconstrained when isTeachingStaff is undefined', async () => {
+    it('leaves the teaching filter unconstrained when isTeachingStaff is undefined', async () => {
       await service.findAll({ tenantId: 't-1' });
 
       expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
       const where = prisma.staff.findMany.mock.calls[0][0].where;
+      expect(where.users).toBeUndefined();
       expect(where.user_id).toBeUndefined();
     });
 
@@ -350,6 +355,40 @@ describe('StaffCoreCrudService', () => {
         partTime: 3,
         contract: 1,
       });
+    });
+
+    it('counts teaching DB-side via the users→subject_assignments relation filter (no take cap)', async () => {
+      await service.getStats('t-1');
+
+      // Locking test: teaching is the 4th parallel count (total, active,
+      // onLeave, teaching, ...). It must be a relation-filter count over the
+      // FULL population — never a capped distinct-id list.
+      expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
+      const teachingWhere = prisma.staff.count.mock.calls[3][0].where;
+      expect(teachingWhere).toMatchObject({
+        tenant_id: 't-1',
+        deleted_at: null,
+        users: { subject_assignments: { some: { tenant_id: 't-1' } } },
+      });
+      // No user_id { in: [...] } cap drives the figure.
+      expect(teachingWhere.user_id).toBeUndefined();
+    });
+
+    it('reports the full teaching count for a >1000 population (DB-side, not truncated to the old cap)', async () => {
+      // total, active, onLeave, teaching, fullTime, partTime, contract
+      prisma.staff.count
+        .mockResolvedValueOnce(5000) // total
+        .mockResolvedValueOnce(4800) // active
+        .mockResolvedValueOnce(50) // onLeave
+        .mockResolvedValueOnce(3200) // teaching (> the old 1000 cap)
+        .mockResolvedValueOnce(4000) // fullTime
+        .mockResolvedValueOnce(700) // partTime
+        .mockResolvedValueOnce(300); // contract
+
+      const stats = await service.getStats('t-1');
+
+      expect(stats.teaching).toBe(3200);
+      expect(stats.nonTeaching).toBe(5000 - 3200);
     });
   });
 

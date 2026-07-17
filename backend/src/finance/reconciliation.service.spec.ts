@@ -20,6 +20,8 @@ describe('ReconciliationService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
+      // Default denominator for autoMatchAll's DB-side count; overridden per test.
+      count: jest.fn().mockResolvedValue(0),
       // Claim-on-apply guard: default to an unclaimed payment (1 row matched).
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
@@ -108,6 +110,7 @@ describe('ReconciliationService', () => {
 
   describe('autoMatchAll (autoMatchPayments)', () => {
     it('should return zeros when no unmatched payments', async () => {
+      mockPrismaService.payments.count.mockResolvedValue(0);
       mockPrismaService.payments.findMany.mockResolvedValue([]);
 
       const result = await service.autoMatchAll('tenant-1');
@@ -132,6 +135,7 @@ describe('ReconciliationService', () => {
     });
 
     it('should reconcile each payment and count matches', async () => {
+      mockPrismaService.payments.count.mockResolvedValue(2);
       mockPrismaService.payments.findMany.mockResolvedValue([
         { id: 'pay-1' },
         { id: 'pay-2' },
@@ -187,6 +191,7 @@ describe('ReconciliationService', () => {
     });
 
     it('should capture errors for failed reconciliations', async () => {
+      mockPrismaService.payments.count.mockResolvedValue(1);
       mockPrismaService.payments.findMany.mockResolvedValue([{ id: 'pay-1' }]);
       (mockPrismaService as any).$transaction = jest.fn(() => {
         throw new Error('DB error');
@@ -198,6 +203,56 @@ describe('ReconciliationService', () => {
       expect(result.unmatched).toBe(1);
       expect(result.errors).toHaveLength(1);
       expect(result.errors[0]).toContain('pay-1');
+    });
+
+    it('R33: reconciles the ENTIRE not-completed set across pages and reports the DB-side total, never the 500 take cap', async () => {
+      // 650 not-completed payments — MORE than the 500 page cap. The old code
+      // fetched only the first 500 and reported unmatched = 500 - matched,
+      // biasing the figure down (and silently skipping the 150 tail). The fix
+      // cursor-pages the whole population and takes the denominator from a
+      // DB-side count with NO row cap driving it.
+      const page1 = Array.from({ length: 500 }, (_, i) => ({ id: `pay-${i}` }));
+      const page2 = Array.from({ length: 150 }, (_, i) => ({
+        id: `pay-${500 + i}`,
+      }));
+
+      mockPrismaService.payments.count.mockResolvedValue(650);
+      mockPrismaService.payments.findMany
+        .mockResolvedValueOnce(page1)
+        .mockResolvedValueOnce(page2);
+
+      // Every reconcile runs the real engine → no_match (student_id null),
+      // so matchedCount stays 0 and unmatched must reflect the FULL 650.
+      mockPrismaService.payments.findFirst.mockResolvedValue({
+        id: 'p',
+        amount: 100,
+        currency: 'USD',
+        student_id: null,
+        tenant_id: 'tenant-1',
+      });
+      const txSpy = jest.fn((cb: any) => cb(mockPrismaService));
+      (mockPrismaService as any).$transaction = txSpy;
+
+      const result = await service.autoMatchAll('tenant-1');
+
+      // Denominator is the DB count of the FULL population, not a capped page.
+      expect(mockPrismaService.payments.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          status: { not: 'completed' },
+          deleted_at: null,
+        },
+      });
+      // Matching ran on EVERY payment across both pages (650), not just 500.
+      expect(txSpy).toHaveBeenCalledTimes(650);
+      // The second page is fetched via an id cursor past the first page's
+      // last row — proof the loop pages to exhaustion, not one bounded read.
+      expect(mockPrismaService.payments.findMany).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ cursor: { id: 'pay-499' }, skip: 1 }),
+      );
+      // unmatched = trueTotal(650) - matched(0); NEVER clamped to the 500 cap.
+      expect(result).toEqual({ matched: 0, unmatched: 650, errors: [] });
     });
   });
 
@@ -1207,6 +1262,7 @@ describe('ReconciliationService', () => {
 
   describe('autoMatchAll — handles mixed results', () => {
     it('should count partial and overpayment as matched', async () => {
+      mockPrismaService.payments.count.mockResolvedValue(3);
       mockPrismaService.payments.findMany.mockResolvedValue([
         { id: 'pay-1' },
         { id: 'pay-2' },

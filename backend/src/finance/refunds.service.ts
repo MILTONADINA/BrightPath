@@ -55,21 +55,23 @@ export class RefundsService {
 
       if (!payment) throw new NotFoundException('Payment not found');
 
-      const existingRefunds = await tx.refunds.findMany({
+      // Sum ALL non-rejected, non-deleted refunds for this payment DB-side.
+      // A capped findMany + JS reduce undercounts totalRefunded once a payment
+      // has >cap partial refunds, which would let dto.amount slip past the
+      // guard and over-refund beyond the payment total (financial integrity).
+      // aggregate has no row cap and runs inside the same FOR UPDATE tx, so the
+      // sum → guard → create sequence stays serialized against concurrent refunds.
+      const refundedAgg = await tx.refunds.aggregate({
+        _sum: { amount: true },
         where: {
           payment_id: dto.payment_id,
           tenant_id: tenantId,
           status: { notIn: ['rejected'] },
           deleted_at: null,
         },
-        select: { amount: true },
-        take: 100,
       });
 
-      const totalRefunded = existingRefunds.reduce(
-        (sum, r) => sum + Number(r.amount),
-        0,
-      );
+      const totalRefunded = Number(refundedAgg._sum.amount) || 0;
       const paymentAmount = Number(payment.amount);
       const remaining = Math.round((paymentAmount - totalRefunded) * 100) / 100;
 

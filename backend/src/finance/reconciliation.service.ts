@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
@@ -94,34 +95,55 @@ export class ReconciliationService {
   async autoMatchAll(tenantId: string) {
     if (!tenantId) return { matched: 0, unmatched: 0, errors: [] };
 
-    const payments = await this.prisma.payments.findMany({
-      where: {
-        tenant_id: tenantId,
-        status: { not: 'completed' },
-        deleted_at: null,
-      },
-      select: { id: true },
-      take: 500,
-    });
+    const where: Prisma.paymentsWhereInput = {
+      tenant_id: tenantId,
+      status: { not: 'completed' },
+      deleted_at: null,
+    };
+
+    // True denominator over the FULL not-completed set — never a capped page.
+    // reconcilePayment claims the invoice but leaves payment.status unchanged,
+    // so the row still matches `where` after processing; the count is a stable
+    // snapshot of the population regardless of match outcome (R33).
+    const trueTotal = await this.prisma.payments.count({ where });
 
     let matchedCount = 0;
     const errors: string[] = [];
 
-    for (const p of payments) {
-      try {
-        const result = await this.engine.reconcilePayment(p.id, tenantId);
-        if (['matched', 'partial', 'overpayment'].includes(result.status)) {
-          matchedCount++;
+    // Cursor-page the ENTIRE set so matching actually runs on every payment,
+    // not just the first 500. Ordering by id and advancing past the last id
+    // means already-processed rows (whose status is unchanged) are never
+    // revisited or double-reconciled.
+    let cursor: string | undefined;
+    for (;;) {
+      const page = await this.prisma.payments.findMany({
+        where,
+        select: { id: true },
+        orderBy: { id: 'asc' },
+        take: 500,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      if (page.length === 0) break;
+
+      for (const p of page) {
+        try {
+          const result = await this.engine.reconcilePayment(p.id, tenantId);
+          if (['matched', 'partial', 'overpayment'].includes(result.status)) {
+            matchedCount++;
+          }
+        } catch (e: unknown) {
+          const message = e instanceof Error ? e.message : 'Unknown error';
+          errors.push(`Payment ${p.id}: ${message}`);
         }
-      } catch (e: unknown) {
-        const message = e instanceof Error ? e.message : 'Unknown error';
-        errors.push(`Payment ${p.id}: ${message}`);
       }
+
+      cursor = page[page.length - 1].id;
+      if (page.length < 500) break;
     }
 
     return {
       matched: matchedCount,
-      unmatched: payments.length - matchedCount,
+      unmatched: trueTotal - matchedCount,
       errors,
     };
   }

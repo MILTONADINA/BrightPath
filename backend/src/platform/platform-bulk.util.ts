@@ -1,0 +1,53 @@
+/**
+ * Bulk-email audience-resolution helpers.
+ *
+ * A platform-admin mass email legitimately targets EVERY selected tenant's admin
+ * roster, so a fixed `take` cap on the resolving findMany silently drops every
+ * admin past the cap — undercounting the reported `recipients` AND leaving those
+ * tenants' admins unemailed. These helpers cursor-page the full role set (no
+ * audience-wide cap) and chunk the profile lookup for a bounded, non-timeout
+ * fan-out. Each page / chunk is itself a `take`-bounded query, so there is no
+ * unbounded scan.
+ */
+
+/** Rows-per-page for the cursor walk (each page is itself a capped findMany). */
+export const ROLE_PAGE_SIZE = 1000;
+
+/** User ids per profile-lookup chunk — bounds each `in (...)` fetch. */
+export const PROFILE_CHUNK_SIZE = 1000;
+
+/**
+ * Cursor-page a findMany delegate across its ENTIRE result set — no audience-wide
+ * cap — accumulating every row until a short page ends the walk.
+ *
+ * `fetch(cursor, take)` must issue a `take`-capped findMany ordered by `id`, seeked
+ * past `cursor` (undefined on the first page), returning rows that carry the cursor
+ * `id`. Because every page is `take`-bounded there is no unbounded scan; the loop
+ * simply stitches the pages together.
+ */
+export async function collectAllRows<R extends { id: string }>(
+  fetch: (cursor: string | undefined, take: number) => Promise<R[]>,
+): Promise<R[]> {
+  const out: R[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const rows = await fetch(cursor, ROLE_PAGE_SIZE);
+    if (!rows.length) break;
+    out.push(...rows);
+    if (rows.length < ROLE_PAGE_SIZE) break;
+    cursor = rows[rows.length - 1].id;
+  }
+  return out;
+}
+
+/** Split ids into fixed-size chunks (last may be short); [] stays []. */
+export function chunkIds(
+  ids: string[],
+  size: number = PROFILE_CHUNK_SIZE,
+): string[][] {
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += size) {
+    chunks.push(ids.slice(i, i + size));
+  }
+  return chunks;
+}

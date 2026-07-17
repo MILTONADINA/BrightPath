@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { PrefsRow } from './notification-prefs.util';
@@ -80,29 +81,26 @@ export class NotificationTriggersService {
     courseName: string,
     className: string,
   ): Promise<number> {
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        assessment_id: assessmentId,
-        tenant_id: tenantId,
-      },
-      // R31-01: notifications.recipient_id FKs public_users(id); students.id is
-      // a DIFFERENT namespace and would FK-violate (P2003). Resolve the recipient
-      // identity via students.profile_id (= the user's profiles.id) instead.
-      select: { students: { select: { profile_id: true } } },
-      take: 1000,
-    });
-    if (!grades.length) return 0;
-    // A student can have several grade rows for one assessment (one per subject);
-    // the release alert is per-assessment, so dedupe to one notification per
-    // recipient and skip rows whose student has no linked user identity.
-    const recipientIds = [
-      ...new Set(
-        grades
-          .map((g) => g.students?.profile_id)
-          .filter((id): id is string => Boolean(id)),
-      ),
-    ];
+    // R31-01/R32 (DELIVERY DROP): recipients = students.profile_id (the
+    // public_users.id notifications.recipient_id FKs, never students.id). One
+    // assessment spans many subjects/sections, so the old findMany take:1000
+    // silently NEVER notified recipients past row 1000 and undercounted. Resolve
+    // the FULL DISTINCT recipient set DB-side with NO cap (DISTINCT = the
+    // per-assessment, once-per-recipient dedup; skip students with no identity).
+    const rows = await this.prisma.$queryRaw<Array<{ profile_id: string }>>(
+      Prisma.sql`
+        SELECT DISTINCT s.profile_id AS profile_id
+        FROM grades g
+        JOIN students s ON s.id = g.student_id
+        WHERE g.assessment_id = ${assessmentId}::uuid
+          AND g.tenant_id = ${tenantId}::uuid
+          AND g.deleted_at IS NULL
+          AND s.profile_id IS NOT NULL
+      `,
+    );
+    const recipientIds = rows
+      .map((r) => r.profile_id)
+      .filter((id): id is string => Boolean(id));
     if (!recipientIds.length) return 0;
     // Idempotency: a re-submit of POST /notifications/grade-release must not
     // re-notify + re-push every recipient. Detect a prior grade-release fan-out

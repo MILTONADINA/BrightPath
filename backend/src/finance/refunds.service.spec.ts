@@ -20,6 +20,7 @@ describe('RefundsService', () => {
     payments: { findFirst: jest.fn() },
     refunds: {
       findMany: jest.fn(),
+      aggregate: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -77,7 +78,7 @@ describe('RefundsService', () => {
         student_id: 'stu-1',
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
-      mockTx.refunds.findMany.mockResolvedValue([]); // no existing refunds
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } }); // no existing refunds
       mockTx.refunds.create.mockResolvedValue({
         id: 'ref-1',
         amount: 5000,
@@ -127,10 +128,7 @@ describe('RefundsService', () => {
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       // Existing refunds totaling 8000
-      mockTx.refunds.findMany.mockResolvedValue([
-        { amount: 5000 },
-        { amount: 3000 },
-      ]);
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: 8000 } });
 
       await expect(
         service.create(tenantId, userId, {
@@ -150,7 +148,7 @@ describe('RefundsService', () => {
         student_id: 'stu-1',
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
-      mockTx.refunds.findMany.mockResolvedValue([{ amount: 7000 }]);
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: 7000 } });
       mockTx.refunds.create.mockResolvedValue({ id: 'ref-2', amount: 3000 });
 
       const result = await service.create(tenantId, userId, {
@@ -171,7 +169,7 @@ describe('RefundsService', () => {
         student_id: 'stu-1',
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
-      mockTx.refunds.findMany.mockResolvedValue([]);
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } });
       mockTx.refunds.create.mockResolvedValue({ id: 'ref-3' });
 
       await service.create(tenantId, userId, {
@@ -194,7 +192,7 @@ describe('RefundsService', () => {
         student_id: 'stu-1',
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
-      mockTx.refunds.findMany.mockResolvedValue([]);
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } });
       mockTx.refunds.create.mockResolvedValue({ id: 'ref-4' });
 
       await service.create(tenantId, userId, {
@@ -207,6 +205,47 @@ describe('RefundsService', () => {
       expect(mockTx.refunds.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ refund_method: 'cash' }),
       });
+    });
+
+    // Regression lock (over-refund undercount): totalRefunded MUST be summed
+    // DB-side over the FULL refund set via aggregate — never a capped findMany
+    // page reduced in JS. A payment with >100 partial refunds would otherwise
+    // undercount the running total and let a fresh refund slip past the guard,
+    // over-refunding beyond the payment amount.
+    it('sums the FULL refund set DB-side (no take-cap) so >cap refunds cannot over-refund', async () => {
+      const payment = {
+        id: 'pay-1',
+        amount: 10000,
+        currency: 'KES',
+        payment_method: 'mpesa',
+        student_id: 'stu-1',
+      };
+      mockTx.payments.findFirst.mockResolvedValue(payment);
+      // Payment already fully refunded across many partial refunds — the DB
+      // aggregate returns the true SUM(amount) over ALL of them, uncapped.
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: 10000 } });
+
+      await expect(
+        service.create(tenantId, userId, {
+          payment_id: 'pay-1',
+          amount: 1,
+          reason: 'Over-refund attempt past the row cap',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      // The guard is fed by an uncapped aggregate over the full set, not a
+      // findMany page — no take cap can bias the reported total downward.
+      expect(mockTx.refunds.aggregate).toHaveBeenCalledWith({
+        _sum: { amount: true },
+        where: {
+          payment_id: 'pay-1',
+          tenant_id: tenantId,
+          status: { notIn: ['rejected'] },
+          deleted_at: null,
+        },
+      });
+      expect(mockTx.refunds.findMany).not.toHaveBeenCalled();
+      expect(mockTx.refunds.create).not.toHaveBeenCalled();
     });
   });
 

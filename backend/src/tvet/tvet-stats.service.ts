@@ -155,31 +155,27 @@ export class TvetStatsService {
     });
   }
   // Contract is Record<instructorId, {units,hours}> — portal reads via entries.
+  // Aggregated DB-side over the FULL active-assignment set (no row cap): a
+  // capped findMany+reduce truncated the workload past 1000 rows. units =
+  // COUNT(*) of active assignments; hours = SUM of the joined total_hours (the
+  // LEFT JOIN keeps missing/cross-tenant units at 0, as the old map did).
   async getInstructorWorkload(
     tenantId: string,
   ): Promise<Record<string, { units: number; hours: number }>> {
-    const assignments =
-      await this.prisma.tvet_unit_instructor_assignments.findMany({
-        where: { tenant_id: tenantId, is_active: true },
-        select: { instructor_id: true, competency_unit_id: true },
-        take: 1000,
-      });
-    if (assignments.length === 0) return {};
-    const unitIds = [...new Set(assignments.map((a) => a.competency_unit_id))];
-    const units = await this.prisma.competency_units.findMany({
-      where: { id: { in: unitIds }, tenant_id: tenantId },
-      select: { id: true, total_hours: true },
-      take: 1000,
-    });
-    const hoursByUnit = new Map(units.map((u) => [u.id, u.total_hours ?? 0]));
-    const workload: Record<string, { units: number; hours: number }> = {};
-    for (const a of assignments) {
-      const entry = workload[a.instructor_id] ?? { units: 0, hours: 0 };
-      entry.units += 1;
-      entry.hours += hoursByUnit.get(a.competency_unit_id) ?? 0;
-      workload[a.instructor_id] = entry;
-    }
-    return workload;
+    type Row = { instructor_id: string; units: number; hours: number };
+    const rows = await this.prisma.$queryRaw<Row[]>`
+      SELECT a.instructor_id::text AS instructor_id, COUNT(*)::int AS units,
+             COALESCE(SUM(u.total_hours), 0)::int AS hours
+      FROM tvet_unit_instructor_assignments a
+      LEFT JOIN competency_units u ON u.id = a.competency_unit_id AND u.tenant_id = a.tenant_id
+      WHERE a.tenant_id = ${tenantId}::uuid AND a.is_active = true
+      GROUP BY a.instructor_id`;
+    return Object.fromEntries(
+      rows.map((r) => [
+        r.instructor_id,
+        { units: Number(r.units) || 0, hours: Number(r.hours) || 0 },
+      ]),
+    );
   }
 
   async getCompetencyPassRates(tenantId: string) {

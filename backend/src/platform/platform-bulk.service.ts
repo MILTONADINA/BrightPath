@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  chunkIds,
+  collectAllRows,
+  PROFILE_CHUNK_SIZE,
+} from './platform-bulk.util';
 
 /** Roles whose holders receive a platform-admin mass email for a tenant. */
 const ADMIN_ROLES = [
@@ -34,20 +39,38 @@ export class PlatformBulkService {
     actorId: string | undefined,
   ): Promise<{ tenantsTargeted: number; recipients: number; queued: number }> {
     const html = body;
-    const roleRows = await this.prisma.user_roles.findMany({
-      where: { tenant_id: { in: tenantIds }, role: { in: ADMIN_ROLES } },
-      select: { tenant_id: true, user_id: true },
-      take: 5000,
-    });
+    // Enumerate the FULL admin roster across every selected tenant: cursor-page
+    // the role set to exhaustion so no tenant's admins are silently dropped past
+    // a single flat cap (each page is itself a bounded findMany — no unbounded
+    // scan). The reported `recipients`/`queued` therefore reflect the WHOLE set.
+    const roleRows = await collectAllRows<{
+      id: string;
+      tenant_id: string | null;
+      user_id: string;
+    }>((cursor, take) =>
+      this.prisma.user_roles.findMany({
+        where: { tenant_id: { in: tenantIds }, role: { in: ADMIN_ROLES } },
+        select: { id: true, tenant_id: true, user_id: true },
+        orderBy: { id: 'asc' },
+        take,
+        ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      }),
+    );
     const userIds = [...new Set(roleRows.map((r) => r.user_id))];
-    const profiles = userIds.length
-      ? await this.prisma.profiles.findMany({
-          where: { id: { in: userIds }, email: { not: null } },
-          select: { id: true, email: true, full_name: true },
-          take: 5000,
-        })
-      : [];
-    const profileById = new Map(profiles.map((p) => [p.id, p]));
+    // Chunk the profile lookup so a >cap admin audience still resolves fully
+    // (each chunk's `in (...)` fetch is bounded by the chunk size).
+    const profileById = new Map<
+      string,
+      { id: string; email: string | null; full_name: string | null }
+    >();
+    for (const chunk of chunkIds(userIds)) {
+      const profiles = await this.prisma.profiles.findMany({
+        where: { id: { in: chunk }, email: { not: null } },
+        select: { id: true, email: true, full_name: true },
+        take: PROFILE_CHUNK_SIZE,
+      });
+      for (const profile of profiles) profileById.set(profile.id, profile);
+    }
 
     // Group recipients per tenant so each job carries a tenant-scoped audience.
     const byTenant = new Map<string, Array<{ email: string; name?: string }>>();

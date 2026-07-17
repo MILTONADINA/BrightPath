@@ -461,11 +461,43 @@ describe('Communication MessagesService', () => {
 
       mockPrismaService.messages.findFirst.mockResolvedValue(root);
       mockPrismaService.messages.findMany.mockResolvedValue(replies);
+      mockPrismaService.messages.count.mockResolvedValue(1);
 
       const result = await service.getThread('msg-1', 'user-1', 'tenant-1');
       expect(result.root).toEqual(root);
       expect(result.replies).toHaveLength(1);
       expect(result.totalReplies).toBe(1);
+    });
+
+    it('totalReplies counts the WHOLE thread DB-side, not the capped display page', async () => {
+      // Display page is capped at take:100; the thread has 250 replies.
+      const cappedPage = Array.from({ length: 100 }, (_, i) => ({
+        id: `reply-${i}`,
+        parent_message_id: 'msg-1',
+        users: {},
+        message_recipients: [],
+      }));
+
+      mockPrismaService.messages.findFirst.mockResolvedValue({ id: 'msg-1' });
+      mockPrismaService.messages.findMany.mockResolvedValue(cappedPage);
+      mockPrismaService.messages.count.mockResolvedValue(250);
+
+      const result = await service.getThread('msg-1', 'user-1', 'tenant-1');
+
+      // totalReplies is the full DB count, NOT the length of the capped page.
+      expect(result.totalReplies).toBe(250);
+      expect(result.replies).toHaveLength(100);
+
+      // count runs over the same filter as the findMany, with no row cap.
+      const findManyArg = mockPrismaService.messages.findMany.mock.calls[0][0];
+      const countArg = mockPrismaService.messages.count.mock.calls[0][0];
+      expect(findManyArg.take).toBe(100);
+      expect(countArg).toEqual({ where: findManyArg.where });
+      expect(countArg.take).toBeUndefined();
+      expect(countArg.where).toEqual({
+        parent_message_id: 'msg-1',
+        tenant_id: 'tenant-1',
+      });
     });
 
     it('should throw NotFoundException when root message not found', async () => {
@@ -479,6 +511,7 @@ describe('Communication MessagesService', () => {
     it('should return empty replies array when no replies exist', async () => {
       mockPrismaService.messages.findFirst.mockResolvedValue({ id: 'msg-1' });
       mockPrismaService.messages.findMany.mockResolvedValue([]);
+      mockPrismaService.messages.count.mockResolvedValue(0);
 
       const result = await service.getThread('msg-1', 'user-1', 'tenant-1');
       expect(result.replies).toHaveLength(0);

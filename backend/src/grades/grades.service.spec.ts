@@ -2344,11 +2344,16 @@ describe('GradesService', () => {
 
   describe('getAssessmentStatistics', () => {
     it('should return statistics for an assessment', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 80 },
-        { marks_obtained: 60 },
-        { marks_obtained: 30 },
-      ]);
+      // Stats now come from a DB-side aggregate over the FULL grade set, not a
+      // capped findMany page reduced in JS.
+      mockPrismaService.grades.aggregate.mockResolvedValue({
+        _count: 3,
+        _avg: { marks_obtained: 56.67 },
+        _max: { marks_obtained: 80 },
+        _min: { marks_obtained: 30 },
+      });
+      // 80 & 60 clear the 50% pass mark (max_marks 100 → passMark 50).
+      mockPrismaService.grades.count.mockResolvedValue(2);
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         max_marks: 100,
@@ -2363,7 +2368,12 @@ describe('GradesService', () => {
     });
 
     it('should return zeros when no grades', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.aggregate.mockResolvedValue({
+        _count: 0,
+        _avg: { marks_obtained: null },
+        _max: { marks_obtained: null },
+        _min: { marks_obtained: null },
+      });
 
       const result = await service.getAssessmentStatistics('a1', 'tenant-1');
 
@@ -2374,6 +2384,46 @@ describe('GradesService', () => {
         lowest: 0,
         passRate: 0,
       });
+    });
+
+    it('aggregates the FULL cohort DB-side — no take cap biases the figure', async () => {
+      // A cohort of 1200 exceeds the former take:500 sample. The reported count
+      // must be the true full-set total, proving the aggregate is uncapped.
+      mockPrismaService.grades.aggregate.mockClear();
+      mockPrismaService.grades.count.mockClear();
+      mockPrismaService.grades.aggregate.mockResolvedValue({
+        _count: 1200,
+        _avg: { marks_obtained: 72.5 },
+        _max: { marks_obtained: 100 },
+        _min: { marks_obtained: 5 },
+      });
+      mockPrismaService.grades.count.mockResolvedValue(900); // pass-mark clearers
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        max_marks: 100,
+      });
+
+      const result = await service.getAssessmentStatistics('a1', 'tenant-1');
+
+      expect(result).toEqual({
+        count: 1200,
+        average: 72.5,
+        highest: 100,
+        lowest: 5,
+        passRate: 75, // 900 / 1200 * 100 — computed over the full set
+      });
+      // Lock the fix: the aggregate carries no row cap...
+      const aggArgs = mockPrismaService.grades.aggregate.mock.calls[0][0];
+      expect(aggArgs.take).toBeUndefined();
+      expect(aggArgs.where).toMatchObject({
+        deleted_at: null,
+        assessment_id: 'a1',
+        tenant_id: 'tenant-1',
+      });
+      // ...and passRate is a DB COUNT with the >= pass-mark predicate, not a
+      // JS filter over a capped page.
+      const countArgs = mockPrismaService.grades.count.mock.calls[0][0];
+      expect(countArgs.where.marks_obtained).toEqual({ gte: 50 });
     });
   });
 
@@ -3274,10 +3324,14 @@ describe('GradesService', () => {
 
   describe('getAssessmentStatistics — with grades', () => {
     it('should calculate correct stats with varying max_marks', async () => {
-      mockPrismaService.grades.findMany.mockResolvedValue([
-        { marks_obtained: 90, max_marks: 100 },
-        { marks_obtained: 20, max_marks: 100 },
-      ]);
+      mockPrismaService.grades.aggregate.mockResolvedValue({
+        _count: 2,
+        _avg: { marks_obtained: 55 },
+        _max: { marks_obtained: 90 },
+        _min: { marks_obtained: 20 },
+      });
+      // Only 90 clears the 50% pass mark → passRate 1/2 = 50%.
+      mockPrismaService.grades.count.mockResolvedValue(1);
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         max_marks: 100,

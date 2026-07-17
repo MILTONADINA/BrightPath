@@ -82,6 +82,26 @@ export class BackupRestoreService {
       );
     }
 
+    // Data-loss guard: the restore deletes-then-recreates academic_years/terms/
+    // subjects, whose child FKs (grades, invoices, student_enrollments,
+    // fee_structures) are onDelete: Cascade — so restoring over a tenant with
+    // live transactional data would SILENTLY cascade-wipe it. Refuse loudly.
+    const [grades, invoices, enrollments, feeStructures] = await Promise.all([
+      this.prisma.grades.count({ where: { tenant_id: tenantId } }),
+      this.prisma.invoices.count({ where: { tenant_id: tenantId } }),
+      this.prisma.student_enrollments.count({ where: { tenant_id: tenantId } }),
+      this.prisma.fee_structures.count({ where: { tenant_id: tenantId } }),
+    ]);
+    if (grades + invoices + enrollments + feeStructures > 0) {
+      throw new BadRequestException(
+        `Restore aborted: this tenant has live transactional data ` +
+          `(${grades} grades, ${invoices} invoices, ${enrollments} enrollments, ` +
+          `${feeStructures} fee structures) that replacing academic years/terms/` +
+          `subjects would cascade-delete. Restore is only supported on a tenant ` +
+          `with no such data. No changes were made.`,
+      );
+    }
+
     const restoredTables: string[] = [];
     let totalRecords = 0;
 

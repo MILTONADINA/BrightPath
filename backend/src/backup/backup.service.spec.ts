@@ -18,12 +18,20 @@ describe('BackupService', () => {
       findMany: jest.fn().mockResolvedValue([]),
     },
     invoices: {
-      count: jest.fn().mockResolvedValue(3),
+      // Default 0 so the restore data-loss guard passes; restore tests exercise
+      // a config-only tenant. The abort path is covered by its own locking test.
+      count: jest.fn().mockResolvedValue(0),
       findMany: jest.fn().mockResolvedValue([]),
     },
     grades: {
-      count: jest.fn().mockResolvedValue(20),
+      count: jest.fn().mockResolvedValue(0),
       findMany: jest.fn().mockResolvedValue([]),
+    },
+    student_enrollments: {
+      count: jest.fn().mockResolvedValue(0),
+    },
+    fee_structures: {
+      count: jest.fn().mockResolvedValue(0),
     },
     attendance: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -113,7 +121,7 @@ describe('BackupService', () => {
     it('should estimate size based on record counts', async () => {
       const result = await service.getStatus('tenant-1');
 
-      // 10 + 5 + 3 + 20 = 38 records * 1024 = 38912 bytes = ~38 KB
+      // estimatedSize is derived from the per-table record counts (a defined,
       expect(result.estimatedSize).toBeDefined();
       expect(typeof result.estimatedSize).toBe('string');
     });
@@ -194,6 +202,25 @@ describe('BackupService', () => {
       expect(result.restoredTables).toContain('terms');
       expect(result.restoredTables).toContain('subjects');
       expect(result.totalRecords).toBe(4);
+    });
+
+    // Data-loss guard (HIGH): academic_years/terms/subjects are
+    // deleted-then-recreated and their child FKs cascade, so restoring over a
+    // tenant that already has grades/invoices/enrollments/fee_structures would
+    // silently wipe them. The restore must abort loudly and touch nothing.
+    it('aborts without deleting when the tenant already has live transactional data', async () => {
+      mockPrismaService.academic_years.deleteMany.mockClear();
+      mockPrismaService.subjects.deleteMany.mockClear();
+      mockPrismaService.grades.count.mockResolvedValueOnce(5); // live grades exist
+
+      await expect(
+        service.restoreData('tenant-1', validBackup),
+      ).rejects.toThrow(BadRequestException);
+      // No destructive delete ran — no changes were made.
+      expect(
+        mockPrismaService.academic_years.deleteMany,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.subjects.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should throw BadRequestException for invalid backup format (missing metadata)', async () => {

@@ -45,35 +45,50 @@ export class FinanceFeeReminderTriggerService {
     });
     if (!rules.length) return zero;
 
-    const invoices = await this.prisma.invoices.findMany({
-      where: {
-        tenant_id: t,
-        deleted_at: null,
-        status: { in: OPEN_INVOICE_STATUSES },
-      },
-      select: { id: true, student_id: true },
-      take: 500,
-    });
-    if (!invoices.length) return zero;
-
-    // Contract honesty (mirrors R16-06 in sendReminder): this bulk path only
-    // LOGS the reminders — it performs no email/SMS delivery — so it must NOT
-    // stamp 'sent'/sent_at (that would inflate the delivery-rate dashboard and
-    // the bursar UI with reminders no family received). Record them as 'queued'
-    // (logged, not delivered by this backend). Actual bulk delivery is a
-    // separate async feature (guardian-email resolution + batched send).
-    const data = rules.flatMap((rule) =>
-      invoices.map((inv) => ({
-        tenant_id: t,
-        rule_id: rule.id,
-        invoice_id: inv.id,
-        student_id: inv.student_id,
-        channel: rule.reminder_type ?? 'email',
-        status: 'queued',
-        sent_at: null,
-      })),
-    );
-    const { count } = await this.prisma.fee_reminder_logs.createMany({ data });
-    return { triggered: count, errors: data.length - count, processed: count };
+    // Cursor-paginate the FULL outstanding-invoice set. A fixed take:500 silently
+    // dropped every invoice past 500 from the reminder run (no log written, that
+    // family never queued) and under-reported `triggered` — the manual sibling of
+    // the dunning-cron / SMS-broadcast delivery drops. Each page stays bounded.
+    // Contract honesty (mirrors R16-06 in sendReminder): this bulk path only LOGS
+    // reminders — no email/SMS delivery — so it records 'queued', never 'sent'
+    // (which would inflate the delivery-rate dashboard with undelivered reminders).
+    const PAGE = 500;
+    let cursor: string | undefined;
+    let logged = 0;
+    let attempted = 0;
+    for (;;) {
+      const invoices = await this.prisma.invoices.findMany({
+        where: {
+          tenant_id: t,
+          deleted_at: null,
+          status: { in: OPEN_INVOICE_STATUSES },
+        },
+        select: { id: true, student_id: true },
+        orderBy: { id: 'asc' },
+        take: PAGE,
+        ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      });
+      if (!invoices.length) break;
+      const data = rules.flatMap((rule) =>
+        invoices.map((inv) => ({
+          tenant_id: t,
+          rule_id: rule.id,
+          invoice_id: inv.id,
+          student_id: inv.student_id,
+          channel: rule.reminder_type ?? 'email',
+          status: 'queued',
+          sent_at: null,
+        })),
+      );
+      const { count } = await this.prisma.fee_reminder_logs.createMany({
+        data,
+      });
+      attempted += data.length;
+      logged += count;
+      if (invoices.length < PAGE) break;
+      cursor = invoices[invoices.length - 1].id;
+    }
+    if (attempted === 0) return zero;
+    return { triggered: logged, errors: attempted - logged, processed: logged };
   }
 }

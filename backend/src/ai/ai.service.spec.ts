@@ -35,6 +35,9 @@ describe('AiService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    // updateSettings merges the settings JSONB atomically via a single
+    // `$executeRaw` `||` UPDATE (no whole-column read-modify-write).
+    $executeRaw: jest.fn().mockResolvedValue(1),
     // Daily-limit counter home (assertAllowed reads, recordInvocation writes).
     resource_usage_logs: {
       count: jest.fn(),
@@ -141,24 +144,50 @@ describe('AiService', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('updateSettings merges with existing settings', async () => {
-    mockPrisma.tenant_settings.findFirst.mockResolvedValue({
-      id: 's1',
-      settings: { templates_enabled: true, daily_limit: 100 },
-    });
-    mockPrisma.tenant_settings.update.mockResolvedValue({});
+  it('updateSettings merges the patch atomically (single ||-merge UPDATE, no read-modify-write)', async () => {
+    mockPrisma.tenant_settings.findFirst.mockResolvedValue({ id: 's1' });
     await service.updateSettings(tenantId, { daily_limit: 200 } as any);
-    expect(mockPrisma.tenant_settings.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 's1' },
-        data: expect.objectContaining({
-          settings: expect.objectContaining({
-            templates_enabled: true,
-            daily_limit: 200,
-          }),
-        }),
-      }),
+
+    // One atomic $executeRaw statement — never a whole-column read-modify-write
+    // via tenant_settings.update (which is what clobbered concurrent PATCHes).
+    expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.tenant_settings.update).not.toHaveBeenCalled();
+
+    const sql = mockPrisma.$executeRaw.mock.calls[0][0] as {
+      values: unknown[];
+      sql: string;
+    };
+    // Top-level jsonb concat merge against the CURRENT column value.
+    expect(sql.sql).toContain("COALESCE(settings, '{}'::jsonb) ||");
+    expect(sql.sql).toContain('::jsonb');
+    // Only the patch keys are sent (bound), plus the row id — nothing else.
+    expect(sql.values).toContain(JSON.stringify({ daily_limit: 200 }));
+    expect(sql.values).toContain('s1');
+  });
+
+  it('updateSettings does not clobber concurrent partial PATCHes (only the patched key is sent)', async () => {
+    mockPrisma.tenant_settings.findFirst.mockResolvedValue({ id: 's1' });
+
+    // Two concurrent PATCHes flipping DIFFERENT toggles. Because each is a
+    // ||-merge against the live column (not a full-blob overwrite of a value
+    // read moments earlier), neither reverts the other.
+    await Promise.all([
+      service.updateSettings(tenantId, { translation_enabled: false } as any),
+      service.updateSettings(tenantId, { templates_enabled: false } as any),
+    ]);
+
+    expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2);
+    expect(mockPrisma.tenant_settings.update).not.toHaveBeenCalled();
+
+    const sentPatches = mockPrisma.$executeRaw.mock.calls.map(
+      (c) => (c[0] as { values: unknown[] }).values[0],
     );
+    // Each statement carries ONLY its own patched key — no stale sibling keys
+    // that could overwrite the other writer's change.
+    expect(sentPatches).toContain(
+      JSON.stringify({ translation_enabled: false }),
+    );
+    expect(sentPatches).toContain(JSON.stringify({ templates_enabled: false }));
   });
 
   // ── AI invocations: fail-closed when ANTHROPIC_API_KEY is absent ──

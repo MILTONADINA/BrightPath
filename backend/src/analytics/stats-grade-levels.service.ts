@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
@@ -42,7 +43,7 @@ export class StatsGradeLevelsService {
 
     const gradeIds = gradeLevels.map((g) => g.id);
 
-    const [enrollGroups, classGroups, enrollments] = await Promise.all([
+    const [enrollGroups, classGroups, attendanceByGrade] = await Promise.all([
       this.prisma.student_enrollments.groupBy({
         by: ['grade_level_id'],
         where: {
@@ -62,16 +63,7 @@ export class StatsGradeLevelsService {
         },
         _count: { _all: true },
       }),
-      this.prisma.student_enrollments.findMany({
-        where: {
-          tenant_id: tenantId,
-          grade_level_id: { in: gradeIds },
-          status: { in: ENROLLED_STATUSES },
-          deleted_at: null,
-        },
-        select: { student_id: true, grade_level_id: true },
-        take: 5000,
-      }),
+      this.computeAttendanceByGrade(tenantId, gradeIds),
     ]);
 
     const studentCountByGrade = new Map<string, number>();
@@ -82,11 +74,6 @@ export class StatsGradeLevelsService {
     for (const c of classGroups) {
       classCountByGrade.set(c.grade_level_id, c._count._all);
     }
-
-    const attendanceByGrade = await this.computeAttendanceByGrade(
-      tenantId,
-      enrollments,
-    );
 
     return gradeLevels.map((gl) => ({
       gradeLevelId: gl.id,
@@ -99,49 +86,57 @@ export class StatsGradeLevelsService {
   }
 
   /**
-   * Maps each enrolled student to a grade, then aggregates the last 30 days of
-   * attendance entries (grouped in SQL by student+status) into a present/total
-   * ratio per grade level. Returns a grade-id → rounded-percentage map.
+   * Aggregates the last 30 days of attendance into a present/total ratio per
+   * grade level over the FULL enrolled population, DB-side. The prior code
+   * paged student_enrollments with an unordered `take: 5000`, so any tenant
+   * with >5000 enrolled students computed the rate over an arbitrary subset and
+   * a grade whose students all fell past the cap reported 0% despite real data.
+   * A single $queryRaw joins attendance_entries -> student_enrollments (no cap)
+   * grouped by grade_level_id. DISTINCT ON (newest enrolment wins) maps each
+   * student to exactly one grade so a student with multiple active enrolments
+   * is not double-counted — matching the old Map's one-grade-per-student
+   * semantics. Returns a grade-id → rounded-percentage map.
    */
   private async computeAttendanceByGrade(
     tenantId: string,
-    enrollments: Array<{ student_id: string; grade_level_id: string }>,
+    gradeIds: string[],
   ): Promise<Map<string, number>> {
     const result = new Map<string, number>();
-    if (enrollments.length === 0) return result;
-
-    const studentToGrade = new Map<string, string>();
-    for (const e of enrollments)
-      studentToGrade.set(e.student_id, e.grade_level_id);
-    const studentIds = [...studentToGrade.keys()];
+    if (gradeIds.length === 0) return result;
 
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const attGroups = await this.prisma.attendance_entries.groupBy({
-      by: ['student_id', 'status'],
-      where: {
-        tenant_id: tenantId,
-        student_id: { in: studentIds },
-        created_at: { gte: thirtyDaysAgo },
-      },
-      _count: { _all: true },
-    });
+    const rows = await this.prisma.$queryRaw<
+      Array<{ grade_level_id: string; present: number; total: number }>
+    >(Prisma.sql`
+      WITH student_grade AS (
+        SELECT DISTINCT ON (se.student_id)
+               se.student_id,
+               se.grade_level_id
+        FROM student_enrollments se
+        WHERE se.tenant_id = ${tenantId}
+          AND se.grade_level_id IN (${Prisma.join(gradeIds)})
+          AND se.status IN (${Prisma.join(ENROLLED_STATUSES)})
+          AND se.deleted_at IS NULL
+        ORDER BY se.student_id, se.created_at DESC
+      )
+      SELECT sg.grade_level_id AS grade_level_id,
+             COUNT(*) FILTER (WHERE ae.status = 'present')::int AS present,
+             COUNT(*)::int AS total
+      FROM attendance_entries ae
+      JOIN student_grade sg ON sg.student_id = ae.student_id
+      WHERE ae.tenant_id = ${tenantId}
+        AND ae.created_at >= ${thirtyDaysAgo}
+      GROUP BY sg.grade_level_id
+    `);
 
-    const totals = new Map<string, { present: number; total: number }>();
-    for (const row of attGroups) {
-      const gradeId = studentToGrade.get(row.student_id);
-      if (!gradeId) continue;
-      const acc = totals.get(gradeId) || { present: 0, total: 0 };
-      acc.total += row._count._all;
-      if (row.status === 'present') acc.present += row._count._all;
-      totals.set(gradeId, acc);
-    }
-
-    for (const [gradeId, acc] of totals) {
+    for (const row of rows) {
+      const total = Number(row.total) || 0;
+      const present = Number(row.present) || 0;
       result.set(
-        gradeId,
-        acc.total > 0 ? Math.round((acc.present / acc.total) * 100) : 0,
+        row.grade_level_id,
+        total > 0 ? Math.round((present / total) * 100) : 0,
       );
     }
     return result;

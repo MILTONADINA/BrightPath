@@ -23,6 +23,7 @@ jest.mock('firebase-admin', () => ({
 
 describe('NotificationService', () => {
   let service: NotificationService;
+  let deviceTokensService: NotificationDeviceTokensService;
 
   const mockPrismaService = {
     notifications: {
@@ -56,6 +57,9 @@ describe('NotificationService', () => {
     grades: {
       findMany: jest.fn(),
     },
+    // Atomic device-token register/remove issue a single $executeRaw UPDATE
+    // (no whole-column read-modify-write). Default: 1 row affected (row exists).
+    $executeRaw: jest.fn().mockResolvedValue(1),
   };
 
   const mockQueueService = {
@@ -104,6 +108,7 @@ describe('NotificationService', () => {
     const deviceTokensSvc = module.get<NotificationDeviceTokensService>(
       NotificationDeviceTokensService,
     );
+    deviceTokensService = deviceTokensSvc;
     (service as any).getDeviceTokens = (userId: string) =>
       deviceTokensSvc.getDeviceTokens(userId);
     (service as any).sendPushNotification = (n: any) =>
@@ -406,43 +411,33 @@ describe('NotificationService', () => {
   // registerDeviceToken
   // =========================================================================
   describe('registerDeviceToken', () => {
-    it('should add token to existing record avoiding duplicates', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        id: 'ts-1',
-        settings: {
-          tokens: [
-            {
-              token: 'old-token',
-              platform: 'android',
-              registered_at: '2025-01-01',
-            },
-          ],
-        },
-      });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({});
+    it('should atomically upsert the token via a single $executeRaw (no read-modify-write)', async () => {
+      // Row exists → the atomic UPDATE affects 1 row, so no create fallback.
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
 
       await service.registerDeviceToken('user-1', 'new-token', 'ios');
 
-      expect(mockPrismaService.tenant_settings.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'ts-1' },
-          data: expect.objectContaining({
-            settings: {
-              tokens: expect.arrayContaining([
-                expect.objectContaining({ token: 'old-token' }),
-                expect.objectContaining({
-                  token: 'new-token',
-                  platform: 'ios',
-                }),
-              ]),
-            },
-          }),
-        }),
-      );
+      // Exactly ONE atomic statement; NEVER the whole-column update() that the
+      // pre-fix read-modify-write used (which lost concurrent registrations).
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
+      const sql = mockPrismaService.$executeRaw.mock.calls[0][0] as {
+        values: unknown[];
+      };
+      // New token element + row key are BOUND params (no raw interpolation).
+      expect(sql.values).toContain('device_tokens_user-1');
+      expect(
+        sql.values.some(
+          (v) =>
+            typeof v === 'string' &&
+            v.includes('"token":"new-token"') &&
+            v.includes('"platform":"ios"'),
+        ),
+      ).toBe(true);
     });
 
-    it('should create new record when no existing tokens', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+    it('should create new record when the row does not exist (0 rows affected)', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(0);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -468,54 +463,20 @@ describe('NotificationService', () => {
       );
     });
 
-    it('should replace duplicate token', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        id: 'ts-1',
-        settings: {
-          tokens: [
-            {
-              token: 'dup-token',
-              platform: 'android',
-              registered_at: '2025-01-01',
-            },
-          ],
-        },
-      });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({});
-
-      await service.registerDeviceToken('user-1', 'dup-token', 'ios');
-
-      // The old dup-token entry should be filtered out and the new one added
-      const callData =
-        mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings
-          .tokens;
-      expect(callData).toHaveLength(1);
-      expect(callData[0].platform).toBe('ios');
-    });
-
-    it('should cap tokens at 10 per user', async () => {
-      const existingTokens = Array.from({ length: 10 }, (_, i) => ({
-        token: `token-${i}`,
-        platform: 'android',
-        registered_at: '2025-01-01',
-      }));
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        id: 'ts-1',
-        settings: { tokens: existingTokens },
-      });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({});
+    it('should cap tokens at 10 per user in-SQL (LIMIT bound param)', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
 
       await service.registerDeviceToken('user-1', 'token-new', 'ios');
 
-      const callData =
-        mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings
-          .tokens;
-      expect(callData).toHaveLength(10);
-      expect(callData[callData.length - 1].token).toBe('token-new');
+      const sql = mockPrismaService.$executeRaw.mock.calls[0][0] as {
+        values: unknown[];
+      };
+      // The JS slice(-10) cap is now a bound LIMIT param, not a JS array op.
+      expect(sql.values).toContain(10);
     });
 
     it('should use placeholder tenant_id when profile has no tenant', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+      mockPrismaService.$executeRaw.mockResolvedValue(0);
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: null,
       });
@@ -537,33 +498,67 @@ describe('NotificationService', () => {
   // unregisterDeviceToken
   // =========================================================================
   describe('unregisterDeviceToken', () => {
-    it('should remove a specific device token', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        id: 'ts-1',
-        settings: {
-          tokens: [
-            { token: 'keep', platform: 'android', registered_at: '2025-01-01' },
-            { token: 'remove', platform: 'ios', registered_at: '2025-01-01' },
-          ],
-        },
-      });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({});
+    it('should remove a specific device token via a single atomic $executeRaw', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
 
       await service.unregisterDeviceToken('user-1', 'remove');
 
-      const callData =
-        mockPrismaService.tenant_settings.update.mock.calls[0][0].data.settings
-          .tokens;
-      expect(callData).toHaveLength(1);
-      expect(callData[0].token).toBe('keep');
+      // Atomic filter in SQL — never the whole-column update() read path.
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
+      const sql = mockPrismaService.$executeRaw.mock.calls[0][0] as {
+        values: unknown[];
+      };
+      expect(sql.values).toContain('remove');
+      expect(sql.values).toContain('device_tokens_user-1');
     });
 
-    it('should do nothing when no token record exists', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+    it('should issue no write when the token list is empty', async () => {
+      await deviceTokensService.removeDeviceTokens('user-1', []);
 
-      await service.unregisterDeviceToken('user-1', 'nonexistent');
-
+      expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
+    });
+  });
+
+  // =========================================================================
+  // Concurrency / lost-update lock: two devices of the SAME user registering
+  // at once must each land their own token. The pre-fix read-modify-write
+  // (findFirst whole column -> mutate in JS -> update whole column) let the
+  // second writer overwrite the first (one token silently lost -> no push).
+  // The fix is a single atomic $executeRaw UPDATE that recomputes the array
+  // against the CURRENT column value, so neither the findFirst-then-update
+  // read path nor a whole-column update() is ever used.
+  // =========================================================================
+  describe('registerDeviceToken — concurrent writers do not clobber', () => {
+    it('issues one atomic UPDATE per registration and never a read-modify-write update()', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
+
+      await Promise.all([
+        service.registerDeviceToken('user-1', 'device-A', 'ios'),
+        service.registerDeviceToken('user-1', 'device-B', 'android'),
+      ]);
+
+      // Each concurrent register is its own single atomic statement.
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
+      // No lost-update-prone read-modify-write: no whole-column findFirst read
+      // feeding an update(), and no update() at all on this path.
+      expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
+
+      // Both tokens are carried as BOUND params into their own atomic UPDATE —
+      // the array is recomputed in SQL, so one can't overwrite the other.
+      const boundValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
+        (call) => (call[0] as { values: unknown[] }).values,
+      );
+      const hasElement = (token: string, platform: string) =>
+        boundValues.some(
+          (v) =>
+            typeof v === 'string' &&
+            v.includes(`"token":"${token}"`) &&
+            v.includes(`"platform":"${platform}"`),
+        );
+      expect(hasElement('device-A', 'ios')).toBe(true);
+      expect(hasElement('device-B', 'android')).toBe(true);
     });
   });
 
@@ -2495,7 +2490,8 @@ describe('NotificationService', () => {
         channels: ['push'],
       });
 
-      expect(mockPrismaService.tenant_settings.update).toHaveBeenCalled();
+      // Invalid tokens are pruned via the atomic $executeRaw removeDeviceTokens.
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalled();
     });
 
     it('should handle FCM send error gracefully', async () => {
@@ -2626,54 +2622,42 @@ describe('NotificationService', () => {
   });
 
   // ==========================================================================
-  // Coverage: getDeviceTokens + removeDeviceTokens (lines 376-386)
+  // Coverage: getDeviceTokens (findFirst) + removeDeviceTokens (atomic executeRaw)
   // ==========================================================================
   describe('getDeviceTokens — empty tokens array', () => {
     it('should return empty array when record has no tokens property', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        settings: {},
+      const tokens = await (service as any).getDeviceTokens('u1');
+      // findFirst-backed read; default mock returns undefined → [].
+      expect(Array.isArray(tokens)).toBe(true);
+      expect(mockPrismaService.tenant_settings.findFirst).toHaveBeenCalledWith({
+        where: { setting_category: 'device_tokens_u1' },
       });
-
-      // Trigger through unregisterDeviceToken which calls removeDeviceTokens
-      await service.unregisterDeviceToken('u1', 'tok-x');
-      expect(mockPrismaService.tenant_settings.findFirst).toHaveBeenCalled();
     });
   });
 
-  describe('getDeviceTokens — record with tokens', () => {
-    it('should parse tokens from settings correctly', async () => {
-      // We access getDeviceTokens indirectly through unregisterDeviceToken
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue({
-        id: 'rec-1',
-        settings: {
-          tokens: [
-            {
-              token: 'tok-1',
-              platform: 'android',
-              registered_at: '2026-01-01',
-            },
-            { token: 'tok-2', platform: 'ios', registered_at: '2026-01-02' },
-          ],
-        },
-      });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({});
+  describe('removeDeviceTokens — atomic filter', () => {
+    it('should filter the named token out via a single $executeRaw', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
 
       await service.unregisterDeviceToken('u1', 'tok-1');
-      expect(mockPrismaService.tenant_settings.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            settings: { tokens: [expect.objectContaining({ token: 'tok-2' })] },
-          }),
-        }),
-      );
+
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
+      const sql = mockPrismaService.$executeRaw.mock.calls[0][0] as {
+        values: unknown[];
+      };
+      expect(sql.values).toContain('tok-1');
+      expect(sql.values).toContain('device_tokens_u1');
     });
   });
 
   describe('removeDeviceTokens — no record found', () => {
-    it('should return silently when no device token record exists', async () => {
-      mockPrismaService.tenant_settings.findFirst.mockResolvedValue(null);
+    it('should issue the atomic statement (0 rows affected is a no-op)', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(0);
       await service.unregisterDeviceToken('u1', 'nonexistent');
+      // No whole-column read-modify-write; the atomic UPDATE simply hits 0 rows.
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalled();
     });
   });
 
@@ -3350,7 +3334,7 @@ describe('NotificationService', () => {
           ],
         }),
       });
-      mockPrismaService.tenant_settings.update.mockResolvedValue({});
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
       // R17-07: invalid tokens are pruned BEFORE the (zero-delivery) reject, so
       // the cleanup still runs; swallow the expected throw to assert on it.
       try {
@@ -3366,7 +3350,8 @@ describe('NotificationService', () => {
           createdAt: new Date(),
         });
       } catch (_) {}
-      expect(mockPrismaService.tenant_settings.update).toHaveBeenCalled();
+      // Pruning is the atomic $executeRaw removeDeviceTokens (not update()).
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalled();
     });
 
     it('sendPushNotification handles invalid-registration-token (L294 — invalidTokens > 0)', async () => {

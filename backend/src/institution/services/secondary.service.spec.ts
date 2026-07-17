@@ -39,7 +39,12 @@ describe('SecondaryService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
-    career_assessments: { findMany: jest.fn(), create: jest.fn() },
+    career_assessments: {
+      findMany: jest.fn(),
+      count: jest.fn(),
+      create: jest.fn(),
+    },
+    $queryRaw: jest.fn(),
     student_subject_combinations: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -231,10 +236,13 @@ describe('SecondaryService', () => {
 
   it('getCareerStats delegates and returns tenant-scoped counselor stats', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
-    mockPrisma.career_assessments.findMany.mockResolvedValue([
-      { student_id: 's-1', follow_up_date: null },
-      { student_id: 's-1', follow_up_date: new Date(Date.now() + 86400000) },
-    ]);
+    // Full-set DB aggregates: total-sessions count (no follow_up_date filter),
+    // pending-reviews count (with one), and a COUNT(DISTINCT student_id) raw.
+    mockPrisma.career_assessments.count.mockImplementation(
+      ({ where }: { where: any }) =>
+        Promise.resolve('follow_up_date' in where ? 1 : 2),
+    );
+    mockPrisma.$queryRaw.mockResolvedValue([{ students_counseled: 1n }]);
     mockPrisma.students.count.mockResolvedValue(7);
 
     const result = await service.getCareerStats(userId);
@@ -248,11 +256,12 @@ describe('SecondaryService', () => {
         totalForm4Students: 7,
       }),
     );
-    expect(mockPrisma.career_assessments.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: tenantId }),
-      }),
-    );
+    expect(mockPrisma.career_assessments.count).toHaveBeenCalledWith({
+      where: { tenant_id: tenantId },
+    });
+    // Distinct-student count runs DB-side; no capped findMany fires.
+    expect(mockPrisma.career_assessments.findMany).not.toHaveBeenCalled();
+    expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
   });
 
   // ====================================================================

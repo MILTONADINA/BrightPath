@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 // One paid AI invocation is recorded as a resource_usage_logs row with this
@@ -177,20 +178,31 @@ export class AiSettingsStore {
   ): Promise<void> {
     const existing = await this.prisma.tenant_settings.findFirst({
       where: { tenant_id: tenantId, setting_category: 'ai_settings' },
+      select: { id: true },
     });
 
     if (!existing) {
       throw new NotFoundException('AI settings not found');
     }
 
-    const currentValue = existing.settings as Record<string, unknown>;
-
-    await this.prisma.tenant_settings.update({
-      where: { id: existing.id },
-      data: {
-        settings: { ...currentValue, ...updates },
-        updated_at: new Date(),
-      },
-    });
+    // Atomic top-level shallow merge (`||`, right operand wins per key) in a
+    // single UPDATE. Previously this read the whole `settings` blob, merged
+    // `{ ...current, ...updates }` in JS, then wrote the full blob back — so two
+    // concurrent partial PATCHes (e.g. one flipping translation_enabled, another
+    // flipping templates_enabled) would clobber each other and one toggle
+    // silently reverted. Merging against the CURRENT column value in SQL touches
+    // only the patched keys, so concurrent writers to other keys are preserved.
+    // `updates` is the whitelisted DTO (ValidationPipe strips unknown keys),
+    // bound as a `::jsonb` parameter; the row id is bound as `::uuid`.
+    await this.prisma.$executeRaw(
+      Prisma.sql`
+        UPDATE tenant_settings
+        SET settings = COALESCE(settings, '{}'::jsonb) || ${JSON.stringify(
+          updates,
+        )}::jsonb,
+            updated_at = now()
+        WHERE id = ${existing.id}::uuid
+      `,
+    );
   }
 }

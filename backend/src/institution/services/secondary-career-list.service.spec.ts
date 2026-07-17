@@ -13,11 +13,14 @@ describe('SecondaryCareerListService (R5-14)', () => {
   let service: SecondaryCareerListService;
   const findUnique = jest.fn();
   const findMany = jest.fn();
+  const careerCount = jest.fn();
+  const queryRaw = jest.fn();
   const studentsCount = jest.fn();
   const mockPrisma = {
     profiles: { findUnique },
-    career_assessments: { findMany },
+    career_assessments: { findMany, count: careerCount },
     students: { count: studentsCount },
+    $queryRaw: queryRaw,
   };
 
   beforeEach(async () => {
@@ -51,28 +54,36 @@ describe('SecondaryCareerListService (R5-14)', () => {
     );
   });
 
-  it('getCareerStats derives unique counseled students + pending follow-ups', async () => {
-    const future = new Date(Date.now() + 86_400_000);
-    findMany.mockResolvedValue([
-      { student_id: 's1', follow_up_date: future },
-      { student_id: 's1', follow_up_date: null },
-      { student_id: 's2', follow_up_date: future },
-    ]);
+  it('getCareerStats derives unique counseled students + pending follow-ups from full-set DB aggregates', async () => {
+    // totalSessions = count without a follow_up_date filter; pendingReviews =
+    // count with one. Match on the where shape so the assertion is order-free.
+    careerCount.mockImplementation(({ where }: { where: any }) =>
+      Promise.resolve('follow_up_date' in where ? 2 : 3),
+    );
+    // COUNT(DISTINCT) comes back as a Postgres bigint — must be coerced.
+    queryRaw.mockResolvedValue([{ students_counseled: 2n }]);
     studentsCount.mockResolvedValue(120);
 
     const stats = await service.getCareerStats('u1');
 
     expect(stats).toEqual({
       totalSessions: 3,
-      studentsCounseled: 2, // s1 + s2, deduped
+      studentsCounseled: 2, // COUNT(DISTINCT student_id), bigint-coerced
       assessmentsDone: 3,
-      pendingReviews: 2, // two future follow-ups
+      pendingReviews: 2, // count of future follow-ups
       totalForm4Students: 120,
     });
-    // The career-assessment read must be tenant-scoped.
-    expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
-    );
+    // Total sessions = full-set tenant-scoped count (no cap, no findMany).
+    expect(careerCount).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-1' },
+    });
+    // Pending reviews = tenant-scoped count of future follow-ups.
+    expect(careerCount).toHaveBeenCalledWith({
+      where: {
+        tenant_id: 'tenant-1',
+        follow_up_date: { gte: expect.any(Date) },
+      },
+    });
     // The Form-4 cohort count must exclude soft-deleted (withdrawn/expelled)
     // students so the dashboard stat is not inflated.
     expect(studentsCount).toHaveBeenCalledWith({
@@ -80,8 +91,28 @@ describe('SecondaryCareerListService (R5-14)', () => {
     });
   });
 
+  it('getCareerStats counts distinct students DB-side, never via a capped findMany', async () => {
+    careerCount.mockResolvedValue(0);
+    queryRaw.mockResolvedValue([{ students_counseled: 0n }]);
+    studentsCount.mockResolvedValue(0);
+
+    await service.getCareerStats('u1');
+
+    // The distinct-student figure is computed in one DB statement — the old
+    // take:5000 career_assessments.findMany + Set path is gone, so an
+    // >5000-assessment tenant can no longer be silently truncated.
+    expect(findMany).not.toHaveBeenCalled();
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    const sql = queryRaw.mock.calls[0][0] as { strings: string[] };
+    const text = sql.strings.join(' ');
+    expect(text).toContain('COUNT(DISTINCT student_id)');
+    expect(text).toContain('career_assessments');
+    expect(text).not.toMatch(/LIMIT/i);
+  });
+
   it('getCareerStats does not throw if the student count fails', async () => {
-    findMany.mockResolvedValue([]);
+    careerCount.mockResolvedValue(0);
+    queryRaw.mockResolvedValue([{ students_counseled: 0n }]);
     studentsCount.mockRejectedValue(new Error('no grade model'));
     const stats = await service.getCareerStats('u1');
     expect(stats.totalForm4Students).toBe(0);

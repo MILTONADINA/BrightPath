@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DevicePlatform } from './dto/device-token.dto';
 
@@ -7,6 +8,18 @@ import { DevicePlatform } from './dto/device-token.dto';
 // `device_tokens_<userId>`. Capped at 10 tokens per user (newest
 // retained). The push service injects this for fan-out + invalid
 // token cleanup.
+//
+// register/remove are ATOMIC single-statement $executeRaw UPDATEs that
+// recompute the `settings.tokens` JSON array in SQL. The previous
+// read-modify-write (findFirst whole column -> mutate in JS -> update whole
+// column) lost updates when two devices of the same user registered
+// concurrently: each read the same array, appended its own token, and wrote
+// the whole column back, so one token was silently dropped (that device got
+// no push). @@unique([tenant_id,setting_category]) dedups rows, not concurrent
+// column writes — the atomic UPDATE against the CURRENT column value fixes it.
+
+// JS `filtered.slice(-10)` cap replicated in SQL (keep the newest N tokens).
+const MAX_DEVICE_TOKENS = 10;
 
 @Injectable()
 export class NotificationDeviceTokensService {
@@ -20,25 +33,46 @@ export class NotificationDeviceTokensService {
     platform: DevicePlatform,
   ): Promise<void> {
     const settingCategory = `device_tokens_${userId}`;
-    const existing = await this.prisma.tenant_settings.findFirst({
-      where: { setting_category: settingCategory },
+    const registeredAt = new Date().toISOString();
+    const newElement = JSON.stringify({
+      token,
+      platform,
+      registered_at: registeredAt,
     });
-    const existingTokens = existing
-      ? (((existing.settings as Record<string, unknown>)?.tokens as Array<{
-          token: string;
-          platform: string;
-          registered_at: string;
-        }>) ?? [])
-      : [];
-    const filtered = existingTokens.filter((t) => t.token !== token);
-    filtered.push({ token, platform, registered_at: new Date().toISOString() });
-    const cappedTokens = filtered.slice(-10);
-    if (existing) {
-      await this.prisma.tenant_settings.update({
-        where: { id: existing.id },
-        data: { settings: { tokens: cappedTokens }, updated_at: new Date() },
-      });
-    } else {
+    // Atomic UPDATE branch: recompute tokens in SQL against the CURRENT column
+    // value — drop any element whose token = the new token, append the new
+    // element last, keep the newest MAX_DEVICE_TOKENS (highest ordinal). No
+    // whole-column read-modify-write, so concurrent registrations don't clobber.
+    const affected = await this.prisma.$executeRaw(Prisma.sql`
+      UPDATE tenant_settings
+      SET settings = jsonb_set(
+            COALESCE(settings, '{}'::jsonb),
+            '{tokens}'::text[],
+            (
+              SELECT COALESCE(jsonb_agg(elem ORDER BY ord ASC), '[]'::jsonb)
+              FROM (
+                SELECT elem, ord
+                FROM (
+                  SELECT e.value AS elem, e.ordinality AS ord
+                  FROM jsonb_array_elements(
+                         COALESCE(settings->'tokens', '[]'::jsonb)
+                       ) WITH ORDINALITY AS e(value, ordinality)
+                  WHERE e.value->>'token' IS DISTINCT FROM ${token}
+                  UNION ALL
+                  SELECT ${newElement}::jsonb, 9223372036854775807::bigint
+                ) merged
+                ORDER BY ord DESC
+                LIMIT ${MAX_DEVICE_TOKENS}
+              ) capped
+            ),
+            true
+          ),
+          updated_at = now()
+      WHERE setting_category = ${settingCategory}
+    `);
+    if (affected === 0) {
+      // Row does not exist yet — create it. (Preserves the original create
+      // path; first-registration is not the concurrent-clobber case.)
       const profile = await this.prisma.profiles.findUnique({
         where: { id: userId },
         select: { tenant_id: true },
@@ -48,7 +82,9 @@ export class NotificationDeviceTokensService {
           tenant_id:
             profile?.tenant_id ?? '00000000-0000-0000-0000-000000000000',
           setting_category: settingCategory,
-          settings: { tokens: cappedTokens },
+          settings: {
+            tokens: [{ token, platform, registered_at: registeredAt }],
+          },
         },
       });
     }
@@ -76,21 +112,32 @@ export class NotificationDeviceTokensService {
     userId: string,
     tokensToRemove: string[],
   ): Promise<void> {
-    const record = await this.prisma.tenant_settings.findFirst({
-      where: { setting_category: `device_tokens_${userId}` },
-    });
-    if (!record) return;
-    const removeSet = new Set(tokensToRemove);
-    const existingTokens =
-      ((record.settings as Record<string, unknown>)?.tokens as Array<{
-        token: string;
-        platform: string;
-        registered_at: string;
-      }>) ?? [];
-    const filtered = existingTokens.filter((t) => !removeSet.has(t.token));
-    await this.prisma.tenant_settings.update({
-      where: { id: record.id },
-      data: { settings: { tokens: filtered }, updated_at: new Date() },
-    });
+    if (tokensToRemove.length === 0) return;
+    const settingCategory = `device_tokens_${userId}`;
+    // Atomic UPDATE: filter the tokens array in SQL against the CURRENT column
+    // value (drop elements whose token is in the remove list), keeping order.
+    // Rows that don't exist / lack the token are untouched (0 rows affected),
+    // matching the old early-return no-op.
+    await this.prisma.$executeRaw(Prisma.sql`
+      UPDATE tenant_settings
+      SET settings = jsonb_set(
+            COALESCE(settings, '{}'::jsonb),
+            '{tokens}'::text[],
+            (
+              SELECT COALESCE(
+                       jsonb_agg(e.value ORDER BY e.ordinality ASC),
+                       '[]'::jsonb
+                     )
+              FROM jsonb_array_elements(
+                     COALESCE(settings->'tokens', '[]'::jsonb)
+                   ) WITH ORDINALITY AS e(value, ordinality)
+              WHERE e.value->>'token' IS NULL
+                 OR e.value->>'token' NOT IN (${Prisma.join(tokensToRemove)})
+            ),
+            true
+          ),
+          updated_at = now()
+      WHERE setting_category = ${settingCategory}
+    `);
   }
 }

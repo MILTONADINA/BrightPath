@@ -1,4 +1,5 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /**
@@ -37,30 +38,42 @@ export class SecondaryCareerListService {
   async getCareerStats(userId: string) {
     const tenantId = await this.resolveTenant(userId);
 
-    const [assessments, totalForm4Students] = await Promise.all([
-      this.prisma.career_assessments.findMany({
-        where: { tenant_id: tenantId },
-        select: { student_id: true, follow_up_date: true },
-        take: 5000,
-      }),
-      // "Form 4" maps to the final secondary form; we approximate the eligible
-      // cohort as active secondary students in the tenant. A missing grade model
-      // must never throw the dashboard, so this is a best-effort count.
-      this.prisma.students
-        .count({ where: { tenant_id: tenantId, deleted_at: null } })
-        .catch(() => 0),
-    ]);
+    // Full-set DB-side aggregates. The old take:5000 findMany + JS
+    // reduce/Set/filter silently truncated every stat card for any tenant with
+    // >5000 all-time career assessments. totalSessions/assessmentsDone and
+    // pendingReviews are now COUNTs, and studentsCounseled is a
+    // COUNT(DISTINCT student_id) — all over the entire tenant set, no cap.
+    const [totalSessions, distinctRows, pendingReviews, totalForm4Students] =
+      await Promise.all([
+        this.prisma.career_assessments.count({
+          where: { tenant_id: tenantId },
+        }),
+        this.prisma.$queryRaw<Array<{ students_counseled: number | bigint }>>(
+          Prisma.sql`
+            SELECT COUNT(DISTINCT student_id) AS students_counseled
+            FROM career_assessments
+            WHERE tenant_id = ${tenantId}::uuid
+          `,
+        ),
+        // Mirrors the old JS filter (follow_up_date != null && >= now); an SQL
+        // `gte` inherently excludes NULLs, so the semantics are identical.
+        this.prisma.career_assessments.count({
+          where: { tenant_id: tenantId, follow_up_date: { gte: new Date() } },
+        }),
+        // "Form 4" maps to the final secondary form; we approximate the eligible
+        // cohort as active secondary students in the tenant. A missing grade model
+        // must never throw the dashboard, so this is a best-effort count.
+        this.prisma.students
+          .count({ where: { tenant_id: tenantId, deleted_at: null } })
+          .catch(() => 0),
+      ]);
 
-    const studentsCounseled = new Set(assessments.map((a) => a.student_id))
-      .size;
-    const pendingReviews = assessments.filter(
-      (a) => a.follow_up_date != null && a.follow_up_date >= new Date(),
-    ).length;
+    const studentsCounseled = Number(distinctRows[0]?.students_counseled) || 0;
 
     return {
-      totalSessions: assessments.length,
+      totalSessions,
       studentsCounseled,
-      assessmentsDone: assessments.length,
+      assessmentsDone: totalSessions,
       pendingReviews,
       totalForm4Students,
     };

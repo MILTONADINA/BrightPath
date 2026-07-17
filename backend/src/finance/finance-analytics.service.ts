@@ -6,6 +6,7 @@ import {
   n,
   round2,
   pct,
+  computeCollectionRate,
   MonthRow,
   AvgRow,
   Breakdown,
@@ -100,22 +101,12 @@ export class FinanceAnalyticsService {
     };
   }
 
-  /** Collection rate — collected / invoiced. */
+  /** Collection rate — collected / invoiced over real invoices only. */
   async collectionRate(userId: string) {
     const t = await this.tenant(userId);
     if (!t)
       return { collection_rate: 0, total_invoiced: 0, total_collected: 0 };
-    const agg = await this.prisma.invoices.aggregate({
-      where: { tenant_id: t, deleted_at: null },
-      _sum: { total_amount: true, amount_paid: true },
-    });
-    const total_invoiced = n(agg._sum.total_amount);
-    const total_collected = n(agg._sum.amount_paid);
-    return {
-      collection_rate: pct(total_collected, total_invoiced),
-      total_invoiced,
-      total_collected,
-    };
+    return computeCollectionRate(this.prisma, t);
   }
 
   /** Payment distribution by method — PaymentMethodDistribution[]. */

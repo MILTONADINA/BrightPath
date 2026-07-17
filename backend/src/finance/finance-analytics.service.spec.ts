@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceAnalyticsService } from './finance-analytics.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -87,6 +88,31 @@ describe('FinanceAnalyticsService', () => {
       total_invoiced: 10000,
       total_collected: 7500,
     });
+  });
+
+  it('collectionRate excludes a cancelled invoice from the rate denominator', async () => {
+    // A cancelled invoice keeps total_amount>0 / amount_paid=0. If it counted,
+    // it would inflate the denominator and understate the rate. Lock the
+    // aggregate to real invoices only: [...OUTSTANDING_INVOICE_STATUSES, 'paid'].
+    prisma.invoices.aggregate.mockResolvedValueOnce({
+      _sum: { total_amount: 8000, amount_paid: 6000 },
+    });
+    const res = await service.collectionRate(U);
+    expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: T,
+          deleted_at: null,
+          status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
+        },
+      }),
+    );
+    // 'cancelled' is not in the queried status set → excluded from invoiced.
+    expect([...OUTSTANDING_INVOICE_STATUSES, 'paid']).not.toContain(
+      'cancelled',
+    );
+    // Denominator = 8000 (real invoices only), so 6000/8000 = 75%.
+    expect(res.collection_rate).toBe(75);
   });
 
   it('paymentMethods computes per-method percentage', async () => {

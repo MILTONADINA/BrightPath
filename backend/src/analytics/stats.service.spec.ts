@@ -59,6 +59,7 @@ describe('StatsService', () => {
       aggregate: jest.fn(),
       count: jest.fn(),
       findMany: jest.fn(),
+      groupBy: jest.fn(),
     },
     system_settings: {
       findFirst: jest.fn(),
@@ -1121,30 +1122,17 @@ describe('StatsService', () => {
 
   describe('getOnboardingFunnelData', () => {
     it('should return funnel data with step counts', async () => {
-      const started = new Date('2026-01-01T00:00:00Z');
-      const done = new Date('2026-01-01T00:05:00Z'); // +300s
-      mockPrismaService.onboarding_state.findMany.mockResolvedValue([
-        {
-          current_step: 1,
-          total_steps: 5,
-          started_at: started,
-          completed_at: null,
-        },
-        {
-          current_step: 1,
-          total_steps: 5,
-          started_at: started,
-          completed_at: null,
-        },
-        {
-          current_step: 5,
-          total_steps: 5,
-          started_at: started,
-          completed_at: done,
-        },
+      // total (3), completed (1), avg-duration ($queryRaw), per-step groupBy.
+      mockPrismaService.onboarding_state.count
+        .mockResolvedValueOnce(3) // total_started
+        .mockResolvedValueOnce(1); // completed (completed_at not null)
+      mockPrismaService.$queryRaw.mockResolvedValue([{ avg_seconds: '300' }]);
+      mockPrismaService.onboarding_state.groupBy.mockResolvedValue([
+        { current_step: 1, _count: { _all: 2 } },
+        { current_step: 5, _count: { _all: 1 } },
       ]);
 
-      const result = await service.getOnboardingFunnelData();
+      const result = await service.getOnboardingFunnelData('tenant-1');
 
       // Portal OnboardingFunnelData contract shape.
       expect(result).toMatchObject({
@@ -1154,34 +1142,74 @@ describe('StatsService', () => {
       });
       expect(result!.step_completion).toEqual(
         expect.arrayContaining([
-          expect.objectContaining({ step_order: 1, completed: 2 }),
+          expect.objectContaining({
+            step_order: 1,
+            completed: 2,
+            conversion_rate: (2 / 3) * 100,
+          }),
           expect.objectContaining({ step_order: 5, completed: 1 }),
         ]),
       );
     });
 
+    // Locking test: the aggregation must run DB-side over the FULL set.
+    // Guards against regressing to a capped findMany (which hard-caps
+    // total_started at 100 and biases every rate for tenants > 100 rows).
+    it('aggregates DB-side over the full set (no 100-row findMany cap)', async () => {
+      mockPrismaService.onboarding_state.count
+        .mockResolvedValueOnce(250) // total_started — exceeds the old 100 cap
+        .mockResolvedValueOnce(200); // completed
+      mockPrismaService.$queryRaw.mockResolvedValue([{ avg_seconds: '120' }]);
+      mockPrismaService.onboarding_state.groupBy.mockResolvedValue([
+        { current_step: 11, _count: { _all: 250 } },
+      ]);
+
+      const result = await service.getOnboardingFunnelData('tenant-1');
+
+      // total_started reflects the full count, not a 100-row sample.
+      expect(result!.total_started).toBe(250);
+      expect(result!.overall_completion_rate).toBe((200 / 250) * 100);
+      // Aggregate primitives are used; the capped findMany is NOT.
+      expect(mockPrismaService.onboarding_state.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1' },
+      });
+      expect(mockPrismaService.onboarding_state.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', completed_at: { not: null } },
+      });
+      expect(mockPrismaService.onboarding_state.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['current_step'],
+          where: { tenant_id: 'tenant-1' },
+          _count: { _all: true },
+        }),
+      );
+      expect(
+        mockPrismaService.onboarding_state.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
     it('should return null on error', async () => {
-      mockPrismaService.onboarding_state.findMany.mockRejectedValue(
+      mockPrismaService.onboarding_state.count.mockRejectedValue(
         new Error('fail'),
       );
 
-      const result = await service.getOnboardingFunnelData();
+      const result = await service.getOnboardingFunnelData('tenant-1');
 
       expect(result).toBeNull();
     });
 
     it('should treat null current_step as step 0', async () => {
-      mockPrismaService.onboarding_state.findMany.mockResolvedValue([
-        {
-          current_step: null,
-          total_steps: 5,
-          started_at: new Date(),
-          completed_at: null,
-        },
+      mockPrismaService.onboarding_state.count
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0);
+      mockPrismaService.$queryRaw.mockResolvedValue([{ avg_seconds: null }]);
+      mockPrismaService.onboarding_state.groupBy.mockResolvedValue([
+        { current_step: null, _count: { _all: 1 } },
       ]);
 
-      const result = await service.getOnboardingFunnelData();
+      const result = await service.getOnboardingFunnelData('tenant-1');
 
+      expect(result!.avg_completion_time).toBe(0);
       expect(result!.step_completion).toEqual([
         expect.objectContaining({ step_order: 0, completed: 1 }),
       ]);
@@ -1519,7 +1547,7 @@ describe('StatsService', () => {
     });
 
     it('getOnboardingFunnelData handles string error', async () => {
-      mockPrismaService.onboarding_state.aggregate.mockRejectedValue(
+      mockPrismaService.onboarding_state.count.mockRejectedValue(
         'onboard failure',
       );
       const result = await service.getOnboardingFunnelData('tn1');

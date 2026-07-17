@@ -143,34 +143,33 @@ export class StatsMetricsService {
   }
   async getOnboardingFunnelData(tenantId: string) {
     try {
-      const states = await this.prisma.onboarding_state.findMany({
-        where: { tenant_id: tenantId },
-        select: {
-          current_step: true,
-          total_steps: true,
-          started_at: true,
-          completed_at: true,
-        },
-        take: 100,
-      });
-      const total = states.length;
-      const completed = states.filter((s) => s.completed_at != null).length;
-      // avg_completion_time (seconds) over states that completed.
-      const durations = states
-        .filter((s) => s.completed_at && s.started_at)
-        .map(
-          (s) => (s.completed_at!.getTime() - s.started_at!.getTime()) / 1000,
-        );
-      const avgCompletion = durations.length
-        ? durations.reduce((a, b) => a + b, 0) / durations.length
-        : 0;
+      // Aggregate DB-side over the FULL set (no 100-row cap) — a capped
+      // findMany biased total_started + every rate. Mirrors getOnboardingStats.
+      const [total, completed, durationRows, stepGroups] = await Promise.all([
+        this.prisma.onboarding_state.count({ where: { tenant_id: tenantId } }),
+        this.prisma.onboarding_state.count({
+          where: { tenant_id: tenantId, completed_at: { not: null } },
+        }),
+        this.prisma.$queryRaw<Array<{ avg_seconds: string | null }>>`
+          SELECT AVG(EXTRACT(EPOCH FROM (completed_at - started_at))) AS avg_seconds
+          FROM onboarding_state
+          WHERE tenant_id = ${tenantId}
+            AND completed_at IS NOT NULL AND started_at IS NOT NULL
+        `,
+        this.prisma.onboarding_state.groupBy({
+          by: ['current_step'],
+          where: { tenant_id: tenantId },
+          _count: { _all: true },
+        }),
+      ]);
+      // AVG() returns numeric (pg → string); coerce and default to 0.
+      const avgCompletion = Number(durationRows?.[0]?.avg_seconds) || 0;
+      // Merge null/0 current_step into one step-0 bucket (old `|| 0`).
       const stepCounts = new Map<number, number>();
-      states.forEach((s) => {
-        const step = s.current_step || 0;
-        stepCounts.set(step, (stepCounts.get(step) || 0) + 1);
-      });
-      // Shape mirrors the portal OnboardingFunnelData contract (the old
-      // total/completed/steps shape drifted so the page read blank).
+      for (const g of stepGroups) {
+        const step = g.current_step ?? 0;
+        stepCounts.set(step, (stepCounts.get(step) || 0) + g._count._all);
+      }
       return {
         total_started: total,
         overall_completion_rate: total ? (completed / total) * 100 : 0,

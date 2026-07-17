@@ -16,6 +16,7 @@ describe('StatsGradeLevelsService', () => {
       },
       classes: { groupBy: jest.fn().mockResolvedValue([]) },
       attendance_entries: { groupBy: jest.fn().mockResolvedValue([]) },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -58,15 +59,10 @@ describe('StatsGradeLevelsService', () => {
     prisma.classes.groupBy.mockResolvedValue([
       { grade_level_id: 'g1', _count: { _all: 2 } },
     ]);
-    prisma.student_enrollments.findMany.mockResolvedValue([
-      { student_id: 's1', grade_level_id: 'g1' },
-      { student_id: 's2', grade_level_id: 'g1' },
-    ]);
-    prisma.attendance_entries.groupBy.mockResolvedValue([
-      { student_id: 's1', status: 'present', _count: { _all: 8 } },
-      { student_id: 's1', status: 'absent', _count: { _all: 2 } },
-      // An attendance row for a student outside the enrolled set is ignored.
-      { student_id: 'ghost', status: 'present', _count: { _all: 5 } },
+    // Attendance is now aggregated DB-side (present/total per grade) over the
+    // FULL enrolled population — no capped student_enrollments page in JS.
+    prisma.$queryRaw.mockResolvedValue([
+      { grade_level_id: 'g1', present: 8, total: 10 },
     ]);
 
     const rows = await service.getGradeLevelOverview('u-1');
@@ -78,7 +74,7 @@ describe('StatsGradeLevelsService', () => {
         level: 1,
         students: 3,
         classes: 2,
-        avgAttendance: 80, // round(8 / (8 + 2) * 100)
+        avgAttendance: 80, // round(8 / 10 * 100)
       },
       {
         gradeLevelId: 'g2',
@@ -91,6 +87,19 @@ describe('StatsGradeLevelsService', () => {
     ]);
   });
 
+  it('coerces bigint present/total attendance columns to safe numbers', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.grade_levels.findMany.mockResolvedValue([
+      { id: 'g1', name: 'Grade 1', level: 1 },
+    ]);
+    prisma.$queryRaw.mockResolvedValue([
+      { grade_level_id: 'g1', present: BigInt(9), total: BigInt(12) },
+    ]);
+
+    const rows = await service.getGradeLevelOverview('u-1');
+    expect(rows[0].avgAttendance).toBe(75); // round(9 / 12 * 100)
+  });
+
   it('yields 0% attendance when there are enrolled students but no attendance rows', async () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
     prisma.grade_levels.findMany.mockResolvedValue([
@@ -99,12 +108,42 @@ describe('StatsGradeLevelsService', () => {
     prisma.student_enrollments.groupBy.mockResolvedValue([
       { grade_level_id: 'g1', _count: { student_id: 1 } },
     ]);
-    prisma.student_enrollments.findMany.mockResolvedValue([
-      { student_id: 's1', grade_level_id: 'g1' },
-    ]);
-    prisma.attendance_entries.groupBy.mockResolvedValue([]);
+    prisma.$queryRaw.mockResolvedValue([]);
 
     const rows = await service.getGradeLevelOverview('u-1');
     expect(rows[0].avgAttendance).toBe(0);
+  });
+
+  it('aggregates attendance over the FULL population — no capped findMany page', async () => {
+    // Locking test: the old code paged student_enrollments with take:5000 and
+    // reduced present/total in JS, so a grade whose students all fell past the
+    // cap silently reported 0%. Attendance must now come from a single uncapped
+    // $queryRaw joining attendance_entries -> student_enrollments, grouped by
+    // grade, scoped to the caller tenant + enrolled statuses + the grade ids.
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.grade_levels.findMany.mockResolvedValue([
+      { id: 'g1', name: 'Grade 1', level: 1 },
+    ]);
+    prisma.$queryRaw.mockResolvedValue([
+      { grade_level_id: 'g1', present: 5, total: 5 },
+    ]);
+
+    const rows = await service.getGradeLevelOverview('u-1');
+
+    // Attendance no longer pulls a capped page of enrolments into JS.
+    expect(prisma.student_enrollments.findMany).not.toHaveBeenCalled();
+    // And no longer groups attendance client-side.
+    expect(prisma.attendance_entries.groupBy).not.toHaveBeenCalled();
+    // The DB-side aggregate ran and its return shape is preserved.
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(rows[0].avgAttendance).toBe(100);
+
+    // tenant + grade ids + both enrolled-status literals are bound parameters
+    // (never string-interpolated) of the aggregate query.
+    const sql = prisma.$queryRaw.mock.calls[0][0] as { values: unknown[] };
+    expect(sql.values).toContain('t1');
+    expect(sql.values).toContain('g1');
+    expect(sql.values).toContain('enrolled');
+    expect(sql.values).toContain('active');
   });
 });

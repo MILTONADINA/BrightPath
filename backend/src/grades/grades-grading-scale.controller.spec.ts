@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { GradesGradingScaleController } from './grades-grading-scale.controller';
 import { GradesGradingScaleService } from './grades-grading-scale.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -14,7 +15,9 @@ describe('GradesGradingScaleController + Service', () => {
     grading_systems: {
       findFirst: jest.fn(),
       upsert: jest.fn(),
+      create: jest.fn(),
     },
+    $executeRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -64,14 +67,9 @@ describe('GradesGradingScaleController + Service', () => {
   });
 
   describe('upsertBand', () => {
-    it('merges a single band by grade label and upserts scoped to tenant', async () => {
-      mockPrisma.grading_systems.findFirst.mockResolvedValue({
-        grade_ranges: [
-          { grade: 'A', min_score: 80, max_score: 100, points: 4 },
-          { grade: 'B', min_score: 60, max_score: 79, points: 3 },
-        ],
-      });
-      mockPrisma.grading_systems.upsert.mockResolvedValue({});
+    it('merges a single band via ONE atomic UPDATE scoped to tenant (no read-modify-write)', async () => {
+      // Existing row → the atomic UPDATE reports 1 row affected.
+      mockPrisma.$executeRaw.mockResolvedValue(1);
 
       const result = await controller.upsertBand(
         {
@@ -84,34 +82,102 @@ describe('GradesGradingScaleController + Service', () => {
         req,
       );
 
-      const upsertArg = mockPrisma.grading_systems.upsert.mock.calls[0][0];
-      expect(upsertArg.where).toEqual({
-        tenant_id_system_type: {
-          tenant_id: 'tenant-1',
-          system_type: 'letter',
-        },
-      });
-      const ranges = upsertArg.update.grade_ranges as Array<{
-        grade: string;
-        min_score: number;
-      }>;
-      // A replaced (not duplicated), B retained → still 2 bands
-      expect(ranges).toHaveLength(2);
-      expect(ranges.find((b) => b.grade === 'A')?.min_score).toBe(85);
+      // The merge happens in SQL — never a JS read (findFirst) followed by a
+      // whole-array write (upsert/create), which is what allowed clobbering.
+      expect(mockPrisma.grading_systems.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.grading_systems.upsert).not.toHaveBeenCalled();
+      expect(mockPrisma.grading_systems.create).not.toHaveBeenCalled();
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+
+      const sql = mockPrisma.$executeRaw.mock.calls[0][0];
+      const text = (sql.strings as string[]).join(' ');
+      expect(text).toContain('UPDATE grading_systems');
+      expect(text).toContain('jsonb_agg');
+      // All inputs are bound params (never interpolated into the SQL text).
+      const values = sql.values as unknown[];
+      expect(values).toContain('tenant-1'); // tenant scope
+      expect(values).toContain('A'); // incoming grade to drop-then-replace
+      expect(
+        values.some((v) => typeof v === 'string' && v.includes('"grade":"A"')),
+      ).toBe(true); // the new band JSON, bound not inlined
       expect(result.success).toBe(true);
+      expect(result.band.min_score).toBe(85);
     });
 
     it('creates the first band when no scale exists yet', async () => {
-      mockPrisma.grading_systems.findFirst.mockResolvedValue(null);
-      mockPrisma.grading_systems.upsert.mockResolvedValue({});
+      // Atomic UPDATE affects 0 rows → fall back to create().
+      mockPrisma.$executeRaw.mockResolvedValue(0);
+      mockPrisma.grading_systems.create.mockResolvedValue({});
 
       await service.upsertBand(
         { grade: 'A', min_score: 80, max_score: 100, points: 4 },
         'tenant-1',
       );
 
-      const upsertArg = mockPrisma.grading_systems.upsert.mock.calls[0][0];
-      expect(upsertArg.create.grade_ranges).toHaveLength(1);
+      const createArg = mockPrisma.grading_systems.create.mock.calls[0][0];
+      expect(createArg.data.tenant_id).toBe('tenant-1');
+      expect(createArg.data.system_type).toBe('letter');
+      expect(createArg.data.grade_ranges).toHaveLength(1);
+    });
+
+    it('falls back to the atomic merge if a concurrent writer wins the create race (P2002)', async () => {
+      // First atomic UPDATE finds no row (0), create loses the race (P2002),
+      // then the retry atomic UPDATE lands the band on the row the winner made.
+      mockPrisma.$executeRaw.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+      const p2002 = new Prisma.PrismaClientKnownRequestError(
+        'Unique constraint failed',
+        { code: 'P2002', clientVersion: 'test' },
+      );
+      mockPrisma.grading_systems.create.mockRejectedValue(p2002);
+
+      const result = await service.upsertBand(
+        { grade: 'B', min_score: 60, max_score: 79, points: 3 },
+        'tenant-1',
+      );
+
+      expect(mockPrisma.grading_systems.create).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2); // initial + retry
+      expect(result).toEqual({
+        success: true,
+        band: {
+          grade: 'B',
+          min_score: 60,
+          max_score: 79,
+          points: 3,
+          description: null,
+          is_active: true,
+        },
+      });
+    });
+
+    // Concurrency lock: two per-band submissions must NOT clobber each other.
+    // The old code did findFirst → mutate array in JS → upsert whole array, so
+    // the second writer overwrote the first's band (lost update). Now each write
+    // is a single atomic UPDATE that merges DB-side, so both bands survive.
+    it('does not clobber concurrent bands — each write is one atomic merge, no shared JS read', async () => {
+      mockPrisma.$executeRaw.mockResolvedValue(1); // both hit the existing row
+
+      await Promise.all([
+        service.upsertBand(
+          { grade: 'A', min_score: 90, max_score: 100, points: 4 },
+          'tenant-1',
+        ),
+        service.upsertBand(
+          { grade: 'B', min_score: 80, max_score: 89, points: 3 },
+          'tenant-1',
+        ),
+      ]);
+
+      // No read-modify-write path was taken by EITHER writer.
+      expect(mockPrisma.grading_systems.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.grading_systems.upsert).not.toHaveBeenCalled();
+      // Two independent atomic merges — neither reads the other's in-flight array.
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2);
+      const grades = mockPrisma.$executeRaw.mock.calls.map((c) => {
+        const values = c[0].values as unknown[];
+        return values.find((v) => v === 'A' || v === 'B');
+      });
+      expect(grades).toEqual(expect.arrayContaining(['A', 'B']));
     });
   });
 });

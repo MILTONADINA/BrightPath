@@ -42,7 +42,6 @@ export class GradesGradingScaleService {
 
   /** Upsert a single grade band into the scale, merging by grade label. */
   async upsertBand(input: SingleGradeScaleInput, tenantId: string) {
-    const existing = await this.getScale(tenantId);
     const band: GradeScaleBand = {
       grade: input.grade,
       min_score: input.min_score,
@@ -52,28 +51,69 @@ export class GradesGradingScaleService {
       is_active: input.is_active ?? true,
     };
 
-    const merged = existing.filter((b) => b.grade !== band.grade);
-    merged.push(band);
-    merged.sort((a, b) => b.min_score - a.min_score);
+    // Existing row: recompute grade_ranges entirely in SQL (drop any band with
+    // the same grade label, append the incoming band, re-sort by min_score
+    // desc) in ONE atomic UPDATE. This closes the read-modify-write window that
+    // let concurrent per-band submissions silently clobber each other's bands.
+    const affected = await this.atomicMergeBand(tenantId, band);
+    if (affected > 0) return { success: true, band };
 
-    await this.prisma.grading_systems.upsert({
-      where: {
-        tenant_id_system_type: { tenant_id: tenantId, system_type: 'letter' },
-      },
-      update: {
-        grade_ranges: merged as unknown as Prisma.InputJsonValue,
-        is_active: true,
-        is_default: true,
-      },
-      create: {
-        tenant_id: tenantId,
-        system_type: 'letter',
-        is_active: true,
-        is_default: true,
-        grade_ranges: merged as unknown as Prisma.InputJsonValue,
-      },
-    });
+    // No row yet — first write for this tenant. If a concurrent writer wins the
+    // create race (@@unique[tenant_id, system_type] → P2002), fall back to the
+    // same atomic merge so their bands survive too.
+    try {
+      await this.prisma.grading_systems.create({
+        data: {
+          tenant_id: tenantId,
+          system_type: 'letter',
+          is_active: true,
+          is_default: true,
+          grade_ranges: [band] as unknown as Prisma.InputJsonValue,
+        },
+      });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        await this.atomicMergeBand(tenantId, band);
+      } else {
+        throw err;
+      }
+    }
 
     return { success: true, band };
+  }
+
+  /**
+   * Atomic single-statement merge of one band into grading_systems.grade_ranges
+   * for the tenant's `letter` row. All inputs are bound (no interpolation).
+   * Returns the number of rows updated (0 when the tenant has no scale yet).
+   */
+  private atomicMergeBand(
+    tenantId: string,
+    band: GradeScaleBand,
+  ): Promise<number> {
+    const bandJson = JSON.stringify(band);
+    return this.prisma.$executeRaw(Prisma.sql`
+      UPDATE grading_systems
+      SET grade_ranges = (
+            SELECT COALESCE(
+              jsonb_agg(e ORDER BY (e->>'min_score')::numeric DESC),
+              '[]'::jsonb
+            )
+            FROM (
+              SELECT x AS e
+              FROM jsonb_array_elements(COALESCE(grade_ranges, '[]'::jsonb)) x
+              WHERE x->>'grade' <> ${band.grade}
+              UNION ALL
+              SELECT ${bandJson}::jsonb
+            ) merged
+          ),
+          is_active = true,
+          is_default = true
+      WHERE tenant_id = ${tenantId}::uuid
+        AND system_type = 'letter'
+    `);
   }
 }

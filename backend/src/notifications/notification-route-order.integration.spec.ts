@@ -28,12 +28,13 @@ import { ResponseInterceptor } from '../common/interceptors/response.interceptor
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 
 const prisma = {
-  // unregisterDeviceToken → removeDeviceTokens → tenant_settings.findFirst.
-  // null short-circuits before any update, so this alone drives a 200.
+  // unregisterDeviceToken → removeDeviceTokens → a single atomic $executeRaw
+  // UPDATE (0 rows affected here is a no-op), which drives a 200.
   tenant_settings: {
     findFirst: jest.fn().mockResolvedValue(null),
     update: jest.fn(),
   },
+  $executeRaw: jest.fn().mockResolvedValue(0),
 };
 
 const setUser = {
@@ -89,9 +90,11 @@ describe('notifications route resolution (literal device-token vs :id)', () => {
       .send({ token: 'fcm-token-abc' })
       .expect(200);
     expect(res.body.success).toBe(true);
-    // Proves the handler ran (the :id ParseUUIDPipe would have 400'd first).
-    expect(prisma.tenant_settings.findFirst).toHaveBeenCalledWith({
-      where: { setting_category: 'device_tokens_u1' },
-    });
+    // Proves the handler ran (the :id ParseUUIDPipe would have 400'd first):
+    // the atomic removeDeviceTokens UPDATE is bound with the user's row key.
+    expect(prisma.$executeRaw).toHaveBeenCalled();
+    const sql = prisma.$executeRaw.mock.calls[0][0] as { values: unknown[] };
+    expect(sql.values).toContain('device_tokens_u1');
+    expect(sql.values).toContain('fcm-token-abc');
   });
 });

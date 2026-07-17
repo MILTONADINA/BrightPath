@@ -102,6 +102,7 @@ describe('AttendanceController', () => {
       expect(mockAttendanceService.createRecord).toHaveBeenCalledWith(
         'u1',
         dto,
+        req.userRoles, // object-level authz: caller roles forwarded
       );
       expect(result).toEqual({ id: 'r1' });
     });
@@ -376,7 +377,12 @@ describe('AttendanceController', () => {
     it('should fall back to empty string', async () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
       await controller.bulkUpsertEntries([] as any, noTenantReq());
-      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith([], '');
+      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith(
+        [],
+        '',
+        'u1',
+        undefined,
+      );
     });
   });
 
@@ -569,13 +575,23 @@ describe('AttendanceController', () => {
     it('should fall back to empty string when tenant_id missing', () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
       controller.bulkUpsertEntries([] as any, noTenantReq());
-      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith([], '');
+      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith(
+        [],
+        '',
+        'u1',
+        undefined,
+      );
     });
 
     it('should fall back to empty string when req.user undefined', () => {
       getSvc().bulkUpsertEntries = jest.fn().mockResolvedValue({});
       controller.bulkUpsertEntries([] as any, reqNoUser());
-      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith([], '');
+      expect(getSvc().bulkUpsertEntries).toHaveBeenCalledWith(
+        [],
+        '',
+        undefined,
+        undefined,
+      );
     });
   });
 

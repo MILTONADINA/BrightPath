@@ -21,8 +21,9 @@ export class AttendanceService {
   createRecord(
     userId: string,
     data: Prisma.attendance_recordsUncheckedCreateInput,
+    roles?: string[],
   ) {
-    return this.recordsSvc.createRecord(userId, data);
+    return this.recordsSvc.createRecord(userId, data, roles);
   }
 
   async upsertEntry(
@@ -51,8 +52,10 @@ export class AttendanceService {
   bulkUpsertEntries(
     data: Prisma.attendance_entriesUncheckedCreateInput[],
     tenantId: string,
+    userId?: string,
+    roles?: string[],
   ) {
-    return this.bulkSvc.bulkUpsertEntries(data, tenantId);
+    return this.bulkSvc.bulkUpsertEntries(data, tenantId, userId, roles);
   }
 
   findAllRecords(
@@ -101,7 +104,12 @@ export class AttendanceService {
     return this.recordsSvc.updateRecord(id, data, tenantId, userId, roles);
   }
 
-  removeRecord(id: string, tenantId: string, userId?: string, roles?: string[]) {
+  removeRecord(
+    id: string,
+    tenantId: string,
+    userId?: string,
+    roles?: string[],
+  ) {
     return this.recordsSvc.removeRecord(id, tenantId, userId, roles);
   }
 

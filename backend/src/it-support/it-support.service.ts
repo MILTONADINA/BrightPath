@@ -6,6 +6,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone, tenantDayStartUtc } from '../common/tenant-timezone.util'; // prettier-ignore
+import { countTicketStats } from './it-support-stats.helper';
 
 @Injectable()
 export class ItSupportService {
@@ -14,34 +15,15 @@ export class ItSupportService {
   // Stats (using tenant_settings to track IT tickets)
 
   async getStats(tenantId: string) {
-    // Use tenant_settings to store IT support data
-    const tickets = await this.prisma.tenant_settings.findMany({
-      where: {
-        tenant_id: tenantId,
-        setting_category: { startsWith: 'it_ticket_' },
-      },
-      take: 500,
-    });
-
-    const ticketData = tickets.map(
-      (t) => t.settings as Record<string, unknown>,
+    // Ticket buckets are counted DB-side over the FULL set (helper) — a capped
+    // findMany page silently under-counts past the cap. R75: the "resolved
+    // today" boundary is the tenant-LOCAL day start, not server-UTC.
+    const tz = await resolveTenantTimezone(this.prisma, tenantId);
+    const stats = await countTicketStats(
+      this.prisma,
+      tenantId,
+      tenantDayStartUtc(tz),
     );
-
-    const openTickets = ticketData.filter((t) =>
-      ['open', 'in_progress'].includes(String((t?.status as string) ?? '')),
-    ).length;
-
-    const tz = await resolveTenantTimezone(this.prisma, tenantId); // R75: tenant-local day start, not server-UTC
-    const today = tenantDayStartUtc(tz);
-    const resolvedToday = ticketData.filter(
-      (t) =>
-        t?.status === 'resolved' &&
-        new Date(String((t?.resolved_at as string) ?? '')) >= today,
-    ).length;
-
-    const criticalIssues = ticketData.filter(
-      (t) => t?.priority === 'critical' && t?.status === 'open',
-    ).length;
 
     // Count devices from tenant_settings
     const devices = await this.prisma.tenant_settings.count({
@@ -52,10 +34,10 @@ export class ItSupportService {
     });
 
     return {
-      openTickets,
-      resolvedToday,
+      openTickets: stats.openTickets,
+      resolvedToday: stats.resolvedToday,
       activeDevices: devices,
-      criticalIssues,
+      criticalIssues: stats.criticalIssues,
     };
   }
 

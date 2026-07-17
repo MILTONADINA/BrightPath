@@ -2,37 +2,25 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { toTimeOfDay } from '../common/time-of-day.helper';
-import { assertClassInTenant } from './attendance-record-fk-guard';
 import {
   ATTENDANCE_ENTRIES_INCLUDE,
   ATTENDANCE_LIST_INCLUDE,
 } from './attendance-entries-include';
 import { assertAttendanceRecordMutable } from './attendance-record-authz.helper';
+import { createAttendanceRecord } from './attendance-write-authz.helper';
 
 @Injectable()
 export class AttendanceRecordsService {
   constructor(private prisma: PrismaService) {}
-  async createRecord(
+  // Delegates to the shared helper (tenant + object-level ownership authz +
+  // insert) so this service stays under the 200-line cap; `roles` threads the
+  // caller's roles for the assertCanMarkClass gate (privileged bypass).
+  createRecord(
     userId: string,
     data: Prisma.attendance_recordsUncheckedCreateInput,
+    roles?: string[],
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user || !user.tenant_id)
-      throw new ForbiddenException('User not found or no tenant associated');
-    await assertClassInTenant(this.prisma, user.tenant_id, data.class_id);
-    return this.prisma.attendance_records.create({
-      data: {
-        class_id: data.class_id,
-        date: new Date(data.date as unknown as string),
-        notes: data.notes,
-        tenant_id: user.tenant_id,
-        marked_by: userId,
-        marked_at: new Date(),
-      },
-    });
+    return createAttendanceRecord(this.prisma, userId, data, roles);
   }
   async upsertEntry(
     data: Prisma.attendance_entriesUncheckedCreateInput,

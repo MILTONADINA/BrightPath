@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AssignmentFilesService } from './assignment-files.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -15,6 +19,7 @@ describe('AssignmentFilesService', () => {
       students: { findFirst: jest.fn() },
       assignment_submissions: { findFirst: jest.fn() },
       assignment_reminders: { findFirst: jest.fn(), updateMany: jest.fn() },
+      lms_assignments: { findFirst: jest.fn() },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -148,16 +153,60 @@ describe('AssignmentFilesService', () => {
   });
 
   describe('removeReminder (soft delete)', () => {
-    it('soft-deletes a tenant-owned reminder', async () => {
-      prisma.assignment_reminders.findFirst.mockResolvedValue({ id: 'r1' });
+    it('soft-deletes a reminder the caller owns (parent assignment creator)', async () => {
+      prisma.assignment_reminders.findFirst.mockResolvedValue({
+        id: 'r1',
+        assignment_id: 'a1',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
       prisma.assignment_reminders.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.removeReminder('r1', 'u1');
 
       expect(prisma.assignment_reminders.findFirst).toHaveBeenCalledWith({
         where: { id: 'r1', tenant_id: 't1', deleted_at: null },
-        select: { id: true },
+        select: { id: true, assignment_id: true },
       });
+      expect(prisma.lms_assignments.findFirst).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 't1' },
+        select: { created_by: true },
+      });
+      expect(prisma.assignment_reminders.updateMany).toHaveBeenCalledWith({
+        where: { id: 'r1', tenant_id: 't1', deleted_at: null },
+        data: { deleted_at: expect.any(Date) },
+      });
+      expect(result).toEqual({ id: 'r1', deleted: true });
+    });
+
+    it('rejects a non-owner plain teacher (ForbiddenException, no delete)', async () => {
+      // object-level IDOR: reminder is in-tenant but the parent assignment was
+      // created by ANOTHER teacher; a plain teacher must not delete it.
+      prisma.assignment_reminders.findFirst.mockResolvedValue({
+        id: 'r1',
+        assignment_id: 'a1',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        created_by: 'owner-teacher',
+      });
+
+      await expect(
+        service.removeReminder('r1', 'u1', ['teacher']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.assignment_reminders.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('lets a privileged role (admin) delete a foreign-owned reminder', async () => {
+      prisma.assignment_reminders.findFirst.mockResolvedValue({
+        id: 'r1',
+        assignment_id: 'a1',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        created_by: 'owner-teacher',
+      });
+      prisma.assignment_reminders.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.removeReminder('r1', 'u1', ['admin']);
+
       expect(prisma.assignment_reminders.updateMany).toHaveBeenCalledWith({
         where: { id: 'r1', tenant_id: 't1', deleted_at: null },
         data: { deleted_at: expect.any(Date) },
@@ -167,6 +216,19 @@ describe('AssignmentFilesService', () => {
 
     it('throws 404 when reminder is absent / already deleted', async () => {
       prisma.assignment_reminders.findFirst.mockResolvedValue(null);
+      await expect(service.removeReminder('r1', 'u1')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(prisma.lms_assignments.findFirst).not.toHaveBeenCalled();
+      expect(prisma.assignment_reminders.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('throws 404 when the parent assignment is missing', async () => {
+      prisma.assignment_reminders.findFirst.mockResolvedValue({
+        id: 'r1',
+        assignment_id: 'a1',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue(null);
       await expect(service.removeReminder('r1', 'u1')).rejects.toBeInstanceOf(
         NotFoundException,
       );

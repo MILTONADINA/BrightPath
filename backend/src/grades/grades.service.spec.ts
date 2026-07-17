@@ -366,6 +366,76 @@ describe('GradesService', () => {
       expect(result).toEqual([{ id: 'g1' }, { id: 'g2' }]);
     });
 
+    // Audit-trail gap (MED): the single POST /grades path logs a CREATE audit
+    // entry per grade, but the bulk save path wrote grades with NO record — the
+    // exact blind spot an audit trail exists to close. Every bulk-saved grade
+    // must now produce one entry with the actor, tenant, and resource id.
+    it('writes a CREATE audit entry per bulk-saved grade', async () => {
+      const grades = [
+        {
+          tenant_id: 't1',
+          student_id: 's1',
+          subject_id: 'sub1',
+          assessment_id: 'a1',
+          class_id: 'c1',
+          term_id: 'term1',
+          marks_obtained: 80,
+          max_marks: 100,
+        },
+        {
+          tenant_id: 't1',
+          student_id: 's2',
+          subject_id: 'sub1',
+          assessment_id: 'a1',
+          class_id: 'c1',
+          term_id: 'term1',
+          marks_obtained: 70,
+          max_marks: 100,
+        },
+      ];
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a1', max_marks: 100 },
+      ]);
+      mockPrismaService.grades.upsert
+        .mockReturnValueOnce({
+          id: 'g1',
+          tenant_id: 't1',
+          marks_obtained: 80,
+          letter_grade: 'A',
+        })
+        .mockReturnValueOnce({
+          id: 'g2',
+          tenant_id: 't1',
+          marks_obtained: 70,
+          letter_grade: 'B',
+        });
+      (mockPrismaService as any).$transaction = jest.fn(async (fn: any) =>
+        typeof fn === 'function' ? fn(mockPrismaService) : Promise.all(fn),
+      );
+      (audit.log as jest.Mock).mockClear();
+
+      await service.createBulk(grades as any, 'user-1');
+
+      expect(audit.log).toHaveBeenCalledTimes(2);
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'CREATE',
+          resourceType: 'Grade',
+          resourceId: 'g1',
+          userId: 'user-1',
+          tenantId: 't1',
+        }),
+      );
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'CREATE',
+          resourceType: 'Grade',
+          resourceId: 'g2',
+          userId: 'user-1',
+        }),
+      );
+    });
+
     // R17-02: createBulk must route through the idempotent bulkUpsert
     // (grades.upsert on the composite unique key) — NOT a naive createMany that
     // 500s the whole batch on re-save (P2002) and collides with soft-delete
@@ -1203,6 +1273,40 @@ describe('GradesService', () => {
       expect(mockTx.grades.create).toHaveBeenCalled();
       expect(mockTx.grades.update).not.toHaveBeenCalled();
       expect(result.id).toBe('new-1');
+    });
+
+    // Audit-trail gap (MED): the single upsert save path must also write an
+    // audit entry (it previously did not — same blind spot as bulkUpsert).
+    it('writes a CREATE audit entry for the single upsert save', async () => {
+      const mockTx = {
+        grades: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          update: jest.fn(),
+          create: jest.fn().mockResolvedValue({
+            id: 'new-1',
+            tenant_id: 'tenant-1',
+            marks_obtained: 85,
+            letter_grade: 'A',
+          }),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
+      (audit.log as jest.Mock).mockClear();
+
+      await service.upsert(dto, 'user-1');
+
+      expect(audit.log).toHaveBeenCalledTimes(1);
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'CREATE',
+          resourceType: 'Grade',
+          resourceId: 'new-1',
+          userId: 'user-1',
+          tenantId: 'tenant-1',
+        }),
+      );
     });
 
     // Domain invariant (HIGH): /grades/upsert used to skip the marks<=max check

@@ -1295,7 +1295,9 @@ describe('StatsService', () => {
           _avg: { percentage: true },
           where: expect.objectContaining({
             tenant_id: 'tenant-1',
-            percentage: { gt: 0 },
+            // Denominator + average span ALL graded rows (a genuine 0 is a real
+            // fail and must stay counted) — mirrors stats-dashboard, not gt:0.
+            percentage: { not: null },
           }),
         }),
       );
@@ -1318,28 +1320,33 @@ describe('StatsService', () => {
       });
     });
 
-    it('should skip grades with zero or negative percentage', async () => {
+    // Pass-rate denominator (LOW business-math): a genuine 0 is a real fail and
+    // must stay in the denominator. The old `gt: 0` dropped it, inflating the
+    // rate (2/3=67% not 2/4=50% for {80,80,30,0}); the numerator (>= 50) and
+    // denominator now draw from the SAME `not: null` population.
+    it('counts a genuine zero in the pass-rate denominator (2/4 not 2/3)', async () => {
       mockPrismaService.class_sections.findMany.mockResolvedValue([
         { id: 'cs-1', name: 'Class A' },
       ]);
-      // SQL filters out percentage <= 0, so only the 70 grade counts
+      // {80, 80, 30, 0}: all 4 graded rows count (percentage not null), 2 pass.
       mockPrismaService.grades.groupBy
         .mockResolvedValueOnce([
           {
             class_section_id: 'cs-1',
-            _avg: { percentage: 70 },
-            _count: { _all: 1 },
+            _avg: { percentage: 47.5 },
+            _count: { _all: 4 },
           },
         ])
         .mockResolvedValueOnce([
-          { class_section_id: 'cs-1', _count: { _all: 1 } },
+          { class_section_id: 'cs-1', _count: { _all: 2 } },
         ]);
       mockPrismaService.student_enrollments.groupBy.mockResolvedValue([]);
 
       const result = await service.getClassComparisons('user-1');
 
-      expect(result[0].totalGrades).toBe(1);
-      expect(result[0].averageScore).toBe(70);
+      expect(result[0].totalGrades).toBe(4);
+      expect(result[0].passRate).toBe(50); // 2/4 = 50, NOT the old 2/3 = 67
+      expect(result[0].averageScore).toBe(48); // round(47.5)
     });
 
     it('should compute partial pass rate when some grades fail', async () => {

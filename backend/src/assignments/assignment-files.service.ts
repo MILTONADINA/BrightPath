@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertAssignmentMutator } from './assignment-tenant-guard';
 
 /**
  * AssignmentFilesService — soft/hard-delete attachments and reminders bound to
@@ -94,19 +95,36 @@ export class AssignmentFilesService {
     return { id: fileId, deleted: true };
   }
 
-  /** Soft-delete a configured assignment reminder (has deleted_at). */
+  /**
+   * Soft-delete a configured assignment reminder (has deleted_at).
+   *
+   * Object-level authz: the reminder inherits its parent assignment's ownership,
+   * so only that assignment's owner (or a privileged role) may delete its
+   * reminder rules — mirrors createReminders / updateReminder on the sibling
+   * AssignmentRemindersService. Without this a plain teacher could delete another
+   * teacher's reminder rules by tenant-scope alone.
+   */
   async removeReminder(
     reminderId: string,
     userId: string,
+    roles?: string[],
   ): Promise<{ id: string; deleted: true }> {
     const tenantId = await this.resolveTenantId(userId);
     const reminder = await this.prisma.assignment_reminders.findFirst({
       where: { id: reminderId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+      select: { id: true, assignment_id: true },
     });
     if (!reminder) {
       throw new NotFoundException('Assignment reminder not found');
     }
+    const assignment = await this.prisma.lms_assignments.findFirst({
+      where: { id: reminder.assignment_id, tenant_id: tenantId },
+      select: { created_by: true },
+    });
+    if (!assignment) {
+      throw new NotFoundException('Assignment not found');
+    }
+    assertAssignmentMutator(assignment.created_by, userId, roles);
     await this.prisma.assignment_reminders.updateMany({
       where: { id: reminderId, tenant_id: tenantId, deleted_at: null },
       data: { deleted_at: new Date() },

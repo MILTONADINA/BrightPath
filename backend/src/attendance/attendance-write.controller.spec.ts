@@ -53,6 +53,7 @@ describe('AttendanceWriteController', () => {
       expect(mockAttendanceService.createRecord).toHaveBeenCalledWith(
         'u1',
         dto,
+        req.userRoles, // object-level authz: caller roles are forwarded
       );
       expect(result).toEqual({ id: 'r1' });
     });
@@ -88,6 +89,8 @@ describe('AttendanceWriteController', () => {
       expect(mockAttendanceService.bulkUpsertEntries).toHaveBeenCalledWith(
         dtos,
         't1',
+        'u1', // object-level authz: caller id forwarded
+        req.userRoles, // ...and caller roles
       );
       expect(result).toEqual([]);
     });
@@ -101,6 +104,8 @@ describe('AttendanceWriteController', () => {
       expect(mockAttendanceService.bulkUpsertEntries).toHaveBeenCalledWith(
         [],
         '',
+        'u1',
+        undefined,
       );
     });
 
@@ -110,6 +115,8 @@ describe('AttendanceWriteController', () => {
       expect(mockAttendanceService.bulkUpsertEntries).toHaveBeenCalledWith(
         [],
         '',
+        undefined,
+        undefined,
       );
     });
   });

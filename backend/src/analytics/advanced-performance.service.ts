@@ -146,7 +146,7 @@ export class AdvancedPerformanceService {
           FILTER (WHERE marks_obtained >= 0 AND max_marks > 0) AS avg_gpa,
         COUNT(*) FILTER (
           WHERE marks_obtained >= 0 AND max_marks > 0
-            AND (marks_obtained / NULLIF(max_marks, 0)) * 100 >= 60
+            AND (marks_obtained / NULLIF(max_marks, 0)) * 100 >= 50
         ) AS passing_grades
       FROM grades
       WHERE tenant_id = ${user.tenant_id}::uuid AND deleted_at IS NULL
@@ -156,18 +156,17 @@ export class AdvancedPerformanceService {
     const passingCount = Number(gradeAgg[0]?.passing_grades ?? 0);
     const passRate = validGrades > 0 ? (passingCount / validGrades) * 100 : 0;
 
-    const [invoiceTotal, invoicePaid] = await Promise.all([
-      this.prisma.invoices.aggregate({
-        _sum: { total_amount: true },
-        where: { tenant_id: user.tenant_id, deleted_at: null },
-      }),
-      this.prisma.invoices.aggregate({
-        _sum: { total_amount: true },
-        where: { tenant_id: user.tenant_id, deleted_at: null, status: 'paid' },
-      }),
-    ]);
-    const totalAmount = Number(invoiceTotal._sum.total_amount ?? 0);
-    const paidAmount = Number(invoicePaid._sum.total_amount ?? 0);
+    // Ledger-based collection rate: SUM(amount_paid) / SUM(total_amount) over
+    // the SAME invoice population. Summing only total_amount of status='paid'
+    // rows dropped every PARTIAL payment (a 'partial' invoice with
+    // amount_paid=900/1000 contributed 0), reporting ~0% when money was in fact
+    // collected. Mirrors stats-dashboard + owner-analytics (both use amount_paid).
+    const invoiceTotals = await this.prisma.invoices.aggregate({
+      _sum: { total_amount: true, amount_paid: true },
+      where: { tenant_id: user.tenant_id, deleted_at: null },
+    });
+    const totalAmount = Number(invoiceTotals._sum.total_amount ?? 0);
+    const paidAmount = Number(invoiceTotals._sum.amount_paid ?? 0);
     const collectionRate =
       totalAmount > 0 ? (paidAmount / totalAmount) * 100 : 0;
 

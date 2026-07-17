@@ -41,6 +41,9 @@ export class AttendanceWriteController {
     return this.attendanceService.createRecord(
       req.user!.sub,
       dto as unknown as Prisma.attendance_recordsUncheckedCreateInput,
+      // Object-level authz: forward caller roles so a plain teacher can only
+      // create a record for a class assigned to them (mirrors the mark path).
+      req.userRoles,
     );
   }
 
@@ -70,6 +73,10 @@ export class AttendanceWriteController {
     return this.attendanceService.bulkUpsertEntries(
       dtos as unknown as Prisma.attendance_entriesUncheckedCreateInput[],
       tenantId,
+      // Object-level authz: forward caller id + roles so a plain teacher can
+      // only upsert entries into a class assigned to them (mirrors mark path).
+      req.user?.sub,
+      req.userRoles,
     );
   }
 
@@ -85,7 +92,7 @@ export class AttendanceWriteController {
     @Body() dto: BulkMarkAttendanceDto,
   ) {
     return this.attendanceService.markBulkAttendance(
-      req.user!.sub,
+      req.user.sub,
       dto.classId,
       new Date(dto.date),
       dto.studentIds,

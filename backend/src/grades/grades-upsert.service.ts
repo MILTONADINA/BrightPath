@@ -9,10 +9,15 @@ import {
   assertGradeMarksWithinAssessmentMax,
   resolveAssessmentMaxByAssessment,
 } from './grades-marks-guard.helper';
+import { AuditService } from '../audit/audit.service';
+import { logGradeWrite, logGradeWrites } from './grade-audit.helper';
 
 @Injectable()
 export class GradesUpsertService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private audit: AuditService,
+  ) {}
 
   /**
    * BDB-3 (soft delete): a soft-deleted grade still occupies the unique
@@ -65,7 +70,7 @@ export class GradesUpsertService {
       dto.marks_obtained,
     );
     const serverMax = assessmentMax ?? dto.max_marks;
-    return this.prisma.$transaction(
+    const row = await this.prisma.$transaction(
       async (tx) => {
         // Dedup lookup intentionally does NOT filter deleted_at: a soft-deleted
         // row still holds the unique slot (see createOrRestore), so the upsert
@@ -120,6 +125,7 @@ export class GradesUpsertService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+    return logGradeWrite(this.audit, userId, row);
   }
 
   async bulkUpsert(dtos: CreateGradeDto[], userId: string) {
@@ -131,7 +137,7 @@ export class GradesUpsertService {
       dtos,
     );
     const now = new Date();
-    return this.prisma.$transaction(
+    const rows = await this.prisma.$transaction(
       async (tx) => {
         // Published-lock INSIDE the tx (Serializable): a concurrent publish
         // between the check and the upserts aborts+retries, never overwrites.
@@ -183,5 +189,6 @@ export class GradesUpsertService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+    return logGradeWrites(this.audit, userId, rows);
   }
 }

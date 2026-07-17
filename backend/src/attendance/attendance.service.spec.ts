@@ -187,6 +187,93 @@ describe('AttendanceService', () => {
         }),
       ).rejects.toThrow('User not found or no tenant associated');
     });
+
+    // Object-level authz (HIGH): createRecord must enforce the SAME
+    // assertCanMarkClass ownership gate the online mark path does. A plain
+    // teacher may only create a record for a class they are ASSIGNED to;
+    // otherwise they could fabricate another teacher's official attendance under
+    // tenant-scope alone. Privileged roles bypass.
+    describe('object-level ownership authz', () => {
+      // Restore the shared assertCanMarkClass mocks these tests override so they
+      // do not leak (clearAllMocks keeps implementations).
+      afterEach(() => {
+        mockPrismaService.class_sections.findMany.mockResolvedValue([
+          { id: 'sec-1' },
+        ]);
+        mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+          id: 'cs-1',
+        });
+      });
+
+      const createFor = (userId: string, roles?: string[]) =>
+        service.createRecord(
+          userId,
+          {
+            class_id: 'class-1',
+            date: '2026-04-01' as any,
+            tenant_id: 'tenant-1',
+          },
+          roles,
+        );
+
+      it('REJECTS a plain teacher not assigned to the class (ForbiddenException)', async () => {
+        mockUserProfile('tenant-1');
+        mockPrismaService.classes.findFirst.mockResolvedValue({
+          id: 'class-1',
+        });
+        mockPrismaService.class_sections.findMany.mockResolvedValue([
+          { id: 'sec-1', class_teacher_id: 'other-teacher' },
+        ]);
+        mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+
+        await expect(createFor('user-1', ['teacher'])).rejects.toThrow(
+          'You can only mark attendance for a class you are assigned to',
+        );
+        expect(
+          mockPrismaService.attendance_records.create,
+        ).not.toHaveBeenCalled();
+      });
+
+      it('ALLOWS a plain teacher assigned to the class (subject teacher)', async () => {
+        mockUserProfile('tenant-1');
+        mockPrismaService.classes.findFirst.mockResolvedValue({
+          id: 'class-1',
+        });
+        mockPrismaService.class_sections.findMany.mockResolvedValue([
+          { id: 'sec-1', class_teacher_id: 'other-teacher' },
+        ]);
+        mockPrismaService.class_subjects.findFirst.mockResolvedValue({
+          id: 'cs-1',
+        });
+        mockPrismaService.attendance_records.create.mockResolvedValue({
+          id: 'rec-1',
+        });
+
+        const result = await createFor('user-1', ['teacher']);
+        expect(result.id).toBe('rec-1');
+      });
+
+      it('ALLOWS a privileged admin regardless of class assignment', async () => {
+        mockUserProfile('tenant-1');
+        mockPrismaService.classes.findFirst.mockResolvedValue({
+          id: 'class-1',
+        });
+        mockPrismaService.class_sections.findMany.mockResolvedValue([
+          { id: 'sec-1', class_teacher_id: 'other-teacher' },
+        ]);
+        mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+        mockPrismaService.attendance_records.create.mockResolvedValue({
+          id: 'rec-1',
+        });
+
+        const result = await createFor('admin-1', ['admin']);
+        expect(result.id).toBe('rec-1');
+        // Privileged bypass: the ownership tables are never consulted.
+        expect(
+          mockPrismaService.class_subjects.findFirst,
+        ).not.toHaveBeenCalled();
+      });
+    });
   });
 
   // ===== upsertEntry =====

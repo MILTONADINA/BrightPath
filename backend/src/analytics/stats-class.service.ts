@@ -25,9 +25,11 @@ export class StatsClassService {
     const sectionIds = sections.map((s) => s.id);
 
     // Aggregate grades in SQL (avg + counts per section) instead of loading
-    // every grade row into memory. Only scores > 0 count toward the average and
-    // totals, mirroring the previous in-memory filter. A second grouped count of
-    // passing scores (>= 50) yields the pass rate without scanning rows in JS.
+    // every grade row into memory. The average + pass-rate DENOMINATOR span ALL
+    // graded rows (percentage IS NOT NULL) so a genuine 0 stays counted — mirrors
+    // stats-dashboard. Excluding zeros (the old `gt: 0`) dropped real fails from
+    // the denominator, inflating passRate (2/3=67% not 2/4=50% for {80,80,30,0}).
+    // A second grouped count of passing scores (>= 50) is the pass-rate numerator.
     const [gradeStats, passingStats, allEnrollments] = await Promise.all([
       this.prisma.grades.groupBy({
         by: ['class_section_id'],
@@ -35,7 +37,7 @@ export class StatsClassService {
           deleted_at: null,
           class_section_id: { in: sectionIds },
           tenant_id: tenantId,
-          percentage: { gt: 0 },
+          percentage: { not: null },
         },
         _avg: { percentage: true },
         _count: { _all: true },

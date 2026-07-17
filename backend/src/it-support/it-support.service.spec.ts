@@ -25,6 +25,8 @@ describe('ItSupportService', () => {
     profiles: {
       findUnique: jest.fn(),
     },
+    // getStats now aggregates ticket buckets DB-side via $queryRaw.
+    $queryRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -37,6 +39,10 @@ describe('ItSupportService', () => {
 
     service = module.get<ItSupportService>(ItSupportService);
     mockResolveTz.mockResolvedValue('UTC');
+    // Sane default: zero counts unless a test overrides.
+    mockPrismaService.$queryRaw.mockResolvedValue([
+      { open: 0n, resolved_today: 0n, critical: 0n },
+    ]);
   });
 
   afterEach(() => {
@@ -49,62 +55,83 @@ describe('ItSupportService', () => {
 
   describe('getStats', () => {
     it('should return IT support stats for a tenant', async () => {
-      mockPrismaService.tenant_settings.findMany.mockResolvedValue([]);
-
       const result = await service.getStats('tenant-1');
 
-      expect(result).toBeDefined();
-      expect(mockPrismaService.tenant_settings.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
-        }),
-      );
+      expect(result).toEqual({
+        openTickets: 0,
+        resolvedToday: 0,
+        activeDevices: 0,
+        criticalIssues: 0,
+      });
     });
 
-    it('should count open and critical tickets', async () => {
-      const today = new Date();
-      mockPrismaService.tenant_settings.findMany.mockResolvedValue([
-        { settings: { status: 'open', priority: 'critical' } },
-        { settings: { status: 'in_progress', priority: 'normal' } },
-        {
-          settings: {
-            status: 'resolved',
-            resolved_at: today.toISOString(),
-            priority: 'low',
-          },
-        },
+    it('should surface the DB-side counts and device count', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { open: 7n, resolved_today: 3n, critical: 2n },
       ]);
       mockPrismaService.tenant_settings.count.mockResolvedValue(5);
 
       const result = await service.getStats('tenant-1');
 
-      expect(result.openTickets).toBe(2);
-      expect(result.criticalIssues).toBe(1);
+      expect(result.openTickets).toBe(7);
+      expect(result.resolvedToday).toBe(3);
+      expect(result.criticalIssues).toBe(2);
       expect(result.activeDevices).toBe(5);
+    });
+
+    it('coerces bigint counts and tolerates an empty row set', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+      mockPrismaService.tenant_settings.count.mockResolvedValue(0);
+
+      const result = await service.getStats('tenant-1');
+
+      expect(result).toEqual({
+        openTickets: 0,
+        resolvedToday: 0,
+        activeDevices: 0,
+        criticalIssues: 0,
+      });
+    });
+
+    // LOCKING TEST (sample-then-aggregate fix): the stats must NOT be driven by
+    // a capped, unordered findMany page — the buckets are counted DB-side over
+    // the whole set. Past the old take:500 cap the counts were an arbitrary
+    // under-count; here 900 open tickets must be reported in full.
+    it('counts the FULL set DB-side — no take:500 findMany drives the stats', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { open: 900n, resolved_today: 12n, critical: 40n },
+      ]);
+      mockPrismaService.tenant_settings.count.mockResolvedValue(0);
+
+      const result = await service.getStats('tenant-1');
+
+      // No unordered/capped page underpins the stats.
+      expect(mockPrismaService.tenant_settings.findMany).not.toHaveBeenCalled();
+      expect(result.openTickets).toBe(900); // >500 → old code would under-count
+      expect(result.criticalIssues).toBe(40);
+      expect(result.resolvedToday).toBe(12);
+
+      // The aggregation is a single raw query, tenant-bound, over it_ticket_ rows.
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        values: unknown[];
+        strings: string[];
+      };
+      const text = sql.strings.join(' ');
+      expect(text).toContain('COUNT(*) FILTER');
+      expect(text).toContain("setting_category LIKE 'it_ticket_%'");
+      expect(text).not.toMatch(/LIMIT/i);
+      expect(sql.values).toContain('tenant-1');
     });
 
     // R75: "resolved today" must be bounded by the tenant-LOCAL day start. For
     // an EAT (UTC+3) tenant just after local midnight (00:30 EAT = 21:30Z prev
-    // day), a ticket resolved at 22:00Z the previous day is "today" locally and
-    // MUST count — server-UTC midnight would wrongly exclude it.
-    it('bounds resolvedToday at the tenant-local day start (non-UTC)', async () => {
+    // day), local midnight is 21:00Z the previous day — that exact UTC instant
+    // MUST be the timestamptz bound passed into the DB-side FILTER.
+    it('binds resolvedToday to the tenant-local day start (non-UTC)', async () => {
       jest.useFakeTimers().setSystemTime(new Date('2026-06-14T21:30:00Z'));
       mockResolveTz.mockResolvedValue('Africa/Nairobi'); // UTC+3 → local 00:30
-      mockPrismaService.tenant_settings.findMany.mockResolvedValue([
-        // resolved 22:00Z prev day = 01:00 local "today" → counts
-        {
-          settings: {
-            status: 'resolved',
-            resolved_at: '2026-06-14T22:00:00Z',
-          },
-        },
-        // resolved 18:00Z prev day = 21:00 local "yesterday" → excluded
-        {
-          settings: {
-            status: 'resolved',
-            resolved_at: '2026-06-14T18:00:00Z',
-          },
-        },
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { open: 0n, resolved_today: 1n, critical: 0n },
       ]);
       mockPrismaService.tenant_settings.count.mockResolvedValue(0);
 
@@ -112,6 +139,18 @@ describe('ItSupportService', () => {
 
       expect(result.resolvedToday).toBe(1);
       expect(mockResolveTz).toHaveBeenCalledWith(mockPrismaService, 'tenant-1');
+
+      // Local midnight for Africa/Nairobi at 21:30Z is 2026-06-15 00:00 EAT =
+      // 2026-06-14T21:00:00.000Z — that Date is bound as the query param.
+      const sql = mockPrismaService.$queryRaw.mock.calls[0][0] as {
+        values: unknown[];
+        strings: string[];
+      };
+      const boundDates = sql.values.filter((v) => v instanceof Date) as Date[];
+      expect(boundDates).toHaveLength(1);
+      expect(boundDates[0].toISOString()).toBe('2026-06-14T21:00:00.000Z');
+      // The cast is guarded so a blank resolved_at cannot break the query.
+      expect(sql.strings.join(' ')).toContain("settings->>'resolved_at' <> ''");
       jest.useRealTimers();
     });
   });

@@ -27,7 +27,10 @@ describe('AssignmentFilesController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    userRoles: ['teacher'],
+  };
 
   it('delegates assignment-file delete with JWT subject', async () => {
     service.removeAssignmentFile.mockResolvedValue({ id: 'f1', deleted: true });
@@ -42,15 +45,23 @@ describe('AssignmentFilesController', () => {
     expect(service.removeSubmissionFile).toHaveBeenCalledWith('s1', 'u1');
   });
 
-  it('delegates reminder delete with JWT subject', async () => {
+  it('delegates reminder delete with JWT subject and roles', async () => {
     service.removeReminder.mockResolvedValue({ id: 'r1', deleted: true });
     await controller.removeReminder('r1', req);
-    expect(service.removeReminder).toHaveBeenCalledWith('r1', 'u1');
+    expect(service.removeReminder).toHaveBeenCalledWith('r1', 'u1', [
+      'teacher',
+    ]);
   });
 
   it('passes empty user id when JWT user is absent', async () => {
     service.removeAssignmentFile.mockResolvedValue({ id: 'f1', deleted: true });
     await controller.removeAssignmentFile('f1', {} as any);
     expect(service.removeAssignmentFile).toHaveBeenCalledWith('f1', '');
+  });
+
+  it('threads undefined roles for reminder delete when absent', async () => {
+    service.removeReminder.mockResolvedValue({ id: 'r1', deleted: true });
+    await controller.removeReminder('r1', { user: { sub: 'u1' } } as any);
+    expect(service.removeReminder).toHaveBeenCalledWith('r1', 'u1', undefined);
   });
 });

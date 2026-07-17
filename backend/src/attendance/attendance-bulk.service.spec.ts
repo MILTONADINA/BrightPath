@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { AttendanceBulkService } from './attendance-bulk.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -15,6 +16,11 @@ describe('AttendanceBulkService', () => {
       // section so the enrollment lookup runs.
       class_sections: {
         findMany: jest.fn().mockResolvedValue([{ id: 'sec-1' }]),
+      },
+      // Object-level authz (assertCanMarkClass, via assertCanMarkEntries):
+      // resolves whether the caller is an assigned subject teacher.
+      class_subjects: {
+        findFirst: jest.fn().mockResolvedValue(null),
       },
       // R16-01 FK guard: bulkUpsertEntries now asserts every referenced record
       // and student is in-tenant first. Default: all owned (echo back the ids).
@@ -325,6 +331,90 @@ describe('AttendanceBulkService', () => {
         service.bulkUpsertEntries([entry], 'tenant-1'),
       ).rejects.toThrow(DomainException);
       expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  // Object-level authz (HIGH): the direct bulk-entry write path must enforce the
+  // SAME assertCanMarkClass ownership gate the online mark path does. A plain
+  // teacher may only upsert entries into a class they are ASSIGNED to; otherwise
+  // they could overwrite another teacher's official attendance under tenant-scope
+  // alone. Privileged roles bypass; the internal mark path passes no userId.
+  describe('bulkUpsertEntries — object-level ownership authz', () => {
+    const entry = {
+      attendance_record_id: 'rec-1',
+      student_id: 's1',
+      status: 'present',
+    } as any;
+
+    // The referenced record resolves to class-1 (checkEntryRefsInTenant needs
+    // id; assertCanMarkEntries needs class_id — supply both).
+    const recordInClass1 = () =>
+      prisma.attendance_records.findMany.mockResolvedValue([
+        { id: 'rec-1', class_id: 'class-1' },
+      ]);
+
+    const allowWrite = () => {
+      prisma.attendance_entries.findMany
+        .mockResolvedValueOnce([]) // existing lookup
+        .mockResolvedValueOnce([{ id: 'e1' }]); // returned rows
+      prisma.attendance_entries.upsert.mockResolvedValue({ id: 'e1' });
+    };
+
+    it('REJECTS a plain teacher not assigned to the class (ForbiddenException)', async () => {
+      recordInClass1();
+      prisma.class_sections.findMany.mockResolvedValue([
+        { id: 'sec-1', class_teacher_id: 'other-teacher' },
+      ]);
+      prisma.class_subjects.findFirst.mockResolvedValue(null); // teaches nothing
+
+      await expect(
+        service.bulkUpsertEntries([entry], 'tenant-1', 'teacher-1', [
+          'teacher',
+        ]),
+      ).rejects.toThrow(ForbiddenException);
+      // Rejected before any write.
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('ALLOWS a plain teacher who is the class_teacher of the section', async () => {
+      recordInClass1();
+      prisma.class_sections.findMany.mockResolvedValue([
+        { id: 'sec-1', class_teacher_id: 'teacher-1' }, // caller owns the class
+      ]);
+      allowWrite();
+
+      await expect(
+        service.bulkUpsertEntries([entry], 'tenant-1', 'teacher-1', [
+          'teacher',
+        ]),
+      ).resolves.toHaveLength(1);
+    });
+
+    it('ALLOWS a privileged admin regardless of class assignment', async () => {
+      recordInClass1();
+      prisma.class_sections.findMany.mockResolvedValue([
+        { id: 'sec-1', class_teacher_id: 'other-teacher' },
+      ]);
+      allowWrite();
+
+      await expect(
+        service.bulkUpsertEntries([entry], 'tenant-1', 'admin-1', ['admin']),
+      ).resolves.toHaveLength(1);
+      // Privileged bypass: the ownership tables are never consulted.
+      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('SKIPS the ownership check when no userId is passed (internal mark path)', async () => {
+      recordInClass1();
+      prisma.class_subjects.findFirst.mockResolvedValue(null);
+      allowWrite();
+
+      // The mark path pre-asserts and calls with only (data, tenantId) — the
+      // ownership guard must be a no-op so it does not double-reject.
+      await expect(
+        service.bulkUpsertEntries([entry], 'tenant-1'),
+      ).resolves.toHaveLength(1);
+      expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
     });
   });
 });

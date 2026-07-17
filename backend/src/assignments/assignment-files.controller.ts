@@ -78,6 +78,10 @@ export class AssignmentFilesController {
     @Param('reminderId', ParseUUIDPipe) reminderId: string,
     @Req() req: AuthenticatedRequest,
   ): Promise<{ id: string; deleted: true }> {
-    return this.filesService.removeReminder(reminderId, req.user?.sub ?? '');
+    return this.filesService.removeReminder(
+      reminderId,
+      req.user?.sub ?? '',
+      req.userRoles,
+    );
   }
 }

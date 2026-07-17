@@ -815,10 +815,11 @@ describe('AdvancedAnalyticsService', () => {
       (mockPrismaService as any).$queryRaw.mockResolvedValue([
         { valid_grades: 2n, avg_gpa: 2.6, passing_grades: 1n },
       ]);
-      // aggregate() is called [total, paid] in Promise.all order
-      (mockPrismaService as any).invoices.aggregate
-        .mockResolvedValueOnce({ _sum: { total_amount: 1500 } })
-        .mockResolvedValueOnce({ _sum: { total_amount: 1000 } });
+      // Single ledger aggregate: SUM(amount_paid) / SUM(total_amount) over the
+      // same non-deleted invoice population — partial payments are captured.
+      (mockPrismaService as any).invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 1500, amount_paid: 1000 },
+      });
 
       const result = await service.getAdvancedAnalytics('user-1');
 
@@ -832,15 +833,17 @@ describe('AdvancedAnalyticsService', () => {
       expect(
         (mockPrismaService as any).attendance_entries.count,
       ).not.toBeUndefined();
+      // A single aggregate sums BOTH amount_paid (numerator) and total_amount
+      // (denominator) over the SAME population — no status='paid' sub-filter.
+      expect(
+        (mockPrismaService as any).invoices.aggregate,
+      ).toHaveBeenCalledTimes(1);
       expect(
         (mockPrismaService as any).invoices.aggregate,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          _sum: { total_amount: true },
-          where: expect.objectContaining({
-            tenant_id: 'tenant-1',
-            deleted_at: null,
-          }),
+          _sum: { total_amount: true, amount_paid: true },
+          where: { tenant_id: 'tenant-1', deleted_at: null },
         }),
       );
       // The denominator counts ALL attendance rows for the tenant, not a sample
@@ -849,6 +852,63 @@ describe('AdvancedAnalyticsService', () => {
       ).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
       });
+    });
+
+    it('counts a PARTIAL invoice (paid 900 of 1000) as 90% collected, not 0%', async () => {
+      // Locking test for the ledger-based collection-rate fix. The old numerator
+      // summed total_amount only for status='paid' rows, so a single 'partial'
+      // invoice (amount_paid=900, total_amount=1000, status='partial') scored 0%
+      // even though 90% of the money was collected. SUM(amount_paid) over the
+      // same population now yields the true 90%.
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.students.count.mockResolvedValue(1);
+      (mockPrismaService as any).attendance_entries.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        { valid_grades: 0n, avg_gpa: null, passing_grades: 0n },
+      ]);
+      // One 'partial' invoice: total 1000, amount_paid 900 (0 paid-status rows).
+      (mockPrismaService as any).invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 1000, amount_paid: 900 },
+      });
+
+      const result = await service.getAdvancedAnalytics('user-1');
+
+      expect(result!.overview.collectionRate).toBe(90);
+    });
+
+    it('aligns the pass-rate threshold to the canonical >= 50 (not 60)', async () => {
+      // Sibling implementations (stats-dashboard, academic-performance) all define
+      // a pass as percentage >= 50. The DB aggregate must use the same boundary,
+      // so a grade at exactly 50% counts as passing.
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.students.count.mockResolvedValue(0);
+      (mockPrismaService as any).attendance_entries.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        { valid_grades: 1n, avg_gpa: 2.0, passing_grades: 1n },
+      ]);
+      (mockPrismaService as any).invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: null, amount_paid: null },
+      });
+
+      await service.getAdvancedAnalytics('user-1');
+
+      // The passing-grades FILTER threshold is the canonical 50, not 60.
+      // getAdvancedAnalytics uses a raw `$queryRaw\`...\`` tagged template, so the
+      // first call arg is the TemplateStringsArray (an array with a .raw member).
+      const sql = (mockPrismaService as any).$queryRaw.mock.calls[0][0] as
+        string[] | { strings?: string[]; raw?: string[] };
+      const parts = Array.isArray(sql) ? sql : (sql.strings ?? sql.raw ?? []);
+      const text = parts.join(' ');
+      expect(text).toContain('* 100 >= 50');
+      expect(text).not.toContain('* 100 >= 60');
     });
 
     it('should handle zero grades', async () => {

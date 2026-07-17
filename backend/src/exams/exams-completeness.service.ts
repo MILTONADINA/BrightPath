@@ -102,7 +102,14 @@ export class ExamsCompletenessService {
           subject_name: row.subject_name || 'Unknown',
           total_students: totalStudents,
           graded_students: gradedStudents,
-          completion_rate: Math.round((gradedStudents / totalStudents) * 100),
+          // Clamp to [0,100]: graded_students counts any student with a grade
+          // (grades persist after withdrawal), while total_students counts only
+          // currently-ENROLLED_STATUSES students — so a graded-then-withdrawn
+          // student made the raw ratio exceed 100%.
+          completion_rate: Math.min(
+            100,
+            Math.round((gradedStudents / totalStudents) * 100),
+          ),
           is_complete: gradedStudents >= totalStudents,
         });
       }

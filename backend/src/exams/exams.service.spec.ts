@@ -1199,6 +1199,31 @@ describe('ExamsService', () => {
       expect(result[0].completion_rate).toBe(100);
     });
 
+    it('clamps completion_rate to 100 when graded exceeds enrolled', async () => {
+      // graded_students counts any graded student (grades persist after
+      // withdrawal); total_students counts only enrolled — 30/28 = 107% raw.
+      mockPrismaService.assessments.findMany.mockResolvedValue([
+        { id: 'a-1', name: 'Test 1', type: 'CAT' },
+      ]);
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        {
+          assessment_id: 'a-1',
+          class_section_id: 'cs-1',
+          subject_id: 'subj-1',
+          class_name: 'Form 1A',
+          subject_name: 'Math',
+          graded_students: 30,
+        },
+      ]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([
+        { class_section_id: 'cs-1', _count: { student_id: 28 } },
+      ]);
+
+      const result = await service.getGradeCompleteness('tenant-1', 'term-1');
+
+      expect(result[0].completion_rate).toBe(100); // clamped, not 107
+    });
+
     it('should handle multiple assessments and class-subject combos', async () => {
       mockPrismaService.assessments.findMany.mockResolvedValue([
         { id: 'a-1', name: 'Test 1', type: 'CAT' },

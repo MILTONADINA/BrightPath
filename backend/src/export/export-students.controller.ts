@@ -67,6 +67,7 @@ export class ExportStudentsController {
         student_enrollments(
           id,
           status,
+          deleted_at,
           enrollment_date,
           class_sections:class_sections!student_enrollments_class_section_id_fkey(name),
           grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name)
@@ -89,8 +90,13 @@ export class ExportStudentsController {
       (s: Record<string, unknown>) => {
         const enrollments = s.student_enrollments as
           Array<Record<string, unknown>> | undefined;
-        const enrollment = enrollments?.find((e: Record<string, unknown>) =>
-          ENROLLED_STATUSES.includes(e.status as string),
+        // Skip soft-deleted enrollments: DELETE /enrollments/:id sets deleted_at
+        // but leaves status unchanged, so a tombstoned row still matches
+        // ENROLLED_STATUSES — without this the export would take grade_level /
+        // enrollment_date from an un-enrolled (deleted) enrollment.
+        const enrollment = enrollments?.find(
+          (e: Record<string, unknown>) =>
+            !e.deleted_at && ENROLLED_STATUSES.includes(e.status as string),
         );
         const profiles = s.profiles as Record<string, unknown> | undefined;
         const gradeLevels = enrollment?.grade_levels as

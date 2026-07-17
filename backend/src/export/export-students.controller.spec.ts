@@ -103,6 +103,50 @@ describe('ExportStudentsController', () => {
     expect(res.send).toHaveBeenCalled();
   });
 
+  it('skips a soft-deleted enrollment (does not export its stale grade level)', async () => {
+    // DELETE /enrollments/:id sets deleted_at but leaves status 'enrolled', so a
+    // tombstoned row still matches ENROLLED_STATUSES — the export must ignore it
+    // and use the live enrollment's grade level, not the deleted one's.
+    chain.is.mockResolvedValue({
+      data: [
+        {
+          admission_number: 'ADM002',
+          first_name: 'Grace',
+          last_name: 'Hopper',
+          current_status: 'enrolled',
+          profiles: { full_name: 'Grace Hopper' },
+          student_enrollments: [
+            {
+              status: 'enrolled',
+              deleted_at: '2026-02-01T00:00:00Z', // tombstoned — must be skipped
+              enrollment_date: '2026-01-01',
+              grade_levels: { name: 'Grade 5 (OLD)' },
+            },
+            {
+              status: 'enrolled',
+              deleted_at: null,
+              enrollment_date: '2026-03-01',
+              grade_levels: { name: 'Grade 6' },
+            },
+          ],
+        },
+      ],
+      error: null,
+    });
+
+    await controller.exportStudents('csv', req(), res);
+
+    expect(exportService.exportStudents).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          grade_level: 'Grade 6',
+          enrollment_date: '2026-03-01',
+        }),
+      ],
+      'csv',
+    );
+  });
+
   it('throws a scrubbed 500 without leaking the supabase error message', async () => {
     chain.is.mockResolvedValue({
       data: null,

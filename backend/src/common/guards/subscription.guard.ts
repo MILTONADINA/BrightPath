@@ -52,13 +52,23 @@ export class SubscriptionGuard implements CanActivate {
   /** Cache TTL in seconds. */
   private static readonly CACHE_TTL_SECONDS = 60;
 
-  /** Subscription statuses that grant access. */
+  /** Subscription statuses that grant access unconditionally. */
   private static readonly ALLOWED_STATUSES = new Set([
     'active',
     'trial',
     'trialing',
-    'past_due',
   ]);
+
+  /**
+   * Hard, platform-fixed grace window (days) for a `past_due` tenant. This is
+   * the REAL paywall backstop and is intentionally NOT the tenant-configurable
+   * dunning `autoSuspendDays`: a tenant admin can set that to 365 or disable
+   * dunning entirely (enabled=false), which stops the lifecycle cron from ever
+   * flipping past_due→suspended — granting permanent free paid access. The guard
+   * is the enforcement point, so it must not trust tenant-controlled billing
+   * config; beyond this fixed window a past_due tenant is denied regardless.
+   */
+  private static readonly MAX_PAST_DUE_GRACE_DAYS = 14;
 
   constructor(
     private readonly reflector: Reflector,
@@ -100,6 +110,25 @@ export class SubscriptionGuard implements CanActivate {
 
     if (SubscriptionGuard.ALLOWED_STATUSES.has(status)) {
       return true;
+    }
+
+    // past_due → allow ONLY within the platform-fixed hard grace window. A
+    // tenant who is past_due keeps access for MAX_PAST_DUE_GRACE_DAYS after the
+    // period ended, then is denied — even though the tenant-controlled dunning
+    // cron may (by design or abuse) never mark them suspended. This makes the
+    // guard, not the tenant's own dunning config, the true paywall.
+    if (status === 'past_due') {
+      // No period info → don't lock out on missing data (fail-open only here).
+      if (!currentPeriodEnd) return true;
+      const daysPastDue =
+        (Date.now() - new Date(currentPeriodEnd).getTime()) / 86_400_000;
+      if (daysPastDue <= SubscriptionGuard.MAX_PAST_DUE_GRACE_DAYS) {
+        return true;
+      }
+      this.logger.warn(
+        `Subscription past_due ${daysPastDue.toFixed(1)}d (> ${SubscriptionGuard.MAX_PAST_DUE_GRACE_DAYS}d grace) for tenant ${tenantId} — denying`,
+      );
+      // fall through to the 402 below.
     }
 
     // Graceful cancellation: a subscription cancelled with cancel_at_period_end

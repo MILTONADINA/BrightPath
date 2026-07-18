@@ -31,6 +31,30 @@ export async function applyPaymentToInvoiceRun(
   if (!invoiceRecord)
     throw new NotFoundException(`Invoice ${invoiceId} not found`);
 
+  // Same-student invariant (parity with the create + recredit paths): a manual
+  // reconcile must not settle student B's invoice with student A's payment —
+  // that pollutes the ledger and falsely links A's cash to B. The auto-match
+  // engine is immune because it derives candidates from payment.student_id; the
+  // manual path takes a client-supplied invoiceId, so it must check here.
+  if (
+    payment.student_id &&
+    payment.student_id !== invoiceRecord.student_id
+  ) {
+    throw new BadRequestException(
+      'Payment student does not match the invoice student',
+    );
+  }
+
+  // Same-currency invariant (parity with the auto-match engine's
+  // sameCurrencyWhere + exact-match currency check): crediting a KES payment
+  // onto a USD invoice mis-values it (a 1000-USD invoice marked paid for ~7 USD
+  // of KES). Treat a null currency as USD on both sides.
+  if ((payment.currency || 'USD') !== (invoiceRecord.currency || 'USD')) {
+    throw new BadRequestException(
+      'Payment currency does not match the invoice currency',
+    );
+  }
+
   // Reject reconciling a terminal/written-off invoice (fast-fail pre-read).
   if (
     invoiceRecord.status &&

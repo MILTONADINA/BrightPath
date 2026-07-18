@@ -1,0 +1,98 @@
+import { ExamsCompletenessService } from './exams-completeness.service';
+
+// R44: getMissingGrades must derive the graded set from the FULL grade set, not
+// a take:100 sample — else a genuinely-graded student past the cap is wrongly
+// reported as ungraded.
+describe('ExamsCompletenessService.getMissingGrades (R44 — full-set)', () => {
+  function makeService(prismaOver: Record<string, unknown> = {}) {
+    const prisma = {
+      grades: { groupBy: jest.fn().mockResolvedValue([]) },
+      student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
+      ...prismaOver,
+    } as never;
+    return { service: new ExamsCompletenessService(prisma), prisma };
+  }
+
+  it('uses groupBy (full graded set) and lists only ungraded students', async () => {
+    const { service, prisma } = makeService({
+      grades: {
+        // s1 + s3 graded — s3 stands in for a row that a 100-sample could drop.
+        groupBy: jest
+          .fn()
+          .mockResolvedValue([{ student_id: 's1' }, { student_id: 's3' }]),
+      },
+      student_enrollments: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'e1',
+            student_id: 's1',
+            students: { admission_number: 'A1', profiles: { full_name: 'Ada' } },
+          },
+          {
+            id: 'e2',
+            student_id: 's2',
+            students: { admission_number: 'A2', profiles: { full_name: 'Bob' } },
+          },
+          {
+            id: 'e3',
+            student_id: 's3',
+            students: { admission_number: 'A3', profiles: { full_name: 'Cid' } },
+          },
+        ]),
+      },
+    });
+    const missing = await service.getMissingGrades('t1', 'a1', 'sub1', 'cs1');
+    // s1 + s3 graded → only s2 missing; s3 must NOT be falsely flagged.
+    expect(missing).toEqual([
+      { student_id: 's2', student_name: 'Bob', admission_number: 'A2' },
+    ]);
+    expect((prisma as any).grades.groupBy).toHaveBeenCalledTimes(1);
+    // groupBy where is tenant-scoped.
+    expect((prisma as any).grades.groupBy.mock.calls[0][0].where).toMatchObject({
+      tenant_id: 't1',
+      assessment_id: 'a1',
+      subject_id: 'sub1',
+      class_section_id: 'cs1',
+    });
+  });
+
+  it('falls back to Unknown / empty admission when the student profile is missing', async () => {
+    const { service } = makeService({
+      student_enrollments: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'e1', student_id: 's9', students: null }]),
+      },
+    });
+    const missing = await service.getMissingGrades('t1', 'a1', 'sub1', 'cs1');
+    expect(missing).toEqual([
+      { student_id: 's9', student_name: 'Unknown', admission_number: '' },
+    ]);
+  });
+
+  it('cursor-paginates the enrolled roster past the page size', async () => {
+    const page1 = Array.from({ length: 500 }, (_, i) => ({
+      id: `e${i}`,
+      student_id: `s${i}`,
+      students: { admission_number: `A${i}`, profiles: { full_name: `N${i}` } },
+    }));
+    const findMany = jest
+      .fn()
+      .mockResolvedValueOnce(page1)
+      .mockResolvedValueOnce([]);
+    const { service } = makeService({
+      grades: {
+        // Everyone graded → missing empty; this exercises the pagination loop.
+        groupBy: jest
+          .fn()
+          .mockResolvedValue(page1.map((e) => ({ student_id: e.student_id }))),
+      },
+      student_enrollments: { findMany },
+    });
+    const missing = await service.getMissingGrades('t1', 'a1', 'sub1', 'cs1');
+    expect(missing).toEqual([]);
+    // A second page was requested with a cursor after the first full page.
+    expect(findMany).toHaveBeenCalledTimes(2);
+    expect(findMany.mock.calls[1][0].cursor).toEqual({ id: 'e499' });
+  });
+});

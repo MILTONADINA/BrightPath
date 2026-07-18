@@ -1,12 +1,14 @@
 import { OfflinePreloadService } from './offline-preload.service';
 
+const D = new Date('2026-01-01T00:00:00.000Z');
+
 describe('OfflinePreloadService', () => {
   let prisma: {
     profiles: { findUnique: jest.Mock };
     students: { findMany: jest.Mock };
     classes: { findMany: jest.Mock };
     subjects: { findMany: jest.Mock };
-    attendance: { findMany: jest.Mock };
+    attendance_entries: { findMany: jest.Mock };
     messages: { findMany: jest.Mock };
   };
   let service: OfflinePreloadService;
@@ -17,7 +19,19 @@ describe('OfflinePreloadService', () => {
       students: { findMany: jest.fn().mockResolvedValue([{ id: 's1' }]) },
       classes: { findMany: jest.fn().mockResolvedValue([{ id: 'c1' }]) },
       subjects: { findMany: jest.fn().mockResolvedValue([{ id: 'sub1' }]) },
-      attendance: { findMany: jest.fn().mockResolvedValue([{ id: 'a1' }]) },
+      // Real attendance is attendance_entries joined to attendance_records
+      // (date + class). The service flattens each into PreloadAttendance.
+      attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'a1',
+            student_id: 'stud1',
+            status: 'present',
+            updated_at: D,
+            attendance_records: { class_id: 'c1', date: D },
+          },
+        ]),
+      },
       messages: { findMany: jest.fn().mockResolvedValue([{ id: 'm1' }]) },
     };
     service = new OfflinePreloadService(prisma as never);
@@ -34,7 +48,7 @@ describe('OfflinePreloadService', () => {
       messages: [],
     });
     expect(prisma.students.findMany).not.toHaveBeenCalled();
-    expect(prisma.attendance.findMany).not.toHaveBeenCalled();
+    expect(prisma.attendance_entries.findMany).not.toHaveBeenCalled();
   });
 
   it('returns an empty bundle when the profile row exists but tenant_id is null', async () => {
@@ -55,7 +69,16 @@ describe('OfflinePreloadService', () => {
         students: [{ id: 's1' }],
         classes: [{ id: 'c1' }],
         subjects: [{ id: 'sub1' }],
-        attendance: [{ id: 'a1' }],
+        attendance: [
+          {
+            id: 'a1',
+            student_id: 'stud1',
+            class_id: 'c1',
+            date: D,
+            status: 'present',
+            updated_at: D,
+          },
+        ],
         messages: [{ id: 'm1' }],
       });
     });
@@ -83,10 +106,11 @@ describe('OfflinePreloadService', () => {
     it('date-windows attendance to the trailing 30 days, tenant-scoped', async () => {
       const before = Date.now();
       await service.preload('user-1');
-      const arg = prisma.attendance.findMany.mock.calls[0][0];
+      const arg = prisma.attendance_entries.findMany.mock.calls[0][0];
       expect(arg.where.tenant_id).toBe('t1');
       expect(arg.take).toBe(1000);
-      const since = (arg.where.date.gte as Date).getTime();
+      // date-window is on the parent record's date now.
+      const since = (arg.where.attendance_records.date.gte as Date).getTime();
       const expected = before - 30 * 24 * 60 * 60 * 1000;
       // within a day's tolerance of the 30-day cutoff
       expect(Math.abs(since - expected)).toBeLessThan(

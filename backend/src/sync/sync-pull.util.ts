@@ -98,3 +98,38 @@ export async function pullOfflineTable(
       return [];
   }
 }
+
+/**
+ * Incremental TOMBSTONE pull: the ids soft-deleted/deactivated since `since`.
+ *
+ * The live-row pull above excludes soft-deleted rows (deleted_at IS NULL /
+ * is_active = true), so an incremental `since` pull never signals a deletion —
+ * a withdrawn student, soft-deleted staff row, or deactivated class would
+ * persist on the device forever (stale roster + lingering PII). This returns the
+ * ids tombstoned AFTER the device's last sync so the client can evict them. Only
+ * meaningful for an incremental pull; a full pull (since=null) rebuilds fresh.
+ * Returns [] for tables with no soft-delete concept (e.g. subjects).
+ */
+export async function pullOfflineTombstones(
+  prisma: PrismaService,
+  table: string,
+  tenantId: string,
+  since: Date,
+): Promise<string[]> {
+  const buildPage = (
+    cursor: string | null,
+  ): Promise<Array<{ id: string }>> => {
+    switch (table) {
+      case 'students':
+        return prisma.$queryRaw`SELECT id FROM students WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NOT NULL AND deleted_at > ${since} AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`;
+      case 'staff':
+        return prisma.$queryRaw`SELECT id FROM staff WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NOT NULL AND deleted_at > ${since} AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`;
+      case 'classes':
+        return prisma.$queryRaw`SELECT id FROM classes WHERE tenant_id = ${tenantId}::uuid AND is_active = false AND updated_at > ${since} AND (${cursor}::uuid IS NULL OR id > ${cursor}::uuid) ORDER BY id ASC LIMIT ${PAGE}`;
+      default:
+        return Promise.resolve([]);
+    }
+  };
+  const rows = (await pullAll(buildPage)) as Array<{ id: string }>;
+  return rows.map((r) => r.id);
+}

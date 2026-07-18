@@ -1,5 +1,6 @@
 import { Injectable, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildReactivationUpdateData } from './subscription-period.util';
 
 interface CreateTenantInput {
   name: string;
@@ -148,8 +149,7 @@ export class PlatformTenantsService {
   ) {
     const existing = await this.getTenantSubscription(tenantId);
     const status = data.status || 'active';
-    // 'trial'/'trialing' MUST carry trial_ends_at or the lifecycle cron (exits
-    // trial only via trial_ends_at < now) wedges the tenant in permanent free access.
+    // 'trial'/'trialing' MUST carry trial_ends_at or the cron (exits trial only via trial_ends_at < now) wedges permanent free access.
     const isTrial = status === 'trial' || status === 'trialing';
     const now = new Date();
     const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -158,12 +158,14 @@ export class PlatformTenantsService {
     if (existing) {
       return this.prisma.tenant_subscription.update({
         where: { tenant_id: tenantId },
-        data: {
-          plan_id: data.plan_id,
+        data: buildReactivationUpdateData(
+          data.plan_id,
           status,
-          trial_ends_at: trialEndsAt,
-          updated_at: now,
-        },
+          trialEndsAt,
+          now,
+          periodEnd,
+          existing.current_period_end,
+        ),
       });
     }
     return this.prisma.tenant_subscription.create({

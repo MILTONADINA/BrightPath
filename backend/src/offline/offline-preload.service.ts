@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { loadPreloadAttendance } from './offline-preload-attendance.util';
 
 /**
  * Offline preload bundle consumed by the portal/PWA sync service
@@ -151,19 +152,12 @@ export class OfflinePreloadService {
           orderBy: { updated_at: 'desc' },
           take: CAP_SUBJECTS,
         }),
-        this.prisma.attendance.findMany({
-          where: { tenant_id: tenantId, date: { gte: attendanceSince } },
-          select: {
-            id: true,
-            student_id: true,
-            class_id: true,
-            date: true,
-            status: true,
-            updated_at: true,
-          },
-          orderBy: { date: 'desc' },
-          take: CAP_ATTENDANCE,
-        }),
+        loadPreloadAttendance(
+          this.prisma,
+          tenantId,
+          attendanceSince,
+          CAP_ATTENDANCE,
+        ),
         this.prisma.messages.findMany({
           // Only messages the caller is a PARTY to (sender or recipient) — the
           // preload bundle must not leak tenant-wide private correspondence to

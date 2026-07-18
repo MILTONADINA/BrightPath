@@ -80,6 +80,7 @@ export class SyncOfflineController {
     if (!tenantId) throw new BadRequestException('Tenant context required');
 
     const result: Record<string, unknown[]> = {};
+    const deletes: Record<string, string[]> = {};
     const failedTables: string[] = [];
     const since = data.since ? new Date(data.since) : null;
     const userRoles = req.userRoles ?? [];
@@ -109,6 +110,18 @@ export class SyncOfflineController {
           tenantId,
           since,
         );
+        // Incremental pulls also need soft-deletions (tombstones): a row deleted
+        // after the device's lastSync is excluded by the live-only predicate, so
+        // without this the device keeps withdrawn students / deactivated classes
+        // forever. Full pulls (since=null) rebuild fresh, so no tombstones needed.
+        if (since) {
+          const gone = await this.helper.queryTombstonesSafe(
+            table,
+            tenantId,
+            since,
+          );
+          if (gone.length) deletes[table] = gone;
+        }
       } catch {
         // R6-23: a transient DB error while assembling the pack must NOT be
         // masked as an empty table. Returning [] would be indistinguishable
@@ -127,6 +140,6 @@ export class SyncOfflineController {
       return { data: result, partial: true, failedTables };
     }
 
-    return { data: result, lastSync: nextCursor };
+    return { data: result, deletes, lastSync: nextCursor };
   }
 }

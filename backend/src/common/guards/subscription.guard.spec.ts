@@ -152,13 +152,39 @@ describe('SubscriptionGuard', () => {
   });
 
   describe('when tenant has past_due subscription', () => {
-    it('should allow access (dunning period)', async () => {
+    it('should allow access within the platform grace window (dunning period)', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
       prisma.tenant_subscription.findUnique.mockResolvedValue({
         status: 'past_due',
         current_period_end: new Date(Date.now() - 86400000),
       });
 
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+
+    // R44: the paywall must NOT be defeatable by tenant-controlled dunning config
+    // (enabled=false / autoSuspendDays=365 keep status=past_due forever). Beyond
+    // the platform-fixed hard grace window the guard denies regardless.
+    it('denies (402) once past_due exceeds the platform hard grace window', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'past_due',
+        // 20 days past due > 14-day MAX_PAST_DUE_GRACE_DAYS.
+        current_period_end: new Date(Date.now() - 20 * 86400000),
+      });
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      await expect(guard.canActivate(context)).rejects.toThrow(HttpException);
+    });
+
+    // Defensive fail-open: with no period info we can't compute days-past-due, so
+    // don't lock a tenant out on missing data.
+    it('allows past_due with no current_period_end (missing data)', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'past_due',
+        current_period_end: null,
+      });
       const context = mockExecutionContext({ tenantId: 'tenant-1' });
       await expect(guard.canActivate(context)).resolves.toBe(true);
     });

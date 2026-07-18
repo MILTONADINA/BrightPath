@@ -1520,12 +1520,14 @@ describe('ReconciliationService', () => {
       mockPrismaService.invoices.findMany.mockResolvedValue([
         { id: 'inv1', total_amount: 100, currency: null, student_id: 's1' },
       ]);
-      // applyPaymentToInvoice also calls findFirst
+      // applyPaymentToInvoice also calls findFirst. student_id matches the
+      // payment (engine candidates are always the payment's own student).
       mockPrismaService.invoices.findFirst.mockResolvedValue({
         id: 'inv1',
         total_amount: 100,
         amount_paid: 0,
         currency: null,
+        student_id: 's1',
       });
       mockPrismaService.payments.update.mockResolvedValue({});
       mockPrismaService.invoices.update.mockResolvedValue({});

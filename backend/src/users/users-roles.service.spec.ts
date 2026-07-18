@@ -149,6 +149,23 @@ describe('UsersRolesService', () => {
       });
     });
 
+    // R44: the hod_assignments lookup for a NON-self target must ALSO be
+    // tenant-scoped, else the target's HOD department_id/is_hod from ANOTHER
+    // tenant leaks via the @SkipRoles GET /users/:id/roles path.
+    it('tenant-scopes the hod_assignments lookup for a non-self target', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', tenant_id: 'tenant-A' },
+      ]);
+      mockPrismaService.hod_assignments.findFirst.mockResolvedValue(null);
+
+      await service.getUserRoles('victim-2', 'caller-1', 'tenant-A');
+
+      expect(mockPrismaService.hod_assignments.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'victim-2', end_date: null, tenant_id: 'tenant-A' },
+        select: { department_id: true },
+      });
+    });
+
     it('falls back to an unmatchable empty tenant when the caller has none', async () => {
       mockPrismaService.user_roles.findMany.mockResolvedValue([]);
       mockPrismaService.hod_assignments.findFirst.mockResolvedValue(null);

@@ -59,6 +59,15 @@ export class UsersRolesService {
     callerSub: string,
     callerTenant?: string,
   ): Promise<UserRoleView[]> {
+    // SECURITY: the hod_assignments lookup MUST carry the same tenant scope as
+    // the role read. A target who is a member of the caller's tenant AND another
+    // tenant returns a non-empty roles array (so the map runs), and an unscoped
+    // hod query could then surface the OTHER tenant's department_id / is_hod —
+    // a cross-tenant leak via the @SkipRoles GET /users/:id/roles path.
+    const hodWhere =
+      userId === callerSub
+        ? { user_id: userId, end_date: null }
+        : { user_id: userId, end_date: null, tenant_id: callerTenant ?? '' };
     const [roles, activeHod] = await Promise.all([
       this.prisma.user_roles.findMany({
         where: this.scopedWhere(userId, callerSub, callerTenant),
@@ -66,7 +75,7 @@ export class UsersRolesService {
         take: 100,
       }),
       this.prisma.hod_assignments.findFirst({
-        where: { user_id: userId, end_date: null },
+        where: hodWhere,
         select: { department_id: true },
       }),
     ]);

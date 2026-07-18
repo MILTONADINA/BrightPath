@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { pullOfflineTable } from './sync-pull.util';
+import { pullOfflineTable, pullOfflineTombstones } from './sync-pull.util';
 
 const ALLOWED_SYNC_TABLES = [
   'attendance_records',
@@ -31,6 +31,19 @@ export class SyncHelperService {
     since: Date | null,
   ): Promise<unknown[]> {
     return pullOfflineTable(this.prisma, table, tenantId, since);
+  }
+
+  /**
+   * Incremental tombstone pull for a soft-deletable roster table (students,
+   * staff, classes). Returns the ids tombstoned since `since` so the device can
+   * evict rows the live pull no longer returns. [] for non-tombstoned tables.
+   */
+  async queryTombstonesSafe(
+    table: string,
+    tenantId: string,
+    since: Date,
+  ): Promise<string[]> {
+    return pullOfflineTombstones(this.prisma, table, tenantId, since);
   }
 
   /**

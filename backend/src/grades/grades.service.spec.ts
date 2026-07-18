@@ -1044,9 +1044,10 @@ describe('GradesService', () => {
   });
 
   describe('publish', () => {
-    it('should publish a grade by setting verified_by', async () => {
-      mockPrismaService.grades.findFirst.mockResolvedValue({ id: 'g1' });
-      mockPrismaService.grades.update.mockResolvedValue({
+    it('should publish a grade by setting verified_by (CAS, then re-read)', async () => {
+      // publish() now CAS-updates via updateMany (verified_at:null) and returns
+      // the re-read row — so the re-read reflects the verified state.
+      mockPrismaService.grades.findFirst.mockResolvedValue({
         id: 'g1',
         verified_by: 'user-1',
       });
@@ -1054,6 +1055,12 @@ describe('GradesService', () => {
       const result = await service.publish('g1', 'tenant-1', 'user-1');
 
       expect(result.verified_by).toBe('user-1');
+      // provenance-immutable CAS: verified_at:null in the WHERE.
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ verified_at: null }),
+        }),
+      );
     });
 
     it('should throw when grade not found', async () => {

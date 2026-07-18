@@ -10,6 +10,10 @@ import { GradesOwnershipService } from './grades-ownership.service';
 import { scopeAndAuthorizeGradeWrites } from './grades-tenant-guard';
 import { assertGradeMarksWithinAssessmentMax } from './grades-marks-guard.helper';
 import { buildGradeUpdateData } from './grades-update-data.helper';
+import {
+  publishGradeCas,
+  publishGradesBulkCas,
+} from './grades-publish.helper';
 import { logGradeMutation } from './grade-audit.helper';
 import { assertGradeMutated } from './grade-lock.helper';
 import {
@@ -134,33 +138,19 @@ export class GradesCrudService {
   }
 
   async publish(id: string, tenantId: string, userId: string) {
-    await this.findGradeOrThrow(id, tenantId);
-    logGradeMutation(this.auditService, tenantId, userId, 'UPDATE', id, {
-      operation: 'publish',
-    });
-    return this.prisma.grades.update({
-      where: { id },
-      data: {
-        verified_by: userId,
-        verified_at: new Date(),
-        updated_at: new Date(),
-      },
-    });
+    await this.findGradeOrThrow(id, tenantId); // 404 if absent/deleted
+    await publishGradeCas(this.prisma, this.auditService, id, tenantId, userId);
+    return this.findGradeOrThrow(id, tenantId);
   }
 
   async publishBulk(ids: string[], tenantId: string, userId: string) {
-    logGradeMutation(this.auditService, tenantId, userId, 'UPDATE', 'bulk', {
-      operation: 'publish',
-      gradeIds: ids,
-    });
-    return this.prisma.grades.updateMany({
-      where: { id: { in: ids }, tenant_id: tenantId, deleted_at: null },
-      data: {
-        verified_by: userId,
-        verified_at: new Date(),
-        updated_at: new Date(),
-      },
-    });
+    return publishGradesBulkCas(
+      this.prisma,
+      this.auditService,
+      ids,
+      tenantId,
+      userId,
+    );
   }
 
   async remove(id: string, tenantId: string, userId?: string) {

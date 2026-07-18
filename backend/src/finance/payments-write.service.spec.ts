@@ -155,6 +155,43 @@ describe('PaymentsWriteService', () => {
       });
     });
 
+    // R44: the pre-check reads amount_paid BEFORE the increment, so two
+    // concurrent payments both pass it and both credit (TOCTOU). The atomic
+    // post-increment backstop re-reads and rolls the losing tx back if a
+    // positive credit pushed paid past a positive total.
+    it('rolls back on concurrent over-collection (post-increment paid exceeds total)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      // pre-check: outstanding 1000, our 800 passes.
+      mockPrisma.invoices.findFirst.mockResolvedValueOnce({
+        id: 'inv-1',
+        amount_paid: 0,
+        total_amount: 1000,
+        deleted_at: null,
+      });
+      mockPrisma.payments.findFirst.mockResolvedValue(null);
+      mockPrisma.payments.create.mockResolvedValue({
+        id: 'p1',
+        tenant_id: tenantId,
+        amount: 800,
+        status: 'completed',
+      });
+      // creditInvoice post-increment status re-read + the backstop re-read both
+      // see 1600 — a concurrent payment already settled the invoice past total.
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 1600,
+        total_amount: 1000,
+      });
+
+      await expect(
+        service.create(userId, {
+          invoice_id: 'inv-1',
+          amount: 800,
+          payment_method: 'cash',
+          status: 'completed',
+        } as any),
+      ).rejects.toThrow(/over-collect/i);
+    });
+
     it('does NOT credit the invoice for a non-completed payment', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.invoices.findFirst.mockResolvedValueOnce({

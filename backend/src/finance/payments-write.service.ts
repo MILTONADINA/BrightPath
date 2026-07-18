@@ -8,6 +8,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { creditInvoice } from './credit-invoice';
+import {
+  assertInvoicePayable,
+  assertNoOverCollection,
+} from './payments-invoice-guards';
 import { AuditService } from '../audit/audit.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
@@ -40,36 +44,13 @@ export class PaymentsWriteService {
 
     const payment = await this.prisma.$transaction(async (tx) => {
       if (data.invoice_id) {
-        const invoice = await tx.invoices.findFirst({
-          where: {
-            id: data.invoice_id,
-            tenant_id: tenantId,
-            deleted_at: null,
-          },
-        });
-        if (!invoice)
-          throw new NotFoundException('Invoice not found or has been deleted');
-        // When an invoice is linked, the payment's student MUST match the
-        // invoice's student — otherwise a mismatched pair pollutes the ledger
-        // and the student/invoice relations disagree.
-        if (data.student_id !== invoice.student_id) {
-          throw new BadRequestException(
-            'Payment student_id does not match the invoice student',
-          );
-        }
-        const totalPaid =
-          Math.round(Number(invoice.amount_paid ?? 0) * 100) / 100;
-        const totalAmount =
-          Math.round(Number(invoice.total_amount ?? 0) * 100) / 100;
-        const outstanding = Math.round((totalAmount - totalPaid) * 100) / 100;
-        if (
-          Math.round(Number(data.amount) * 100) / 100 > outstanding &&
-          outstanding >= 0
-        ) {
-          throw new BadRequestException(
-            `Payment amount (${Number(data.amount)}) exceeds outstanding balance (${outstanding}). Maximum payable: ${outstanding}`,
-          );
-        }
+        await assertInvoicePayable(
+          tx,
+          tenantId,
+          data.invoice_id,
+          data.student_id,
+          data.amount,
+        );
       }
 
       if (data.receipt_number) {
@@ -110,6 +91,11 @@ export class PaymentsWriteService {
       // invoice's amount_paid/status silently drift from the money received.
       if (data.invoice_id && created.status === 'completed') {
         await creditInvoice(tx, tenantId, data.invoice_id, created.amount);
+        // Atomic overpayment backstop: rejects a concurrent double-payment that
+        // both passed the pre-check and both credited (rolls the whole tx back).
+        if (Number(created.amount) > 0) {
+          await assertNoOverCollection(tx, tenantId, data.invoice_id);
+        }
       }
 
       return created;

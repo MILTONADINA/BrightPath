@@ -61,6 +61,12 @@ export async function upsertSyncedAttendanceEntries(
           deleted_at: null,
         },
         select: { student_id: true },
+        // DISTINCT per student: a student with >1 live enrolled row across the
+        // class's sections would otherwise inflate the row count past
+        // studentIds.length, and the unordered `take` could truncate a DIFFERENT
+        // single-enrollment student out of the set — falsely rejecting the whole
+        // offline batch with STUDENT_NOT_ENROLLED.
+        distinct: ['student_id'],
         take: studentIds.length,
       })
     : [];

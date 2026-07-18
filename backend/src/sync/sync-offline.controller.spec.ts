@@ -10,6 +10,7 @@ describe('SyncOfflineController', () => {
 
   const mockHelper = {
     queryTableSafe: jest.fn(),
+    queryTombstonesSafe: jest.fn().mockResolvedValue([]),
   };
 
   // Staff (admin) caller — may read every allowed table including the
@@ -68,6 +69,32 @@ describe('SyncOfflineController', () => {
       expect(result).toHaveProperty('lastSync');
       expect(result.data.students).toEqual([{ id: '1' }]);
       expect(result.data.classes).toEqual([{ id: '1' }]);
+    });
+
+    // R44: an incremental pull (since set) must deliver tombstones — the ids
+    // soft-deleted/deactivated since the device's last sync — so the device can
+    // evict withdrawn students / deactivated classes it would otherwise keep
+    // forever (the live-only pull never signals a deletion).
+    it('delivers tombstones under `deletes` for an incremental pull', async () => {
+      mockHelper.queryTableSafe.mockResolvedValue([{ id: 'live-1' }]);
+      mockHelper.queryTombstonesSafe.mockImplementation((table: string) =>
+        Promise.resolve(table === 'students' ? ['gone-1', 'gone-2'] : []),
+      );
+      const result: any = await controller.getOfflinePack(mockReq, {
+        tables: ['students', 'classes'],
+        since: new Date(Date.now() - 86400000).toISOString(),
+      } as any);
+      expect(result.deletes.students).toEqual(['gone-1', 'gone-2']);
+      expect(result.deletes.classes).toBeUndefined(); // empty → omitted
+      expect(mockHelper.queryTombstonesSafe).toHaveBeenCalled();
+    });
+
+    it('does NOT query tombstones on a full pull (no since)', async () => {
+      mockHelper.queryTableSafe.mockResolvedValue([{ id: '1' }]);
+      await controller.getOfflinePack(mockReq, {
+        tables: ['students'],
+      } as any);
+      expect(mockHelper.queryTombstonesSafe).not.toHaveBeenCalled();
     });
 
     it('rewinds lastSync behind now by the overlap margin (no dropped edits)', async () => {

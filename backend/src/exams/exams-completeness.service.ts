@@ -123,42 +123,65 @@ export class ExamsCompletenessService {
     subjectId: string,
     classSectionId: string,
   ) {
-    const enrollments = await this.prisma.student_enrollments.findMany({
+    // FULL graded set (no take:100 sample). The old capped findMany truncated
+    // the graded-student set, so a genuinely-graded student whose row fell past
+    // the cap was wrongly reported as ungraded. groupBy yields EVERY distinct
+    // graded student for this assessment+subject+section.
+    const graded = await this.prisma.grades.groupBy({
+      by: ['student_id'],
       where: {
         deleted_at: null,
         tenant_id: tenantId,
-        status: { in: ENROLLED_STATUSES },
-        class_section_id: classSectionId,
-      },
-      select: {
-        student_id: true,
-        students: {
-          select: {
-            id: true,
-            admission_number: true,
-            profiles: { select: { full_name: true } },
-          },
-        },
-      },
-      take: 100,
-    });
-    const grades = await this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
         assessment_id: assessmentId,
         subject_id: subjectId,
         class_section_id: classSectionId,
       },
-      select: { student_id: true },
-      take: 100,
     });
-    const gradedStudentIds = new Set(grades.map((g) => g.student_id));
-    return enrollments
-      .filter((e) => !gradedStudentIds.has(e.student_id))
-      .map((e) => ({
-        student_id: e.student_id,
-        student_name: e.students?.profiles?.full_name || 'Unknown',
-        admission_number: e.students?.admission_number || '',
-      }));
+    const gradedStudentIds = new Set(graded.map((g) => g.student_id));
+
+    // FULL enrolled roster via id-cursor pages — a class-section can exceed 100,
+    // and the prior take:100 silently dropped the tail from the missing list.
+    const missing: Array<{
+      student_id: string;
+      student_name: string;
+      admission_number: string;
+    }> = [];
+    let cursor: string | null = null;
+    for (;;) {
+      const page = await this.prisma.student_enrollments.findMany({
+        where: {
+          deleted_at: null,
+          tenant_id: tenantId,
+          status: { in: ENROLLED_STATUSES },
+          class_section_id: classSectionId,
+        },
+        select: {
+          id: true,
+          student_id: true,
+          students: {
+            select: {
+              admission_number: true,
+              profiles: { select: { full_name: true } },
+            },
+          },
+        },
+        orderBy: { id: 'asc' },
+        take: 500,
+        ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      });
+      if (!page.length) break;
+      for (const e of page) {
+        if (!gradedStudentIds.has(e.student_id)) {
+          missing.push({
+            student_id: e.student_id,
+            student_name: e.students?.profiles?.full_name || 'Unknown',
+            admission_number: e.students?.admission_number || '',
+          });
+        }
+      }
+      if (page.length < 500) break;
+      cursor = page[page.length - 1].id;
+    }
+    return missing;
   }
 }

@@ -130,6 +130,10 @@ export class NotificationService implements OnModuleInit {
       title: string;
       message: string;
       type?: 'info' | 'warning' | 'error' | 'success';
+      // Forwarded to delivery so applyPreferences can honor the per-CATEGORY
+      // toggle (e.g. announcement_notifications). Omitting it made the category
+      // opt-out a dead column for every bulk sender (broadcast announcements).
+      category?: 'grade' | 'fee' | 'announcement' | 'attendance';
       metadata?: Record<string, unknown>;
     }>,
     tenantId?: string,

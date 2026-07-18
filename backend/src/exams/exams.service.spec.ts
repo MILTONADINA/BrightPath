@@ -81,6 +81,7 @@ describe('ExamsService', () => {
     },
     grades: {
       findMany: jest.fn(),
+      groupBy: jest.fn().mockResolvedValue([]),
     },
     student_enrollments: {
       findMany: jest.fn(),
@@ -1354,7 +1355,8 @@ describe('ExamsService', () => {
           },
         },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      // Full graded set now comes from groupBy (no take:100 sample).
+      mockPrismaService.grades.groupBy.mockResolvedValue([
         { student_id: 'stu-1' },
       ]);
 
@@ -1381,7 +1383,7 @@ describe('ExamsService', () => {
           },
         },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([
+      mockPrismaService.grades.groupBy.mockResolvedValue([
         { student_id: 'stu-1' },
       ]);
 
@@ -1402,7 +1404,7 @@ describe('ExamsService', () => {
           students: { id: 'stu-1', admission_number: null, profiles: null },
         },
       ]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.groupBy.mockResolvedValue([]);
 
       const result = await service.getMissingGrades(
         'tenant-1',
@@ -1418,7 +1420,7 @@ describe('ExamsService', () => {
 
     it('queries enrollments by both legacy and canonical status values', async () => {
       mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
-      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.grades.groupBy.mockResolvedValue([]);
 
       await service.getMissingGrades('tenant-1', 'a-1', 'subj-1', 'cs-1');
 
@@ -1807,7 +1809,7 @@ describe('ExamsService', () => {
       };
       prisma.grades = {
         ...prisma.grades,
-        findMany: jest.fn().mockResolvedValue([]),
+        groupBy: jest.fn().mockResolvedValue([]),
       };
 
       const result = await service.getMissingGrades(

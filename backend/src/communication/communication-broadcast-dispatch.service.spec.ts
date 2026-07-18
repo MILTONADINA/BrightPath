@@ -69,6 +69,12 @@ describe('CommunicationBroadcastDispatchService', () => {
       notifications.createBulkNotifications.mock.calls[0];
     expect(tenantArg).toBe(T);
     expect(items).toHaveLength(2);
+    // R44: every announcement item carries category:'announcement' so a
+    // recipient who set announcement_notifications=false is honored downstream
+    // (applyPreferences keys the opt-out off the category).
+    for (const item of items) {
+      expect(item.category).toBe('announcement');
+    }
     expect(prisma.broadcast_logs.create.mock.calls[0][0].data).toMatchObject({
       tenant_id: T,
       recipient_count: 2,

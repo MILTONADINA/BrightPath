@@ -99,6 +99,42 @@ describe('SyncHelperService', () => {
     });
   });
 
+  // R44: the incremental pull must deliver tombstones (ids soft-deleted since
+  // the device's last sync) or a withdrawn student / deactivated class persists
+  // on-device forever (the live pull never signals a deletion).
+  describe('queryTombstonesSafe', () => {
+    const since = new Date('2026-04-01T00:00:00Z');
+    const tenant = 'tenant-1';
+
+    it.each(['students', 'staff', 'classes'])(
+      'returns the tombstoned ids for %s',
+      async (table) => {
+        prisma.$queryRaw.mockResolvedValue([{ id: 'gone-1' }, { id: 'gone-2' }]);
+        const ids = await service.queryTombstonesSafe(table, tenant, since);
+        expect(ids).toEqual(['gone-1', 'gone-2']);
+        expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('returns [] for a table with no soft-delete concept (subjects)', async () => {
+      const ids = await service.queryTombstonesSafe('subjects', tenant, since);
+      expect(ids).toEqual([]);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    });
+
+    it('pages the full tombstone set past one page', async () => {
+      const full = Array.from({ length: 500 }, (_, i) => ({
+        id: `id-${String(i).padStart(4, '0')}`,
+      }));
+      prisma.$queryRaw
+        .mockResolvedValueOnce(full)
+        .mockResolvedValueOnce([{ id: 'tail-1' }]);
+      const ids = await service.queryTombstonesSafe('students', tenant, since);
+      expect(ids).toHaveLength(501);
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('softDeleteSafe', () => {
     it.each(ALLOWED_SYNC_TABLES.map((t) => [t]))(
       'issues exactly one $executeRaw for %s',

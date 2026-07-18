@@ -78,6 +78,10 @@ export class CommunicationBroadcastDispatchService {
           title: 'Announcement',
           message: data.message,
           type: 'info' as const,
+          // Carry the category so a recipient who set announcement_notifications
+          // = false is honored — without it applyPreferences never consults the
+          // toggle and the opt-out is silently bypassed.
+          category: 'announcement' as const,
         })),
         tenantId,
       );

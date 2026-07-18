@@ -1137,6 +1137,57 @@ describe('EnrollmentsService', () => {
       expect(mockTx.student_enrollments.update).not.toHaveBeenCalled();
     });
 
+    // STATUS-VOCAB (LOW): a legacy 'active' row is the SAME currently-enrolled
+    // state as 'enrolled' (ENROLLED_STATUSES). The partition must treat it
+    // consistently — eligible-and-promoted, NEVER also seeded into the
+    // "Not in enrolled state" failure envelope. Regression guard for the
+    // single-literal `status !== 'enrolled'` seed that would double-classify it.
+    it('promotes a legacy active enrollment and never reports it ineligible', async () => {
+      const createMany = jest.fn().mockResolvedValue({ count: 1 });
+      const mockTx = {
+        student_enrollments: {
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([
+              {
+                id: 'enroll-a',
+                student_id: 'student-1',
+                tenant_id: 'tenant-1',
+                status: 'active',
+              },
+            ])
+            .mockResolvedValueOnce([]) // partial-overlap pre-existing check
+            .mockResolvedValueOnce([
+              { id: 'new-enroll-a', student_id: 'student-1' },
+            ]),
+          createMany,
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const results = await service.batchPromote(
+        'tenant-1',
+        ['enroll-a'],
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      // Consistent partition: exactly one result, the promoted success — the
+      // legacy 'active' row is NOT also seeded as ineligible.
+      expect(results).toHaveLength(1);
+      expect(results).toContainEqual(
+        expect.objectContaining({ enrollmentId: 'enroll-a', success: true }),
+      );
+      expect(results).not.toContainEqual(
+        expect.objectContaining({ error: 'Not in enrolled state' }),
+      );
+      expect(createMany).toHaveBeenCalled();
+    });
+
     it('should promote every requested id without a take cap (over 100)', async () => {
       const count = 150;
       const ids = Array.from({ length: count }, (_, i) => `enroll-${i}`);

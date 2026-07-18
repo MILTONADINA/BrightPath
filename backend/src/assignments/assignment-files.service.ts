@@ -31,19 +31,36 @@ export class AssignmentFilesService {
     return profile.tenant_id;
   }
 
-  /** Hard-delete an assignment attachment (no deleted_at column). */
+  /**
+   * Hard-delete an assignment attachment (no deleted_at column).
+   *
+   * Object-level authz: the attachment inherits its parent assignment's
+   * ownership, so only that assignment's owner (or a privileged role) may
+   * destroy its files — mirrors removeReminder / the sibling
+   * AssignmentRemindersService. Without this a plain teacher could permanently
+   * delete ANOTHER teacher's attachment by tenant-scope alone.
+   */
   async removeAssignmentFile(
     fileId: string,
     userId: string,
+    roles?: string[],
   ): Promise<{ id: string; deleted: true }> {
     const tenantId = await this.resolveTenantId(userId);
     const file = await this.prisma.assignment_files.findFirst({
       where: { id: fileId, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, assignment_id: true },
     });
     if (!file) {
       throw new NotFoundException('Assignment file not found');
     }
+    const assignment = await this.prisma.lms_assignments.findFirst({
+      where: { id: file.assignment_id, tenant_id: tenantId },
+      select: { created_by: true },
+    });
+    if (!assignment) {
+      throw new NotFoundException('Assignment not found');
+    }
+    assertAssignmentMutator(assignment.created_by, userId, roles);
     await this.prisma.assignment_files.deleteMany({
       where: { id: fileId, tenant_id: tenantId },
     });

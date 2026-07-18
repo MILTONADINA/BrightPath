@@ -7,6 +7,8 @@ import { CreateGradeDto } from './dto/create-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
 import { GradeScaleItemDto } from './dto/save-scale-settings.dto';
 import { GradesCrudService } from './grades-crud.service';
+import { AuditService } from '../audit/audit.service';
+import { logGradePublish } from './grade-audit.helper';
 import { scopeGradesToCaller } from './grades-tenant-guard';
 
 @Injectable()
@@ -14,6 +16,7 @@ export class GradesGradingService {
   constructor(
     private prisma: PrismaService,
     private gradesCrud: GradesCrudService,
+    private audit: AuditService,
   ) {}
 
   async createBulk(grades: CreateGradeDto[], userId: string, roles?: string[]) {
@@ -41,13 +44,9 @@ export class GradesGradingService {
         );
       }
     }
-    // R17-02: a naive grades.createMany 500s the batch on any re-save (P2002 on
-    // the composite @@unique) and collides with soft-delete tombstones. Route
-    // through the idempotent bulkUpsert (revives deleted_at rows); tenant is
-    // already forced onto every dto by scopeGradesToCaller.
-    // Pass roles through: bulkUpsert applies the per-(class,subject) ownership
-    // guard (assertCanImportMany) so a teacher cannot grade a class/subject
-    // they are not assigned to; privileged roles bypass.
+    // R17-02: route through idempotent bulkUpsert (naive createMany 500s on
+    // re-save + collides with tombstones; it revives deleted_at rows). roles
+    // thread through so its ownership guard rejects an unassigned teacher.
     return this.gradesCrud.bulkUpsert(grades, userId, roles);
   }
 
@@ -174,6 +173,8 @@ export class GradesGradingService {
     userId: string,
   ) {
     const now = new Date();
+    // Bulk verify/lock must leave an audit trail (mirrors publishBulk).
+    logGradePublish(this.audit, tenantId, userId, assessmentIds);
     return this.prisma.$transaction(async (tx) => {
       const graded = await tx.grades.updateMany({
         where: {
@@ -183,8 +184,7 @@ export class GradesGradingService {
         },
         data: { verified_by: userId, verified_at: now, updated_at: now },
       });
-      // Flip the assessments to released too — the release marked grades verified
-      // but left is_published/status/workflow_status stale (badge never advanced).
+      // Flip the assessments to released too (grades verified but status stale).
       await tx.assessments.updateMany({
         where: { id: { in: assessmentIds }, tenant_id: tenantId },
         data: {

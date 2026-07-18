@@ -44,7 +44,11 @@ export class AssignmentFilesController {
     @Param('fileId', ParseUUIDPipe) fileId: string,
     @Req() req: AuthenticatedRequest,
   ): Promise<{ id: string; deleted: true }> {
-    return this.filesService.removeAssignmentFile(fileId, req.user?.sub ?? '');
+    return this.filesService.removeAssignmentFile(
+      fileId,
+      req.user?.sub ?? '',
+      req.userRoles,
+    );
   }
 
   @Delete('submissions/files/:fileId')

@@ -29,6 +29,24 @@ export function logGradeMutation(
   });
 }
 
+/**
+ * Best-effort audit for the publish-by-assessments (bulk verify/lock) path.
+ * Mirrors GradesCrudService.publishBulk's convention exactly: a single 'UPDATE'
+ * with operation:'publish' plus the affected ids — here the assessment ids whose
+ * grades were verified/locked. Never throws (logGradeMutation is fire-and-forget).
+ */
+export function logGradePublish(
+  audit: AuditService,
+  tenantId: string,
+  userId: string | undefined,
+  assessmentIds: string[],
+): void {
+  logGradeMutation(audit, tenantId, userId, 'UPDATE', 'bulk', {
+    operation: 'publish',
+    assessmentIds,
+  });
+}
+
 /** Minimal persisted-grade shape the save-path audit needs (structural). */
 type GradeWriteRow = {
   id: string;

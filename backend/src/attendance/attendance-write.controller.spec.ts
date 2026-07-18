@@ -64,20 +64,53 @@ describe('AttendanceWriteController', () => {
       mockAttendanceService.upsertEntry.mockResolvedValue({ id: 'e1' });
       const dto: any = { studentId: 's1' };
       const result = await controller.upsertEntry(dto, req);
-      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith(dto, 't1');
+      // Object-level authz: caller id + roles are forwarded so a plain teacher
+      // can only upsert an entry into a class assigned to them (mirrors bulk).
+      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith(
+        dto,
+        't1',
+        'u1',
+        req.userRoles,
+      );
       expect(result).toEqual({ id: 'e1' });
+    });
+
+    it('forwards caller id + roles for the object-level ownership gate', async () => {
+      mockAttendanceService.upsertEntry.mockResolvedValue({ id: 'e1' });
+      const dto: any = { studentId: 's1' };
+      const reqWithRoles: any = {
+        user: { sub: 'teacher-1', tenant_id: 't1' },
+        userRoles: ['teacher'],
+      };
+      await controller.upsertEntry(dto, reqWithRoles);
+      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith(
+        dto,
+        't1',
+        'teacher-1',
+        ['teacher'],
+      );
     });
 
     it('should fall back to empty tenant when missing', async () => {
       mockAttendanceService.upsertEntry.mockResolvedValue({});
       await controller.upsertEntry({} as any, { user: { sub: 'u1' } } as any);
-      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith({}, '');
+      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith(
+        {},
+        '',
+        'u1',
+        undefined,
+      );
     });
 
     it('should fall back to empty tenant when user undefined', async () => {
       mockAttendanceService.upsertEntry.mockResolvedValue({});
       await controller.upsertEntry({} as any, {} as any);
-      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith({}, '');
+      expect(mockAttendanceService.upsertEntry).toHaveBeenCalledWith(
+        {},
+        '',
+        undefined,
+        undefined,
+      );
     });
   });
 

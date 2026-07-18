@@ -123,18 +123,18 @@ export class ReconciliationMatchingService {
     amount: number,
     tenantId: string,
     externalTx?: Prisma.TransactionClient,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
     const run = (tx: Prisma.TransactionClient) =>
       applyPaymentToInvoiceRun(tx, { paymentId, invoiceId, amount, tenantId });
 
     // Join the engine's tx when present for atomic multi-invoice reconciliation.
+    // Returns whether the payment was actually applied (false = already claimed).
     if (externalTx) {
-      await run(externalTx);
-    } else {
-      await this.prisma.$transaction(run);
+      return run(externalTx);
     }
+    return this.prisma.$transaction(run);
   }
 
   async getHistory(tenantId: string, limit: number) {

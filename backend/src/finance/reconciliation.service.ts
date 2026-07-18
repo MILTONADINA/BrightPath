@@ -28,7 +28,8 @@ export class ReconciliationService {
     amount: number,
     tenantId: string,
   ): Promise<void> {
-    return this.matching.applyPaymentToInvoice(
+    // Discard the internal "applied" boolean — the public contract stays void.
+    await this.matching.applyPaymentToInvoice(
       paymentId,
       invoiceId,
       amount,

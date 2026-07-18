@@ -32,10 +32,12 @@ describe('AssignmentFilesController', () => {
     userRoles: ['teacher'],
   };
 
-  it('delegates assignment-file delete with JWT subject', async () => {
+  it('delegates assignment-file delete with JWT subject and roles', async () => {
     service.removeAssignmentFile.mockResolvedValue({ id: 'f1', deleted: true });
     const result = await controller.removeAssignmentFile('f1', req);
-    expect(service.removeAssignmentFile).toHaveBeenCalledWith('f1', 'u1');
+    expect(service.removeAssignmentFile).toHaveBeenCalledWith('f1', 'u1', [
+      'teacher',
+    ]);
     expect(result).toEqual({ id: 'f1', deleted: true });
   });
 
@@ -53,10 +55,14 @@ describe('AssignmentFilesController', () => {
     ]);
   });
 
-  it('passes empty user id when JWT user is absent', async () => {
+  it('passes empty user id and undefined roles when JWT user is absent', async () => {
     service.removeAssignmentFile.mockResolvedValue({ id: 'f1', deleted: true });
     await controller.removeAssignmentFile('f1', {} as any);
-    expect(service.removeAssignmentFile).toHaveBeenCalledWith('f1', '');
+    expect(service.removeAssignmentFile).toHaveBeenCalledWith(
+      'f1',
+      '',
+      undefined,
+    );
   });
 
   it('threads undefined roles for reminder delete when absent', async () => {

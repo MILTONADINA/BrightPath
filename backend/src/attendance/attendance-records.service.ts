@@ -7,7 +7,10 @@ import {
   ATTENDANCE_LIST_INCLUDE,
 } from './attendance-entries-include';
 import { assertAttendanceRecordMutable } from './attendance-record-authz.helper';
-import { createAttendanceRecord } from './attendance-write-authz.helper';
+import {
+  createAttendanceRecord,
+  assertCanMarkEntries,
+} from './attendance-write-authz.helper';
 
 @Injectable()
 export class AttendanceRecordsService {
@@ -25,7 +28,15 @@ export class AttendanceRecordsService {
   async upsertEntry(
     data: Prisma.attendance_entriesUncheckedCreateInput,
     tenantId: string,
+    userId?: string,
+    roles?: string[],
   ) {
+    // Object-level authz: a plain teacher may only upsert an entry into a class
+    // they are assigned to (mirrors the bulk path via assertCanMarkEntries,
+    // which resolves the class from the referenced attendance_record and asserts
+    // ownership). Privileged roles bypass; userId absent = internal no-op. The
+    // cross-tenant FK guard already ran in the facade before this call.
+    await assertCanMarkEntries(this.prisma, [data], tenantId, userId, roles);
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.attendance_entries.findFirst({
         where: {

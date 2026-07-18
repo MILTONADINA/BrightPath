@@ -120,13 +120,27 @@ export class ReconciliationEngineService {
 
       if (paymentAmount > balance) {
         const appliedAmount = Math.min(paymentAmount, balance);
-        await this.matching.applyPaymentToInvoice(
+        const applied = await this.matching.applyPaymentToInvoice(
           payment.id,
           smallestInvoice.id,
           appliedAmount,
           tenantId,
           tx,
         );
+        // Idempotency: if the payment was ALREADY reconciled (invoice_id set, so
+        // the claim applied nothing), do NOT mint a fresh credit note. Without
+        // this, a payment left non-completed by a prior overpayment run was
+        // re-processed every auto-match and fabricated a new spendable credit
+        // note each time (unbounded phantom credit). Report already-handled.
+        if (!applied) {
+          return {
+            payment_id: payment.id,
+            matched_invoices: [],
+            status: 'flagged' as const,
+            confidence: 0,
+            notes: 'Payment already reconciled — no action taken',
+          };
+        }
         const remainingAmount = paymentAmount - appliedAmount;
 
         let creditNoteId: string | null = null;
@@ -147,6 +161,13 @@ export class ReconciliationEngineService {
               `for student ${payment.student_id} (payment ${payment.id}).`,
           );
         }
+
+        // Mark the payment terminal so it leaves autoMatchAll's non-completed
+        // working set — otherwise this overpayment is re-reconciled on every run.
+        await tx.payments.update({
+          where: { id: payment.id },
+          data: { status: 'completed' },
+        });
 
         return {
           payment_id: payment.id,

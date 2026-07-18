@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { logGradeMutation } from '../grades/grade-audit.helper';
 import { Prisma } from '@prisma/client';
 import {
   assertCanVerifyGrades,
@@ -18,7 +20,11 @@ import {
  */
 @Injectable()
 export class HodGradesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // @Global leaf (AuditModule) — plain injection, mirrors grades-crud.
+    private readonly auditService: AuditService,
+  ) {}
 
   async findPendingGrades(
     departmentId: string,
@@ -107,10 +113,26 @@ export class HodGradesService {
       roles,
     );
 
-    return this.prisma.grades.updateMany({
+    const res = await this.prisma.grades.updateMany({
       where: { id: { in: gradeIds }, tenant_id: tenantId, deleted_at: null },
       data: { verified_at: new Date(), verified_by: verifierId },
     });
+    // Locking grades is a mutation the audit trail must record — mirror the
+    // grade-publish convention (grades-crud publishBulk) so a HOD verifying
+    // (locking) grades leaves the same tamper-evident trail. Best-effort:
+    // AuditService.log is fire-and-forget and never blocks the write.
+    logGradeMutation(
+      this.auditService,
+      tenantId,
+      verifierId,
+      'UPDATE',
+      'bulk',
+      {
+        operation: 'verify',
+        gradeIds,
+      },
+    );
+    return res;
   }
 
   async findDepartmentAnnouncements(authorId: string, tenantId: string) {

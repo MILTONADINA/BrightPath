@@ -57,6 +57,10 @@ export class AttendanceWriteController {
     return this.attendanceService.upsertEntry(
       dto as unknown as Prisma.attendance_entriesUncheckedCreateInput,
       tenantId,
+      // Object-level authz: forward caller id + roles so a plain teacher can
+      // only upsert an entry into a class assigned to them (mirrors mark path).
+      req.user?.sub,
+      req.userRoles,
     );
   }
 

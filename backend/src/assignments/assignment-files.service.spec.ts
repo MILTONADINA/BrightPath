@@ -34,16 +34,59 @@ describe('AssignmentFilesService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('removeAssignmentFile (hard delete)', () => {
-    it('deletes a tenant-owned assignment file', async () => {
-      prisma.assignment_files.findFirst.mockResolvedValue({ id: 'f1' });
+    it('deletes an assignment file the caller owns (parent assignment creator)', async () => {
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ created_by: 'u1' });
       prisma.assignment_files.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.removeAssignmentFile('f1', 'u1');
 
       expect(prisma.assignment_files.findFirst).toHaveBeenCalledWith({
         where: { id: 'f1', tenant_id: 't1' },
-        select: { id: true },
+        select: { id: true, assignment_id: true },
       });
+      expect(prisma.lms_assignments.findFirst).toHaveBeenCalledWith({
+        where: { id: 'a1', tenant_id: 't1' },
+        select: { created_by: true },
+      });
+      expect(prisma.assignment_files.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'f1', tenant_id: 't1' },
+      });
+      expect(result).toEqual({ id: 'f1', deleted: true });
+    });
+
+    it('rejects a non-owner plain teacher (ForbiddenException, no delete)', async () => {
+      // object-level IDOR: the file is in-tenant but the parent assignment was
+      // created by ANOTHER teacher; a plain teacher must not destroy it.
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        created_by: 'owner-teacher',
+      });
+
+      await expect(
+        service.removeAssignmentFile('f1', 'u1', ['teacher']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.assignment_files.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('lets a privileged role (admin) delete a foreign-owned file', async () => {
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        created_by: 'owner-teacher',
+      });
+      prisma.assignment_files.deleteMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.removeAssignmentFile('f1', 'u1', ['admin']);
+
       expect(prisma.assignment_files.deleteMany).toHaveBeenCalledWith({
         where: { id: 'f1', tenant_id: 't1' },
       });
@@ -52,6 +95,19 @@ describe('AssignmentFilesService', () => {
 
     it('throws 404 when not in caller tenant', async () => {
       prisma.assignment_files.findFirst.mockResolvedValue(null);
+      await expect(
+        service.removeAssignmentFile('f1', 'u1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.lms_assignments.findFirst).not.toHaveBeenCalled();
+      expect(prisma.assignment_files.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('throws 404 when the parent assignment is missing', async () => {
+      prisma.assignment_files.findFirst.mockResolvedValue({
+        id: 'f1',
+        assignment_id: 'a1',
+      });
+      prisma.lms_assignments.findFirst.mockResolvedValue(null);
       await expect(
         service.removeAssignmentFile('f1', 'u1'),
       ).rejects.toBeInstanceOf(NotFoundException);

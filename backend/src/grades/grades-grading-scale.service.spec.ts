@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { GradesGradingService } from './grades-grading.service';
 import { GradesCrudService } from './grades-crud.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { calculateLetterGrade, GradeRange } from './grades-scale.helper';
 
 /**
@@ -23,6 +24,7 @@ describe('GradesGradingService.saveScaleSettings', () => {
         GradesGradingService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: GradesCrudService, useValue: mockCrud },
+        { provide: AuditService, useValue: { log: jest.fn() } },
       ],
     }).compile();
     service = module.get(GradesGradingService);

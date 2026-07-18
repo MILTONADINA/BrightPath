@@ -17,7 +17,7 @@ export async function applyPaymentToInvoiceRun(
     amount: number;
     tenantId: string;
   },
-): Promise<void> {
+): Promise<boolean> {
   const { paymentId, invoiceId, amount, tenantId } = args;
 
   const payment = await tx.payments.findFirst({
@@ -47,11 +47,13 @@ export async function applyPaymentToInvoiceRun(
   const amt = validateReconcileAmount(amount, payment, invoiceRecord);
 
   // Idempotency: claim the payment only if not yet applied → no double-credit.
+  // Returns false when the payment was already reconciled (invoice_id set) so
+  // the caller can skip a duplicated side-effect (e.g. minting a 2nd credit note).
   const claimed = await tx.payments.updateMany({
     where: { id: paymentId, tenant_id: tenantId, invoice_id: null },
     data: { invoice_id: invoiceId },
   });
-  if (claimed.count === 0) return;
+  if (claimed.count === 0) return false;
 
   // Atomic increment with terminal filter in WHERE (TOCTOU guard, R10-09);
   // 0 rows → skip recompute so a concurrent write-off isn't resurrected.
@@ -66,4 +68,5 @@ export async function applyPaymentToInvoiceRun(
   if (credited.count > 0) {
     await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
   }
+  return true;
 }

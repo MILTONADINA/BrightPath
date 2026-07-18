@@ -32,7 +32,7 @@ export function partitionPromotable<T extends { id: string; status: string }>(
   // result; unmatched ids are reported as data, not an HTTP error.
   for (const id of requestedIds.filter((id) => !existingMap.has(id)))
     results.push({ enrollmentId: id, success: false, error: 'Not found' });
-  for (const e of existing.filter((e) => e.status !== 'enrolled'))
+  for (const e of existing.filter((e) => !ENROLLED_STATUSES.includes(e.status)))
     results.push({
       enrollmentId: e.id,
       success: false,

@@ -369,7 +369,13 @@ describe('AttendanceController', () => {
     it('should fall back to empty string', async () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
       await controller.upsertEntry({} as any, noTenantReq());
-      expect(getSvc().upsertEntry).toHaveBeenCalledWith({}, '');
+      // Object-level authz: caller id + roles are forwarded (sub only here).
+      expect(getSvc().upsertEntry).toHaveBeenCalledWith(
+        {},
+        '',
+        'u1',
+        undefined,
+      );
     });
   });
 
@@ -561,13 +567,23 @@ describe('AttendanceController', () => {
     it('should fall back to empty string when tenant_id missing', () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
       controller.upsertEntry({} as any, noTenantReq());
-      expect(getSvc().upsertEntry).toHaveBeenCalledWith({}, '');
+      expect(getSvc().upsertEntry).toHaveBeenCalledWith(
+        {},
+        '',
+        'u1',
+        undefined,
+      );
     });
 
     it('should fall back to empty string when req.user is undefined', () => {
       getSvc().upsertEntry = jest.fn().mockResolvedValue({});
       controller.upsertEntry({} as any, reqNoUser());
-      expect(getSvc().upsertEntry).toHaveBeenCalledWith({}, '');
+      expect(getSvc().upsertEntry).toHaveBeenCalledWith(
+        {},
+        '',
+        undefined,
+        undefined,
+      );
     });
   });
 

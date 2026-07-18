@@ -29,12 +29,16 @@ export class AttendanceService {
   async upsertEntry(
     data: Prisma.attendance_entriesUncheckedCreateInput,
     tenantId: string,
+    userId?: string,
+    roles?: string[],
   ) {
     // Cross-tenant FK guard: the single-entry write endpoint carries a
     // client-supplied attendance_record_id + student_id; reject foreign refs
     // before the upsert (mirrors the bulk path's assertEntryRefsInTenant).
     await this.bulkSvc.assertEntryRefsInTenant([data], tenantId);
-    return this.recordsSvc.upsertEntry(data, tenantId);
+    // Object-level authz is applied inside recordsSvc.upsertEntry (mirrors the
+    // bulk path's assertCanMarkEntries); thread the caller id + roles through.
+    return this.recordsSvc.upsertEntry(data, tenantId, userId, roles);
   }
 
   validateStudentEnrollments(

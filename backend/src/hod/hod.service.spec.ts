@@ -3,9 +3,12 @@ import { NotFoundException } from '@nestjs/common';
 import { HodService } from './hod.service';
 import { HodGradesService } from './hod-grades.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 describe('HodService', () => {
   let service: HodService;
+
+  const mockAuditService = { log: jest.fn() };
 
   const mockPrismaService = {
     departments: {
@@ -50,6 +53,10 @@ describe('HodService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: AuditService,
+          useValue: mockAuditService,
         },
       ],
     }).compile();
@@ -412,6 +419,30 @@ describe('HodService', () => {
         },
         data: expect.objectContaining({ verified_by: 'staff-1' }),
       });
+    });
+
+    it('emits an audit entry when grades are locked (verified)', async () => {
+      // A HOD locking grades must leave a tamper-evident trail — mirror the
+      // grade-publish convention so verify is not an unaudited lock path.
+      mockPrismaService.grades.updateMany.mockResolvedValue({ count: 2 });
+
+      await service.verifyGrades(
+        ['grade-1', 'grade-2'],
+        'staff-1',
+        'tenant-1',
+        ['admin'],
+      );
+
+      expect(mockAuditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: 'tenant-1',
+          userId: 'staff-1',
+          action: 'UPDATE',
+          resourceType: 'Grade',
+          resourceId: 'bulk',
+          changes: { operation: 'verify', gradeIds: ['grade-1', 'grade-2'] },
+        }),
+      );
     });
   });
 

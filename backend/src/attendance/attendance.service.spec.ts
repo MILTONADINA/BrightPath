@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { AttendanceService } from './attendance.service';
 import { AttendanceRecordsService } from './attendance-records.service';
 import { ATTENDANCE_ENTRIES_INCLUDE } from './attendance-entries-include';
@@ -338,6 +339,114 @@ describe('AttendanceService', () => {
       expect(mockTx.attendance_entries.create).toHaveBeenCalled();
       expect(mockTx.attendance_entries.update).not.toHaveBeenCalled();
       expect(result.status).toBe('absent');
+    });
+
+    // Object-level authz (HIGH): the single-entry write path must enforce the
+    // SAME assertCanMarkClass ownership gate the bulk path does. A plain teacher
+    // may only upsert an entry into a class they are ASSIGNED to; otherwise they
+    // could fabricate/overwrite another teacher's official attendance under
+    // tenant-scope alone. Privileged roles bypass; internal callers pass no
+    // userId (no-op). Mirrors attendance-bulk.service.spec's ownership block.
+    describe('object-level ownership authz', () => {
+      // These tests replace the shared ownership mocks; jest.clearAllMocks only
+      // clears call data (not implementations), so restore the class-assignment
+      // defaults afterward or later markBulkAttendance tests inherit them.
+      afterEach(() => {
+        (mockPrismaService as any).class_sections.findMany = jest
+          .fn()
+          .mockResolvedValue([{ id: 'sec-1' }]);
+        (mockPrismaService as any).class_subjects.findFirst = jest
+          .fn()
+          .mockResolvedValue({ id: 'cs-1' });
+      });
+
+      const entry = {
+        attendance_record_id: 'rec-1',
+        student_id: 's1',
+        status: 'present',
+        tenant_id: 't1',
+      } as any;
+
+      // The referenced record resolves to class-1 (checkEntryRefsInTenant needs
+      // id; assertCanMarkEntries needs class_id — supply both on the same mock).
+      const recordInClass1 = () => {
+        (mockPrismaService as any).attendance_records.findMany = jest
+          .fn()
+          .mockResolvedValue([{ id: 'rec-1', class_id: 'class-1' }]);
+      };
+
+      const allowWrite = () => {
+        const mockTx = {
+          attendance_entries: {
+            findFirst: jest.fn().mockResolvedValue(null),
+            update: jest.fn(),
+            create: jest
+              .fn()
+              .mockResolvedValue({ id: 'e-new', status: 'present' }),
+          },
+        };
+        (mockPrismaService as any).$transaction = jest
+          .fn()
+          .mockImplementation(async (fn: any) => fn(mockTx));
+      };
+
+      it('REJECTS a non-assigned plain teacher (ForbiddenException)', async () => {
+        allowEntryRefs();
+        recordInClass1();
+        (mockPrismaService as any).class_sections.findMany = jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'sec-1', class_teacher_id: 'other-teacher' },
+          ]);
+        (mockPrismaService as any).class_subjects.findFirst = jest
+          .fn()
+          .mockResolvedValue(null); // teaches nothing in the class
+        (mockPrismaService as any).$transaction = jest.fn();
+
+        await expect(
+          service.upsertEntry(entry, 'tenant-1', 'teacher-1', ['teacher']),
+        ).rejects.toThrow(ForbiddenException);
+        // Rejected before any write.
+        expect((mockPrismaService as any).$transaction).not.toHaveBeenCalled();
+      });
+
+      it('ALLOWS an assigned plain teacher (class_teacher of the section)', async () => {
+        allowEntryRefs();
+        recordInClass1();
+        (mockPrismaService as any).class_sections.findMany = jest
+          .fn()
+          .mockResolvedValue([{ id: 'sec-1', class_teacher_id: 'teacher-1' }]);
+        allowWrite();
+
+        const result = await service.upsertEntry(
+          entry,
+          'tenant-1',
+          'teacher-1',
+          ['teacher'],
+        );
+        expect(result.status).toBe('present');
+      });
+
+      it('ALLOWS a privileged admin regardless of class assignment', async () => {
+        allowEntryRefs();
+        recordInClass1();
+        (mockPrismaService as any).class_sections.findMany = jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'sec-1', class_teacher_id: 'other-teacher' },
+          ]);
+        (mockPrismaService as any).class_subjects.findFirst = jest.fn();
+        allowWrite();
+
+        const result = await service.upsertEntry(entry, 'tenant-1', 'admin-1', [
+          'admin',
+        ]);
+        expect(result.status).toBe('present');
+        // Privileged bypass: the ownership tables are never consulted.
+        expect(
+          (mockPrismaService as any).class_subjects.findFirst,
+        ).not.toHaveBeenCalled();
+      });
     });
   });
 

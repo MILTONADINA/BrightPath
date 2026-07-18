@@ -1162,6 +1162,32 @@ describe('GradesService', () => {
         }),
       );
     });
+
+    it('writes a publish UPDATE audit entry (mirrors publishBulk)', async () => {
+      // Bulk verify/lock previously left no audit record — a grade could be
+      // verified/locked with no trail. It must now emit an UPDATE like publishBulk.
+      (mockPrismaService as any).$transaction = jest.fn((cb: any) =>
+        cb(mockPrismaService),
+      );
+      (mockPrismaService.grades as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 5 });
+      (mockPrismaService.assessments as any).updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 2 });
+      (audit.log as jest.Mock).mockClear();
+      await service.publishByAssessments(['a1', 'a2'], 'tenant-1', 'user-1');
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'UPDATE',
+          resourceType: 'Grade',
+          resourceId: 'bulk',
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          changes: { operation: 'publish', assessmentIds: ['a1', 'a2'] },
+        }),
+      );
+    });
   });
 
   describe('remove', () => {

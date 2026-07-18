@@ -32,12 +32,18 @@ export class ImpersonationService {
         throw new ForbiddenException(
           'Cannot impersonate user from different tenant',
         );
+      // Authority MUST be judged within THIS tenant (+ global/null-tenant roles),
+      // never across tenants: a multi-tenant caller who holds a higher-authority
+      // role in a DIFFERENT tenant would otherwise get a lower (stronger) level
+      // here and impersonate higher-privileged users in a tenant they only
+      // lightly admin. Scoping excludes other tenants' roles but keeps platform
+      // roles (tenant_id IS NULL) that legitimately apply everywhere.
       const impersonatorRoles = await this.prisma.$queryRaw<
         Array<{ role: string }>
-      >`SELECT role FROM user_roles WHERE user_id = ${adminId}`;
+      >`SELECT role FROM user_roles WHERE user_id = ${adminId} AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)`;
       const targetRoles = await this.prisma.$queryRaw<
         Array<{ role: string }>
-      >`SELECT role FROM user_roles WHERE user_id = ${data.targetUserId}`;
+      >`SELECT role FROM user_roles WHERE user_id = ${data.targetUserId} AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)`;
       const impersonatorLevel = Math.min(
         ...impersonatorRoles.map((r) => getRoleLevel(r.role)),
         Infinity,

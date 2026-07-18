@@ -11,6 +11,7 @@ import { TeacherLmsService } from './teacher-lms.service';
 import { TeacherGradesService } from './teacher-grades.service';
 import { TeacherGradesReadsService } from './teacher-grades-reads.service';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
+import { AuditService } from '../audit/audit.service';
 import { TeacherStudentsService } from './teacher-students.service';
 import { TeacherParentsService } from './teacher-parents.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -120,6 +121,7 @@ describe('TeacherService', () => {
         TeacherStudentsService,
         TeacherParentsService,
         GradesOwnershipService,
+        { provide: AuditService, useValue: { log: jest.fn() } },
         {
           provide: PrismaService,
           useValue: mockPrismaService,

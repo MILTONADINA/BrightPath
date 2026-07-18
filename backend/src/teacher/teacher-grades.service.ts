@@ -1,15 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
+import { AuditService } from '../audit/audit.service';
+import { logGradeSave } from '../grades/grade-audit.helper';
 import { GradesOwnershipService } from '../grades/grades-ownership.service';
 import { TeacherCaller } from './teacher-caller';
 import { computeGradeStatus } from './teacher-grade-status.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { assertNoVerifiedGradeInBatch } from '../grades/grades-verified-lock.helper';
 // prettier-ignore
-import { assertClassSubjectAccess, assertGradeStudentsInTenant, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
+import { assertClassSubjectAccess, assertGradeStudentsInTenant, assertMarksWithinMax, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections, ROSTER_STUDENT_INCLUDE } from './teacher-grade-refs.guard';
 
 // TeacherGradesService — grade/assessment entry, split from TeacherAssessmentsService.
 @Injectable()
@@ -17,6 +17,7 @@ export class TeacherGradesService {
   constructor(
     private prisma: PrismaService,
     private ownership: GradesOwnershipService,
+    private audit: AuditService,
   ) {}
 
   async getClassGrades(
@@ -143,19 +144,7 @@ export class TeacherGradesService {
       tenantId,
     );
 
-    for (const g of grades) {
-      if (g.marks > assessment.max_marks) {
-        throw new DomainException(
-          ErrorCode.GRADE_OUT_OF_RANGE,
-          `Marks obtained (${g.marks}) cannot exceed assessment max marks (${assessment.max_marks})`,
-          {
-            studentId: g.student_id,
-            marks: g.marks,
-            maxMarks: assessment.max_marks,
-          },
-        );
-      }
-    }
+    assertMarksWithinMax(grades, assessment.max_marks);
 
     // Resolve each student's class_sections.id (grades.class_section_id FK) from enrollment.
     const sectionByStudent = await resolveEnrolledSections(
@@ -190,6 +179,9 @@ export class TeacherGradesService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+    // Audit the highest-frequency grade-write surface (parity with every other
+    // grade write path — grades-crud/upsert/publish/hod/sync all log).
+    logGradeSave(this.audit, tenantId, enteredBy, assessmentId, grades.length);
     return { success: true };
   }
 

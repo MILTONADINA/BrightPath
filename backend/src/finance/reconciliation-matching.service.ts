@@ -97,7 +97,7 @@ export class ReconciliationMatchingService {
       invoiceId: string,
       amount: number,
       tenantId: string,
-    ) => Promise<void>,
+    ) => Promise<unknown>,
   ): Promise<ReconciliationResult | null> {
     const paymentAmount = Number(payment.amount);
     // Match on remaining balance, not total, so apply can't exceed it (R13-02).

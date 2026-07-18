@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { LmsSubmissionsService } from './lms-submissions.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -108,6 +112,24 @@ describe('LmsSubmissionsService', () => {
       where: { id: 'sub1' },
       data: expect.objectContaining({ status: 'submitted' }),
     });
+    expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
+  });
+
+  // Grade-immutability (R43): once a submission is graded it must not be
+  // re-submitted — that reverted status to 'submitted' with fresh content while
+  // the stale score/graded_by persisted (silent edit-after-grade). 409, no write.
+  it('rejects a re-submit once the submission has been graded (409, no overwrite)', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.students.findFirst.mockResolvedValue({ id: 'stud1' });
+    prisma.lms_assignments.findFirst.mockResolvedValue({ id: 'a1' });
+    prisma.assignment_submissions.findFirst.mockResolvedValue({
+      id: 'sub1',
+      status: 'graded',
+    });
+    await expect(service.submit('u1', 'a1', dto)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(prisma.assignment_submissions.update).not.toHaveBeenCalled();
     expect(prisma.assignment_submissions.create).not.toHaveBeenCalled();
   });
 

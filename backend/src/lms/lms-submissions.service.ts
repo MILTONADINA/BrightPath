@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -60,8 +61,17 @@ export class LmsSubmissionsService {
         assignment_id: assignmentId,
         student_id: student.id,
       },
-      select: { id: true },
+      select: { id: true, status: true },
     });
+
+    // Grade-immutability: a graded submission must NOT be re-submitted — doing so
+    // reverted it to 'submitted' with new content while the stale score/graded_by
+    // persisted (edit-after-grade). Mirrors assignment-submit.helper loadEditableStatus.
+    if (existing?.status === 'graded') {
+      throw new ConflictException(
+        'This submission has already been graded and can no longer be edited',
+      );
+    }
 
     const row = existing
       ? await this.prisma.assignment_submissions.update({

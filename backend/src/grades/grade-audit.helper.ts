@@ -94,3 +94,22 @@ export function logGradeWrites<T extends GradeWriteRow>(
   for (const g of grades) auditGradeWrite(audit, userId, g);
   return grades;
 }
+
+/**
+ * Best-effort audit for the teacher bulk grade-entry path (TeacherGradesService
+ * .saveGrades): one 'UPDATE' entry noting the assessment + how many students'
+ * marks were written, so the highest-frequency grade surface is tamper-evident.
+ */
+export function logGradeSave(
+  audit: AuditService,
+  tenantId: string,
+  userId: string | undefined,
+  assessmentId: string,
+  count: number,
+): void {
+  logGradeMutation(audit, tenantId, userId, 'UPDATE', 'bulk', {
+    operation: 'save',
+    assessmentId,
+    count,
+  });
+}

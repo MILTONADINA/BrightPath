@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { TeacherGradesService } from './teacher-grades.service';
+import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
@@ -57,10 +58,16 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     const ownership = {
       assertCanImport: jest.fn().mockResolvedValue(undefined),
     } as any;
+    const audit = { log: jest.fn() };
     return {
-      service: new TeacherGradesService(prisma, ownership),
+      service: new TeacherGradesService(
+        prisma,
+        ownership,
+        audit as unknown as AuditService,
+      ),
       prisma,
       ownership,
+      audit,
     };
   }
 
@@ -103,6 +110,51 @@ describe('TeacherGradesService.saveGrades — max_marks guard (R4-23)', () => {
     );
     expect(result).toEqual({ success: true });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  // SECURITY/audit (R43): the highest-frequency grade-write surface must leave a
+  // tamper-evident audit entry (parity with every other grade write path). A
+  // successful save logs one 'save' UPDATE naming the assessment + student count.
+  it('writes a grade-save audit entry after a successful persist', async () => {
+    const { service, audit } = makeService();
+    await service.saveGrades(
+      'a1',
+      [
+        { student_id: 's1', marks: 90 },
+        { student_id: 's2', marks: 100 },
+      ],
+      'teacher1',
+      't1',
+    );
+    expect(audit.log).toHaveBeenCalledTimes(1);
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 't1',
+        userId: 'teacher1',
+        action: 'UPDATE',
+        resourceType: 'Grade',
+        changes: expect.objectContaining({
+          operation: 'save',
+          assessmentId: 'a1',
+          count: 2,
+        }),
+      }),
+    );
+  });
+
+  // A rejected save (marks out of range) must NOT write an audit entry — the
+  // trail records real persists only, not attempts that never touched the DB.
+  it('does not write an audit entry when the save is rejected', async () => {
+    const { service, audit } = makeService();
+    await expect(
+      service.saveGrades(
+        'a1',
+        [{ student_id: 's1', marks: 150 }],
+        'teacher1',
+        't1',
+      ),
+    ).rejects.toBeTruthy();
+    expect(audit.log).not.toHaveBeenCalled();
   });
 
   // The write must stamp grades.class_section_id with the class_sections.id the
@@ -242,7 +294,9 @@ describe('TeacherGradesService.getAssessmentRoster — object-level auth', () =>
       assertCanImport: jest.fn().mockResolvedValue(undefined),
     } as any;
     return {
-      service: new TeacherGradesService(prisma, ownership),
+      service: new TeacherGradesService(prisma, ownership, {
+        log: jest.fn(),
+      } as unknown as AuditService),
       prisma,
       ownership,
     };

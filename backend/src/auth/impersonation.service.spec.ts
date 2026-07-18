@@ -123,6 +123,38 @@ describe('ImpersonationService', () => {
       expect((result as any).session.expires_at).toBeInstanceOf(Date);
     });
 
+    // SECURITY (R43): the caller's + target's authority level must be computed
+    // ONLY from role rows in the acting tenant (or platform-global, tenant_id
+    // NULL) — never from roles held in some OTHER tenant. An unscoped query let a
+    // caller who is a low-privilege member here but an admin elsewhere escalate.
+    it('scopes both authority-level role queries to the acting tenant (or platform-global)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ role: 'admin' }])
+        .mockResolvedValueOnce([{ role: 'teacher' }])
+        .mockResolvedValueOnce([{ id: 'session-xyz' }]);
+
+      await service.startImpersonation('user-1', 'tenant-1', {
+        targetUserId: 'target-1',
+        reason: 'debugging',
+      });
+
+      const sqlOf = (call: unknown[]) => (call[0] as string[]).join('?');
+      const roleCalls = mockPrisma.$queryRaw.mock.calls.filter((c) =>
+        sqlOf(c).includes('FROM user_roles'),
+      );
+      // exactly the impersonator query + the target query, both tenant-scoped.
+      expect(roleCalls).toHaveLength(2);
+      for (const c of roleCalls) {
+        const sql = sqlOf(c);
+        expect(sql).toContain('tenant_id');
+        expect(sql).toContain('IS NULL'); // platform-global roles still count
+        expect(c).toContain('tenant-1'); // acting tenant bound as a param
+      }
+    });
+
     it('should use empty string when tenant_id is missing (matching empty profile)', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: '' });
       mockPrisma.$queryRaw

@@ -208,3 +208,24 @@ export async function loadTeacherAssignmentStats(
   });
   return { total, graded, pending };
 }
+
+/**
+ * Reject any grade whose marks exceed the assessment's max (GRADE_OUT_OF_RANGE)
+ * BEFORE the write — a client-supplied over-max mark corrupts the DB-generated
+ * percentage (>100% / Decimal overflow → 5xx). Extracted from saveGrades to keep
+ * the service under the 200-line cap.
+ */
+export function assertMarksWithinMax(
+  grades: { student_id: string; marks: number }[],
+  maxMarks: number,
+): void {
+  for (const g of grades) {
+    if (g.marks > maxMarks) {
+      throw new DomainException(
+        ErrorCode.GRADE_OUT_OF_RANGE,
+        `Marks obtained (${g.marks}) cannot exceed assessment max marks (${maxMarks})`,
+        { studentId: g.student_id, marks: g.marks, maxMarks },
+      );
+    }
+  }
+}

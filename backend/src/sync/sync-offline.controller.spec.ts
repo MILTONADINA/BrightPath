@@ -70,6 +70,20 @@ describe('SyncOfflineController', () => {
       expect(result.data.classes).toEqual([{ id: '1' }]);
     });
 
+    it('rewinds lastSync behind now by the overlap margin (no dropped edits)', async () => {
+      // The cursor must be captured BEFORE the reads and rewound, so a write
+      // committed during the read window (updated_at < now) is re-delivered next
+      // pull instead of being skipped forever. lastSync must trail now by ~60s.
+      mockHelper.queryTableSafe.mockResolvedValue([{ id: '1' }]);
+      const before = Date.now();
+      const result: any = await controller.getOfflinePack(mockReq, {
+        tables: ['students'],
+      } as any);
+      const lag = before - new Date(result.lastSync).getTime();
+      expect(lag).toBeGreaterThanOrEqual(59_000); // rewound ~60s, not "now"
+      expect(lag).toBeLessThan(120_000); // and not absurdly far back
+    });
+
     it('should skip tables not in allowed read list', async () => {
       mockHelper.queryTableSafe.mockResolvedValue([]);
       const data = { tables: ['students', 'payments'] };

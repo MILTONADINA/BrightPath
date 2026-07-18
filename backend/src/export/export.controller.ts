@@ -9,7 +9,6 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
-// Type-safe string extraction: returns fallback if not a string.
 function asString(value: unknown, fallback = ''): string {
   if (value === null || value === undefined) return fallback;
   if (typeof value === 'string') return value;
@@ -31,7 +30,6 @@ export class ExportController {
     private readonly supabase: SupabaseService,
   ) {}
 
-  // Get students data as JSON (for frontend data fetching)
   @Get('students/json')
   @ApiOperation({ summary: 'Get students data as JSON' })
   async getStudentsJson(@Req() req: AuthenticatedRequest) {
@@ -49,6 +47,7 @@ export class ExportController {
         profiles:profiles!students_profile_id_fkey(full_name, email, phone, gender),
         student_enrollments(
           status,
+          deleted_at,
           enrollment_date,
           grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name)
         )
@@ -65,8 +64,9 @@ export class ExportController {
       const profiles = s.profiles as Record<string, unknown> | undefined;
       const enrollments = s.student_enrollments as
         Array<Record<string, unknown>> | undefined;
-      const enrollment = enrollments?.find((e) =>
-        ENROLLED_STATUSES.includes(e.status as string),
+      // Skip soft-deleted enrollments (deleted_at set, status still 'enrolled').
+      const enrollment = enrollments?.find(
+        (e) => !e.deleted_at && ENROLLED_STATUSES.includes(e.status as string),
       );
       const gradeLevels = enrollment?.grade_levels as
         Record<string, unknown> | undefined;

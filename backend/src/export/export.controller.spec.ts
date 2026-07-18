@@ -146,6 +146,43 @@ describe('ExportController', () => {
       );
     });
 
+    it('skips a soft-deleted enrollment (uses the live one, not the tombstone)', async () => {
+      mockFromFn.mockReturnValue(
+        createChainableQuery({
+          data: [
+            {
+              admission_number: 'ADM009',
+              current_status: 'enrolled',
+              profiles: { full_name: 'Grace Hopper' },
+              student_enrollments: [
+                {
+                  status: 'enrolled',
+                  deleted_at: '2026-02-01T00:00:00Z', // tombstoned — skip
+                  enrollment_date: '2026-01-01',
+                  grade_levels: { name: 'Grade 5 (OLD)' },
+                },
+                {
+                  status: 'enrolled',
+                  deleted_at: null,
+                  enrollment_date: '2026-03-01',
+                  grade_levels: { name: 'Grade 6' },
+                },
+              ],
+            },
+          ],
+          error: null,
+        }),
+      );
+
+      const result = await controller.getStudentsJson(mockReq);
+      expect(result[0]).toEqual(
+        expect.objectContaining({
+          grade_level: 'Grade 6',
+          enrollment_date: '2026-03-01',
+        }),
+      );
+    });
+
     it('should return empty array when no students found', async () => {
       mockFromFn.mockReturnValue(
         createChainableQuery({ data: [], error: null }),

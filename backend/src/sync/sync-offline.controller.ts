@@ -83,6 +83,15 @@ export class SyncOfflineController {
     const failedTables: string[] = [];
     const since = data.since ? new Date(data.since) : null;
     const userRoles = req.userRoles ?? [];
+    // Capture the next sync cursor BEFORE the reads, rewound by an overlap
+    // margin. updated_at is stamped at statement time but a row becomes visible
+    // only at COMMIT, so a write that started before this pull but commits during
+    // the read assembly is not returned yet has updated_at < now — a strict
+    // `updated_at > lastSync=now` (captured after the reads) would skip it
+    // forever. Rewinding the cursor re-delivers recently-changed rows on the next
+    // pull (idempotent upsert on the device), guaranteeing eventual delivery.
+    const SYNC_OVERLAP_MS = 60_000;
+    const nextCursor = new Date(Date.now() - SYNC_OVERLAP_MS).toISOString();
 
     for (const table of data.tables) {
       if (!ALLOWED_READ_TABLES.includes(table as AllowedReadTable)) {
@@ -118,6 +127,6 @@ export class SyncOfflineController {
       return { data: result, partial: true, failedTables };
     }
 
-    return { data: result, lastSync: new Date().toISOString() };
+    return { data: result, lastSync: nextCursor };
   }
 }

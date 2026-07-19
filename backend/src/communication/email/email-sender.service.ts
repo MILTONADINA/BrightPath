@@ -179,7 +179,10 @@ export class EmailSenderService {
           sent_count: sentCount,
           delivered_count: sentCount,
           failed_count: failedCount,
-          initiated_by: '00000000-0000-0000-0000-000000000000',
+          // System-initiated log (no interactive sender). initiated_by is a
+          // nullable FK to users; a synthetic all-zero UUID has no matching
+          // row and makes the insert throw, so persist null instead.
+          initiated_by: null,
           sent_at: new Date(),
           channels: ['email'],
         },

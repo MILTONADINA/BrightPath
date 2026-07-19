@@ -138,7 +138,13 @@ export class OnboardingOtpService {
     if (!record) return { success: false, error: 'Invalid verification ID' };
     if (record.identifier !== identifier)
       return { success: false, error: 'Identifier mismatch' };
-    if (record.verified) return { success: true };
+    // Idempotent re-verify must STILL require the correct code — a blanket
+    // success on any verified row let anyone holding the verificationId "verify"
+    // with an arbitrary code (OTP replay). Mirror AuthVerificationService.verify.
+    if (record.verified)
+      return record.code === code
+        ? { success: true }
+        : { success: false, error: 'Invalid code' };
     if (record.expires_at < new Date())
       return { success: false, error: 'Code expired' };
     if (record.code !== code) return { success: false, error: 'Invalid code' };

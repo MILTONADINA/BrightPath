@@ -97,7 +97,21 @@ describe('OnboardingOtpService', () => {
       expect(r).toEqual({ success: false, error: 'Identifier mismatch' });
     });
 
-    it('treats already-verified codes as success without re-marking', async () => {
+    it('treats an already-verified code as success only when the code MATCHES', async () => {
+      prisma.verification_codes.findUnique.mockResolvedValue({
+        identifier: 'a@x.com',
+        code: '123456',
+        verified: true,
+        expires_at: new Date(Date.now() + 60_000),
+      });
+      const r = await service.verifyOtp('v1', '123456', 'a@x.com');
+      expect(r.success).toBe(true);
+      expect(prisma.verification_codes.update).not.toHaveBeenCalled();
+    });
+
+    // Locking test (OTP replay): an already-verified row must NOT be replayable
+    // with an arbitrary code by anyone holding the verificationId.
+    it('rejects a WRONG code against an already-verified row (no replay)', async () => {
       prisma.verification_codes.findUnique.mockResolvedValue({
         identifier: 'a@x.com',
         code: '123456',
@@ -105,7 +119,7 @@ describe('OnboardingOtpService', () => {
         expires_at: new Date(Date.now() + 60_000),
       });
       const r = await service.verifyOtp('v1', '999999', 'a@x.com');
-      expect(r.success).toBe(true);
+      expect(r).toEqual({ success: false, error: 'Invalid code' });
       expect(prisma.verification_codes.update).not.toHaveBeenCalled();
     });
 

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import 'reflect-metadata';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -205,5 +206,23 @@ describe('AppController', () => {
   it('submitContactForm — missing email', async () => {
     delete process.env.RESEND_API_KEY;
     await appController.submitContactForm({ name: 'N', message: 'M' } as any);
+  });
+
+  // Findings [2]/[3]: the @Throttle override on POST /contact must target a
+  // CONFIGURED throttler ('long'), not the phantom 'default' key that
+  // @nestjs/throttler v6 silently ignores (rendering the 3/hr cap inert).
+  describe('rate-limit override key (finding [2]/[3])', () => {
+    const handler = AppController.prototype.submitContactForm;
+
+    it('binds the contact-form override to the "long" throttler', () => {
+      expect(Reflect.getMetadata('THROTTLER:LIMITlong', handler)).toBe(3);
+      expect(Reflect.getMetadata('THROTTLER:TTLlong', handler)).toBe(3600000);
+    });
+
+    it('does NOT bind the override to the inert "default" key', () => {
+      expect(
+        Reflect.getMetadata('THROTTLER:LIMITdefault', handler),
+      ).toBeUndefined();
+    });
   });
 });

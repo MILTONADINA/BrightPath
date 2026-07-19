@@ -532,6 +532,15 @@ describe('EmailSenderService', () => {
       });
     });
 
+    it('persists initiated_by as null (never an all-zero UUID FK that throws)', async () => {
+      await svc.logEmail('tenant-1', 'Welcome', 5, 4, 1);
+      const data = prisma.broadcast_logs.create.mock.calls[0][0].data;
+      expect(data.initiated_by).toBeNull();
+      expect(data.initiated_by).not.toBe(
+        '00000000-0000-0000-0000-000000000000',
+      );
+    });
+
     it('swallows DB errors so a logging failure cannot crash a send', async () => {
       prisma.broadcast_logs.create.mockRejectedValue(new Error('table locked'));
       await expect(svc.logEmail('t', 's', 1, 1, 0)).resolves.toBeUndefined();

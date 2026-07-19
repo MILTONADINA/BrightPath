@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import * as Joi from 'joi';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaService } from './prisma/prisma.service';
 import { PostgresThrottlerStorage } from './cache/postgres-throttler.storage';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -87,6 +87,7 @@ import { AuditModule } from './audit/audit.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
+import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -259,8 +260,10 @@ import { ImportModule } from './import/import.module';
   controllers: [AppController],
   providers: [
     AppService,
-    // Global rate limiting guard (Batch 1.2)
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Global rate limiting guard (Batch 1.2). AppThrottlerGuard meters per
+    // authenticated user (JWT sub) instead of per-IP so shared-NAT school
+    // routers don't let devices starve each other's budget (finding [4]).
+    { provide: APP_GUARD, useClass: AppThrottlerGuard },
     // Global subscription enforcement guard (SG-3)
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
     { provide: APP_GUARD, useClass: SubscriptionGuard },

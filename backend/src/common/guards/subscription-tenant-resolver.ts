@@ -62,3 +62,43 @@ export async function resolveAuthenticatedTenantId(
     return undefined;
   }
 }
+
+/**
+ * Resolve the authenticated user id (JWT `sub`) STRICTLY from a verified bearer
+ * token, mirroring `resolveAuthenticatedTenantId`'s HS256 + audience + issuer
+ * verification. Used by the throttle tracker so many devices behind one
+ * shared-NAT school router are metered per-user, not per-IP (which would let
+ * them starve each other's rate-limit budget). Returns `undefined` when there
+ * is no bearer token, the token is invalid, or verification config is missing —
+ * callers fall back to `req.ip` for anonymous traffic. Unlike the tenant
+ * resolver this needs no DB lookup, so it is synchronous.
+ */
+export function resolveAuthenticatedUserId(
+  authorizationHeader: string | undefined,
+): string | undefined {
+  if (typeof authorizationHeader !== 'string') return undefined;
+  const match = /^Bearer\s+(.+)$/i.exec(authorizationHeader.trim());
+  const token = match?.[1];
+  if (!token) return undefined;
+
+  const secret = process.env.SUPABASE_JWT_SECRET;
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  if (!secret || !supabaseUrl) return undefined;
+  const issuer = `${supabaseUrl.replace(/\/$/, '')}/auth/v1`;
+
+  let payload: Record<string, unknown>;
+  try {
+    payload = jwt.verify(token, secret, {
+      algorithms: ['HS256'],
+      audience: 'authenticated',
+      issuer,
+    }) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+
+  if (payload.role !== 'authenticated') return undefined;
+  const userId = payload.sub;
+  if (typeof userId !== 'string' || !userId) return undefined;
+  return userId;
+}

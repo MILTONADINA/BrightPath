@@ -1,0 +1,69 @@
+import * as jwt from 'jsonwebtoken';
+import { Reflector } from '@nestjs/core';
+import { AppThrottlerGuard } from './app-throttler.guard';
+
+/**
+ * Finding [4]: AppThrottlerGuard.getTracker must key on the authenticated user
+ * (verified JWT `sub`) when a valid bearer is present, falling back to the IP
+ * for anonymous traffic — so shared-NAT school routers don't let many devices
+ * starve each other's rate-limit budget.
+ */
+describe('AppThrottlerGuard.getTracker (finding [4])', () => {
+  const SECRET = 'test-jwt-secret';
+  const SUPABASE_URL = 'https://proj.supabase.co';
+  const ISSUER = `${SUPABASE_URL}/auth/v1`;
+  const SUB = 'user-uuid-123';
+
+  let guard: AppThrottlerGuard;
+  let getTracker: (req: Record<string, unknown>) => Promise<string>;
+
+  const signToken = (payload: Record<string, unknown>): string =>
+    jwt.sign(payload, SECRET, {
+      algorithm: 'HS256',
+      audience: 'authenticated',
+      issuer: ISSUER,
+    });
+
+  beforeEach(() => {
+    process.env.SUPABASE_JWT_SECRET = SECRET;
+    process.env.SUPABASE_URL = SUPABASE_URL;
+    // Minimal stubs — getTracker never touches options/storage/reflector.
+    guard = new AppThrottlerGuard(
+      { throttlers: [] } as never,
+      {} as never,
+      new Reflector(),
+    );
+    getTracker = (
+      guard as unknown as {
+        getTracker: (req: Record<string, unknown>) => Promise<string>;
+      }
+    ).getTracker.bind(guard);
+  });
+
+  afterEach(() => {
+    delete process.env.SUPABASE_JWT_SECRET;
+    delete process.env.SUPABASE_URL;
+  });
+
+  it('keys on the JWT sub when a valid bearer is present', async () => {
+    const token = signToken({ sub: SUB, role: 'authenticated' });
+    const req = {
+      ip: '10.0.0.7',
+      headers: { authorization: `Bearer ${token}` },
+    };
+    await expect(getTracker(req)).resolves.toBe(SUB);
+  });
+
+  it('falls back to req.ip for anonymous (no bearer) traffic', async () => {
+    const req = { ip: '10.0.0.7', headers: {} };
+    await expect(getTracker(req)).resolves.toBe('10.0.0.7');
+  });
+
+  it('falls back to req.ip when the bearer token is invalid', async () => {
+    const req = {
+      ip: '10.0.0.7',
+      headers: { authorization: 'Bearer not-a-real-token' },
+    };
+    await expect(getTracker(req)).resolves.toBe('10.0.0.7');
+  });
+});

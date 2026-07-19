@@ -43,7 +43,7 @@ export class RealTimeMessagesController {
   constructor(private readonly messagesService: MessagesService) {}
 
   @Post()
-  @Throttle({ default: { limit: 100, ttl: 86400000 } }) // 100 messages/day/user
+  @Throttle({ long: { limit: 100, ttl: 86400000 } }) // 100 messages/day/user
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Send a message',
@@ -70,7 +70,7 @@ export class RealTimeMessagesController {
   }
 
   @Get()
-  @Throttle({ default: { limit: 500, ttl: 3600000 } }) // 500 reads/hour/user
+  @Throttle({ long: { limit: 500, ttl: 3600000 } }) // 500 reads/hour/user
   @ApiOperation({
     summary: 'List messages for a conversation',
     description:

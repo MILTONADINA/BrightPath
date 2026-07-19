@@ -74,6 +74,31 @@ describe('EmailTemplatesService', () => {
       expect(html).toContain('BrightPath HQ Administration');
     });
 
+    it('renders the notification template with the real message (not a literal placeholder)', () => {
+      const html = service.renderTemplate('notification', {
+        title: 'New grade posted',
+        message: 'Your Term 2 Maths grade is available.',
+        type: 'grade',
+      });
+      expect(html).toContain('New grade posted');
+      expect(html).toContain('Your Term 2 Maths grade is available.');
+      // The actual notification text must render — never a literal placeholder.
+      expect(html).not.toContain('{{content}}');
+      expect(html).not.toContain('{{');
+    });
+
+    it('strips any unmatched placeholder so no literal {{...}} ever ships', () => {
+      // Context supplies title/message/type but the default template expects
+      // {{content}} — that unmatched placeholder must be removed, not shipped.
+      const html = service.renderTemplate('default', {
+        title: 'T',
+        message: 'M',
+        type: 'grade',
+      });
+      expect(html).not.toContain('{{content}}');
+      expect(html).not.toContain('{{');
+    });
+
     it('falls back to the default template for an unknown name', () => {
       const html = service.renderTemplate('something-unknown', {
         content: 'fallback body',

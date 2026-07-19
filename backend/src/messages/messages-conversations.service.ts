@@ -20,8 +20,19 @@ export class MessagesConversationsService {
     const limit = query.limit || 50;
     await this.verifyParticipant(query.conversationId, userId, tenantId);
 
-    const cursorCondition = query.after
-      ? { created_at: { lt: await this.getMessageTimestamp(query.after) } }
+    // Compound cursor: order by (created_at desc, id desc) and page with a
+    // tuple comparison so rows sharing the boundary created_at (same-tick bulk/
+    // system inserts) are never dropped between pages.
+    const cursorTimestamp = query.after
+      ? await this.getMessageTimestamp(query.after)
+      : null;
+    const cursorCondition = cursorTimestamp
+      ? {
+          OR: [
+            { created_at: { lt: cursorTimestamp } },
+            { created_at: cursorTimestamp, id: { lt: query.after } },
+          ],
+        }
       : {};
 
     const messages = await this.prisma.conversation_messages.findMany({
@@ -32,7 +43,7 @@ export class MessagesConversationsService {
         ...cursorCondition,
       },
       include: { users: true },
-      orderBy: { created_at: 'desc' },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: limit + 1,
     });
 

@@ -740,6 +740,69 @@ describe('RealTime MessagesService', () => {
         ),
       ).rejects.toThrow(DomainException);
     });
+
+    it('should not drop a message sharing the boundary created_at across page break (compound cursor)', async () => {
+      const boundary = new Date('2026-01-15T00:00:00.000Z');
+      const mkMsg = (id: string, createdAt: Date) => ({
+        id,
+        conversation_id: 'conv-1',
+        sender_id: 'user-2',
+        content: id,
+        message_type: 'text',
+        reply_to_id: null,
+        is_edited: false,
+        attachments: null,
+        created_at: createdAt,
+        updated_at: null,
+        users: null,
+      });
+
+      // Page 1: two messages share the boundary created_at; limit=1 so the
+      // page breaks BETWEEN them (msg-b shown, msg-a is the cursor).
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversation_messages.findMany.mockResolvedValueOnce([
+        mkMsg('msg-b', boundary),
+        mkMsg('msg-a', boundary),
+      ]);
+
+      const page1 = await service.listMessages(
+        { conversationId: 'conv-1', limit: 1 } as any,
+        'user-1',
+        'tenant-1',
+      );
+      expect(page1.hasMore).toBe(true);
+      expect(page1.nextCursor).toBe('msg-b');
+
+      // Page 2: cursor row (msg-b) shares created_at with msg-a. A strict
+      // `created_at < boundary` filter would exclude msg-a entirely; the
+      // compound cursor must still surface it.
+      mockPrismaService.conversation_messages.findUnique.mockResolvedValue({
+        created_at: boundary,
+      });
+      const capturedWhere: any = {};
+      mockPrismaService.conversation_messages.findMany.mockImplementationOnce(
+        (args: any) => {
+          Object.assign(capturedWhere, args.where);
+          return Promise.resolve([mkMsg('msg-a', boundary)]);
+        },
+      );
+
+      const page2 = await service.listMessages(
+        { conversationId: 'conv-1', limit: 1, after: 'msg-b' } as any,
+        'user-1',
+        'tenant-1',
+      );
+
+      // The boundary-sharing message is returned, not silently lost.
+      expect(page2.data.map((m) => m.id)).toContain('msg-a');
+      // And the query used a compound (OR) cursor rather than a strict `lt`.
+      expect(capturedWhere.OR).toEqual([
+        { created_at: { lt: boundary } },
+        { created_at: boundary, id: { lt: 'msg-b' } },
+      ]);
+    });
   });
 
   // =========================================================================

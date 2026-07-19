@@ -18,10 +18,23 @@ serve(async (req: Request) => {
     return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
   }
 
+  // Tracks a brand-new auth user we created in THIS request so we can delete it
+  // if a later provisioning write fails — otherwise we leave an orphaned,
+  // loginable account with no profile/role/tenant. Hoisted above the try so the
+  // outer catch can also roll it back.
+  let createdNewUserId: string | null = null;
+
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Best-effort rollback of a just-created orphan auth user. Never throws.
+    const rollbackOrphanUser = async () => {
+      if (!createdNewUserId) return;
+      await supabase.auth.admin.deleteUser(createdNewUserId).catch(() => {});
+      createdNewUserId = null;
+    };
 
     // Rate limiting: basic check via token format (Fix #4)
     const body: AcceptInvitationRequest = await req.json();
@@ -176,6 +189,7 @@ serve(async (req: Request) => {
       }
 
       userId = newUser.user.id;
+      createdNewUserId = newUser.user.id;
     }
 
     // Create or update profile using the REAL profiles columns. The profiles
@@ -200,6 +214,7 @@ serve(async (req: Request) => {
     });
 
     if (profileError) {
+      await rollbackOrphanUser();
       return new Response(
         JSON.stringify({ error: "Failed to provision profile" }),
         {
@@ -217,6 +232,7 @@ serve(async (req: Request) => {
     });
 
     if (roleError) {
+      await rollbackOrphanUser();
       return new Response(
         JSON.stringify({ error: "Failed to assign role" }),
         {
@@ -237,6 +253,7 @@ serve(async (req: Request) => {
       .eq("id", invitation.id);
 
     if (acceptError) {
+      await rollbackOrphanUser();
       return new Response(
         JSON.stringify({ error: "Failed to finalize invitation" }),
         {
@@ -261,6 +278,20 @@ serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Accept invitation error:", error);
+    // An unexpected throw after we created the auth user would otherwise leave an
+    // orphaned loginable account — roll it back with a fresh admin client since
+    // the try-scoped one is out of scope here.
+    if (createdNewUserId) {
+      try {
+        const cleanupClient = createClient(
+          Deno.env.get("SUPABASE_URL")!,
+          Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+        );
+        await cleanupClient.auth.admin.deleteUser(createdNewUserId).catch(() => {});
+      } catch (_cleanupError) {
+        // best-effort — never mask the original error
+      }
+    }
     return new Response(
       JSON.stringify({
         error: "Failed to accept invitation",

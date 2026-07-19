@@ -47,6 +47,7 @@ describe('DocumentsUploadService', () => {
   };
   let upload: jest.Mock;
   let getPublicUrl: jest.Mock;
+  let remove: jest.Mock;
 
   beforeEach(async () => {
     prisma = {
@@ -57,9 +58,10 @@ describe('DocumentsUploadService', () => {
     getPublicUrl = jest
       .fn()
       .mockReturnValue({ data: { publicUrl: 'http://cdn/obj' } });
+    remove = jest.fn().mockResolvedValue({ error: null });
     const supabase = {
       getClient: () => ({
-        storage: { from: () => ({ upload, getPublicUrl }) },
+        storage: { from: () => ({ upload, getPublicUrl, remove }) },
       }),
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -169,6 +171,21 @@ describe('DocumentsUploadService', () => {
       expect(prisma.documents.create.mock.calls[0][0].data.access_level).toBe(
         'staff',
       );
+    });
+
+    it('removes the just-uploaded blob when the metadata insert fails (no orphan)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.create.mockRejectedValue(new Error('db down'));
+      await expect(
+        service.create(
+          'u1',
+          { title: 'T', document_type: 'academic' },
+          makeFile(),
+        ),
+      ).rejects.toThrow('db down');
+      // the object was uploaded first, then compensated by a storage remove
+      const uploadedPath = upload.mock.calls[0][0] as string;
+      expect(remove).toHaveBeenCalledWith([uploadedPath]);
     });
 
     it('rejects a missing file before touching the tenant', async () => {

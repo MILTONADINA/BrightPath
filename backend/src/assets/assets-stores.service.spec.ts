@@ -144,6 +144,16 @@ describe('AssetsStoresService (R5-04)', () => {
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
+  it('listItems escapes LIKE metacharacters in the search term (no wildcard injection)', async () => {
+    queryRaw.mockResolvedValueOnce([]);
+    await service.listItems('user-1', '100%_a\\b');
+    // The bound pattern must have %, _ and \ escaped so they match literally,
+    // not as LIKE wildcards. Bare '%100%_a\b%' would match unintended rows.
+    const bound = lastBound();
+    expect(bound).toContain('%100\\%\\_a\\\\b%');
+    expect(bound).not.toContain('%100%_a\\b%');
+  });
+
   it('updateItemQuantity 404s when nothing in the tenant matched', async () => {
     queryRaw.mockResolvedValueOnce([]); // UPDATE … RETURNING empty
     await expect(

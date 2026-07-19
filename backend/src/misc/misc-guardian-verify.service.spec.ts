@@ -110,6 +110,27 @@ describe('MiscGuardianVerifyService', () => {
     expect(prisma.parent_verifications.create).not.toHaveBeenCalled();
   });
 
+  // Locking test (OTP replay): reopening a verification must clear any stale
+  // code/expiry, otherwise a consumed/superseded OTP would be re-accepted.
+  it('clears the stale code + expiry when re-opening a verification', async () => {
+    prisma.parent_verifications.findFirst.mockResolvedValueOnce({ id: 'old' });
+    prisma.parent_verifications.update.mockResolvedValue({ id: 'old' });
+
+    await service.createVerification('u1', {
+      parent_id: 'p1',
+      student_id: 's1',
+      verification_method: 'phone',
+    });
+
+    expect(prisma.parent_verifications.update).toHaveBeenCalledWith({
+      where: { id: 'old' },
+      data: expect.objectContaining({
+        verification_code: null,
+        expires_at: null,
+      }),
+    });
+  });
+
   // R16-01 (sweep): the verification links a parent to a client-supplied
   // student_id; a foreign-tenant student must 404 before any link is written.
   it('R16-01: rejects a foreign-tenant student_id and never writes', async () => {
@@ -322,6 +343,32 @@ describe('MiscGuardianVerifyService', () => {
     expect(prisma.parent_verifications.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: 'verified' }),
+      }),
+    );
+  });
+
+  // Locking test (OTP replay): consuming the code must null it out on the row so
+  // the same code cannot be re-accepted after verification.
+  it('nulls the code + expiry when consuming a valid OTP (no reuse)', async () => {
+    prisma.parent_verifications.findFirst.mockResolvedValue({
+      id: 'v1',
+      verification_code: '123456',
+      expires_at: new Date(Date.now() + 60000),
+      created_at: new Date(),
+    });
+    prisma.parent_verifications.update.mockResolvedValue({
+      id: 'v1',
+      expires_at: null,
+      created_at: new Date(),
+    });
+    await service.validateOtp('u1', { parent_id: 'p1', code: '123456' });
+    expect(prisma.parent_verifications.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: 'verified',
+          verification_code: null,
+          expires_at: null,
+        }),
       }),
     );
   });

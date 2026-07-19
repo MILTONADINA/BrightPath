@@ -79,7 +79,15 @@ export class MiscGuardianVerifyService {
     if (existing) {
       return this.prisma.parent_verifications.update({
         where: { id: existing.id },
-        data: { status: 'pending', verified_at: null, updated_at: new Date() },
+        // Clear any prior code/expiry on reset — a stale (consumed/superseded)
+        // OTP left on the row would otherwise be re-accepted (OTP replay).
+        data: {
+          status: 'pending',
+          verified_at: null,
+          verification_code: null,
+          expires_at: null,
+          updated_at: new Date(),
+        },
       });
     }
     return this.prisma.parent_verifications.create({
@@ -170,6 +178,9 @@ export class MiscGuardianVerifyService {
       data: {
         status: 'verified',
         verified_at: verifiedAt,
+        // Consume the code so it can't be replayed on this row.
+        verification_code: null,
+        expires_at: null,
         updated_at: verifiedAt,
       },
     });

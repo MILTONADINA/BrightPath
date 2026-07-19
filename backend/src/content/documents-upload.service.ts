@@ -1,14 +1,14 @@
-import {
-  Injectable,
-  BadRequestException,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import { safeContentType } from '../common/safe-content-type';
+import {
+  putStorageObject,
+  insertOrCompensate,
+  type StorageBucket,
+} from '../common/storage-object';
 import {
   DOCUMENT_SELECT,
   toDocumentDto,
@@ -70,30 +70,18 @@ export class DocumentsUploadService {
     return cleaned || 'file';
   }
 
+  private bucket(): StorageBucket {
+    return this.supabase.getClient().storage.from(STORAGE_BUCKET);
+  }
+
   /** Upload the bytes to storage and return the public URL + object path. */
   private async putObject(
     tenantId: string,
     file: UploadedFileLike,
   ): Promise<{ url: string; path: string }> {
     const path = `${tenantId}/documents/${randomUUID()}-${this.safeName(file.originalname)}`;
-    const client = this.supabase.getClient();
-    const { error } = await client.storage
-      .from(STORAGE_BUCKET)
-      .upload(path, file.buffer, {
-        // SECURITY: sanitise the stored Content-Type — `uploads` is public, so a
-        // script-capable type (text/html, svg) would execute inline on the
-        // storage origin (stored XSS). Downgrade to octet-stream at rest.
-        contentType: safeContentType(file.mimetype),
-        upsert: false,
-      });
-    if (error) {
-      this.logger.warn(`Storage upload failed for "${path}": ${error.message}`);
-      throw new InternalServerErrorException(
-        'Failed to store the uploaded file',
-      );
-    }
-    const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-    return { url: data.publicUrl, path };
+    const url = await putStorageObject(this.bucket(), path, file, this.logger);
+    return { url, path };
   }
 
   /** POST /documents/upload-file — store bytes, return the storage URL. */
@@ -115,27 +103,36 @@ export class DocumentsUploadService {
   ): Promise<DocumentDto> {
     this.assertFile(file);
     const tenantId = await this.tenant(userId);
-    const { url } = await this.putObject(tenantId, file);
+    const { url, path } = await this.putObject(tenantId, file);
 
-    const created = await this.prisma.documents.create({
-      data: {
-        tenant_id: tenantId,
-        title: dto.title,
-        description: dto.description ?? null,
-        file_name: this.safeName(file.originalname),
-        file_url: url,
-        file_size: BigInt(file.buffer.length),
-        // Persist the SANITISED type so the DB record matches the stored object.
-        file_type: safeContentType(file.mimetype),
-        category: dto.document_type,
-        uploaded_by: userId,
-        access_level:
-          dto.access_level ?? (dto.is_public === 'true' ? 'public' : 'staff'),
-        related_entity_type: dto.related_entity_type ?? null,
-        related_entity_id: dto.related_entity_id ?? null,
-      },
-      select: DOCUMENT_SELECT,
-    });
+    // Compensate on insert failure so a failed metadata write never orphans the
+    // just-uploaded blob in the public bucket.
+    const created = await insertOrCompensate(
+      this.bucket(),
+      path,
+      () =>
+        this.prisma.documents.create({
+          data: {
+            tenant_id: tenantId,
+            title: dto.title,
+            description: dto.description ?? null,
+            file_name: this.safeName(file.originalname),
+            file_url: url,
+            file_size: BigInt(file.buffer.length),
+            // Persist the SANITISED type so the DB record matches the object.
+            file_type: safeContentType(file.mimetype),
+            category: dto.document_type,
+            uploaded_by: userId,
+            access_level:
+              dto.access_level ??
+              (dto.is_public === 'true' ? 'public' : 'staff'),
+            related_entity_type: dto.related_entity_type ?? null,
+            related_entity_id: dto.related_entity_id ?? null,
+          },
+          select: DOCUMENT_SELECT,
+        }),
+      this.logger,
+    );
     this.logger.log(`Document created: ${created.id} in tenant ${tenantId}`);
     return toDocumentDto(created);
   }

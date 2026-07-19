@@ -40,6 +40,10 @@ export class EmailTemplatesService {
       html = html.replace(regex, () => rendered);
     }
 
+    // Strip any placeholder the context did not supply so a literal
+    // "{{content}}" (or similar) never ships in a real email body.
+    html = html.replace(/{{\s*[\w.]+\s*}}/g, '');
+
     return html;
   }
 
@@ -121,6 +125,12 @@ export class EmailTemplatesService {
           <p>{{content}}</p>
           <br/>
           <p>Best regards,<br/>{{schoolName}} Administration</p>
+        </div>
+      `,
+      notification: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h1 style="color: #1e40af;">{{title}}</h1>
+          <p>{{message}}</p>
         </div>
       `,
       default: `

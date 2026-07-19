@@ -1,7 +1,6 @@
 import {
   Injectable,
   BadRequestException,
-  InternalServerErrorException,
   NotFoundException,
   Logger,
 } from '@nestjs/common';
@@ -9,6 +8,11 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { safeContentType } from '../common/safe-content-type';
+import {
+  putStorageObject,
+  insertOrCompensate,
+  type StorageBucket,
+} from '../common/storage-object';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
@@ -76,31 +80,23 @@ export class AssignmentFileUploadsService {
     return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
   }
 
+  private bucket(): StorageBucket {
+    return this.supabase.getClient().storage.from(STORAGE_BUCKET);
+  }
+
+  /** Persist a row after a storage upload, removing the blob if the row fails. */
+  private persist<T>(path: string, insert: () => Promise<T>): Promise<T> {
+    return insertOrCompensate(this.bucket(), path, insert, this.logger);
+  }
+
   /** Upload the bytes to storage; return the object path + public URL. */
   private async putObject(
     prefix: string,
     file: UploadedFileLike,
   ): Promise<{ path: string; url: string }> {
     const path = `${prefix}/${randomUUID()}-${this.safeName(file.originalname)}`;
-    const client = this.supabase.getClient();
-    const { error } = await client.storage
-      .from(STORAGE_BUCKET)
-      .upload(path, file.buffer, {
-        // SECURITY: sanitise the STORED Content-Type — `uploads` is served via a
-        // public getPublicUrl, so a script-capable type (text/html, svg) would
-        // execute inline on the storage origin (stored XSS). safeContentType
-        // downgrades those to a non-rendering octet-stream at rest.
-        contentType: safeContentType(file.mimetype),
-        upsert: false,
-      });
-    if (error) {
-      this.logger.warn(`Storage upload failed for "${path}": ${error.message}`);
-      throw new InternalServerErrorException(
-        'Failed to store the uploaded file',
-      );
-    }
-    const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-    return { path, url: data.publicUrl };
+    const url = await putStorageObject(this.bucket(), path, file, this.logger);
+    return { path, url };
   }
 
   /** POST /assignments/:assignmentId/files — attach a file to an assignment. */
@@ -123,18 +119,20 @@ export class AssignmentFileUploadsService {
       `${tenantId}/assignments/${assignmentId}`,
       file,
     );
-    const created = await this.prisma.assignment_files.create({
-      data: {
-        tenant_id: tenantId,
-        assignment_id: assignmentId,
-        file_name: this.safeName(file.originalname),
-        file_path: path,
-        file_size: file.buffer.length,
-        mime_type: type,
-        uploaded_by: userId,
-      },
-      select: { id: true, file_name: true, file_size: true, mime_type: true },
-    });
+    const created = await this.persist(path, () =>
+      this.prisma.assignment_files.create({
+        data: {
+          tenant_id: tenantId,
+          assignment_id: assignmentId,
+          file_name: this.safeName(file.originalname),
+          file_path: path,
+          file_size: file.buffer.length,
+          mime_type: type,
+          uploaded_by: userId,
+        },
+        select: { id: true, file_name: true, file_size: true, mime_type: true },
+      }),
+    );
     return {
       id: created.id,
       name: created.file_name,
@@ -177,17 +175,19 @@ export class AssignmentFileUploadsService {
       `${tenantId}/submissions/${submissionId}`,
       file,
     );
-    const created = await this.prisma.submission_files.create({
-      data: {
-        tenant_id: tenantId,
-        submission_id: submissionId,
-        file_name: this.safeName(file.originalname),
-        file_path: path,
-        file_size: file.buffer.length,
-        mime_type: type,
-      },
-      select: { id: true, file_name: true, file_size: true, mime_type: true },
-    });
+    const created = await this.persist(path, () =>
+      this.prisma.submission_files.create({
+        data: {
+          tenant_id: tenantId,
+          submission_id: submissionId,
+          file_name: this.safeName(file.originalname),
+          file_path: path,
+          file_size: file.buffer.length,
+          mime_type: type,
+        },
+        select: { id: true, file_name: true, file_size: true, mime_type: true },
+      }),
+    );
     return {
       id: created.id,
       name: created.file_name,

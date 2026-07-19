@@ -41,7 +41,7 @@ export class AppController {
   }
 
   @Post('contact')
-  @Throttle({ default: { ttl: 3600000, limit: 3 } }) // 3 per hour per IP
+  @Throttle({ long: { ttl: 3600000, limit: 3 } }) // 3 per hour per IP
   @ApiOperation({ summary: 'Submit contact form (public, no auth)' })
   @ApiResponse({ status: 201, description: 'Contact form submitted' })
   @ApiResponse({ status: 400, description: 'Validation failed' })

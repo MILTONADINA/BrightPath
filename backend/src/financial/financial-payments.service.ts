@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper';
 import { resolvePaymentStudentId } from './financial-payment-student.helper';
 import { getReceiptScoped } from './financial-child-scope.helper';
 import { findDuplicatePayment } from './financial-payment-dedup.helper';
@@ -80,20 +80,19 @@ export class FinancialPaymentsService {
         if (existing) return existing;
       }
 
-      const payment = await tx.payments.create({
-        data: {
-          tenant_id: tenantId,
-          student_id: studentId,
-          amount,
-          payment_method: data.payment_method as string,
-          payment_date: paymentDate,
-          receipt_number: `RCP-${randomUUID().split('-')[0].toUpperCase()}`,
-          status: 'completed',
-          payment_reference: ref,
-          notes: data.notes as string | undefined,
-          invoice_id: invoiceId,
-          processed_by: userId,
-        },
+      // Bounded P2002-retry: a rare per-tenant receipt_number collision
+      // regenerates instead of 500-ing the payment.
+      const payment = await createPaymentWithReceiptRetry(tx.payments, 'RCP', {
+        tenant_id: tenantId,
+        student_id: studentId,
+        amount,
+        payment_method: data.payment_method as string,
+        payment_date: paymentDate,
+        status: 'completed',
+        payment_reference: ref,
+        notes: data.notes as string | undefined,
+        invoice_id: invoiceId,
+        processed_by: userId,
       });
 
       if (invoiceId && invoice) {

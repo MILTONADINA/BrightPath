@@ -1,9 +1,9 @@
 import { Logger } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper';
 
 export interface PendingMpesaPayment {
   tenantId: string;
@@ -39,25 +39,29 @@ export async function persistPendingMpesaPayment(
   p: PendingMpesaPayment,
 ): Promise<void> {
   try {
-    await prisma.payments.create({
-      data: {
+    // payment_date is @db.Date; resolveTenantLocalDate anchors it to the
+    // tenant-local calendar date so an early-morning UTC+ create isn't
+    // truncated one day early by Postgres.
+    const paymentDate = await resolveTenantLocalDate(prisma, p.tenantId);
+    // Bounded P2002-retry: regenerate a colliding receipt_number rather than
+    // orphaning a live STK charge on a rare per-tenant collision.
+    await createPaymentWithReceiptRetry(
+      prisma.payments,
+      'MPE',
+      {
         tenant_id: p.tenantId,
         student_id: p.studentId,
         amount: p.amount,
         payment_method: 'mpesa',
-        // payment_date is @db.Date; resolveTenantLocalDate anchors it to the
-        // tenant-local calendar date so an early-morning UTC+ create isn't
-        // truncated one day early by Postgres.
-        payment_date: await resolveTenantLocalDate(prisma, p.tenantId),
-        receipt_number: `MPE-${randomUUID().split('-')[0].toUpperCase()}`,
+        payment_date: paymentDate,
         status: 'pending',
         payment_reference: p.checkoutRequestId,
         invoice_id: p.invoiceId,
         processed_by: p.userId,
         notes: `MerchantRequestID: ${p.merchantRequestId}`,
       },
-      select: { id: true },
-    });
+      { select: { id: true } },
+    );
   } catch (e) {
     logger.error(
       `M-Pesa STK push was accepted for invoice ${p.invoiceId ?? '(none)'} ` +

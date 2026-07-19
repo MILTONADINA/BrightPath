@@ -34,6 +34,7 @@ describe('AssignmentFileUploadsService', () => {
   };
   let upload: jest.Mock;
   let getPublicUrl: jest.Mock;
+  let remove: jest.Mock;
 
   beforeEach(async () => {
     prisma = {
@@ -48,9 +49,10 @@ describe('AssignmentFileUploadsService', () => {
     getPublicUrl = jest
       .fn()
       .mockReturnValue({ data: { publicUrl: 'http://cdn/obj' } });
+    remove = jest.fn().mockResolvedValue({ error: null });
     const supabase = {
       getClient: () => ({
-        storage: { from: () => ({ upload, getPublicUrl }) },
+        storage: { from: () => ({ upload, getPublicUrl, remove }) },
       }),
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -195,6 +197,17 @@ describe('AssignmentFileUploadsService', () => {
       expect(prisma.assignment_files.create).not.toHaveBeenCalled();
     });
 
+    it('removes the just-uploaded blob when the file insert fails (no orphan)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({ id: 'a1' });
+      prisma.assignment_files.create.mockRejectedValue(new Error('db down'));
+      await expect(
+        service.uploadAssignmentFile('u1', 'a1', makeFile()),
+      ).rejects.toThrow('db down');
+      const uploadedPath = upload.mock.calls[0][0] as string;
+      expect(remove).toHaveBeenCalledWith([uploadedPath]);
+    });
+
     it('sanitises an all-illegal filename to "file"', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.lms_assignments.findFirst.mockResolvedValue({ id: 'a1' });
@@ -281,6 +294,20 @@ describe('AssignmentFileUploadsService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(upload).not.toHaveBeenCalled();
       expect(prisma.submission_files.create).not.toHaveBeenCalled();
+    });
+
+    it('removes the just-uploaded blob when the file insert fails (no orphan)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.assignment_submissions.findFirst.mockResolvedValue({
+        student_id: 's9',
+      });
+      prisma.students.findFirst.mockResolvedValue(null);
+      prisma.submission_files.create.mockRejectedValue(new Error('db down'));
+      await expect(
+        service.uploadSubmissionFile('u1', 'sub1', makeFile()),
+      ).rejects.toThrow('db down');
+      const uploadedPath = upload.mock.calls[0][0] as string;
+      expect(remove).toHaveBeenCalledWith([uploadedPath]);
     });
 
     it('throws NotFound when the submission is not in the tenant', async () => {

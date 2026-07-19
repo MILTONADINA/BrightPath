@@ -114,3 +114,30 @@ The drift `SyncOperations` table is already defined but unused — migrating
 the cap. Foreground (30 s) + reconnect + WorkManager background sync cover normal
 use, so this is a hardening task, not a launch blocker. Ask Claude to "do the
 sync-queue drift migration" when ready.
+
+## [R50] Flutter offline DB encryption-at-rest (SQLCipher) — device-verification-gated
+
+**Finding (R50 MED):** `apps/flutter/lib/core/database/app_database.dart` opens the drift
+SQLite file (`brightpath.sqlite`, holds cached student PII + message bodies) as PLAINTEXT
+via `NativeDatabase.createInBackground(file)`. On a rooted device or via an adb/iTunes
+backup an attacker can read the raw file.
+
+**Why deferred (external blocker, not a shortcut):** the fix is a native dependency swap
+(`sqlite3_flutter_libs` → `sqlcipher_flutter_libs`) + `PRAGMA key`. Host `flutter test`
+links the *system* libsqlite3, NOT the SQLCipher build, so a green host test would be a
+FALSE positive — encryption-at-rest is only meaningfully verifiable on a real device/desktop
+build. Shipping it unverified also risks bricking every user's offline DB (a plaintext legacy
+file can't be opened with a key). Requires on-device verification Milton must run.
+
+**Implementation plan (ready to execute on device hardware):**
+1. pubspec: replace `sqlite3_flutter_libs: ^0.6.0+eol` with `sqlcipher_flutter_libs`
+   (keep `flutter_secure_storage: ^10.3.1` — already present, holds the key).
+2. Key: on first open, generate 32 random bytes → base64 → store under a fixed key in
+   FlutterSecureStorage (`db_cipher_key`); read it back on subsequent opens.
+3. Open: `NativeDatabase.createInBackground(file, setup: (raw) => raw.execute("PRAGMA key = '<key>'"))`.
+4. Legacy plaintext migration: wrap the first query in try/catch; on "file is not a database"
+   (an unencrypted legacy file opened with a key), delete the file + recreate encrypted — the
+   cache resyncs from the backend, so no durable data is lost. NEVER brick the app.
+5. Verify ON DEVICE: build + run on Android + iOS; confirm the on-disk file is not readable as
+   plaintext (`strings brightpath.sqlite` shows no student names); confirm a fresh install +
+   offline sync round-trips; confirm an upgrade-over-plaintext path recreates cleanly.

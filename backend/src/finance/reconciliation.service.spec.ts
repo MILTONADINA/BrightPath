@@ -347,6 +347,40 @@ describe('ReconciliationService', () => {
       expect(result.creditNoteStatus).toBe('active');
     });
 
+    it('does not over-credit: applying a 500 credit to a 100-balance invoice fails closed (paid never pushed past total)', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) =>
+        cb(mockPrismaService),
+      );
+      (mockPrismaService as any).credit_notes = {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({
+          student_id: 'stu-A',
+          currency: 'USD',
+          remaining_balance: 0,
+        }),
+      };
+      (mockPrismaService as any).credit_note_applications = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+      // First findFirst → the target invoice (100 balance, nothing paid);
+      // the post-increment re-read sees amount_paid pushed to 500 (> total 100).
+      mockPrismaService.invoices.findFirst
+        .mockResolvedValueOnce({
+          id: 'inv-1',
+          status: 'sent',
+          student_id: 'stu-A',
+          currency: 'USD',
+          amount_paid: 0,
+          total_amount: 100,
+        })
+        .mockResolvedValueOnce({ amount_paid: 500, total_amount: 100 });
+      mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
+
+      await expect(
+        service.applyCreditNote('cn-1', 'inv-1', 500, 'tenant-1'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
     it.each(['cancelled', 'void', 'refunded'])(
       'refuses to apply a credit note to a %s invoice — no resurrection, credit not consumed',
       async (status) => {
@@ -577,6 +611,8 @@ describe('ReconciliationService', () => {
       mockPrismaService.invoices.findFirst
         // existence check (pre-increment, select id only)
         .mockResolvedValueOnce({ id: 'inv-1' })
+        // assertNoOverCredit re-read (POST-increment: 50+50=100, not over 100)
+        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 })
         // setInvoiceStatusFromCurrentPaid re-read (POST-increment: 50+50=100)
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
@@ -627,6 +663,8 @@ describe('ReconciliationService', () => {
       };
       mockPrismaService.invoices.findFirst
         .mockResolvedValueOnce({ id: 'inv-1' }) // existence check
+        // assertNoOverCredit re-read (60 + 40 = 100, not over 100).
+        .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 })
         // POST-increment re-read sees the TRUE serialized total: 60 + 40 = 100.
         .mockResolvedValueOnce({ amount_paid: 100, total_amount: 100 });
       mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });

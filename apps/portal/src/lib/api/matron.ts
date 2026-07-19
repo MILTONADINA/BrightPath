@@ -145,23 +145,43 @@ export async function fetchDormitories(
 // WELFARE RECORDS
 // ============================================================================
 
+// Raw exeat_requests row from GET /boarding/exeats: welfare `type` is stored in
+// `destination` and `description` in `reason` (R25-06); no type/priority column.
+interface ExeatRow {
+  id: string; tenant_id?: string; student_id: string;
+  reason?: string | null; destination?: string | null; status?: string;
+  created_at?: string; resolved_at?: string | null;
+  students?: { first_name: string; last_name: string };
+}
+
 /**
- * Fetch welfare records.
- *
- * `_tenantId` matches the hook's tenant-first call convention (tenant scope is
- * derived from the JWT on the backend). Without it the hook's leading
- * `profile.tenant_id` arg landed in `limit`, making the query limit a UUID
- * string. See R25-09.
+ * Fetch welfare records (stored as exeat_requests). Map each row to the
+ * WelfareRecord shape the Dashboard renders (type<-destination, description<-
+ * reason, mirroring the create path) and translate the exeat status — pending->
+ * open so the Resolve button (gated on status==='open') shows; unmapped rows
+ * left type/description/priority undefined and hid it. `_tenantId`: see R25-09.
  */
 export async function fetchWelfareRecords(
   _tenantId?: string,
   limit = 20
 ): Promise<WelfareRecord[]> {
-  // Using exeat requests as proxy for welfare records
-  const { data } = await backendApi.get<WelfareRecord[]>('/boarding/exeats', {
+  const { data } = await backendApi.get<ExeatRow[]>('/boarding/exeats', {
     params: { limit },
   });
-  return data;
+  return (data ?? []).map((row): WelfareRecord => ({
+    id: row.id,
+    tenant_id: row.tenant_id ?? '',
+    student_id: row.student_id,
+    type: row.destination ?? '',
+    description: row.reason ?? null,
+    status: row.status === 'approved' ? 'in_progress'
+      : row.status === 'returned' || row.status === 'rejected' ? 'resolved'
+      : 'open',
+    priority: 'medium', // exeat_requests has no priority column
+    created_at: row.created_at ?? new Date().toISOString(),
+    resolved_at: row.resolved_at ?? null,
+    students: row.students,
+  }));
 }
 
 /**

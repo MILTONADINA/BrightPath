@@ -164,6 +164,69 @@ describe('PaymentCleanupResolverService', () => {
       expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
+    it('writes NO payment_history row for a completed payment the CAS skipped (count=0)', async () => {
+      // A provider callback resolved the payment between findMany and the tx,
+      // so the CAS updateMany matches 0 rows. Logging here would insert a FALSE
+      // 'auto_cleanup' event with a wrong old_status='pending'.
+      mockTx.payments.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.applyResolutions(
+        [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
+        [],
+        [],
+      );
+
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('writes NO payment_history row for a failed payment the CAS skipped (count=0)', async () => {
+      mockTx.payments.updateMany.mockResolvedValue({ count: 0 });
+
+      await service.applyResolutions(
+        [],
+        [
+          {
+            payment: makePayment({ id: 'pay-fail', invoice_id: null }),
+            metadata: {},
+            retryCount: 1,
+          },
+        ],
+        [],
+      );
+
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('logs only the completed entries whose CAS matched (mixed count 1/0)', async () => {
+      mockTx.payments.updateMany
+        .mockResolvedValueOnce({ count: 1 }) // pay-a matched
+        .mockResolvedValueOnce({ count: 0 }); // pay-b already resolved by callback
+
+      await service.applyResolutions(
+        [
+          {
+            payment: makePayment({ id: 'pay-a', invoice_id: null }),
+            metadata: {},
+            retryCount: 0,
+          },
+          {
+            payment: makePayment({ id: 'pay-b', invoice_id: null }),
+            metadata: {},
+            retryCount: 0,
+          },
+        ],
+        [],
+        [],
+      );
+
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ payment_id: 'pay-a' }),
+        }),
+      );
+    });
+
     it('does not increment invoice when transitioned payment has no invoice_id', async () => {
       mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
 

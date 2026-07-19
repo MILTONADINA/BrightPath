@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -32,7 +32,18 @@ vi.mock('@/components/ui/table', () => ({
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  // Real input so onChange/onBlur wiring can be exercised (sx is dropped to avoid DOM warnings).
+  Input: ({ children, sx, ...props }: any) => <input data-testid="input" {...props} />
+}));
+
+const mutate = vi.fn();
+vi.mock('@/hooks/usePlatformSettings', () => ({
+  usePlatformSettingsValue: () => ({
+    data: [{ key: 'APP_ENV', value: 'production', is_secret: false, category: 'general', description: '', updated_at: '2026-01-01T00:00:00.000Z' }],
+    isLoading: false,
+    error: null,
+  }),
+  useSavePlatformSettingsValue: () => ({ mutate }),
 }));
 
 vi.mock('@/components/ui/label', () => ({
@@ -95,5 +106,31 @@ describe('EnvironmentVariablesManager', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<EnvironmentVariablesManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('buffers keystrokes locally and only saves on blur (no write-per-keystroke)', () => {
+    mutate.mockClear();
+    const { getAllByTestId } = wrap(<EnvironmentVariablesManager />);
+    const input = getAllByTestId('input')[0] as HTMLInputElement;
+
+    // Typing must reflect immediately in the buffer, without persisting.
+    fireEvent.change(input, { target: { value: 'stag' } });
+    fireEvent.change(input, { target: { value: 'staging' } });
+    expect(input.value).toBe('staging');
+    expect(mutate).not.toHaveBeenCalled();
+
+    // Blur commits the buffered value exactly once.
+    fireEvent.blur(input);
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(mutate.mock.calls[0][0]).toMatchObject({ key: 'environment_variables' });
+    expect(mutate.mock.calls[0][0].value[0].value).toBe('staging');
+  });
+
+  it('does not save on blur when the value is unchanged', () => {
+    mutate.mockClear();
+    const { getAllByTestId } = wrap(<EnvironmentVariablesManager />);
+    const input = getAllByTestId('input')[0] as HTMLInputElement;
+    fireEvent.blur(input);
+    expect(mutate).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,5 @@
 export interface ValidationError {
+import { parseCsvLine } from "@/lib/csv/parseCsvLine";
   row: number;
   field: string;
   message: string;
@@ -72,10 +73,10 @@ export function validateRow(row: ParsedCourseUnit): ValidationError[] {
 
 export function parseCSV(text: string): ParsedCourseUnit[] {
   const lines = text.trim().split("\n");
-  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+  const headers = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
 
   return lines.slice(1).map((line, index) => {
-    const values = line.split(",").map((v) => v.trim());
+    const values = parseCsvLine(line).map((v) => v.trim());
     const row: ParsedCourseUnit = {
       row: index + 2,
       course_code: "",

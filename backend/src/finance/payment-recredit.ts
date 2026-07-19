@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { creditInvoice } from './credit-invoice';
+import { assertNoOverCollection } from './payments-invoice-guards';
 
 type Tx = Prisma.TransactionClient;
 
@@ -119,6 +120,13 @@ export async function applyPaymentUpdate(
   // 3. Re-apply the new contribution.
   if (newCredits && newInvoiceId) {
     await creditInvoice(tx, tenantId, newInvoiceId, newAmount);
+    // The pre-check above (96-111) reads amount_paid BEFORE this increment, so
+    // two concurrent PATCHes both see the stale total, both pass, and both
+    // credit → over-credit past total (TOCTOU). The atomic {increment}
+    // serializes on the invoice row lock, so re-reading AFTER our own increment
+    // sees the true post-serialization total; reject (rolling the tx back) if a
+    // positive credit pushed paid past total. Mirrors the create path.
+    await assertNoOverCollection(tx, tenantId, newInvoiceId);
   }
 
   return updated;

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { DocumentsManagerService } from './documents-manager.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 
 const ROW = {
   id: 'd1',
@@ -9,7 +10,8 @@ const ROW = {
   title: 'Policy',
   description: null,
   file_name: 'p.pdf',
-  file_url: 'http://cdn/p.pdf',
+  file_url:
+    'http://127.0.0.1:54321/storage/v1/object/public/uploads/t1/documents/abc-p.pdf',
   file_size: BigInt(2048),
   file_type: 'application/pdf',
   category: 'administrative',
@@ -27,16 +29,28 @@ describe('DocumentsManagerService', () => {
     profiles: { findUnique: jest.Mock };
     documents: { findFirst: jest.Mock; updateMany: jest.Mock };
   };
+  let createSignedUrl: jest.Mock;
+  let supabase: { getClient: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       documents: { findFirst: jest.fn(), updateMany: jest.fn() },
     };
+    createSignedUrl = jest.fn().mockResolvedValue({
+      data: { signedUrl: 'http://127.0.0.1:54321/signed?token=xyz' },
+      error: null,
+    });
+    supabase = {
+      getClient: jest.fn().mockReturnValue({
+        storage: { from: jest.fn().mockReturnValue({ createSignedUrl }) },
+      }),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DocumentsManagerService,
         { provide: PrismaService, useValue: prisma },
+        { provide: SupabaseService, useValue: supabase },
       ],
     }).compile();
     service = module.get(DocumentsManagerService);
@@ -101,12 +115,28 @@ describe('DocumentsManagerService', () => {
   });
 
   describe('downloadUrl', () => {
-    it('returns the stored file_url for an owned doc', async () => {
+    it('mints a short-lived signed URL from the object path (never the stored public link)', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.documents.findFirst.mockResolvedValue(ROW);
-      expect(await service.downloadUrl('u1', 'd1')).toEqual({
-        url: 'http://cdn/p.pdf',
-      });
+
+      const result = await service.downloadUrl('u1', 'd1');
+
+      // The permanent world-readable /object/public/ link must NOT be returned.
+      expect(result.url).not.toContain('/object/public/');
+      expect(result.url).toBe('http://127.0.0.1:54321/signed?token=xyz');
+      // Signed from the bucket + object path derived from the stored URL, 1h TTL.
+      expect(supabase.getClient().storage.from).toHaveBeenCalledWith('uploads');
+      expect(createSignedUrl).toHaveBeenCalledWith(
+        't1/documents/abc-p.pdf',
+        3600,
+      );
+    });
+
+    it('returns an empty url (no public-link leak) when signing is unavailable', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue(ROW);
+      createSignedUrl.mockResolvedValue({ data: null, error: { message: 'x' } });
+      expect(await service.downloadUrl('u1', 'd1')).toEqual({ url: '' });
     });
 
     it('404s when not owned', async () => {

@@ -1,4 +1,5 @@
 import { readExcelFile } from "@/lib/excel-utils";
+import { parseCsvLine } from "@/lib/csv/parseCsvLine";
 import type { ParsedClass, ValidationError } from "./classesImportTypes";
 
 export function validateRow(row: ParsedClass): ValidationError[] {
@@ -35,12 +36,13 @@ export function validateRow(row: ParsedClass): ValidationError[] {
 export function parseCSV(text: string): ParsedClass[] {
   const lines = text.split("\n").filter((line) => line.trim());
   const delimiter = lines[0].includes("\t") ? "\t" : ",";
-  const headers = lines[0]
-    .split(delimiter)
-    .map((h) => h.trim().toLowerCase());
+  // R48/R49: comma files honor quoted fields (parseCsvLine); TSV keeps the split.
+  const splitRow = (line: string) =>
+    delimiter === "," ? parseCsvLine(line) : line.split(delimiter);
+  const headers = splitRow(lines[0]).map((h) => h.trim().toLowerCase());
 
   return lines.slice(1).map((line, index) => {
-    const values = line.split(delimiter);
+    const values = splitRow(line);
     const row: ParsedClass = {
       row: index + 2,
       name: "",

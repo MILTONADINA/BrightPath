@@ -218,9 +218,9 @@ const MealsNaps: React.FC = () => {
                       onChange={(e) => setMealForm(prev => ({ ...prev, food_items: e.target.value }))}
                     />
                   </div>
-                  <Button 
+                  <Button
                     onClick={() => logMealMutation.mutate(mealForm)}
-                    disabled={!mealForm.meal_type || !mealForm.ate_amount}
+                    disabled={!mealForm.meal_type || !mealForm.ate_amount || logMealMutation.isPending}
                   >
                     Log Meal
                   </Button>
@@ -235,6 +235,7 @@ const MealsNaps: React.FC = () => {
                 napForm={napForm}
                 setNapForm={setNapForm}
                 onLogNap={() => logNapMutation.mutate(napForm)}
+                isLoggingNap={logNapMutation.isPending}
               />
             </TabsContent>
           </Tabs>

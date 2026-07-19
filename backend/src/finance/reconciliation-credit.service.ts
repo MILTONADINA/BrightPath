@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
+import { assertNoOverCredit } from './credit-overcredit-guard';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 
 @Injectable()
@@ -184,6 +185,8 @@ export class ReconciliationCreditService {
         },
       });
       if (credited.count > 0) {
+        // Cap: increment has no balance cap; fail closed if paid > total.
+        await assertNoOverCredit(tx, tenantId, invoiceId);
         await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
       }
 

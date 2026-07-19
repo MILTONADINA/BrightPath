@@ -2,6 +2,7 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -43,21 +44,35 @@ export class GdprConsentsService {
       where: { tenant_id: tenantId, setting_category: settingCategory },
     });
 
+    const currentVersion = existing
+      ? Number((existing.settings as Record<string, unknown>)?.version ?? 0)
+      : 0;
     const consentData = {
       consent_type: consentType,
       granted,
       granted_at: granted ? new Date().toISOString() : null,
       legal_basis: 'consent',
-      version: existing
-        ? Number((existing.settings as Record<string, unknown>)?.version ?? 0) +
-          1
-        : 1,
+      version: existing ? currentVersion + 1 : 1,
     };
 
     if (existing) {
-      return this.prisma.tenant_settings.update({
-        where: { id: existing.id },
+      // Compare-and-set on the current version so a concurrent toggle that
+      // read the same version cannot silently clobber this write.
+      const result = await this.prisma.tenant_settings.updateMany({
+        where: {
+          id: existing.id,
+          tenant_id: tenantId,
+          settings: { path: ['version'], equals: currentVersion },
+        },
         data: { settings: consentData, updated_at: new Date() },
+      });
+      if (result.count === 0) {
+        throw new ConflictException(
+          'Consent was modified concurrently; please retry',
+        );
+      }
+      return this.prisma.tenant_settings.findFirst({
+        where: { id: existing.id, tenant_id: tenantId },
       });
     }
 
@@ -82,18 +97,35 @@ export class GdprConsentsService {
     }
 
     const currentData = consent.settings as Record<string, unknown>;
+    const currentVersion = Number(currentData?.version ?? 0);
 
-    return this.prisma.tenant_settings.update({
-      where: { id: consentId },
+    // Compare-and-set on the version we just read: a concurrent write that
+    // already bumped the version fails the WHERE and is not clobbered.
+    const result = await this.prisma.tenant_settings.updateMany({
+      where: {
+        id: consentId,
+        tenant_id: tenantId,
+        settings: { path: ['version'], equals: currentVersion },
+      },
       data: {
         settings: {
           ...currentData,
           granted,
           granted_at: granted ? new Date().toISOString() : null,
-          version: Number(currentData?.version ?? 0) + 1,
+          version: currentVersion + 1,
         },
         updated_at: new Date(),
       },
+    });
+
+    if (result.count === 0) {
+      throw new ConflictException(
+        'Consent was modified concurrently; please retry',
+      );
+    }
+
+    return this.prisma.tenant_settings.findFirst({
+      where: { id: consentId, tenant_id: tenantId },
     });
   }
 }

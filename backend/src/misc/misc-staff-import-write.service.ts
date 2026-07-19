@@ -7,6 +7,7 @@ import {
 import { SupabaseClient } from '@supabase/supabase-js';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { createStaffRecordRow } from './misc-staff-record.helper';
 import { resolveStaffImportTenant } from './misc-staff-import-tenant.helper';
 import {
   StaffImportAssignClassTeacherDto,
@@ -102,14 +103,15 @@ export class MiscStaffImportWriteService {
       throw new BadRequestException('Tenant has no organization defined');
     }
 
-    const staff = await this.prisma.staff.create({
-      data: {
+    // staff_number is minted (high-entropy fallback) + P2002-retried inside
+    // the helper when dto.employeeNumber is absent — see misc-staff-record.helper.
+    return createStaffRecordRow(
+      this.prisma,
+      {
         user_id: dto.profileId,
         profile_id: dto.profileId,
         tenant_id: tenantId,
         organization_id: org.id,
-        staff_number:
-          dto.employeeNumber || `STAFF-${Date.now().toString().slice(-6)}`,
         employee_type: 'full_time',
         designation: dto.specialization || 'Staff',
         department: dto.department ?? null,
@@ -120,9 +122,8 @@ export class MiscStaffImportWriteService {
         employment_status: 'active',
         qualifications: dto.qualification ? [dto.qualification] : undefined,
       },
-      select: { id: true, user_id: true, profile_id: true },
-    });
-    return staff;
+      dto.employeeNumber,
+    );
   }
 
   async assignClassTeacher(

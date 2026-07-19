@@ -50,6 +50,10 @@ export default function EnvironmentVariablesManager() {
 
   const { toast } = useToast();
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+  // Local editing buffer so the input reflects typing immediately and only
+  // persists on blur — avoids the server-controlled input snapping back
+  // (chars lost / write burst) since the save mutation has no optimistic update.
+  const [editBuffer, setEditBuffer] = useState<Record<string, string>>({});
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newVar, setNewVar] = useState<Partial<EnvVariable>>({ category: "general", is_secret: false });
   const [filterCategory, setFilterCategory] = useState<string>("all");
@@ -80,9 +84,23 @@ export default function EnvironmentVariablesManager() {
     handleSave(variables.filter(v => v.key !== key));
   };
 
-  // Update variable
-  const handleUpdate = (key: string, value: string) => {
-    handleSave(variables.map(v => v.key === key ? { ...v, value, updated_at: new Date().toISOString() } : v));
+  // Buffer keystrokes locally; commit on blur.
+  const handleValueChange = (key: string, value: string) => {
+    setEditBuffer(prev => ({ ...prev, [key]: value }));
+  };
+
+  // Commit the buffered value on blur, only if it actually changed.
+  const handleValueCommit = (key: string) => {
+    const buffered = editBuffer[key];
+    if (buffered === undefined) return;
+    setEditBuffer(prev => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    const current = variables.find(v => v.key === key);
+    if (!current || current.value === buffered) return;
+    handleSave(variables.map(v => v.key === key ? { ...v, value: buffered, updated_at: new Date().toISOString() } : v));
   };
 
   const toggleShowSecret = (key: string) => {
@@ -198,8 +216,9 @@ export default function EnvironmentVariablesManager() {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Input
                           type={variable.is_secret && !showSecrets[variable.key] ? "password" : "text"}
-                          value={variable.value}
-                          onChange={(e) => handleUpdate(variable.key, e.target.value)}
+                          value={editBuffer[variable.key] ?? variable.value}
+                          onChange={(e) => handleValueChange(variable.key, e.target.value)}
+                          onBlur={() => handleValueCommit(variable.key)}
                           sx={{ fontFamily: 'monospace', width: 256 }}
                         />
                         {variable.is_secret && (

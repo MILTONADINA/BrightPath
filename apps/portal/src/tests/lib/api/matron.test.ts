@@ -125,9 +125,56 @@ describe('api/matron', () => {
     });
 
     it('returns records array', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'wr1', type: 'illness', status: 'open' }] });
+      mockGet.mockResolvedValue({ data: [{ id: 'wr1', destination: 'health', reason: 'Fever', status: 'pending' }] });
       const result = await fetchWelfareRecords(TENANT);
       expect(result).toHaveLength(1);
+    });
+
+    // The raw exeat rows carry destination/reason/exeat-status, NOT the
+    // WelfareRecord type/description/welfare-status the Dashboard renders. The
+    // mapper must surface type<-destination, description<-reason, default
+    // priority, and translate the status vocabulary.
+    it('maps an exeat row to the WelfareRecord shape', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          {
+            id: 'wr1',
+            student_id: 'stu-1',
+            destination: 'health',
+            reason: 'Persistent fever',
+            status: 'pending',
+            created_at: '2026-07-01T00:00:00.000Z',
+            students: { first_name: 'Ama', last_name: 'Boateng' },
+          },
+        ],
+      });
+      const [rec] = await fetchWelfareRecords(TENANT);
+      expect(rec.type).toBe('health');
+      expect(rec.description).toBe('Persistent fever');
+      expect(rec.priority).toBe('medium');
+      expect(rec.students?.first_name).toBe('Ama');
+      // pending is an OUTSTANDING request → must gate the Resolve button on.
+      expect(rec.status).toBe('open');
+    });
+
+    // The Resolve button only renders for status==='open'; the exeat status is
+    // never literally 'open', so an unmapped row would mislabel every issue.
+    it('translates the exeat status vocabulary to the welfare one', async () => {
+      mockGet.mockResolvedValue({
+        data: [
+          { id: 'a', destination: 'x', reason: 'r', status: 'pending' },
+          { id: 'b', destination: 'x', reason: 'r', status: 'approved' },
+          { id: 'c', destination: 'x', reason: 'r', status: 'returned' },
+          { id: 'd', destination: 'x', reason: 'r', status: 'rejected' },
+        ],
+      });
+      const result = await fetchWelfareRecords(TENANT);
+      expect(result.map((r) => r.status)).toEqual([
+        'open',
+        'in_progress',
+        'resolved',
+        'resolved',
+      ]);
     });
   });
 

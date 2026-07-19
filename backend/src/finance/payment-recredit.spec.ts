@@ -260,10 +260,10 @@ describe('applyPaymentUpdate (R6-20)', () => {
       invoices: { 'inv-1': { amount_paid: 400, total_amount: 400 } },
     });
     await applyPaymentUpdate(tx as never, T, 'p-1', { status: 'completed' });
-    // findFirst runs for the over-balance guard (1) plus the creditInvoice
-    // post-increment re-reads (reverse + re-apply = 2), never the target-tenant
-    // validation (same invoice). 3 total.
-    expect(tx.invoices.findFirst).toHaveBeenCalledTimes(3);
+    // findFirst runs for the over-balance pre-guard (1), the creditInvoice
+    // post-increment status re-reads (reverse + re-apply = 2), and the R49 atomic
+    // over-credit backstop assertNoOverCollection (1). 4 total.
+    expect(tx.invoices.findFirst).toHaveBeenCalledTimes(4);
   });
 
   it('R-over-balance: rejects a PATCH that would over-credit the invoice past its total (no write)', async () => {
@@ -279,6 +279,57 @@ describe('applyPaymentUpdate (R6-20)', () => {
     ).rejects.toThrow(/over-credit/);
     // The patch write never runs (guard throws first -> tx rolls back).
     expect(tx.payments.update).not.toHaveBeenCalled();
+  });
+
+  it('LOCKING: post-increment backstop rejects an over-credit that a concurrent payment races past the advisory pre-check', async () => {
+    // inv-1 total 1000, currently paid 0. This payment is pending (non-crediting)
+    // and is PATCHed to completed + amount 800. The advisory pre-check (96-111)
+    // reads amount_paid=0 -> projected 0+800=800 <= 1000, so it PASSES. But a
+    // concurrent payment settles 500 AFTER the pre-check read and BEFORE our
+    // atomic increment serializes, so our +800 pushes the row to 1300 > 1000.
+    // Only the post-increment backstop (re-reading the serialized total) catches
+    // it; without the backstop this PATCH silently over-credits past total.
+    const total = 1000;
+    let paid = 0;
+    let concurrentApplied = false;
+    const tx = {
+      payments: {
+        findFirst: jest.fn().mockResolvedValue({
+          amount: 800,
+          status: 'pending',
+          invoice_id: 'inv-1',
+          student_id: 'stu-A',
+        }),
+        update: jest.fn().mockResolvedValue({ id: 'p-1', updated: true }),
+      },
+      invoices: {
+        findFirst: jest.fn(() => {
+          const snapshot = { amount_paid: paid, total_amount: total };
+          // Simulate a concurrent payment landing right after the advisory
+          // pre-check reads the stale total (before our increment serializes).
+          if (!concurrentApplied) {
+            concurrentApplied = true;
+            paid += 500;
+          }
+          return Promise.resolve(snapshot);
+        }),
+        update: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn(
+          ({ data }: { data: { amount_paid?: { increment: number } } }) => {
+            if (data.amount_paid?.increment !== undefined) {
+              paid += data.amount_paid.increment;
+            }
+            return Promise.resolve({ count: 1 });
+          },
+        ),
+      },
+    };
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', {
+        status: 'completed',
+        amount: 800,
+      }),
+    ).rejects.toThrow(/over-collect/);
   });
 
   it('R-over-balance: allows a PATCH that exactly fills the remaining balance', async () => {

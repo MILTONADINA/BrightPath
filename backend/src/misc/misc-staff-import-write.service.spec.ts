@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { MiscStaffImportWriteService } from './misc-staff-import-write.service';
 
 describe('MiscStaffImportWriteService', () => {
@@ -134,6 +135,45 @@ describe('MiscStaffImportWriteService', () => {
           }),
         }),
       );
+    });
+
+    it('retries with a fresh generated number on a P2002 when none was supplied', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({ tenant_id: 't1' });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'org1' });
+      const p2002 = new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+      });
+      prisma.staff.create
+        .mockRejectedValueOnce(p2002)
+        .mockResolvedValueOnce({ id: 'staff2', user_id: 'p1', profile_id: 'p1' });
+      const out = await service.createStaffRecord('admin-sub', {
+        profileId: 'p1',
+      } as any);
+      expect(out).toEqual({ id: 'staff2', user_id: 'p1', profile_id: 'p1' });
+      expect(prisma.staff.create).toHaveBeenCalledTimes(2);
+      const first = prisma.staff.create.mock.calls[0][0].data.staff_number;
+      const second = prisma.staff.create.mock.calls[1][0].data.staff_number;
+      expect(first).toMatch(/^STAFF-/);
+      expect(second).toMatch(/^STAFF-/);
+      expect(second).not.toBe(first);
+    });
+
+    it('does not retry a P2002 when the caller supplied an explicit number', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({ tenant_id: 't1' });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'org1' });
+      const p2002 = new Prisma.PrismaClientKnownRequestError('dup', {
+        code: 'P2002',
+        clientVersion: 'test',
+      });
+      prisma.staff.create.mockRejectedValueOnce(p2002);
+      await expect(
+        service.createStaffRecord('admin-sub', {
+          profileId: 'p1',
+          employeeNumber: 'EMP1',
+        } as any),
+      ).rejects.toBe(p2002);
+      expect(prisma.staff.create).toHaveBeenCalledTimes(1);
     });
 
     it('throws when the profile is not in the caller tenant (IDOR guard)', async () => {

@@ -407,7 +407,44 @@ describe('AssetsService', () => {
       );
 
       const callData = mockPrismaService.assets.create.mock.calls[0][0].data;
-      expect(callData.asset_code).toMatch(/^AST-\d+$/);
+      expect(callData.asset_code).toMatch(/^AST-[0-9a-z]+-[0-9a-f]{6}$/);
+    });
+
+    it('should generate unique asset_codes for same-millisecond creates', async () => {
+      // Locking test for the @@unique([tenant_id, asset_code]) collision: two
+      // auto-generated codes minted in the same millisecond must still differ,
+      // so a fixed Date.now() must not fully determine the code.
+      const fixedNow = 1_700_000_000_000;
+      const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(fixedNow);
+      try {
+        mockPrismaService.profiles.findUnique.mockResolvedValue(
+          profileWithTenant,
+        );
+        mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+          id: 'cat-1',
+        });
+        mockPrismaService.organizations.findFirst.mockResolvedValue({
+          id: 'org-1',
+        });
+        mockPrismaService.assets.create.mockResolvedValue({ id: 'asset-gen' });
+
+        await service.create(
+          { asset_name: 'Chair A', asset_category_id: 'cat-1' } as any,
+          userId,
+        );
+        await service.create(
+          { asset_name: 'Chair B', asset_category_id: 'cat-1' } as any,
+          userId,
+        );
+
+        const codeA =
+          mockPrismaService.assets.create.mock.calls[0][0].data.asset_code;
+        const codeB =
+          mockPrismaService.assets.create.mock.calls[1][0].data.asset_code;
+        expect(codeA).not.toBe(codeB);
+      } finally {
+        nowSpy.mockRestore();
+      }
     });
 
     it('should default status to "available" and condition to "good"', async () => {

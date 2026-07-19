@@ -76,6 +76,7 @@ describe('RefundsService', () => {
         currency: 'KES',
         payment_method: 'mpesa',
         student_id: 'stu-1',
+        status: 'completed',
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } }); // no existing refunds
@@ -125,6 +126,7 @@ describe('RefundsService', () => {
         currency: 'KES',
         payment_method: 'mpesa',
         student_id: 'stu-1',
+        status: 'completed',
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       // Existing refunds totaling 8000
@@ -146,6 +148,7 @@ describe('RefundsService', () => {
         currency: 'KES',
         payment_method: 'mpesa',
         student_id: 'stu-1',
+        status: 'completed',
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: 7000 } });
@@ -167,6 +170,7 @@ describe('RefundsService', () => {
         currency: 'KES',
         payment_method: 'bank_transfer',
         student_id: 'stu-1',
+        status: 'completed',
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } });
@@ -190,6 +194,7 @@ describe('RefundsService', () => {
         currency: 'KES',
         payment_method: 'mpesa',
         student_id: 'stu-1',
+        status: 'completed',
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } });
@@ -219,6 +224,7 @@ describe('RefundsService', () => {
         currency: 'KES',
         payment_method: 'mpesa',
         student_id: 'stu-1',
+        status: 'completed',
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       // Payment already fully refunded across many partial refunds — the DB
@@ -247,6 +253,62 @@ describe('RefundsService', () => {
       expect(mockTx.refunds.findMany).not.toHaveBeenCalled();
       expect(mockTx.refunds.create).not.toHaveBeenCalled();
     });
+
+    // Regression lock (refund on non-received payment): a pending/failed payment
+    // still carries amount + invoice_id (Stripe writes status:'pending' rows),
+    // but its cash never landed. Refunding one lets process() decrement
+    // invoices.amount_paid — funded by OTHER completed payments — and disburse
+    // real money. create() MUST reject unless the payment is completed/paid.
+    it.each(['pending', 'failed', 'refunded', null])(
+      'rejects a refund on a payment with status %s (no cash received)',
+      async (status) => {
+        mockTx.payments.findFirst.mockResolvedValue({
+          id: 'pay-1',
+          amount: 10000,
+          currency: 'KES',
+          payment_method: 'mpesa',
+          student_id: 'stu-1',
+          status,
+        });
+
+        await expect(
+          service.create(tenantId, userId, {
+            payment_id: 'pay-1',
+            amount: 5000,
+            reason: 'Refund on a non-received payment',
+          }),
+        ).rejects.toThrow(BadRequestException);
+
+        // Never touches the ledger/refund tables for a non-received payment.
+        expect(mockTx.refunds.aggregate).not.toHaveBeenCalled();
+        expect(mockTx.refunds.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['completed', 'paid'])(
+      'allows a refund on a %s payment (cash received)',
+      async (status) => {
+        mockTx.payments.findFirst.mockResolvedValue({
+          id: 'pay-1',
+          amount: 10000,
+          currency: 'KES',
+          payment_method: 'mpesa',
+          student_id: 'stu-1',
+          status,
+        });
+        mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } });
+        mockTx.refunds.create.mockResolvedValue({ id: 'ref-ok', amount: 5000 });
+
+        const result = await service.create(tenantId, userId, {
+          payment_id: 'pay-1',
+          amount: 5000,
+          reason: 'Refund on a received payment',
+        });
+
+        expect(result.id).toBe('ref-ok');
+        expect(mockTx.refunds.create).toHaveBeenCalled();
+      },
+    );
   });
 
   // ====================================================================

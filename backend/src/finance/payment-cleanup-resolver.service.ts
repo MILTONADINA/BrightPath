@@ -54,8 +54,16 @@ export class PaymentCleanupResolverService {
       return;
     }
 
+    // Only entries whose CAS updateMany actually matched (count > 0) get an
+    // audit row — a 0-row claim means a provider callback already resolved the
+    // payment between the findMany and this tx, so logging would write a FALSE
+    // 'auto_cleanup' event with a wrong old_status.
+    const resolvedCompleted: ResolvablePayment[] = [];
+    const resolvedFailed: ResolvablePayment[] = [];
+
     await this.prisma.$transaction(async (tx) => {
-      for (const { payment, metadata } of completedPayments) {
+      for (const entry of completedPayments) {
+        const { payment, metadata } = entry;
         // Idempotency guard: only transition payments still in 'pending' status.
         const result = await tx.payments.updateMany({
           where: { id: payment.id, status: 'pending' },
@@ -68,6 +76,8 @@ export class PaymentCleanupResolverService {
             },
           },
         });
+
+        if (result.count > 0) resolvedCompleted.push(entry);
 
         // Only increment invoice if the payment was actually transitioned.
         // result.count === 0 means a callback already processed it.
@@ -92,8 +102,9 @@ export class PaymentCleanupResolverService {
         }
       }
 
-      for (const { payment, metadata, retryCount } of failedPayments) {
-        await tx.payments.updateMany({
+      for (const entry of failedPayments) {
+        const { payment, metadata, retryCount } = entry;
+        const result = await tx.payments.updateMany({
           where: { id: payment.id, status: 'pending' },
           data: {
             status: 'failed',
@@ -105,9 +116,17 @@ export class PaymentCleanupResolverService {
             },
           },
         });
-        this.logger.log(
-          `Payment ${payment.id} → FAILED (confirmed by provider)`,
-        );
+        // Skip the audit row when a callback already resolved this payment.
+        if (result.count > 0) {
+          resolvedFailed.push(entry);
+          this.logger.log(
+            `Payment ${payment.id} → FAILED (confirmed by provider)`,
+          );
+        } else {
+          this.logger.warn(
+            `Payment ${payment.id} — skipped, no longer pending (already processed)`,
+          );
+        }
       }
 
       for (const { payment, metadata, retryCount } of stillPendingPayments) {
@@ -123,12 +142,13 @@ export class PaymentCleanupResolverService {
       }
     });
 
-    // Log resolutions after the transaction succeeds
+    // Log resolutions after the transaction succeeds — only for entries whose
+    // CAS claim actually matched (count > 0), never for callback-resolved ones.
     await Promise.all([
-      ...completedPayments.map(({ payment, retryCount }) =>
+      ...resolvedCompleted.map(({ payment, retryCount }) =>
         this.logResolution(payment, 'completed', retryCount),
       ),
-      ...failedPayments.map(({ payment, retryCount }) =>
+      ...resolvedFailed.map(({ payment, retryCount }) =>
         this.logResolution(payment, 'failed', retryCount),
       ),
     ]);

@@ -14,6 +14,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffCoreCrudService } from './staff-core-crud.service';
+import { generateStaffNumber } from './staff-number.util';
 
 @Injectable()
 export class StaffCoreService {
@@ -41,8 +42,7 @@ export class StaffCoreService {
       throw new BadRequestException('Tenant ID is required to create staff');
     }
 
-    const staffNumber =
-      createStaffDto.staffNumber || `STAFF-${Date.now().toString().slice(-6)}`;
+    const staffNumber = createStaffDto.staffNumber || generateStaffNumber();
 
     const { data: authData, error: authError } =
       await this.supabase.auth.admin.inviteUserByEmail(createStaffDto.email, {

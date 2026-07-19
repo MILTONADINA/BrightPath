@@ -38,6 +38,8 @@ describe('GdprService', () => {
               findUnique: jest.fn(),
               create: jest.fn(),
               update: jest.fn(),
+              // R49: consent writes are now a version compare-and-set (updateMany).
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
             },
             profiles: {
               findUnique: jest.fn(),
@@ -137,11 +139,14 @@ describe('GdprService', () => {
         id: 'c1',
         settings: { version: 1 },
       });
-      prisma.tenant_settings.update.mockResolvedValue({ id: 'c1' });
-
+      // R49: version compare-and-set write.
       await service.upsertConsent('u1', 'marketing', false, mockTenantId);
 
-      expect(prisma.tenant_settings.update).toHaveBeenCalled();
+      expect(prisma.tenant_settings.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: 'c1' }),
+        }),
+      );
     });
   });
 

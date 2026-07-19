@@ -84,7 +84,7 @@ export class AssetsService {
       data: {
         asset_name: data.asset_name,
         description: data.description,
-        asset_code: data.asset_code || `AST-${Date.now()}`,
+        asset_code: data.asset_code || `AST-${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 6)}`,
         serial_number: data.serial_number,
         manufacturer: data.manufacturer,
         model: data.model,

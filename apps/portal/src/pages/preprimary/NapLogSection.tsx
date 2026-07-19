@@ -33,9 +33,10 @@ interface NapLogSectionProps {
   napForm: NapFormData;
   setNapForm: React.Dispatch<React.SetStateAction<NapFormData>>;
   onLogNap: () => void;
+  isLoggingNap?: boolean;
 }
 
-export function NapLogSection({ napLogs, napForm, setNapForm, onLogNap }: NapLogSectionProps) {
+export function NapLogSection({ napLogs, napForm, setNapForm, onLogNap, isLoggingNap }: NapLogSectionProps) {
   return (
     <>
       {/* Today's Naps */}
@@ -123,7 +124,7 @@ export function NapLogSection({ napLogs, napForm, setNapForm, onLogNap }: NapLog
           </div>
           <Button
             onClick={onLogNap}
-            disabled={!napForm.nap_start}
+            disabled={!napForm.nap_start || isLoggingNap}
           >
             Log Nap
           </Button>

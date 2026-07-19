@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import {
   DOCUMENT_SELECT,
@@ -7,6 +8,9 @@ import {
   type DocumentDto,
   type DocumentRow,
 } from './documents.mapper';
+
+/** TTL (seconds) for the per-request signed download URL (1 hour). */
+const SIGNED_DOWNLOAD_TTL_SECONDS = 3600;
 
 /** A single document-access-log entry (see accessLogs note below). */
 export interface DocumentAccessLogDto {
@@ -26,7 +30,10 @@ export interface DocumentAccessLogDto {
  */
 @Injectable()
 export class DocumentsManagerService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly supabase: SupabaseService,
+  ) {}
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -57,13 +64,61 @@ export class DocumentsManagerService {
 
   /**
    * GET /documents/:id/download — a URL the client can fetch the bytes from.
-   * The `documents` table persists `file_url` directly, so it is returned
-   * as-is after the tenant-ownership check.
+   *
+   * SEC (PII): the persisted `file_url` is a PERMANENT, world-readable
+   * getPublicUrl link from the uploads bucket (medical/ID/HR attachments).
+   * Returning it verbatim leaked non-expiring, unauthenticated PII. Mirror
+   * files.service.ts: after the tenant-ownership check, derive the object PATH
+   * from the stored URL and mint a SHORT-LIVED signed URL so the bytes are
+   * gated by the same guard as the metadata, never permanently public. If
+   * signing is unavailable, return an empty string rather than leaking the
+   * public link.
+   *
+   * NOTE (owner infra): the `uploads` bucket must be made PRIVATE for the
+   * signed URL to actually restrict the bytes — while the bucket stays public,
+   * getPublicUrl paths remain resolvable regardless of signing.
    */
   async downloadUrl(userId: string, id: string): Promise<{ url: string }> {
     const row = await this.ownedDoc(userId, id);
     if (!row) throw new NotFoundException('Document not found');
-    return { url: row.file_url };
+    const signed = await this.signedUrlFor(row.file_url);
+    return { url: signed ?? '' };
+  }
+
+  /**
+   * Parse the storage bucket + object path out of a persisted public URL of the
+   * form `<host>/storage/v1/object/public/<bucket>/<path>` (query stripped).
+   * Returns null when the URL is not a recognisable Supabase storage link.
+   */
+  private deriveStoragePath(
+    fileUrl: string,
+  ): { bucket: string; path: string } | null {
+    const marker = '/object/public/';
+    const idx = fileUrl.indexOf(marker);
+    if (idx === -1) return null;
+    const rest = fileUrl.slice(idx + marker.length);
+    const slash = rest.indexOf('/');
+    if (slash === -1) return null;
+    const bucket = rest.slice(0, slash);
+    const path = decodeURIComponent(rest.slice(slash + 1).split('?')[0]);
+    if (!bucket || !path) return null;
+    return { bucket, path };
+  }
+
+  /** Mint a short-lived signed URL for the object behind a stored public URL. */
+  private async signedUrlFor(fileUrl: string): Promise<string | null> {
+    const parsed = this.deriveStoragePath(fileUrl);
+    if (!parsed) return null;
+    try {
+      const { data, error } = await this.supabase
+        .getClient()
+        .storage.from(parsed.bucket)
+        .createSignedUrl(parsed.path, SIGNED_DOWNLOAD_TTL_SECONDS);
+      if (error || !data?.signedUrl) return null;
+      return data.signedUrl;
+    } catch {
+      return null;
+    }
   }
 
   /**

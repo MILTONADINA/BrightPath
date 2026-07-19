@@ -55,6 +55,18 @@ export class RefundsService {
 
       if (!payment) throw new NotFoundException('Payment not found');
 
+      // Only a payment whose cash actually landed may be refunded. Stripe (and
+      // other gateways) create status:'pending'/'failed' rows that still carry
+      // amount + invoice_id; refunding one would let process() decrement
+      // invoices.amount_paid — a balance funded by OTHER completed payments —
+      // and disburse real cash never received. Mirror contributesToInvoice
+      // (payment-recredit.ts) and the gateway ledger guard.
+      if (payment.status !== 'completed' && payment.status !== 'paid') {
+        throw new BadRequestException(
+          `Cannot refund a payment with status '${payment.status}'; only completed/paid payments are refundable`,
+        );
+      }
+
       // Sum ALL non-rejected, non-deleted refunds for this payment DB-side.
       // A capped findMany + JS reduce undercounts totalRefunded once a payment
       // has >cap partial refunds, which would let dto.amount slip past the

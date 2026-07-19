@@ -107,7 +107,7 @@ export class AnalyticsController {
   ) {
     return this.statsService.getAttendanceTrends(
       user.userId,
-      days ? Number(days) : 30,
+      Math.min(Math.max(Math.floor(Number(days)) || 30, 1), 366), // clamp: unbounded days => full-scan DoS
     );
   }
 
@@ -127,7 +127,7 @@ export class AnalyticsController {
   ) {
     return this.statsService.getFinancialTrends(
       user.userId,
-      months ? Number(months) : 12,
+      Math.min(Math.max(Math.floor(Number(months)) || 12, 1), 60), // clamp: unbounded months => full-scan DoS
     );
   }
 

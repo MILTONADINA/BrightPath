@@ -121,7 +121,10 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/org/dashboard',
       '/help',
       '/terms',
-      '/platform',
+      // NOTE: only '/platform/plans' — NOT the bare '/platform' prefix, which
+      // canAccessRoute's startsWith match would over-grant to EVERY platform
+      // superadmin route (/platform/tenants, /platform/system-health, …) for a
+      // tenant-scoped school admin (R45 cross-tenant console over-grant).
       '/platform/plans',
       '/hr',
       '/admin/classes',
@@ -214,7 +217,10 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/org/dashboard',
       '/help',
       '/terms',
-      '/platform',
+      // NOTE: only '/platform/plans' — NOT the bare '/platform' prefix, which
+      // canAccessRoute's startsWith match would over-grant to EVERY platform
+      // superadmin route (/platform/tenants, /platform/system-health, …) for a
+      // tenant-scoped school admin (R45 cross-tenant console over-grant).
       '/platform/plans',
       '/hr',
       '/admin/classes',

@@ -50,22 +50,17 @@ export class FinanceStudentFinanceController {
     // status:'completed' set for the total (mirrors finance-students.service
     // getStatement + finance-analytics mrr) while the display list still surfaces
     // every status to the user.
-    // R62: totalInvoiced MUST mirror that — derive it from an UNBOUNDED
-    // tenant+student-scoped invoices aggregate, NOT a reduce over the 100-row
-    // findAll display array. A student with >100 lifetime invoices would
-    // otherwise sum only the 100 most-recent while totalPaid stays full,
-    // understating (and possibly negating) the balance the parent/bursar sees.
-    const [invoices, payments, completedPayments, totalInvoiced] =
-      await Promise.all([
-        this.invoiceService.findAll(req.user.sub, studentId),
-        this.paymentService.findAll(req.user.sub, studentId),
-        this.paymentService.findAll(req.user.sub, studentId, 'completed'),
-        this.invoiceService.sumTotalForStudent(req.user.sub, studentId),
-      ]);
-    const totalPaid = completedPayments.reduce(
-      (sum, pay) => sum + Number(pay.amount || 0),
-      0,
-    );
+    // R62/R45: BOTH totals MUST be UNBOUNDED tenant+student-scoped aggregates,
+    // never a reduce over a 100-row display list. totalInvoiced already was;
+    // totalPaid used to reduce over the capped completed-payments findAll, so a
+    // student with >100 completed installments had paid truncated — overstating
+    // the balance (phantom debt → false dunning). Now both are full aggregates.
+    const [invoices, payments, totalPaid, totalInvoiced] = await Promise.all([
+      this.invoiceService.findAll(req.user.sub, studentId),
+      this.paymentService.findAll(req.user.sub, studentId),
+      this.paymentService.sumCompletedForStudent(req.user.sub, studentId),
+      this.invoiceService.sumTotalForStudent(req.user.sub, studentId),
+    ]);
     return {
       invoices,
       payments,

@@ -154,6 +154,27 @@ describe('AnalyticsController', () => {
         7,
       );
     });
+
+    // R45: `days` is a bare query param (no ValidationPipe); an unbounded value
+    // pushed the intentionally-uncapped attendance scan window into a full-table
+    // DoS. The controller clamps to [1, 366].
+    it('clamps an unbounded days value to the 366-day max (DoS guard)', async () => {
+      mockStatsService.getAttendanceTrends.mockResolvedValue([]);
+      await controller.getAttendanceTrends(mockUser, 100000000 as never);
+      expect(mockStatsService.getAttendanceTrends).toHaveBeenCalledWith(
+        'user-1',
+        366,
+      );
+    });
+
+    it('falls back to the default for a non-numeric/zero days', async () => {
+      mockStatsService.getAttendanceTrends.mockResolvedValue([]);
+      await controller.getAttendanceTrends(mockUser, 'abc' as never);
+      expect(mockStatsService.getAttendanceTrends).toHaveBeenCalledWith(
+        'user-1',
+        30,
+      );
+    });
   });
 
   // ========== FINANCE ==========
@@ -173,6 +194,16 @@ describe('AnalyticsController', () => {
       expect(mockStatsService.getFinancialTrends).toHaveBeenCalledWith(
         'user-1',
         6,
+      );
+    });
+
+    // R45: clamp the unbounded `months` window to [1, 60] (invoice-scan DoS).
+    it('clamps an unbounded months value to the 60-month max', async () => {
+      mockStatsService.getFinancialTrends.mockResolvedValue([]);
+      await controller.getFinancialTrends(mockUser, 100000000 as never);
+      expect(mockStatsService.getFinancialTrends).toHaveBeenCalledWith(
+        'user-1',
+        60,
       );
     });
   });

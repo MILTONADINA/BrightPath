@@ -30,6 +30,7 @@ describe('PaymentsService', () => {
       // can never double-credit. Default to a winning claim (count: 1).
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       groupBy: jest.fn(),
+      aggregate: jest.fn(),
     },
     invoices: {
       findFirst: jest.fn(),
@@ -1461,6 +1462,27 @@ describe('PaymentsService', () => {
       const res = await service.findByInvoiceIds('u-1', ['a'], ['student']);
       expect(res).toEqual([]);
       expect(mockPrisma.payments.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  // R45: the financial-summary balance overstated debt because totalPaid reduced
+  // over the 100-row-capped findAll list. sumCompletedForStudent is the unbounded
+  // aggregate the summary now uses (parity with invoices.sumTotalForStudent).
+  describe('sumCompletedForStudent', () => {
+    it('returns the unbounded aggregate of COMPLETED payments, tenant-scoped', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.aggregate.mockResolvedValue({
+        _sum: { amount: 150000 },
+      });
+      const total = await service.sumCompletedForStudent(userId, 'stu-1');
+      expect(total).toBe(150000);
+      const where = mockPrisma.payments.aggregate.mock.calls.at(-1)[0].where;
+      expect(where).toMatchObject({
+        tenant_id: tenantId,
+        student_id: 'stu-1',
+        status: 'completed',
+        deleted_at: null,
+      });
     });
   });
 });

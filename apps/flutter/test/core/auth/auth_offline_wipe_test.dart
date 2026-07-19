@@ -1,8 +1,10 @@
 // test/core/auth/auth_offline_wipe_test.dart
 //
-// R7-20 regression: wipeOfflineData() must clear BOTH the persisted drift DB
-// (cached PII) AND the sync queue (queued mutations) on logout, so a shared
-// device never leaves the previous user's data behind for the next user.
+// R7-20 regression: wipeOfflineData() clears the persisted drift DB (cached
+// read PII) on logout so a shared device never leaves the previous user's
+// cached records behind. R45: it MUST NOT clear the unsynced sync queue — that
+// runs on INVOLUNTARY token expiry too and would destroy a teacher's whole day
+// of unsynced attendance/grades; the F-008 per-user fence keeps the queue safe.
 
 import 'dart:convert';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -77,19 +79,24 @@ void main() {
     );
   });
 
-  test('wipeOfflineData clears the persisted sync queue on logout', () async {
+  test('wipeOfflineData PRESERVES the unsynced sync queue (no data loss)',
+      () async {
     await queue.enqueue(_op('op-1'));
     await queue.enqueue(_op('op-2'));
     expect(queue.pendingCount, 2);
 
     await container.read(_wipeProvider)();
 
+    // The queue survives logout/involuntary-expiry: destroying it here lost a
+    // teacher's whole day of offline attendance/grades. The F-008 per-user fence
+    // (drain does nothing while sessionUser is null; ops replay only under their
+    // creator) keeps unsynced work safe until it syncs or is explicitly discarded.
     expect(
       queue.pendingCount,
-      0,
-      reason: 'queued mutations must not replay under the next user',
+      2,
+      reason: 'unsynced mutations must NOT be destroyed on session loss',
     );
-    expect(queue.all, isEmpty);
+    expect(queue.all, hasLength(2));
   });
 
   test('wipeOfflineData wipes every cacheable table, not just students',
@@ -99,7 +106,7 @@ void main() {
 
     await container.read(_wipeProvider)();
 
-    // Every drift table is emptied (allTables loop), and the queue is cleared.
+    // Every drift table is emptied (allTables loop); the queue is UNTOUCHED.
     for (final table in db.allTables) {
       final count = await db
           .customSelect('SELECT COUNT(*) AS c FROM ${table.actualTableName}')
@@ -110,6 +117,6 @@ void main() {
         reason: '${table.actualTableName} should be empty after wipe',
       );
     }
-    expect(queue.all, isEmpty);
+    expect(queue.all, hasLength(1), reason: 'unsynced queue must survive');
   });
 }

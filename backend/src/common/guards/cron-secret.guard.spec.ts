@@ -51,6 +51,15 @@ describe('CronSecretGuard', () => {
     );
   });
 
+  // R45: the compare is now constant-time (timingSafeEqual). A same-LENGTH wrong
+  // token exercises the byte-comparison path (not just the length short-circuit).
+  it('rejects a same-length wrong bearer token (constant-time compare)', () => {
+    process.env.CRON_SECRET = 's3cr3t';
+    expect(() => guard.canActivate(ctx('Bearer x3cr3t'))).toThrow(
+      UnauthorizedException,
+    );
+  });
+
   it('rejects a non-bearer scheme', () => {
     process.env.CRON_SECRET = 's3cr3t';
     expect(() => guard.canActivate(ctx('Basic s3cr3t'))).toThrow(

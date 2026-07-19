@@ -65,6 +65,8 @@ describe('FinanceController', () => {
     reconcile: jest.fn(),
     verifyReceiptUniqueness: jest.fn(),
     createPaymentPlan: jest.fn(),
+    // R45: totalPaid now comes from an unbounded aggregate, not a capped reduce.
+    sumCompletedForStudent: jest.fn().mockResolvedValue(0),
   };
 
   const mockReconciliationService = {
@@ -496,15 +498,13 @@ describe('FinanceController', () => {
       ]);
       // R62: totalInvoiced comes from the unbounded aggregate, not the list.
       mockInvoiceService.sumTotalForStudent.mockResolvedValue(1500);
-      // status-aware mock: display call (no status) vs completed-only call.
-      mockPaymentService.findAll.mockImplementation(
-        (_u: string, _s: string, status?: string) =>
-          Promise.resolve(
-            status === 'completed'
-              ? [{ amount: 800 }]
-              : [{ amount: 800 }, { amount: 200, status: 'pending' }],
-          ),
-      );
+      // display list (all statuses) surfaced to the user.
+      mockPaymentService.findAll.mockResolvedValue([
+        { amount: 800 },
+        { amount: 200, status: 'pending' },
+      ]);
+      // R45: totalPaid now comes from the unbounded completed-only aggregate.
+      mockPaymentService.sumCompletedForStudent.mockResolvedValue(800);
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,
@@ -522,11 +522,10 @@ describe('FinanceController', () => {
         'user-1',
         'student-1',
       );
-      // totalPaid is derived from the completed-only fetch, not the display list.
-      expect(mockPaymentService.findAll).toHaveBeenCalledWith(
+      // totalPaid is the unbounded completed aggregate, not a capped reduce.
+      expect(mockPaymentService.sumCompletedForStudent).toHaveBeenCalledWith(
         'user-1',
         'student-1',
-        'completed',
       );
       expect(result.summary).toEqual({
         totalInvoiced: 1500,
@@ -544,10 +543,8 @@ describe('FinanceController', () => {
         { total_amount: 3000 },
       ]);
       mockInvoiceService.sumTotalForStudent.mockResolvedValue(250000);
-      mockPaymentService.findAll.mockImplementation(
-        (_u: string, _s: string, status?: string) =>
-          Promise.resolve(status === 'completed' ? [{ amount: 100000 }] : []),
-      );
+      mockPaymentService.findAll.mockResolvedValue([]);
+      mockPaymentService.sumCompletedForStudent.mockResolvedValue(100000);
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,
@@ -566,19 +563,15 @@ describe('FinanceController', () => {
     it('excludes non-completed payments from totalPaid', async () => {
       mockInvoiceService.findAll.mockResolvedValue([{ total_amount: 1000 }]);
       mockInvoiceService.sumTotalForStudent.mockResolvedValue(1000);
-      mockPaymentService.findAll.mockImplementation(
-        (_u: string, _s: string, status?: string) =>
-          Promise.resolve(
-            status === 'completed'
-              ? [{ amount: 300 }] // only the settled payment
-              : [
-                  { amount: 300, status: 'completed' },
-                  { amount: 500, status: 'pending' },
-                  { amount: 200, status: 'failed' },
-                  { amount: 100, status: 'refunded' },
-                ],
-          ),
-      );
+      // display list surfaces every status; the completed-only aggregate is the
+      // source of totalPaid.
+      mockPaymentService.findAll.mockResolvedValue([
+        { amount: 300, status: 'completed' },
+        { amount: 500, status: 'pending' },
+        { amount: 200, status: 'failed' },
+        { amount: 100, status: 'refunded' },
+      ]);
+      mockPaymentService.sumCompletedForStudent.mockResolvedValue(300);
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,
@@ -879,6 +872,7 @@ describe('FinanceController', () => {
       mockInvoiceService.findAll.mockResolvedValue([]);
       mockInvoiceService.sumTotalForStudent.mockResolvedValue(0);
       mockPaymentService.findAll.mockResolvedValue([]);
+      mockPaymentService.sumCompletedForStudent.mockResolvedValue(0);
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,
@@ -1498,6 +1492,7 @@ describe('FinanceController', () => {
       // R62: total is the unbounded aggregate, independent of the display list.
       mockInvoiceService.sumTotalForStudent.mockResolvedValue(300);
       mockPaymentService.findAll.mockResolvedValue([{ amount: '50' }]);
+      mockPaymentService.sumCompletedForStudent.mockResolvedValue(50);
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,
@@ -1513,6 +1508,7 @@ describe('FinanceController', () => {
       mockInvoiceService.findAll.mockResolvedValue([{ total_amount: null }]);
       mockInvoiceService.sumTotalForStudent.mockResolvedValue(0);
       mockPaymentService.findAll.mockResolvedValue([{ amount: null }]);
+      mockPaymentService.sumCompletedForStudent.mockResolvedValue(0);
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,

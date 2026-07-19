@@ -8,6 +8,7 @@ import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { UpdateEnrollmentDto } from './dto/update-enrollment.dto';
 import { letterToPoints } from './grades-academic.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { insertEnrollmentIdempotent } from '../academic/student-course-enrollment-race.util';
 
 type EnrollmentWithCourse = {
   id: string;
@@ -140,13 +141,14 @@ export class GradesEnrollmentsService {
     // double-count credit hours in GPA. Mirror the sibling enrol paths
     // (SubjectsEnrollmentsService.enroll, UniversityWriteService.createEnrollment):
     // reactivate a withdrawn/dropped row, otherwise return the existing one.
+    const naturalKey = {
+      tenant_id: tenantId,
+      student_id: studentId,
+      course_id: dto.courseId,
+      semester_id: semesterId,
+    };
     const existing = await this.prisma.student_course_enrollments.findFirst({
-      where: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        course_id: dto.courseId,
-        semester_id: semesterId,
-      },
+      where: naturalKey,
       select: ENROLLMENT_SELECT,
     });
     if (existing) {
@@ -159,16 +161,14 @@ export class GradesEnrollmentsService {
       });
       return this.map(reactivated);
     }
-    const created = await this.prisma.student_course_enrollments.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: studentId,
-        course_id: dto.courseId,
-        semester_id: semesterId,
-        status: 'enrolled',
-      },
-      select: ENROLLMENT_SELECT,
-    });
+    // Non-atomic findFirst→create races duplicate the enrolment (double-counted
+    // GPA credit hours); resolve against the active-unique index — P2002 returns
+    // the concurrent winner's row idempotently.
+    const created = await insertEnrollmentIdempotent(
+      this.prisma,
+      { data: { ...naturalKey, status: 'enrolled' }, select: ENROLLMENT_SELECT },
+      naturalKey,
+    );
     return this.map(created);
   }
 

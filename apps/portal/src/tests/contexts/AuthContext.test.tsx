@@ -85,6 +85,16 @@ vi.mock('@/lib/offline/offlineQueue', () => ({
   offlineQueue: { clearAll: mockOfflineQueueClearAll },
 }));
 
+// R45: logout must ALSO flush the offline READ stores (students/grades/…), not
+// just the mutation queue, so a shared device leaves no prior-tenant PII at rest.
+const mockOfflineStorageClearAll = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(undefined),
+);
+vi.mock('@/lib/offline/offlineStorage', () => ({
+  offlineStorage: { clearAll: mockOfflineStorageClearAll },
+  STORES: {},
+}));
+
 // Import after mocks
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
@@ -288,6 +298,17 @@ describe('AuthContext', () => {
       });
 
       expect(mockOfflineQueueClearAll).toHaveBeenCalled();
+    });
+
+    it('should flush the offline READ stores on logout (R45 — data-at-rest)', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.signOut();
+      });
+
+      expect(mockOfflineStorageClearAll).toHaveBeenCalled();
     });
 
     it('should remove per-user sessionStorage caches on logout (FE-5/FE-6 regression)', async () => {

@@ -253,6 +253,16 @@ export async function flushClientSessionData(): Promise<void> {
   } catch (error) {
     prodConsole.error("Error clearing offline queue:", error);
   }
+  // Offline READ stores (IndexedDB: students/grades/invoices/attendance/messages)
+  // — R45: logout cleared the query cache + mutation queue but left the cached
+  // read stores intact, leaving the prior tenant's PII at rest on a shared device
+  // (recoverable via devtools; a stale single-item read could also surface it).
+  try {
+    const { offlineStorage } = await import("@/lib/offline/offlineStorage");
+    await offlineStorage.clearAll();
+  } catch (error) {
+    prodConsole.error("Error clearing offline read stores:", error);
+  }
   // CSRF token
   try {
     const { clearCSRFToken } = await import("@/lib/csrf");

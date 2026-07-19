@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { fetchMissingRosterPage } from './exams-missing-roster.util';
 
 // Grade-completeness analysis extracted from ExamsReportsService for Q-10.
 // Both methods answer "for these assessments, which students/classes
@@ -148,27 +149,12 @@ export class ExamsCompletenessService {
     }> = [];
     let cursor: string | null = null;
     for (;;) {
-      const page = await this.prisma.student_enrollments.findMany({
-        where: {
-          deleted_at: null,
-          tenant_id: tenantId,
-          status: { in: ENROLLED_STATUSES },
-          class_section_id: classSectionId,
-        },
-        select: {
-          id: true,
-          student_id: true,
-          students: {
-            select: {
-              admission_number: true,
-              profiles: { select: { full_name: true } },
-            },
-          },
-        },
-        orderBy: { id: 'asc' },
-        take: 500,
-        ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
-      });
+      const page = await fetchMissingRosterPage(
+        this.prisma,
+        tenantId,
+        classSectionId,
+        cursor,
+      );
       if (!page.length) break;
       for (const e of page) {
         if (!gradedStudentIds.has(e.student_id)) {

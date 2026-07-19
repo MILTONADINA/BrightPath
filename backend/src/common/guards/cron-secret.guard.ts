@@ -5,7 +5,21 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import { timingSafeEqual } from 'crypto';
 import type { Request } from 'express';
+
+/**
+ * Constant-time string equality. Compares byte buffers with timingSafeEqual so
+ * the CRON_SECRET bearer check does not leak per-byte match progress via the
+ * early-exit timing of `!==`. The length check leaks only the length (never the
+ * secret bytes), which is standard for this pattern.
+ */
+function safeStringEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
+}
 
 /**
  * Guards internal endpoints triggered by an external scheduler (Vercel Cron).
@@ -30,7 +44,10 @@ export class CronSecretGuard implements CanActivate {
     }
 
     const authorization = req.headers['authorization'];
-    if (authorization !== `Bearer ${secret}`) {
+    if (
+      typeof authorization !== 'string' ||
+      !safeStringEqual(authorization, `Bearer ${secret}`)
+    ) {
       this.logger.warn('Rejected unauthorized cron request');
       throw new UnauthorizedException('Invalid or missing cron credentials');
     }

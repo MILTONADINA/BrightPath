@@ -57,7 +57,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest<Request>();
-    const headerVal = request.headers['x-idempotency-key'];
+    // Accept the platform-standard `idempotency-key` (every payment client sends
+    // exactly that) as well as the legacy `x-idempotency-key`. Reading only the
+    // x- variant made this global dedup net inert for 100% of real traffic.
+    const headerVal =
+      request.headers['idempotency-key'] ??
+      request.headers['x-idempotency-key'];
     const key = Array.isArray(headerVal) ? headerVal[0] : headerVal;
 
     if (!key || !IdempotencyInterceptor.MUTATIONS.includes(request.method)) {

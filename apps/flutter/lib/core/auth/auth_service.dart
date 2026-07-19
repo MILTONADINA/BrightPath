@@ -105,7 +105,8 @@ class AuthNotifier extends Notifier<AuthState> {
         );
       } else {
         await _clearTokens();
-        await wipeOfflineData(ref); // R7-20: drop cached PII + queued ops
+        // R45: cached-READ wipe only — NOT the unsynced queue (F-008 fence).
+        await wipeOfflineData(ref);
         // R7-04: signedOut() forces user/tenantId to null so the F-008 sync
         // fence ('sessionUser == null → drain nothing') structurally holds.
         state = state.signedOut();

@@ -1,18 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 import { PaymentsQueryService } from './payments-query.service';
 import { PaymentsPlansService } from './payments-plans.service';
 import { PaymentInstallmentsService } from './payment-installments.service';
 import { PaymentsWriteService } from './payments-write.service';
+import { sumCompletedPaymentsForStudent } from './payments-summary.util';
 
 @Injectable()
 export class PaymentsService {
   constructor(
+    private prisma: PrismaService,
     private query: PaymentsQueryService,
     private plans: PaymentsPlansService,
     private installments: PaymentInstallmentsService,
     private write: PaymentsWriteService,
   ) {}
+
+  /** Unbounded sum of a student's completed payments (settled money only). */
+  sumCompletedForStudent(userId: string, studentId: string) {
+    return sumCompletedPaymentsForStudent(this.prisma, userId, studentId);
+  }
 
   create(userId: string, data: Prisma.paymentsUncheckedCreateInput) {
     return this.write.create(userId, data);

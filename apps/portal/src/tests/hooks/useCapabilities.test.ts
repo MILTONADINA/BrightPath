@@ -42,6 +42,34 @@ describe('useCapabilities Hook', () => {
       expect(result.current.canAccessRoute('/platform-admin/tenants')).toBe(true);
     });
 
+    // R45: a tenant-scoped `admin` must NOT reach the platform-superadmin console
+    // (/platform/tenants etc.) via the bare '/platform' prefix over-grant — but
+    // must keep '/platform/plans' (its intended subscription-plans page).
+    it('blocks a tenant admin from platform-superadmin routes but keeps /platform/plans', () => {
+      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+        user: { id: 'user1' },
+        profile: { tenant_id: 'tenant1' },
+        roles: [{ role: 'admin' }],
+        isLoading: false,
+        hasRole: vi.fn((role) => role === 'admin'),
+        hasAnyRole: vi.fn(),
+        hasPermission: vi.fn(),
+        getRoleHierarchy: vi.fn(() => 8),
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+        session: null,
+      } as never);
+
+      const { result } = renderHook(() => useCapabilities());
+
+      expect(result.current.canAccessRoute('/platform/tenants')).toBe(false);
+      expect(result.current.canAccessRoute('/platform/system-health')).toBe(
+        false,
+      );
+      expect(result.current.canAccessRoute('/platform/plans')).toBe(true);
+    });
+
     it('should block platform_admin from school routes', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
         user: { id: 'user1' },

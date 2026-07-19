@@ -76,6 +76,21 @@ describe('IdempotencyInterceptor', () => {
       expect(result).toEqual({ data: 'g' });
       expect(create).not.toHaveBeenCalled();
     });
+
+    // R45: every client sends the platform-standard `idempotency-key` (no x-
+    // prefix). Reading only `x-idempotency-key` made this net inert for 100% of
+    // real traffic — it must now honor the un-prefixed header.
+    it('honors the un-prefixed `idempotency-key` header on a mutation', async () => {
+      const ctx = mockExecutionContext('POST', { 'idempotency-key': 'plain-1' });
+      const result = await lastValueFrom(
+        interceptor.intercept(ctx, mockCallHandler({ ok: true })),
+      );
+      await flush();
+      expect(result).toEqual({ ok: true });
+      // A reservation was created → the interceptor is no longer inert.
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create.mock.calls[0][0].data.key).toContain(':plain-1');
+    });
   });
 
   describe('mutation with idempotency key', () => {

@@ -2,12 +2,22 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database/database_provider.dart';
-import '../offline/sync_service.dart';
 
-/// R7-20: wipe persisted offline data on logout so a shared device never
-/// leaves the previous user's cached records (drift DB) or queued mutations
-/// (sync queue) behind for the next user. Mirrors the portal's
-/// flushClientSessionData() flush-everything-on-logout standard.
+/// R7-20: wipe persisted CACHED READ data (drift DB) on logout so a shared
+/// device never leaves the previous user's cached records behind for the next
+/// user. Mirrors the portal's flush-cached-data-on-logout standard.
+///
+/// R44/R45 (data-loss HIGH): this MUST NOT clear the unsynced sync QUEUE. This
+/// runs from the onAuthStateChange listener on EVERY session==null event —
+/// including an INVOLUNTARY sign-out when the refresh token expires or is
+/// revoked (the common case after a device has been offline for hours). Clearing
+/// the queue there permanently destroyed a teacher's whole day of unsynced
+/// attendance/grades, even with connectivity now available to sync them. The
+/// F-008 per-user fence already keeps the queue safe across a logout/user-switch
+/// (each op is stamped with its creator's userId and replays ONLY under that
+/// user; drain does nothing while sessionUser is null), so the queue is
+/// preserved until it either syncs or the user explicitly discards it via the
+/// sync-debug overlay.
 ///
 /// Extracted from [AuthNotifier] to keep auth_service.dart under the Flutter
 /// 200-line god-file limit (typedef-DI helper pattern). Best-effort: a failure
@@ -23,9 +33,5 @@ Future<void> wipeOfflineData(Ref ref) async {
   } catch (e) {
     debugPrint('[Auth] Offline DB wipe failed (non-fatal): $e');
   }
-  try {
-    await ref.read(syncQueueProvider).clearAll();
-  } catch (e) {
-    debugPrint('[Auth] Sync queue wipe failed (non-fatal): $e');
-  }
+  // Intentionally does NOT touch the sync queue — see the doc comment above.
 }

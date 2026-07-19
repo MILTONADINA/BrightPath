@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
+import { insertEnrollmentIdempotent } from './student-course-enrollment-race.util';
 
 /**
  * Subjects Enrollments Service
@@ -57,12 +58,22 @@ export class SubjectsEnrollmentsService {
       return existing;
     }
 
-    return this.prisma.student_course_enrollments.create({
-      data: {
+    // Non-atomic findFirst→create races duplicate the row; resolve against the
+    // active-unique index (P2002 → return the concurrent winner idempotently).
+    return insertEnrollmentIdempotent(
+      this.prisma,
+      {
+        data: {
+          student_id: data.studentId,
+          course_id: data.courseId,
+          tenant_id: tenantId,
+        },
+      },
+      {
         student_id: data.studentId,
         course_id: data.courseId,
         tenant_id: tenantId,
       },
-    });
+    );
   }
 }

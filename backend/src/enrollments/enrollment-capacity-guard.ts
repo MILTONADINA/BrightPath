@@ -1,0 +1,79 @@
+import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
+
+type EnrollmentInput = {
+  student_id: string;
+  class_section_id: string;
+  grade_level_id: string;
+  academic_year_id: string;
+  tenant_id: string;
+  enrollment_date?: string;
+};
+
+/**
+ * Enforce class_sections.capacity on the single-create enrollment path.
+ *
+ * The tenant + idempotency guards never bound the roster size, so a section
+ * capped at `capacity` (Int? @default(40)) would otherwise accept unlimited
+ * students. Mirrors boarding-allocations.allocateBed and activities
+ * enrollStudent: recount the ACTIVE (non-deleted, currently-enrolled) rows and
+ * block when count >= capacity. A null capacity means unlimited — skip.
+ *
+ * MUST run inside a Serializable $transaction so two concurrent last-slot
+ * POSTs cannot both read count < capacity and over-fill (TOCTOU race).
+ */
+export async function assertSectionHasCapacity(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  classSectionId: string,
+): Promise<void> {
+  const section = await tx.class_sections.findFirst({
+    where: { id: classSectionId, tenant_id: tenantId },
+    select: { capacity: true },
+  });
+  if (section?.capacity == null) return; // null capacity = unlimited
+  const active = await tx.student_enrollments.count({
+    where: {
+      deleted_at: null,
+      class_section_id: classSectionId,
+      status: { in: ENROLLED_STATUSES },
+      tenant_id: tenantId,
+    },
+  });
+  if (active >= section.capacity) {
+    throw new BadRequestException('Class section is at full capacity');
+  }
+}
+
+/**
+ * Capacity-gated insert used by EnrollmentsMutationsService.create — keeps that
+ * service under its 200-line cap. The capacity recount and the insert share one
+ * Serializable transaction so the check is authoritative against concurrent
+ * creates.
+ */
+export function insertEnrollmentWithCapacity(
+  prisma: PrismaService,
+  data: EnrollmentInput,
+) {
+  return prisma.$transaction(
+    async (tx) => {
+      await assertSectionHasCapacity(tx, data.tenant_id, data.class_section_id);
+      return tx.student_enrollments.create({
+        data: {
+          student_id: data.student_id,
+          class_section_id: data.class_section_id,
+          grade_level_id: data.grade_level_id,
+          academic_year_id: data.academic_year_id,
+          tenant_id: data.tenant_id,
+          enrollment_date: data.enrollment_date
+            ? new Date(data.enrollment_date)
+            : new Date(),
+          status: 'enrolled',
+        },
+      });
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
+}

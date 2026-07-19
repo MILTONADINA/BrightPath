@@ -64,7 +64,13 @@ export function toDocumentDto(row: DocumentRow): DocumentDto {
     title: row.title,
     description: row.description ?? null,
     document_type: row.category,
-    file_url: row.file_url,
+    // SEC (PII): NEVER surface the persisted `row.file_url` here — it is a
+    // PERMANENT, world-readable getPublicUrl link to medical/ID/HR bytes, and
+    // possession of it alone reads confidential content with no auth. The DTO
+    // therefore carries an empty placeholder; `GET /documents/:id/download`
+    // (documents-manager.service.ts) is the AUTHORITATIVE way to fetch bytes —
+    // it mints a short-lived, tenant-guarded signed URL per request.
+    file_url: '',
     file_name: row.file_name,
     file_size: Number(row.file_size),
     mime_type: row.file_type,

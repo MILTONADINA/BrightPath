@@ -168,3 +168,54 @@ describe('CreateActivityDto.max_participants bounds (R8-26 sweep)', () => {
     expect(errors).toHaveLength(0);
   });
 });
+
+// house_points.reason is free-text; an unbounded body would bloat the
+// leaderboard/audit rows, so the write is capped at 500 chars.
+describe('AwardHousePointsDto.reason length cap', () => {
+  async function reasonErrors(value: string) {
+    const dto = plainToInstance(AwardHousePointsDto, {
+      points: 10,
+      reason: value,
+    });
+    const errors = await validate(dto);
+    return errors.some((e) => e.property === 'reason');
+  }
+
+  it('rejects a reason longer than 500 chars', async () => {
+    expect(await reasonErrors('x'.repeat(501))).toBe(true);
+  });
+
+  it('accepts a reason at exactly 500 chars', async () => {
+    expect(await reasonErrors('x'.repeat(500))).toBe(false);
+  });
+});
+
+// attendees fans out into a bulk attendance write; the nested array is capped
+// at 500 so it cannot be used as an amplified-write vector.
+describe('RecordSessionAttendanceDto.attendees array cap', () => {
+  const {
+    RecordSessionAttendanceDto,
+  } = require('./activities.dto') as typeof import('./activities.dto');
+
+  const attendee = (n: number) => ({
+    studentId: `00000000-0000-4000-8000-${n.toString().padStart(12, '0')}`,
+    present: true,
+  });
+
+  it('rejects more than 500 attendees (@ArrayMaxSize)', async () => {
+    const dto = plainToInstance(RecordSessionAttendanceDto, {
+      attendees: Array.from({ length: 501 }, (_, i) => attendee(i + 1)),
+    });
+    const errors = await validate(dto);
+    const err = errors.find((e) => e.property === 'attendees');
+    expect(err?.constraints).toHaveProperty('arrayMaxSize');
+  });
+
+  it('accepts exactly 500 attendees', async () => {
+    const dto = plainToInstance(RecordSessionAttendanceDto, {
+      attendees: Array.from({ length: 500 }, (_, i) => attendee(i + 1)),
+    });
+    const errors = await validate(dto);
+    expect(errors).toHaveLength(0);
+  });
+});

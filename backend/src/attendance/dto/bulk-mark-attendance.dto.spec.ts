@@ -52,4 +52,19 @@ describe('BulkMarkAttendanceDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  // A future date must not persist a roster of attendance nor fan out guardian
+  // absence notifications for a day that has not happened (@IsReasonableDate).
+  it('rejects a future date', async () => {
+    const future = new Date();
+    future.setFullYear(future.getFullYear() + 1);
+    const dto = plainToInstance(BulkMarkAttendanceDto, {
+      ...base,
+      date: future.toISOString().slice(0, 10),
+      studentIds: [uuid(2)],
+    });
+    const errors = await validate(dto);
+    const err = errors.find((e) => e.property === 'date');
+    expect(err?.constraints).toHaveProperty('isReasonableDate');
+  });
 });

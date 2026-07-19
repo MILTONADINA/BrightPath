@@ -9,6 +9,7 @@ import {
   Max,
   ValidateNested,
   ArrayMinSize,
+  ArrayMaxSize,
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -62,6 +63,10 @@ export class OverageInvoiceDto {
   @ApiProperty({ type: [OverageInvoiceItemDto] })
   @IsArray()
   @ArrayMinSize(1)
+  // Bound the nested line-items: each item persists a subscription_invoices row,
+  // so an unbounded array is an amplified-write vector. 200 lines is generous
+  // for a single overage invoice.
+  @ArrayMaxSize(200)
   @ValidateNested({ each: true })
   @Type(() => OverageInvoiceItemDto)
   items!: OverageInvoiceItemDto[];

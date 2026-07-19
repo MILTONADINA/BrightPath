@@ -366,11 +366,20 @@ async function reconcileSubscription(
         .update({ status: "paid", paid_at: new Date().toISOString() })
         .eq("id", pendingSub.invoice_id);
     }
-  } else {
+  } else if (["TF", "FAILED"].includes(String(status).toUpperCase())) {
     await supabase
       .from("subscription_payments")
       .update({ status: "failed", processed_at: new Date().toISOString() })
       .eq("id", pendingSub.id)
       .eq("status", "pending");
+  } else {
+    // NON-TERMINAL status (Airtel 'TA' = ambiguous/re-query, 'TIP' = in
+    // progress): leave the row 'pending'. Marking it 'failed' here would let the
+    // top-of-handler idempotency guard swallow a later real 'TS' success — money
+    // collected, subscription invoice never marked paid. Parity with the
+    // fee-payment path + MTN's reconcileSubscription.
+    console.log(
+      `[Airtel Webhook] Non-terminal subscription status '${status}' — leaving ${pendingSub.id} pending for reconciliation`,
+    );
   }
 }

@@ -1,8 +1,10 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 
@@ -44,17 +46,18 @@ export class AcademicEnrollmentCreateService {
   private async assertClass(classId: string, tenantId: string) {
     const klass = await this.prisma.classes.findFirst({
       where: { id: classId, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, capacity: true },
     });
     if (!klass) {
       throw new NotFoundException('Class not found');
     }
+    return klass.capacity;
   }
 
   async create(userId: string, dto: CreateEnrollmentDto) {
     const tenantId = await this.resolveTenant(userId);
     await this.assertStudent(dto.student_id, tenantId);
-    await this.assertClass(dto.class_id, tenantId);
+    const capacity = await this.assertClass(dto.class_id, tenantId);
     if (dto.transfer_from_class_id) {
       await this.assertClass(dto.transfer_from_class_id, tenantId);
     }
@@ -74,17 +77,40 @@ export class AcademicEnrollmentCreateService {
     });
     if (existing) return existing;
 
-    return this.prisma.enrollment_history.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: dto.student_id,
-        class_id: dto.class_id,
-        enrolled_at: enrolledAt,
-        is_repeat: dto.is_repeat ?? false,
-        is_transfer: dto.is_transfer ?? false,
-        transfer_from_class_id: dto.transfer_from_class_id ?? null,
-        house: dto.house ?? null,
+    // Capacity: classes.capacity (Int? @default(40)) caps the roster; the tenant
+    // + idempotency guards never bound it. Recount OPEN placements (exited_at
+    // null, non-deleted) and block when full, INSIDE a Serializable tx so two
+    // concurrent last-seat submits cannot both read count<capacity and
+    // over-fill (mirrors boarding-allocations.allocateBed). null = unlimited.
+    return this.prisma.$transaction(
+      async (tx) => {
+        if (capacity != null) {
+          const open = await tx.enrollment_history.count({
+            where: {
+              tenant_id: tenantId,
+              class_id: dto.class_id,
+              exited_at: null,
+              deleted_at: null,
+            },
+          });
+          if (open >= capacity) {
+            throw new BadRequestException('Class is at full capacity');
+          }
+        }
+        return tx.enrollment_history.create({
+          data: {
+            tenant_id: tenantId,
+            student_id: dto.student_id,
+            class_id: dto.class_id,
+            enrolled_at: enrolledAt,
+            is_repeat: dto.is_repeat ?? false,
+            is_transfer: dto.is_transfer ?? false,
+            transfer_from_class_id: dto.transfer_from_class_id ?? null,
+            house: dto.house ?? null,
+          },
+        });
       },
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 }

@@ -5,6 +5,7 @@ import {
   IsString,
   IsBoolean,
   IsArray,
+  ArrayMaxSize,
   IsIn,
   MaxLength,
 } from 'class-validator';
@@ -43,7 +44,11 @@ export class CreateMessageTemplateDto {
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
+  // Bound the template-variable list (stored on one row) so it cannot be used
+  // to bloat the persisted JSON.
+  @ArrayMaxSize(100)
   @IsString({ each: true })
+  @MaxLength(100, { each: true })
   variables?: string[];
 
   @ApiPropertyOptional()
@@ -85,7 +90,11 @@ export class UpdateMessageTemplateDto {
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
+  // Bound the template-variable list (stored on one row) so it cannot be used
+  // to bloat the persisted JSON.
+  @ArrayMaxSize(100)
   @IsString({ each: true })
+  @MaxLength(100, { each: true })
   variables?: string[];
 
   @ApiPropertyOptional()

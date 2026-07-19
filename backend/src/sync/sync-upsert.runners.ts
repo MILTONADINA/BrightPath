@@ -204,7 +204,13 @@ export async function upsertGrade(
       // when the assessment has a null max (lenient, matches the range check).
       max_marks: maxMarks ?? dto.max_marks,
       letter_grade: dto.letter_grade ?? null,
-      points: dto.points ?? null,
+      // NB: `points` is intentionally NOT in this shared object. On UPDATE it is
+      // only applied when EXPLICITLY provided (see below); the CREATE branch
+      // sets it unconditionally. SyncPushGradeDto.points is @IsOptional and the
+      // Flutter gradeOp builder never emits it, so an offline grade EDIT omits
+      // points — writing `points: null` here would silently null a real mark the
+      // server holds. Every online update path (grades-upsert / grades-crud)
+      // likewise omits points on update to preserve the stored value.
       remarks: dto.remarks ?? null,
     };
     if (existing) {
@@ -232,7 +238,16 @@ export async function upsertGrade(
         // online GradesUpsertService. Without it, an offline re-entry over a
         // deleted slot updates a hidden row and the mark is silently lost (the
         // client acks the op). No-op on a live grade.
-        data: { ...data, deleted_at: null, updated_at: new Date() },
+        //
+        // Only touch `points` when the payload EXPLICITLY carries it — an
+        // offline edit that omits points (the common case) must preserve the
+        // server-held value, not overwrite it with null.
+        data: {
+          ...data,
+          ...(dto.points !== undefined ? { points: dto.points } : {}),
+          deleted_at: null,
+          updated_at: new Date(),
+        },
       });
       logSync(audit, tenantId, userId, 'UPDATE', existing.id, 'Grade');
       return result(existing.id, u.updated_at, false);
@@ -247,6 +262,8 @@ export async function upsertGrade(
         class_section_id: dto.class_section_id,
         term_id: dto.term_id,
         ...data,
+        // A genuinely new grade DOES persist points (default null when absent).
+        points: dto.points ?? null,
         entered_by: userId,
         entered_at: new Date(),
         updated_at: new Date(),

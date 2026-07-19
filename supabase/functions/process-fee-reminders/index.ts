@@ -107,9 +107,38 @@ serve(async (req: Request) => {
           .gt("balance", 0)
           .eq("due_date", targetDueDate);
 
+        // Start-of-today (UTC) — the idempotency window for the same-day re-fire
+        // guard below. fee_reminder_logs has no unique constraint, so this is the
+        // only dedup backstop.
+        const todayStartIso = (() => {
+          const d = new Date();
+          d.setUTCHours(0, 0, 0, 0);
+          return d.toISOString();
+        })();
+
         for (const invoice of invoices || []) {
           if (dry_run) {
             results.reminders_sent++;
+            continue;
+          }
+
+          // Idempotency: a second cron tick, an edge retry after a timeout, or a
+          // manual re-trigger on the same day must NOT re-send the SMS/email. Skip
+          // when this (rule, invoice) already has a SUCCESSFUL 'sent' log today. A
+          // prior FAILED attempt is intentionally NOT skipped — a retry should
+          // re-attempt delivery.
+          const { data: priorSent } = await supabase
+            .from("fee_reminder_logs")
+            .select("id")
+            .eq("tenant_id", rule.tenant_id)
+            .eq("rule_id", rule.id)
+            .eq("invoice_id", invoice.id)
+            .eq("status", "sent")
+            .gte("sent_at", todayStartIso)
+            .limit(1)
+            .maybeSingle();
+          if (priorSent) {
+            results.reminders_skipped++;
             continue;
           }
 

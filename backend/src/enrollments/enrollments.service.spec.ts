@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { EnrollmentsService } from './enrollments.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { EnrollmentsListsService } from './enrollments-lists.service';
@@ -89,6 +93,11 @@ describe('EnrollmentsService', () => {
     mockPrismaService.academic_years.findFirst.mockResolvedValue({
       id: 'ay-t',
     });
+    // Restore the canonical pass-through $transaction before every test: some
+    // bulk-enroll tests reassign it to a stripped tx inside their own body, and
+    // that mutation would otherwise leak into later tests (e.g. the capacity-
+    // gated single create now runs inside a $transaction).
+    mockPrismaService.$transaction = jest.fn((fn: any) => fn(mockPrismaService));
   });
 
   afterEach(() => {
@@ -372,6 +381,80 @@ describe('EnrollmentsService', () => {
       expect(
         mockPrismaService.student_enrollments.create,
       ).not.toHaveBeenCalled();
+    });
+
+    // Capacity: a section at class_sections.capacity must reject a new
+    // enrolment (recount-then-block) — the tenant/idempotency guards never
+    // bound the roster.
+    it('rejects enrolling into a section that is at full capacity', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs-t',
+        capacity: 40,
+      });
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(40);
+
+      await expect(
+        service.create({
+          student_id: 'student-1',
+          class_section_id: 'class-1',
+          grade_level_id: 'grade-1',
+          academic_year_id: 'year-1',
+          tenant_id: 'tenant-1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(
+        mockPrismaService.student_enrollments.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('allows enrolling when the section still has a free seat', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs-t',
+        capacity: 40,
+      });
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(39);
+      mockPrismaService.student_enrollments.create.mockResolvedValue({
+        id: 'enroll-ok',
+        status: 'enrolled',
+      });
+
+      const result = await service.create({
+        student_id: 'student-1',
+        class_section_id: 'class-1',
+        grade_level_id: 'grade-1',
+        academic_year_id: 'year-1',
+        tenant_id: 'tenant-1',
+      });
+
+      expect(result.status).toBe('enrolled');
+      expect(mockPrismaService.student_enrollments.create).toHaveBeenCalled();
+    });
+
+    it('treats a null section capacity as unlimited', async () => {
+      mockPrismaService.class_sections.findFirst.mockResolvedValue({
+        id: 'cs-t',
+        capacity: null,
+      });
+      mockPrismaService.student_enrollments.findFirst.mockResolvedValue(null);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(9999);
+      mockPrismaService.student_enrollments.create.mockResolvedValue({
+        id: 'enroll-ok',
+        status: 'enrolled',
+      });
+
+      const result = await service.create({
+        student_id: 'student-1',
+        class_section_id: 'class-1',
+        grade_level_id: 'grade-1',
+        academic_year_id: 'year-1',
+        tenant_id: 'tenant-1',
+      });
+
+      expect(result.status).toBe('enrolled');
+      expect(mockPrismaService.student_enrollments.count).not.toHaveBeenCalled();
+      expect(mockPrismaService.student_enrollments.create).toHaveBeenCalled();
     });
 
     // R9-02 regression: a cross-tenant academic_year_id must 404 too.

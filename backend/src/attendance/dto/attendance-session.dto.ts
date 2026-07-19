@@ -10,6 +10,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsReasonableDate } from './is-reasonable-date.validator';
 
 /** Query params for GET /attendance/sessions (the directory list). */
 export class AttendanceSessionsQueryDto {
@@ -48,8 +49,13 @@ export class CreateAttendanceSessionDto {
   @IsUUID()
   course_id?: string | null;
 
-  @ApiProperty({ description: 'Session date', example: '2026-03-20' })
+  @ApiProperty({
+    description: 'Session date (within last 2 years, not future)',
+    example: '2026-03-20',
+  })
   @IsDateString()
+  // A session (and its attendance) must never be created for a future day.
+  @IsReasonableDate()
   date!: string;
 
   @ApiPropertyOptional({

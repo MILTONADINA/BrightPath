@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 import { applyActiveTransition } from './enrollment-status-guard';
+import { insertEnrollmentWithCapacity } from './enrollment-capacity-guard';
 
 @Injectable()
 export class EnrollmentsMutationsService {
@@ -50,19 +51,13 @@ export class EnrollmentsMutationsService {
     // @@unique(student,year,term) can't, term_id is NULL (NULLS DISTINCT). On its
     // violation the loser returns the winner's row idempotently, not a 5xx/dup.
     try {
-      const enrollment = await this.prisma.student_enrollments.create({
-        data: {
-          student_id: data.student_id,
-          class_section_id: data.class_section_id,
-          grade_level_id: data.grade_level_id,
-          academic_year_id: data.academic_year_id,
-          tenant_id: data.tenant_id,
-          enrollment_date: data.enrollment_date
-            ? new Date(data.enrollment_date)
-            : new Date(),
-          status: 'enrolled',
-        },
-      });
+      // Capacity: a section capped at class_sections.capacity must not accept
+      // an over-limit enrolment. The recount-then-block runs INSIDE a
+      // Serializable tx (insertEnrollmentWithCapacity) so two concurrent
+      // last-slot POSTs cannot both read count<capacity and over-fill — mirrors
+      // boarding-allocations.allocateBed / activities enrollStudent. null
+      // capacity = unlimited.
+      const enrollment = await insertEnrollmentWithCapacity(this.prisma, data);
       this.auditService.log({
         tenantId: data.tenant_id,
         userId: 'system',

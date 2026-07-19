@@ -5,6 +5,7 @@ import {
   IsString,
   IsBoolean,
   IsArray,
+  ArrayMaxSize,
   IsInt,
   IsUUID,
   IsIn,
@@ -38,7 +39,11 @@ export class CreateFeeReminderRuleDto {
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
+  // Only a handful of channels exist (sms/email/whatsapp); bound the list and
+  // each element so the persisted config cannot be bloated.
+  @ArrayMaxSize(10)
   @IsString({ each: true })
+  @MaxLength(50, { each: true })
   channels?: string[];
 
   @ApiPropertyOptional()
@@ -73,7 +78,11 @@ export class UpdateFeeReminderRuleDto {
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()
   @IsArray()
+  // Only a handful of channels exist (sms/email/whatsapp); bound the list and
+  // each element so the persisted config cannot be bloated.
+  @ArrayMaxSize(10)
   @IsString({ each: true })
+  @MaxLength(50, { each: true })
   channels?: string[];
 
   @ApiPropertyOptional()

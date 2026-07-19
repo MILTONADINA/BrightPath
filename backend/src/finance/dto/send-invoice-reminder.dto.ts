@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
   IsArray,
   IsEmail,
   IsIn,
@@ -36,11 +37,15 @@ export class SendInvoiceReminderDto {
   subject?: string;
 
   @ApiPropertyOptional({
-    description: 'Recipient email addresses (email channel only)',
+    description: 'Recipient email addresses (email channel only, max 25)',
     type: [String],
   })
   @IsOptional()
   @IsArray()
+  // Cap the recipient list: without a bound a client-supplied `emails[]` turns
+  // the per-invoice reminder into an unbounded outbound-mail relay through the
+  // school SMTP. 25 covers a student's guardians/co-payers with wide margin.
+  @ArrayMaxSize(25)
   @IsEmail({}, { each: true })
   emails?: string[];
 

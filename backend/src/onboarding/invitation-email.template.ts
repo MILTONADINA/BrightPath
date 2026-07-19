@@ -1,3 +1,5 @@
+import { escapeHtml } from '../common/escape-html';
+
 /**
  * HTML body for the user-invitation email.
  * Extracted from OnboardingService to keep that service under its line budget.
@@ -21,6 +23,14 @@ export function buildInvitationEmailHtml(params: {
     expiresInHours,
   } = params;
 
+  // Escape client-supplied fields before raw-template interpolation to prevent
+  // stored HTML injection into the recipient's inbox (same class as the R52
+  // report-card fix). displayName/role/email originate from attacker-controlled
+  // invitation input.
+  const safeDisplayName = escapeHtml(displayName);
+  const safeRole = escapeHtml(role);
+  const safeEmail = escapeHtml(email);
+
   return `
       <!DOCTYPE html>
       <html>
@@ -33,11 +43,11 @@ export function buildInvitationEmailHtml(params: {
             <h1 style="color: white; margin: 0;">Welcome to ${schoolName}!</h1>
           </div>
           <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
-            <p style="font-size: 16px;">Hello ${displayName},</p>
-            <p style="font-size: 16px;">You've been invited to join <strong>${schoolName}</strong> as a <strong>${role}</strong>.</p>
+            <p style="font-size: 16px;">Hello ${safeDisplayName},</p>
+            <p style="font-size: 16px;">You've been invited to join <strong>${schoolName}</strong> as a <strong>${safeRole}</strong>.</p>
             <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #667eea;">
               <h3 style="margin-top: 0; color: #667eea;">Your Login Credentials</h3>
-              <p style="margin: 10px 0;"><strong>Email:</strong> ${email}</p>
+              <p style="margin: 10px 0;"><strong>Email:</strong> ${safeEmail}</p>
               <p style="margin: 10px 0;"><strong>Temporary Password:</strong> <code style="background: #f0f0f0; padding: 4px 8px; border-radius: 4px; font-size: 14px;">${tempPassword}</code></p>
             </div>
             <div style="text-align: center; margin: 30px 0;">

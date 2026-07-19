@@ -9,6 +9,11 @@ describe('PrePrimaryService', () => {
   let service: PrePrimaryService;
 
   const mockPrismaService = {
+    // getStats' 30-day window resolves the tenant timezone via
+    // startOfTenantLocalDay → prisma.tenants.findUnique.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     activity_assessments: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

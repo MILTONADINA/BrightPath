@@ -14,6 +14,7 @@ import { UpdateFeeStructureDto } from './update-fee-structure.dto';
 import { UpdatePaymentDto } from './update-payment.dto';
 import { CreatePaymentDto } from './create-payment.dto';
 import { CreateRefundDto } from './create-refund.dto';
+import { SendInvoiceReminderDto } from './send-invoice-reminder.dto';
 
 /**
  * Regression guard for audit finding F-018 (MEDIUM): the finance invoice and
@@ -347,6 +348,27 @@ describe('finance DTO money bounds (F-018)', () => {
 
     it('accepts a normal 2dp amount', async () => {
       expect(await amtErrors(5000.5)).toBe(false);
+    });
+  });
+
+  // A client-supplied `emails[]` fans out into an SMTP send; without a cap the
+  // per-invoice reminder becomes an unbounded outbound-mail relay through the
+  // school mail server.
+  describe('SendInvoiceReminderDto.emails cap', () => {
+    async function emailsErrors(list: string[]) {
+      const dto = plainToInstance(SendInvoiceReminderDto, { emails: list });
+      const errors = await validate(dto);
+      return errors.some((e) => e.property === 'emails');
+    }
+
+    it('rejects more than 25 recipients (@ArrayMaxSize)', async () => {
+      const list = Array.from({ length: 26 }, (_, i) => `p${i}@example.com`);
+      expect(await emailsErrors(list)).toBe(true);
+    });
+
+    it('accepts exactly 25 recipients', async () => {
+      const list = Array.from({ length: 25 }, (_, i) => `p${i}@example.com`);
+      expect(await emailsErrors(list)).toBe(false);
     });
   });
 });

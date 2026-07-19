@@ -1,16 +1,25 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { AcademicEnrollmentCreateService } from './academic-enrollment-create.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('AcademicEnrollmentCreateService', () => {
   let service: AcademicEnrollmentCreateService;
 
-  const mockPrisma = {
+  const mockPrisma: any = {
     profiles: { findUnique: jest.fn() },
     students: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
-    enrollment_history: { findFirst: jest.fn(), create: jest.fn() },
+    enrollment_history: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      count: jest.fn(),
+    },
+    $transaction: jest.fn((fn: any) => fn(mockPrisma)),
   };
 
   const baseDto = { student_id: 's-1', class_id: 'c-1' };
@@ -142,5 +151,52 @@ describe('AcademicEnrollmentCreateService', () => {
     expect(data.is_transfer).toBe(true);
     expect(data.transfer_from_class_id).toBe('c-0');
     expect(data.house).toBe('Red House');
+  });
+
+  // Capacity: classes.capacity caps the roster of OPEN placements. Enrolling
+  // into a full class must be rejected before any insert.
+  it('rejects enrolling into a class that is at full capacity', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.classes.findFirst.mockResolvedValue({ id: 'c-1', capacity: 2 });
+    mockPrisma.enrollment_history.findFirst.mockResolvedValue(null);
+    mockPrisma.enrollment_history.count.mockResolvedValue(2);
+
+    await expect(service.create('user-1', baseDto)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(mockPrisma.enrollment_history.create).not.toHaveBeenCalled();
+  });
+
+  it('allows enrolling when the class still has a free seat', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.classes.findFirst.mockResolvedValue({ id: 'c-1', capacity: 2 });
+    mockPrisma.enrollment_history.findFirst.mockResolvedValue(null);
+    mockPrisma.enrollment_history.count.mockResolvedValue(1);
+    mockPrisma.enrollment_history.create.mockResolvedValue({ id: 'eh-new' });
+
+    const result = await service.create('user-1', baseDto);
+
+    expect(result).toEqual({ id: 'eh-new' });
+    expect(mockPrisma.enrollment_history.create).toHaveBeenCalled();
+  });
+
+  it('treats a null class capacity as unlimited', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: 'c-1',
+      capacity: null,
+    });
+    mockPrisma.enrollment_history.findFirst.mockResolvedValue(null);
+    mockPrisma.enrollment_history.count.mockResolvedValue(9999);
+    mockPrisma.enrollment_history.create.mockResolvedValue({ id: 'eh-new' });
+
+    const result = await service.create('user-1', baseDto);
+
+    expect(result).toEqual({ id: 'eh-new' });
+    expect(mockPrisma.enrollment_history.count).not.toHaveBeenCalled();
+    expect(mockPrisma.enrollment_history.create).toHaveBeenCalled();
   });
 });

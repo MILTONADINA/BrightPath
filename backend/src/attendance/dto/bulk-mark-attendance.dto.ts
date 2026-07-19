@@ -7,14 +7,21 @@ import {
   ArrayMinSize,
   ArrayMaxSize,
 } from 'class-validator';
+import { IsReasonableDate } from './is-reasonable-date.validator';
 
 export class BulkMarkAttendanceDto {
   @ApiProperty({ description: 'Class ID', format: 'uuid' })
   @IsUUID()
   classId!: string;
 
-  @ApiProperty({ description: 'Attendance date', example: '2026-03-20' })
+  @ApiProperty({
+    description: 'Attendance date (within last 2 years, not future)',
+    example: '2026-03-20',
+  })
   @IsDateString()
+  // A future date must not persist a bulk roster of attendance and fan out
+  // guardian absence notifications for a day that has not happened.
+  @IsReasonableDate()
   date!: string;
 
   // Capped: studentIds.length is used directly as the Prisma `take` for the

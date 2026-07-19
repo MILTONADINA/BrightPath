@@ -6,6 +6,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
+import { startOfTenantLocalDay } from '../../common/tenant-timezone.util';
 import { CreateActivityAssessmentDto } from '../dto/institution.dto';
 import { STUDENT_IDENTITY_SELECT } from './student-identity-select';
 
@@ -89,11 +90,22 @@ export class PrePrimaryAssessmentsService {
       where: { tenant_id: profile.tenant_id },
     });
 
+    // assessment_date is @db.Date (calendar date at UTC midnight). Build the
+    // 30-day lower bound from the tenant-local start-of-day at DATE granularity
+    // — a mid-day `new Date(...setDate(-30))` instant drops the boundary day for
+    // UTC+ (African) tenants whose local day is still current.
+    const startOfToday = await startOfTenantLocalDay(
+      this.prisma,
+      profile.tenant_id,
+    );
+    const thirtyDaysAgo = new Date(startOfToday);
+    thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 30);
+
     const recentActivity = await this.prisma.activity_assessments.count({
       where: {
         tenant_id: profile.tenant_id,
         assessment_date: {
-          gte: new Date(new Date().setDate(new Date().getDate() - 30)),
+          gte: thirtyDaysAgo,
         },
       },
     });

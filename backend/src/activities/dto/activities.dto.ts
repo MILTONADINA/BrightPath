@@ -6,6 +6,7 @@ import {
   IsEnum,
   IsNumber,
   IsArray,
+  ArrayMaxSize,
   IsBoolean,
   IsDateString,
   IsNotEmpty,
@@ -313,10 +314,14 @@ export class SessionAttendeeDto {
 
 export class RecordSessionAttendanceDto {
   @ApiProperty({
-    description: 'Attendance records',
+    description: 'Attendance records (max 500)',
     type: [SessionAttendeeDto],
   })
   @IsArray()
+  // Bound the nested array: attendees fan out into a bulk attendance write, so
+  // an unbounded list is an amplified-write vector. 500 covers any single
+  // activity roster with margin.
+  @ArrayMaxSize(500)
   @ValidateNested({ each: true })
   @Type(() => SessionAttendeeDto)
   attendees!: SessionAttendeeDto[];
@@ -440,9 +445,12 @@ export class AwardHousePointsDto {
   })
   points!: number;
 
-  @ApiProperty({ description: 'Reason for awarding points' })
+  @ApiProperty({ description: 'Reason for awarding points', maxLength: 500 })
   @IsString()
   @IsNotEmpty()
+  // house_points.reason is free-text; cap the write so an oversized body cannot
+  // bloat the leaderboard rows / audit trail.
+  @MaxLength(500)
   reason!: string;
 
   @ApiPropertyOptional({

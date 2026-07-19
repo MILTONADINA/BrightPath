@@ -86,6 +86,19 @@ describe('DocumentsManagerService', () => {
       });
     });
 
+    it('never leaks the raw permanent public file_url in the DTO (PII)', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue(ROW);
+
+      const dto = await service.getById('u1', 'd1');
+
+      // The persisted getPublicUrl link is a non-expiring, unauthenticated
+      // handle to confidential bytes — it must NOT appear in the response.
+      expect(dto.file_url).toBe('');
+      expect(dto.file_url).not.toContain('/object/public/');
+      expect(JSON.stringify(dto)).not.toContain(ROW.file_url);
+    });
+
     it('404s a caller with no tenant (no cross-tenant leak)', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
       await expect(service.getById('u1', 'd1')).rejects.toBeInstanceOf(

@@ -557,6 +557,38 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.update.mock.calls[0][0].data.max_marks).toBe(100);
   });
 
+  // Data-loss guard (HIGH): SyncPushGradeDto.points is optional and the Flutter
+  // gradeOp builder never emits it, so an offline grade EDIT omits points. The
+  // UPDATE branch must NOT write `points: null` (which would silently wipe a
+  // real mark the server holds) — the field must be ABSENT from the update data
+  // so the stored value is preserved. Mirrors the online update paths.
+  it('does NOT null the stored points on a grade UPDATE whose payload omits points', async () => {
+    tx.grades.findFirst.mockResolvedValueOnce({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+      entered_by: USER,
+    });
+    // gradeRaw() has no `points` field → dto.points is undefined.
+    await service.upsert('grades', gradeRaw(), USER, TENANT);
+    const data = tx.grades.update.mock.calls[0][0].data;
+    expect(data).not.toHaveProperty('points');
+  });
+
+  it('sets points on a grade UPDATE when the payload explicitly provides it', async () => {
+    tx.grades.findFirst.mockResolvedValueOnce({
+      id: U.id,
+      updated_at: new Date('2026-05-01T00:00:00Z'),
+      entered_by: USER,
+    });
+    await service.upsert(
+      'grades',
+      { ...gradeRaw(), points: 7 },
+      USER,
+      TENANT,
+    );
+    expect(tx.grades.update.mock.calls[0][0].data.points).toBe(7);
+  });
+
   it('idempotent grade replay updates the existing grade (no duplicate create)', async () => {
     tx.grades.findFirst.mockResolvedValueOnce({
       id: U.id,

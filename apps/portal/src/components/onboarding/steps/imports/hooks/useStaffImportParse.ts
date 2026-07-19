@@ -6,6 +6,7 @@ import { useState, useRef } from "react";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { readExcelFile } from "@/lib/excel-utils";
+import { parseCsvLine } from "@/lib/csv/parseCsvLine";
 
 export interface ValidationError {
   row: number;
@@ -55,9 +56,9 @@ function validateRow(row: ParsedStaff): ValidationError[] {
 
 function parseCSV(text: string): ParsedStaff[] {
   const lines = text.split("\n").filter(l => l.trim());
-  const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
+  const headers = parseCsvLine(lines[0]).map(h => h.trim().toLowerCase());
   return lines.slice(1).map((line, index) => {
-    const values = line.split(",");
+    const values = parseCsvLine(line);
     const row: ParsedStaff = { row: index + 2, full_name: "", email: "", phone: "", date_of_birth: "", gender: "", employee_number: "", department: "", hire_date: "" };
     headers.forEach((header, i) => { if (header in row) (row as Record<string, string | number | undefined>)[header] = values[i]?.trim() || ""; });
     if (row.gender) row.gender = normalizeGender(row.gender);

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { classifyMpesaResultCode } from '../financial/mpesa-result-code';
 
 /**
  * Hard ceiling on every outbound provider call. Without it a hung gateway
@@ -92,10 +93,7 @@ export class PaymentProviderQueryService {
       signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
     const data = (await res.json()) as { ResultCode?: string | number };
-    const code = String(data.ResultCode ?? '');
-    if (code === '0') return 'completed';
-    if (code === '1032' || code === '1037') return 'failed';
-    return 'pending';
+    return classifyMpesaResultCode(data.ResultCode);
   }
 
   async queryMtnStatus(

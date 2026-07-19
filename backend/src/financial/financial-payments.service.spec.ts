@@ -993,10 +993,11 @@ describe('FinancialPaymentsService', () => {
       });
     });
 
-    // R10-04 regression: cancelled invoices (canonical double-l spelling) must
-    // be excluded from totalInvoiced. The old filter used 'canceled' (single-l)
-    // which never matched, so cancelled totals inflated the figure.
-    it('should exclude cancelled invoices with the canonical double-l spelling', async () => {
+    // Finding [6] regression: totalInvoiced/totalCollected must aggregate ONLY
+    // real obligations — the canonical real-invoice set (outstanding + paid).
+    // draft (not yet issued), refunded and cancelled are excluded so a refunded
+    // invoice (keeps total_amount, amount_paid=0) or a draft can't inflate totals.
+    it('should aggregate only real obligations (outstanding + paid), excluding draft/refunded/cancelled', async () => {
       mockPrismaService.invoices.aggregate.mockResolvedValue({
         _sum: { total_amount: 0 },
       });
@@ -1007,14 +1008,29 @@ describe('FinancialPaymentsService', () => {
 
       await service.getFeeStats('t1');
 
+      const realStatuses = ['pending', 'partial', 'overdue', 'paid'];
       expect(mockPrismaService.invoices.aggregate).toHaveBeenCalledWith({
         where: {
           tenant_id: 't1',
-          status: { not: 'cancelled' },
+          status: { in: realStatuses },
           deleted_at: null,
         },
         _sum: { total_amount: true },
       });
+      expect(mockPrismaService.invoices.aggregate).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          status: { in: realStatuses },
+          deleted_at: null,
+        },
+        _sum: { amount_paid: true },
+      });
+      // The filter must exclude the non-obligation statuses entirely.
+      const passedStatuses =
+        mockPrismaService.invoices.aggregate.mock.calls[0][0].where.status.in;
+      expect(passedStatuses).not.toContain('refunded');
+      expect(passedStatuses).not.toContain('draft');
+      expect(passedStatuses).not.toContain('cancelled');
     });
 
     // R10-04 regression: pendingCount must sum BOTH 'pending' and 'partial'

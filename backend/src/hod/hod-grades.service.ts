@@ -113,8 +113,19 @@ export class HodGradesService {
       roles,
     );
 
+    // CAS: only stamp still-UNVERIFIED grades. Verification provenance is
+    // write-once — without the `verified_at: null` guard this re-stamps
+    // already-verified grades and clobbers the original verifier
+    // (verified_by/verified_at), so the first verifier's record is lost. Every
+    // sibling lock path guards on `verified_at: null` (grades-publish.helper
+    // publishGradesBulkCas, grades-crud).
     const res = await this.prisma.grades.updateMany({
-      where: { id: { in: gradeIds }, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: { in: gradeIds },
+        tenant_id: tenantId,
+        deleted_at: null,
+        verified_at: null,
+      },
       data: { verified_at: new Date(), verified_by: verifierId },
     });
     // Locking grades is a mutation the audit trail must record — mirror the

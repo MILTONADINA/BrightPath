@@ -310,7 +310,10 @@ serve(async (req: Request) => {
     const { access_token } = await tokenResponse.json();
 
     // Initiate collection request
-    const transactionId = `TXN${Date.now()}`;
+    // R48: crypto-random (not `TXN${Date.now()}`) — a millisecond reference
+    // collides across concurrent initiations (webhook 2-row match → money
+    // collected, never credited) and is guessable.
+    const transactionId = `TXN${crypto.randomUUID()}`;
     const collectionResponse = await fetch(`${baseUrl}/merchant/v1/payments/`, {
       method: "POST",
       headers: {

@@ -21,6 +21,7 @@ import {
   assertInvoiceFksInTenant,
 } from './invoice-idempotency.helper';
 import { updateInvoice } from './invoice-update.helper';
+import { assertInvoiceLinesCoherent } from './invoice-line-coherence';
 
 @Injectable()
 export class InvoicesService {
@@ -63,6 +64,10 @@ export class InvoicesService {
         'Student not found in your tenant',
       );
     }
+
+    // Finding 9: a line with quantity>1 AND unit_price must satisfy
+    // amount == quantity*unit_price, else it renders one figure but bills another.
+    assertInvoiceLinesCoherent(items);
 
     // R6-19: derive money fields from line items; never trust client totals verbatim.
     const { subtotal, discount_amount, total_amount } = deriveInvoiceTotals(

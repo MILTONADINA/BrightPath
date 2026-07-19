@@ -27,6 +27,10 @@ Future<void> wipeOfflineData(Ref ref) async {
     final db = ref.read(appDatabaseProvider);
     await db.transaction(() async {
       for (final table in db.allTables) {
+        // R48: NEVER wipe the Drift sync-operations queue — the F-008 invariant
+        // (R44/R45) forbids destroying unsynced work on an involuntary sign-out,
+        // exactly as the secure-storage SyncQueueManager is preserved.
+        if (table.actualTableName == 'sync_operations') continue;
         await db.delete(table).go();
       }
     });

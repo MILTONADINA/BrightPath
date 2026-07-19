@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { readExcelFile } from "@/lib/excel-utils";
+import { parseCsvLine } from "@/lib/csv/parseCsvLine";
 
 export interface ValidationError {
   row: number;
@@ -67,10 +68,10 @@ export function validateRow(row: ParsedCourse): ValidationError[] {
  */
 export function parseCSV(text: string): ParsedCourse[] {
   const lines = text.split("\n").filter((line) => line.trim());
-  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+  const headers = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
 
   return lines.slice(1).map((line, index) => {
-    const values = line.split(",");
+    const values = parseCsvLine(line);
     const row: ParsedCourse = {
       row: index + 2,
       code: "",

@@ -416,9 +416,35 @@ describe('HodService', () => {
           id: { in: ['grade-1', 'grade-2', 'grade-3'] },
           tenant_id: 'tenant-1',
           deleted_at: null,
+          verified_at: null,
         },
         data: expect.objectContaining({ verified_by: 'staff-1' }),
       });
+    });
+
+    it('CAS-guards on verified_at:null so an already-verified grade is NOT re-stamped (provenance write-once)', async () => {
+      // Provenance is write-once: verifying a batch must never overwrite the
+      // original verifier of a grade that is already locked. The updateMany
+      // WHERE must carry `verified_at: null` so already-verified rows fall out
+      // of the match set — matching every sibling lock path. count reflects
+      // only the still-unverified rows that were actually stamped.
+      mockPrismaService.grades.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.verifyGrades(
+        ['grade-unverified', 'grade-already-verified'],
+        'staff-2',
+        'tenant-1',
+        ['admin'],
+      );
+
+      expect(mockPrismaService.grades.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ verified_at: null }),
+        }),
+      );
+      // Only the one unverified grade was stamped; the pre-verified sibling was
+      // left untouched (its original verifier provenance preserved).
+      expect(result.count).toBe(1);
     });
 
     it('emits an audit entry when grades are locked (verified)', async () => {

@@ -289,7 +289,11 @@ serve(async (req: Request) => {
       ? "https://proxy.momoapi.mtn.com"
       : "https://sandbox.momodeveloper.mtn.com";
 
-    const externalId = `TXN${Date.now()}`;
+    // R48: a crypto-random UUID (not `TXN${Date.now()}`) — a millisecond
+    // reference collides across concurrent/cross-tenant initiations (the webhook
+    // .maybeSingle() then errors on a 2-row match → money collected, never
+    // credited) and is guessable. A UUID is also the valid X-Reference-Id shape.
+    const externalId = crypto.randomUUID();
 
     const response = await fetch(`${baseUrl}/collection/v1_0/requesttopay`, {
       method: "POST",

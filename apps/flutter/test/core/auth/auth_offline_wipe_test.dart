@@ -119,4 +119,26 @@ void main() {
     }
     expect(queue.all, hasLength(1), reason: 'unsynced queue must survive');
   });
+
+  // R48: the Drift sync_operations queue table must ALSO survive the wipe — the
+  // F-008 invariant forbids destroying unsynced work on an involuntary sign-out,
+  // and the allTables loop would otherwise delete it.
+  test('wipeOfflineData PRESERVES the Drift sync_operations queue table',
+      () async {
+    await db.into(db.syncOperations).insert(
+          SyncOperationsCompanion.insert(
+            id: 'op-1',
+            entityType: 'attendance',
+            entityId: 'e1',
+            operation: 'create',
+            payload: '{}',
+          ),
+        );
+
+    await container.read(_wipeProvider)();
+
+    final rows = await db.select(db.syncOperations).get();
+    expect(rows, hasLength(1),
+        reason: 'unsynced Drift ops must NOT be destroyed on logout');
+  });
 }

@@ -96,8 +96,30 @@ export interface BursarStats {
  * scope is derived server-side from the JWT, so it is not sent on the wire.
  */
 export async function fetchBursarStats(_tenantId?: string): Promise<BursarStats> {
-  const { data } = await backendApi.get<BursarStats>('/finance/stats');
-  return data;
+  // R48 (contract drift): /finance/stats returns InvoiceStats {totalInvoiced,
+  // totalCollected, totalPending, paidCount, pendingCount, …} — NOT BursarStats.
+  // Returning it unmapped left every KPI (totalExpected/outstanding/
+  // collectionRate/paidInvoices/…) undefined → the dashboard showed $0 / 0%
+  // regardless of real fees. Map the fields (mirrors the getFeeStats sibling).
+  const { data } = await backendApi.get<{
+    totalInvoiced?: number;
+    totalCollected?: number;
+    totalPending?: number;
+    paidCount?: number;
+    pendingCount?: number;
+  }>('/finance/stats');
+  const totalExpected = data.totalInvoiced ?? 0;
+  const totalCollected = data.totalCollected ?? 0;
+  return {
+    totalExpected,
+    totalCollected,
+    outstanding: data.totalPending ?? 0,
+    collectionRate:
+      totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0,
+    paidInvoices: data.paidCount ?? 0,
+    pendingInvoices: data.pendingCount ?? 0,
+    todayCollections: 0, // backend does not compute a per-day figure
+  };
 }
 
 // ============================================================================

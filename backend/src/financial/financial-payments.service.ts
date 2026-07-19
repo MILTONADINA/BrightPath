@@ -153,15 +153,15 @@ export class FinancialPaymentsService {
 
   // ---- STATS ----
   async getFeeStats(tenantId: string) {
+    // Real obligations only (outstanding + paid); draft/refunded/cancelled excluded so a refunded (total_amount kept, amount_paid=0) or draft can't inflate totals. // prettier-ignore
+    const realStatuses: string[] = [...OUTSTANDING_INVOICE_STATUSES, 'paid'];
     const totalInvoiced = await this.prisma.invoices.aggregate({
-      // Canonical spelling is 'cancelled' (double-l); legacy 'canceled' never matched.
-      // prettier-ignore
-      where: { tenant_id: tenantId, status: { not: 'cancelled' }, deleted_at: null },
+      where: { tenant_id: tenantId, status: { in: realStatuses }, deleted_at: null }, // prettier-ignore
       _sum: { total_amount: true },
     });
     // Collected = Σ invoice.amount_paid (ledger); a refund leaves the payment 'completed' (R18). // prettier-ignore
     const totalCollected = await this.prisma.invoices.aggregate({
-      where: { tenant_id: tenantId, status: { not: 'cancelled' }, deleted_at: null }, // prettier-ignore
+      where: { tenant_id: tenantId, status: { in: realStatuses }, deleted_at: null }, // prettier-ignore
       _sum: { amount_paid: true },
     });
     const invoiceCounts = await this.prisma.invoices.groupBy({

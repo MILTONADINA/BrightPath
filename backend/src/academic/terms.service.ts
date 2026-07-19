@@ -74,7 +74,19 @@ export class TermsService {
       }
     }
 
-    return this.prisma.terms.create({ data });
+    // R17-04 (mirrors AcademicYearsService): exactly one term per tenant may be
+    // is_current. Consumers use findFirst({ tenant_id, is_current:true }) with no
+    // orderBy, so a 2nd is nondeterministic; activation is made atomic below.
+    if (data.is_current !== true) {
+      return this.prisma.terms.create({ data });
+    }
+    return this.prisma.$transaction(async (tx) => {
+      await tx.terms.updateMany({
+        where: { tenant_id: data.tenant_id, is_current: true },
+        data: { is_current: false },
+      });
+      return tx.terms.create({ data });
+    });
   }
 
   async findAll(userId: string, academicYearId?: string) {
@@ -122,10 +134,9 @@ export class TermsService {
       ? new Date(data.end_date as string)
       : existing.end_date;
 
-    // Re-run the SAME create-path date invariant: the merged dates must be a
-    // forward range AND stay within the (immutable) parent academic year. The
-    // bare `newStart >= newEnd` check that lived here let a PATCH push a term's
-    // dates outside its academic year window — a bypass of create()'s guard.
+    // Re-run the create-path date invariant on the merged dates: forward range
+    // AND within the (immutable) parent academic year, so a PATCH cannot bypass
+    // create()'s guard by pushing dates outside the year window.
     const academicYear = await this.prisma.academic_years.findFirst({
       where: { id: existing.academic_year_id, tenant_id: tenantId },
     });
@@ -149,6 +160,17 @@ export class TermsService {
       );
     }
 
+    // R17-04: marking this term current atomically unsets the tenant's OTHER
+    // current terms so exactly one remains (mirrors create()).
+    if (data?.is_current === true) {
+      return this.prisma.$transaction(async (tx) => {
+        await tx.terms.updateMany({
+          where: { tenant_id: tenantId, is_current: true, id: { not: id } },
+          data: { is_current: false },
+        });
+        return tx.terms.update({ where: { id }, data });
+      });
+    }
     return this.prisma.terms.update({ where: { id }, data });
   }
 

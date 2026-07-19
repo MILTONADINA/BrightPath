@@ -18,6 +18,10 @@ import {
   reserveIdempotency,
 } from "../_shared/import-idempotency.ts";
 
+// R48: server-side batch cap (parity with the backend @ArrayMaxSize(500)) — an
+// unbounded roster times the edge function out mid-loop and wedges the key.
+const MAX_IMPORT_ROWS = 500;
+
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
@@ -126,6 +130,19 @@ serve(async (req: Request) => {
     const { type, data, options, idempotencyKey } = normalizeImportEnvelope(
       body,
     );
+
+    // R48: cap the batch (parity with the backend @ArrayMaxSize) — an unbounded
+    // array runs thousands of sequential account-creates, exceeds the edge
+    // function's wall-clock limit mid-loop, partially commits, and wedges the
+    // idempotency key (response persisted only AFTER the loop) for the 24h TTL.
+    if (Array.isArray(data) && data.length > MAX_IMPORT_ROWS) {
+      return new Response(
+        JSON.stringify({
+          error: `Import exceeds the ${MAX_IMPORT_ROWS}-row limit; split it into smaller files.`,
+        }),
+        { status: 400, headers: { "Content-Type": "application/json" } },
+      );
+    }
 
     if (!data || !Array.isArray(data) || data.length === 0 || !type) {
       return new Response(
@@ -388,6 +405,18 @@ function str(value: unknown): string | null {
   return null;
 }
 
+/**
+ * R48: coerce a value to a strict ISO YYYY-MM-DD date, or null. Postgres parses
+ * a bare string into a @db.Date using its default MDY DateStyle, so an
+ * African-locale DD/MM date (e.g. '05/06/2010') is SILENTLY reinterpreted (→ May
+ * 6) rather than rejected. Reject anything not ISO so a mis-locale date becomes
+ * a visible null instead of silently-wrong data.
+ */
+function isoDate(value: unknown): string | null {
+  const s = str(value);
+  return s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+}
+
 async function importStudent(
   supabase: SupabaseClient,
   row: Record<string, unknown>,
@@ -402,7 +431,7 @@ async function importStudent(
   // on a missing required value so the per-row catch records the failure rather
   // than hitting a DB constraint violation with an opaque message.
   const { firstName, lastName } = resolvePersonName(row);
-  const dateOfBirth = str(row.date_of_birth);
+  const dateOfBirth = isoDate(row.date_of_birth);
   const gender = str(row.gender);
   if (!firstName) {
     throw new Error("full_name (or first_name) is required");
@@ -418,7 +447,7 @@ async function importStudent(
     admission_number: str(row.admission_number) ?? generateAdmissionNumber(),
     date_of_birth: dateOfBirth,
     gender,
-    enrollment_date: str(row.enrollment_date) ?? todayDate(),
+    enrollment_date: isoDate(row.enrollment_date) ?? todayDate(),
     current_status: "active",
   };
 
@@ -452,7 +481,7 @@ async function importStaff(
   // staff carries NOT-NULL date_of_birth/gender/phone/hire_date plus
   // staff_number/employee_type/designation/organization_id/user_id — validate
   // up front so a constraint violation does not leave an orphaned auth account.
-  const dateOfBirth = str(row.date_of_birth);
+  const dateOfBirth = isoDate(row.date_of_birth);
   const gender = str(row.gender);
   const phone = str(row.phone);
   if (!dateOfBirth) throw new Error("date_of_birth is required");
@@ -538,7 +567,7 @@ async function importStaff(
     date_of_birth: dateOfBirth,
     gender,
     phone,
-    hire_date: str(row.hire_date) ?? todayDate(),
+    hire_date: isoDate(row.hire_date) ?? todayDate(),
   });
   if (staffError) {
     await supabase.from("users").delete().eq("id", authUser.user.id);

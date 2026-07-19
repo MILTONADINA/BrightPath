@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../api/api_client.dart';
+import '../notifications/push_unregister.dart';
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_service.dart';
 import 'auth_offline_wipe.dart';
@@ -13,8 +14,7 @@ import '../../features/timetable/screens/timetable_screen.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
 import 'auth_identity_fetcher.dart';
 
-/// Secure-storage key holding the signed-in user's id, used to fence the
-/// background-sync isolate's drain to the current user (F-008).
+/// Secure-storage key holding the signed-in user's id (fences the sync drain, F-008).
 const syncUserIdKey = 'sync_user_id';
 
 /// Auth state
@@ -158,8 +158,8 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> signOut() async {
-    // SECURITY: Invalidate all user-scoped providers on logout.
-    // Prevents stale tenant data rendering for next user on shared devices.
+    // R48: unregister FCM token FIRST (still authenticated) so pushes stop.
+    await unregisterPushToken(ref);
     try {
       ref.invalidate(conversationsProvider);
       ref.invalidate(syncQueueProvider);

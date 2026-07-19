@@ -11,6 +11,7 @@ describe('TermsService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn(),
@@ -24,6 +25,9 @@ describe('TermsService', () => {
     profiles: {
       findUnique: jest.fn(),
     },
+    // Mirror Prisma's interactive $transaction: run the callback with a tx
+    // client backed by the same mocks so updateMany/create/update are observed.
+    $transaction: jest.fn((cb: any) => cb(mockPrismaService)),
   };
 
   beforeEach(async () => {
@@ -176,6 +180,54 @@ describe('TermsService', () => {
       } as any);
 
       expect(result.id).toBe('t-1');
+    });
+
+    it('R17-04: creating a current term unsets the tenant’s other current terms (atomic, one current)', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-12-31'),
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+      mockPrismaService.terms.create.mockResolvedValue({ id: 't-2' });
+
+      await service.create({
+        academic_year_id: 'ay-1',
+        tenant_id: 'tenant-1',
+        name: 'Term 2',
+        is_current: true,
+        start_date: '2025-05-01',
+        end_date: '2025-08-01',
+      } as any);
+
+      // Runs inside a transaction and clears the tenant's prior current term(s).
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.terms.updateMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', is_current: true },
+        data: { is_current: false },
+      });
+      expect(mockPrismaService.terms.create).toHaveBeenCalled();
+    });
+
+    it('R17-04: creating a non-current term does NOT unset others (no transaction)', async () => {
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-12-31'),
+      });
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+      mockPrismaService.terms.create.mockResolvedValue({ id: 't-3' });
+
+      await service.create({
+        academic_year_id: 'ay-1',
+        tenant_id: 'tenant-1',
+        name: 'Term 3',
+        start_date: '2025-05-01',
+        end_date: '2025-08-01',
+      } as any);
+
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.terms.updateMany).not.toHaveBeenCalled();
     });
 
     it('should create term when no dates provided (skips date validation)', async () => {
@@ -355,6 +407,61 @@ describe('TermsService', () => {
       });
 
       expect(result.name).toBe('Updated');
+    });
+
+    it('R17-04: setting a 2nd term current unsets the 1st (excludes self, one current)', async () => {
+      mockPrismaService.terms.findFirst
+        .mockResolvedValueOnce({
+          id: 't-2',
+          start_date: new Date('2025-05-01'),
+          end_date: new Date('2025-08-01'),
+          academic_year_id: 'ay-1',
+        })
+        .mockResolvedValueOnce(null); // no overlap
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-12-31'),
+      });
+      mockPrismaService.terms.update.mockResolvedValue({
+        id: 't-2',
+        is_current: true,
+      });
+
+      await service.update('t-2', 'tenant-1', { is_current: true });
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      // The previously-current term (t-1) is unset; the target (t-2) is excluded.
+      expect(mockPrismaService.terms.updateMany).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-1', is_current: true, id: { not: 't-2' } },
+        data: { is_current: false },
+      });
+      expect(mockPrismaService.terms.update).toHaveBeenCalledWith({
+        where: { id: 't-2' },
+        data: { is_current: true },
+      });
+    });
+
+    it('R17-04: a non-current update does NOT unset others (no transaction)', async () => {
+      mockPrismaService.terms.findFirst
+        .mockResolvedValueOnce({
+          id: 't-1',
+          start_date: new Date('2025-01-01'),
+          end_date: new Date('2025-04-01'),
+          academic_year_id: 'ay-1',
+        })
+        .mockResolvedValueOnce(null);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay-1',
+        start_date: new Date('2025-01-01'),
+        end_date: new Date('2025-12-31'),
+      });
+      mockPrismaService.terms.update.mockResolvedValue({ id: 't-1' });
+
+      await service.update('t-1', 'tenant-1', { name: 'Renamed' });
+
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.terms.updateMany).not.toHaveBeenCalled();
     });
   });
 

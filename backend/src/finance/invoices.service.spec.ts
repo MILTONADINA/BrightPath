@@ -314,6 +314,59 @@ describe('InvoicesService', () => {
       ).rejects.toThrow(/does not match the sum of line items/i);
     });
 
+    // Finding 9: a line that supplies BOTH quantity>1 and unit_price must satisfy
+    // amount == quantity*unit_price, else it renders "3 x 5,000 = 15,000" while the
+    // invoice only charges amount (deriveInvoiceTotals sums item.amount).
+    it('rejects a line whose amount != quantity * unit_price', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+
+      await expect(
+        service.create(userId, {
+          invoice_number: 'INV-INCO',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          items: [
+            {
+              description: 'Tuition',
+              quantity: 3,
+              unit_price: 5000,
+              amount: 5000, // should be 15000
+            },
+          ],
+        } as any),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+    });
+
+    it('accepts a coherent line where amount == quantity * unit_price', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'inv-co' });
+
+      await service.create(userId, {
+        invoice_number: 'INV-CO',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        issue_date: '2026-03-01',
+        due_date: '2026-03-31',
+        items: [
+          {
+            description: 'Tuition',
+            quantity: 3,
+            unit_price: 5000,
+            amount: 15000,
+          },
+        ],
+      } as any);
+
+      expect(mockPrismaService.invoices.create).toHaveBeenCalled();
+    });
+
     it('rejects a discount greater than the subtotal', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,

@@ -37,6 +37,7 @@ describe('ChildConsentPolicyService', () => {
   beforeEach(() => {
     prisma = {
       tenant_settings: { findFirst: jest.fn().mockResolvedValue(null) },
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     service = new ChildConsentPolicyService(prisma);
   });
@@ -193,23 +194,33 @@ describe('ChildConsentPolicyService', () => {
       expect(data.settings).toEqual({ enabled: true }); // undefined dropped
     });
 
-    it('merges over an existing row', async () => {
+    // Locking test: a concurrent save editing a DIFFERENT policy key (e.g.
+    // minor_age_threshold) must survive an `enabled` update. The fix merges ONLY
+    // the changed key atomically (jsonb `||` via $executeRaw) instead of writing
+    // the whole stale-read `settings` blob back with tenant_settings.update.
+    // This FAILS against the old code, which called tenant_settings.update.
+    it('merges ONLY the changed key atomically over an existing row', async () => {
       prisma.tenant_settings.update = jest.fn().mockResolvedValue({});
       prisma.tenant_settings.findFirst
-        .mockResolvedValueOnce({
-          id: 'row-1',
-          settings: { enabled: false, minor_age_threshold: 13 },
-        })
+        .mockResolvedValueOnce({ id: 'row-1' })
         .mockResolvedValueOnce({
           settings: { enabled: true, minor_age_threshold: 13 },
         });
       await service.updatePolicy('t1', { enabled: true });
-      const arg = prisma.tenant_settings.update.mock.calls[0][0];
-      expect(arg.where).toEqual({ id: 'row-1' });
-      expect(arg.data.settings).toEqual({
-        enabled: true,
-        minor_age_threshold: 13,
-      });
+
+      expect(prisma.tenant_settings.update).not.toHaveBeenCalled();
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      const sql = prisma.$executeRaw.mock.calls[0][0] as {
+        sql: string;
+        values: unknown[];
+      };
+      expect(sql.sql).toContain('||');
+      expect(sql.sql).toContain('tenant_settings');
+      // Only `enabled` is bound — minor_age_threshold (a concurrent writer's
+      // key) is absent from this statement, so it cannot be clobbered.
+      expect(sql.values).toContain(JSON.stringify({ enabled: true }));
+      expect(sql.values).toContain('row-1');
+      expect(sql.values).toContain('t1');
     });
   });
 

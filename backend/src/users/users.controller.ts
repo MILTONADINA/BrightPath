@@ -19,6 +19,7 @@ import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { AllowPasswordChange } from '../auth/allow-password-change.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UpdateConsentsDto } from './dto/update-consents.dto';
@@ -42,6 +43,7 @@ export class UsersController {
 
   @Get('me/profile')
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
+  @AllowPasswordChange() // reachable under forced password change (needed to render the change screen)
   @ApiOperation({ summary: 'Get current user profile' })
   @ApiResponse({ status: 200, description: 'User profile returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -88,6 +90,7 @@ export class UsersController {
 
   @Get('me/password-status')
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
+  @AllowPasswordChange() // reachable under forced password change
   @ApiOperation({ summary: 'Check if user must change their password' })
   @ApiResponse({ status: 200, description: 'Password status returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -100,6 +103,7 @@ export class UsersController {
 
   @Post('me/password-changed')
   @SkipRoles() // Purely self-scoped (JWT sub) — any authenticated role may manage their own profile/settings
+  @AllowPasswordChange() // CRITICAL: this clears must_change_password — must stay reachable or the user is locked out
   @ApiOperation({ summary: 'Acknowledge password change' })
   @ApiResponse({ status: 201, description: 'Password change acknowledged' })
   @ApiResponse({

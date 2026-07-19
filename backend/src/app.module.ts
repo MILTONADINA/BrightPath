@@ -88,6 +88,7 @@ import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
+import { MustChangePasswordGuard } from './auth/must-change-password.guard';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -267,6 +268,11 @@ import { ImportModule } from './import/import.module';
     // Global subscription enforcement guard (SG-3)
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
     { provide: APP_GUARD, useClass: SubscriptionGuard },
+    // Global forced-password-change enforcement (server-side). 403s a flagged
+    // user (profiles.must_change_password) on every route except @Public() and
+    // @AllowPasswordChange() so the temp-credential holder cannot reach the API
+    // from Flutter / any direct Bearer caller before rotating the password.
+    { provide: APP_GUARD, useClass: MustChangePasswordGuard },
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).

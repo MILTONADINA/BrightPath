@@ -11,15 +11,32 @@ describe('OrganizationSchool', () => {
   let controller: OrganizationSchoolController;
   let prisma: {
     organizations: { findFirst: jest.Mock; update: jest.Mock };
+    $executeRaw: jest.Mock;
   };
   let metrics: { getSchoolBasic: jest.Mock };
 
   const user = (tenant_id: string | undefined) =>
     ({ sub: 'user-1', tenant_id }) as any;
 
+  // The settings merge is now issued atomically in Postgres via
+  // `prisma.$executeRaw(Prisma.sql`...`)`. The single arg is a `Prisma.Sql`
+  // whose `.sql` getter is the parametrized statement (raw identifiers like
+  // `"organizations"` / `"settings"` are interpolated inline, bound params are
+  // `?` placeholders) and whose `.values` array holds the bound params
+  // (JSON-stringified patch, id, tenantId). We inspect that call to prove the
+  // merge was issued — the merged RESULT no longer round-trips through JS.
+  const mergeCall = () => prisma.$executeRaw.mock.calls[0][0];
+  const mergeSqlText = (): string => {
+    const s: any = mergeCall();
+    return typeof s?.sql === 'string' ? s.sql : (s?.strings ?? []).join(' ');
+  };
+  const mergeValues = (): unknown[] => (mergeCall() as any).values;
+  const mergeValuesJson = () => JSON.stringify(mergeValues());
+
   beforeEach(async () => {
     prisma = {
       organizations: { findFirst: jest.fn(), update: jest.fn() },
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     metrics = { getSchoolBasic: jest.fn() };
 
@@ -45,10 +62,7 @@ describe('OrganizationSchool', () => {
   });
 
   it('updates columns and merges branding into settings, scoped to tenant', async () => {
-    prisma.organizations.findFirst.mockResolvedValue({
-      id: 'school-1',
-      settings: { existing: true },
-    });
+    prisma.organizations.findFirst.mockResolvedValue({ id: 'school-1' });
     prisma.organizations.update.mockResolvedValue({});
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1', name: 'New' });
 
@@ -61,27 +75,35 @@ describe('OrganizationSchool', () => {
       } as any,
     );
 
+    // Existence check is tenant-scoped and no longer selects `settings` (the
+    // merge reads the current value in Postgres, not in JS).
     expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
       where: { id: 'school-1', tenant_id: 'tenant-1' },
-      select: { id: true, settings: true },
+      select: { id: true },
     });
+
+    // Scalar columns still go through prisma.organizations.update; `settings`
+    // is NOT written there.
     const updateArg = prisma.organizations.update.mock.calls[0][0];
     expect(updateArg.where).toEqual({ id: 'school-1' });
     expect(updateArg.data.name).toBe('New');
-    expect(updateArg.data.settings).toEqual({
-      existing: true,
-      logo_url: 'https://x/y.png',
-    });
+    expect(updateArg.data).not.toHaveProperty('settings');
+
+    // The branding merge is issued atomically, targeting organizations.settings
+    // for this id + tenant, carrying the logo_url patch.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(mergeSqlText()).toContain('"organizations"');
+    expect(mergeSqlText()).toContain('"settings"');
+    expect(mergeValuesJson()).toContain('logo_url');
+    expect(mergeValuesJson()).toContain('https://x/y.png');
+    expect(mergeValues()).toContain('school-1');
+    expect(mergeValues()).toContain('tenant-1');
+
     expect(res).toEqual({ id: 'school-1', name: 'New' });
   });
 
-  it('merges Academic/System/Communication preferences into settings JSON (no data loss)', async () => {
-    prisma.organizations.findFirst.mockResolvedValue({
-      id: 'school-1',
-      settings: {
-        preferences: { academic_year: '2024/2025', enable_sms: true },
-      },
-    });
+  it('merges Academic/System/Communication preferences into settings JSON (deep merge issued in Postgres)', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({ id: 'school-1' });
     prisma.organizations.update.mockResolvedValue({});
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
 
@@ -95,16 +117,22 @@ describe('OrganizationSchool', () => {
       },
     } as any);
 
+    // `preferences` is a deep (nested) merge — untouched nested keys (e.g.
+    // enable_sms) survive via jsonb_set inside Postgres, so the merged object is
+    // no longer observable in a unit test. Assert the atomic statement carrying
+    // the preferences patch was issued for this id + tenant.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(mergeSqlText()).toContain('jsonb_set'); // deep-merge path
+    expect(mergeValues()).toContain('preferences');
+    expect(mergeValuesJson()).toContain('2030/2031');
+    expect(mergeValuesJson()).toContain('enable_whatsapp');
+    expect(mergeValues()).toContain('school-1');
+    expect(mergeValues()).toContain('tenant-1');
+
+    // The scalar column still goes through prisma.organizations.update.
     const updateArg = prisma.organizations.update.mock.calls[0][0];
-    // Existing keys survive (enable_sms), touched keys update, new keys added.
-    expect(updateArg.data.settings.preferences).toEqual({
-      academic_year: '2030/2031',
-      terms_per_year: 4,
-      allow_online_payments: false,
-      enable_whatsapp: true,
-      enable_sms: true,
-    });
     expect(updateArg.data.name).toBe('New');
+    expect(updateArg.data).not.toHaveProperty('settings');
   });
 
   it('404s when the school belongs to another tenant', async () => {
@@ -114,7 +142,9 @@ describe('OrganizationSchool', () => {
         name: 'X',
       } as any),
     ).rejects.toBeInstanceOf(NotFoundException);
+    // Neither the column write nor the settings merge fire on a tenant miss.
     expect(prisma.organizations.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
   it('rejects when tenant context is missing', async () => {
@@ -123,13 +153,12 @@ describe('OrganizationSchool', () => {
         name: 'X',
       } as any),
     ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.organizations.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
   it('suspends a school: maps active->is_active, scoped to tenant', async () => {
-    prisma.organizations.findFirst.mockResolvedValue({
-      id: 'school-1',
-      settings: { existing: true },
-    });
+    prisma.organizations.findFirst.mockResolvedValue({ id: 'school-1' });
     prisma.organizations.update.mockResolvedValue({});
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1', name: 'S' });
 
@@ -142,12 +171,21 @@ describe('OrganizationSchool', () => {
       } as any,
     );
 
+    // is_active scalar goes via update; `settings` is NOT written there.
     const updateArg = prisma.organizations.update.mock.calls[0][0];
+    expect(updateArg.where).toEqual({ id: 'school-1' });
     expect(updateArg.data.is_active).toBe(false);
-    expect(updateArg.data.settings).toEqual({
-      existing: true,
-      suspension: { suspension_reason: 'unpaid' },
-    });
+    expect(updateArg.data).not.toHaveProperty('settings');
+
+    // Suspension audit metadata is merged atomically into
+    // organizations.settings for this id + tenant.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(mergeSqlText()).toContain('"settings"');
+    expect(mergeValuesJson()).toContain('suspension');
+    expect(mergeValuesJson()).toContain('unpaid');
+    expect(mergeValues()).toContain('school-1');
+    expect(mergeValues()).toContain('tenant-1');
+
     expect(res).toEqual({ id: 'school-1', name: 'S' });
   });
 
@@ -158,6 +196,8 @@ describe('OrganizationSchool', () => {
         active: true,
       } as any),
     ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.organizations.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
   it('suspend rejects when tenant context is missing', async () => {
@@ -166,34 +206,38 @@ describe('OrganizationSchool', () => {
         active: true,
       } as any),
     ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.organizations.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
   // =========================================================================
   // Branch coverage — OrganizationSchoolWriteService (exercised via controller)
   // =========================================================================
 
-  it('initialises the settings blob when the org has none and only motto is set', async () => {
-    prisma.organizations.findFirst.mockResolvedValue({
-      id: 'school-1',
-      settings: null,
-    });
-    prisma.organizations.update.mockResolvedValue({});
+  it('issues the settings merge (COALESCE-initialised) when only motto is set', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({ id: 'school-1' });
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
 
     await controller.updateSchool(user('tenant-1') as any, 'school-1', {
       motto: 'Excellence',
     } as any);
 
-    const updateArg = prisma.organizations.update.mock.calls[0][0];
-    expect(updateArg.data.settings).toEqual({ motto: 'Excellence' });
-    expect(updateArg.data).not.toHaveProperty('name');
+    // No scalar column changed, so the columns UPDATE is skipped entirely.
+    expect(prisma.organizations.update).not.toHaveBeenCalled();
+
+    // The motto merge is still issued; a null blob is seeded inside Postgres by
+    // COALESCE(settings,'{}') in the helper (no JS read-modify-write).
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(mergeSqlText()).toContain('COALESCE');
+    expect(mergeSqlText()).toContain('"settings"');
+    expect(mergeValuesJson()).toContain('motto');
+    expect(mergeValuesJson()).toContain('Excellence');
+    expect(mergeValues()).toContain('school-1');
+    expect(mergeValues()).toContain('tenant-1');
   });
 
-  it('skips the db update when the patch yields no changes', async () => {
-    prisma.organizations.findFirst.mockResolvedValue({
-      id: 'school-1',
-      settings: { existing: true },
-    });
+  it('skips both the column update and the settings merge when the patch yields no changes', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({ id: 'school-1' });
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
 
     const res = await controller.updateSchool(
@@ -203,14 +247,12 @@ describe('OrganizationSchool', () => {
     );
 
     expect(prisma.organizations.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
     expect(res).toEqual({ id: 'school-1' });
   });
 
   it('suspend updates only the timestamp when active and metadata are both omitted', async () => {
-    prisma.organizations.findFirst.mockResolvedValue({
-      id: 'school-1',
-      settings: { existing: true },
-    });
+    prisma.organizations.findFirst.mockResolvedValue({ id: 'school-1' });
     prisma.organizations.update.mockResolvedValue({});
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
 
@@ -224,13 +266,12 @@ describe('OrganizationSchool', () => {
     expect(updateArg.data).not.toHaveProperty('is_active');
     expect(updateArg.data).not.toHaveProperty('settings');
     expect(updateArg.data.updated_at).toBeInstanceOf(Date);
+    // No metadata -> no suspension merge.
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
-  it('suspend initialises the settings blob when the org has none', async () => {
-    prisma.organizations.findFirst.mockResolvedValue({
-      id: 'school-1',
-      settings: null,
-    });
+  it('suspend issues the settings merge (COALESCE-initialised) when the org has none', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({ id: 'school-1' });
     prisma.organizations.update.mockResolvedValue({});
     metrics.getSchoolBasic.mockResolvedValue({ id: 'school-1' });
 
@@ -238,9 +279,19 @@ describe('OrganizationSchool', () => {
       metadata: { reason: 'unpaid' },
     } as any);
 
+    // `active` omitted -> update carries only the timestamp, never `settings`.
     const updateArg = prisma.organizations.update.mock.calls[0][0];
-    expect(updateArg.data.settings).toEqual({
-      suspension: { reason: 'unpaid' },
-    });
+    expect(updateArg.data).not.toHaveProperty('is_active');
+    expect(updateArg.data).not.toHaveProperty('settings');
+    expect(updateArg.data.updated_at).toBeInstanceOf(Date);
+
+    // The suspension merge is issued; COALESCE seeds the null blob in Postgres.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(mergeSqlText()).toContain('COALESCE');
+    expect(mergeSqlText()).toContain('"settings"');
+    expect(mergeValuesJson()).toContain('suspension');
+    expect(mergeValuesJson()).toContain('unpaid');
+    expect(mergeValues()).toContain('school-1');
+    expect(mergeValues()).toContain('tenant-1');
   });
 });

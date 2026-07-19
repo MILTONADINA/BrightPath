@@ -8,6 +8,32 @@
  * reported audience) and chunk the id list for a bounded, non-timeout fan-out.
  */
 
+/**
+ * Non-active profile statuses that must NOT receive a broadcast. A
+ * deactivated/suspended account is excluded from the 'all' audience so a
+ * disabled user is never notified. `status` defaults to 'active'.
+ */
+export const BROADCAST_EXCLUDED_STATUSES = [
+  'suspended',
+  'archived',
+  'disabled',
+  'inactive',
+  'deactivated',
+];
+
+/**
+ * Stable audience fingerprint persisted on broadcast_logs.subject so the 60s
+ * idempotency dedup keys on the RESOLVED audience, not just broadcast_type +
+ * content. all_parents and all_staff both arrive as type 'role' distinguished
+ * only by filter_ids, so without this a staff broadcast sent right after a
+ * parent broadcast with the same text would be wrongly suppressed.
+ */
+export function audienceKey(type: string, filterIds: string[]): string {
+  const t = type || 'all';
+  const ids = [...new Set(filterIds)].sort();
+  return ids.length ? `${t}:${ids.join(',')}` : t;
+}
+
 /** Rows-per page for the cursor walk (each page is itself a capped findMany). */
 export const RECIPIENT_PAGE_SIZE = 1000;
 

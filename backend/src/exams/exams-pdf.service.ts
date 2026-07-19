@@ -32,7 +32,7 @@ export interface ExamPdfData {
 
 @Injectable()
 export class ExamsPdfService {
-  createExamPdf(data: ExamPdfData): Promise<Buffer> {
+  createExamPdf(data: ExamPdfData, timezone = 'UTC'): Promise<Buffer> {
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ margin: 50 });
@@ -50,12 +50,18 @@ export class ExamsPdfService {
           .fontSize(12)
           .font('Helvetica')
           .text(`Term: ${data.term?.name ?? 'N/A'}`, { align: 'center' });
+        // Locale-neutral YYYY-MM-DD in the TENANT's timezone (backend runs on
+        // Vercel/UTC; a hardcoded en-US + server-UTC date is wrong near local
+        // midnight for African tenants).
+        const generatedOn = new Intl.DateTimeFormat('en-CA', {
+          timeZone: timezone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date());
         doc
           .fontSize(10)
-          .text(
-            `Generated: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`,
-            { align: 'center' },
-          );
+          .text(`Generated: ${generatedOn}`, { align: 'center' });
         doc.moveDown(1);
         doc.moveTo(50, doc.y).lineTo(550, doc.y).stroke();
         doc.moveDown(0.5);

@@ -24,6 +24,9 @@ describe('ExamsReportsService (direct)', () => {
       class_sections: { findMany: jest.fn() },
       assessments: { findMany: jest.fn() },
       grades: { findMany: jest.fn() },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       $queryRaw: jest.fn(),
     };
     pdf = { createExamPdf: jest.fn() };

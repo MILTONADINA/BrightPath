@@ -14,6 +14,7 @@ describe('PlatformBulkService', () => {
       findMany: jest.Mock;
       update: jest.Mock;
     };
+    $executeRaw: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -26,6 +27,7 @@ describe('PlatformBulkService', () => {
         findMany: jest.fn(),
         update: jest.fn(),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -160,25 +162,40 @@ describe('PlatformBulkService', () => {
   });
 
   describe('rolloutFeature', () => {
-    it('merges the flag into each tenant features json without dropping others', async () => {
-      prisma.tenants.findMany.mockResolvedValue([
-        { id: 't1', features: { existing: true } },
-        { id: 't2', features: null },
-      ]);
-      prisma.tenants.update.mockResolvedValue({});
-
+    // Locking test: a concurrent rollout of a DIFFERENT flag must not clobber
+    // this one. The fix issues an atomic jsonb_set on ONLY the target flag (a
+    // single $executeRaw per tenant) instead of a whole-`features`-column
+    // read-modify-write (findMany + tenants.update). This FAILS against the old
+    // code, which used prisma.tenants.update with the merged blob.
+    it('sets ONLY the target flag atomically per tenant (no whole-column write)', async () => {
       const res = await service.rolloutFeature(['t1', 't2'], 'newFlag', true);
       expect(res).toEqual({ affected: 2 });
-      expect(prisma.tenants.update).toHaveBeenNthCalledWith(1, {
-        where: { id: 't1' },
-        data: expect.objectContaining({
-          features: { existing: true, newFlag: true },
-        }),
-      });
-      expect(prisma.tenants.update).toHaveBeenNthCalledWith(2, {
-        where: { id: 't2' },
-        data: expect.objectContaining({ features: { newFlag: true } }),
-      });
+
+      // No stale read-modify-write.
+      expect(prisma.tenants.findMany).not.toHaveBeenCalled();
+      expect(prisma.tenants.update).not.toHaveBeenCalled();
+
+      // One atomic jsonb_set statement per tenant, binding ONLY the flag name,
+      // its value, and the tenant id — never the whole features object.
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
+      const first = prisma.$executeRaw.mock.calls[0][0] as {
+        sql: string;
+        values: unknown[];
+      };
+      expect(first.sql).toContain('jsonb_set');
+      expect(first.sql).toContain('features');
+      expect(first.values).toContain('newFlag');
+      expect(first.values).toContain(JSON.stringify(true));
+      expect(first.values).toContain('t1');
+      expect(prisma.$executeRaw.mock.calls[1][0].values).toContain('t2');
+    });
+
+    it('counts only tenants that actually existed (affected reflects rowcount)', async () => {
+      prisma.$executeRaw
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0); // t2 did not exist
+      const res = await service.rolloutFeature(['t1', 't2'], 'newFlag', true);
+      expect(res).toEqual({ affected: 1 });
     });
   });
 });

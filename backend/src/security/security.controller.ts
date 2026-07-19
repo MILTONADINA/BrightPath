@@ -22,6 +22,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SameTenantUserGuard } from './same-tenant-user.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { AllowPasswordChange } from '../auth/allow-password-change.decorator';
 import { TerminateOtherSessionsDto } from './dto/security.dto';
 
 @ApiTags('Security')
@@ -101,6 +102,7 @@ export class SecurityController {
    */
   @Post('sessions/me/terminate-all')
   @SkipRoles()
+  @AllowPasswordChange() // logout must stay reachable under forced password change
   @ApiOperation({
     summary: 'Terminate all sessions for the current user (self-service)',
   })

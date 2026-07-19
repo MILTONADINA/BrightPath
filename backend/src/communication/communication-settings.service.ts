@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { mergeJsonbColumn } from '../common/jsonb-merge.util';
 import { UpdateCommunicationSettingsDto } from './dto/comm-settings.dto';
 
 const GLOBAL = '__global__';
@@ -111,15 +112,17 @@ export class CommunicationSettingsService {
   private async upsertGlobal(tenantId: string, patch: Record<string, unknown>) {
     const existing = await this.prisma.communication_settings.findFirst({
       where: { tenant_id: tenantId, channel: GLOBAL },
+      select: { id: true },
     });
     if (existing) {
-      const merged = { ...((existing.settings as object) ?? {}), ...patch };
-      await this.prisma.communication_settings.update({
-        where: { id: existing.id },
-        data: {
-          settings: merged as Prisma.InputJsonValue,
-          updated_at: new Date(),
-        },
+      // Merge ONLY the changed policy keys atomically so a concurrent save of a
+      // different flag (e.g. require_approval vs default_channel) is preserved.
+      await mergeJsonbColumn(this.prisma, {
+        table: 'communication_settings',
+        column: 'settings',
+        id: existing.id,
+        tenantId,
+        patch,
       });
     } else {
       await this.prisma.communication_settings.create({

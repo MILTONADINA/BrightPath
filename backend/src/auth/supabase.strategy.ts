@@ -89,12 +89,19 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
     // Look up tenant_id and account status from profiles table
     const userId = payload.sub as string;
     let tenant_id: string | null = null;
+    let mustChangePassword = false;
     try {
       const profile = await this.prisma.profiles.findUnique({
         where: { id: userId },
-        select: { tenant_id: true, status: true, updated_at: true },
+        select: {
+          tenant_id: true,
+          status: true,
+          updated_at: true,
+          must_change_password: true,
+        },
       });
       tenant_id = profile?.tenant_id ?? null;
+      mustChangePassword = profile?.must_change_password === true;
 
       // Reject locked accounts — but check for auto-unlock first (30 min)
       if (profile?.status === 'locked') {
@@ -158,6 +165,7 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       email: payload.email as string,
       role: payload.role as string,
       tenant_id,
+      mustChangePassword,
       appMetadata: payload.app_metadata,
       userMetadata: payload.user_metadata,
     };

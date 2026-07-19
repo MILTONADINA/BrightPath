@@ -26,6 +26,7 @@ describe('CommunicationSettingsService', () => {
       create: jest.Mock;
     };
     schools: { findFirst: jest.Mock };
+    $executeRaw: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -37,6 +38,7 @@ describe('CommunicationSettingsService', () => {
         create: jest.fn().mockResolvedValue(row('sms')),
       },
       schools: { findFirst: jest.fn().mockResolvedValue(null) },
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -176,17 +178,29 @@ describe('CommunicationSettingsService', () => {
     );
   });
 
-  it('merges global flags into an existing __global__ row', async () => {
-    prisma.communication_settings.findFirst.mockResolvedValueOnce({
-      id: 'g',
-      settings: { default_channel: 'email' },
-    });
+  // Locking test: two concurrent saves editing DIFFERENT global keys (here
+  // require_approval, while another writer sets default_channel) must both
+  // survive. The fix issues an atomic jsonb `||` merge of ONLY the changed keys
+  // ($executeRaw) instead of a whole-`settings`-column read-modify-write
+  // (communication_settings.update with the merged blob). This FAILS against the
+  // old code, which called prisma.communication_settings.update.
+  it('merges ONLY the changed global keys atomically (no whole-column write)', async () => {
+    prisma.communication_settings.findFirst.mockResolvedValueOnce({ id: 'g' });
     await service.saveSettings(TENANT, { require_approval: true });
-    const data = prisma.communication_settings.update.mock.calls[0][0].data;
-    expect(data.settings).toEqual({
-      default_channel: 'email',
-      require_approval: true,
-    });
+
+    expect(prisma.communication_settings.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    const sql = prisma.$executeRaw.mock.calls[0][0] as {
+      sql: string;
+      values: unknown[];
+    };
+    expect(sql.sql).toContain('||');
+    expect(sql.sql).toContain('communication_settings');
+    // Only the changed key is bound — default_channel (owned by a concurrent
+    // writer) is NOT part of this statement, so it cannot be clobbered.
+    expect(sql.values).toContain(JSON.stringify({ require_approval: true }));
+    expect(sql.values).toContain('g');
+    expect(sql.values).toContain(TENANT);
   });
 
   it('creates the __global__ row when absent', async () => {

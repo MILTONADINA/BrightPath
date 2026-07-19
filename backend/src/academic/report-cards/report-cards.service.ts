@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveTenantTimezone } from '../../common/tenant-timezone.util';
 import { ReportCardsPdfService } from './report-cards-pdf.service';
 import {
   AttendanceRecord,
@@ -63,10 +64,12 @@ export class ReportCardsService {
       take: 1000,
     })) as unknown as AttendanceRecord[];
 
+    const timezone = await resolveTenantTimezone(this.prisma, tenantId);
     return this.pdf.createPdf(
       buildCardData(student, term, grades, attendanceEntries, (p) =>
         this.pdf.calculateLetterGrade(p),
       ),
+      timezone,
     );
   }
 
@@ -131,6 +134,7 @@ export class ReportCardsService {
 
     const gradesByStudent = groupBy(grades, (g) => g.student_id);
     const attendanceByStudent = groupBy(attendance, (a) => a.student_id);
+    const timezone = await resolveTenantTimezone(this.prisma, tenantId);
 
     const results: { studentId: string; pdfBuffer: Buffer }[] = [];
     for (const enrollment of enrollments) {
@@ -147,6 +151,7 @@ export class ReportCardsService {
           attendanceByStudent.get(studentId) ?? [],
           (p) => this.pdf.calculateLetterGrade(p),
         ),
+        timezone,
       );
       results.push({ studentId, pdfBuffer });
     }

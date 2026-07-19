@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { setTenantFeatureFlag } from '../organization/tenant-settings-merge.helper';
 import {
   chunkIds,
   collectAllRows,
@@ -134,34 +134,19 @@ export class PlatformBulkService {
   }
 
   /**
-   * Merge a single feature flag into each selected tenant's `features` JSON
-   * (read-modify-write per tenant so other flags are preserved).
+   * Set a single feature flag on each selected tenant. Uses an atomic
+   * `jsonb_set` (setTenantFeatureFlag) instead of a per-tenant read-modify-write
+   * of the whole `features` blob, so a concurrent rollout of a DIFFERENT flag is
+   * not clobbered. `affected` counts tenants that actually existed.
    */
   async rolloutFeature(
     tenantIds: string[],
     feature: string,
     enabled: boolean,
   ): Promise<{ affected: number }> {
-    const rows = await this.prisma.tenants.findMany({
-      where: { id: { in: tenantIds } },
-      select: { id: true, features: true },
-      take: 1000,
-    });
     let affected = 0;
-    for (const row of rows) {
-      const current =
-        row.features && typeof row.features === 'object'
-          ? (row.features as Record<string, unknown>)
-          : {};
-      const next = { ...current, [feature]: enabled };
-      await this.prisma.tenants.update({
-        where: { id: row.id },
-        data: {
-          features: next as Prisma.InputJsonValue,
-          updated_at: new Date(),
-        },
-      });
-      affected += 1;
+    for (const id of tenantIds) {
+      affected += await setTenantFeatureFlag(this.prisma, id, feature, enabled);
     }
     return { affected };
   }

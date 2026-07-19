@@ -1,0 +1,82 @@
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Whitelist of `table -> jsonb column(s)` an atomic merge may target. Table and
+ * column names are SQL identifiers (they cannot be bound as parameters), so they
+ * are validated against this fixed map before interpolation — a caller can never
+ * inject an arbitrary identifier. Every listed table has `id uuid`,
+ * `tenant_id uuid`, `updated_at`, and the named jsonb column.
+ */
+const MERGEABLE: Record<string, readonly string[]> = {
+  organizations: ['settings'],
+  communication_settings: ['settings'],
+  tenant_settings: ['settings'],
+};
+
+export interface JsonbMergeParams {
+  table: string;
+  column: string;
+  id: string;
+  tenantId: string;
+  /** Top-level keys shallow-merged (jsonb `||`) into the current column value. */
+  patch: Record<string, unknown>;
+  /**
+   * Keys within `patch` whose object value is SHALLOW-merged into the EXISTING
+   * nested object (`jsonb_set` + `||`) instead of wholesale-replaced. Lets a
+   * partial nested patch (e.g. `preferences`) preserve untouched nested keys,
+   * still in one atomic statement.
+   */
+  deepMergeKeys?: readonly string[];
+}
+
+/**
+ * Atomically merge `patch` into a tenant-scoped jsonb column in a SINGLE
+ * `UPDATE`, touching only the changed sub-keys.
+ *
+ * Previously each writer did an unsynchronized read-modify-write of the whole
+ * column (findFirst -> mutate one sub-key in JS -> update({ col: wholeBlob })).
+ * Because Prisma emits `SET col = $fullBlob`, two concurrent saves to DIFFERENT
+ * sub-keys clobbered each other and one write was silently lost. Merging with
+ * the jsonb concat operator (`||`, right operand wins per key) against the
+ * CURRENT column value preserves keys the caller did not touch.
+ *
+ * @returns rows affected (0 when no row matches id + tenant_id).
+ */
+export async function mergeJsonbColumn(
+  prisma: PrismaService,
+  params: JsonbMergeParams,
+): Promise<number> {
+  const { table, column, id, tenantId, patch, deepMergeKeys = [] } = params;
+  const allowed = MERGEABLE[table];
+  if (!allowed || !allowed.includes(column)) {
+    throw new Error(`Illegal jsonb merge target: ${table}.${column}`);
+  }
+  const deep = new Set(deepMergeKeys);
+  const topLevel: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (!deep.has(k)) topLevel[k] = v;
+  }
+
+  const tableSql = Prisma.raw(`"${table}"`);
+  const columnSql = Prisma.raw(`"${column}"`);
+  let expr = Prisma.sql`COALESCE(${columnSql}, '{}'::jsonb) || ${JSON.stringify(
+    topLevel,
+  )}::jsonb`;
+  // `key` is bound as a parameter inside ARRAY[...] / `->`, never interpolated,
+  // so nested keys are injection-safe without a whitelist.
+  for (const key of deepMergeKeys) {
+    const nested = patch[key];
+    if (nested === undefined) continue;
+    expr = Prisma.sql`jsonb_set(${expr}, ARRAY[${key}]::text[], COALESCE(${columnSql} -> ${key}, '{}'::jsonb) || ${JSON.stringify(
+      nested,
+    )}::jsonb, true)`;
+  }
+
+  return prisma.$executeRaw(Prisma.sql`
+    UPDATE ${tableSql}
+    SET ${columnSql} = ${expr},
+        updated_at = now()
+    WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
+  `);
+}

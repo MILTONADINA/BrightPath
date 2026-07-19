@@ -35,7 +35,7 @@ export class ReportCardsPdfService {
     return 'F';
   }
 
-  createPdf(data: ReportCardData): Promise<Buffer> {
+  createPdf(data: ReportCardData, timezone = 'UTC'): Promise<Buffer> {
     return new Promise<Buffer>((resolve, reject) => {
       try {
         const doc = new PDFDocument({ margin: 50 });
@@ -168,10 +168,16 @@ export class ReportCardsPdfService {
         // Footer
         doc.moveDown(2);
         doc.fontSize(8).font('Helvetica').fillColor('gray');
-        doc.text(
-          `Generated on ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`,
-          { align: 'center' },
-        );
+        // Locale-neutral YYYY-MM-DD in the TENANT's timezone. The backend runs
+        // on Vercel (UTC); a hardcoded en-US + server-UTC date mis-labels the
+        // report near local midnight for African (UTC-1..+4) tenants.
+        const generatedOn = new Intl.DateTimeFormat('en-CA', {
+          timeZone: timezone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date());
+        doc.text(`Generated on ${generatedOn}`, { align: 'center' });
 
         doc.end();
       } catch (error) {

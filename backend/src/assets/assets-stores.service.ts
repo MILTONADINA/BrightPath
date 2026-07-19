@@ -76,14 +76,14 @@ export class AssetsStoresService {
     const take = Math.min(Math.max(limit, 1), 100);
     // Escape LIKE metacharacters (\, %, _) so a search for '100%' or 'a_b' is
     // matched literally instead of as a wildcard pattern (which would match
-    // unintended rows / force an expensive scan). ESCAPE '\' pairs with these.
+    // unintended rows / force an expensive scan). ESCAPE '\\' pairs with these.
     const term = search ? `%${search.replace(/[\\%_]/g, '\\$&')}%` : null;
     return this.prisma.$queryRaw(Prisma.sql`
       SELECT * FROM public.store_items
       WHERE tenant_id = ${tenantId}::uuid AND is_active = true
         AND (${term}::text IS NULL
-             OR name ILIKE ${term}::text ESCAPE '\'
-             OR sku ILIKE ${term}::text ESCAPE '\')
+             OR name ILIKE ${term}::text ESCAPE '\\'
+             OR sku ILIKE ${term}::text ESCAPE '\\')
       ORDER BY name ASC
       LIMIT ${take}
     `);

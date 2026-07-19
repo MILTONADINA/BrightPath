@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { mergeJsonbColumn } from '../common/jsonb-merge.util';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -68,23 +69,25 @@ export class ChildConsentPolicyService {
         tenant_id: tenantId,
         setting_category: CHILD_CONSENT_SETTING_CATEGORY,
       },
-      select: { id: true, settings: true },
+      select: { id: true },
     });
-    const merged = {
-      ...((existing?.settings as Record<string, unknown>) ?? {}),
-      ...patch,
-    } as Prisma.InputJsonValue;
     if (existing) {
-      await this.prisma.tenant_settings.update({
-        where: { id: existing.id },
-        data: { settings: merged },
+      // Merge ONLY the changed policy keys atomically so a concurrent save of a
+      // different key is preserved rather than clobbered by a stale whole-column
+      // read-modify-write.
+      await mergeJsonbColumn(this.prisma, {
+        table: 'tenant_settings',
+        column: 'settings',
+        id: existing.id,
+        tenantId,
+        patch,
       });
     } else {
       await this.prisma.tenant_settings.create({
         data: {
           tenant_id: tenantId,
           setting_category: CHILD_CONSENT_SETTING_CATEGORY,
-          settings: merged,
+          settings: patch as Prisma.InputJsonValue,
         },
       });
     }

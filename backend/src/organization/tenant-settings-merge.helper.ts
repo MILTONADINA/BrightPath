@@ -63,6 +63,36 @@ export async function setTenantSettingsKey(
 }
 
 /**
+ * Atomically set ONE feature flag in `tenants.features` via `jsonb_set` in a
+ * single UPDATE. Replaces the per-tenant read-modify-write of the whole
+ * `features` blob (which lost concurrent writes to OTHER flags). The flag name
+ * is bound as a parameter inside `ARRAY[...]` (never interpolated), so it is
+ * injection-safe for arbitrary admin-supplied feature keys.
+ *
+ * @returns rows affected (0 when the tenant does not exist).
+ */
+export async function setTenantFeatureFlag(
+  prisma: PrismaService,
+  tenantId: string,
+  feature: string,
+  enabled: boolean,
+): Promise<number> {
+  return prisma.$executeRaw(
+    Prisma.sql`
+      UPDATE tenants
+      SET features = jsonb_set(
+            COALESCE(features, '{}'::jsonb),
+            ARRAY[${feature}]::text[],
+            ${JSON.stringify(enabled)}::jsonb,
+            true
+          ),
+          updated_at = now()
+      WHERE id = ${tenantId}::uuid
+    `,
+  );
+}
+
+/**
  * Atomically shallow-merge a patch into the TOP LEVEL of `tenants.settings`
  * using the jsonb concat operator (`||`, right operand wins per key) in a
  * single UPDATE. Used by the localization writer, whose semantics are a

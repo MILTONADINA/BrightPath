@@ -13,6 +13,10 @@ describe('ExamsService', () => {
   let seatingService: ExamsSeatingService;
 
   const mockPrismaService = {
+    // The exam-PDF 'Generated on' date resolves the tenant timezone.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     exam_sessions: {
       create: jest.fn(),
       findMany: jest.fn(),

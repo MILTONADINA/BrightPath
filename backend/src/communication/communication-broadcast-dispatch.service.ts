@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import {
+  audienceKey,
   batchRecipients,
+  BROADCAST_EXCLUDED_STATUSES,
   collectPagedIds,
 } from './communication-broadcast-dispatch.util';
 
@@ -41,12 +43,18 @@ export class CommunicationBroadcastDispatchService {
 
     // Idempotency: a double-click would otherwise re-fan-out to the whole tenant
     // audience and write a 2nd log row. Dedup BEFORE resolving the
-    // audience on a recent (60s) natural match — same tenant, type, content and
-    // initiator — and return the existing log without a 2nd createBulkNotifications.
+    // audience on a recent (60s) natural match — same tenant, type, content,
+    // initiator AND audience — and return the existing log without a 2nd
+    // createBulkNotifications. The audience fingerprint (persisted on `subject`)
+    // MUST be part of the key: all_parents and all_staff both arrive as type
+    // 'role' distinguished only by filter_ids, so keying without it would
+    // suppress a staff broadcast sent right after an identical-text parent one.
+    const audience = audienceKey(data.recipient_type || 'all', data.filter_ids ?? []);
     const existing = await this.prisma.broadcast_logs.findFirst({
       where: {
         tenant_id: tenantId,
         broadcast_type: data.recipient_type || 'all',
+        subject: audience,
         content: data.message,
         initiated_by: data.sender_id || null,
         created_at: { gte: new Date(Date.now() - 60_000) },
@@ -91,6 +99,7 @@ export class CommunicationBroadcastDispatchService {
       data: {
         tenant_id: tenantId,
         broadcast_type: data.recipient_type || 'all',
+        subject: audience,
         content: data.message,
         channels: ['push'],
         recipient_count: recipientIds.length,
@@ -126,7 +135,14 @@ export class CommunicationBroadcastDispatchService {
       return collectPagedIds(
         (cursor, take) =>
           this.prisma.profiles.findMany({
-            where: { tenant_id: tenantId },
+            // Exclude deactivated/suspended/archived accounts — a disabled
+            // user must not be notified. `status` defaults to 'active';
+            // archived_at scopes out soft-archived rows.
+            where: {
+              tenant_id: tenantId,
+              status: { notIn: BROADCAST_EXCLUDED_STATUSES },
+              archived_at: null,
+            },
             select: { id: true },
             orderBy: { id: 'asc' },
             take,

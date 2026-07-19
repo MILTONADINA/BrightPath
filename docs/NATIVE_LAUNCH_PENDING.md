@@ -141,3 +141,25 @@ file can't be opened with a key). Requires on-device verification Milton must ru
 5. Verify ON DEVICE: build + run on Android + iOS; confirm the on-disk file is not readable as
    plaintext (`strings brightpath.sqlite` shows no student names); confirm a fresh install +
    offline sync round-trips; confirm an upgrade-over-plaintext path recreates cleanly.
+
+## [R59] Server-side session revocation — session-tracking not wired (architectural, deferred)
+
+**Finding (R59 MED):** `SupabaseStrategy.validate()` (the sole gate for every authed
+request) checks `profiles.status` but never `user_sessions.is_active`, so a token whose
+`user_sessions` row was terminated ("Sign out all other devices") keeps working until its
+natural Supabase TTL.
+
+**Why deferred (not a quick hardening fix):** the `user_sessions` table is **never
+populated** anywhere in the backend or edge functions — grep finds only `CREATE TABLE`,
+indexes, RLS policies, and the `is_active=false` *terminate* updates; there is **no
+INSERT/create**. So the "active sessions / terminate session" security-console feature is
+already non-functional (nothing to revoke), and a `validate()`-only check against
+`user_sessions` would be **inert** (no rows to match) while adding a per-request DB query.
+A correct fix requires **building session-tracking**: populate `user_sessions` on login
+(via an edge auth-hook or the client) keyed by the Supabase `session_id` claim, then have
+`validate()` reject a token whose session row is `is_active=false`. That is a feature spanning
+the Supabase auth layer + edge, not a code-hardening change — needs owner/architecture scope.
+
+**Related (fixed in R59):** `must_change_password` was a similar portal-only enforcement
+gap and IS enforceable server-side (a real `profiles` column) — fixed via a global guard +
+allowlist. Session revocation differs only because its backing table is unpopulated.

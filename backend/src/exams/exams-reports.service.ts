@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { ExamsPdfService } from './exams-pdf.service';
 import { aggregateExamStats, ExamReportStats } from './exams-report-stats.util';
 
@@ -132,21 +133,25 @@ export class ExamsReportsService {
         assessments: { select: { id: true, name: true, max_marks: true } },
       },
     });
-    const pdfBuffer = await this.pdfService.createExamPdf({
-      term: term ? { id: term.id, name: term.name } : null,
-      filters: { classId: classId ?? null, courseId: courseId ?? null },
-      assessments,
-      grades,
-      stats: stats
-        ? {
-            totalStudents: stats.totalStudents,
-            averageScore: stats.averageScore,
-            highestScore: stats.highestScore,
-            lowestScore: stats.lowestScore,
-            passRate: stats.passRate,
-          }
-        : null,
-    });
+    const timezone = await resolveTenantTimezone(this.prisma, tenantId);
+    const pdfBuffer = await this.pdfService.createExamPdf(
+      {
+        term: term ? { id: term.id, name: term.name } : null,
+        filters: { classId: classId ?? null, courseId: courseId ?? null },
+        assessments,
+        grades,
+        stats: stats
+          ? {
+              totalStudents: stats.totalStudents,
+              averageScore: stats.averageScore,
+              highestScore: stats.highestScore,
+              lowestScore: stats.lowestScore,
+              passRate: stats.passRate,
+            }
+          : null,
+      },
+      timezone,
+    );
     return {
       pdf: pdfBuffer.toString('base64'),
       contentType: 'application/pdf',

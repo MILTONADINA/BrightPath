@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
+import { BROADCAST_EXCLUDED_STATUSES } from './communication-broadcast-dispatch.util';
 
 const T = 'tenant-1';
 
@@ -63,6 +64,8 @@ describe('CommunicationBroadcastDispatchService', () => {
     });
     expect(prisma.profiles.findMany.mock.calls[0][0].where).toEqual({
       tenant_id: T,
+      status: { notIn: BROADCAST_EXCLUDED_STATUSES },
+      archived_at: null,
     });
     // forwards the JWT tenant to the (re-validating) notification service
     const [items, tenantArg] =
@@ -155,7 +158,11 @@ describe('CommunicationBroadcastDispatchService', () => {
     for (const call of prisma.profiles.findMany.mock.calls) {
       expect(typeof call[0].take).toBe('number');
       expect(call[0].take).toBeLessThanOrEqual(1000);
-      expect(call[0].where).toEqual({ tenant_id: T });
+      expect(call[0].where).toEqual({
+        tenant_id: T,
+        status: { notIn: BROADCAST_EXCLUDED_STATUSES },
+        archived_at: null,
+      });
     }
     // First page has no cursor; the second seeks past the last id of page 1.
     expect(prisma.profiles.findMany.mock.calls[0][0].cursor).toBeUndefined();
@@ -260,5 +267,71 @@ describe('CommunicationBroadcastDispatchService', () => {
       1,
     );
     expect(res.status).toBe('queued');
+  });
+
+  // ── Defect 1: the 60s dedup must key on the AUDIENCE, not just type +
+  // content. all_parents and all_staff both arrive as type 'role' with the
+  // same text, differing only by filter_ids — the staff broadcast must NOT be
+  // suppressed as a duplicate of the parent one. ────────────────────────────
+  it('does NOT dedup two different audiences (role:parent then role:teacher) with identical text', async () => {
+    // No prior log matches either audience fingerprint.
+    prisma.broadcast_logs.findFirst.mockResolvedValue(null);
+    prisma.broadcast_logs.create
+      .mockResolvedValueOnce({ id: 'b-parents' })
+      .mockResolvedValueOnce({ id: 'b-staff' });
+    prisma.user_roles.findMany
+      .mockResolvedValueOnce([{ id: 'r-1', user_id: 'u-parent' }])
+      .mockResolvedValueOnce([{ id: 'r-2', user_id: 'u-staff' }]);
+
+    const parents = await service.dispatch({
+      tenant_id: T,
+      sender_id: 's-1',
+      message: 'School closes early today.',
+      recipient_type: 'role',
+      filter_ids: ['parent'],
+    });
+    const staff = await service.dispatch({
+      tenant_id: T,
+      sender_id: 's-1',
+      message: 'School closes early today.',
+      recipient_type: 'role',
+      filter_ids: ['teacher'],
+    });
+
+    // Distinct audience fingerprints are persisted on `subject`…
+    expect(prisma.broadcast_logs.create.mock.calls[0][0].data.subject).toBe(
+      'role:parent',
+    );
+    expect(prisma.broadcast_logs.create.mock.calls[1][0].data.subject).toBe(
+      'role:teacher',
+    );
+    // …and the dedup lookup includes that fingerprint, so staff is NOT matched
+    // against the parent broadcast.
+    expect(
+      prisma.broadcast_logs.findFirst.mock.calls[1][0].where.subject,
+    ).toBe('role:teacher');
+    // BOTH broadcasts dispatch — the second is never suppressed.
+    expect(prisma.broadcast_logs.create).toHaveBeenCalledTimes(2);
+    expect(notifications.createBulkNotifications).toHaveBeenCalledTimes(2);
+    expect(staff.id).toBe('b-staff');
+    expect(parents.id).toBe('b-parents');
+  });
+
+  // ── Defect 2: a suspended/deactivated profile must be excluded from the
+  // 'all' audience so a disabled account is never notified. ──────────────────
+  it("excludes non-active profiles from the 'all' audience via a status filter", async () => {
+    await service.dispatch({
+      tenant_id: T,
+      sender_id: 's-1',
+      message: 'hello everyone',
+      recipient_type: 'all',
+    });
+    const where = prisma.profiles.findMany.mock.calls[0][0].where;
+    expect(where.status).toEqual({ notIn: BROADCAST_EXCLUDED_STATUSES });
+    expect(where.archived_at).toBeNull();
+    // sanity: the excluded set covers suspended + deactivated accounts.
+    expect(BROADCAST_EXCLUDED_STATUSES).toEqual(
+      expect.arrayContaining(['suspended', 'deactivated']),
+    );
   });
 });

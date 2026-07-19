@@ -19,6 +19,9 @@ describe('ReportCardsService', () => {
     attendance: {
       count: jest.fn(),
     },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
   };
 
   beforeEach(async () => {

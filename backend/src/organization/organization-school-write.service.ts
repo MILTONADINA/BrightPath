@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { mergeJsonbColumn } from '../common/jsonb-merge.util';
 import {
   OrganizationMetricsService,
   SchoolBasic,
@@ -41,7 +42,7 @@ export class OrganizationSchoolWriteService {
   ): Promise<SchoolBasic | null> {
     const org = await this.prisma.organizations.findFirst({
       where: { id: schoolId, tenant_id: tenantId },
-      select: { id: true, settings: true },
+      select: { id: true },
     });
     if (!org) {
       return null;
@@ -53,24 +54,23 @@ export class OrganizationSchoolWriteService {
       if (columns[key] !== undefined) data[key] = columns[key];
     }
 
-    if (
-      logo_url !== undefined ||
-      motto !== undefined ||
-      preferences !== undefined
-    ) {
-      const settings = (org.settings as Record<string, unknown> | null) ?? {};
-      if (logo_url !== undefined) settings.logo_url = logo_url;
-      if (motto !== undefined) settings.motto = motto;
-      if (preferences !== undefined) {
-        // Merge so a partial preferences patch never wipes untouched keys.
-        const existing =
-          (settings.preferences as Record<string, unknown> | null) ?? {};
-        settings.preferences = {
-          ...existing,
-          ...(preferences as Record<string, unknown>),
-        };
-      }
-      data.settings = settings;
+    // Branding lives in the `settings` jsonb. Merge ONLY the changed sub-keys
+    // atomically (jsonb `||` / jsonb_set) so a concurrent writer touching a
+    // different sub-key (e.g. suspension) is not clobbered. `preferences` is a
+    // nested shallow-merge so a partial patch keeps untouched nested keys.
+    const settingsPatch: Record<string, unknown> = {};
+    if (logo_url !== undefined) settingsPatch.logo_url = logo_url;
+    if (motto !== undefined) settingsPatch.motto = motto;
+    if (preferences !== undefined) settingsPatch.preferences = preferences;
+    if (Object.keys(settingsPatch).length > 0) {
+      await mergeJsonbColumn(this.prisma, {
+        table: 'organizations',
+        column: 'settings',
+        id: schoolId,
+        tenantId,
+        patch: settingsPatch,
+        deepMergeKeys: ['preferences'],
+      });
     }
 
     if (Object.keys(data).length > 0) {
@@ -97,7 +97,7 @@ export class OrganizationSchoolWriteService {
   ): Promise<SchoolBasic | null> {
     const org = await this.prisma.organizations.findFirst({
       where: { id: schoolId, tenant_id: tenantId },
-      select: { id: true, settings: true },
+      select: { id: true },
     });
     if (!org) {
       return null;
@@ -105,15 +105,22 @@ export class OrganizationSchoolWriteService {
 
     const data: Record<string, unknown> = { updated_at: new Date() };
     if (active !== undefined) data.is_active = active;
-    if (metadata !== undefined) {
-      const settings = (org.settings as Record<string, unknown> | null) ?? {};
-      data.settings = { ...settings, suspension: metadata };
-    }
-
     await this.prisma.organizations.update({
       where: { id: schoolId },
       data,
     });
+
+    if (metadata !== undefined) {
+      // Merge ONLY the `suspension` sub-key atomically so a concurrent branding
+      // edit (logo_url/motto) is preserved rather than overwritten.
+      await mergeJsonbColumn(this.prisma, {
+        table: 'organizations',
+        column: 'settings',
+        id: schoolId,
+        tenantId,
+        patch: { suspension: metadata },
+      });
+    }
 
     return this.metrics.getSchoolBasic(tenantId, schoolId);
   }

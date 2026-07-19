@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertNoAlumniContributionDependents } from './alumni-delete-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class AlumniRecordsService {
@@ -191,7 +192,7 @@ export class AlumniRecordsService {
       where: { id },
       data: {
         acknowledgment_sent: true,
-        acknowledgment_date: new Date(),
+        acknowledgment_date: await startOfTenantLocalDay(this.prisma, tenantId),
         updated_at: new Date(),
       },
     });

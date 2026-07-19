@@ -991,6 +991,39 @@ describe('ActivitiesService', () => {
       );
     });
 
+    it('writes joined_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)', async () => {
+      // joined_date is @db.Date. At 2026-07-18T23:00Z a UTC+3 tenant's local day
+      // has already rolled to 2026-07-19; the stored value must be that
+      // tenant-local calendar date at UTC midnight, NOT new Date() which Postgres
+      // would truncate to the UTC 18th (off-by-one east of UTC).
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-18T23:00:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.activity_participation.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'ay1',
+      });
+      mockPrismaService.activity_participation.create.mockResolvedValue({
+        id: 'p1',
+      });
+
+      await service.enrollStudent({
+        studentId: 's1',
+        activityId: 'a1',
+        tenantId: 'tenant-1',
+      });
+
+      const data =
+        mockPrismaService.activity_participation.create.mock.calls[0][0].data;
+      expect(data.joined_date.getTime()).toBe(
+        Date.parse('2026-07-19T00:00:00.000Z'),
+      );
+      jest.useRealTimers();
+    });
+
     it('rejects a cross-tenant studentId before any write (R8-08)', async () => {
       // Student not found in the caller's tenant → 404, no create.
       mockPrismaService.students.findFirst.mockResolvedValue(null);

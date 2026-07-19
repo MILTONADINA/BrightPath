@@ -1,5 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:brightpath/features/reports/report_download_service.dart';
+
+/// Fake path_provider that reports a private app-documents dir and a distinct
+/// (would-be) external dir, so we can assert the report PDF is NOT written to
+/// external storage.
+class _FakePathProvider extends PathProviderPlatform
+    with MockPlatformInterfaceMixin {
+  _FakePathProvider(this.docsDir, this.externalDir);
+  final String docsDir;
+  final String externalDir;
+
+  @override
+  Future<String?> getApplicationDocumentsPath() async => docsDir;
+
+  @override
+  Future<String?> getExternalStoragePath() async => externalDir;
+}
 
 void main() {
   // ---------------------------------------------------------------------------

@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import {
   assertActivityHasCapacity,
   reviveParticipation,
@@ -22,9 +23,8 @@ export class ActivitiesParticipationService {
     tenantId: string;
     academicYearId?: string;
   }) {
-    // Tenant guard: Prisma bypasses RLS, so confirm BOTH the student and
-    // activity ids belong to the caller's tenant (404 on miss) before the write
-    // — else a tenant-A row could reference tenant-B data and leak PII.
+    // Tenant guard: Prisma bypasses RLS, so confirm BOTH student and activity ids
+    // belong to the caller's tenant (404) before the write — else cross-tenant PII.
     const [student, activity] = await Promise.all([
       this.prisma.students.findFirst({
         where: {
@@ -42,10 +42,11 @@ export class ActivitiesParticipationService {
     if (!student) throw new NotFoundException('Student not found');
     if (!activity) throw new NotFoundException('Activity not found');
 
-    // R86-04: enforce max_members atomically — the year resolve, dup-check,
-    // capacity recount and create/reactivate share one Serializable $transaction
-    // so two concurrent last-slot enrollments can't both read count<max and
-    // over-fill (the @@unique on activity/student/year doesn't bound the count).
+    // R86-04: enforce max_members atomically — year resolve, dup-check, capacity
+    // recount and create/reactivate share one Serializable $transaction so two
+    // concurrent last-slot enrollments can't both read count<max and over-fill.
+    // joined_date is @db.Date: tenant-local calendar date at UTC-midnight (a raw instant truncates to the UTC day — off-by-one east of UTC).
+    const joinedDate = await startOfTenantLocalDay(this.prisma, data.tenantId);
     return this.prisma.$transaction(
       async (tx) => {
         let academicYearId = data.academicYearId;
@@ -62,8 +63,7 @@ export class ActivitiesParticipationService {
           academicYearId = currentYear.id;
         }
 
-        // Real unique key (activity/student/year), ANY status — a withdrawn row
-        // for the year would P2002 create() → 500 without this reactivation.
+        // Real unique key (activity/student/year), ANY status — a withdrawn row would P2002 create() → 500 without this reactivation.
         const existing = await tx.activity_participation.findFirst({
           where: {
             student_id: data.studentId,
@@ -85,13 +85,12 @@ export class ActivitiesParticipationService {
           activity.max_members,
         );
         if (existing) {
-          // Re-enroll a previously-withdrawn member.
           return tx.activity_participation.update({
             where: { id: existing.id },
             data: {
               status: 'active',
               role: data.role || 'member',
-              joined_date: new Date(),
+              joined_date: joinedDate,
             },
           });
         }
@@ -102,7 +101,7 @@ export class ActivitiesParticipationService {
             academic_year_id: academicYearId,
             role: data.role || 'member',
             status: 'active',
-            joined_date: new Date(),
+            joined_date: joinedDate,
             tenant_id: data.tenantId,
           },
         });
@@ -119,9 +118,10 @@ export class ActivitiesParticipationService {
     if (!participation)
       throw new NotFoundException('Participation record not found');
 
+    const leftDate = await startOfTenantLocalDay(this.prisma, tenantId);
     return this.prisma.activity_participation.update({
       where: { id: participationId },
-      data: { status: 'inactive', left_date: new Date() },
+      data: { status: 'inactive', left_date: leftDate },
     });
   }
 

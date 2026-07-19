@@ -4,7 +4,11 @@ import { NotificationService } from '../notifications/notification.service';
 import { SubscriptionStatus } from './subscription.service';
 import { SubscriptionStatusService } from './subscription-status.service';
 import { OrganizationDunningService } from '../organization/organization-dunning.service';
-import { resolveDunningStep, DunningLevel } from './dunning-ladder';
+import { DunningLevel } from './dunning-ladder';
+import {
+  processDunningForTenant,
+  DunningTenantDeps,
+} from './dunning-tenant-processor';
 
 @Injectable()
 export class SubscriptionLifecycleService {
@@ -83,6 +87,12 @@ export class SubscriptionLifecycleService {
     // once >500 tenants were PAST_DUE (reminder tiers don't change status, so the
     // same 500 re-occupied the window) → some auto-suspended with no notice.
     // tenant_id is unique per subscription, so it is a stable id cursor.
+    const deps: DunningTenantDeps = {
+      prisma: this.prisma,
+      dunningSettings: this.dunningSettings,
+      logger: this.logger,
+      sendDunningNotification: this.sendDunningNotification.bind(this),
+    };
     const PAGE = 500;
     let cursor: string | undefined;
     for (;;) {
@@ -95,36 +105,14 @@ export class SubscriptionLifecycleService {
       });
       if (!page.length) break;
       for (const sub of page) {
-        if (!sub.current_period_end) continue;
-        // Per-tenant config (platform defaults if unconfigured; never throws).
-        const cfg = await this.dunningSettings.getSettingsForCron(sub.tenant_id);
-        if (!cfg.enabled) continue;
-        const daysPastDue = Math.floor(
-          (now.getTime() - sub.current_period_end.getTime()) /
-            (1000 * 60 * 60 * 24),
-        );
-        // Ladder (incl. second-reminder tier) resolved in one pure place.
-        const step = resolveDunningStep(daysPastDue, cfg);
-        if (!step) continue;
-        if (step.kind === 'suspend') {
-          await this.prisma.tenant_subscription.update({
-            where: { tenant_id: sub.tenant_id },
-            data: { status: SubscriptionStatus.SUSPENDED, updated_at: now },
-          });
-          this.logger.warn(
-            `SUSPENDED tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
-          );
-        } else {
-          this.logger.log(
-            `DUNNING ${step.level}: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
-          );
-          await this.sendDunningNotification(
-            sub.tenant_id,
-            daysPastDue,
-            step.level,
-            cfg,
-            step.title,
-            step.message,
+        // Contain a transient per-tenant DB fault (e.g. the suspend update) to
+        // that tenant — otherwise it aborts the whole hourly loop, leaving the
+        // remaining past-due tenants unprocessed and caches un-invalidated.
+        try {
+          await processDunningForTenant(deps, sub, now);
+        } catch (error) {
+          this.logger.error(
+            `Dunning failed for tenant ${sub.tenant_id}: ${error instanceof Error ? error.message : String(error)}`,
           );
         }
       }

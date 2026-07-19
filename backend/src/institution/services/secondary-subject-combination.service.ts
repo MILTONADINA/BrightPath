@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { assertStudentOwned } from './institution-student-guard';
 import {
   resolveRestrictedRoles,
@@ -20,16 +21,20 @@ import {
 export class SecondarySubjectCombinationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getStudentSubjectRegistrations(userId: string, studentId?: string) {
+  private async requireTenantId(userId: string): Promise<string> {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    return profile.tenant_id;
+  }
 
+  async getStudentSubjectRegistrations(userId: string, studentId?: string) {
+    const tenantId = await this.requireTenantId(userId);
     const targetStudentId = studentId ?? userId;
 
     return this.prisma.student_subject_combinations.findMany({
-      where: { tenant_id: profile.tenant_id, student_id: targetStudentId },
+      where: { tenant_id: tenantId, student_id: targetStudentId },
       include: { subject_combinations: true, academic_years: true },
       orderBy: { enrolled_date: 'desc' },
       take: 100,
@@ -40,45 +45,38 @@ export class SecondarySubjectCombinationService {
     userId: string,
     data: RegisterSubjectCombinationDto,
   ) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await this.requireTenantId(userId);
 
     const targetStudentId = data.student_id ?? userId;
     // Cross-tenant FK guard: a client-supplied student_id must be the caller's
     // before the write (Prisma bypasses RLS; unique key is student_id+year).
     if (data.student_id) {
-      await assertStudentOwned(this.prisma, targetStudentId, profile.tenant_id);
+      await assertStudentOwned(this.prisma, targetStudentId, tenantId);
     }
 
     // Horizontal IDOR guard (@Roles includes STUDENT; assertStudentOwned checks
     // only tenant): a parent/student-only caller may register only their own /
     // their child's combination — staff short-circuit inside the helper.
-    const roles = await resolveRestrictedRoles(
-      this.prisma,
-      userId,
-      profile.tenant_id,
-    );
+    const roles = await resolveRestrictedRoles(this.prisma, userId, tenantId);
     await assertOwnStudentScope(
       this.prisma,
       userId,
       targetStudentId,
       roles,
-      profile.tenant_id,
+      tenantId,
     );
 
     let academicYearId = data.academic_year_id;
     if (!academicYearId) {
       const activeYear = await this.prisma.academic_years.findFirst({
-        where: { tenant_id: profile.tenant_id, is_current: true },
+        where: { tenant_id: tenantId, is_current: true },
       });
       academicYearId = activeYear?.id;
     }
 
     const existing = await this.prisma.student_subject_combinations.findFirst({
       where: {
-        tenant_id: profile.tenant_id,
+        tenant_id: tenantId,
         student_id: targetStudentId,
         combination_id: data.combination_id,
         status: 'active',
@@ -97,7 +95,7 @@ export class SecondarySubjectCombinationService {
     if (academicYearId) {
       const yearDup = await this.prisma.student_subject_combinations.findFirst({
         where: {
-          tenant_id: profile.tenant_id,
+          tenant_id: tenantId,
           student_id: targetStudentId,
           academic_year_id: academicYearId,
         },
@@ -113,7 +111,7 @@ export class SecondarySubjectCombinationService {
     // Cross-tenant FK guard: combination_id/academic_year_id are client FKs and
     // Prisma bypasses RLS — validate they belong to the caller's tenant.
     const combination = await this.prisma.subject_combinations.findFirst({
-      where: { id: data.combination_id, tenant_id: profile.tenant_id },
+      where: { id: data.combination_id, tenant_id: tenantId },
       select: { id: true },
     });
     if (!combination) {
@@ -121,7 +119,7 @@ export class SecondarySubjectCombinationService {
     }
     if (academicYearId) {
       const academicYear = await this.prisma.academic_years.findFirst({
-        where: { id: academicYearId, tenant_id: profile.tenant_id },
+        where: { id: academicYearId, tenant_id: tenantId },
         select: { id: true },
       });
       if (!academicYear) {
@@ -129,14 +127,19 @@ export class SecondarySubjectCombinationService {
       }
     }
 
+    // @db.Date: store tenant-local calendar date at UTC-midnight, not the raw
+    // UTC instant (which truncates to the UTC day = off-by-one east of UTC).
+    const enrolledDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
     try {
       return await this.prisma.student_subject_combinations.create({
         data: {
-          tenant_id: profile.tenant_id,
+          tenant_id: tenantId,
           student_id: targetStudentId,
           combination_id: data.combination_id,
           academic_year_id: academicYearId,
-          enrolled_date: new Date(),
+          enrolled_date: enrolledDate,
           status: 'active',
         },
         include: { subject_combinations: true },
@@ -160,14 +163,11 @@ export class SecondarySubjectCombinationService {
     userId: string,
     data: WithdrawSubjectCombinationDto,
   ) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+    const tenantId = await this.requireTenantId(userId);
 
     const registration =
       await this.prisma.student_subject_combinations.findFirst({
-        where: { id: data.registration_id, tenant_id: profile.tenant_id },
+        where: { id: data.registration_id, tenant_id: tenantId },
       });
 
     if (!registration) throw new NotFoundException('Registration not found');
@@ -175,17 +175,13 @@ export class SecondarySubjectCombinationService {
     // Horizontal IDOR guard: the lookup is tenant-only, so a parent/student-only
     // caller may withdraw only their own / their child's registration (else a
     // classmate's could be tampered); staff short-circuit inside the helper.
-    const roles = await resolveRestrictedRoles(
-      this.prisma,
-      userId,
-      profile.tenant_id,
-    );
+    const roles = await resolveRestrictedRoles(this.prisma, userId, tenantId);
     await assertOwnStudentScope(
       this.prisma,
       userId,
       registration.student_id,
       roles,
-      profile.tenant_id,
+      tenantId,
     );
 
     return this.prisma.student_subject_combinations.update({

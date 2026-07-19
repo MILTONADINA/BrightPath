@@ -26,6 +26,7 @@ describe('SecondarySubjectCombinationService', () => {
     },
     academic_years: { findFirst: jest.fn() },
     subject_combinations: { findFirst: jest.fn() },
+    tenants: { findUnique: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -401,6 +402,36 @@ describe('SecondarySubjectCombinationService', () => {
           registration_id: 'r1',
         } as any),
       ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('enrolled_date is tenant-local (@db.Date off-by-one lock)', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('stores UTC-midnight of the UTC+3 local day, not the raw instant', async () => {
+      // 2026-07-19T22:30:00Z is already 2026-07-20 in Africa/Nairobi (UTC+3).
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-19T22:30:00Z'));
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
+      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
+      mockPrisma.subject_combinations.findFirst.mockResolvedValue({
+        id: 'comb-1',
+      });
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrisma.student_subject_combinations.create.mockResolvedValue({
+        id: 'reg-1',
+      });
+
+      await service.registerSubjectCombination(userId, {
+        combination_id: 'comb-1',
+        academic_year_id: 'ay-1',
+      } as any);
+
+      const written = mockPrisma.student_subject_combinations.create.mock
+        .calls[0][0].data.enrolled_date as Date;
+      expect(written.toISOString()).toBe('2026-07-20T00:00:00.000Z');
     });
   });
 });

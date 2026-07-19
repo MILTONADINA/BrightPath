@@ -25,6 +25,7 @@ export async function writePromotedEnrollments(
   tenantId: string,
   claimed: ClaimedEnrollment[],
   target: PromotionTarget,
+  enrollmentDate: Date,
 ): Promise<PromotionResult[]> {
   const studentIds = claimed.map((e) => e.student_id);
   // Partial-overlap guard: a concurrent batchPromote may have claimed + created
@@ -44,7 +45,7 @@ export async function writePromotedEnrollments(
   });
   const alreadyActive = new Set(preExisting.map((p) => p.student_id));
   await tx.student_enrollments.createMany({
-    data: buildPromotionInserts(claimed, alreadyActive, target),
+    data: buildPromotionInserts(claimed, alreadyActive, target, enrollmentDate),
   });
   const newEnrollments = await tx.student_enrollments.findMany({
     where: {

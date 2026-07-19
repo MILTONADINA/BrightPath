@@ -10,6 +10,7 @@ import { EnrollmentsListsService } from './enrollments-lists.service';
 import { EnrollmentsMutationsService } from './enrollments-mutations.service';
 import { EnrollmentsBulkService } from './enrollments-bulk.service';
 import { EnrollmentsPromotionsService } from './enrollments-promotions.service';
+import { buildPromotionInserts } from './enrollment-promotion-partition';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -2518,6 +2519,85 @@ describe('EnrollmentsService', () => {
       const result = await service.batchWithdraw('t1', ['e1'], 'test');
       expect(result[0]?.success).toBe(false);
       expect(result[0]?.error).toBe('Enrollment not found');
+    });
+  });
+
+  // enrollment_date is @db.Date. Writing a raw `new Date()` (a UTC instant)
+  // truncates to the UTC calendar day, which is off-by-one for east-of-UTC
+  // tenants near local midnight. These lock the written value to the
+  // tenant-local calendar date at UTC-midnight. Tenant tz = Africa/Nairobi
+  // (UTC+3, no DST) per the mock; at 2026-07-19T22:30Z it is already
+  // 2026-07-20 in Nairobi, so the stored date must be 2026-07-20T00:00Z.
+  describe('enrollment_date is tenant-local UTC-midnight (@db.Date off-by-one)', () => {
+    const UTC_INSTANT = new Date('2026-07-19T22:30:00.000Z');
+    const EXPECTED_LOCAL = '2026-07-20T00:00:00.000Z';
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.setSystemTime(UTC_INSTANT);
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('buildPromotionInserts writes the passed tenant-local date, not now()', () => {
+      const rows = buildPromotionInserts(
+        [{ student_id: 's1', tenant_id: 't1' }],
+        new Set<string>(),
+        {
+          toClassSectionId: 'cs',
+          toGradeLevelId: 'gl',
+          academicYearId: 'ay',
+        },
+        new Date(EXPECTED_LOCAL),
+      );
+      expect(rows[0].enrollment_date.toISOString()).toBe(EXPECTED_LOCAL);
+      expect(rows[0].enrollment_date.getTime()).not.toBe(UTC_INSTANT.getTime());
+    });
+
+    it('bulkEnroll stores the tenant-local calendar date', async () => {
+      mockPrismaService.student_enrollments.findMany.mockResolvedValueOnce([]);
+      mockPrismaService.student_enrollments.createMany.mockResolvedValue({
+        count: 1,
+      });
+      await service.bulkEnroll([
+        {
+          student_id: 's1',
+          class_section_id: 'cs',
+          grade_level_id: 'gl',
+          academic_year_id: 'ay',
+          tenant_id: 't1',
+        },
+      ]);
+      const arg =
+        mockPrismaService.student_enrollments.createMany.mock.calls[0][0];
+      expect(arg.data[0].enrollment_date.toISOString()).toBe(EXPECTED_LOCAL);
+    });
+
+    it('batchPromote stores the tenant-local calendar date', async () => {
+      const mockTx = {
+        student_enrollments: {
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([
+              {
+                id: 'e1',
+                student_id: 's1',
+                tenant_id: 't1',
+                status: 'enrolled',
+              },
+            ])
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ id: 'ne1', student_id: 's1' }]),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+      (mockPrismaService as any).$transaction = jest.fn((fn: any) => fn(mockTx));
+      await service.batchPromote('t1', ['e1'], 'cs', 'gl', 'ay');
+      const arg = mockTx.student_enrollments.createMany.mock.calls[0][0];
+      expect(arg.data[0].enrollment_date.toISOString()).toBe(EXPECTED_LOCAL);
     });
   });
 });

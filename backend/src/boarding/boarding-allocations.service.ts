@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class BoardingAllocationsService {
@@ -106,14 +107,14 @@ export class BoardingAllocationsService {
   ) {
     // Atomic compare-and-set: scope by tenant AND require the row to still be
     // 'pending'. updateMany returns the affected count, so two concurrent
-    // approvals (or an approve racing a reject) cannot both win — the second
-    // sees count=0 and is rejected. This also tenant-isolates the write without
-    // a separate read (a foreign id simply matches 0 rows).
+    // approvals cannot both win — the second sees count=0. Tenant-isolates the
+    // write too (foreign id matches 0). allocation_date is @db.Date → local day.
+    const allocationDate = await startOfTenantLocalDay(this.prisma, tenantId);
     const { count } = await this.prisma.bed_allocations.updateMany({
       where: { id: allocationId, tenant_id: tenantId, status: 'pending' },
       data: {
         status: target,
-        ...(target === 'active' ? { allocation_date: new Date() } : {}),
+        ...(target === 'active' ? { allocation_date: allocationDate } : {}),
       },
     });
 

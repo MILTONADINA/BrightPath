@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk-guard';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 // Bulk enrollment + bulk withdraw operations extracted from
 // EnrollmentsMutationsService for Q-10. bulkEnroll and bulkEnrollStudents
@@ -12,6 +13,13 @@ import { ENROLLED_STATUSES } from '../students/enrollment-status';
 @Injectable()
 export class EnrollmentsBulkService {
   constructor(private prisma: PrismaService) {}
+
+  // enrollment_date is @db.Date: the tenant-local calendar date, NOT the UTC
+  // instant (new Date() truncates to the UTC day = off-by-one east of UTC near
+  // local midnight). Resolve once before each createMany.
+  private async enrollDate(tenantId: string): Promise<Date> {
+    return new Date(await resolveTenantLocalDate(this.prisma, tenantId));
+  }
 
   async bulkEnroll(
     enrollments: {
@@ -33,15 +41,11 @@ export class EnrollmentsBulkService {
       gradeLevelIds: enrollments.map((e) => e.grade_level_id),
       academicYearIds: enrollments.map((e) => e.academic_year_id),
     });
-    // R17-03 (idempotency): the unique key is
-    // (student_id, academic_year_id, term_id), but this path never sets term_id
-    // (BulkEnrollmentItemDto omits it), so term_id is NULL and Postgres treats
-    // NULLs as distinct in the unique index — skipDuplicates therefore has
-    // nothing to collide on and a naive re-submit (admin retry / roster
-    // re-import) INSERTs a second active 'enrolled' row per student+year.
-    // Verify-then-write inside one $transaction (mirrors batchWithdraw): read
-    // the already-enrolled (student_id, academic_year_id) pairs for this tenant,
-    // drop them from the insert set, and report them as skipped.
+    // R17-03 (idempotency): term_id is NULL on this path (BulkEnrollmentItemDto
+    // omits it) so the unique index never collides and skipDuplicates can't
+    // dedupe a re-submit. Verify-then-write inside one $transaction: read the
+    // already-enrolled (student_id, academic_year_id) pairs and skip them.
+    const enrollmentDate = await this.enrollDate(tenantId);
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.student_enrollments.findMany({
         where: {
@@ -67,7 +71,7 @@ export class EnrollmentsBulkService {
         data: toInsert.map((e) => ({
           ...e,
           status: 'enrolled',
-          enrollment_date: new Date(),
+          enrollment_date: enrollmentDate,
         })),
         skipDuplicates: true,
       });
@@ -90,12 +94,11 @@ export class EnrollmentsBulkService {
       gradeLevelIds: [gradeLevelId],
       academicYearIds: [academicYearId],
     });
+    const enrollmentDate = await this.enrollDate(tenantId);
     return this.prisma.$transaction(async (tx) => {
-      // R17-03 (idempotency): term_id is NULL on this path too, so the unique
-      // index never collides and a re-run would INSERT a duplicate active
-      // enrollment per student+year. Read the students already enrolled this
-      // academic year (tenant-scoped, not soft-deleted) and only insert the
-      // rest, closing the check-then-insert race inside the transaction.
+      // R17-03 (idempotency): term_id is NULL here too, so read the students
+      // already enrolled this academic year (tenant-scoped, not soft-deleted)
+      // and only insert the rest, closing the check-then-insert race.
       const alreadyEnrolled = new Set(
         (
           await tx.student_enrollments.findMany({
@@ -119,7 +122,7 @@ export class EnrollmentsBulkService {
         grade_level_id: gradeLevelId,
         academic_year_id: academicYearId,
         tenant_id: tenantId,
-        enrollment_date: new Date(),
+        enrollment_date: enrollmentDate,
         status: 'enrolled',
       }));
       if (enrollmentData.length > 0) {

@@ -401,6 +401,32 @@ describe('AlumniService', () => {
         mockPrismaService.alumni_contributions.update,
       ).not.toHaveBeenCalled();
     });
+
+    it('stamps acknowledgment_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)', async () => {
+      // acknowledgment_date is @db.Date. At 2026-07-18T23:00Z the local day of a
+      // UTC+3 tenant has already rolled to 2026-07-19; the stored value must be
+      // that tenant-local calendar date at UTC midnight, NOT new Date() which
+      // Postgres would truncate to the UTC 18th (off-by-one east of UTC).
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-18T23:00:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.alumni_contributions.findFirst.mockResolvedValue({
+        id: 'don-1',
+      });
+      mockPrismaService.alumni_contributions.update.mockResolvedValue({
+        id: 'don-1',
+      });
+
+      await service.markContributionAcknowledged('don-1', 'tenant-1');
+
+      const data =
+        mockPrismaService.alumni_contributions.update.mock.calls[0][0].data;
+      expect(data.acknowledgment_date.getTime()).toBe(
+        Date.parse('2026-07-19T00:00:00.000Z'),
+      );
+      jest.useRealTimers();
+    });
   });
 
   describe('createEvent', () => {

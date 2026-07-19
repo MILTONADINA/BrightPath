@@ -7,6 +7,7 @@ import {
 } from './enrollment-promotion-partition';
 import { writePromotedEnrollments } from './enrollment-promotion-writer';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 // Promotion flows extracted from EnrollmentsMutationsService for Q-10.
 // Single-class and batch promotion both move enrollments from one class
@@ -60,6 +61,12 @@ export class EnrollmentsPromotionsService {
       },
     });
     if (enrollments.length === 0) return { promoted: 0, failed: 0 };
+    // Resolve the tenant-local calendar date ONCE before the tx: enrollment_date
+    // is @db.Date, so a raw `new Date()` (UTC instant) truncates to the UTC day —
+    // off-by-one for east-of-UTC tenants near local midnight.
+    const enrollmentDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
     return this.prisma.$transaction(async (tx) => {
       const oldIds = enrollments.map((e) => e.id);
       // TOCTOU: re-claim the source roster atomically inside the tx — flip
@@ -82,7 +89,7 @@ export class EnrollmentsPromotionsService {
           grade_level_id: toGradeLevelId,
           academic_year_id: academicYearId,
           tenant_id: e.tenant_id,
-          enrollment_date: new Date(),
+          enrollment_date: enrollmentDate,
           status: 'enrolled',
         })),
       });
@@ -133,6 +140,10 @@ export class EnrollmentsPromotionsService {
       toGradeLevelId,
       academicYearId,
     );
+    // Tenant-local @db.Date, resolved once before the tx (see promote()).
+    const enrollmentDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
     return this.prisma.$transaction(async (tx) => {
       const existingEnrollments = await tx.student_enrollments.findMany({
         // prisma-scan-allow-unbounded: bounded by the caller-supplied id list;
@@ -170,11 +181,13 @@ export class EnrollmentsPromotionsService {
       // Claim won (>=1 row): create the target rows for the claimed subset,
       // dedupe partial-overlap students, wire back-links, emit per-item results.
       results.push(
-        ...(await writePromotedEnrollments(tx, tenantId, validEnrollments, {
-          toClassSectionId,
-          toGradeLevelId,
-          academicYearId,
-        })),
+        ...(await writePromotedEnrollments(
+          tx,
+          tenantId,
+          validEnrollments,
+          { toClassSectionId, toGradeLevelId, academicYearId },
+          enrollmentDate,
+        )),
       );
       return results;
     });

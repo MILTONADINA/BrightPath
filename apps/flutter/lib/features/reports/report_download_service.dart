@@ -46,10 +46,14 @@ class ReportDownloadService {
       throw ReportNotFoundException('Empty report received');
     }
 
-    // Save to downloads directory
-    final dir = Platform.isAndroid
-        ? await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory()
-        : await getApplicationDocumentsDirectory();
+    // A report card is sensitive PII (full transcript + student name). Always
+    // write to the OS-sandboxed app-private documents directory — NEVER external
+    // storage (readable via adb/USB/file managers and never wiped on logout).
+    final dir = await getApplicationDocumentsDirectory();
+
+    // Best-effort cleanup: purge previously downloaded report PDFs so PII does
+    // not accumulate on disk across sessions.
+    await _purgeOldReports(dir);
 
     final safeName = studentName.replaceAll(RegExp(r'[^\w\s-]'), '').replaceAll(' ', '_');
     final fileName = 'report-$safeName-$academicYear.pdf';
@@ -60,5 +64,18 @@ class ReportDownloadService {
     await OpenFilex.open(file.path);
 
     return file.path;
+  }
+
+  Future<void> _purgeOldReports(Directory dir) async {
+    try {
+      await for (final entity in dir.list()) {
+        final name = entity.path.split(Platform.pathSeparator).last;
+        if (entity is File && name.startsWith('report-') && name.endsWith('.pdf')) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {
+      // Best-effort only — never block the download on cleanup failure.
+    }
   }
 }

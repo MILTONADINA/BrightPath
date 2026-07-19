@@ -1,0 +1,79 @@
+import { BadRequestException } from '@nestjs/common';
+import { BoardingExeatService } from './boarding-exeat.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Locking tests for the range/bounds invariants on boarding writes. Each asserts
+ * the guard fires BEFORE any DB access, so removing the guard (the pre-fix state)
+ * would let an inverted/over-paid row persist.
+ */
+describe('BoardingExeatService range/bounds guards', () => {
+  const explodingPrisma = {
+    students: {
+      findFirst: jest.fn(() => {
+        throw new Error('DB must not be touched before range validation');
+      }),
+    },
+    exeat_requests: {
+      findFirst: jest.fn(() => {
+        throw new Error('DB must not be touched before range validation');
+      }),
+      create: jest.fn(() => {
+        throw new Error('create must not be reached');
+      }),
+    },
+    hostel_allocations: {
+      findFirst: jest.fn(() => {
+        throw new Error('DB must not be touched before bounds validation');
+      }),
+    },
+    mess_bills: {
+      create: jest.fn(() => {
+        throw new Error('create must not be reached');
+      }),
+    },
+  };
+  const service = new BoardingExeatService(
+    explodingPrisma as unknown as PrismaService,
+  );
+
+  it('rejects an exeat request whose leave_end is before leave_start', async () => {
+    await expect(
+      service.createExeatRequest({
+        tenant_id: 't1',
+        student_id: 's1',
+        leave_start: new Date('2026-07-20T00:00:00Z'),
+        leave_end: new Date('2026-07-18T00:00:00Z'),
+      } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(explodingPrisma.students.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('rejects a mess bill whose amount_paid exceeds total_amount', async () => {
+    await expect(
+      service.createMessBill({
+        tenant_id: 't1',
+        hostel_allocation_id: 'a1',
+        total_amount: 100,
+        amount_paid: 150,
+        billing_period_start: new Date('2026-07-01T00:00:00Z'),
+        billing_period_end: new Date('2026-07-31T00:00:00Z'),
+      } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(explodingPrisma.hostel_allocations.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('rejects a mess bill whose billing_period_end is before billing_period_start', async () => {
+    await expect(
+      service.createMessBill({
+        tenant_id: 't1',
+        hostel_allocation_id: 'a1',
+        total_amount: 100,
+        amount_paid: 10,
+        billing_period_start: new Date('2026-07-31T00:00:00Z'),
+        billing_period_end: new Date('2026-07-01T00:00:00Z'),
+      } as never),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(explodingPrisma.hostel_allocations.findFirst).not.toHaveBeenCalled();
+  });
+});

@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { assertExeatDateRange, assertMessBillBounds } from './boarding-range-validation';
 
 @Injectable()
 export class BoardingExeatService {
@@ -18,6 +19,7 @@ export class BoardingExeatService {
     callerSub?: string,
     callerRoles?: string[],
   ) {
+    assertExeatDateRange(data.leave_start, data.leave_end);
     // Tenant guard: this route is PARENT/TEACHER-callable and Prisma bypasses
     // RLS, so a tenant-A caller could submit a tenant-B student_id — the row
     // would be stamped tenant_id=A (from the JWT, set by the controller) yet
@@ -151,6 +153,7 @@ export class BoardingExeatService {
 
   // ========== MESS BILLS ==========
   async createMessBill(data: Prisma.mess_billsUncheckedCreateInput) {
+    assertMessBillBounds(data);
     // Tenant guard (sibling of createExeatRequest): scope the client FK
     // hostel_allocation_id so a tenant-A caller cannot bill a tenant-B
     // allocation (later leaked via findMessBills include:{ hostel_allocations }).

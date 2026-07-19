@@ -21,6 +21,7 @@ describe('SecondaryPrefectService', () => {
       create: jest.fn(),
     },
     prefect_duty_roster: { findFirst: jest.fn(), create: jest.fn() },
+    tenants: { findUnique: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -236,6 +237,30 @@ describe('SecondaryPrefectService', () => {
 
       expect(mockPrisma.prefect_board.findFirst).not.toHaveBeenCalled();
       expect(mockPrisma.prefect_board.update).not.toHaveBeenCalled();
+    });
+
+    describe('end_date is tenant-local (@db.Date off-by-one lock)', () => {
+      afterEach(() => jest.useRealTimers());
+
+      it('stores UTC-midnight of the UTC+3 local day, not the raw instant', async () => {
+        // 2026-07-19T22:30:00Z is already 2026-07-20 in Africa/Nairobi (UTC+3).
+        jest.useFakeTimers().setSystemTime(new Date('2026-07-19T22:30:00Z'));
+        mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+        mockPrisma.prefect_board.findFirst.mockResolvedValue({
+          id: 'prefect-1',
+          tenant_id: tenantId,
+        });
+        mockPrisma.tenants.findUnique.mockResolvedValue({
+          timezone: 'Africa/Nairobi',
+        });
+        mockPrisma.prefect_board.update.mockResolvedValue({ id: 'prefect-1' });
+
+        await service.removePrefect(userId, 'prefect-1');
+
+        const written = mockPrisma.prefect_board.update.mock.calls[0][0].data
+          .end_date as Date;
+        expect(written.toISOString()).toBe('2026-07-20T00:00:00.000Z');
+      });
     });
   });
 });

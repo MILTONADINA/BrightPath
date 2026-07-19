@@ -19,6 +19,7 @@ describe('JssClubMembershipService', () => {
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
     student_clubs: { findFirst: jest.fn() },
+    tenants: { findUnique: jest.fn() },
     club_memberships: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -294,6 +295,37 @@ describe('JssClubMembershipService', () => {
           student_id: 'stu-1',
         } as never),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('joined_date is tenant-local (@db.Date off-by-one lock)', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('stores UTC-midnight of the UTC+3 local day, not the raw instant', async () => {
+      // 2026-07-19T22:30:00Z is already 2026-07-20 01:30 in Africa/Nairobi (UTC+3).
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-19T22:30:00Z'));
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({
+        id: 'club-1',
+        tenant_id: tenantId,
+        max_members: null,
+      });
+      mockPrisma.club_memberships.findFirst.mockResolvedValue(null);
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrisma.club_memberships.create.mockResolvedValue({ id: 'mem-1' });
+
+      await service.joinClub(userId, {
+        club_id: 'club-1',
+        student_id: 'stu-1',
+      } as never);
+
+      const written = mockPrisma.club_memberships.create.mock.calls[0][0].data
+        .joined_date as Date;
+      expect(written.toISOString()).toBe('2026-07-20T00:00:00.000Z');
     });
   });
 });

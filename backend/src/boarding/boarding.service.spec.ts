@@ -11,6 +11,11 @@ describe('BoardingService', () => {
   let service: BoardingService;
 
   const mockPrismaService = {
+    // allocation activation stamps a tenant-local allocation_date via
+    // startOfTenantLocalDay → prisma.tenants.findUnique(timezone).
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     dormitories: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

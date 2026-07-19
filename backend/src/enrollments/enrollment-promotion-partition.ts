@@ -75,10 +75,20 @@ export interface PromotionTarget {
  * academic_year). The skip covers the partial-overlap race: a concurrent
  * batchPromote may have claimed + created some of these students first, so we
  * must not insert a duplicate active target row for them.
+ *
+ * `enrollmentDate` is the tenant-local calendar date at UTC-midnight (resolved
+ * once via resolveTenantLocalDate BEFORE the transaction). enrollment_date is
+ * @db.Date, so writing a raw `new Date()` (a UTC instant) would truncate to the
+ * UTC calendar day — off-by-one for east-of-UTC tenants near local midnight.
  */
 export function buildPromotionInserts<
   T extends { student_id: string; tenant_id: string },
->(claimed: T[], skipStudentIds: Set<string>, target: PromotionTarget) {
+>(
+  claimed: T[],
+  skipStudentIds: Set<string>,
+  target: PromotionTarget,
+  enrollmentDate: Date,
+) {
   return claimed
     .filter((e) => !skipStudentIds.has(e.student_id))
     .map((e) => ({
@@ -87,7 +97,7 @@ export function buildPromotionInserts<
       grade_level_id: target.toGradeLevelId,
       academic_year_id: target.academicYearId,
       tenant_id: e.tenant_id,
-      enrollment_date: new Date(),
+      enrollment_date: enrollmentDate,
       status: 'enrolled' as const,
     }));
 }

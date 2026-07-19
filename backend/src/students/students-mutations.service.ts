@@ -81,6 +81,15 @@ export class StudentsMutationsService {
     // error => HTTP 500. Validate here, at the shared sink, so EVERY caller
     // gets a clean 400 (VALIDATION_ERROR) for either date field instead.
     const dob = this.parseRequiredDate(data.date_of_birth, 'date_of_birth');
+    // A future date_of_birth would persist a negative age (and mislead the
+    // consent/minor gate). Reject anything after the end of today.
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+    if (dob.getTime() > endOfToday.getTime())
+      throw new DomainException(
+        ErrorCode.VALIDATION_FIELD_INVALID,
+        'date_of_birth cannot be in the future',
+      );
     const enrollmentDate = this.parseRequiredDate(
       data.enrollment_date,
       'enrollment_date',

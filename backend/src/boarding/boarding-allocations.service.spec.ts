@@ -29,6 +29,9 @@ describe('BoardingAllocationsService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     // R7-24: allocateBed wraps the capacity recount + create in an interactive
     // transaction. Run the callback against the same mocked delegates so the
     // recount/create assertions still observe the calls.
@@ -304,6 +307,32 @@ describe('BoardingAllocationsService', () => {
       expect(arg.data.status).toBe('active');
       expect(arg.data.allocation_date).toBeInstanceOf(Date);
       expect(result).toEqual({ id: 'a1', status: 'active' });
+    });
+
+    it('stamps allocation_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)', async () => {
+      // allocation_date is @db.Date. At 2026-07-18T23:00Z a UTC+3 tenant's local
+      // day has already rolled to 2026-07-19; the approved allocation_date must be
+      // that tenant-local calendar date at UTC midnight, NOT new Date() which
+      // Postgres would truncate to the UTC 18th (off-by-one east of UTC).
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-18T23:00:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'active',
+      });
+
+      await service.transitionAllocationStatus('a1', 'tenant-1', 'active');
+
+      const arg = mockPrismaService.bed_allocations.updateMany.mock.calls[0][0];
+      expect(arg.data.allocation_date.getTime()).toBe(
+        Date.parse('2026-07-19T00:00:00.000Z'),
+      );
+      jest.useRealTimers();
     });
 
     it('does not stamp allocation_date when rejecting', async () => {

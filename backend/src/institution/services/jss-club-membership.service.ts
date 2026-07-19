@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { JoinClubDto, LeaveClubDto } from '../dto/institution.dto';
 import { resolveOwnedStudentId } from './jss-clubs-fk-guard';
+import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 
 /**
  * Club-membership writes (join / leave). Split out of JssClubsService so each
@@ -57,6 +58,11 @@ export class JssClubMembershipService {
     if (existing) throw new ConflictException('Already a member');
 
     const tenantId = profile.tenant_id;
+    // @db.Date column: store the tenant-local calendar date at UTC-midnight, not
+    // the raw UTC instant (which truncates to the UTC day = off-by-one east of UTC).
+    const joinedDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
 
     // R86-05: enforce student_clubs.max_members atomically when configured. The
     // capacity recount and the create MUST share one $transaction, otherwise two
@@ -72,7 +78,7 @@ export class JssClubMembershipService {
           club_id: clubId,
           student_id: studentId,
           role: 'member',
-          joined_date: new Date(),
+          joined_date: joinedDate,
         },
       });
     }
@@ -91,7 +97,7 @@ export class JssClubMembershipService {
             club_id: clubId,
             student_id: studentId,
             role: 'member',
-            joined_date: new Date(),
+            joined_date: joinedDate,
           },
         });
       },

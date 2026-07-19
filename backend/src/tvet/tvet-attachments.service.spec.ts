@@ -308,6 +308,33 @@ describe('TvetAttachmentsService', () => {
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
+    it('approveAttachment stamps approval_date as the tenant-local UTC-midnight date, not the raw instant (UTC+3 near midnight)', async () => {
+      // approval_date is @db.Date. At 2026-07-18T23:00Z a UTC+3 tenant's local day
+      // has already rolled to 2026-07-19; the stored value must be that
+      // tenant-local calendar date at UTC midnight, NOT new Date() which Postgres
+      // would truncate to the UTC 18th (off-by-one east of UTC).
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-18T23:00:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
+        id: 'att-1',
+        status: 'approved',
+      });
+
+      await service.approveAttachment('att-1', 'tenant-a', 'approver-1');
+
+      const call =
+        mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
+      expect(call.data.approval_date.getTime()).toBe(
+        Date.parse('2026-07-19T00:00:00.000Z'),
+      );
+      jest.useRealTimers();
+    });
+
     it('approveAttachment 404s when the row is absent in the tenant', async () => {
       mockPrismaService.industry_attachments.updateMany.mockResolvedValue({
         count: 0,
@@ -346,7 +373,9 @@ describe('TvetAttachmentsService', () => {
       // Freeze mid-afternoon UTC: the instant (new Date()) carries a nonzero
       // time-of-day, but end_date is @db.Date (calendar date at UTC midnight).
       jest.useFakeTimers().setSystemTime(new Date('2026-07-16T14:30:00.000Z'));
-      mockPrismaService.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'UTC',
+      });
       mockPrismaService.industry_attachments.findMany.mockResolvedValue([]);
 
       await service.findAttachments('tenant-a', { ongoing: true });

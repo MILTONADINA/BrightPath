@@ -39,8 +39,7 @@ export class TvetAttachmentsService {
     // R86-03: idempotency BEFORE the create — industry_attachments has no natural
     // @@unique, so a retry/double-click/offline-replay would insert a duplicate.
     // Dedup on the tenant-scoped natural key (tenant_id, enrollment_id,
-    // company_name, start_date), limited to active statuses (NOT terminal:
-    // completed/rejected/cancelled) so a fresh placement is allowed. Prior row wins.
+    // company_name, start_date), limited to active statuses (NOT terminal) so a fresh placement is allowed. Prior row wins.
     const existing = await this.prisma.industry_attachments.findFirst({
       where: {
         tenant_id: createData.tenant_id,
@@ -131,6 +130,7 @@ export class TvetAttachmentsService {
   // guarded updateMany scoped by tenant_id + the expected source status, then a
   // re-read. A concurrent double-flip -> 409; absent/foreign row -> 404.
   async approveAttachment(id: string, tenantId: string, approverId: string) {
+    const approvalDate = await startOfTenantLocalDay(this.prisma, tenantId);
     return transitionAttachmentStatus(
       this.prisma,
       id,
@@ -139,7 +139,7 @@ export class TvetAttachmentsService {
       {
         status: 'approved',
         approved_by: approverId,
-        approval_date: new Date(),
+        approval_date: approvalDate,
       },
       'Attachment is not pending approval',
     );

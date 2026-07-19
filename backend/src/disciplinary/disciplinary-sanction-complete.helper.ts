@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 /**
  * Complete a disciplinary sanction. Extracted from DisciplinaryHearingsService
@@ -24,9 +25,13 @@ export async function completeSanction(
     where: { id, tenant_id: tenantId },
   });
   if (!sanction) throw new NotFoundException('Sanction not found');
+  // end_date is @db.Date: write the tenant-local calendar day (UTC-midnight),
+  // else `new Date()` truncates to the UTC day and an east-of-UTC tenant near
+  // local midnight records the wrong date.
+  const endDate = new Date(await resolveTenantLocalDate(prisma, tenantId));
   const { count } = await prisma.disciplinary_sanctions.updateMany({
     where: { id, tenant_id: tenantId, status: { not: 'completed' } },
-    data: { status: 'completed', end_date: new Date(), notes },
+    data: { status: 'completed', end_date: endDate, notes },
   });
   if (count === 0) throw new ConflictException('Sanction already completed');
   return prisma.disciplinary_sanctions.findFirst({

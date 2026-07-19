@@ -169,4 +169,25 @@ describe('ResourceViewerDialog', () => {
     wrap(<ResourceViewerDialog open={true} onOpenChange={vi.fn()} resource={ebookRes} />);
     expect(screen.getByTitle('Ebook Title')).toBeTruthy();
   });
+
+  it('does NOT open a javascript: resource_url and shows an error toast', async () => {
+    const { toast } = await import('sonner');
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    // eslint-disable-next-line no-script-url
+    const evilRes = { ...pdfResource, resource_type: 'audio', resource_url: 'javascript:alert(document.cookie)' };
+    wrap(<ResourceViewerDialog open={true} onOpenChange={vi.fn()} resource={evilRes} />);
+    fireEvent.click(screen.getByText('Open in New Tab'));
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalled();
+    openSpy.mockRestore();
+  });
+
+  it('opens a valid https resource_url via window.open', async () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const okRes = { ...pdfResource, resource_type: 'audio', resource_url: 'https://example.com/audio.mp3' };
+    wrap(<ResourceViewerDialog open={true} onOpenChange={vi.fn()} resource={okRes} />);
+    fireEvent.click(screen.getByText('Open in New Tab'));
+    expect(openSpy).toHaveBeenCalledWith('https://example.com/audio.mp3', '_blank', 'noopener,noreferrer');
+    openSpy.mockRestore();
+  });
 });

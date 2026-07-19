@@ -1,4 +1,5 @@
 import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { InvoicesService } from './invoices.service';
 import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
@@ -128,13 +129,17 @@ export class FinanceInvoiceOpsService {
     }));
     const total = items.reduce((s, it) => s + it.amount, 0);
     const issueDate = new Date(stamp).toISOString().slice(0, 10);
+    // Per-run entropy: two bulk runs firing in the same millisecond would mint
+    // identical `BULK-${stamp}-${i}` numbers and collide on
+    // @@unique([tenant_id, invoice_number]) — dropping students from billing.
+    const run = randomUUID().split('-')[0].toUpperCase();
     let created = 0;
     const errors: { studentId: string; error: string }[] = [];
     for (let i = 0; i < dto.studentIds.length; i += 1) {
       const studentId = dto.studentIds[i];
       try {
         await this.invoices.create(userId, {
-          invoice_number: `BULK-${stamp}-${i}`,
+          invoice_number: `BULK-${stamp}-${run}-${i}`,
           student_id: studentId,
           academic_year_id: dto.academicYearId,
           term_id: dto.termId,

@@ -31,6 +31,9 @@ describe('DisciplinaryIncidentsService (direct branch coverage)', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
   };
 
   beforeEach(async () => {

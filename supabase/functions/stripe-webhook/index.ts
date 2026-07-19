@@ -117,11 +117,26 @@ export async function creditFeeInvoice(
   if (!row.invoice_id || !row.tenant_id) return false;
   const amount = overrideAmount ?? Number(row.amount ?? 0);
   if (!Number.isFinite(amount) || amount <= 0) return false;
-  await client.rpc("credit_invoice_amount_paid", {
+  // supabase-js .rpc RESOLVES (does NOT throw) on a DB error — the returned
+  // { error } must be inspected. Leaving it unchecked let a transient credit
+  // failure pass for success: the payment stayed 'completed' while the invoice
+  // was never credited, the idempotency gate then suppressed the retry, and the
+  // stale-payment cron (scans status='pending') never reconciled it. Throw on a
+  // failed credit so the CALLER reverts the committed status flip and returns
+  // 5xx for the provider to retry cleanly.
+  const result = await client.rpc("credit_invoice_amount_paid", {
     p_invoice_id: row.invoice_id,
     p_tenant_id: row.tenant_id,
     p_amount: sign * amount,
   });
+  const rpcError = (result as { error?: unknown } | null | undefined)?.error;
+  if (rpcError) {
+    throw new Error(
+      `credit_invoice_amount_paid failed for invoice ${row.invoice_id}: ${
+        rpcError instanceof Error ? rpcError.message : String(rpcError)
+      }`,
+    );
+  }
   return true;
 }
 
@@ -288,13 +303,17 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
 
     // ------------------------------------------------------------------------
     // Idempotency gate (mirrors the mpesa-webhook pattern): persist the Stripe
-    // event.id to webhook_logs.(provider,event_id) — a UNIQUE key — BEFORE any
-    // settlement mutation. Stripe guarantees at-least-once delivery, so a
-    // re-delivered payment_intent.succeeded (or one arriving after a refund)
-    // would otherwise double-credit the invoice. The first delivery wins the
-    // insert; a replay hits the unique violation (Postgres 23505) and we drop
-    // it without mutating anything. Resolve the tenant up-front from the linked
-    // payment row (created at initiation), so the dedup row is tenant-scoped.
+    // event.id to webhook_logs.(provider,event_id) — a UNIQUE key. Stripe
+    // guarantees at-least-once delivery, so a re-delivered event would otherwise
+    // re-run settlement. The dedup row is now recorded AFTER settlement (invoice
+    // credit) confirms — see the recordDedupMarker() call below the switch:
+    // writing it up-front left a marker that, on a transient credit failure
+    // returning 5xx, permanently suppressed Stripe's retry (money captured,
+    // invoice never credited). Idempotency across the window before the marker
+    // is written is guaranteed instead by the status-guarded fee/subscription
+    // UPDATEs (a replay matches 0 rows) plus the refund path's cumulative
+    // refunded_amount delta tracking (a replay computes delta 0). Resolve the
+    // tenant up-front from the linked payment row so the marker is tenant-scoped.
     // ------------------------------------------------------------------------
     const eventObject = event.data.object as Record<string, unknown>;
     // The settlement key is the PaymentIntent id (it is what `payment_reference`
@@ -325,7 +344,22 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       }
     }
 
-    if (logTenantId) {
+    if (!logTenantId) {
+      console.warn(
+        `[Stripe Webhook] Cannot resolve tenant for event ${event.id} (ref: ${
+          settleRef ?? "(none)"
+        }) — no dedup marker will be recorded`,
+      );
+    }
+
+    // Record the settled/dedup marker for this event. Called ONLY AFTER the
+    // switch below has settled + credited without error, so a 5xx returned on a
+    // credit failure never leaves a marker that suppresses Stripe's retry.
+    // Returns a Response to short-circuit with (a 200 duplicate on the unique
+    // 23505 violation from a genuine replay, or a 500 on any other insert
+    // failure) or null to continue to the success response.
+    const recordDedupMarker = async (): Promise<Response | null> => {
+      if (!logTenantId) return null;
       const { error: dedupError } = await supabase
         .from("webhook_logs")
         .insert({
@@ -336,43 +370,37 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
           payload: event.data.object,
           processed_at: new Date().toISOString(),
         });
-      if (dedupError) {
-        // 23505 = unique_violation -> this event.id was already processed.
-        // Drop the replay BEFORE any settlement mutation.
-        if (dedupError.code === "23505") {
-          console.warn(
-            `[Stripe Webhook] Duplicate event ${event.id} — already processed, dropping replay`,
-          );
-          return new Response(
-            JSON.stringify({ received: true, duplicate: true }),
-            {
-              status: 200,
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            },
-          );
-        }
-        // Any other insert error means we could not record the dedup key, so we
-        // cannot safely settle (a later retry might double-process). Fail so
-        // Stripe retries once the transient condition clears.
-        console.error(
-          `[Stripe Webhook] Dedup log insert failed for ${event.id}:`,
-          dedupError,
+      if (!dedupError) return null;
+      if (dedupError.code === "23505") {
+        // Unique violation -> this event.id was already fully settled on an
+        // earlier delivery; the re-run of the switch above was an idempotent
+        // no-op (status guards / refunded_amount delta). Acknowledge as a
+        // duplicate.
+        console.warn(
+          `[Stripe Webhook] Duplicate event ${event.id} — already processed`,
         );
         return new Response(
-          JSON.stringify({ error: "Webhook processing failed" }),
+          JSON.stringify({ received: true, duplicate: true }),
           {
-            status: 500,
+            status: 200,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           },
         );
       }
-    } else {
-      console.warn(
-        `[Stripe Webhook] Cannot resolve tenant for event ${event.id} (ref: ${
-          settleRef ?? "(none)"
-        }) — skipping settlement`,
+      // Any other insert error means the marker could not be recorded. Fail so
+      // Stripe retries; the retry re-settles as a no-op then re-attempts this.
+      console.error(
+        `[Stripe Webhook] Dedup marker insert failed for ${event.id}:`,
+        dedupError,
       );
-    }
+      return new Response(
+        JSON.stringify({ error: "Webhook processing failed" }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
+    };
 
     // Handle the event. Every fee-path UPDATE is scoped to its expected source
     // state so settlement is idempotent + monotonic:
@@ -383,8 +411,10 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     //   completed -> refunded    (FULL charge.refunded — terminal)
     // A refund can therefore never resurrect a payment to completed, and a
     // re-delivered succeeded after a refund matches 0 rows (no longer pending).
-    // Per-event replays are dropped earlier by the webhook_logs unique gate, so
-    // keeping the row 'completed' across partial refunds does not re-credit.
+    // The webhook_logs dedup marker is now written AFTER this switch settles
+    // (recordDedupMarker), so replay idempotency rests on these status guards
+    // plus the refund path's cumulative refunded_amount delta (a replayed
+    // partial refund recomputes delta 0), NOT on an up-front unique gate.
     switch (event.type) {
       case "payment_intent.succeeded": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
@@ -398,7 +428,32 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
           // Credit the linked invoice's amount_paid atomically — see
           // creditFeeInvoice. Only runs because the row transitioned
           // pending->completed above, so replays never re-credit.
-          await creditFeeInvoice(supabase, feeRows[0], 1);
+          try {
+            await creditFeeInvoice(supabase, feeRows[0], 1);
+          } catch (creditErr) {
+            // The credit failed AFTER the pending->completed flip committed.
+            // REVERT the flip (guarded by status='completed' so only this
+            // invocation's own flip is undone) so the payment returns to
+            // 'pending' — re-arming both the idempotency gate and the
+            // stale-payment cron — and return 5xx WITHOUT recording the dedup
+            // marker so Stripe RETRIES and re-processes the credit cleanly.
+            console.error(
+              `[Stripe Webhook] Invoice credit failed for ${paymentIntent.id}; reverting completed->pending:`,
+              creditErr,
+            );
+            await supabase
+              .from("payments")
+              .update({ status: "pending" })
+              .eq("id", feeRows[0].id)
+              .eq("status", "completed");
+            return new Response(
+              JSON.stringify({ error: "Invoice credit failed" }),
+              {
+                status: 500,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              },
+            );
+          }
         } else if (!(await feePaymentExists(paymentIntent.id))) {
           // Only fall back to the subscription flow when there is genuinely no
           // fee row — not when the fee row exists but is already settled.
@@ -486,10 +541,11 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
           // on the UPDATE makes the read->compute->write sequence safe against
           // a concurrent settlement: a racing event that already moved the row
           // matches 0 rows and is a no-op.
+          const wroteStatus = fullyRefunded ? "refunded" : "completed";
           const { data: updated } = await supabase
             .from("payments")
             .update({
-              status: fullyRefunded ? "refunded" : "completed",
+              status: wroteStatus,
               metadata: {
                 ...(row.metadata ?? {}),
                 stripe_event_id: event.id,
@@ -504,7 +560,39 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
             // Symmetric reversal: debit only the newly-refunded delta off the
             // invoice (sign=-1) so amount_paid + balance stay truthful instead
             // of reporting revenue that was handed back.
-            await creditFeeInvoice(supabase, row, -1, delta);
+            try {
+              await creditFeeInvoice(supabase, row, -1, delta);
+            } catch (debitErr) {
+              // The debit RPC failed AFTER the refund state (status +
+              // refunded_amount) was written. REVERT the row to its pre-event
+              // values (status 'completed', prior refunded_amount) so the
+              // reversal is re-applied on Stripe's retry instead of being lost
+              // — a re-delivery would otherwise match 0 rows (full refund) or
+              // compute delta 0 (partial), never re-issuing the debit. Return
+              // 5xx WITHOUT recording the dedup marker so Stripe retries.
+              console.error(
+                `[Stripe Webhook] Refund debit failed for ${intentId}; reverting ${wroteStatus}->completed:`,
+                debitErr,
+              );
+              await supabase
+                .from("payments")
+                .update({
+                  status: "completed",
+                  metadata: { ...(row.metadata ?? {}) },
+                })
+                .eq("id", row.id)
+                .eq("status", wroteStatus);
+              return new Response(
+                JSON.stringify({ error: "Invoice refund reversal failed" }),
+                {
+                  status: 500,
+                  headers: {
+                    ...corsHeaders,
+                    "Content-Type": "application/json",
+                  },
+                },
+              );
+            }
           }
         } else if (!(await feePaymentExists(intentId))) {
           await reconcileSubscriptionPayment(intentId, "completed", "refunded");
@@ -515,6 +603,12 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       default:
         console.warn(`Unhandled event type: ${event.type}`);
     }
+
+    // Settlement + credit succeeded (or was a no-op) — NOW record the dedup
+    // marker. On a genuine replay this hits the unique 23505 and returns a 200
+    // duplicate; any other insert error returns 5xx for Stripe to retry.
+    const dedupResponse = await recordDedupMarker();
+    if (dedupResponse) return dedupResponse;
 
     return new Response(JSON.stringify({ received: true }), {
       status: 200,

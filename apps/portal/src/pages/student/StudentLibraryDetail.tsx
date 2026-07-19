@@ -11,8 +11,10 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import PersonIcon from "@mui/icons-material/Person";
 import PlaceIcon from "@mui/icons-material/Place";
 import VideocamIcon from "@mui/icons-material/Videocam";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { sanitizeUrl } from "@/lib/security";
 import {
   Dialog,
   DialogContent,
@@ -228,9 +230,18 @@ export function ResourceViewerDialog({
                     {resource.resource_url && (
                       <Button
                         sx={{ mt: 2 }}
-                        onClick={() =>
-                          window.open(resource.resource_url!, "_blank")
-                        }
+                        onClick={() => {
+                          const safe = resource.resource_url
+                            ? sanitizeUrl(resource.resource_url)
+                            : null;
+                          if (!safe) {
+                            toast.error(
+                              "This resource link is invalid or unsafe and cannot be opened",
+                            );
+                            return;
+                          }
+                          window.open(safe, "_blank", "noopener,noreferrer");
+                        }}
                       >
                         <OpenInNewIcon sx={{ fontSize: 16, mr: 1 }} />
                         Open in New Tab

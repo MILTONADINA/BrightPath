@@ -97,10 +97,23 @@ describe('FinancePlatformWritesService', () => {
       amount: 100,
       total_amount: 100,
       status: 'pending',
-      invoice_number: 'SUB-1700000000000',
     });
+    // High-entropy number (UUID-derived suffix) — same-ms creates never collide.
+    expect(data.invoice_number).toMatch(/^SUB-[0-9A-Z]+-[0-9A-F]{12}$/);
     expect(data.line_items[0]).toEqual({ description: 'June', amount: 100 });
     expect(data.due_date).toBeInstanceOf(Date);
+  });
+
+  it('createTenantInvoice mints distinct numbers for same-millisecond invoices', async () => {
+    const stamp = 1_700_000_000_000;
+    const dto = { amount: 100, description: 'June', due_date: '2026-07-15' };
+    await service.createTenantInvoice('tenant-9', dto, stamp);
+    await service.createTenantInvoice('tenant-9', dto, stamp);
+    const a = prisma.subscription_invoices.create.mock.calls[0][0].data
+      .invoice_number;
+    const b = prisma.subscription_invoices.create.mock.calls[1][0].data
+      .invoice_number;
+    expect(a).not.toBe(b);
   });
 
   it('recordSubscriptionPayment writes a tenant-scoped payment + settles a fully-covered invoice', async () => {

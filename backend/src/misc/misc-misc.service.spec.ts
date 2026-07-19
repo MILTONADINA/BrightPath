@@ -9,6 +9,7 @@ import { MiscTvetEquipmentService } from './misc-tvet-equipment.service';
 import { MiscCourseUnitsImportService } from './misc-course-units-import.service';
 import { MiscAuthOtpService } from './misc-auth-otp.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 describe('MiscHouseholdStudentsService', () => {
   let service: MiscHouseholdStudentsService;
@@ -222,10 +223,14 @@ describe('MiscCourseUnitsImportService', () => {
     expect(res.errors[0]).toMatchObject({ row: 1, field: 'course_code' });
   });
 
-  it('records a row error when the unit create throws', async () => {
+  it('records a row error when the unit create throws (raw message sanitized)', async () => {
     prisma.courses.findMany.mockResolvedValue([{ id: 'c1', course_code: 'X' }]);
+    // A raw Prisma error carries the failing column/constraint name; it must
+    // never reach the client.
     prisma.course_units.create.mockRejectedValueOnce(
-      new Error('duplicate unit_code'),
+      new Error(
+        'Unique constraint failed on the constraint: `course_units_unit_code_key`',
+      ),
     );
 
     const res = await service.importUnits('u1', {
@@ -243,11 +248,28 @@ describe('MiscCourseUnitsImportService', () => {
 
     expect(res.successful).toBe(0);
     expect(res.failed).toBe(1);
-    expect(res.errors[0]).toMatchObject({
-      row: 1,
-      field: 'unit_code',
-      message: 'duplicate unit_code',
+    expect(res.errors[0]).toMatchObject({ row: 1, field: 'unit_code' });
+    // Generic, non-leaking message — no column/constraint/SQL detail.
+    expect(res.errors[0].message).toBe('Row 1 could not be imported');
+    expect(res.errors[0].message).not.toMatch(/constraint|course_units|unit_code_key/i);
+  });
+
+  it('maps a known Prisma P2002 error to a friendly, non-leaking message', async () => {
+    prisma.courses.findMany.mockResolvedValue([{ id: 'c1', course_code: 'X' }]);
+    const prismaErr = new Prisma.PrismaClientKnownRequestError(
+      'Unique constraint failed on the fields: (`unit_code`)',
+      { code: 'P2002', clientVersion: '5.0.0' },
+    );
+    prisma.course_units.create.mockRejectedValueOnce(prismaErr);
+
+    const res = await service.importUnits('u1', {
+      units: [{ course_code: 'X', unit_code: 'U1', unit_name: 'Unit 1' }],
     });
+
+    expect(res.errors[0].message).toBe(
+      'A record with these details already exists.',
+    );
+    expect(res.errors[0].message).not.toMatch(/unit_code|constraint|failed/i);
   });
 
   it('falls back to a generic message when a non-Error is thrown', async () => {
@@ -258,7 +280,7 @@ describe('MiscCourseUnitsImportService', () => {
       units: [{ course_code: 'X', unit_code: 'U1', unit_name: 'Unit 1' }],
     });
 
-    expect(res.errors[0].message).toBe('Failed to import unit');
+    expect(res.errors[0].message).toBe('Row 1 could not be imported');
   });
 
   it('imports a unit when course resolves', async () => {

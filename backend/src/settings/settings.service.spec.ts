@@ -60,7 +60,8 @@ describe('SettingsService', () => {
       findMany: jest.fn(),
     },
     // getNextAdmissionNumber now claims the counter atomically via a single
-    // UPDATE ... RETURNING (raw SQL), not a read-then-update.
+    // INSERT ... ON CONFLICT ... RETURNING (raw SQL) that also seeds a missing
+    // row, not a read-then-update.
     $queryRaw: jest.fn(),
   };
 
@@ -254,6 +255,7 @@ describe('SettingsService', () => {
       mockPrismaService.admission_number_settings.findUnique.mockResolvedValue(
         null,
       );
+      mockPrismaService.$queryRaw.mockResolvedValue([{ current_number: 1 }]);
 
       const result = await service.getNextAdmissionNumber('tenant-1');
 
@@ -276,7 +278,7 @@ describe('SettingsService', () => {
       expect(result).toBe('STD0042/25');
     });
 
-    it('claims the number with a SINGLE atomic UPDATE ... RETURNING (no read-modify-write)', async () => {
+    it('claims the number with a SINGLE atomic INSERT ... ON CONFLICT ... RETURNING (no read-modify-write)', async () => {
       mockPrismaService.admission_number_settings.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
         prefix: '',
@@ -297,8 +299,13 @@ describe('SettingsService', () => {
       // Exactly one raw atomic increment statement runs.
       expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
       const sql = mockPrismaService.$queryRaw.mock.calls[0][0];
-      expect(sql.sql).toMatch(/UPDATE public\.admission_number_settings/);
-      expect(sql.sql).toMatch(/current_number\s*=\s*COALESCE\(current_number/);
+      // INSERT ... ON CONFLICT both seeds a missing row and increments an
+      // existing one atomically (no constant '0001' when the row is absent).
+      expect(sql.sql).toMatch(/INSERT INTO public\.admission_number_settings/);
+      expect(sql.sql).toMatch(/ON CONFLICT \(tenant_id\) DO UPDATE/);
+      expect(sql.sql).toMatch(
+        /COALESCE\(admission_number_settings\.current_number/,
+      );
       expect(sql.sql).toMatch(/RETURNING/);
       // The tenant id is bound (scoped) to the statement.
       expect(sql.values).toContain('tenant-1');
@@ -692,14 +699,18 @@ describe('SettingsService', () => {
   // Branch coverage: getNextAdmissionNumber — null fields fallback
   // =========================================================================
   describe('getNextAdmissionNumber — null setting fields', () => {
-    it('should return 0001 when no settings exist', async () => {
+    it('seeds+claims (0001) via the atomic statement when no settings exist', async () => {
       mockPrismaService.admission_number_settings.findUnique.mockResolvedValue(
         null,
       );
+      // No settings row: the INSERT ... ON CONFLICT seeds it and claims 1 — the
+      // old code returned a constant '0001' every time (duplicate admissions).
+      mockPrismaService.$queryRaw.mockResolvedValue([{ current_number: 1 }]);
 
       const result = await service.getNextAdmissionNumber('tenant-1');
 
       expect(result).toBe('0001');
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalled();
     });
 
     it('should use defaults when current_number, padding, prefix, suffix are null', async () => {

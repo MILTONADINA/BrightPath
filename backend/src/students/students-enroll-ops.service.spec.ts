@@ -16,6 +16,9 @@ describe('StudentsEnrollOpsService', () => {
     students: { findFirst: jest.fn(), create: jest.fn() },
     classes: { findFirst: jest.fn() },
     class_sections: { findFirst: jest.fn() },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     student_enrollments: { updateMany: jest.fn(), create: jest.fn() },
     // R9-09: assignToClass now wraps demote + create in $transaction. The mock
     // runs the callback against a tx that proxies the same enrollment mocks so

@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { Prisma } from '@prisma/client';
 
 describe('StudentsService', () => {
   let service: StudentsService;
@@ -50,6 +51,9 @@ describe('StudentsService', () => {
     },
     academic_years: {
       findFirst: jest.fn().mockResolvedValue({ id: 'ay-1' }),
+    },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
     },
   };
 
@@ -1303,13 +1307,17 @@ describe('StudentsService', () => {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
       };
 
-      // First call succeeds, second fails
+      // First call succeeds, second fails with a raw Prisma error whose message
+      // carries the failing column/constraint name.
       let callCount = 0;
       mockPrismaService.$transaction = jest
         .fn()
         .mockImplementation(async () => {
           callCount++;
-          if (callCount === 2) throw new Error('Duplicate admission number');
+          if (callCount === 2)
+            throw new Error(
+              'Unique constraint failed on the fields: (`admission_number`,`tenant_id`)',
+            );
           return { id: `student-${callCount}` };
         });
 
@@ -1336,12 +1344,54 @@ describe('StudentsService', () => {
 
       expect(result.successful).toBe(1);
       expect(result.failed).toBe(1);
-      // Per-row diagnostics are now surfaced instead of being swallowed.
+      // Per-row diagnostics are surfaced, but SANITIZED — no raw column /
+      // constraint / SQL detail may reach the client.
       expect(result.errors).toHaveLength(1);
       expect(result.errors[0]).toEqual({
         row: 1,
-        message: 'Duplicate admission number',
+        message: 'Row 1 could not be imported',
       });
+      expect(result.errors[0].message).not.toMatch(
+        /constraint|admission_number|tenant_id/i,
+      );
+    });
+
+    it('maps a known Prisma P2002 failure to a friendly, non-leaking message', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.organizations = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+      };
+      mockPrismaService.$transaction = jest.fn().mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError(
+          'Unique constraint failed on the fields: (`admission_number`)',
+          { code: 'P2002', clientVersion: '5.0.0' },
+        ),
+      );
+
+      const result = await service.bulkImport(
+        [
+          {
+            first_name: 'A',
+            last_name: 'B',
+            admission_number: 'A1',
+            date_of_birth: '2010-01-01',
+            gender: 'male',
+            enrollment_date: '2025-01-01',
+          },
+        ],
+        'tenant-1',
+        'user-1',
+      );
+
+      expect(result.failed).toBe(1);
+      expect(result.errors[0].message).toBe(
+        'A record with these details already exists.',
+      );
+      expect(result.errors[0].message).not.toMatch(
+        /admission_number|constraint|failed/i,
+      );
     });
   });
 

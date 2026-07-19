@@ -1,14 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { sanitizeImportError } from '../common/errors/sanitize-import-error';
 import { StudentsCreateHelpersService } from './students-create-helpers.service';
 import { ChildConsentPolicyService } from './child-consent-policy.service';
 
 @Injectable()
 export class StudentsMutationsService {
+  private readonly logger = new Logger(StudentsMutationsService.name);
+
   constructor(
     private prisma: PrismaService,
     private auditService: AuditService,
@@ -158,9 +161,12 @@ export class StudentsMutationsService {
         successful++;
       } catch (e) {
         failed++;
+        // Log the raw error server-side but return only a client-safe message —
+        // a raw Prisma error leaks column/constraint names and other tenants'
+        // values.
         errors.push({
           row: i,
-          message: e instanceof Error ? e.message : 'Unknown error',
+          message: sanitizeImportError(this.logger, e, i),
         });
       }
     }

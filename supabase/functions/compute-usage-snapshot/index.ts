@@ -25,6 +25,33 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    // Writing a tenant_usage_snapshots row is an admin/finance/platform billing
+    // operation (this uses the RLS-bypassing service-role key). Without a role
+    // gate, any authenticated tenant member could loop this endpoint and insert
+    // unbounded duplicate usage snapshots, polluting the metering series that
+    // drives subscription limits/billing. Fail closed unless the caller holds a
+    // billing/admin role in this tenant (roles live in user_roles, never the body).
+    const USAGE_ADMIN_ROLES = [
+      "admin",
+      "school_admin",
+      "principal",
+      "owner",
+      "finance",
+      "bursar",
+      "platform_admin",
+    ];
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", caller.userId)
+      .eq("tenant_id", tenantId);
+    if (!callerRoles?.some((r) => USAGE_ADMIN_ROLES.includes(r.role))) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
     // Get counts for the tenant
     const { count: students } = await supabase
       .from("students")

@@ -202,6 +202,38 @@ describe('MiscGuardianVerifyService', () => {
     expect(emailService.sendEmail).not.toHaveBeenCalled();
   });
 
+  // Locking test (SMS/email-bombing + cost abuse): a 2nd sendOtp within the 60s
+  // resend cooldown must be rejected (429) BEFORE any new code is minted or
+  // delivered — otherwise one caller could fire ~120 real messages/min at a
+  // guardian. The cooldown reads the last-sent stamp off the pending row.
+  it('sendOtp rejects a 2nd send within the 60s cooldown without delivering', async () => {
+    // A pending row that already carries a code was sent 5s ago.
+    prisma.parent_verifications.findFirst.mockResolvedValue({
+      updated_at: new Date(Date.now() - 5000),
+    });
+    prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(
+      service.sendOtp('u1', { parent_id: 'p1', method: 'phone' }),
+    ).rejects.toMatchObject({ status: 429 });
+
+    // No new code minted, and NOTHING dispatched out-of-band.
+    expect(prisma.parent_verifications.updateMany).not.toHaveBeenCalled();
+    expect(smsService.sendSms).not.toHaveBeenCalled();
+    expect(emailService.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('sendOtp allows a resend once the cooldown has elapsed', async () => {
+    // Last send was 2 minutes ago — well past the 60s cooldown.
+    prisma.parent_verifications.findFirst.mockResolvedValue({
+      updated_at: new Date(Date.now() - 120000),
+    });
+    prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
+    await service.sendOtp('u1', { parent_id: 'p1', method: 'phone' });
+    expect(prisma.parent_verifications.updateMany).toHaveBeenCalled();
+    expect(smsService.sendSms).toHaveBeenCalled();
+  });
+
   it('sendOtp emails the guardian when method=email', async () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
     await service.sendOtp('u1', { parent_id: 'p1', method: 'email' });

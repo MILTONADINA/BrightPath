@@ -45,6 +45,9 @@ describe('EnrollmentsService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
   };
 

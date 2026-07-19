@@ -35,6 +35,21 @@ class SyncQueueMutations {
       return;
     }
 
+    // Fix (in-flight coalescing): a `syncing` op for the same entity is already
+    // mid-send with STALE data — it can't be coalesced in place (its request is
+    // gone). Flag it SUPERSEDED and append the newer op as its own pending entry
+    // so the newer intent wins on apply. The drain (SyncService) orders the new
+    // op AFTER the in-flight one and drops the stale op if it fails, so an older
+    // op can never overwrite a newer one for the same (table, entityId, type).
+    for (final op in q) {
+      if (op.status == SyncStatus.syncing &&
+          op.table == operation.table &&
+          op.entityId == operation.entityId &&
+          op.type == operation.type) {
+        op.superseded = true;
+      }
+    }
+
     // Capacity guard (Finding #23). Only evict TERMINAL (retry-exhausted) ops,
     // oldest-first; never drop an unresolved op — surface an error.
     if (q.length >= maxQueueSize) {

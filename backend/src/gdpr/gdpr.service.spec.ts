@@ -67,6 +67,13 @@ describe('GdprService', () => {
               findMany: jest.fn().mockResolvedValue([]),
               deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
             },
+            // Additional clinical PII erased in the same tx (R55).
+            clinic_visits: {
+              deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
+            immunization_records: {
+              deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+            },
             // Real per-student consent store revoked on erasure / included on export.
             parental_consents: {
               findMany: jest.fn().mockResolvedValue([]),
@@ -263,6 +270,35 @@ describe('GdprService', () => {
       expect(result.counts.gradesSoftDeleted).toBe(3);
       expect(result.counts.attendanceSoftDeleted).toBe(4);
       expect(result.counts.medicalRecordsErased).toBe(1);
+    });
+
+    it('also erases clinic_visits + immunization_records (medical PII must not survive erasure)', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'u1' });
+      prisma.students.findMany.mockResolvedValue([{ id: 'student-99' }]);
+      prisma.student_enrollments.updateMany.mockResolvedValue({ count: 0 });
+      prisma.grades.updateMany.mockResolvedValue({ count: 0 });
+      prisma.attendance_entries.deleteMany.mockResolvedValue({ count: 0 });
+      prisma.student_medical_records.deleteMany.mockResolvedValue({ count: 0 });
+      prisma.clinic_visits.deleteMany.mockResolvedValue({ count: 2 });
+      prisma.immunization_records.deleteMany.mockResolvedValue({ count: 3 });
+      prisma.notifications.deleteMany.mockResolvedValue({ count: 0 });
+      prisma.tenant_settings.findMany.mockResolvedValue([]);
+      prisma.security_audit_events.create.mockResolvedValue({});
+
+      const result = await service.requestDataErasure('u1', null, mockTenantId);
+
+      expect(prisma.clinic_visits.deleteMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: { in: ['student-99'] } }),
+        }),
+      );
+      expect(prisma.immunization_records.deleteMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: { in: ['student-99'] } }),
+        }),
+      );
+      expect(result.counts.clinicVisitsErased).toBe(2);
+      expect(result.counts.immunizationRecordsErased).toBe(3);
     });
   });
 

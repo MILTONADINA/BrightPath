@@ -11,6 +11,8 @@ import PlaceIcon from "@mui/icons-material/Place";
 import StarIcon from "@mui/icons-material/Star";
 import WorkIcon from "@mui/icons-material/Work";
 
+import { toast } from "sonner";
+import { sanitizeUrl } from "@/lib/security";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTVETLiaisonStats, useTVETPartners, useTVETPlacements, type Partner, type Placement } from "@/hooks/useTvet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -170,7 +172,7 @@ export default function LiaisonDashboard() {
                         View Details
                       </Button>
                       {partner.website && (
-                        <Button variant="outline" size="sm" aria-label="Open website" onClick={() => window.open(partner.website, '_blank', 'noopener,noreferrer')}>
+                        <Button variant="outline" size="sm" aria-label="Open website" onClick={() => { const u = sanitizeUrl(partner.website ?? ''); if (u) { window.open(u, '_blank', 'noopener,noreferrer'); } else { toast.error('This website link is invalid or unsafe and cannot be opened'); } }}>
                           <OpenInNewIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       )}

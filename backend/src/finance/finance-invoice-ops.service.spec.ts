@@ -107,7 +107,26 @@ describe('FinanceInvoiceOpsService', () => {
     const dto = invoices.create.mock.calls[0][1];
     expect(dto.total_amount).toBe(10000);
     expect(dto.items).toHaveLength(2);
-    expect(dto.invoice_number).toBe('BULK-1700000000000-0');
+    // Per-run entropy segment guards @@unique([tenant_id, invoice_number]).
+    expect(dto.invoice_number).toMatch(/^BULK-1700000000000-[0-9A-F]+-0$/);
+  });
+
+  it('bulkGenerate: concurrent runs in the same millisecond mint distinct numbers (no @@unique collision)', async () => {
+    prisma.fee_structures.findMany.mockResolvedValue([
+      { id: 'f1', name: 'Tuition', amount: 8000 },
+    ]);
+    const dto = {
+      studentIds: ['s1'],
+      academicYearId: 'ay1',
+      feeStructureIds: ['f1'],
+      dueDate: '2026-07-31',
+    };
+    // Same stamp (same ms) for both runs — only the per-run token differs.
+    await service.bulkGenerate(U, dto, 1_700_000_000_000);
+    await service.bulkGenerate(U, dto, 1_700_000_000_000);
+    const n1 = invoices.create.mock.calls[0][1].invoice_number;
+    const n2 = invoices.create.mock.calls[1][1].invoice_number;
+    expect(n1).not.toBe(n2);
   });
 
   it('bulkGenerate only bills from LIVE fee structures (R8-19: skips soft-deleted/inactive)', async () => {

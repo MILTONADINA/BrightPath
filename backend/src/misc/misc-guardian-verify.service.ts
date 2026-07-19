@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { enforceGuardianOtpCooldown } from './misc-guardian-otp-cooldown.helper';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { MiscGuardianOtpDeliveryService } from './misc-guardian-otp-delivery.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
@@ -109,6 +110,8 @@ export class MiscGuardianVerifyService {
    */
   async sendOtp(userId: string, dto: SendOtpDto): Promise<{ success: true }> {
     const tenantId = await this.resolveTenant(userId);
+    // 60s resend cooldown (429) — each send is a REAL SMS/email (anti-bomb).
+    await enforceGuardianOtpCooldown(this.prisma, tenantId, dto.parent_id);
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const expiresAt = new Date(
       Date.now() + MiscGuardianVerifyService.EXPIRY_MINUTES * 60 * 1000,

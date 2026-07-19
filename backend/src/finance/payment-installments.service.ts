@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 export interface DetailedInstallment {
   id: string;
@@ -118,7 +119,10 @@ export class PaymentInstallmentsService {
       where: { id: installment.id },
       data: {
         status: 'paid',
-        paid_date: new Date(),
+        // paid_date is @db.Date: write the tenant-local calendar date at
+        // UTC-midnight, else `new Date()` truncates to the UTC day and an
+        // east-of-UTC tenant near local midnight records the wrong date.
+        paid_date: new Date(await resolveTenantLocalDate(this.prisma, tenantId)),
         paid_amount: installment.amount,
         updated_at: new Date(),
       },

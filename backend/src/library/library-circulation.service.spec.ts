@@ -30,6 +30,9 @@ describe('LibraryCirculationService', () => {
       updateMany: jest.fn(),
       findMany: jest.fn(),
     },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     // The reservation upsert helper runs find+create inside a $transaction;
     // the mock invokes the callback with the same client surface.
     $transaction: jest.fn((fn: any) => fn(mockPrisma)),

@@ -28,6 +28,13 @@ class SyncOperation {
 
   String? lastError;
 
+  /// True once a NEWER op for the same (table, entityId, type) was enqueued
+  /// while this op was already in-flight (`syncing`). The in-flight request
+  /// already carries STALE data, so if it fails at the network it is dropped
+  /// (not retried) — the newer op wins on apply and its retry never re-clobbers
+  /// the newer intent. See SyncQueueMutations.enqueue / SyncService.processQueue.
+  bool superseded;
+
   /// Wall-clock ms of the last drain attempt, used to anchor retry backoff to
   /// the attempt time rather than the creation timestamp. Null until first
   /// attempt; falls back to [timestamp] when computing the next retry window.
@@ -44,6 +51,7 @@ class SyncOperation {
     this.conflictStrategy = ConflictStrategy.lastWriteWins,
     this.retries = 0,
     this.status = SyncStatus.pending,
+    this.superseded = false,
     this.lastError,
     this.lastAttemptAt,
     int? timestamp,
@@ -58,6 +66,7 @@ class SyncOperation {
     int? timestamp,
     int? retries,
     SyncStatus? status,
+    bool? superseded,
     ConflictStrategy? conflictStrategy,
     String? tenantId,
     String? userId,
@@ -75,6 +84,7 @@ class SyncOperation {
       conflictStrategy: conflictStrategy ?? this.conflictStrategy,
       retries: retries ?? this.retries,
       status: status ?? this.status,
+      superseded: superseded ?? this.superseded,
       lastError: lastError ?? this.lastError,
       lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
       timestamp: timestamp ?? this.timestamp,
@@ -90,6 +100,7 @@ class SyncOperation {
         'timestamp': timestamp,
         'retries': retries,
         'status': status.name,
+        'superseded': superseded,
         'conflictStrategy': conflictStrategy.name,
         'tenantId': tenantId,
         'userId': userId,
@@ -110,6 +121,7 @@ class SyncOperation {
         retries: (json['retries'] as int?) ?? 0,
         status: SyncStatus.values
             .byName((json['status'] as String?) ?? 'pending'),
+        superseded: (json['superseded'] as bool?) ?? false,
         lastError: json['lastError'] as String?,
         lastAttemptAt: json['lastAttemptAt'] as int?,
         timestamp: json['timestamp'] as int?,

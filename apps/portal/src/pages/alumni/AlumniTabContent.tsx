@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import Box from "@mui/material/Box";
+import { sanitizeUrl } from '@/lib/security';
 
 export interface AlumnusRecord {
   id: string;
@@ -158,8 +159,11 @@ export function MentorsList({ alumni }: { alumni: AlumnusRecord[] }) {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
               <div><strong>Occupation:</strong> {alumnus.current_occupation}</div>
               <div><strong>Company:</strong> {alumnus.current_company}</div>
-              {alumnus.linkedin_url && (
-                <a href={alumnus.linkedin_url} target="_blank" rel="noopener noreferrer">
+              {/* Only render a live link for an http(s) URL — a user-set
+                  linkedin_url of `javascript:…` would otherwise execute in the
+                  portal origin on click (rel=noopener does not block it). */}
+              {alumnus.linkedin_url && sanitizeUrl(alumnus.linkedin_url) && (
+                <a href={sanitizeUrl(alumnus.linkedin_url) as string} target="_blank" rel="noopener noreferrer">
                   LinkedIn Profile
                 </a>
               )}

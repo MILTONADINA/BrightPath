@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class DisciplinaryIncidentsService {
@@ -160,9 +161,13 @@ export class DisciplinaryIncidentsService {
       where: { id, tenant_id: tenantId },
     });
     if (!action) throw new NotFoundException('Action not found');
+    // completion_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
+    const completionDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
     return this.prisma.discipline_actions.update({
       where: { id },
-      data: { completed: true, completion_date: new Date(), notes },
+      data: { completed: true, completion_date: completionDate, notes },
     });
   }
 }

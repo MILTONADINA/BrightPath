@@ -20,6 +20,7 @@ describe('PaymentInstallmentsService', () => {
       update: jest.fn(),
       count: jest.fn(),
     },
+    tenants: { findUnique: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -32,6 +33,10 @@ describe('PaymentInstallmentsService', () => {
     }).compile();
     service = module.get(PaymentInstallmentsService);
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+    // Default tenant timezone = EAT (UTC+3) for the @db.Date write assertions.
+    mockPrisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
   });
 
   describe('findDetailedPlans', () => {
@@ -137,6 +142,38 @@ describe('PaymentInstallmentsService', () => {
       await service.markInstallmentPaid(userId, 'plan-1', 'inst-1');
 
       expect(mockPrisma.payment_plans.update).not.toHaveBeenCalled();
+    });
+
+    it('writes paid_date as the tenant-local calendar day (@db.Date), not the raw UTC instant, near local midnight', async () => {
+      // 2026-06-30T22:30:00Z is still 2026-06-30 in UTC but already
+      // 2026-07-01 01:30 in Africa/Nairobi (UTC+3). A raw `new Date()` would
+      // truncate to the UTC day (2026-06-30) — off by one for this EAT tenant.
+      jest.useFakeTimers().setSystemTime(new Date('2026-06-30T22:30:00.000Z'));
+      try {
+        mockPrisma.payment_plans.findFirst.mockResolvedValue({ id: 'plan-1' });
+        mockPrisma.payment_installments.findFirst.mockResolvedValue({
+          id: 'inst-1',
+          amount: 500,
+        });
+        mockPrisma.payment_installments.update.mockResolvedValue({
+          id: 'inst-1',
+          amount: 500,
+          due_date: new Date('2026-01-01'),
+          status: 'paid',
+          paid_date: new Date('2026-07-01'),
+        });
+        mockPrisma.payment_installments.count.mockResolvedValue(1);
+
+        await service.markInstallmentPaid(userId, 'plan-1', 'inst-1');
+
+        const writtenPaidDate =
+          mockPrisma.payment_installments.update.mock.calls[0][0].data
+            .paid_date;
+        // Tenant-local calendar day at UTC-midnight = 2026-07-01T00:00:00Z.
+        expect(writtenPaidDate.toISOString()).toBe('2026-07-01T00:00:00.000Z');
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('404s when the plan is not in the caller tenant', async () => {

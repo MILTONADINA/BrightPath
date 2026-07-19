@@ -254,6 +254,90 @@ describe('TransportAssignmentsService', () => {
         }),
       ).rejects.toThrow('db down');
     });
+
+    // Route seats are a bounded resource (transport_routes.capacity Int?).
+    it('rejects assigning a student into a full route (capacity reached)', async () => {
+      ok();
+      // Route has 2 seats; recount already returns 2 active riders -> full.
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+        capacity: 2,
+      });
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.transport_assignments.count.mockResolvedValue(2);
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+
+      await expect(
+        service.assignStudentToRoute({
+          studentId: 's1',
+          routeId: 'r1',
+          stopId: 'st1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(
+        mockPrismaService.transport_assignments.create,
+      ).not.toHaveBeenCalled();
+      // Recount is scoped to ACTIVE (is_active) rows for this route + tenant.
+      expect(mockPrismaService.transport_assignments.count).toHaveBeenCalledWith(
+        {
+          where: { route_id: 'r1', is_active: true, tenant_id: 'tenant-1' },
+        },
+      );
+    });
+
+    it('allows assignment when the route has a free seat (count < capacity)', async () => {
+      ok();
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+        capacity: 2,
+      });
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      mockPrismaService.transport_assignments.count.mockResolvedValue(1);
+      mockPrismaService.transport_assignments.create.mockResolvedValue({
+        id: 'a1',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+
+      await service.assignStudentToRoute({
+        studentId: 's1',
+        routeId: 'r1',
+        stopId: 'st1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(mockPrismaService.transport_assignments.create).toHaveBeenCalled();
+    });
+
+    it('treats a null capacity as unlimited (no recount block)', async () => {
+      ok();
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({
+        id: 'r1',
+        capacity: null,
+      });
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      // Even with many existing riders, a null capacity never blocks.
+      mockPrismaService.transport_assignments.count.mockResolvedValue(999);
+      mockPrismaService.transport_assignments.create.mockResolvedValue({
+        id: 'a1',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+
+      await service.assignStudentToRoute({
+        studentId: 's1',
+        routeId: 'r1',
+        stopId: 'st1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(mockPrismaService.transport_assignments.create).toHaveBeenCalled();
+    });
   });
 
   describe('removeStudentFromRoute', () => {

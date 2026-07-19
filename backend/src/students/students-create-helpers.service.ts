@@ -7,6 +7,7 @@ import { assertEnrollmentTargetsInTenant } from '../enrollments/enrollment-tenan
 import { ENROLLMENT_STATUS_ENROLLED } from './enrollment-status';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 // Sub-service holding the three optional side-effect blocks of student
 // creation that operate inside a Prisma transaction (guardian linking,
@@ -180,7 +181,10 @@ export class StudentsCreateHelpersService {
         academic_year_id,
         grade_level_id: section.grade_level_id,
         status: ENROLLMENT_STATUS_ENROLLED,
-        enrollment_date: new Date(),
+        // enrollment_date is @db.Date: tenant-local calendar day at UTC-midnight.
+        enrollment_date: new Date(
+          await resolveTenantLocalDate(this.prisma, tenant_id),
+        ),
         tenant_id,
       },
     });

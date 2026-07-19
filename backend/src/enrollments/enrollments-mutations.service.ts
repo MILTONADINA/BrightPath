@@ -6,6 +6,7 @@ import { EnrollmentsQueryService } from './enrollments-query.service';
 import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 import { applyActiveTransition } from './enrollment-status-guard';
 import { insertEnrollmentWithCapacity } from './enrollment-capacity-guard';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class EnrollmentsMutationsService {
@@ -157,6 +158,8 @@ export class EnrollmentsMutationsService {
       existing.academic_year_id,
     );
     if (existingTarget) return existingTarget;
+    // enrollment_date is @db.Date: resolve tenant-local calendar day (UTC-midnight) before the tx.
+    const enrollDate = new Date(await resolveTenantLocalDate(this.prisma, tenantId));
     return this.prisma.$transaction(async (tx) => {
       // R86 state-machine: guarded compare-and-set so an already-terminal
       // source enrolment cannot be re-transferred (which would mint another
@@ -175,7 +178,7 @@ export class EnrollmentsMutationsService {
           grade_level_id: newGradeLevelId ?? existing.grade_level_id,
           academic_year_id: existing.academic_year_id,
           tenant_id: existing.tenant_id,
-          enrollment_date: new Date(),
+          enrollment_date: enrollDate,
           status: 'enrolled',
         },
       });
@@ -186,9 +189,10 @@ export class EnrollmentsMutationsService {
     await this.querySvc.verifyEnrollmentOwnership(id, tenantId);
     // R86 state-machine: only an active enrolment may be completed (no
     // re-stamping a terminal row with a fresh completion_date).
+    // completion_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
     return applyActiveTransition(this.prisma, tenantId, id, {
       status: 'completed',
-      completion_date: new Date(),
+      completion_date: new Date(await resolveTenantLocalDate(this.prisma, tenantId)),
     });
   }
 }

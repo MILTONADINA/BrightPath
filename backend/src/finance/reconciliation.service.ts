@@ -1,16 +1,20 @@
 import {
   Injectable,
+  Logger,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { mapPrismaError } from '../common/filters/prisma-error.mapper';
 import { ReconciliationMatchingService } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { ReconciliationEngineService } from './reconciliation-engine.service';
 
 @Injectable()
 export class ReconciliationService {
+  private readonly logger = new Logger(ReconciliationService.name);
+
   constructor(
     private prisma: PrismaService,
     private matching: ReconciliationMatchingService,
@@ -133,8 +137,19 @@ export class ReconciliationService {
             matchedCount++;
           }
         } catch (e: unknown) {
-          const message = e instanceof Error ? e.message : 'Unknown error';
-          errors.push(`Payment ${p.id}: ${message}`);
+          // Log the raw fault server-side, but NEVER echo a raw Prisma message
+          // (constraint/column/SQL detail) to the client — return a friendly
+          // mapped message for known client faults, else a generic line.
+          this.logger.error(
+            `Auto-match failed for payment ${p.id}: ${
+              e instanceof Error ? e.message : String(e)
+            }`,
+            e instanceof Error ? e.stack : undefined,
+          );
+          const mapped = mapPrismaError(e);
+          errors.push(
+            `Payment ${p.id}: ${mapped ? mapped.message : 'could not be reconciled'}`,
+          );
         }
       }
 

@@ -33,6 +33,8 @@ export class GdprErasureService {
       gradesSoftDeleted: 0,
       attendanceSoftDeleted: 0,
       medicalRecordsErased: 0,
+      clinicVisitsErased: 0,
+      immunizationRecordsErased: 0,
       notificationsDeleted: 0,
       consentsRevoked: 0,
     };
@@ -110,6 +112,21 @@ export class GdprErasureService {
       });
       counts.medicalRecordsErased = medicalResult.count;
 
+      // Clinical PII also lives in clinic_visits (complaint/diagnosis/treatment/
+      // prescription/vitals) and immunization_records, both keyed by student_id.
+      // Erasing student_medical_records alone left these fully readable via the
+      // health-profile / clinic-visits / immunizations reads — so 'delete my
+      // data' was incomplete. Delete them in the SAME transaction.
+      const clinicResult = await tx.clinic_visits.deleteMany({
+        where: { student_id: { in: studentIds }, tenant_id: tenantId },
+      });
+      counts.clinicVisitsErased = clinicResult.count;
+
+      const immunizationResult = await tx.immunization_records.deleteMany({
+        where: { student_id: { in: studentIds }, tenant_id: tenantId },
+      });
+      counts.immunizationRecordsErased = immunizationResult.count;
+
       const consents = await tx.tenant_settings.findMany({
         where: {
           tenant_id: tenantId,
@@ -151,7 +168,7 @@ export class GdprErasureService {
         user_id: userId,
         event_type: 'data_erasure_completed',
         severity: 'high',
-        description: `Data erasure completed. Reason: ${reason ?? 'Not provided'}. Profile anonymized: ${counts.profileAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
+        description: `Data erasure completed. Reason: ${reason ?? 'Not provided'}. Profile anonymized: ${counts.profileAnonymized}, Enrollments: ${counts.enrollmentsSoftDeleted}, Medical: ${counts.medicalRecordsErased}, Clinic visits: ${counts.clinicVisitsErased}, Immunizations: ${counts.immunizationRecordsErased}, Notifications: ${counts.notificationsDeleted}, Consents revoked: ${counts.consentsRevoked}`,
         resolved: true,
       },
     });

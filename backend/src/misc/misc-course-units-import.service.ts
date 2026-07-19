@@ -1,9 +1,10 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CourseUnitImportRowDto,
   ImportCourseUnitsDto,
 } from './dto/misc-misc.dto';
+import { sanitizeImportError } from '../common/errors/sanitize-import-error';
 
 export interface ImportError {
   row: number;
@@ -18,6 +19,8 @@ export interface ImportError {
  */
 @Injectable()
 export class MiscCourseUnitsImportService {
+  private readonly logger = new Logger(MiscCourseUnitsImportService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   private async resolveTenant(userId: string): Promise<string> {
@@ -75,10 +78,13 @@ export class MiscCourseUnitsImportService {
         });
         successful++;
       } catch (err: unknown) {
+        // Log the raw error server-side but return only a client-safe message —
+        // a raw Prisma error leaks column/constraint names and other tenants'
+        // values.
         errors.push({
           row: i + 1,
           field: 'unit_code',
-          message: err instanceof Error ? err.message : 'Failed to import unit',
+          message: sanitizeImportError(this.logger, err, i + 1),
           value: unit.unit_code,
         });
       }

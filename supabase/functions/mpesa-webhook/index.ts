@@ -148,11 +148,27 @@ export async function settleFeePayment(
         // (the caller's mismatch guard has already proven they agree). Tenant
         // scoping is enforced inside the RPC. Reached only by the claim winner,
         // so the increment runs exactly once per real payment.
-        await client.rpc('credit_invoice_amount_paid', {
+        //
+        // supabase-js .rpc RESOLVES (does NOT throw) on a DB error, so the
+        // returned { error } MUST be inspected. Left unchecked, a transient
+        // credit failure passed for 'claimed-and-credited' while the claim had
+        // already flipped the row to 'completed' — the invoice stayed
+        // uncredited, the idempotency guard suppressed the retry, and the
+        // stale-payment cron (scans status='pending') never reconciled it.
+        // Throw on a failed credit so the caller reverts the flip to 'pending'.
+        const rpcResult = await client.rpc('credit_invoice_amount_paid', {
             p_invoice_id: pendingPayment.invoice_id,
             p_tenant_id: pendingPayment.tenant_id,
             p_amount: Number(pendingPayment.amount ?? 0),
         })
+        const rpcError = (rpcResult as { error?: unknown } | null | undefined)?.error
+        if (rpcError) {
+            throw new Error(
+                `credit_invoice_amount_paid failed for invoice ${pendingPayment.invoice_id}: ${
+                    rpcError instanceof Error ? rpcError.message : String(rpcError)
+                }`,
+            )
+        }
         return 'claimed-and-credited'
     }
 
@@ -441,13 +457,34 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
         // settleFeePayment makes the UPDATE the atomic claim — exactly one
         // invocation flips the still-pending row and credits; the loser gets
         // zero rows back and skips the credit. Mirrors MTN/Airtel/Stripe.
-        const settlement = await settleFeePayment(
-            supabase,
-            pendingPayment as PendingFeePayment,
-            status,
-            details?.mpesaReceiptNumber,
-            details !== null,
-        )
+        let settlement: SettlementResult
+        try {
+            settlement = await settleFeePayment(
+                supabase,
+                pendingPayment as PendingFeePayment,
+                status,
+                details?.mpesaReceiptNumber,
+                details !== null,
+            )
+        } catch (creditErr) {
+            // The credit failed AFTER the claim flipped the row to 'completed'.
+            // REVERT it to 'pending' (guarded by status='completed' so only this
+            // invocation's flip is undone) so the stale-payment reconciliation
+            // cron re-processes it and the idempotency guard no longer suppresses
+            // a Safaricom retry. Re-throw so the top-level catch ALSO persists a
+            // durable webhook_logs 'error' record for manual reconciliation.
+            console.error(
+                '[M-Pesa Webhook] Invoice credit failed; reverting completed->pending for',
+                pendingPayment.id,
+                creditErr,
+            )
+            await supabase
+                .from('payments')
+                .update({ status: 'pending', updated_at: new Date().toISOString() })
+                .eq('id', pendingPayment.id)
+                .eq('status', 'completed')
+            throw creditErr
+        }
 
         if (settlement === 'already-processed') {
             console.info(

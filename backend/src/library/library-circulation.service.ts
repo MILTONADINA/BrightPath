@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { LibraryBooksService } from './library-books.service';
 import {
   assertBorrowerInTenant,
@@ -149,9 +150,11 @@ export class LibraryCirculationService {
     // requests (double-click / retry) could both pass the check and double-mark
     // the fine paid. Use an atomic guarded write; count===0 means the fine is no
     // longer pending (already paid/waived by the racing request).
+    // paid_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
+    const paidDate = new Date(await resolveTenantLocalDate(this.prisma, tenantId));
     const { count } = await this.prisma.library_fines.updateMany({
       where: { id: fineId, tenant_id: tenantId, status: 'pending' },
-      data: { status: 'paid', paid_date: new Date() },
+      data: { status: 'paid', paid_date: paidDate },
     });
     if (count === 0) throw new BadRequestException('Fine is not pending');
     return this.prisma.library_fines.findFirst({

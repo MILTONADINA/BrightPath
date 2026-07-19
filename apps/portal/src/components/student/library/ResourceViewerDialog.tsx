@@ -14,6 +14,17 @@ import {
 } from "@mui/icons-material";
 import { BookWithDetails } from "./types";
 import { Box } from "@mui/material";
+import { toast } from "sonner";
+import { sanitizeUrl } from "@/lib/security";
+
+function openExternal(url: string | null | undefined) {
+  const safe = url ? sanitizeUrl(url) : null;
+  if (!safe) {
+    toast.error("This resource link is invalid or unsafe and cannot be opened");
+    return;
+  }
+  window.open(safe, "_blank", "noopener,noreferrer");
+}
 
 interface ResourceViewerDialogProps {
   open: boolean;
@@ -89,9 +100,7 @@ export function ResourceViewerDialog({
                 {resource.resource_url && (
                   <Button
                     sx={{ mt: 2 }}
-                    onClick={() =>
-                      window.open(resource.resource_url!, "_blank")
-                    }
+                    onClick={() => openExternal(resource.resource_url)}
                   >
                     <OpenInNewIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Open in New Tab

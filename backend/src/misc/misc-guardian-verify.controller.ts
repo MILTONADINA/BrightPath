@@ -12,6 +12,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -48,6 +49,10 @@ export class MiscGuardianVerifyController {
 
   @Post('otp')
   @HttpCode(HttpStatus.OK)
+  // Strict per-caller cap: each send is a REAL out-of-band SMS/email to the
+  // guardian, so throttle well below the global 120/min tier (anti-bombing).
+  // The service also enforces a 60s per-guardian resend cooldown.
+  @Throttle({ short: { limit: 3, ttl: 60000 } })
   @Roles(
     UserRole.ADMIN,
     UserRole.PRINCIPAL,

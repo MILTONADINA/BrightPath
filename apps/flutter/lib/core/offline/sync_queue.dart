@@ -95,6 +95,18 @@ class SyncQueueManager extends ChangeNotifier {
     );
   }
 
+  /// Atomically CLAIM a pending op (pending→syncing in one RMW). Returns false
+  /// when it is missing or already claimed by a concurrent drain/isolate, so
+  /// each op is sent — and its retry charged — exactly once (Fix: double-drain).
+  Future<bool> claim(String id) async {
+    return _mutate((q) {
+      final i = q.indexWhere((o) => o.id == id);
+      if (i == -1 || q[i].status != SyncStatus.pending) return false;
+      q[i].status = SyncStatus.syncing;
+      return true;
+    });
+  }
+
   Future<void> markSyncing(String id) async {
     await _mutate((q) {
       final opIndex = q.indexWhere((o) => o.id == id);

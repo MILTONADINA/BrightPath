@@ -49,12 +49,13 @@ export class TransportAssignmentsService {
     // start_date is @db.Date — tenant-local date, not UTC-truncated new Date().
     const startDate = await this.localDate(data.tenantId);
 
-    // R81: serialise the active-assignment check + create in one transaction so
-    // two concurrent submits can't double-book; map a lost race (P2002 once the
-    // partial unique index lands) to the same 400 — see the guarded helper.
+    // R81: Serializable tx serialises the active-assignment + route-capacity
+    // checks with the create so concurrent submits can't double-book or over-fill
+    // a route; a lost unique race (P2002) maps to the same 400 — see the helper.
     try {
-      return await this.prisma.$transaction((tx) =>
-        createStudentAssignmentGuarded(tx, { ...data, startDate }),
+      return await this.prisma.$transaction(
+        (tx) => createStudentAssignmentGuarded(tx, { ...data, startDate }),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
     } catch (err) {
       if (

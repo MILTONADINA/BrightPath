@@ -5,6 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { ImportStudentRecordDto } from './dto/import-student-record.dto';
 import {
   ENROLLED_STATUSES,
@@ -126,6 +127,8 @@ export class StudentsEnrollOpsService {
     // error, unique collision, dropped connection) leaves the just-'transferred'
     // row committed with no replacement, orphaning the student from any class.
     // Mirror EnrollmentsMutationsService.transfer, which wraps the same shape.
+    // enrollment_date is @db.Date: resolve tenant-local day (UTC-midnight) before the tx.
+    const enrollDate = new Date(await resolveTenantLocalDate(this.prisma, tenantId));
     return this.prisma.$transaction(async (tx) => {
       // Close any other active enrollment so a student has a single active class.
       await tx.student_enrollments.updateMany({
@@ -146,7 +149,7 @@ export class StudentsEnrollOpsService {
           grade_level_id: classRow.grade_level_id,
           academic_year_id: classRow.academic_year_id,
           status: ENROLLMENT_STATUS_ENROLLED,
-          enrollment_date: new Date(),
+          enrollment_date: enrollDate,
         },
       });
     });

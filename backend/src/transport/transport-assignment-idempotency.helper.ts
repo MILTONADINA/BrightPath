@@ -24,6 +24,33 @@ export function findOpenDriverVehicle(
 }
 
 /**
+ * Enforce transport_routes.capacity (Int? — a bounded seat count) on the
+ * student-assignment path. Without this a route caps at `capacity` seats would
+ * otherwise accept unlimited riders. Mirrors enrollment-capacity-guard /
+ * boarding-allocations: recount the ACTIVE (is_active, non-ended) assignments
+ * for the route and block when count >= capacity. A null capacity = unlimited.
+ * MUST run inside the same Serializable transaction as the insert so two
+ * concurrent last-seat submits cannot both read count < capacity (TOCTOU race).
+ */
+export async function assertRouteHasCapacity(
+  tx: Prisma.TransactionClient,
+  routeId: string,
+  tenantId: string,
+): Promise<void> {
+  const route = await tx.transport_routes.findFirst({
+    where: { id: routeId, tenant_id: tenantId },
+    select: { capacity: true },
+  });
+  if (route?.capacity == null) return; // null capacity = unlimited
+  const active = await tx.transport_assignments.count({
+    where: { route_id: routeId, is_active: true, tenant_id: tenantId },
+  });
+  if (active >= route.capacity) {
+    throw new BadRequestException('Transport route is at full capacity');
+  }
+}
+
+/**
  * R81 concurrency-race fix: serialise the active-assignment existence check and
  * the create in one transaction so two concurrent submits cannot double-book a
  * student onto two routes. The proposed partial unique index
@@ -61,6 +88,8 @@ export async function createStudentAssignmentGuarded(
   if (existing) {
     throw new BadRequestException('Student is already assigned to a route');
   }
+
+  await assertRouteHasCapacity(tx, data.routeId, data.tenantId);
 
   return tx.transport_assignments.create({
     data: {

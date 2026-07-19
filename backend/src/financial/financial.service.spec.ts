@@ -56,6 +56,9 @@ describe('FinancialService', () => {
     grade_levels: {
       findFirst: jest.fn(),
     },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
   };
 
   beforeEach(async () => {

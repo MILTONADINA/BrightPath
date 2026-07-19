@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -79,10 +80,14 @@ export class FinancePlatformWritesService {
     dto: CreateTenantInvoiceDto,
     stamp: number,
   ) {
+    // `SUB-${stamp}` collided when two invoices were minted in the same
+    // millisecond (Date.now()); append a UUID-derived segment so concurrent
+    // platform-admin invoices never share a number.
+    const suffix = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
     const inv = await this.prisma.subscription_invoices.create({
       data: {
         tenant_id: tenantId,
-        invoice_number: `SUB-${stamp}`,
+        invoice_number: `SUB-${stamp.toString(36).toUpperCase()}-${suffix}`,
         amount: dto.amount,
         total_amount: dto.amount,
         billing_period_start: new Date(stamp),

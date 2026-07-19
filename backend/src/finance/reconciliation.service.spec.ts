@@ -134,6 +134,23 @@ describe('ReconciliationService', () => {
       expect(result).toEqual({ matched: 0, unmatched: 0, errors: [] });
     });
 
+    it('does not leak a raw error message from reconcilePayment to the client', async () => {
+      mockPrismaService.payments.count.mockResolvedValue(1);
+      mockPrismaService.payments.findMany.mockResolvedValue([{ id: 'pay-x' }]);
+      jest
+        .spyOn(engine, 'reconcilePayment')
+        .mockRejectedValue(
+          new Error('column "tenant_secret" violates constraint payments_secret_idx'),
+        );
+
+      const result = await service.autoMatchAll('tenant-1');
+
+      expect(result.errors).toHaveLength(1);
+      expect(result.errors[0]).toContain('pay-x');
+      // The raw DB/constraint/column detail must never reach the client.
+      expect(result.errors[0]).not.toMatch(/tenant_secret|constraint|column/i);
+    });
+
     it('should reconcile each payment and count matches', async () => {
       mockPrismaService.payments.count.mockResolvedValue(2);
       mockPrismaService.payments.findMany.mockResolvedValue([

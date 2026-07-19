@@ -1,8 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import { generateInvoiceNumber } from './invoice-number.helper';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 /**
  * R21-02: builds the tenant-scoped Prisma `create` payload for
@@ -55,14 +56,21 @@ export async function buildInvoiceCreateData(
   // backstop). UUID format is validated on the DTO.
   const clientRequestId = data.client_request_id as string | undefined;
 
+  // issue_date/due_date are @db.Date: write the tenant-local calendar date at
+  // UTC-midnight, else `new Date()` truncates to the UTC day and an
+  // east-of-UTC tenant near local midnight stores the date one day early.
+  const localToday = new Date(await resolveTenantLocalDate(prisma, tenantId));
+
   return {
     ...(clientRequestId ? { id: clientRequestId } : {}),
     tenant_id: tenantId,
     student_id: data.student_id as string,
     academic_year_id: currentYear.id,
-    issue_date: new Date(),
-    due_date: data.due_date ? new Date(data.due_date as string) : new Date(),
-    invoice_number: `INV-${randomUUID().split('-')[0].toUpperCase()}`,
+    issue_date: localToday,
+    due_date: data.due_date ? new Date(data.due_date as string) : localToday,
+    // High-entropy default; createInvoiceWithNumberRetry regenerates this on a
+    // P2002 collision, so the ~32-bit birthday-collision 500 is gone.
+    invoice_number: generateInvoiceNumber(),
     // 'pending' = issued, awaiting payment (canonical). 'issued' would drop the
     // invoice out of every outstanding/reconciliation query.
     status: 'pending',

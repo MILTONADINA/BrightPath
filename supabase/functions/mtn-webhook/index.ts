@@ -212,6 +212,63 @@ serve(async (req) => {
 
       // Allocate to invoice if applicable
       if (pendingPayment.invoice_id) {
+        // Atomically credit the invoice (F-031): the DB-side increment in
+        // credit_invoice_amount_paid avoids the read-then-write race where
+        // two concurrent callbacks on the same invoice clobber each other.
+        //
+        // supabase-js .rpc RESOLVES (does NOT throw) on a DB error, so the
+        // returned { error } MUST be inspected. Previously this ran unchecked
+        // AFTER the pending->completed flip committed: a transient credit
+        // failure left the payment 'completed' with the invoice permanently
+        // uncredited — the top-of-handler idempotency guard then suppressed the
+        // retry (sees 'completed') and the stale-payment cron never reconciled
+        // it (scans status='pending'). Check + try/catch, and on failure REVERT
+        // the flip to 'pending' and return 5xx so MTN RETRIES cleanly. The
+        // allocation row is recorded only AFTER a confirmed credit, so a revert
+        // leaves no orphan allocation.
+        let creditFailed = false;
+        try {
+          const { error: creditError } = await supabase.rpc(
+            "credit_invoice_amount_paid",
+            {
+              p_invoice_id: pendingPayment.invoice_id,
+              p_tenant_id: pendingPayment.tenant_id,
+              p_amount: pendingPayment.amount,
+            },
+          );
+          if (creditError) {
+            console.error(
+              "[MTN Webhook] credit_invoice_amount_paid failed for payment",
+              pendingPayment.id,
+              creditError,
+            );
+            creditFailed = true;
+          }
+        } catch (creditErr) {
+          console.error(
+            "[MTN Webhook] credit_invoice_amount_paid threw for payment",
+            pendingPayment.id,
+            creditErr,
+          );
+          creditFailed = true;
+        }
+
+        if (creditFailed) {
+          // Revert the just-committed flip (guarded by status='completed' so we
+          // only undo THIS invocation's transition) and 5xx for a clean retry.
+          await supabase
+            .from("payments")
+            .update({ status: "pending" })
+            .eq("id", pendingPayment.id)
+            .eq("status", "completed");
+
+          return new Response(
+            JSON.stringify({ error: "Invoice credit failed" }),
+            { status: 500, headers: JSON_HEADERS },
+          );
+        }
+
+        // Record the allocation only after the credit is confirmed.
         await supabase
           .from("payment_allocations")
           .insert({
@@ -219,15 +276,6 @@ serve(async (req) => {
             invoice_id: pendingPayment.invoice_id,
             amount: pendingPayment.amount,
           }).select().maybeSingle();
-
-        // Atomically credit the invoice (F-031): the DB-side increment in
-        // credit_invoice_amount_paid avoids the read-then-write race where
-        // two concurrent callbacks on the same invoice clobber each other.
-        await supabase.rpc("credit_invoice_amount_paid", {
-          p_invoice_id: pendingPayment.invoice_id,
-          p_tenant_id: pendingPayment.tenant_id,
-          p_amount: pendingPayment.amount,
-        });
       }
 
       // Create notification (best-effort side-channel — NEVER affects the

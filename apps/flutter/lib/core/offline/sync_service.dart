@@ -110,8 +110,18 @@ class SyncService {
         final anchor = op.lastAttemptAt ?? op.timestamp;
         if (op.retries > 0 && now < anchor + backoffMs) continue;
 
+        // Serialize by entity — skip while a same-entity op is in-flight.
+        final blocked = _queue.all.any(
+          (o) => o.id != op.id &&
+              o.status == SyncStatus.syncing &&
+              o.table == op.table &&
+              o.entityId == op.entityId,
+        );
+        if (blocked) continue;
+        // Atomically CLAIM (pending→syncing); a losing concurrent drain skips.
+        if (!await _queue.claim(op.id)) continue;
+
         try {
-          await _queue.markSyncing(op.id);
           await _executeOperation(op);
           await _queue.markCompleted(op.id);
           processed++;
@@ -120,8 +130,13 @@ class SyncService {
             await _queue.markConflicted(
                 op.id, 'Server value newer — conflict auto-resolved',);
           } else if (SyncRetryPolicy.isConnectivityError(e)) {
-            // F-007: never reached the server — do NOT burn a retry.
-            await _queue.touchAttempt(op.id, 'offline: ${e.type.name}');
+            // F-007: no server contact → no retry. If a newer same-entity op
+            // superseded this stale in-flight one, drop it (don't re-clobber).
+            if (_queue.all.any((o) => o.id == op.id && o.superseded)) {
+              await _queue.markCompleted(op.id);
+            } else {
+              await _queue.touchAttempt(op.id, 'offline: ${e.type.name}');
+            }
           } else {
             await _queue.markFailed(op.id, e.toString());
           }

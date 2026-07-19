@@ -5,6 +5,7 @@ import {
   buildInvoiceCreateData,
   findExistingInvoice,
 } from './invoice-create.helper';
+import { createInvoiceWithNumberRetry } from './invoice-number.helper';
 import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
 // prettier-ignore
@@ -89,8 +90,9 @@ export class FinancialFeesService {
       userId,
       data,
     );
-    return this.prisma.invoices.create({
-      data: createData,
+    // R21-02: bounded P2002 regenerate-retry on invoice_number (mirrors the
+    // receipt-number pattern) so a rare collision retries instead of 500ing.
+    return createInvoiceWithNumberRetry(this.prisma.invoices, createData, {
       include: { invoiceItems: true },
     });
   }

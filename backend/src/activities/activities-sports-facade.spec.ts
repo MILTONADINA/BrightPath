@@ -31,6 +31,7 @@ describe('ActivitiesSportsFacadeService', () => {
     },
     house_points: {
       create: jest.fn(),
+      findFirst: jest.fn(), // idempotency pre-read (returns undefined ⇒ no dup)
       findMany: jest.fn(),
       groupBy: jest.fn(),
     },

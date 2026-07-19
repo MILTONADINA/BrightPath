@@ -218,17 +218,32 @@ void main() {
   });
 
   group('handleRealtimeInsert', () {
-    test('ignores inserts authored by the current user', () {
+    test('appends an own-message insert with no pending bubble, deduped by id',
+        () {
       final api = _CapturingApiClient();
       final ctrl = _makeController(MessagesRepository(api));
 
+      // R51-[7]: an own message sent from ANOTHER device, or drained from the
+      // offline queue after this controller was recreated, arrives via realtime
+      // with no local pending bubble. It must be shown, not silently dropped.
       ctrl.handleRealtimeInsert({
         'id': 'self-1',
         'conversation_id': 'conv-1',
         'sender_id': 'me',
         'content': 'mine',
       });
-      expect(ctrl.state.messages, isEmpty);
+      expect(ctrl.state.messages, hasLength(1));
+      expect(ctrl.state.messages.single.id, 'self-1');
+
+      // A duplicate realtime delivery of the same server row is deduped by id
+      // (this also covers the online-send case already reconciled via HTTP).
+      ctrl.handleRealtimeInsert({
+        'id': 'self-1',
+        'conversation_id': 'conv-1',
+        'sender_id': 'me',
+        'content': 'mine',
+      });
+      expect(ctrl.state.messages, hasLength(1));
     });
 
     test('appends inserts from other users and parses all fields', () {

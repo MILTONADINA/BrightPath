@@ -42,7 +42,7 @@ export class JssAssessmentsService {
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const existing = await this.prisma.jss_practical_assessments.findFirst({
-      where: duplicateAssessmentWhere(profile.tenant_id, data),
+      where: await duplicateAssessmentWhere(this.prisma, profile.tenant_id, data),
     });
     if (existing) return existing;
 

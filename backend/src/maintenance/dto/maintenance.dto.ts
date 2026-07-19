@@ -196,5 +196,6 @@ export class ListRequestsQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(200)
   limit?: number;
 }

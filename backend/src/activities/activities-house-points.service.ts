@@ -43,15 +43,49 @@ export class ActivitiesHousePointsService {
     }
   }
 
+  /**
+   * Migration-free idempotency guard. house_points carries no @@unique, so a
+   * double-click or an HTTP retry replaying the same award would insert a second
+   * identical ledger row and getHousePointsLeaderboard (groupBy _sum.points)
+   * would double-count it. Collapse only the exact-duplicate replay: same
+   * tenant_id + house_id + student_id + points + reason + category + awarded_by
+   * created within a short window (3s) of now. A deliberate re-award seconds
+   * later (different reason, or outside the window) is NOT collapsed.
+   */
+  private async findRecentDuplicate(
+    data: Prisma.house_pointsUncheckedCreateInput,
+    points: number,
+  ) {
+    const windowStart = new Date(Date.now() - 3000);
+    return this.prisma.house_points.findFirst({
+      where: {
+        tenant_id: data.tenant_id,
+        house_id: data.house_id,
+        student_id: data.student_id ?? null,
+        points,
+        reason: data.reason,
+        category: data.category ?? null,
+        awarded_by: data.awarded_by,
+        created_at: { gte: windowStart },
+      },
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
   async awardHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
     await this.assertHousePointsRefsInTenant(data);
+    const existing = await this.findRecentDuplicate(data, data.points);
+    if (existing) return existing;
     return this.prisma.house_points.create({ data });
   }
 
   async deductHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
     await this.assertHousePointsRefsInTenant(data);
+    const points = -data.points;
+    const existing = await this.findRecentDuplicate(data, points);
+    if (existing) return existing;
     return this.prisma.house_points.create({
-      data: { ...data, points: -data.points },
+      data: { ...data, points },
     });
   }
 

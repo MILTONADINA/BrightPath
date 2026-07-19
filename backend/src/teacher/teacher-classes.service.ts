@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantTimezone } from '../common/tenant-timezone.util';
+import { resolveTenantTimezone, startOfTenantLocalDay } from '../common/tenant-timezone.util'; // prettier-ignore
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { TeacherCaller } from './teacher-caller';
 import { assertCallerOwnsClass } from './teacher-class-ownership';
@@ -187,12 +187,12 @@ export class TeacherClassesService {
   }
 
   async getCurrentTerm(tenantId: string) {
-    const now = new Date();
+    const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
     return this.prisma.terms.findFirst({
       where: {
         tenant_id: tenantId,
-        start_date: { lte: now },
-        end_date: { gte: now },
+        start_date: { lte: startOfToday },
+        end_date: { gte: startOfToday },
       },
       orderBy: { start_date: 'desc' },
     });

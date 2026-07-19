@@ -201,6 +201,31 @@ describe('useFees Hooks', () => {
       );
     });
 
+    it('invalidates the single-invoice detail and its payment-history keys on success', async () => {
+      // Locking test for the stale-balance bug: recording a payment must
+      // invalidate ['invoice', id] (InvoiceDetail) and ['invoice-payments', id]
+      // (PaymentHistoryCard), not only the plural ['invoices']/['payments'] keys.
+      // React Query prefix-matches on the exact first element, so those plural
+      // keys never refresh the detail queries.
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+      const { result } = renderHook(() => useRecordPayment(), { wrapper });
+
+      await result.current.mutateAsync({
+        invoice_id: 'inv1',
+        amount: 500,
+        payment_method: 'mpesa',
+        student_id: 'student1',
+        receipt_number: 'RCP-1',
+        payment_date: '2026-01-01',
+        status: 'completed',
+      });
+
+      const invalidatedKeys = invalidateSpy.mock.calls.map((c) => c[0]?.queryKey);
+      expect(invalidatedKeys).toContainEqual(['invoice', 'inv1']);
+      expect(invalidatedKeys).toContainEqual(['invoice-payments', 'inv1']);
+    });
+
     it('should calculate invoice balance correctly', () => {
       const totalAmount = 1000;
       const paidAmount = 300;

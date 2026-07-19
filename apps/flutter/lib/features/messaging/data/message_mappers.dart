@@ -44,14 +44,20 @@ List<Message>? applyRealtimeInsert(
         messages.any(
           (m) => m.clientMessageId == cid && m.id.startsWith('pending_'),
         );
-    if (!hasPending) return null; // online send already reconciled it; no dup
-    return messages
-        .map(
-          (m) => (m.clientMessageId == cid && m.id.startsWith('pending_'))
-              ? message
-              : m,
-        )
-        .toList();
+    if (hasPending) {
+      return messages
+          .map(
+            (m) => (m.clientMessageId == cid && m.id.startsWith('pending_'))
+                ? message
+                : m,
+          )
+          .toList();
+    }
+    // No local pending bubble: an own-message sent from ANOTHER device, or
+    // drained from the offline queue after this controller was recreated.
+    // Fall through to the id-dedup + append path so it isn't silently dropped.
+    // The normal online-send case is already reconciled via the HTTP response
+    // (its server id is present), so the dedup below prevents a double-insert.
   }
   if (messages.any((m) => m.id == message.id)) return null;
   return [...messages, message];

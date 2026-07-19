@@ -49,10 +49,48 @@ void main() {
       expect(next.first.clientMessageId, 'cid-1');
     });
 
-    test('own message with no matching pending bubble is a no-op (no dup)', () {
+    // LOCKING (B): an own realtime INSERT with NO local pending bubble
+    // (sent from another device, or drained from the offline queue after the
+    // controller was recreated) must be APPENDED — not silently dropped — and
+    // deduped by server id so a re-delivery does not double-insert.
+    test('own message with no local pending bubble is appended once', () {
+      final before = [pending('cid-1')];
       final next = applyRealtimeInsert(
-        [pending('cid-1')],
+        before,
         record(id: 'server-2', senderId: 'me', clientMessageId: 'other'),
+        'me',
+      );
+      expect(next, isNotNull);
+      expect(next!.length, 2);
+      expect(next.last.id, 'server-2');
+
+      // Re-delivery of the same committed row → deduped by id, no double-insert.
+      final again = applyRealtimeInsert(
+        next,
+        record(id: 'server-2', senderId: 'me', clientMessageId: 'other'),
+        'me',
+      );
+      expect(again, isNull);
+    });
+
+    // An online send already reconciled the pending bubble into the committed
+    // row via the HTTP response; the trailing realtime INSERT for that same row
+    // must dedup on server id (no pending bubble left) — no double bubble.
+    test('own online-send realtime echo does not double-insert', () {
+      final reconciled = [
+        Message(
+          id: 'server-9',
+          conversationId: 'c1',
+          sender: const MessageSender(id: 'me'),
+          content: 'hi',
+          contentType: 'text',
+          clientMessageId: 'cid-9',
+          createdAt: DateTime.utc(2026, 7, 19),
+        ),
+      ];
+      final next = applyRealtimeInsert(
+        reconciled,
+        record(id: 'server-9', senderId: 'me', clientMessageId: 'cid-9'),
         'me',
       );
       expect(next, isNull);

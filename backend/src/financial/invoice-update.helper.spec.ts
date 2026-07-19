@@ -55,4 +55,52 @@ describe('buildInvoiceUpdateData', () => {
     expect(data.updated_at).toBeInstanceOf(Date);
     expect(data.amount_paid).toBeUndefined();
   });
+
+  it.each(['draft', 'pending', 'partial', 'overdue'])(
+    'refuses to downgrade a fully-paid invoice to %s via generic PATCH (revenue-hiding / re-dunning)',
+    async (status) => {
+      findFirst.mockResolvedValue({
+        total_amount: 1000,
+        status: 'paid',
+        amount_paid: 1000,
+      });
+      await expect(
+        buildInvoiceUpdateData(prisma, T, ID, { status }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    },
+  );
+
+  it('refuses to erase a paid invoice by writing {status:draft, amount_paid:0}', async () => {
+    findFirst.mockResolvedValue({
+      total_amount: 1000,
+      status: 'paid',
+      amount_paid: 1000,
+    });
+    await expect(
+      buildInvoiceUpdateData(prisma, T, ID, { status: 'draft', amount_paid: 0 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('refuses to revert a partially-paid invoice to draft (hides the collected amount)', async () => {
+    findFirst.mockResolvedValue({
+      total_amount: 1000,
+      status: 'partial',
+      amount_paid: 500,
+    });
+    await expect(
+      buildInvoiceUpdateData(prisma, T, ID, { status: 'draft' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('still allows a legit forward move: partial → paid on further payment', async () => {
+    findFirst.mockResolvedValue({
+      total_amount: 1000,
+      status: 'partial',
+      amount_paid: 500,
+    });
+    const data = await buildInvoiceUpdateData(prisma, T, ID, {
+      amount_paid: 1000,
+    });
+    expect(data.status).toBe('paid');
+  });
 });

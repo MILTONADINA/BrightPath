@@ -22,7 +22,15 @@ export function buildCreatedAtRange(
 ): Prisma.DateTimeFilter | undefined {
   const range: Prisma.DateTimeFilter = {};
   if (startDate) range.gte = new Date(startDate);
-  if (endDate) range.lte = new Date(endDate);
+  if (endDate) {
+    // created_at is @db.Timestamptz. A date-only ?end_date (e.g. "2026-03-31")
+    // parses to UTC midnight; without extending to end-of-day, every payment
+    // made on the final selected day is dropped (created_at > 00:00:00). Mirror
+    // finance-reports.controller and cover the whole UTC day.
+    const lte = new Date(endDate);
+    if (!endDate.includes('T')) lte.setUTCHours(23, 59, 59, 999);
+    range.lte = lte;
+  }
   return range.gte || range.lte ? range : undefined;
 }
 

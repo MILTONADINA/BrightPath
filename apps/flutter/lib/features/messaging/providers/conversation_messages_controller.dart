@@ -125,21 +125,23 @@ class ConversationMessagesController {
             .toList(),
       ),);
     } catch (e) {
-      // DATA-LOSS FIX: a connectivity-only failure never reached the server —
-      // KEEP the optimistic bubble + queue for replay, don't drop the text.
       final enqueue = _offlineEnqueue;
       if (enqueue != null && isOfflineSendError(e)) {
-        await enqueue(
-          conversationId: conversationId,
-          content: content,
-          clientMessageId: clientMessageId,
-          contentType: contentType,
-          attachmentUrl: attachmentUrl,
-          replyToId: replyToId,
-        );
-        return; // optimistic stays; syncs when back online
+        try {
+          await enqueue(
+            conversationId: conversationId,
+            content: content,
+            clientMessageId: clientMessageId,
+            contentType: contentType,
+            attachmentUrl: attachmentUrl,
+            replyToId: replyToId,
+          );
+          return; // optimistic stays; syncs when back online
+        } catch (_) {
+          // Enqueue failed (queue full/storage): NEVER queued — fall through.
+        }
       }
-      // Real server error (4xx/5xx) — keep the existing rollback + rethrow.
+      // Server error (4xx/5xx) OR enqueue failure — roll back + rethrow.
       _updateState(_state.copyWith(
         messages: _state.messages
             .where((m) => m.clientMessageId != clientMessageId)

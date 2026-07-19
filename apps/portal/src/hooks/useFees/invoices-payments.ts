@@ -154,12 +154,19 @@ export function useRecordPayment() {
 
             return payment;
         },
-        onSuccess: () => {
+        onSuccess: (_payment, variables) => {
             queryClient.invalidateQueries({ queryKey: ['invoices'] });
             queryClient.invalidateQueries({ queryKey: ['payments'] });
             queryClient.invalidateQueries({ queryKey: ['payment-history'] });
             queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
             queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
+            // Prefix-match invalidation only hits keys sharing the exact first
+            // element, so ['invoices'] never refreshes the single-invoice detail
+            // (['invoice', id]) or its payment history (['invoice-payments', id]).
+            // Invalidate both explicitly so the Invoice Detail page shows the new
+            // balance/status immediately (prevents a stale double-record).
+            queryClient.invalidateQueries({ queryKey: ['invoice', variables.invoice_id] });
+            queryClient.invalidateQueries({ queryKey: ['invoice-payments', variables.invoice_id] });
         },
     });
 }

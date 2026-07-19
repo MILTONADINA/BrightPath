@@ -12,6 +12,7 @@ describe('FinanceSubscriptionsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
       subscription_invoices: { findMany: jest.fn().mockResolvedValue([]) },
       subscription_payments: { findMany: jest.fn().mockResolvedValue([]) },
       plan_instances: { findMany: jest.fn().mockResolvedValue([]) },
@@ -53,6 +54,29 @@ describe('FinanceSubscriptionsService', () => {
     expect(where.status).toEqual({ not: 'paid' });
     expect(where.due_date.gte).toBeInstanceOf(Date);
     expect(where.due_date.lte).toBeInstanceOf(Date);
+  });
+
+  it('upcomingInvoices lower bound is start-of-today (UTC midnight) so an invoice due TODAY is INCLUDED', async () => {
+    // Locks the @db.Date off-by-one fix: a `new Date()` lower bound at the
+    // current instant (14:30Z) would DROP an invoice whose due_date is today's
+    // 00:00Z. startOfTenantLocalDay pins gte to tenant-local midnight.
+    await service.upcomingInvoices(U, 30);
+    const where =
+      prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].where;
+    const gte: Date = where.due_date.gte;
+    expect(gte.getUTCHours()).toBe(0);
+    expect(gte.getUTCMinutes()).toBe(0);
+    expect(gte.getUTCSeconds()).toBe(0);
+    expect(gte.getUTCMilliseconds()).toBe(0);
+    // An invoice with due_date == today's UTC midnight passes the lower bound.
+    const todayMidnight = new Date(
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }).format(new Date()),
+    );
+    expect(todayMidnight.getTime()).toBeGreaterThanOrEqual(gte.getTime());
+    // Upper bound extended to end-of-day so the final window day is inclusive.
+    const lte: Date = where.due_date.lte;
+    expect(lte.getUTCHours()).toBe(23);
+    expect(lte.getUTCMilliseconds()).toBe(999);
   });
 
   it('listPayments maps payment_method→method + reference→transaction_id + filters status', async () => {

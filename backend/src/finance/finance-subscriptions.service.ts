@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 const n = (v: unknown) => Number(v ?? 0);
 
@@ -55,13 +56,18 @@ export class FinanceSubscriptionsService {
   async upcomingInvoices(userId: string, days = 30) {
     const t = await this.tenant(userId);
     if (!t) return [];
-    const now = new Date();
-    const until = new Date(now.getTime() + days * 86400000);
+    // due_date is @db.Date (tenant-local calendar day at UTC midnight): compare
+    // against start-of-today so an invoice due TODAY is INCLUDED (a `new Date()`
+    // lower bound at 14:30Z would drop today's 00:00Z due_date). Extend the upper
+    // bound to end-of-day so the final `until` day is inclusive too.
+    const startOfToday = await startOfTenantLocalDay(this.prisma, t);
+    const until = new Date(startOfToday.getTime() + days * 86400000);
+    until.setUTCHours(23, 59, 59, 999);
     const rows = await this.prisma.subscription_invoices.findMany({
       where: {
         tenant_id: t,
         status: { not: 'paid' },
-        due_date: { gte: now, lte: until },
+        due_date: { gte: startOfToday, lte: until },
       },
       take: 200,
       orderBy: { due_date: 'asc' },

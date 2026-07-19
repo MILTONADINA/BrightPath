@@ -112,4 +112,10 @@ describe('ListRequestsQueryDto', () => {
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'limit')).toBe(true);
   });
+
+  it('rejects a limit above the documented maximum of 200', async () => {
+    const dto = plainToInstance(ListRequestsQueryDto, { limit: '999999' });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'limit')).toBe(true);
+  });
 });

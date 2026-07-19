@@ -1,8 +1,10 @@
+import { BadRequestException } from '@nestjs/common';
 import {
   INVOICE_STATUSES,
   OUTSTANDING_INVOICE_STATUSES,
   normalizeInvoiceStatus,
   invoiceStatusForPaid,
+  assertGenericInvoiceTransition,
 } from './invoice-status';
 
 describe('invoice-status', () => {
@@ -70,6 +72,48 @@ describe('invoice-status', () => {
         'pending',
       );
       expect(invoiceStatusForPaid(50, null as unknown as number)).toBe('paid'); // total 0 ⇒ covered
+    });
+  });
+
+  describe('assertGenericInvoiceTransition', () => {
+    it('is a no-op when the status is not changing', () => {
+      expect(() =>
+        assertGenericInvoiceTransition('paid', undefined, 1000),
+      ).not.toThrow();
+      expect(() =>
+        assertGenericInvoiceTransition('paid', 'paid', 1000),
+      ).not.toThrow();
+    });
+
+    it.each(['draft', 'pending', 'partial', 'overdue'])(
+      'blocks a fully-paid invoice from downgrading to %s',
+      (to) => {
+        expect(() =>
+          assertGenericInvoiceTransition('paid', to, 1000),
+        ).toThrow(BadRequestException);
+      },
+    );
+
+    it('blocks reverting any invoice with collected money to draft', () => {
+      expect(() =>
+        assertGenericInvoiceTransition('partial', 'draft', 500),
+      ).toThrow(BadRequestException);
+      expect(() =>
+        assertGenericInvoiceTransition('overdue', 'draft', 250),
+      ).toThrow(BadRequestException);
+    });
+
+    it('allows forward / non-collecting transitions', () => {
+      expect(() =>
+        assertGenericInvoiceTransition('pending', 'overdue', 0),
+      ).not.toThrow();
+      expect(() =>
+        assertGenericInvoiceTransition('partial', 'paid', 500),
+      ).not.toThrow();
+      // a never-collected invoice may still return to draft
+      expect(() =>
+        assertGenericInvoiceTransition('pending', 'draft', 0),
+      ).not.toThrow();
     });
   });
 });

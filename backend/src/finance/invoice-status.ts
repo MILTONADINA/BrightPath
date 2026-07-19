@@ -1,3 +1,5 @@
+import { BadRequestException } from '@nestjs/common';
+
 /**
  * Canonical invoice-status vocabulary — the single source of truth for the
  * invoice lifecycle. Writers and readers across finance/financial must use
@@ -103,4 +105,47 @@ export function invoiceStatusForPaid(
   if (paid >= total || Math.abs(paid - total) < 0.01) return 'paid';
   if (paid <= 0) return 'pending'; // nothing paid yet, or fully reversed
   return 'partial';
+}
+
+/**
+ * Guard the generic invoice PATCH against illegal BACKWARD status transitions on
+ * an invoice that has already collected money. The DTO's `@IsIn` + the
+ * TERMINAL_CREDIT_STATUSES source-CAS only stop written-off invoices from being
+ * resurrected; they do NOT stop a fully-`paid` (or `partial`) invoice from being
+ * silently downgraded to `draft`/`pending`/`overdue` via a plain status edit —
+ * which either erases collected revenue from every report (`draft` is excluded
+ * from OUTSTANDING + collected denominators) or re-lists a paid invoice as owing
+ * and re-duns a payer who already paid. Those transitions must go through the
+ * dedicated refund/void/write-off flow, never a generic PATCH.
+ *
+ * Throws BadRequestException on an illegal transition; a no-op or forward move
+ * (e.g. partial→paid, pending→overdue) passes. `amountPaid` is the invoice's
+ * CURRENT collected total (before this PATCH).
+ */
+export function assertGenericInvoiceTransition(
+  fromStatus: string | null | undefined,
+  toStatus: string | null | undefined,
+  amountPaid: number,
+): void {
+  if (toStatus === undefined || toStatus === null) return; // status not changing
+  const from = normalizeInvoiceStatus(fromStatus ?? '');
+  const to = normalizeInvoiceStatus(String(toStatus));
+  if (from === to) return; // no transition
+  const paid = Math.round((Number(amountPaid) || 0) * 100) / 100;
+  // A fully-paid invoice is settled: its only exits are refund/void (dedicated
+  // endpoints). The generic PATCH must never downgrade it to an earlier/owing
+  // status (hides collected revenue OR re-duns a paid payer).
+  if (from === 'paid') {
+    throw new BadRequestException(
+      'Invoice is paid — reverse it through the refund or void flow, not a status edit',
+    );
+  }
+  // `draft` is pre-obligation (excluded from outstanding + collected reports).
+  // An invoice that has collected any money must never revert to draft — that
+  // erases the collected amount from every report.
+  if (to === 'draft' && (from === 'partial' || paid > 0)) {
+    throw new BadRequestException(
+      'Invoice has payments recorded and cannot be reverted to draft',
+    );
+  }
 }

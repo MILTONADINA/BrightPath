@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  assertGenericInvoiceTransition,
   invoiceStatusForPaid,
   TERMINAL_CREDIT_STATUSES,
 } from '../finance/invoice-status';
@@ -33,7 +34,7 @@ export async function buildInvoiceUpdateData(
   // Terminal transitions go through the dedicated cancel/void/refund endpoints.
   const invoice = await prisma.invoices.findFirst({
     where: { id, tenant_id: tenantId },
-    select: { total_amount: true, status: true },
+    select: { total_amount: true, status: true, amount_paid: true },
   });
   if (!invoice) {
     throw new NotFoundException('Invoice not found');
@@ -46,6 +47,13 @@ export async function buildInvoiceUpdateData(
       `Invoice is ${invoice.status} and cannot be modified`,
     );
   }
+  // Block a settled (paid/partial) invoice being silently downgraded to
+  // draft/pending/overdue via this generic PATCH (revenue-hiding / re-dunning).
+  assertGenericInvoiceTransition(
+    invoice.status,
+    data.status as string | undefined,
+    Number(invoice.amount_paid ?? 0),
+  );
   const { amount_paid: rawPaid, ...rest } = data;
   if (rawPaid === undefined) {
     return { ...rest, updated_at: new Date() };

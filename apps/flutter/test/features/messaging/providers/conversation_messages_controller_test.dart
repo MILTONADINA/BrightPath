@@ -330,6 +330,47 @@ void main() {
     });
 
     test(
+        'sendMessage OFFLINE where the enqueue THROWS removes the ghost bubble '
+        'and rethrows — no un-synced pending message is left behind', () async {
+      // A SyncQueueManager-full / secure-storage failure makes enqueue throw.
+      Future<void> throwingEnqueue({
+        required String conversationId,
+        required String content,
+        required String clientMessageId,
+        required String contentType,
+        String? attachmentUrl,
+        String? replyToId,
+      }) async =>
+          throw StateError('queue full');
+
+      final ctrl = ConversationMessagesController.forTesting(
+        repo: repo,
+        conversationId: 'conv-1',
+        currentUserId: 'me',
+        offlineEnqueue: throwingEnqueue,
+      );
+
+      repo.onSendMessage = ({
+        required String conversationId,
+        required String content,
+        required String clientMessageId,
+        String contentType = 'text',
+        String? attachmentUrl,
+        String? replyToId,
+      }) =>
+          Future.error(_connectivityError());
+
+      // Enqueue failed, so the send genuinely failed — it must rethrow, NOT
+      // return silently leaving a 'pending' bubble that was never queued.
+      await expectLater(
+        ctrl.sendMessage('lost?'),
+        throwsA(isA<DioException>()),
+      );
+      // The ghost bubble is rolled back — nothing that would vanish on restart.
+      expect(ctrl.state.messages, isEmpty);
+    });
+
+    test(
         'sendMessage on a NON-connectivity DioException (real HTTP error) still '
         'rolls back and rethrows — does NOT enqueue', () async {
       final enqueue = _RecordingOfflineEnqueue();
@@ -509,19 +550,23 @@ void main() {
   });
 
   group('ConversationMessagesController.handleRealtimeInsert', () {
-    test('skips when sender is the current user', () {
+    test('appends an own message that has no local pending bubble', () {
       final ctrl = ConversationMessagesController.forTesting(
         repo: repo,
         conversationId: 'conv-1',
         currentUserId: 'me',
       );
+      // An own-message INSERT with no optimistic bubble (sent from another
+      // device, or drained from the offline queue after this controller was
+      // recreated) must be appended — not silently dropped.
       ctrl.handleRealtimeInsert({
         'id': 'm-self',
         'conversation_id': 'conv-1',
         'sender_id': 'me',
         'content': 'self message',
       });
-      expect(ctrl.state.messages, isEmpty);
+      expect(ctrl.state.messages, hasLength(1));
+      expect(ctrl.state.messages.single.id, 'm-self');
     });
 
     test('appends a message from another sender', () {

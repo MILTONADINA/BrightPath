@@ -3,7 +3,7 @@ import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceMomoService } from './finance-momo.service';
-import { toStripeMinorUnit } from './finance-gateway-invoice.helper';
+import { buildStripeRefundRequest, refundStatusIsReversed } from './stripe-refund.util';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolveCallerRoles } from './payments-roles.util';
 import { applyRefundToLedger } from './refund-invoice-reversal.helper';
@@ -144,33 +144,33 @@ export class PaymentsGatewayService {
         currency: true,
         amount: true,
         invoice_id: true,
+        status: true,
       },
     });
     if (!pay) return fail;
+    // A sequential double-submit against an already-reversed payment must be a
+    // safe no-op, never a second disbursement.
+    if (refundStatusIsReversed(pay.status)) return fail;
     const cfg = await this.gateways.getForCharge(userId, 'stripe');
     if (!cfg || !cfg.is_enabled || !cfg.secret_key) return fail;
     const intentId = dto.payment_intent_id ?? pay.payment_reference;
     if (!intentId) return fail;
     let refundId = '';
     try {
-      const params = new URLSearchParams({ payment_intent: intentId });
-      if (dto.amount != null) {
-        params.set(
-          'amount',
-          String(toStripeMinorUnit(dto.amount, pay.currency ?? 'USD')),
-        );
-      }
-      const res = await axios.post(
-        'https://api.stripe.com/v1/refunds',
-        params.toString(),
-        {
-          headers: {
-            Authorization: `Bearer ${cfg.secret_key as string}`,
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          timeout: 15000,
-        },
+      const { body, idempotencyKey } = buildStripeRefundRequest(
+        pay.id,
+        intentId,
+        dto.amount,
+        pay.currency,
       );
+      const res = await axios.post('https://api.stripe.com/v1/refunds', body, {
+        headers: {
+          Authorization: `Bearer ${cfg.secret_key as string}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Idempotency-Key': idempotencyKey,
+        },
+        timeout: 15000,
+      });
       refundId = (res.data as { id?: string }).id ?? '';
     } catch (err) {
       this.logger.error(

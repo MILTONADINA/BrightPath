@@ -25,7 +25,7 @@ type StalePayment = {
  * 2. If confirmed COMPLETED → update payment + fee balance
  * 3. If confirmed FAILED → mark as failed
  * 4. If unknown/error → increment retry, check again next cycle
- * 5. After 5 retries → mark NEEDS_REVIEW for human intervention
+ * 5. After 5 retries → flag metadata.needs_review for human intervention
  */
 @Injectable()
 export class PaymentCleanupCoreService {
@@ -101,6 +101,8 @@ export class PaymentCleanupCoreService {
     for (const payment of stalePayments) {
       const metadata = (payment.metadata as Record<string, unknown>) || {};
       const retryCount = (metadata.cleanup_retries as number) || 0;
+      // Already flagged — skip to stop re-flag/audit churn on every cron run.
+      if (metadata.needs_review === true) continue;
       if (retryCount >= 5) {
         needsReviewPayments.push(payment);
       } else {
@@ -108,7 +110,9 @@ export class PaymentCleanupCoreService {
       }
     }
 
-    // Batch-update all needs_review payments at once
+    // Flag for review via metadata ONLY (status stays 'pending'): the status
+    // CHECK has no 'needs_review' (23514 aborts the cron), and 'failed' could
+    // mislabel a paid customer whose provider callback was merely lost.
     if (needsReviewPayments.length > 0) {
       await Promise.all(
         needsReviewPayments.map(async (payment) => {
@@ -117,18 +121,16 @@ export class PaymentCleanupCoreService {
           this.logger.warn(
             `Payment ${payment.id} → NEEDS_REVIEW after ${retryCount} retries`,
           );
-          // CAS (status:'pending') — mirror the sibling completed/failed
-          // transitions so a provider callback that completed+credited this
-          // payment between the findMany and here isn't clobbered back to
-          // needs_review (invoice paid but payment 'needs_review' desync).
+          // CAS: skip if a callback already resolved it (no longer 'pending').
           const { count } = await this.prisma.payments.updateMany({
             where: { id: payment.id, status: 'pending' },
             data: {
-              status: 'needs_review',
               metadata: {
                 ...metadata,
                 cleanup_retries: retryCount,
-                resolved_at: new Date().toISOString(),
+                needs_review: true,
+                review_reason: `provider status unknown after ${retryCount} retries`,
+                reviewed_at: null,
               },
             },
           });

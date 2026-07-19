@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import { n, round2 } from './finance-analytics.util';
 
 /**
  * InvoicesAnalyticsService — analytics queries split from InvoicesQueryService.
@@ -43,11 +44,10 @@ export class InvoicesAnalyticsService {
         this.prisma.invoices.count({ where: { ...base, status: 'pending' } }),
         this.prisma.invoices.count({ where: { ...base, status: 'overdue' } }),
       ]);
-    const totalOutstanding =
-      Number(outstanding._sum.total_amount ?? 0) -
-      Number(outstanding._sum.amount_paid ?? 0);
+    const os = outstanding._sum;
+    const totalOutstanding = round2(n(os.total_amount) - n(os.amount_paid));
     return {
-      totalRevenue: Number(collected._sum.amount_paid ?? 0),
+      totalRevenue: round2(n(collected._sum.amount_paid)),
       totalPending: totalOutstanding,
       paidCount,
       pendingCount,
@@ -120,9 +120,9 @@ export class InvoicesAnalyticsService {
       else pendingCount += g._count._all;
     }
     return {
-      totalExpected,
-      totalCollected,
-      totalOutstanding: totalExpected - totalCollected,
+      totalExpected: round2(totalExpected),
+      totalCollected: round2(totalCollected),
+      totalOutstanding: round2(totalExpected - totalCollected),
       paidCount,
       pendingCount,
       overdueCount,

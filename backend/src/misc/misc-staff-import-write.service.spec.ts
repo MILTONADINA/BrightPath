@@ -23,6 +23,9 @@ describe('MiscStaffImportWriteService', () => {
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },
+      // Batch-transaction stub: resolve the array of already-built operation
+      // promises, rejecting the whole batch when any op rejects (rollback shape).
+      $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
     };
     supabase = {
       auth: {
@@ -144,9 +147,11 @@ describe('MiscStaffImportWriteService', () => {
         code: 'P2002',
         clientVersion: 'test',
       });
-      prisma.staff.create
-        .mockRejectedValueOnce(p2002)
-        .mockResolvedValueOnce({ id: 'staff2', user_id: 'p1', profile_id: 'p1' });
+      prisma.staff.create.mockRejectedValueOnce(p2002).mockResolvedValueOnce({
+        id: 'staff2',
+        user_id: 'p1',
+        profile_id: 'p1',
+      });
       const out = await service.createStaffRecord('admin-sub', {
         profileId: 'p1',
       } as any);
@@ -241,6 +246,31 @@ describe('MiscStaffImportWriteService', () => {
         where: { id: 'dep9' },
         data: { head_of_department_id: 'staff9' },
       });
+    });
+
+    it('batches the HOD pointer update and the upsert in one $transaction', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
+      prisma.departments.findFirst.mockResolvedValue({ id: 'dep9' });
+      prisma.hod_assignments.upsert.mockResolvedValue({ id: 'ha9' });
+      await service.assignHod('u1', { departmentName: 'Math', hodId: 'h9' });
+      // Both writes must ride a single atomic $transaction — not two
+      // sequential awaits where a failed upsert strands the new
+      // head_of_department_id with no hod_assignments row.
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(2);
+    });
+
+    it('fails the whole batch (rollback) when the upsert rejects mid-transaction', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
+      prisma.departments.findFirst.mockResolvedValue({ id: 'dep9' });
+      prisma.hod_assignments.upsert.mockRejectedValue(new Error('db down'));
+      await expect(
+        service.assignHod('u1', { departmentName: 'Math', hodId: 'h9' }),
+      ).rejects.toThrow('db down');
+      // The department pointer write was issued INSIDE the failed transaction,
+      // so Prisma rolls it back with the upsert — never as a standalone await.
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.departments.update).toHaveBeenCalledTimes(1);
     });
 
     it('throws when staff not in tenant', async () => {

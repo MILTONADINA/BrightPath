@@ -61,7 +61,7 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
       ),
       builder: (ctx) => const SourceSheet(),
     );
-    if (source == null) return;
+    if (!mounted || source == null) return;
     await _pickAndUpload(source);
   }
 
@@ -86,6 +86,10 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
       _showErrorSnackbar('Could not access camera/gallery.');
       return;
     }
+
+    // The widget can be disposed while the OS picker is open (user navigates
+    // away) — bail before touching state to avoid setState-after-dispose.
+    if (!mounted) return;
 
     if (picked == null) {
       _updateState(const PickUploadState());
@@ -113,6 +117,9 @@ class _ImagePickerWidgetState extends ConsumerState<ImagePickerWidget> {
           ),);
         },
       );
+
+      // Disposed mid-upload (user navigated away) — drop the result silently.
+      if (!mounted) return;
 
       _updateState(PickUploadState(
         status: PickUploadStatus.done,

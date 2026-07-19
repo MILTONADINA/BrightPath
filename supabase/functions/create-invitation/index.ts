@@ -5,6 +5,22 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { canAnyRoleInvite } from "../_shared/invitation-authz.ts";
 
+/**
+ * Escape HTML metacharacters before interpolating client-supplied values into
+ * an email body — display_name/role/email/temp_password are attacker-controlled
+ * (free-form request fields), so an unescaped value would inject markup/anchors
+ * into the invite email delivered from BrightPath's verified sender domain
+ * (stored HTML/phishing injection). Mirrors send-invitation-email/email-template.
+ */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 interface CreateInvitationRequest {
   email: string;
   role: string;
@@ -38,6 +54,12 @@ async function sendInvitationEmail(
 
   const schoolName = Deno.env.get("SCHOOL_NAME") || "BrightPath";
   const fromEmail = Deno.env.get("FROM_EMAIL") || `noreply@${Deno.env.get("DOMAIN") || "brightpath.edu"}`;
+  // HTML-escape every client-supplied value before it enters the email body.
+  const safeSchool = escapeHtml(schoolName);
+  const safeName = escapeHtml(displayName);
+  const safeRole = escapeHtml(role);
+  const safeEmail = escapeHtml(email);
+  const safePassword = escapeHtml(tempPassword);
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -59,18 +81,18 @@ async function sendInvitationEmail(
             </head>
             <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
               <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-                <h1 style="color: white; margin: 0;">Welcome to ${schoolName}!</h1>
+                <h1 style="color: white; margin: 0;">Welcome to ${safeSchool}!</h1>
               </div>
-              
+
               <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
-                <p style="font-size: 16px;">Hello ${displayName},</p>
-                
-                <p style="font-size: 16px;">You've been invited to join <strong>${schoolName}</strong> as a <strong>${role}</strong>.</p>
-                
+                <p style="font-size: 16px;">Hello ${safeName},</p>
+
+                <p style="font-size: 16px;">You've been invited to join <strong>${safeSchool}</strong> as a <strong>${safeRole}</strong>.</p>
+
                 <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #667eea;">
                   <h3 style="margin-top: 0; color: #667eea;">Your Login Credentials</h3>
-                  <p style="margin: 10px 0;"><strong>Email:</strong> ${email}</p>
-                  <p style="margin: 10px 0;"><strong>Temporary Password:</strong> <code style="background: #f0f0f0; padding: 4px 8px; border-radius: 4px; font-size: 14px;">${tempPassword}</code></p>
+                  <p style="margin: 10px 0;"><strong>Email:</strong> ${safeEmail}</p>
+                  <p style="margin: 10px 0;"><strong>Temporary Password:</strong> <code style="background: #f0f0f0; padding: 4px 8px; border-radius: 4px; font-size: 14px;">${safePassword}</code></p>
                 </div>
                 
                 <div style="text-align: center; margin: 30px 0;">
@@ -86,7 +108,7 @@ async function sendInvitationEmail(
               
               <div style="text-align: center; margin-top: 20px; padding: 20px; font-size: 12px; color: #999;">
                 <p>If you didn't expect this invitation, please ignore this email.</p>
-                <p>&copy; ${new Date().getFullYear()} ${schoolName}. All rights reserved.</p>
+                <p>&copy; ${new Date().getFullYear()} ${safeSchool}. All rights reserved.</p>
               </div>
             </body>
           </html>

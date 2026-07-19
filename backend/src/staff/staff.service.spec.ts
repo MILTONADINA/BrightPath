@@ -42,6 +42,9 @@ describe('StaffService', () => {
     academic_years: {
       findFirst: jest.fn(),
     },
+    // Batch-transaction stub: resolve the array of already-built operation
+    // promises, rejecting the whole batch when any op rejects (rollback shape).
+    $transaction: jest.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
 
   const mockSupabaseClient = {
@@ -84,6 +87,11 @@ describe('StaffService', () => {
     mockPrismaService.subjects.findFirst.mockImplementation(ownEcho);
     mockPrismaService.classes.findFirst.mockImplementation(ownEcho);
     mockPrismaService.academic_years.findFirst.mockImplementation(ownEcho);
+    // Restore the batch-form $transaction stub — some create() tests overwrite
+    // it with an interactive-form (callback) mock, which persists otherwise.
+    mockPrismaService.$transaction = jest.fn((ops: Promise<unknown>[]) =>
+      Promise.all(ops),
+    );
   });
 
   afterEach(() => {
@@ -621,6 +629,56 @@ describe('StaffService', () => {
         where: { id: 'class-1', tenant_id: 'tenant-1' },
         data: { class_teacher_id: 'staff-1' },
       });
+    });
+
+    it('wraps the class-teacher reassignment and the create in one $transaction', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.subject_assignments.create.mockResolvedValue({
+        id: 'assign-1',
+      });
+
+      const result = await service.assignSubject({
+        staffId: 'staff-1',
+        subjectId: 'sub-1',
+        classId: 'class-1',
+        academicYearId: 'ay-1',
+        tenantId: 'tenant-1',
+        isClassTeacher: true,
+      });
+
+      // Both writes must be batched into a single atomic $transaction — not
+      // two sequential awaits where a create failure strands the reassigned
+      // class_teacher_id with no assignment row.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.$transaction.mock.calls[0][0]).toHaveLength(2);
+      expect(result).toEqual({ id: 'assign-1' });
+    });
+
+    it('fails the whole batch (rollback) when the create rejects mid-transaction', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        user_id: 'user-123',
+      });
+      mockPrismaService.subject_assignments.create.mockRejectedValue(
+        new Error('db down'),
+      );
+
+      await expect(
+        service.assignSubject({
+          staffId: 'staff-1',
+          subjectId: 'sub-1',
+          classId: 'class-1',
+          academicYearId: 'ay-1',
+          tenantId: 'tenant-1',
+          isClassTeacher: true,
+        }),
+      ).rejects.toThrow('db down');
+
+      // The class-teacher write was issued INSIDE the failed transaction, so
+      // Prisma rolls it back with the create — never as a standalone await.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.classes.updateMany).toHaveBeenCalledTimes(1);
     });
 
     it('does not touch class_teacher_id when isClassTeacher is falsy', async () => {

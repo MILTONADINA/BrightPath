@@ -274,6 +274,39 @@ describe('PaymentsGatewayService', () => {
     );
   });
 
+  it('stripeRefund sends a stable Stripe Idempotency-Key so a retried/concurrent refund cannot move money twice', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-1',
+      payment_reference: 'pi_123',
+      currency: 'USD',
+      amount: 5000,
+      invoice_id: 'inv-1',
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockResolvedValue({ data: { id: 're_1' } });
+    await service.stripeRefund(U, refundDto);
+    const opts = mockedAxios.post.mock.calls[0][2] as {
+      headers: Record<string, string>;
+    };
+    // Keyed by payment id + refunded minor-amount; Stripe dedupes repeats 24h.
+    expect(opts.headers['Idempotency-Key']).toBe('refund_pay-1_500000');
+  });
+
+  it('stripeRefund is a safe no-op (never calls Stripe) when the payment is already refunded', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-1',
+      payment_reference: 'pi_123',
+      currency: 'USD',
+      amount: 5000,
+      invoice_id: 'inv-1',
+      status: 'refunded',
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    const res = await service.stripeRefund(U, refundDto);
+    expect(res).toEqual({ success: false, refund_id: '' });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
   it('stripeRefund does NOT reverse the invoice when the payment is already refunded (idempotent)', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-1',

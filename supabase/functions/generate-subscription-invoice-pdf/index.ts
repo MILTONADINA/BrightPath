@@ -5,6 +5,22 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 
+/**
+ * Escape HTML metacharacters before interpolating stored, admin-settable values
+ * (tenant name, invoice description, billing period) into the invoice HTML. This
+ * HTML is emailed to a request-supplied recipient AND rendered for PDF/browser,
+ * so an org whose stored name contains markup would otherwise inject arbitrary
+ * HTML into another party's inbox (matches sibling generate-receipt-pdf).
+ */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 interface InvoiceRequest {
   invoiceId: string;
   email?: string;
@@ -195,7 +211,7 @@ function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
   <div class="details">
     <div>
       <strong>Bill To:</strong><br>
-      ${invoice.tenant?.name || "Customer"}
+      ${escapeHtml(invoice.tenant?.name || "Customer")}
     </div>
     <div style="text-align: right;">
       <strong>Invoice #:</strong> ${
@@ -222,8 +238,8 @@ function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
     </thead>
     <tbody>
       <tr>
-        <td>Subscription - ${invoice.description || "Monthly Plan"}</td>
-        <td>${invoice.billing_period || "Monthly"}</td>
+        <td>Subscription - ${escapeHtml(invoice.description || "Monthly Plan")}</td>
+        <td>${escapeHtml(invoice.billing_period || "Monthly")}</td>
         <td style="text-align: right;">$${Number(invoice.amount || 0).toFixed(2)}</td>
       </tr>
     </tbody>

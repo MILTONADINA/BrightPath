@@ -339,6 +339,423 @@
         ]
       }
     },
+    "/api/v1/entitlements": {
+      "get": {
+        "operationId": "EntitlementsController_getTenantEntitlements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get all entitlements for the current tenant",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
+    "/api/v1/entitlements/tenant/{tenantId}": {
+      "get": {
+        "operationId": "EntitlementsController_getEntitlementsForTenant",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get entitlements for a specific tenant",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
+    "/api/v1/entitlements/quota/check": {
+      "get": {
+        "operationId": "EntitlementsQuotaController_checkQuota",
+        "parameters": [
+          {
+            "name": "counterKey",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "increment",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Check if quota is available for a counter",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
+    "/api/v1/entitlements/quota/increment": {
+      "post": {
+        "operationId": "EntitlementsQuotaController_incrementUsage",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IncrementUsageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Increment a usage counter",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
+    "/api/v1/entitlements/quota/usage": {
+      "get": {
+        "operationId": "EntitlementsQuotaController_getCurrentUsage",
+        "parameters": [
+          {
+            "name": "counterKey",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get current usage for a counter",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
+    "/api/v1/entitlements/denial": {
+      "post": {
+        "operationId": "EntitlementsQuotaController_logDenial",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogEntitlementDenialDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Log an entitlement denial",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
+    "/api/v1/entitlements/plans": {
+      "get": {
+        "operationId": "EntitlementsSubscriptionController_getActivePlans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get all active plans from catalog",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
+    "/api/v1/entitlements/plans/{planId}/features": {
+      "get": {
+        "operationId": "EntitlementsSubscriptionController_getPlanFeatures",
+        "parameters": [
+          {
+            "name": "planId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get features for a specific plan",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
+    "/api/v1/entitlements/subscription": {
+      "get": {
+        "operationId": "EntitlementsSubscriptionController_getTenantSubscription",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get current tenant subscription",
+        "tags": [
+          "Entitlements"
+        ]
+      },
+      "post": {
+        "operationId": "EntitlementsSubscriptionController_subscribeToPlan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscribeToPlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Subscribe tenant to a plan",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
+    "/api/v1/entitlements/subscription/cancel": {
+      "post": {
+        "operationId": "EntitlementsSubscriptionController_cancelSubscription",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel tenant subscription at period end",
+        "tags": [
+          "Entitlements"
+        ]
+      }
+    },
+    "/api/v1/plan-templates": {
+      "get": {
+        "operationId": "PlanTemplatesController_findAll",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get plan templates",
+        "tags": [
+          "Plan Templates"
+        ]
+      },
+      "post": {
+        "operationId": "PlanTemplatesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlanTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Create a new plan template",
+        "tags": [
+          "Plan Templates"
+        ]
+      }
+    },
+    "/api/v1/plan-templates/{id}": {
+      "patch": {
+        "operationId": "PlanTemplatesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlanTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Update a plan template",
+        "tags": [
+          "Plan Templates"
+        ]
+      }
+    },
+    "/api/v1/plan-templates/{id}/duplicate": {
+      "post": {
+        "operationId": "PlanTemplatesController_duplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Duplicate a plan template as a new draft",
+        "tags": [
+          "Plan Templates"
+        ]
+      }
+    },
     "/api/v1/report-cards/student/{studentId}": {
       "get": {
         "operationId": "ReportCardsController_generateReportCard",
@@ -35841,6 +36258,39 @@
         ]
       }
     },
+    "/api/v1/teacher/classes/student-count": {
+      "post": {
+        "operationId": "TeacherClassCountsController_getStudentCountForClasses",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassStudentCountsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Map of class id to active enrolled-student count"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Batch student counts for classes",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
     "/api/v1/teacher/assessments": {
       "get": {
         "operationId": "TeacherAssessmentsController_getAssessments",
@@ -46659,423 +47109,6 @@
         ]
       }
     },
-    "/api/v1/entitlements": {
-      "get": {
-        "operationId": "EntitlementsController_getTenantEntitlements",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get all entitlements for the current tenant",
-        "tags": [
-          "Entitlements"
-        ]
-      }
-    },
-    "/api/v1/entitlements/tenant/{tenantId}": {
-      "get": {
-        "operationId": "EntitlementsController_getEntitlementsForTenant",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get entitlements for a specific tenant",
-        "tags": [
-          "Entitlements"
-        ]
-      }
-    },
-    "/api/v1/entitlements/quota/check": {
-      "get": {
-        "operationId": "EntitlementsQuotaController_checkQuota",
-        "parameters": [
-          {
-            "name": "counterKey",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "increment",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Check if quota is available for a counter",
-        "tags": [
-          "Entitlements"
-        ]
-      }
-    },
-    "/api/v1/entitlements/quota/increment": {
-      "post": {
-        "operationId": "EntitlementsQuotaController_incrementUsage",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IncrementUsageDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Increment a usage counter",
-        "tags": [
-          "Entitlements"
-        ]
-      }
-    },
-    "/api/v1/entitlements/quota/usage": {
-      "get": {
-        "operationId": "EntitlementsQuotaController_getCurrentUsage",
-        "parameters": [
-          {
-            "name": "counterKey",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get current usage for a counter",
-        "tags": [
-          "Entitlements"
-        ]
-      }
-    },
-    "/api/v1/entitlements/denial": {
-      "post": {
-        "operationId": "EntitlementsQuotaController_logDenial",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LogEntitlementDenialDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Log an entitlement denial",
-        "tags": [
-          "Entitlements"
-        ]
-      }
-    },
-    "/api/v1/entitlements/plans": {
-      "get": {
-        "operationId": "EntitlementsSubscriptionController_getActivePlans",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get all active plans from catalog",
-        "tags": [
-          "Entitlements"
-        ]
-      }
-    },
-    "/api/v1/entitlements/plans/{planId}/features": {
-      "get": {
-        "operationId": "EntitlementsSubscriptionController_getPlanFeatures",
-        "parameters": [
-          {
-            "name": "planId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get features for a specific plan",
-        "tags": [
-          "Entitlements"
-        ]
-      }
-    },
-    "/api/v1/entitlements/subscription": {
-      "get": {
-        "operationId": "EntitlementsSubscriptionController_getTenantSubscription",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get current tenant subscription",
-        "tags": [
-          "Entitlements"
-        ]
-      },
-      "post": {
-        "operationId": "EntitlementsSubscriptionController_subscribeToPlan",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubscribeToPlanDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Subscribe tenant to a plan",
-        "tags": [
-          "Entitlements"
-        ]
-      }
-    },
-    "/api/v1/entitlements/subscription/cancel": {
-      "post": {
-        "operationId": "EntitlementsSubscriptionController_cancelSubscription",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Cancel tenant subscription at period end",
-        "tags": [
-          "Entitlements"
-        ]
-      }
-    },
-    "/api/v1/plan-templates": {
-      "get": {
-        "operationId": "PlanTemplatesController_findAll",
-        "parameters": [
-          {
-            "name": "status",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get plan templates",
-        "tags": [
-          "Plan Templates"
-        ]
-      },
-      "post": {
-        "operationId": "PlanTemplatesController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreatePlanTemplateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Create a new plan template",
-        "tags": [
-          "Plan Templates"
-        ]
-      }
-    },
-    "/api/v1/plan-templates/{id}": {
-      "patch": {
-        "operationId": "PlanTemplatesController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdatePlanTemplateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update a plan template",
-        "tags": [
-          "Plan Templates"
-        ]
-      }
-    },
-    "/api/v1/plan-templates/{id}/duplicate": {
-      "post": {
-        "operationId": "PlanTemplatesController_duplicate",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Duplicate a plan template as a new draft",
-        "tags": [
-          "Plan Templates"
-        ]
-      }
-    },
     "/api/v1/lms/materials/detailed": {
       "get": {
         "operationId": "LmsController_getMaterialsDetailed",
@@ -53287,6 +53320,152 @@
           "message"
         ]
       },
+      "IncrementUsageDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "description": "IGNORED. Tenant is always derived from the authenticated JWT (R6-05).",
+            "deprecated": true
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Client correlation id (optional)."
+          },
+          "featureKey": {
+            "type": "string",
+            "description": "Feature key to increment",
+            "example": "bulk_import"
+          },
+          "increment": {
+            "type": "number",
+            "description": "Amount to increment by",
+            "example": 1,
+            "minimum": 1,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "featureKey",
+          "increment"
+        ]
+      },
+      "LogEntitlementDenialDto": {
+        "type": "object",
+        "properties": {
+          "featureKey": {
+            "type": "string",
+            "description": "Feature key that was denied"
+          },
+          "denialReason": {
+            "type": "string",
+            "description": "Reason for the denial"
+          },
+          "requestedAction": {
+            "type": "string",
+            "description": "Action that was requested"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Additional metadata"
+          }
+        },
+        "required": [
+          "featureKey",
+          "denialReason"
+        ]
+      },
+      "SubscribeToPlanDto": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "description": "Plan identifier",
+            "format": "uuid"
+          },
+          "startTrial": {
+            "type": "boolean",
+            "description": "Whether to start a trial period",
+            "default": true
+          }
+        },
+        "required": [
+          "planId"
+        ]
+      },
+      "CreatePlanTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Plan template name"
+          },
+          "version": {
+            "type": "number",
+            "description": "Template version",
+            "default": 1
+          },
+          "status": {
+            "type": "string",
+            "description": "Template status",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ],
+            "default": "draft"
+          },
+          "features": {
+            "type": "object",
+            "description": "Feature flags and limits"
+          },
+          "parameters": {
+            "type": "object",
+            "description": "Plan parameters"
+          },
+          "pricing": {
+            "type": "object",
+            "description": "Pricing configuration"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdatePlanTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Plan template name"
+          },
+          "version": {
+            "type": "number",
+            "description": "Template version"
+          },
+          "status": {
+            "type": "string",
+            "description": "Template status",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ]
+          },
+          "features": {
+            "type": "object",
+            "description": "Feature flags and limits"
+          },
+          "parameters": {
+            "type": "object",
+            "description": "Plan parameters"
+          },
+          "pricing": {
+            "type": "object",
+            "description": "Pricing configuration"
+          }
+        }
+      },
       "BulkNotificationItemDto": {
         "type": "object",
         "properties": {
@@ -55812,7 +55991,7 @@
             "description": "Email subject line"
           },
           "emails": {
-            "description": "Recipient email addresses (email channel only)",
+            "description": "Recipient email addresses (email channel only, max 25)",
             "type": "array",
             "items": {
               "type": "string"
@@ -55887,23 +56066,6 @@
         },
         "required": [
           "key"
-        ]
-      },
-      "IncrementUsageDto": {
-        "type": "object",
-        "properties": {
-          "counterKey": {
-            "type": "string",
-            "description": "Usage counter key to increment"
-          },
-          "incrementBy": {
-            "type": "number",
-            "description": "Amount to increment by (defaults to 1)",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "counterKey"
         ]
       },
       "CheckRateLimitDto": {
@@ -59013,7 +59175,7 @@
           },
           "date": {
             "type": "string",
-            "description": "Attendance date",
+            "description": "Attendance date (within last 2 years, not future)",
             "example": "2026-03-20"
           },
           "studentIds": {
@@ -59061,7 +59223,7 @@
           },
           "date": {
             "type": "string",
-            "description": "Session date",
+            "description": "Session date (within last 2 years, not future)",
             "example": "2026-03-20"
           },
           "session_type": {
@@ -63680,7 +63842,7 @@
         "type": "object",
         "properties": {
           "attendees": {
-            "description": "Attendance records",
+            "description": "Attendance records (max 500)",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SessionAttendeeDto"
@@ -63782,7 +63944,8 @@
           },
           "reason": {
             "type": "string",
-            "description": "Reason for awarding points"
+            "description": "Reason for awarding points",
+            "maxLength": 500
           },
           "category": {
             "type": "string",
@@ -66369,6 +66532,23 @@
           "tenantIds",
           "feature",
           "enabled"
+        ]
+      },
+      "ClassStudentCountsDto": {
+        "type": "object",
+        "properties": {
+          "classIds": {
+            "description": "Class section IDs to count enrolled students for",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "classIds"
         ]
       },
       "CreateTeacherAssessmentDto": {
@@ -69526,122 +69706,6 @@
         "required": [
           "tables"
         ]
-      },
-      "LogEntitlementDenialDto": {
-        "type": "object",
-        "properties": {
-          "featureKey": {
-            "type": "string",
-            "description": "Feature key that was denied"
-          },
-          "denialReason": {
-            "type": "string",
-            "description": "Reason for the denial"
-          },
-          "requestedAction": {
-            "type": "string",
-            "description": "Action that was requested"
-          },
-          "metadata": {
-            "type": "object",
-            "description": "Additional metadata"
-          }
-        },
-        "required": [
-          "featureKey",
-          "denialReason"
-        ]
-      },
-      "SubscribeToPlanDto": {
-        "type": "object",
-        "properties": {
-          "planId": {
-            "type": "string",
-            "description": "Plan identifier",
-            "format": "uuid"
-          },
-          "startTrial": {
-            "type": "boolean",
-            "description": "Whether to start a trial period",
-            "default": true
-          }
-        },
-        "required": [
-          "planId"
-        ]
-      },
-      "CreatePlanTemplateDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Plan template name"
-          },
-          "version": {
-            "type": "number",
-            "description": "Template version",
-            "default": 1
-          },
-          "status": {
-            "type": "string",
-            "description": "Template status",
-            "enum": [
-              "draft",
-              "active",
-              "archived"
-            ],
-            "default": "draft"
-          },
-          "features": {
-            "type": "object",
-            "description": "Feature flags and limits"
-          },
-          "parameters": {
-            "type": "object",
-            "description": "Plan parameters"
-          },
-          "pricing": {
-            "type": "object",
-            "description": "Pricing configuration"
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "UpdatePlanTemplateDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Plan template name"
-          },
-          "version": {
-            "type": "number",
-            "description": "Template version"
-          },
-          "status": {
-            "type": "string",
-            "description": "Template status",
-            "enum": [
-              "draft",
-              "active",
-              "archived"
-            ]
-          },
-          "features": {
-            "type": "object",
-            "description": "Feature flags and limits"
-          },
-          "parameters": {
-            "type": "object",
-            "description": "Plan parameters"
-          },
-          "pricing": {
-            "type": "object",
-            "description": "Pricing configuration"
-          }
-        }
       },
       "UpdateMaterialPublishDto": {
         "type": "object",

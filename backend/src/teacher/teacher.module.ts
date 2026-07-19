@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TeacherController } from './teacher.controller';
 import { TeacherClassesController } from './teacher-classes.controller';
+import { TeacherClassCountsController } from './teacher-class-counts.controller';
 import { TeacherAssessmentsController } from './teacher-assessments.controller';
 import { TeacherGradesController } from './teacher-grades.controller';
 import { TeacherAnalyticsController } from './teacher-analytics.controller';
@@ -17,6 +18,7 @@ import { TeacherWidgetsService } from './teacher-widgets.service';
 import { TeacherInboxService } from './teacher-inbox.service';
 import { TeacherService } from './teacher.service';
 import { TeacherClassesService } from './teacher-classes.service';
+import { TeacherClassCountsService } from './teacher-class-counts.service';
 import { TeacherAssessmentsService } from './teacher-assessments.service';
 import { TeacherLmsService } from './teacher-lms.service';
 import { TeacherGradesService } from './teacher-grades.service';
@@ -32,6 +34,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   controllers: [
     TeacherController,
     TeacherClassesController,
+    TeacherClassCountsController,
     TeacherAssessmentsController,
     TeacherGradesController,
     TeacherAnalyticsController,
@@ -47,6 +50,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     TeacherActivityService,
     TeacherStatsService,
     TeacherClassesService,
+    TeacherClassCountsService,
     TeacherAssessmentsService,
     TeacherLmsService,
     TeacherGradesService,

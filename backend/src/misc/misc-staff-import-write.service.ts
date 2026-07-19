@@ -163,32 +163,36 @@ export class MiscStaffImportWriteService {
       select: { id: true },
     });
     if (!department) return null;
-    await this.prisma.departments.update({
-      where: { id: department.id },
-      data: { head_of_department_id: staffRow.id },
-    });
     // start_date is @db.Date and part of the upsert @@unique key — tenant-LOCAL
     // day, not server-UTC (off-by-one near tenant midnight drifts the dedup key).
     const startDate = new Date(
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
-    const assignment = await this.prisma.hod_assignments.upsert({
-      where: {
-        department_id_user_id_start_date: {
+    // Atomic: a failed assignment upsert must roll back the department HOD
+    // pointer, or the prior HOD is displaced with no assignment row.
+    const [, assignment] = await this.prisma.$transaction([
+      this.prisma.departments.update({
+        where: { id: department.id },
+        data: { head_of_department_id: staffRow.id },
+      }),
+      this.prisma.hod_assignments.upsert({
+        where: {
+          department_id_user_id_start_date: {
+            department_id: department.id,
+            user_id: dto.hodId,
+            start_date: startDate,
+          },
+        },
+        create: {
+          tenant_id: tenantId,
           department_id: department.id,
           user_id: dto.hodId,
           start_date: startDate,
         },
-      },
-      create: {
-        tenant_id: tenantId,
-        department_id: department.id,
-        user_id: dto.hodId,
-        start_date: startDate,
-      },
-      update: {},
-      select: { id: true },
-    });
+        update: {},
+        select: { id: true },
+      }),
+    ]);
     return { id: assignment.id };
   }
 }

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
+import { round2 } from '../finance/finance-analytics.util';
 
 // Trend aggregators extracted from StatsDashboardService for Q-10.
 // Both methods resolve the tenant via the dashboard service's
@@ -98,8 +99,15 @@ export class StatsTrendsService {
       entry.collected += Number(inv.amount_paid);
       entry.outstanding += Number(inv.total_amount) - Number(inv.amount_paid);
     });
+    // Decimal(15,2) columns coerced to Number then float-accumulated — round
+    // the final money values so 16.66*3 returns 49.98, not 49.980000000000004.
     return Array.from(trends.entries())
-      .map(([month, stats]) => ({ month, ...stats }))
+      .map(([month, stats]) => ({
+        month,
+        invoiced: round2(stats.invoiced),
+        collected: round2(stats.collected),
+        outstanding: round2(stats.outstanding),
+      }))
       .sort((a, b) => a.month.localeCompare(b.month));
   }
 }

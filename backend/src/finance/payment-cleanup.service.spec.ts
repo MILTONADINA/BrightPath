@@ -76,16 +76,26 @@ describe('PaymentCleanupService', () => {
 
       await service.handleStalePendingPayments();
 
-      // CAS: only a still-'pending' payment is flipped (guards against a callback
-      // completing it between the findMany and here), and the transition is audited.
+      // CAS on a still-'pending' payment, but the flag is metadata-ONLY:
+      // chk_payments_status has no 'needs_review', so writing it as a status
+      // would throw 23514 and abort the cron. The exact `data` object (plain,
+      // not objectContaining) locks that no `status` key is written at all.
       expect(mockPrismaService.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'pay-1', status: 'pending' },
-          data: expect.objectContaining({
-            status: 'needs_review',
-          }),
+          data: {
+            metadata: expect.objectContaining({
+              needs_review: true,
+              review_reason: expect.any(String),
+              reviewed_at: null,
+              cleanup_retries: 5,
+            }),
+          },
         }),
       );
+      const written = mockPrismaService.payments.updateMany.mock.calls[0][0];
+      expect(written.data.status).toBeUndefined();
+      expect(written.data.status).not.toBe('needs_review');
       expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ new_status: 'needs_review' }),
@@ -725,7 +735,7 @@ describe('PaymentCleanupService', () => {
   });
 
   describe('handleStalePendingPayments - needs_review', () => {
-    it('should mark payments as needs_review after 5 retries', async () => {
+    it('should flag payments via metadata after 5 retries, never a status write', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([
         {
           id: 'pay-1',
@@ -739,9 +749,67 @@ describe('PaymentCleanupService', () => {
       expect(mockPrismaService.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'pay-1', status: 'pending' },
-          data: expect.objectContaining({ status: 'needs_review' }),
+          data: {
+            metadata: expect.objectContaining({ needs_review: true }),
+          },
         }),
       );
+    });
+  });
+
+  // Locks the CHECK-constraint fix: payments.status is constrained to
+  // ('pending','completed','failed','cancelled','refunded','verified') by
+  // chk_payments_status — 'needs_review' is out-of-vocab and would throw
+  // 23514, aborting the whole stale-payment cleanup cron.
+  describe('handleStalePendingPayments — CHECK-safe review flag', () => {
+    const stale = (metadata: Record<string, unknown>) => ({
+      id: 'pay-chk',
+      tenant_id: 't1',
+      payment_reference: 'ref-chk',
+      payment_method: 'mpesa',
+      created_at: new Date('2026-01-01'),
+      metadata,
+      invoice_id: null,
+      amount: 100,
+    });
+
+    it('flags a payment past the retry limit via metadata.needs_review WITHOUT writing an out-of-vocab status', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        stale({ cleanup_retries: 7 }),
+      ]);
+
+      await service.handleStalePendingPayments();
+
+      expect(mockPrismaService.payments.updateMany).toHaveBeenCalledTimes(1);
+      const { data } = mockPrismaService.payments.updateMany.mock.calls[0][0];
+      // Status must NOT be set to 'needs_review' (or anything else): the row
+      // stays 'pending' — 'failed' would mislabel a possibly-paid customer.
+      expect(data.status).not.toBe('needs_review');
+      expect(data.status).toBeUndefined();
+      expect(data.metadata).toEqual(
+        expect.objectContaining({
+          needs_review: true,
+          review_reason: expect.any(String),
+          reviewed_at: null,
+          cleanup_retries: 7,
+        }),
+      );
+    });
+
+    it('skips an already-flagged payment entirely (no re-flag write, no duplicate audit row)', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([
+        stale({
+          cleanup_retries: 5,
+          needs_review: true,
+          review_reason: 'provider status unknown after 5 retries',
+          reviewed_at: null,
+        }),
+      ]);
+
+      await service.handleStalePendingPayments();
+
+      expect(mockPrismaService.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
     });
   });
 

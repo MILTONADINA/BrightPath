@@ -36,17 +36,6 @@ export class StaffAssignmentsService {
     // write (404 on miss), mirroring assessment-tenant-guard.
     await this.assertRefsInTenant(data);
 
-    // Persist the primary/class-teacher designation instead of dropping it.
-    // classes.class_teacher_id FKs staff.id; assertRefsInTenant already proved
-    // the class belongs to the caller, so a tenant-scoped updateMany is safe.
-    // Only set on true — unchecking here must not evict another class teacher.
-    if (data.isClassTeacher) {
-      await this.prisma.classes.updateMany({
-        where: { id: data.classId, tenant_id: data.tenantId },
-        data: { class_teacher_id: data.staffId },
-      });
-    }
-
     // Idempotency: a double-submit must not create a duplicate teaching
     // assignment. Dedup on the natural key (tenant + teacher + subject + class +
     // academic year); return the prior row instead of a second one.
@@ -59,17 +48,42 @@ export class StaffAssignmentsService {
         academic_year_id: data.academicYearId,
       },
     });
-    if (existing) return existing;
 
-    return this.prisma.subject_assignments.create({
-      data: {
-        teacher_user_id: staff.user_id,
-        subject_id: data.subjectId,
-        class_id: data.classId,
-        academic_year_id: data.academicYearId,
-        tenant_id: data.tenantId,
-      },
-    });
+    // Persist the primary/class-teacher designation instead of dropping it.
+    // classes.class_teacher_id FKs staff.id; assertRefsInTenant already proved
+    // the class belongs to the caller, so a tenant-scoped updateMany is safe.
+    // Only set on true — unchecking here must not evict another class teacher.
+    const setClassTeacher = () =>
+      this.prisma.classes.updateMany({
+        where: { id: data.classId, tenant_id: data.tenantId },
+        data: { class_teacher_id: data.staffId },
+      });
+
+    if (existing) {
+      if (data.isClassTeacher) await setClassTeacher();
+      return existing;
+    }
+
+    const createAssignment = () =>
+      this.prisma.subject_assignments.create({
+        data: {
+          teacher_user_id: staff.user_id,
+          subject_id: data.subjectId,
+          class_id: data.classId,
+          academic_year_id: data.academicYearId,
+          tenant_id: data.tenantId,
+        },
+      });
+    if (!data.isClassTeacher) return createAssignment();
+
+    // Atomic: a failed assignment create must roll back the class-teacher
+    // reassignment, or the prior class teacher is displaced with no
+    // assignment row left behind to explain the takeover.
+    const [, created] = await this.prisma.$transaction([
+      setClassTeacher(),
+      createAssignment(),
+    ]);
+    return created;
   }
 
   // R10-07: FK-tenant guard for the client-supplied subject/class/academic-year

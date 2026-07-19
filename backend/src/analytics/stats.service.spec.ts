@@ -463,6 +463,35 @@ describe('StatsService', () => {
       expect(result[1].month).toBe('2026-03');
     });
 
+    it('rounds float-accumulated monthly money buckets to 2dp', async () => {
+      // Decimal(15,2) → Number accumulation drifts: 16.66+16.66+16.66 =
+      // 49.980000000000004 in JS floats; the API must return exactly 49.98.
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        {
+          created_at: new Date('2026-01-05'),
+          total_amount: 16.66,
+          amount_paid: 10.1,
+        },
+        {
+          created_at: new Date('2026-01-10'),
+          total_amount: 16.66,
+          amount_paid: 10.2,
+        },
+        {
+          created_at: new Date('2026-01-15'),
+          total_amount: 16.66,
+          amount_paid: 10.3,
+        },
+      ]);
+
+      const result = await service.getFinancialTrends('user-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].invoiced).toBe(49.98);
+      expect(result[0].collected).toBe(30.6);
+      expect(result[0].outstanding).toBe(19.38);
+    });
+
     it('buckets invoices.created_at (@db.Timestamptz) by tenant-local month', async () => {
       // UTC-10 tenant: 2026-02-01T00:30:00Z is 2026-01-31 14:30 local → Jan.
       mockPrismaService.tenants.findUnique.mockResolvedValue({

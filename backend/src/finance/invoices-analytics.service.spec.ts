@@ -82,6 +82,22 @@ describe('InvoicesAnalyticsService', () => {
       expect(res.totalRevenue).toBe(0);
       expect(res.totalOutstanding).toBe(0);
     });
+
+    it('rounds float subtraction drift to 2dp (0.3 - 0.1 → 0.2)', async () => {
+      // 0.3 - 0.1 = 0.19999999999999998 in JS floats; API must return 0.2.
+      prisma.invoices.aggregate
+        .mockResolvedValueOnce({ _sum: { amount_paid: 0.1 } })
+        .mockResolvedValueOnce({
+          _sum: { total_amount: 0.3, amount_paid: 0.1 },
+        });
+      prisma.invoices.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0);
+      const res = await service.getSummaryStats(U);
+      expect(res.totalOutstanding).toBe(0.2);
+      expect(res.totalPending).toBe(0.2);
+    });
   });
 
   describe('getReportByTerm', () => {
@@ -207,6 +223,32 @@ describe('InvoicesAnalyticsService', () => {
           },
         }),
       );
+    });
+
+    it('rounds float-accumulated group totals to 2dp', async () => {
+      // 16.66+16.66+16.66 accumulates to 49.980000000000004 in JS floats;
+      // the API must return exactly 49.98 / 30.6 / 19.38.
+      prisma.invoices.groupBy.mockResolvedValueOnce([
+        {
+          status: 'paid',
+          _sum: { total_amount: 16.66, amount_paid: 10.1 },
+          _count: { _all: 1 },
+        },
+        {
+          status: 'overdue',
+          _sum: { total_amount: 16.66, amount_paid: 10.2 },
+          _count: { _all: 1 },
+        },
+        {
+          status: 'pending',
+          _sum: { total_amount: 16.66, amount_paid: 10.3 },
+          _count: { _all: 1 },
+        },
+      ]);
+      const res = await service.getReportByTerm(U, 'term-1');
+      expect(res.totalExpected).toBe(49.98);
+      expect(res.totalCollected).toBe(30.6);
+      expect(res.totalOutstanding).toBe(19.38);
     });
   });
 

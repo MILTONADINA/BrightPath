@@ -63,3 +63,37 @@ export async function assertCallerOwnsClass(
   }
   throw new ForbiddenException('You can only view a class you teach');
 }
+
+/**
+ * Batch variant for the class student-count endpoint: return the subset of
+ * `classIds` the caller may read instead of throwing. Privileged/internal
+ * callers pass through unchanged; a plain teacher keeps only classes they
+ * teach (timetable_entries assignment in THEIR tenant), so unowned and
+ * cross-tenant ids are silently dropped — no cross-class IDOR oracle.
+ */
+export async function filterClassIdsToCallerOwned(
+  prisma: PrismaService,
+  classIds: string[],
+  tenantId: string,
+  caller?: TeacherCaller,
+): Promise<string[]> {
+  if (!caller || isPrivileged(caller.roles)) return classIds;
+  const staff = await prisma.staff.findFirst({
+    where: { user_id: caller.userId, tenant_id: tenantId, deleted_at: null },
+    select: { id: true },
+  });
+  if (!staff) return [];
+  const owned = await prisma.timetable_entries.findMany({
+    // prisma-scan-allow-unbounded: bounded by the in:classIds set (the caller's
+    // request list, capped at @ArrayMaxSize(100) on ClassStudentCountsDto).
+    where: {
+      teacher_id: staff.id,
+      tenant_id: tenantId,
+      class_section_id: { in: classIds },
+    },
+    select: { class_section_id: true },
+    distinct: ['class_section_id'],
+  });
+  const ownedIds = new Set(owned.map((o) => o.class_section_id));
+  return classIds.filter((id) => ownedIds.has(id));
+}

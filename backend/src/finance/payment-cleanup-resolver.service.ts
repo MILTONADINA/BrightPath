@@ -154,6 +154,9 @@ export class PaymentCleanupResolverService {
     ]);
   }
 
+  // newStatus is a free-text audit label on payment_history (no CHECK there).
+  // 'needs_review' means the core flagged metadata.needs_review — the payments
+  // row itself stays 'pending' (chk_payments_status has no 'needs_review').
   async logResolution(
     payment: {
       id: string;

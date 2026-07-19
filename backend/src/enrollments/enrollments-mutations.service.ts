@@ -5,7 +5,7 @@ import { AuditService } from '../audit/audit.service';
 import { EnrollmentsQueryService } from './enrollments-query.service';
 import { assertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 import { applyActiveTransition } from './enrollment-status-guard';
-import { insertEnrollmentWithCapacity } from './enrollment-capacity-guard';
+import { insertEnrollmentWithCapacity, assertSectionHasCapacity } from './enrollment-capacity-guard';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 @Injectable()
@@ -171,6 +171,8 @@ export class EnrollmentsMutationsService {
           transferred_at: new Date().toISOString(),
         },
       });
+      // Same capacity guard as create(): the target section's cap must hold.
+      await assertSectionHasCapacity(tx, tenantId, newClassSectionId);
       return tx.student_enrollments.create({
         data: {
           student_id: existing.student_id,
@@ -182,7 +184,7 @@ export class EnrollmentsMutationsService {
           status: 'enrolled',
         },
       });
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async complete(tenantId: string, id: string) {

@@ -181,5 +181,17 @@ void main() {
       final invoice = Invoice.fromJson(json);
       expect(invoice.balance, 0.0);
     });
+
+    test('R58: @db.Decimal money arriving as JSON STRINGS parses, does not crash', () {
+      // Prisma/PostgREST serialize @db.Decimal columns as strings ("1500.00").
+      // A bare `as num` cast used to throw a _TypeError, crashing the fee list.
+      final json = Map<String, dynamic>.from(baseJson)
+        ..['total_amount'] = '1500.00'
+        ..['amount_paid'] = '500.50';
+      final invoice = Invoice.fromJson(json);
+      expect(invoice.totalAmount, 1500.0);
+      expect(invoice.amountPaid, 500.5);
+      expect(invoice.balance, 999.5);
+    });
   });
 }

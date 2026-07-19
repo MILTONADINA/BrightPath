@@ -94,6 +94,38 @@ describe('InvitationsManagementService', () => {
       expect(mockEmail.sendEmail).toHaveBeenCalled();
       expect(result.success).toBe(true);
     });
+
+    // Injection: display_name and role are client-controlled — they must be
+    // HTML-escaped before interpolation into the email body so an attacker
+    // cannot inject markup/script (stored/reflected HTML injection).
+    it('escapes client-controlled display_name and role in the email HTML', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        email: 'a@b.com',
+        display_name: '<img src=x onerror=alert(1)>',
+        role: '<b>admin</b>',
+        tenant_id: 'tenant-1',
+      });
+      mockPrisma.user_invitations_v2.update.mockImplementation(
+        ({ data }: { data: Record<string, unknown> }) => ({
+          id: 'inv-1',
+          email: 'a@b.com',
+          display_name: '<img src=x onerror=alert(1)>',
+          role: '<b>admin</b>',
+          ...data,
+        }),
+      );
+      mockEmail.sendEmail.mockResolvedValue({ success: true });
+      mockConfig.get.mockReturnValue(undefined);
+
+      await service.resend('inv-1', 'tenant-1');
+
+      const html = mockEmail.sendEmail.mock.calls[0][0].html as string;
+      expect(html).not.toContain('<img src=x onerror=alert(1)>');
+      expect(html).not.toContain('<b>admin</b>');
+      expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+      expect(html).toContain('&lt;b&gt;admin&lt;/b&gt;');
+    });
   });
 
   describe('cancelInvitation', () => {

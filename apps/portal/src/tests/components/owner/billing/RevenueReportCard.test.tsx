@@ -157,4 +157,19 @@ describe('RevenueReportCard', () => {
     render(wrap(<RevenueReportCard invoices={[]} />));
     expect(screen.getByText(/days/)).toBeTruthy();
   });
+
+  // LOCKING TEST: /finance/subscription-invoices returns { amount, status, paid_date }
+  // with NO total_amount/paid_amount. The card must read `amount` and never render NaN.
+  it('renders finite numbers (never NaN) for real subscription-invoice shape', () => {
+    const subscriptionInvoices: any[] = [
+      { id: 's1', tenant_id: 't1', amount: 10000, status: 'paid', due_date: '2024-02-01', paid_date: '2024-01-28' },
+      { id: 's2', tenant_id: 't1', amount: 5000, status: 'pending', due_date: '2024-03-01' },
+    ];
+    const { container } = render(wrap(<RevenueReportCard invoices={subscriptionInvoices} />));
+    expect(container.textContent).not.toMatch(/NaN/);
+    // Total invoiced = 15000, collected = 10000 (paid only) → 66.7% collection rate
+    expect(screen.getByText('66.7%')).toBeTruthy();
+    // Collected total appears formatted (10,000), proving `amount` was summed not undefined
+    expect(screen.getAllByText(/10,000/).length).toBeGreaterThan(0);
+  });
 });

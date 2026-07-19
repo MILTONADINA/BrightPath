@@ -256,6 +256,7 @@ serve(async (req: Request) => {
 interface InvoiceWithStudent {
   id: string;
   balance?: number | null;
+  currency?: string | null;
   due_date?: string | null;
   student_id: string;
   student?: {
@@ -319,8 +320,11 @@ async function sendReminder(
   // "KES undefined".
   const isOverdue = rule.days_after_due != null && rule.days_before_due == null;
   const balance = invoice.balance ?? 0;
+  // 54-country platform: use the invoice's OWN stored currency, not a hardcoded
+  // 'KES'. Fall back to 'KES' only when the column is null.
+  const currency = invoice.currency || "KES";
   const message =
-    `Dear Parent, this is a reminder that ${studentName}'s school fee of KES ${balance} is ${
+    `Dear Parent, this is a reminder that ${studentName}'s school fee of ${currency} ${balance} is ${
       isOverdue ? "overdue" : "due"
     }. Please make payment to avoid any inconvenience.`;
 

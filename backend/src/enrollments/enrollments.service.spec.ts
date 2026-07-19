@@ -2120,9 +2120,15 @@ describe('EnrollmentsService', () => {
           findFirst: jest
             .fn()
             .mockResolvedValue({ id: 'e-1', status: 'transferred' }),
+          // Capacity recount for the target section (assertSectionHasCapacity).
+          count: jest.fn().mockResolvedValue(0),
           create: jest
             .fn()
             .mockResolvedValue({ id: 'e-new', status: 'enrolled' }),
+        },
+        // Target-section capacity lookup inside the tx.
+        class_sections: {
+          findFirst: jest.fn().mockResolvedValue({ capacity: 40 }),
         },
       };
       mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
@@ -2193,6 +2199,42 @@ describe('EnrollmentsService', () => {
       await expect(
         service.transfer('tenant-1', 'e-1', 'new-class-1'),
       ).rejects.toThrow(ConflictException);
+      expect(txMock.student_enrollments.create).not.toHaveBeenCalled();
+    });
+
+    // Capacity: transferring INTO a section at class_sections.capacity must be
+    // rejected — the transfer create() would otherwise bypass the same guard
+    // create() enforces (recount active target enrolments vs capacity).
+    it('rejects a transfer into a section that is at full capacity', async () => {
+      mockPrismaService.student_enrollments.findFirst
+        .mockResolvedValueOnce({
+          id: 'e-1',
+          tenant_id: 'tenant-1',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+        })
+        .mockResolvedValueOnce(null); // no existing target enrolment (idempotency)
+      const txMock = {
+        student_enrollments: {
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          findFirst: jest
+            .fn()
+            .mockResolvedValue({ id: 'e-1', status: 'transferred' }),
+          // target section already holds `capacity` active enrolments.
+          count: jest.fn().mockResolvedValue(40),
+          create: jest.fn(),
+        },
+        class_sections: {
+          findFirst: jest.fn().mockResolvedValue({ capacity: 40 }),
+        },
+      };
+      mockPrismaService.$transaction.mockImplementation(async (fn: any) =>
+        fn(txMock),
+      );
+
+      await expect(
+        service.transfer('tenant-1', 'e-1', 'new-class-1'),
+      ).rejects.toThrow(BadRequestException);
       expect(txMock.student_enrollments.create).not.toHaveBeenCalled();
     });
 

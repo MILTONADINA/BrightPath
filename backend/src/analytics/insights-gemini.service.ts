@@ -33,6 +33,7 @@ export class InsightsGeminiService {
     // findMany page was an unordered sample that silently truncated/biased the
     // principal-facing AI numbers for any tenant past the cap.
     const [
+      tenant,
       studentCount,
       totalPresent,
       totalAbsent,
@@ -41,6 +42,10 @@ export class InsightsGeminiService {
       invoiceStats,
       overdueCount,
     ] = await Promise.all([
+      this.prisma.tenants.findUnique({
+        where: { id: tenantId },
+        select: { currency: true },
+      }),
       this.prisma.students.count({
         where: {
           tenant_id: tenantId,
@@ -88,6 +93,7 @@ export class InsightsGeminiService {
         : 0;
 
     return {
+      currency: tenant?.currency ?? 'KES',
       studentCount,
       attendanceRate,
       totalPresent,
@@ -139,6 +145,7 @@ Severities: info (normal), warning (needs attention), critical (urgent)`;
   buildFallbackFromData(data: Record<string, unknown>): Insight[] {
     const insights: Insight[] = [];
     const d = data as {
+      currency?: string;
       attendanceRate: number;
       totalAbsent: number;
       avgScore: number;
@@ -173,7 +180,7 @@ Severities: info (normal), warning (needs attention), critical (urgent)`;
         category: 'finance',
         severity: d.collectionRate < 60 ? 'critical' : 'warning',
         title: `Fee collection at ${d.collectionRate}%`,
-        description: `Outstanding balance: KES ${d.outstanding?.toLocaleString()}. ${d.overdueCount} invoices are overdue.`,
+        description: `Outstanding balance: ${d.currency ?? 'KES'} ${d.outstanding?.toLocaleString()}. ${d.overdueCount} invoices are overdue.`,
         affectedCount: d.overdueCount,
       });
     }

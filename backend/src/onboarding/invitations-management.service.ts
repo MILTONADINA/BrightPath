@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import { escapeHtml } from '../common/escape-html';
 
 /**
  * Tenant-scoped invitation listing + resend for the staff-management UI.
@@ -180,10 +181,12 @@ export class InvitationsManagementService {
       this.configService.get<string>('SCHOOL_NAME') || 'BrightPath';
     const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
 
+    // display_name and role are client-controlled — escape before interpolating
+    // into HTML to prevent stored/reflected HTML injection in the email body.
     const html = `
-      <p>Hello ${displayName},</p>
-      <p>Your invitation to join <strong>${schoolName}</strong> as a
-      <strong>${role}</strong> has been resent.</p>
+      <p>Hello ${escapeHtml(displayName ?? '')},</p>
+      <p>Your invitation to join <strong>${escapeHtml(schoolName)}</strong> as a
+      <strong>${escapeHtml(role ?? '')}</strong> has been resent.</p>
       <p><a href="${invitationUrl}">Accept your invitation</a></p>
       <p>This invitation expires in 7 days.</p>
     `;

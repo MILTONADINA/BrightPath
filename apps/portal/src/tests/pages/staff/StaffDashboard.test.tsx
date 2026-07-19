@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -48,11 +48,20 @@ const staffState: { staff: unknown; departments: unknown; loading: boolean } = {
   loading: true,
 };
 
+// Stable spy so the confirmation test can assert delete is NOT fired on the first click.
+const mockDeleteMutate = vi.fn();
+
 vi.mock('@/hooks/queries/useStaff', () => ({
   useStaff: () => ({ data: staffState.staff, isLoading: staffState.loading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useDepartments: () => ({ data: staffState.departments, isLoading: staffState.loading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useStaffStats: () => ({ data: staffState.loading ? null : { total: 2, active: 1, teachers: 1 }, isLoading: staffState.loading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useDeleteStaff: () => ({ data: null, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useDeleteStaff: () => ({ data: null, isLoading: false, error: null, mutate: mockDeleteMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+// Capture ConfirmDialog props so the test can drive confirm/cancel deterministically.
+vi.mock('@/components/shared/ConfirmDialog', () => ({
+  ConfirmDialog: ({ open, onConfirm }: any) =>
+    open ? <button data-testid="confirm-delete" onClick={onConfirm}>confirm</button> : null,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -126,6 +135,26 @@ describe('StaffDashboard', () => {
 
     // Row with no profile falls back to staff_number (never blank).
     expect(screen.getByText('EMP-002')).toBeTruthy();
+  });
+
+  // LOCKING TEST: deleting a staff member is destructive and must require an explicit
+  // confirmation step — clicking the row delete button must NOT fire the mutation until
+  // the confirm dialog is accepted.
+  it('does not delete on the first click; requires confirmation', () => {
+    mockDeleteMutate.mockClear();
+    staffState.staff = STAFF_ROWS;
+    staffState.departments = DEPT_ROWS;
+    staffState.loading = false;
+    wrap(<StaffDashboard />);
+
+    // Click the row delete button — this only opens the confirm dialog.
+    const deleteButtons = screen.getAllByTestId('button');
+    fireEvent.click(deleteButtons[0]);
+    expect(mockDeleteMutate).not.toHaveBeenCalled();
+
+    // Confirming actually performs the delete.
+    fireEvent.click(screen.getByTestId('confirm-delete'));
+    expect(mockDeleteMutate).toHaveBeenCalledWith('st1');
   });
 
   it('renders department rows; head shows "-" because findAll omits the head relation', () => {

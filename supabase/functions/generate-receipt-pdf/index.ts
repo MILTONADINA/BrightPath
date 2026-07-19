@@ -72,6 +72,7 @@ serve(async (req: Request) => {
         id,
         tenant_id,
         amount,
+        currency,
         payment_method,
         payment_reference,
         status,
@@ -156,6 +157,9 @@ serve(async (req: Request) => {
       }`.trim(),
       admission_number: receiptStudent?.admission_number || "",
       amount: payment.amount,
+      // 54-country platform: render the payment's OWN stored currency, not a
+      // hardcoded 'KES'. Fall back to 'KES' only when the column is null.
+      currency: payment.currency || "KES",
       payment_method: payment.payment_method,
       transaction_ref: payment.payment_reference || "",
       status: payment.status,
@@ -208,6 +212,7 @@ function generateReceiptHtml(data: {
   student_name: string;
   admission_number: string;
   amount: number;
+  currency: string;
   payment_method: string;
   transaction_ref: string;
   status: string;
@@ -255,7 +260,7 @@ function generateReceiptHtml(data: {
     )}</span></div>
   </div>
   
-  <div class="amount">KES ${data.amount.toLocaleString()}</div>
+  <div class="amount">${escapeHtml(data.currency)} ${data.amount.toLocaleString()}</div>
   
   <div class="footer">
     <p>Thank you for your payment!</p>

@@ -8,6 +8,9 @@ describe('InsightsService', () => {
   let service: InsightsService;
 
   const mockPrismaService = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }),
+    },
     students: {
       count: jest.fn(),
     },
@@ -47,8 +50,12 @@ describe('InsightsService', () => {
     totalInvoiced?: number | null;
     totalCollected?: number | null;
     overdue?: number;
+    currency?: string;
   }) => {
     const o = opts ?? {};
+    mockPrismaService.tenants = {
+      findUnique: jest.fn().mockResolvedValue({ currency: o.currency ?? 'KES' }),
+    };
     // Reassign the sub-objects wholesale so this is robust even when an earlier
     // test replaced e.g. `mockPrismaService.grades` with a bare {findMany}.
     mockPrismaService.students = {
@@ -301,6 +308,22 @@ describe('InsightsService', () => {
       expect(data.overdueCount).toBe(1);
     });
 
+    // Currency must come from the tenant, not a hardcoded 'KES' — a Nigerian
+    // (NGN) tenant's finance insight must not report a Kenyan-shilling balance.
+    it('reads the currency from the tenant record', async () => {
+      seedGatherMocks({ studentCount: 10, currency: 'NGN' });
+
+      const data = await (service as any).gatherTenantData('tenant-1');
+
+      expect(data.currency).toBe('NGN');
+      expect(mockPrismaService.tenants.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'tenant-1' },
+          select: { currency: true },
+        }),
+      );
+    });
+
     it('should handle zero attendance records gracefully', async () => {
       seedGatherMocks({ studentCount: 0 });
 
@@ -437,6 +460,26 @@ describe('InsightsService', () => {
       const finance = insights.find((i: any) => i.category === 'finance');
       expect(finance).toBeDefined();
       expect(finance.severity).toBe('warning');
+    });
+
+    // The finance insight text must use the tenant's currency, not a hardcoded
+    // 'KES'. A tenant with currency:'NGN' must see NGN in the outstanding line;
+    // absent a currency it defaults to 'KES'.
+    it('renders the outstanding balance in the tenant currency', () => {
+      const insights = (service as any).buildFallbackFromData({
+        currency: 'NGN',
+        attendanceRate: 90,
+        totalAbsent: 5,
+        avgScore: 80,
+        failingStudents: 0,
+        collectionRate: 70,
+        outstanding: 30000,
+        overdueCount: 3,
+      });
+
+      const finance = insights.find((i: any) => i.category === 'finance');
+      expect(finance.description).toContain('NGN 30,000');
+      expect(finance.description).not.toContain('KES');
     });
 
     it('should flag low collection rate with critical when below 60%', () => {

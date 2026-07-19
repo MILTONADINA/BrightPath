@@ -8,21 +8,42 @@ import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 
-export function RevenueReportCard({ invoices }: { invoices: BillingInvoice[] }) {
-  // Monthly Revenue Trend (last 12 months)
+// The /finance/subscription-invoices endpoint returns SubscriptionInvoice rows
+// ({ id, tenant_id, amount, status, due_date, paid_date }) — it does NOT return the
+// richer BillingInvoice fields (total_amount, paid_amount, paid_at, billing_period_*).
+// Every metric below reads `amount`/`paid_date` first (with total_amount/paid_at as a
+// fallback for callers that DO pass full BillingInvoices) and guards every accumulation
+// with `|| 0` so nothing can render NaN.
+type RevenueInvoice = Partial<BillingInvoice> & {
+  status: string;
+  amount?: number;
+  paid_date?: string | null;
+};
+
+const invoiceAmount = (inv: RevenueInvoice): number =>
+  Number(inv.amount ?? inv.total_amount ?? 0) || 0;
+
+const paidTimestamp = (inv: RevenueInvoice): string | null | undefined =>
+  inv.paid_date || inv.paid_at || inv.due_date || inv.billing_period_start;
+
+export function RevenueReportCard({ invoices }: { invoices: RevenueInvoice[] }) {
+  // Monthly Revenue Trend (last 12 months) — collected revenue = amount of paid invoices
   const monthlyRevenue = invoices
     .filter((inv) => inv.status === "paid")
     .reduce((acc, inv) => {
-      const month = new Date(inv.paid_at || inv.billing_period_start).toLocaleDateString("en-US", {
-        month: "short",
-        year: "numeric",
-      });
+      const ts = paidTimestamp(inv);
+      const parsed = ts ? new Date(ts) : null;
+      const month =
+        parsed && !isNaN(parsed.getTime())
+          ? parsed.toLocaleDateString("en-US", { month: "short", year: "numeric" })
+          : "Unknown";
+      const amt = invoiceAmount(inv);
       const existing = acc.find((item) => item.month === month);
       if (existing) {
-        existing.revenue += inv.paid_amount || 0;
+        existing.revenue += amt;
         existing.invoices += 1;
       } else {
-        acc.push({ month, revenue: inv.paid_amount || 0, invoices: 1 });
+        acc.push({ month, revenue: amt, invoices: 1 });
       }
       return acc;
     }, [] as { month: string; revenue: number; invoices: number }[])
@@ -36,20 +57,33 @@ export function RevenueReportCard({ invoices }: { invoices: BillingInvoice[] }) 
       ? ((currentMonthRevenue - previousMonthRevenue) / previousMonthRevenue) * 100
       : 0;
 
-  // Collection metrics
-  const totalInvoiced = invoices.reduce((sum, inv) => sum + inv.total_amount, 0);
-  const totalCollected = invoices.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0);
+  // Collection metrics — invoiced = sum of every invoice's amount; collected = amount of
+  // paid invoices (fall back to paid_amount when a full BillingInvoice is supplied).
+  const totalInvoiced = invoices.reduce((sum, inv) => sum + invoiceAmount(inv), 0);
+  const totalCollected = invoices.reduce(
+    (sum, inv) =>
+      sum + (inv.status === "paid" ? invoiceAmount(inv) : Number(inv.paid_amount ?? 0) || 0),
+    0
+  );
   const collectionRate = totalInvoiced > 0 ? (totalCollected / totalInvoiced) * 100 : 0;
 
-  // Average collection time (days)
-  const paidInvoices = invoices.filter((inv) => inv.paid_at);
+  // Average collection time (days) — only computable for invoices that expose both an
+  // issued date and a paid date; guarded so a missing/invalid date never yields NaN.
+  const collectionTimes = invoices
+    .filter((inv) => inv.status === "paid")
+    .map((inv) => {
+      const issuedTs = inv.issued_at || inv.billing_period_start || inv.created_at;
+      const paidTs = inv.paid_date || inv.paid_at;
+      if (!issuedTs || !paidTs) return null;
+      const issued = new Date(issuedTs);
+      const paid = new Date(paidTs);
+      if (isNaN(issued.getTime()) || isNaN(paid.getTime())) return null;
+      return Math.floor((paid.getTime() - issued.getTime()) / (1000 * 60 * 60 * 24));
+    })
+    .filter((d): d is number => d !== null);
   const avgCollectionTime =
-    paidInvoices.length > 0
-      ? paidInvoices.reduce((sum, inv) => {
-          const issued = new Date(inv.issued_at || inv.created_at);
-          const paid = new Date(inv.paid_at || inv.created_at);
-          return sum + Math.floor((paid.getTime() - issued.getTime()) / (1000 * 60 * 60 * 24));
-        }, 0) / paidInvoices.length
+    collectionTimes.length > 0
+      ? collectionTimes.reduce((sum, d) => sum + d, 0) / collectionTimes.length
       : 0;
 
   return (

@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -57,12 +58,36 @@ export class MiscHouseholdStudentsService {
       throw new ConflictException('Student already linked to this household');
     }
 
-    return this.prisma.household_students.create({
-      data: {
-        tenant_id: tenantId,
-        household_id: householdId,
-        student_id: studentId,
-      },
-    });
+    // The findFirst → create above is NON-atomic: two concurrent link POSTs
+    // both read null before either commits, so both INSERT a second active row.
+    // The partial-unique index household_students_active_unique on
+    // (tenant_id, household_id, student_id) WHERE deleted_at IS NULL
+    // (migration 20260719030000) enforces the natural key at the DB. On its
+    // P2002 the loser re-reads and returns the winner's row idempotently.
+    try {
+      return await this.prisma.household_students.create({
+        data: {
+          tenant_id: tenantId,
+          household_id: householdId,
+          student_id: studentId,
+        },
+      });
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === 'P2002'
+      ) {
+        const winner = await this.prisma.household_students.findFirst({
+          where: {
+            tenant_id: tenantId,
+            household_id: householdId,
+            student_id: studentId,
+            deleted_at: null,
+          },
+        });
+        if (winner) return winner;
+      }
+      throw e;
+    }
   }
 }

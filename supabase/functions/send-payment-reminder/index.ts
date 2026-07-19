@@ -161,9 +161,12 @@ serve(async (req: Request) => {
     const studentName = `${invoice.student?.first_name || ""} ${
       invoice.student?.last_name || ""
     }`.trim();
+    // 54-country platform: use the invoice's OWN stored currency, not a
+    // hardcoded 'KES'. Fall back to 'KES' only when the column is null.
+    const invoiceCurrency = invoice.currency || "KES";
     const message =
       custom_message ||
-      `Dear Parent, this is a reminder that ${studentName}'s school fee of KES ${Number(invoice.balance ?? 0).toLocaleString()} is due on ${new Date(
+      `Dear Parent, this is a reminder that ${studentName}'s school fee of ${invoiceCurrency} ${Number(invoice.balance ?? 0).toLocaleString()} is due on ${new Date(
         invoice.due_date
       ).toLocaleDateString()}. Please make payment at your earliest convenience.`;
 

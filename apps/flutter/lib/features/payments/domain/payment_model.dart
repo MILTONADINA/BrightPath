@@ -38,8 +38,11 @@ class Invoice {
     // overstate what the parent owes. Compute outstanding from the maintained
     // ledger (total - paid), clamped at 0 for overpayment. The backend now
     // recomputes this too; this is the client-side backstop.
-    final total = (json['total_amount'] as num?)?.toDouble() ?? 0;
-    final paid = (json['amount_paid'] as num?)?.toDouble() ?? 0;
+    // @db.Decimal money columns (total_amount/amount_paid) serialize to JSON
+    // STRINGS ("1500.00") over PostgREST/Prisma — a bare `as num?` cast throws a
+    // _TypeError on a String, crashing the whole fee list / M-Pesa flow. Coerce.
+    final total = _asDouble(json['total_amount']);
+    final paid = _asDouble(json['amount_paid']);
     final outstanding = total - paid;
     return Invoice(
         id: json['id'] as String,
@@ -75,8 +78,16 @@ class InvoiceItem {
   factory InvoiceItem.fromJson(Map<String, dynamic> json) => InvoiceItem(
         id: json['id'] as String,
         description: json['description'] as String? ?? '',
-        amount: (json['amount'] as num?)?.toDouble() ?? 0,
+        amount: _asDouble(json['amount']),
       );
+}
+
+/// Coerce a JSON money value to a double. @db.Decimal columns arrive as STRINGS
+/// ("1500.00") over PostgREST/Prisma, so a plain `as num` cast would throw.
+double _asDouble(dynamic v) {
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v) ?? 0;
+  return 0;
 }
 
 class PaymentStatus {

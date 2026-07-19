@@ -36,6 +36,7 @@ describe('CounselingSessionActionsService', () => {
       updateMany: jest.Mock;
     };
     students: { findMany: jest.Mock };
+    $executeRaw: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -46,6 +47,8 @@ describe('CounselingSessionActionsService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       students: { findMany: jest.fn().mockResolvedValue([]) },
+      // addNote appends atomically via $executeRaw; returns the affected count.
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -132,21 +135,26 @@ describe('CounselingSessionActionsService', () => {
     );
   });
 
-  it('addNote appends to an existing notes column and returns a note handle', async () => {
-    prisma.counseling_sessions.findFirst.mockResolvedValueOnce({
-      notes: 'prior',
-    });
+  it('addNote appends atomically via a single tenant-scoped UPDATE (no read-modify-write)', async () => {
+    prisma.$executeRaw.mockResolvedValueOnce(1);
     const result = await service.addNote(TENANT, 's-1', {
       note_type: 'observation',
       content: 'Improved',
     });
-    expect(prisma.counseling_sessions.findFirst).toHaveBeenCalledWith({
-      where: { id: 's-1', tenant_id: TENANT },
-      select: { notes: true },
-    });
-    const data = prisma.counseling_sessions.update.mock.calls[0][0].data;
-    expect(data.notes).toMatch(/^prior\n\[.*\] observation: Improved$/);
-    expect(data.updated_at).toBeInstanceOf(Date);
+    // Atomic append: one $executeRaw, NO read-then-write pair that could
+    // lost-update a concurrent note. The session existence + tenant scope are
+    // folded into the UPDATE's WHERE (affected-count), so no findFirst read.
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.counseling_sessions.update).not.toHaveBeenCalled();
+    const sql = prisma.$executeRaw.mock.calls[0][0] as { values: unknown[] };
+    // The interpolated params carry the note entry (twice — seed + append arms),
+    // the id, and the tenant — proving the WHERE is tenant-scoped.
+    expect(sql.values).toEqual(expect.arrayContaining(['s-1', TENANT]));
+    expect(
+      sql.values.some(
+        (v) => typeof v === 'string' && /observation: Improved/.test(v),
+      ),
+    ).toBe(true);
     expect(result).toMatchObject({
       session_id: 's-1',
       note_type: 'observation',
@@ -157,24 +165,13 @@ describe('CounselingSessionActionsService', () => {
     expect(typeof result.created_at).toBe('string');
   });
 
-  it('addNote seeds the notes column when there is no prior note', async () => {
-    prisma.counseling_sessions.findFirst.mockResolvedValueOnce({ notes: null });
-    await service.addNote(TENANT, 's-1', {
-      note_type: 'progress',
-      content: 'On track',
-    });
-    const data = prisma.counseling_sessions.update.mock.calls[0][0].data;
-    expect(data.notes).toMatch(/^\[.*\] progress: On track$/);
-  });
-
-  it('addNote throws NotFound for a foreign/missing session', async () => {
-    prisma.counseling_sessions.findFirst.mockResolvedValueOnce(null);
+  it('addNote throws NotFound when the tenant-scoped UPDATE affects 0 rows', async () => {
+    prisma.$executeRaw.mockResolvedValueOnce(0);
     await expect(
       service.addNote(TENANT, 's-x', {
         note_type: 'intervention',
         content: 'x',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.counseling_sessions.update).not.toHaveBeenCalled();
   });
 });

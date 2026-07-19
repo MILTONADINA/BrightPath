@@ -109,20 +109,28 @@ export class CounselingSessionActionsService {
     id: string,
     dto: AddSessionNoteDto,
   ): Promise<SessionNoteResponse> {
-    const session = await this.prisma.counseling_sessions.findFirst({
-      where: { id, tenant_id: tenantId },
-      select: { notes: true },
-    });
-    if (!session) {
-      throw new NotFoundException(`Counseling session ${id} not found`);
-    }
     const createdAt = new Date();
     const entry = `[${createdAt.toISOString()}] ${dto.note_type}: ${dto.content}`;
-    const combined = session.notes ? `${session.notes}\n${entry}` : entry;
-    await this.prisma.counseling_sessions.update({
-      where: { id },
-      data: { notes: combined, updated_at: createdAt },
-    });
+    // Atomic server-side append: `notes || chr(10) || entry` is computed inside
+    // one UPDATE so two concurrent addNote() calls (or an offline-queue replay)
+    // cannot lost-update each other — Postgres row-locks the row, so the second
+    // writer sees the first's appended text. A JS read-modify-write would read
+    // the same base `notes`, each append its own line, and silently clobber a
+    // confidential counseling note. The tenant-scoped WHERE + affected-count
+    // also folds in the not-found (0 rows ⇒ wrong tenant or no such session).
+    const affected = await this.prisma.$executeRaw(Prisma.sql`
+      UPDATE public.counseling_sessions
+         SET notes = CASE
+               WHEN notes IS NULL OR notes = '' THEN ${entry}
+               ELSE notes || chr(10) || ${entry}
+             END,
+             updated_at = ${createdAt}
+       WHERE id = ${id}::uuid
+         AND tenant_id = ${tenantId}::uuid
+    `);
+    if (affected === 0) {
+      throw new NotFoundException(`Counseling session ${id} not found`);
+    }
     return {
       id: randomUUID(),
       session_id: id,

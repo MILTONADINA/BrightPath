@@ -21,6 +21,9 @@ describe('PaymentInstallmentsService', () => {
       count: jest.fn(),
     },
     tenants: { findUnique: jest.fn() },
+    // markInstallmentPaid wraps the installment + plan writes in one atomic
+    // transaction; the tx client IS this mock, so per-model assertions hold.
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -37,6 +40,8 @@ describe('PaymentInstallmentsService', () => {
     mockPrisma.tenants.findUnique.mockResolvedValue({
       timezone: 'Africa/Nairobi',
     });
+    // Run the transaction callback against the same mock client.
+    mockPrisma.$transaction.mockImplementation((cb) => cb(mockPrisma));
   });
 
   describe('findDetailedPlans', () => {
@@ -122,6 +127,10 @@ describe('PaymentInstallmentsService', () => {
         }),
       );
       expect(result).toMatchObject({ id: 'inst-1', status: 'paid' });
+      // R61: the installment→paid and plan→completed writes must commit
+      // atomically — a crash between them would strand the plan 'active'
+      // forever (the installment is already paid, nothing re-triggers it).
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     });
 
     it('leaves the plan active while installments remain open', async () => {

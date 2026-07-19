@@ -29,24 +29,29 @@ describe('DocumentsManagerController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { sub: 'u1' } } as AuthenticatedRequest;
+  // R61: the read endpoints forward the caller's normalized roles (attached by
+  // RolesGuard) so the service can enforce a document's access_level tier.
+  const req = {
+    user: { sub: 'u1' },
+    userRoles: ['teacher'],
+  } as unknown as AuthenticatedRequest;
 
-  it('delegates getById with the JWT subject and id', async () => {
+  it('delegates getById with the JWT subject, id and caller roles', async () => {
     service.getById.mockResolvedValue({ id: 'd1' });
     expect(await controller.getById('d1', req)).toEqual({ id: 'd1' });
-    expect(service.getById).toHaveBeenCalledWith('u1', 'd1');
+    expect(service.getById).toHaveBeenCalledWith('u1', 'd1', ['teacher']);
   });
 
-  it('delegates download', async () => {
+  it('delegates download with the caller roles', async () => {
     service.downloadUrl.mockResolvedValue({ url: 'http://x' });
     expect(await controller.download('d1', req)).toEqual({ url: 'http://x' });
-    expect(service.downloadUrl).toHaveBeenCalledWith('u1', 'd1');
+    expect(service.downloadUrl).toHaveBeenCalledWith('u1', 'd1', ['teacher']);
   });
 
-  it('delegates accessLogs', async () => {
+  it('delegates accessLogs with the caller roles', async () => {
     service.accessLogs.mockResolvedValue([]);
     expect(await controller.accessLogs('d1', req)).toEqual([]);
-    expect(service.accessLogs).toHaveBeenCalledWith('u1', 'd1');
+    expect(service.accessLogs).toHaveBeenCalledWith('u1', 'd1', ['teacher']);
   });
 
   it('delegates update with the dto', async () => {
@@ -56,9 +61,9 @@ describe('DocumentsManagerController', () => {
     expect(service.update).toHaveBeenCalledWith('u1', 'd1', dto);
   });
 
-  it('passes empty user id when no JWT user is present', async () => {
+  it('passes empty user id and undefined roles when no JWT user is present', async () => {
     service.getById.mockResolvedValue({ id: 'd1' });
     await controller.getById('d1', {} as AuthenticatedRequest);
-    expect(service.getById).toHaveBeenCalledWith('', 'd1');
+    expect(service.getById).toHaveBeenCalledWith('', 'd1', undefined);
   });
 });

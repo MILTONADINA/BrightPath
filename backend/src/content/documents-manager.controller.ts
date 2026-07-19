@@ -61,7 +61,7 @@ export class DocumentsManagerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.getById(req.user?.sub ?? '', id);
+    return this.service.getById(req.user?.sub ?? '', id, req.userRoles);
   }
 
   @Get(':id/download')
@@ -72,7 +72,7 @@ export class DocumentsManagerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.downloadUrl(req.user?.sub ?? '', id);
+    return this.service.downloadUrl(req.user?.sub ?? '', id, req.userRoles);
   }
 
   @Get(':id/access-logs')
@@ -83,7 +83,7 @@ export class DocumentsManagerController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.accessLogs(req.user?.sub ?? '', id);
+    return this.service.accessLogs(req.user?.sub ?? '', id, req.userRoles);
   }
 
   @Patch(':id')

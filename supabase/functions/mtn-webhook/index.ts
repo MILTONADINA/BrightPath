@@ -269,9 +269,14 @@ serve(async (req) => {
         }
 
         // Record the allocation only after the credit is confirmed.
+        // tenant_id MUST be set: the service-role client bypasses RLS on insert,
+        // but payment_allocations RLS reads `tenant_id = get_user_tenant_id()`, so
+        // a NULL tenant_id yields a row no tenant user (or tenant-scoped Prisma
+        // read) can ever see — an orphaned allocation off the tenant ledger.
         await supabase
           .from("payment_allocations")
           .insert({
+            tenant_id: pendingPayment.tenant_id,
             payment_id: pendingPayment.id,
             invoice_id: pendingPayment.invoice_id,
             amount: pendingPayment.amount,

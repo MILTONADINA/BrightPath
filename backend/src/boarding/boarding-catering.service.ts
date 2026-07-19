@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 
 /**
  * BoardingCateringService — backs the Catering Dashboard (/catering/dashboard)
@@ -17,6 +18,11 @@ export class BoardingCateringService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getStats(tenantId: string) {
+    // meal_plans.date is @db.Date. SQL CURRENT_DATE resolves to the Postgres
+    // session day (UTC on Supabase), so an east-of-UTC tenant near local
+    // midnight would count the wrong calendar day's meals. Bind the
+    // tenant-LOCAL day instead (same fix class as resolveTenantLocalDate reads).
+    const today = await resolveTenantLocalDate(this.prisma, tenantId);
     const [meals] = await this.prisma.$queryRaw<
       Array<{
         daily_meals: bigint;
@@ -27,9 +33,9 @@ export class BoardingCateringService {
     >(Prisma.sql`
       SELECT
         (SELECT count(*) FROM public.meal_plans
-           WHERE tenant_id = ${tenantId}::uuid AND date = CURRENT_DATE) AS daily_meals,
+           WHERE tenant_id = ${tenantId}::uuid AND date = ${today}::date) AS daily_meals,
         (SELECT count(*) FROM public.meal_plans
-           WHERE tenant_id = ${tenantId}::uuid AND date >= CURRENT_DATE) AS scheduled_meals,
+           WHERE tenant_id = ${tenantId}::uuid AND date >= ${today}::date) AS scheduled_meals,
         (SELECT count(*) FROM public.kitchen_inventory
            WHERE tenant_id = ${tenantId}::uuid
              AND quantity <= COALESCE(min_stock_level, 0)) AS low_stock,

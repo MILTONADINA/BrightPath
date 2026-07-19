@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { UpdateDocumentDto } from './dto/update-document.dto';
+import { assertDocumentAccess } from './documents-access';
+import type { AppRole } from '../auth/app-roles';
 import {
   DOCUMENT_SELECT,
   toDocumentDto,
@@ -46,18 +48,30 @@ export class DocumentsManagerService {
   private async ownedDoc(
     userId: string,
     id: string,
+    roles?: readonly AppRole[],
   ): Promise<DocumentRow | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
-    return this.prisma.documents.findFirst({
+    const row = await this.prisma.documents.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
       select: DOCUMENT_SELECT,
     });
+    if (!row) return null;
+    // Attribute-level authz on top of the controller's READ_ROLES gate: a
+    // 'confidential'/'admin_only' document is readable only by admin-tier roles
+    // or the uploader — a broad read-role (TEACHER/LIBRARIAN/…) is not enough.
+    // Throws a uniform NotFound, so denial is indistinguishable from absence.
+    assertDocumentAccess(row, roles, userId);
+    return row;
   }
 
   /** GET /documents/:id — the single document, mapped to the portal shape. */
-  async getById(userId: string, id: string): Promise<DocumentDto> {
-    const row = await this.ownedDoc(userId, id);
+  async getById(
+    userId: string,
+    id: string,
+    roles?: readonly AppRole[],
+  ): Promise<DocumentDto> {
+    const row = await this.ownedDoc(userId, id, roles);
     if (!row) throw new NotFoundException('Document not found');
     return toDocumentDto(row);
   }
@@ -78,8 +92,12 @@ export class DocumentsManagerService {
    * signed URL to actually restrict the bytes — while the bucket stays public,
    * getPublicUrl paths remain resolvable regardless of signing.
    */
-  async downloadUrl(userId: string, id: string): Promise<{ url: string }> {
-    const row = await this.ownedDoc(userId, id);
+  async downloadUrl(
+    userId: string,
+    id: string,
+    roles?: readonly AppRole[],
+  ): Promise<{ url: string }> {
+    const row = await this.ownedDoc(userId, id, roles);
     if (!row) throw new NotFoundException('Document not found');
     const signed = await this.signedUrlFor(row.file_url);
     return { url: signed ?? '' };
@@ -132,8 +150,9 @@ export class DocumentsManagerService {
   async accessLogs(
     userId: string,
     id: string,
+    roles?: readonly AppRole[],
   ): Promise<DocumentAccessLogDto[]> {
-    const row = await this.ownedDoc(userId, id);
+    const row = await this.ownedDoc(userId, id, roles);
     if (!row) throw new NotFoundException('Document not found');
     return [];
   }

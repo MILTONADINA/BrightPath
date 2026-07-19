@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { DocumentsManagerService } from './documents-manager.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { APP_ROLES } from '../auth/app-roles';
 
 const ROW = {
   id: 'd1',
@@ -174,6 +175,60 @@ describe('DocumentsManagerService', () => {
       await expect(service.accessLogs('u1', 'd1')).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+  });
+
+  // R61: access_level was stored but never enforced — any staff READ_ROLE could
+  // read/download a 'confidential'/'admin_only' (HR/medical/ID) document merely
+  // by holding the endpoint role. Enforce the per-document confidentiality tier.
+  describe('access_level enforcement (R61)', () => {
+    const CONFIDENTIAL = {
+      ...ROW,
+      access_level: 'confidential',
+      uploaded_by: 'u9',
+    };
+
+    beforeEach(() => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.documents.findFirst.mockResolvedValue(CONFIDENTIAL);
+    });
+
+    it('404s a broad read-role (TEACHER) on a confidential document', async () => {
+      await expect(
+        service.getById('u1', 'd1', [APP_ROLES.TEACHER]),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('404s a LIBRARIAN on the download path and mints NO signed URL', async () => {
+      await expect(
+        service.downloadUrl('u1', 'd1', [APP_ROLES.LIBRARIAN]),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(createSignedUrl).not.toHaveBeenCalled();
+    });
+
+    it('404s a REGISTRAR/HOD on access-logs for a confidential document', async () => {
+      await expect(
+        service.accessLogs('u1', 'd1', [APP_ROLES.REGISTRAR]),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('allows an admin-tier role to read a confidential document', async () => {
+      const dto = await service.getById('u1', 'd1', [APP_ROLES.ADMIN]);
+      expect(dto.id).toBe('d1');
+    });
+
+    it('allows the uploader to read their own confidential doc regardless of role', async () => {
+      const dto = await service.getById('u9', 'd1', [APP_ROLES.TEACHER]);
+      expect(dto.id).toBe('d1');
+    });
+
+    it('still serves a non-restricted (staff) document to a TEACHER', async () => {
+      prisma.documents.findFirst.mockResolvedValue({
+        ...ROW,
+        access_level: 'staff',
+      });
+      const dto = await service.getById('u1', 'd1', [APP_ROLES.TEACHER]);
+      expect(dto.id).toBe('d1');
     });
   });
 

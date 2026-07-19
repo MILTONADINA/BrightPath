@@ -34,34 +34,42 @@ export class SettingsDataPrivacyService {
       categories: dto.categories ?? [],
     } as Prisma.InputJsonValue;
 
-    const record = await this.prisma.system_settings.upsert({
-      where: {
-        tenant_id_category_key: {
+    // Atomic: the pending erasure-request row and its mandatory compliance
+    // audit entry must commit together. Run separately, an audit-insert failure
+    // would leave a persisted 'pending' deletion request with NO audit trail
+    // (or vice-versa) — a compliance divergence on a right-to-erasure record.
+    const record = await this.prisma.$transaction(async (tx) => {
+      const settings = await tx.system_settings.upsert({
+        where: {
+          tenant_id_category_key: {
+            tenant_id: tenantId,
+            category: PRIVACY_CATEGORY,
+            key: DELETION_KEY,
+          },
+        },
+        update: { value, updated_by: userId, updated_at: new Date() },
+        create: {
           tenant_id: tenantId,
           category: PRIVACY_CATEGORY,
           key: DELETION_KEY,
+          value,
+          updated_by: userId,
         },
-      },
-      update: { value, updated_by: userId, updated_at: new Date() },
-      create: {
-        tenant_id: tenantId,
-        category: PRIVACY_CATEGORY,
-        key: DELETION_KEY,
-        value,
-        updated_by: userId,
-      },
-    });
+      });
 
-    await this.prisma.audit_logs.create({
-      data: {
-        tenant_id: tenantId,
-        user_id: userId ?? null,
-        action: 'data_deletion_requested',
-        resource_type: 'tenant',
-        resource_id: tenantId,
-        status: 'pending',
-        changes: value,
-      },
+      await tx.audit_logs.create({
+        data: {
+          tenant_id: tenantId,
+          user_id: userId ?? null,
+          action: 'data_deletion_requested',
+          resource_type: 'tenant',
+          resource_id: tenantId,
+          status: 'pending',
+          changes: value,
+        },
+      });
+
+      return settings;
     });
 
     return { id: record.id, status: 'pending', requested_at: requestedAt };

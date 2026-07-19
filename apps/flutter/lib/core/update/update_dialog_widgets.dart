@@ -25,6 +25,12 @@ class OptionalUpdateOverlay extends StatefulWidget {
 
 class _OptionalUpdateOverlayState extends State<OptionalUpdateOverlay> {
   bool _dismissed = false;
+  // Re-entrancy guard: this overlay wraps the whole app via MaterialApp.builder,
+  // so build() re-runs on every MediaQuery/theme/locale change (rotation,
+  // dark-mode toggle, keyboard). Without this flag a rebuild while the sheet is
+  // open would schedule a SECOND showModalBottomSheet and stack a duplicate
+  // 'Update Available' sheet on top of the first.
+  bool _sheetOpen = false;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +38,7 @@ class _OptionalUpdateOverlayState extends State<OptionalUpdateOverlay> {
 
     // Show the underlying app and post the dialog after first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_dismissed) {
+      if (mounted && !_dismissed && !_sheetOpen) {
         _showOptionalDialog(context);
       }
     });
@@ -44,6 +50,7 @@ class _OptionalUpdateOverlayState extends State<OptionalUpdateOverlay> {
     final result = widget.state.result;
     if (result == null) return;
 
+    _sheetOpen = true;
     await showModalBottomSheet<void>(
       context: context,
       isDismissible: true,
@@ -60,7 +67,8 @@ class _OptionalUpdateOverlayState extends State<OptionalUpdateOverlay> {
       ),
     );
 
-    setState(() => _dismissed = true);
+    _sheetOpen = false;
+    if (mounted) setState(() => _dismissed = true);
   }
 }
 

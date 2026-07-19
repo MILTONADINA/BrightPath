@@ -115,39 +115,50 @@ export class PaymentInstallmentsService {
       throw new NotFoundException(`Installment ${installmentId} not found`);
     }
 
-    const updated = await this.prisma.payment_installments.update({
-      where: { id: installment.id },
-      data: {
-        status: 'paid',
-        // paid_date is @db.Date: write the tenant-local calendar date at
-        // UTC-midnight, else `new Date()` truncates to the UTC day and an
-        // east-of-UTC tenant near local midnight records the wrong date.
-        paid_date: new Date(await resolveTenantLocalDate(this.prisma, tenantId)),
-        paid_amount: installment.amount,
-        updated_at: new Date(),
-      },
-      select: {
-        id: true,
-        amount: true,
-        due_date: true,
-        status: true,
-        paid_date: true,
-      },
-    });
+    // paid_date is @db.Date: write the tenant-local calendar date at
+    // UTC-midnight, else `new Date()` truncates to the UTC day and an
+    // east-of-UTC tenant near local midnight records the wrong date.
+    const paidDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
 
-    const stillOpen = await this.prisma.payment_installments.count({
-      where: {
-        payment_plan_id: planId,
-        deleted_at: null,
-        status: { not: 'paid' },
-      },
-    });
-    if (stillOpen === 0) {
-      await this.prisma.payment_plans.update({
-        where: { id: planId },
-        data: { status: 'completed', updated_at: new Date() },
+    // Atomic: marking the installment paid and flipping the parent plan to
+    // 'completed' must commit together. Run separately, a crash between the two
+    // strands the plan as 'active' forever (the installment is already 'paid',
+    // so nothing ever re-triggers completion) — a permanent status drift.
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const inst = await tx.payment_installments.update({
+        where: { id: installment.id },
+        data: {
+          status: 'paid',
+          paid_date: paidDate,
+          paid_amount: installment.amount,
+          updated_at: new Date(),
+        },
+        select: {
+          id: true,
+          amount: true,
+          due_date: true,
+          status: true,
+          paid_date: true,
+        },
       });
-    }
+
+      const stillOpen = await tx.payment_installments.count({
+        where: {
+          payment_plan_id: planId,
+          deleted_at: null,
+          status: { not: 'paid' },
+        },
+      });
+      if (stillOpen === 0) {
+        await tx.payment_plans.update({
+          where: { id: planId },
+          data: { status: 'completed', updated_at: new Date() },
+        });
+      }
+      return inst;
+    });
 
     return {
       id: updated.id,

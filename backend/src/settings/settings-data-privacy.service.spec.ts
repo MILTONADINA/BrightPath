@@ -8,6 +8,9 @@ describe('SettingsDataPrivacyService', () => {
   const prisma = {
     system_settings: { upsert: jest.fn().mockResolvedValue({ id: 'ss-1' }) },
     audit_logs: { create: jest.fn().mockResolvedValue({ id: 'al-1' }) },
+    // The deletion request + its compliance audit row commit atomically; the
+    // tx client IS this mock, so per-model assertions below hold.
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -19,6 +22,7 @@ describe('SettingsDataPrivacyService', () => {
     }).compile();
 
     service = module.get(SettingsDataPrivacyService);
+    prisma.$transaction.mockImplementation((cb) => cb(prisma));
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -61,6 +65,13 @@ describe('SettingsDataPrivacyService', () => {
       resource_id: 't-9',
       status: 'pending',
     });
+  });
+
+  it('commits the request row and its audit entry in one transaction (R61)', async () => {
+    // Run separately, an audit-insert failure would leave a persisted pending
+    // erasure request with no compliance trail. Both must be one atomic unit.
+    await service.requestDataDeletion('t-3', 'u-3', {});
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
   it('defaults reason/categories when omitted', async () => {

@@ -11,7 +11,15 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('BoardingCateringService (R5-03)', () => {
   let service: BoardingCateringService;
   const queryRaw = jest.fn();
-  const mockPrisma = { $queryRaw: queryRaw };
+  const tenantsFindUnique = jest
+    .fn()
+    .mockResolvedValue({ timezone: 'Africa/Nairobi' });
+  const mockPrisma = {
+    $queryRaw: queryRaw,
+    // getStats resolves the tenant-LOCAL day via resolveTenantLocalDate, which
+    // reads the tenant timezone.
+    tenants: { findUnique: tenantsFindUnique },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -47,6 +55,28 @@ describe('BoardingCateringService (R5-03)', () => {
       lowStock: 2,
       pendingOrders: 1,
     });
+  });
+
+  it('getStats binds the tenant-LOCAL day, not SQL CURRENT_DATE', async () => {
+    // Fix R61: SQL CURRENT_DATE is the Postgres session day (UTC on Supabase),
+    // so an east-of-UTC tenant near local midnight counted the wrong day. The
+    // service must resolve the tenant timezone and bind a YYYY-MM-DD string.
+    queryRaw.mockResolvedValue([
+      { daily_meals: 0n, scheduled_meals: 0n, low_stock: 0n, pending_orders: 0n },
+    ]);
+
+    await service.getStats('tenant-1');
+
+    expect(tenantsFindUnique).toHaveBeenCalled();
+    const sql = queryRaw.mock.calls[0][0] as { sql: string; values: unknown[] };
+    // No raw CURRENT_DATE left in the query text...
+    expect(sql.sql).not.toMatch(/CURRENT_DATE/);
+    // ...instead a bound tenant-local calendar-day string is passed as a param.
+    expect(
+      sql.values.some(
+        (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v),
+      ),
+    ).toBe(true);
   });
 
   it('listMealPlans clamps the limit and scopes to the tenant', async () => {

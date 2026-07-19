@@ -4,6 +4,7 @@ import { EntitlementsQuotaService } from './entitlements-quota.service';
 import { EntitlementsPlansService } from './entitlements-plans.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 describe('EntitlementsService', () => {
   let service: EntitlementsService;
@@ -42,6 +43,10 @@ describe('EntitlementsService', () => {
         EntitlementsPlansService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: SupabaseService, useValue: mockSupabaseService },
+        {
+          provide: SubscriptionCacheService,
+          useValue: { invalidateTenantCache: jest.fn() },
+        },
       ],
     }).compile();
 

@@ -116,6 +116,10 @@ export class FinancialMpesaStatusService {
               Timestamp: timestamp,
               CheckoutRequestID: checkoutRequestId,
             }),
+            // Cap a reachable-but-hung Daraja host so it can't pin the
+            // serverless invocation to undici's ~300s default; the surrounding
+            // try/catch degrades to the last-known status on AbortError.
+            signal: AbortSignal.timeout(15000),
           },
         );
 

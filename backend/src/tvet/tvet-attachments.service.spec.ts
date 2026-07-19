@@ -363,5 +363,34 @@ describe('TvetAttachmentsService', () => {
         where.end_date.gte.getTime(),
       );
     });
+
+    it('lte-bounds start_date at the tenant-local start-of-day, NOT new Date(), so a same-day-starting attachment in a UTC+ tenant is still listed', async () => {
+      // UTC+3 tenant late in the UTC day: the tenant-local day has rolled to
+      // 2026-07-19 while UTC is still 2026-07-18T23:00. A same-day-starting
+      // attachment stores start_date as the @db.Date 2026-07-19 (UTC midnight).
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-18T23:00:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.industry_attachments.findMany.mockResolvedValue([]);
+
+      await service.findAttachments('tenant-a', { ongoing: true });
+
+      const where =
+        mockPrismaService.industry_attachments.findMany.mock.calls[0][0].where;
+      // Bound must be tenant-local start-of-day (2026-07-19 at UTC midnight),
+      // NOT the 2026-07-18T23:00 instant a `new Date()` would produce.
+      const startOfLocalDay = Date.parse('2026-07-19T00:00:00.000Z');
+      expect(where.start_date.lte.getTime()).toBe(startOfLocalDay);
+      expect(where.start_date.lte.getTime()).toBeGreaterThan(
+        Date.now(), // 2026-07-18T23:00Z frozen instant — the buggy bound
+      );
+      // A same-day-starting attachment (start_date 2026-07-19 @ UTC midnight)
+      // satisfies lte and stays listed; the old `new Date()` bound dropped it.
+      const startsToday = new Date('2026-07-19T00:00:00.000Z');
+      expect(startsToday.getTime()).toBeLessThanOrEqual(
+        where.start_date.lte.getTime(),
+      );
+    });
   });
 });

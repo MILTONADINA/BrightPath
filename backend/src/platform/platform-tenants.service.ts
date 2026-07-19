@@ -1,5 +1,6 @@
 import { Injectable, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { buildReactivationUpdateData } from './subscription-period.util';
 
 interface CreateTenantInput {
@@ -17,7 +18,10 @@ interface CreateTenantInput {
 
 @Injectable()
 export class PlatformTenantsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly subscriptionCache: SubscriptionCacheService,
+  ) {}
 
   private slugify(value: string): string {
     return value
@@ -155,46 +159,30 @@ export class PlatformTenantsService {
     const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
     const trialEndsAt = isTrial ? periodEnd : null;
 
-    if (existing) {
-      return this.prisma.tenant_subscription.update({
-        where: { tenant_id: tenantId },
-        data: buildReactivationUpdateData(
-          data.plan_id,
-          status,
-          trialEndsAt,
-          now,
-          periodEnd,
-          existing.current_period_end,
-        ),
-      });
-    }
-    return this.prisma.tenant_subscription.create({
-      data: {
-        tenant_id: tenantId,
-        plan_id: data.plan_id,
-        status,
-        current_period_start: now,
-        current_period_end: periodEnd,
-        trial_ends_at: trialEndsAt,
-      },
-    });
-  }
-
-  /** Resolve a tenant's principal user (for platform-admin impersonation). */
-  async getTenantPrincipalUser(
-    tenantId: string,
-  ): Promise<{ id: string; full_name: string } | null> {
-    const role = await this.prisma.user_roles.findFirst({
-      where: { tenant_id: tenantId, role: { contains: 'principal' } },
-      select: { user_id: true },
-    });
-    if (!role) return null;
-    const profile = await this.prisma.profiles.findFirst({
-      where: { id: role.user_id, tenant_id: tenantId },
-      select: { id: true, full_name: true },
-    });
-    return profile
-      ? { id: profile.id, full_name: profile.full_name ?? '' }
-      : null;
+    const result = existing
+      ? await this.prisma.tenant_subscription.update({
+          where: { tenant_id: tenantId },
+          data: buildReactivationUpdateData(
+            data.plan_id,
+            status,
+            trialEndsAt,
+            now,
+            periodEnd,
+            existing.current_period_end,
+          ),
+        })
+      : await this.prisma.tenant_subscription.create({
+          data: {
+            tenant_id: tenantId,
+            plan_id: data.plan_id,
+            status,
+            current_period_start: now,
+            current_period_end: periodEnd,
+            trial_ends_at: trialEndsAt,
+          },
+        });
+    // Guard caches status for 60s — clear it so the admin change takes effect now.
+    await this.subscriptionCache.invalidateTenantCache(tenantId);
+    return result;
   }
 }

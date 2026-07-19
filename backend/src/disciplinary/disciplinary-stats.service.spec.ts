@@ -91,9 +91,26 @@ describe('DisciplinaryStatsService', () => {
             student_id: 's-9',
             tenant_id: 'tenant-9',
             status: 'active',
+            behavior_incidents: { deleted_at: null },
           },
         }),
       );
+    });
+
+    // R6-04 (locking): sanctions have no own deleted_at, so an active-sanction
+    // read must filter via the required parent relation — otherwise sanctions
+    // of a soft-deleted incident leak into the student summary.
+    it('should exclude sanctions of soft-deleted incidents from the summary', async () => {
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+      mockPrismaService.disciplinary_sanctions.findMany.mockResolvedValue([]);
+      mockPrismaService.counseling_sessions.count.mockResolvedValue(0);
+      mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
+
+      await service.getStudentBehaviorSummary('s-5', 'tenant-5');
+
+      const where =
+        mockPrismaService.disciplinary_sanctions.findMany.mock.calls[0][0].where;
+      expect(where.behavior_incidents).toEqual({ deleted_at: null });
     });
 
     // R6-04: behavior_incidents is soft-deleted (deleted_at). Every read in the
@@ -213,6 +230,29 @@ describe('DisciplinaryStatsService', () => {
           where: { tenant_id: 'tenant-3', deleted_at: null },
         }),
       );
+    });
+
+    // R6-04 (locking): the activeSanctions count and pendingHearings count query
+    // child tables that lack their own deleted_at — both must filter via the
+    // parent behavior_incidents relation so children of a soft-deleted incident
+    // never inflate the KPI counts.
+    it('should exclude children of soft-deleted incidents from KPI counts', async () => {
+      mockPrismaService.behavior_incidents.count.mockResolvedValue(0);
+      mockPrismaService.behavior_incidents.groupBy.mockResolvedValue([]);
+      mockPrismaService.disciplinary_sanctions.count.mockResolvedValue(0);
+      mockPrismaService.disciplinary_hearings.count.mockResolvedValue(0);
+      mockPrismaService.behavior_incidents.findMany.mockResolvedValue([]);
+
+      await service.getDisciplinaryStats('tenant-4');
+
+      expect(
+        mockPrismaService.disciplinary_sanctions.count.mock.calls[0][0].where
+          .behavior_incidents,
+      ).toEqual({ deleted_at: null });
+      expect(
+        mockPrismaService.disciplinary_hearings.count.mock.calls[0][0].where
+          .behavior_incidents,
+      ).toEqual({ deleted_at: null });
     });
   });
 });

@@ -159,5 +159,25 @@ describe('AnalyticsChartsService', () => {
         { month: '2026-02', enrollments: 1 },
       ]);
     });
+
+    it('binds a start date with a zeroed time-of-day (no @db.Date drop on the 1st)', async () => {
+      mockDashboard.getTenantId.mockResolvedValue('tenant-1');
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      await service.getEnrollmentChart('user-1', 12);
+
+      // Prisma.sql interpolates ${tenantId} then ${startDate}; the second bound
+      // value is the window start. Without zeroing the time it carries the
+      // current wall-clock, so a timestamp compared against @db.Date drops a
+      // student enrolled on the 1st of the earliest month.
+      const sql = mockPrisma.$queryRaw.mock.calls[0][0];
+      const startDate = sql.values[1] as Date;
+      expect(startDate).toBeInstanceOf(Date);
+      expect(startDate.getHours()).toBe(0);
+      expect(startDate.getMinutes()).toBe(0);
+      expect(startDate.getSeconds()).toBe(0);
+      expect(startDate.getMilliseconds()).toBe(0);
+      expect(startDate.getDate()).toBe(1);
+    });
   });
 });

@@ -151,6 +151,10 @@ export class AnalyticsChartsService {
     const startDate = new Date();
     startDate.setMonth(startDate.getMonth() - (months - 1));
     startDate.setDate(1);
+    // enrollment_date is @db.Date; zero the time-of-day so the >= bound is not a
+    // mid-day timestamp that drops students enrolled on the 1st of the earliest
+    // window month (mirrors owner-aggregated-report.service.ts).
+    startDate.setHours(0, 0, 0, 0);
 
     // Count enrollments per month over the FULL set DB-side; a take:5000 sample
     // silently undercounts a large tenant's trailing-window enrollment curve.

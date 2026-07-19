@@ -269,7 +269,7 @@ serve(async (req) => {
           );
         }
       }
-    } else {
+    } else if (["FAILED", "REJECTED"].includes(String(status).toUpperCase())) {
       // Mark payment as failed (only if still pending — optimistic lock)
       await supabase
         .from("payments")
@@ -282,6 +282,15 @@ serve(async (req) => {
         })
         .eq("id", pendingPayment.id)
         .eq("status", "pending");
+    } else {
+      // NON-TERMINAL status (MTN 'PENDING'/'TIMEOUT' — re-query, may still
+      // settle): leave the row 'pending'. Marking it 'failed' would let the
+      // idempotency guard swallow a later 'SUCCESSFUL' callback — money
+      // collected, invoice never credited. The reconciliation cron re-queries
+      // pending rows. Mirrors the M-Pesa default-to-pending path.
+      console.log(
+        `[MTN Webhook] Non-terminal status '${status}' — leaving payment ${pendingPayment.id} pending for reconciliation`,
+      );
     }
 
     return new Response(JSON.stringify({ success: true }), {
@@ -347,11 +356,17 @@ async function reconcileSubscription(
         .update({ status: "paid", paid_at: new Date().toISOString() })
         .eq("id", pendingSub.invoice_id);
     }
-  } else {
+  } else if (["FAILED", "REJECTED"].includes(String(status).toUpperCase())) {
     await supabase
       .from("subscription_payments")
       .update({ status: "failed", processed_at: new Date().toISOString() })
       .eq("id", pendingSub.id)
       .eq("status", "pending");
+  } else {
+    // Non-terminal (PENDING/TIMEOUT) — leave pending so a later SUCCESSFUL
+    // callback still settles the subscription (parity with the fee-payment path).
+    console.log(
+      `[MTN Webhook] Non-terminal subscription status '${status}' — leaving ${pendingSub.id} pending`,
+    );
   }
 }

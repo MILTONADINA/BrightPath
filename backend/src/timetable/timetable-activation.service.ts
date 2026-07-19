@@ -6,27 +6,30 @@ import { PrismaService } from '../prisma/prisma.service';
 // Q-10. R17-04-sib: exactly one timetables row per tenant may carry
 // is_active=true, and findActive()/timetable-stats read it via
 // findFirst({ tenant_id, is_active: true }) with NO orderBy, so a 0-active or
-// 2-active state yields an empty or nondeterministic active-timetable read. The
-// deactivate-all + activate-one transition is therefore atomic in one
-// $transaction (mirrors academic-years.update / billing setDefault): if the
-// activate throws after the deactivate commits, neither write persists, so the
-// tenant is never left with zero active timetables. The caller must enforce
+// 2-active state yields an empty or nondeterministic active-timetable read.
+// Finding[9]: a deactivate-all updateMany + activate-one update inside one
+// $transaction at DEFAULT Read-Committed is NOT race-free — two concurrent
+// activations of DIFFERENT rows never touch a common row, so both commit and
+// BOTH end is_active=true (no partial unique index exists to serialize them).
+// The transition is therefore a SINGLE atomic UPDATE: `is_active = (id =
+// target)` over every tenant-scoped row sets exactly one active in one
+// statement, so concurrent activations serialize on the same rows and last
+// writer wins with a still-consistent single-active state. The caller enforces
 // tenant ownership of `id` (TimetableService.setActive runs findById first);
-// the activate-one updateMany is itself re-scoped by tenant_id here.
+// the UPDATE is itself re-scoped by tenant_id here.
 @Injectable()
 export class TimetableActivationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  setActive(id: string, tenantId: string) {
-    return this.prisma.$transaction(async (tx) => {
-      await tx.timetables.updateMany({
-        where: { tenant_id: tenantId, is_active: true },
-        data: { is_active: false },
-      });
-      return tx.timetables.update({
-        where: { id },
-        data: { is_active: true, updated_at: new Date() },
-      });
+  async setActive(id: string, tenantId: string) {
+    await this.prisma.$executeRaw`
+      UPDATE timetables
+      SET is_active = (id = ${id}::uuid), updated_at = NOW()
+      WHERE tenant_id = ${tenantId}::uuid`;
+    // Return the activated row to preserve the prior update() return shape.
+    // Ownership/existence is already proven by the caller's findById guard.
+    return this.prisma.timetables.findFirstOrThrow({
+      where: { id, tenant_id: tenantId },
     });
   }
 

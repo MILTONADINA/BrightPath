@@ -47,11 +47,22 @@ bool matchesRoute(String location, String pattern) {
 Map<String, List<String>> get roleGuards => _roleGuards;
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authProvider);
+  // Build the GoRouter ONCE and drive redirect re-evaluation via a
+  // refreshListenable — do NOT ref.watch(authProvider) here. Watching rebuilt a
+  // brand-new GoRouter on every auth emission (including the routine ~hourly
+  // background TOKEN_REFRESHED), which reset navigation to '/login' → '/home'
+  // and disposed the mounted screen, silently discarding unsaved offline form
+  // state (attendance marks, clinic/incident forms, grade entries, drafts).
+  final refresh = ValueNotifier<int>(0);
+  ref.onDispose(refresh.dispose);
+  ref.listen(authProvider, (_, __) => refresh.value++);
 
   return GoRouter(
     initialLocation: '/login',
+    refreshListenable: refresh,
     redirect: (context, state) {
+      // Read the CURRENT auth state at redirect time (the router is stable).
+      final authState = ref.read(authProvider);
       final isLoggedIn = authState.status == AuthStatus.authenticated;
       final isLoginRoute = state.matchedLocation == '/login';
 

@@ -31,6 +31,7 @@ import { OrganizationOnboardingReadService } from './organization-onboarding-rea
 import { OrganizationInitService } from './organization-init.service';
 import { OrganizationDunningService } from './organization-dunning.service';
 import { OrganizationTaxConfigService } from './organization-tax-config.service';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
@@ -66,6 +67,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     OrganizationFeatureFlagsService,
     OrganizationDunningService,
     OrganizationTaxConfigService,
+    SubscriptionCacheService,
     OrganizationBillingReadService,
     OrganizationBillingWriteService,
     OrganizationSettingsReadService,

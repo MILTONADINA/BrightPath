@@ -36,6 +36,9 @@ export class DisciplinaryStatsService {
             student_id: studentId,
             tenant_id: tenantId,
             status: 'active',
+            // R6-04: sanctions have no own deleted_at; drop those whose required
+            // parent incident was soft-deleted so they don't leak into summaries.
+            behavior_incidents: { deleted_at: null },
           },
           take: 100,
         }),
@@ -97,13 +100,21 @@ export class DisciplinaryStatsService {
         _count: true,
       }),
       this.prisma.disciplinary_sanctions.count({
-        where: { tenant_id: tenantId, status: 'active' },
+        // R6-04: exclude sanctions whose soft-deleted parent incident should no
+        // longer count toward the active-sanction KPI (child lacks deleted_at).
+        where: {
+          tenant_id: tenantId,
+          status: 'active',
+          behavior_incidents: { deleted_at: null },
+        },
       }),
       this.prisma.disciplinary_hearings.count({
         where: {
           tenant_id: tenantId,
           decision: 'pending',
           hearing_date: { gte: startOfToday },
+          // R6-04: exclude hearings orphaned by a soft-deleted parent incident.
+          behavior_incidents: { deleted_at: null },
         },
       }),
       this.prisma.behavior_incidents.findMany({

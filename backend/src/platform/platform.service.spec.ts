@@ -12,6 +12,7 @@ import { PlatformSettingsService } from './platform-settings.service';
 import { PlatformTransfersService } from './platform-transfers.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 describe('PlatformService', () => {
   let service: PlatformService;
@@ -31,6 +32,10 @@ describe('PlatformService', () => {
         PlatformTransfersService,
         { provide: AuditService, useValue: { log: jest.fn() } },
         {
+          provide: SubscriptionCacheService,
+          useValue: { invalidateTenantCache: jest.fn() },
+        },
+        {
           provide: PrismaService,
           useValue: {
             tenants: {
@@ -45,6 +50,7 @@ describe('PlatformService', () => {
             staff: { count: jest.fn() },
             class_sections: { count: jest.fn() },
             plan_definitions: { findMany: jest.fn() },
+            tenant_subscription: { findMany: jest.fn().mockResolvedValue([]) },
             $queryRaw: jest.fn(),
           },
         },
@@ -476,6 +482,11 @@ describe('PlatformService', () => {
     it('should aggregate all platform metrics', async () => {
       prisma.tenants.count.mockResolvedValueOnce(10).mockResolvedValueOnce(8);
       prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 120000 } });
+      // MRR derives from ACTIVE subscriptions' plan prices (cents), not revenue/12.
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { plan_catalog: { monthly_price_cents: 500000 } }, // $5,000
+        { plan_catalog: { monthly_price_cents: 300000 } }, // $3,000
+      ]);
       // approxCount via $queryRaw, in call order: profiles, students, staff.
       prisma.$queryRaw
         .mockResolvedValueOnce([{ estimate: 500 }])
@@ -489,14 +500,38 @@ describe('PlatformService', () => {
       expect(result.total_students).toBe(300);
       expect(result.total_staff).toBe(50);
       expect(result.total_revenue).toBe(120000);
-      expect(result.mrr).toBe(10000);
-      expect(result.arr).toBe(120000);
+      // MRR = ($5,000 + $3,000) = $8,000 from active subscriptions; ARR = MRR*12.
+      expect(result.mrr).toBe(8000);
+      expect(result.arr).toBe(96000);
+    });
+
+    it('should derive MRR from active subscriptions, NOT year-to-date revenue/12', async () => {
+      // Large YTD revenue but only a small active-subscription base: the buggy
+      // path would report mrr = revenue/12 (100000) and arr = revenue (1200000).
+      prisma.tenants.count.mockResolvedValueOnce(3).mockResolvedValueOnce(3);
+      prisma.payments.aggregate.mockResolvedValue({
+        _sum: { amount: 1200000 },
+      });
+      prisma.tenant_subscription.findMany.mockResolvedValue([
+        { plan_catalog: { monthly_price_cents: 100000 } }, // $1,000/mo
+      ]);
+      prisma.$queryRaw.mockResolvedValue([{ estimate: 0 }]);
+
+      const result = await service.getPlatformMetrics();
+
+      // Locking assertion: mrr must be the active-subscription MRR ($1,000),
+      // never revenue/12 ($100,000).
+      expect(result.mrr).toBe(1000);
+      expect(result.mrr).not.toBe(result.total_revenue / 12);
+      expect(result.arr).toBe(12000);
+      expect(result.arr).not.toBe(result.total_revenue);
     });
 
     it('should handle zero revenue', async () => {
       prisma.tenants.count.mockResolvedValue(0);
       prisma.profiles.count.mockResolvedValue(0);
       prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: null } });
+      prisma.tenant_subscription.findMany.mockResolvedValue([]);
       prisma.students.count.mockResolvedValue(0);
       prisma.staff.count.mockResolvedValue(0);
 

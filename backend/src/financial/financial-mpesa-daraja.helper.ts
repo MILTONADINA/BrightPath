@@ -15,6 +15,9 @@ export async function getMpesaAccessToken(
     {
       method: 'GET',
       headers: { Authorization: `Basic ${credentials}` },
+      // Cap a reachable-but-hung Daraja host so it can't pin the serverless
+      // invocation to undici's ~300s default (callers catch AbortError).
+      signal: AbortSignal.timeout(15000),
     },
   );
   if (!res.ok) {

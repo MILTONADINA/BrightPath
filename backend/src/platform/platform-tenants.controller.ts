@@ -16,6 +16,7 @@ import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
+import { PlatformTenantPrincipalService } from './platform-tenant-principal.service';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -35,6 +36,7 @@ export class PlatformTenantsController {
   constructor(
     private readonly platformService: PlatformService,
     private readonly tenantsService: PlatformTenantsService,
+    private readonly tenantPrincipalService: PlatformTenantPrincipalService,
     private readonly tenantAnalyticsService: PlatformTenantAnalyticsService,
   ) {}
 
@@ -97,7 +99,7 @@ export class PlatformTenantsController {
   @ApiOperation({ summary: "Resolve a tenant's principal user" })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getTenantPrincipalUser(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tenantsService.getTenantPrincipalUser(id);
+    return this.tenantPrincipalService.getTenantPrincipalUser(id);
   }
   @Get('plans')
   @ApiOperation({ summary: 'Get all subscription plans' })

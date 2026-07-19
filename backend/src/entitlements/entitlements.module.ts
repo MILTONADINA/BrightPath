@@ -7,6 +7,7 @@ import { PlanTemplatesService } from './plan-templates.service';
 import { EntitlementsService } from './entitlements.service';
 import { EntitlementsQuotaService } from './entitlements-quota.service';
 import { EntitlementsPlansService } from './entitlements-plans.service';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { SupabaseModule } from '../supabase/supabase.module';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -23,6 +24,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     EntitlementsQuotaService,
     EntitlementsPlansService,
     PlanTemplatesService,
+    SubscriptionCacheService,
   ],
   exports: [EntitlementsService],
 })

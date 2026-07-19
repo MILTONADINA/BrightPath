@@ -274,6 +274,7 @@ export function InvoicesTab() {
           invoiceId={manualPaymentInvoice.id}
           invoiceNumber={manualPaymentInvoice.invoice_number}
           studentId={manualPaymentInvoice.students?.id}
+          currency={manualPaymentInvoice.currency || 'KES'}
           outstandingAmount={manualPaymentInvoice.total_amount - (manualPaymentInvoice.amount_paid || 0)}
         />
       )}

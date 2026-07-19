@@ -1541,11 +1541,11 @@ describe('TeacherService', () => {
           subjects: { id: 'subj-1', name: 'Math' },
         },
       ]);
-      // Full-set DB aggregation: mean marks_obtained=60 over 2 graded rows, 1
-      // of which is >=50 → pass_rate 50. The two grouped queries are told apart
-      // by the pass filter (marks_obtained.gte).
+      // Full-set DB aggregation: mean percentage=60 over 2 graded rows, 1
+      // of which is >=50% → pass_rate 50. The two grouped queries are told apart
+      // by the pass filter (percentage.gte).
       mockPrismaService.grades.groupBy.mockImplementation(({ where }: any) => {
-        if (where?.marks_obtained?.gte === 50) {
+        if (where?.percentage?.gte === 50) {
           return Promise.resolve([
             {
               class_section_id: 'cs-1',
@@ -1558,7 +1558,7 @@ describe('TeacherService', () => {
           {
             class_section_id: 'cs-1',
             subject_id: 'subj-1',
-            _avg: { marks_obtained: 60 },
+            _avg: { percentage: 60 },
             _count: { _all: 2 },
           },
         ]);
@@ -1634,7 +1634,7 @@ describe('TeacherService', () => {
       // Each grouped row is the exact aggregate for its OWN (class,subject) over
       // the whole set: cs-1 avg 90 with 2/3 passing, cs-2 avg 40 with 0/5.
       mockPrismaService.grades.groupBy.mockImplementation(({ where }: any) => {
-        if (where?.marks_obtained?.gte === 50) {
+        if (where?.percentage?.gte === 50) {
           return Promise.resolve([
             {
               class_section_id: 'cs-1',
@@ -1647,13 +1647,13 @@ describe('TeacherService', () => {
           {
             class_section_id: 'cs-1',
             subject_id: 'subj-1',
-            _avg: { marks_obtained: 90 },
+            _avg: { percentage: 90 },
             _count: { _all: 3 },
           },
           {
             class_section_id: 'cs-2',
             subject_id: 'subj-2',
-            _avg: { marks_obtained: 40 },
+            _avg: { percentage: 40 },
             _count: { _all: 5 },
           },
         ]);
@@ -1676,6 +1676,60 @@ describe('TeacherService', () => {
       for (const [arg] of mockPrismaService.grades.groupBy.mock.calls) {
         expect(arg).not.toHaveProperty('take');
       }
+    });
+
+    // Locking test (finding #4): pass/average MUST come from the generated
+    // `percentage` column, NOT raw marks_obtained. A 20-point quiz where every
+    // student scored 15-20 marks (75-100%) is a full pass; keying the filter on
+    // raw marks (gte 50) would match 0 rows and wrongly report pass_rate 0.
+    it('uses percentage not raw marks so a 20-point quiz passes (not 0%)', async () => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      mockPrismaService.timetable_entries.findMany.mockResolvedValue([
+        {
+          class_section_id: 'cs-1',
+          subject_id: 'subj-1',
+          class_sections: {
+            id: 'cs-1',
+            name: 'Form 1A',
+            grade_levels: null,
+            _count: { student_enrollments: 4 },
+          },
+          subjects: { id: 'subj-1', name: 'Math' },
+        },
+      ]);
+      // 4 grades on a max_marks-20 quiz, marks 15-20 → percentages 75-100, all
+      // >=50%. The pass groupBy is filtered on percentage.gte (NOT marks.gte, at
+      // which every raw mark 15-20 would fall below 50 and pass_rate = 0).
+      mockPrismaService.grades.groupBy.mockImplementation(({ where }: any) => {
+        // Fail loudly if the service ever filters on raw marks again.
+        expect(where?.marks_obtained).toBeUndefined();
+        if (where?.percentage?.gte === 50) {
+          return Promise.resolve([
+            {
+              class_section_id: 'cs-1',
+              subject_id: 'subj-1',
+              _count: { _all: 4 },
+            },
+          ]);
+        }
+        return Promise.resolve([
+          {
+            class_section_id: 'cs-1',
+            subject_id: 'subj-1',
+            _avg: { percentage: 87.5 },
+            _count: { _all: 4 },
+          },
+        ]);
+      });
+
+      const result = await service.getAnalyticsPerformance(
+        'user-1',
+        'tenant-1',
+      );
+
+      expect(result).toHaveLength(1);
+      expect(result[0].average_score).toBe(87.5);
+      expect(result[0].pass_rate).toBe(100);
     });
   });
 

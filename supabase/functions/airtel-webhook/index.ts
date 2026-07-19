@@ -279,7 +279,7 @@ serve(async (req) => {
           );
         }
       }
-    } else {
+    } else if (["TF", "FAILED"].includes(String(status).toUpperCase())) {
       // Mark payment as failed (only if still pending — optimistic lock)
       await supabase
         .from("payments")
@@ -292,6 +292,15 @@ serve(async (req) => {
         })
         .eq("id", pendingPayment.id)
         .eq("status", "pending");
+    } else {
+      // NON-TERMINAL status (Airtel 'TA' = ambiguous/re-query, 'TIP' = in
+      // progress, or unknown): leave the row 'pending'. Marking it 'failed' here
+      // would let the top-of-handler idempotency guard swallow a later real 'TS'
+      // success — money collected, invoice never credited. The reconciliation
+      // cron re-queries pending rows. Mirrors the M-Pesa default-to-pending path.
+      console.log(
+        `[Airtel Webhook] Non-terminal status '${status}' — leaving payment ${pendingPayment.id} pending for reconciliation`,
+      );
     }
 
     return new Response(JSON.stringify({ success: true }), {

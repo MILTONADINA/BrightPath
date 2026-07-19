@@ -9,9 +9,11 @@ describe('TimetableActivationService', () => {
     timetables: {
       updateMany: jest.fn(),
       update: jest.fn(),
+      findFirstOrThrow: jest.fn(),
     },
-    // Run the activation transaction callback against the same mock client so
-    // the deactivate-all + activate-one writes land on the timetables mock.
+    // The single-active transition is now ONE atomic UPDATE (Finding[9]),
+    // executed via $executeRaw rather than a deactivate-all + activate-one pair.
+    $executeRaw: jest.fn(),
     $transaction: jest.fn((fn: any) => fn(mockPrismaService)),
   };
 
@@ -35,9 +37,9 @@ describe('TimetableActivationService', () => {
   });
 
   // R17-04-sib: exactly one timetables row per tenant may be is_active=true.
-  it('atomically deactivates every active timetable then activates the target', async () => {
-    mockPrismaService.timetables.updateMany.mockResolvedValue({ count: 2 });
-    mockPrismaService.timetables.update.mockResolvedValue({
+  it('activates the target and returns the activated row', async () => {
+    mockPrismaService.$executeRaw.mockResolvedValue(2);
+    mockPrismaService.timetables.findFirstOrThrow.mockResolvedValue({
       id: 'tt-1',
       is_active: true,
       tenant_id: 'tenant-1',
@@ -46,45 +48,49 @@ describe('TimetableActivationService', () => {
     const result = await service.setActive('tt-1', 'tenant-1');
 
     expect(result.is_active).toBe(true);
-    // The whole transition runs inside ONE $transaction so a throw mid-way can
-    // never leave the tenant with zero active timetables.
-    expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-    expect(mockPrismaService.timetables.updateMany).toHaveBeenCalledWith({
-      where: { tenant_id: 'tenant-1', is_active: true },
-      data: { is_active: false },
-    });
-    expect(mockPrismaService.timetables.update).toHaveBeenCalledWith({
-      where: { id: 'tt-1' },
-      data: expect.objectContaining({ is_active: true }),
+    expect(mockPrismaService.timetables.findFirstOrThrow).toHaveBeenCalledWith({
+      where: { id: 'tt-1', tenant_id: 'tenant-1' },
     });
   });
 
-  // The deactivate runs first; it must be re-scoped by tenant_id (never a bare
-  // id) so one tenant's activation cannot clear another tenant's active flag.
-  it('scopes the deactivate-all step by tenant_id', async () => {
-    mockPrismaService.timetables.updateMany.mockResolvedValue({ count: 0 });
-    mockPrismaService.timetables.update.mockResolvedValue({ id: 'tt-9' });
+  // Finding[9] locking test: the single-active transition must be ONE atomic
+  // UPDATE (via $executeRaw), NOT a two-step deactivate-all + activate-one
+  // read-modify-write. Two concurrent activations of DIFFERENT rows under the
+  // old pair would each commit (they lock no common row) leaving BOTH active;
+  // a single `is_active = (id = target)` UPDATE over all tenant rows makes
+  // exactly-one-active atomic. Assert the single statement, no updateMany pair.
+  it('sets exactly one active via a SINGLE atomic UPDATE, not a deactivate+activate pair', async () => {
+    mockPrismaService.$executeRaw.mockResolvedValue(3);
+    mockPrismaService.timetables.findFirstOrThrow.mockResolvedValue({
+      id: 'tt-5',
+      is_active: true,
+    });
 
-    await service.setActive('tt-9', 'tenant-9');
+    await service.setActive('tt-5', 'tenant-5');
 
-    expect(mockPrismaService.timetables.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: 'tenant-9' }),
-      }),
-    );
+    // ONE atomic UPDATE — a $executeRaw tagged-template call carrying the
+    // target id and tenant_id, race-free without any isolation-level or index.
+    expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+    const [strings, targetId, tenantId] =
+      mockPrismaService.$executeRaw.mock.calls[0];
+    expect(strings.join('')).toMatch(/UPDATE timetables/i);
+    expect(strings.join('')).toMatch(/is_active = \(id =/i);
+    expect(targetId).toBe('tt-5');
+    expect(tenantId).toBe('tenant-5');
+    // The racy two-step read-modify-write must be gone.
+    expect(mockPrismaService.timetables.updateMany).not.toHaveBeenCalled();
+    expect(mockPrismaService.timetables.update).not.toHaveBeenCalled();
   });
 
-  // If the activate-one write throws after the deactivate, the transaction
-  // rejects as a unit — the caller sees the error, no half-committed state leaks.
-  it('rejects (rolls back) when the activate-one write fails mid-transition', async () => {
-    mockPrismaService.timetables.updateMany.mockResolvedValue({ count: 1 });
-    mockPrismaService.timetables.update.mockRejectedValue(
+  // If the target row is gone, findFirstOrThrow surfaces the error to the caller.
+  it('rejects when the activated row cannot be read back', async () => {
+    mockPrismaService.$executeRaw.mockResolvedValue(0);
+    mockPrismaService.timetables.findFirstOrThrow.mockRejectedValue(
       new Error('row vanished'),
     );
 
     await expect(service.setActive('tt-x', 'tenant-1')).rejects.toThrow(
       'row vanished',
     );
-    expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
   });
 });

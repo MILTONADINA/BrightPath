@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import '../money_format.dart';
 import '../providers/payment_provider.dart';
 import '../../domain/payment_model.dart';
 
@@ -16,7 +16,8 @@ class FeeBalanceScreen extends ConsumerWidget {
     required this.studentName,
   });
 
-  static final _currencyFormat = NumberFormat.currency(symbol: 'KES ', decimalDigits: 0);
+  // Formatter is built per-invoice from its own currency (see money_format.dart)
+  // — a static 'KES' one mislabeled every non-KES tenant's fees.
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,7 +71,9 @@ class FeeBalanceScreen extends ConsumerWidget {
                     Text('Total Outstanding', style: theme.textTheme.bodyMedium),
                     const SizedBox(height: 4),
                     Text(
-                      _currencyFormat.format(totalBalance),
+                      feeMoneyFormat(
+                        invoices.isNotEmpty ? invoices.first.currency : 'KES',
+                      ).format(totalBalance),
                       style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: theme.colorScheme.onPrimaryContainer,
@@ -114,7 +117,7 @@ class _InvoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final fmt = FeeBalanceScreen._currencyFormat;
+    final fmt = feeMoneyFormat(invoice.currency);
     final isOverdue = invoice.status == 'overdue';
 
     return Card(

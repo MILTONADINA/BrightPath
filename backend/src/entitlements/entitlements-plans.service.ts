@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { Entitlement } from './entitlements.service';
 
 @Injectable()
@@ -10,6 +11,7 @@ export class EntitlementsPlansService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly prisma: PrismaService,
+    private readonly subscriptionCache: SubscriptionCacheService,
   ) {}
 
   async getTenantEntitlements(tenantId: string): Promise<Entitlement[]> {
@@ -103,7 +105,7 @@ export class EntitlementsPlansService {
     // would keep free paid-tier access forever and never enter dunning. Non-trial
     // ('active') subscriptions have no trial window.
     const trialEndsAt = startTrial ? periodEnd : null;
-    return this.prisma.tenant_subscription.upsert({
+    const subscription = await this.prisma.tenant_subscription.upsert({
       where: { tenant_id: tenantId },
       create: {
         tenant_id: tenantId,
@@ -124,6 +126,9 @@ export class EntitlementsPlansService {
         updated_at: now,
       },
     });
+    // Guard caches status for 60s — clear it so the new status takes effect now.
+    await this.subscriptionCache.invalidateTenantCache(tenantId);
+    return subscription;
   }
 
   async cancelSubscription(tenantId: string): Promise<void> {
@@ -142,6 +147,8 @@ export class EntitlementsPlansService {
     if (count === 0) {
       throw new NotFoundException('No active subscription to cancel');
     }
+    // Guard caches status for 60s — clear it so the cancel takes effect now.
+    await this.subscriptionCache.invalidateTenantCache(tenantId);
     this.logger.log(`Subscription cancelled for tenant ${tenantId}`);
   }
 }

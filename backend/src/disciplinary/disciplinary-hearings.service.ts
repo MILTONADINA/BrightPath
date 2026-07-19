@@ -9,6 +9,7 @@ import {
 import { toHearingTime } from './disciplinary-time.helper';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { recordHearingOutcome } from './disciplinary-hearing-outcome.helper';
+import { completeSanction } from './disciplinary-sanction-complete.helper';
 
 @Injectable()
 export class DisciplinaryHearingsService {
@@ -184,13 +185,6 @@ export class DisciplinaryHearingsService {
   }
 
   async completeSanction(id: string, tenantId: string, notes?: string) {
-    const sanction = await this.prisma.disciplinary_sanctions.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!sanction) throw new NotFoundException('Sanction not found');
-    return this.prisma.disciplinary_sanctions.update({
-      where: { id },
-      data: { status: 'completed', end_date: new Date(), notes },
-    });
+    return completeSanction(this.prisma, id, tenantId, notes);
   }
 }

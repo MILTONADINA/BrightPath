@@ -3,8 +3,11 @@ import 'package:brightpath/core/auth/home_role.dart';
 
 void main() {
   group('primaryHomeRole', () {
-    test('no roles falls back to management', () {
-      expect(primaryHomeRole([]), HomeRole.management);
+    // R47: fail CLOSED to least-privilege on empty/unrecognized roles (incl. the
+    // role-fetch-FAILED case) — the old management fallback was fail-OPEN.
+    test('no roles falls back to the least-privileged student home', () {
+      expect(primaryHomeRole([]), HomeRole.student);
+      expect(primaryHomeRole(['some_unknown_role']), HomeRole.student);
     });
 
     test('maps each front-line role to its dashboard', () {
@@ -56,8 +59,8 @@ void main() {
       expect(primaryHomeRole(['parent', 'teacher']), HomeRole.teacher);
     });
 
-    test('unknown roles fall back to management', () {
-      expect(primaryHomeRole(['some_future_role']), HomeRole.management);
+    test('unknown roles fall back to the least-privileged student home', () {
+      expect(primaryHomeRole(['some_future_role']), HomeRole.student);
     });
   });
 }

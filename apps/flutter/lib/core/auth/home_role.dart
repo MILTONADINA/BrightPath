@@ -44,11 +44,15 @@ const _priority = <(String, HomeRole)>[
 
 /// Returns the [HomeRole] the user should see, given their [roles].
 ///
-/// Falls back to [HomeRole.management] when the user holds no recognized role,
-/// so an authenticated user is never left without a dashboard.
+/// Falls back to the LEAST-privileged [HomeRole.student] when the user holds no
+/// recognized role — including the role-fetch-FAILED case (empty roles). The
+/// previous fallback of [HomeRole.management] was fail-OPEN: a transient role
+/// lookup failure dropped the user onto the admin/management dashboard. Failing
+/// closed to the student view shows only own-scoped data (backend RBAC still
+/// enforces every request) until roles resolve.
 HomeRole primaryHomeRole(List<String> roles) {
   for (final (role, home) in _priority) {
     if (roles.contains(role)) return home;
   }
-  return HomeRole.management;
+  return HomeRole.student;
 }

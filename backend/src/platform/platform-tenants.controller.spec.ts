@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformTenantsController } from './platform-tenants.controller';
 import { PlatformService } from './platform.service';
 import { PlatformTenantsService } from './platform-tenants.service';
+import { PlatformTenantPrincipalService } from './platform-tenant-principal.service';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -10,6 +11,7 @@ describe('PlatformTenantsController', () => {
   let controller: PlatformTenantsController;
   let platform: Record<string, jest.Mock>;
   let tenants: Record<string, jest.Mock>;
+  let tenantPrincipal: Record<string, jest.Mock>;
   let tenantAnalytics: Record<string, jest.Mock>;
 
   beforeEach(async () => {
@@ -26,6 +28,8 @@ describe('PlatformTenantsController', () => {
     tenants = {
       createTenant: jest.fn(),
       deleteTenant: jest.fn(),
+    };
+    tenantPrincipal = {
       getTenantPrincipalUser: jest.fn(),
     };
     tenantAnalytics = {
@@ -39,6 +43,10 @@ describe('PlatformTenantsController', () => {
       providers: [
         { provide: PlatformService, useValue: platform },
         { provide: PlatformTenantsService, useValue: tenants },
+        {
+          provide: PlatformTenantPrincipalService,
+          useValue: tenantPrincipal,
+        },
         {
           provide: PlatformTenantAnalyticsService,
           useValue: tenantAnalytics,
@@ -123,13 +131,15 @@ describe('PlatformTenantsController', () => {
     expect(result).toEqual({ success: true, id: 'uuid-1' });
   });
 
-  it('getTenantPrincipalUser delegates to the tenants service', async () => {
-    tenants.getTenantPrincipalUser.mockResolvedValue({
+  it('getTenantPrincipalUser delegates to the principal service', async () => {
+    tenantPrincipal.getTenantPrincipalUser.mockResolvedValue({
       id: 'u-1',
       full_name: 'Jane Head',
     });
     const result = await controller.getTenantPrincipalUser('uuid-1');
-    expect(tenants.getTenantPrincipalUser).toHaveBeenCalledWith('uuid-1');
+    expect(tenantPrincipal.getTenantPrincipalUser).toHaveBeenCalledWith(
+      'uuid-1',
+    );
     expect(result).toEqual({ id: 'u-1', full_name: 'Jane Head' });
   });
 

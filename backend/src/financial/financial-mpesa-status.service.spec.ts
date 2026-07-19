@@ -347,4 +347,38 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
       });
     });
   });
+
+  // FINDINGS[10][11] regression: every outbound Daraja fetch must carry an
+  // AbortSignal timeout so a reachable-but-hung host can't pin the serverless
+  // invocation to undici's ~300s default. A timeout must degrade gracefully to
+  // the last-known status, never a differently-shaped 500.
+  describe('Daraja fetch timeout', () => {
+    it('passes an AbortSignal timeout to the stkpushquery fetch', async () => {
+      mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
+      const fetchMock = mockDaraja('9999'); // non-terminal — no DB write needed
+
+      await service.checkMpesaStatus('t1', 'cr-1');
+
+      // call[0] = OAuth token, call[1] = STK query — both must be time-boxed.
+      for (const call of fetchMock.mock.calls) {
+        const opts = call[1] as RequestInit;
+        expect(opts.signal).toBeInstanceOf(AbortSignal);
+      }
+    });
+
+    it('degrades to the last-known status when Daraja aborts (no throw)', async () => {
+      mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
+      const abortErr = new Error('The operation was aborted');
+      abortErr.name = 'AbortError';
+      global.fetch = jest
+        .fn()
+        .mockRejectedValue(abortErr) as unknown as typeof fetch;
+
+      const result = await service.checkMpesaStatus('t1', 'cr-1');
+
+      // No reconciliation ran; the poll returns the persisted pending status.
+      expect(result.status).toBe('pending');
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
 });

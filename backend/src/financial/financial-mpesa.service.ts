@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { validateMpesaCharge } from './financial-mpesa-charge.guard';
 import { persistPendingMpesaPayment } from './financial-mpesa-persist.helper';
 import { mpesaInFlightResponse } from './financial-mpesa-idempotency.helper';
+import { getMpesaAccessToken } from './financial-mpesa-daraja.helper';
 
 @Injectable()
 export class FinancialMpesaService {
@@ -44,26 +45,6 @@ export class FinancialMpesaService {
       this.mpesaConsumerSecret &&
       this.mpesaPasskey
     );
-  }
-
-  private async getMpesaAccessToken(): Promise<string> {
-    const credentials = Buffer.from(
-      `${this.mpesaConsumerKey}:${this.mpesaConsumerSecret}`,
-    ).toString('base64');
-    const res = await fetch(
-      `${this.mpesaBaseUrl}/oauth/v1/generate?grant_type=client_credentials`,
-      {
-        method: 'GET',
-        headers: { Authorization: `Basic ${credentials}` },
-      },
-    );
-    if (!res.ok) {
-      throw new Error(
-        `M-Pesa OAuth token request failed (${res.status}): ${await res.text()}`,
-      );
-    }
-    const json = (await res.json()) as { access_token: string };
-    return json.access_token;
   }
 
   private generateMpesaPassword(): { timestamp: string; password: string } {
@@ -128,7 +109,11 @@ export class FinancialMpesaService {
       : null;
     if (inFlight) return inFlight;
 
-    const accessToken = await this.getMpesaAccessToken();
+    const accessToken = await getMpesaAccessToken(
+      this.mpesaBaseUrl,
+      this.mpesaConsumerKey,
+      this.mpesaConsumerSecret,
+    );
     const { timestamp, password } = this.generateMpesaPassword();
 
     const stkPayload = {
@@ -154,6 +139,9 @@ export class FinancialMpesaService {
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify(stkPayload),
+        // Cap a reachable-but-hung Daraja host so it can't pin the serverless
+        // invocation to undici's ~300s default; AbortError propagates as a 5xx.
+        signal: AbortSignal.timeout(15000),
       },
     );
 

@@ -69,6 +69,7 @@ export class PlatformStatsService {
   async getPlatformMetrics() {
     const stats = await this.getPlatformStats();
     const revenue = await this.getPlatformRevenue();
+    const mrr = await this.getActiveSubscriptionMrr();
 
     return {
       total_tenants: stats.totalTenants,
@@ -76,11 +77,30 @@ export class PlatformStatsService {
       total_students: await this.approxCount('students'),
       total_staff: await this.approxCount('staff'),
       total_revenue: revenue,
-      mrr: Math.round(revenue / 12),
-      arr: revenue,
+      mrr,
+      arr: Math.round(mrr * 12 * 100) / 100,
       churn_rate: 0,
       growth_rate: 0,
     };
+  }
+
+  /**
+   * Monthly Recurring Revenue from ACTIVE subscriptions' plan prices — the same
+   * source PlatformInsightsService.getMrr() uses, so both platform dashboards
+   * agree. Deliberately NOT year-to-date payments/12: that understates MRR ~12x
+   * early in the year and only reconciles with ARR on Dec 31.
+   */
+  private async getActiveSubscriptionMrr(): Promise<number> {
+    const subs = await this.prisma.tenant_subscription.findMany({
+      // prisma-scan-allow-unbounded: MRR must aggregate ALL active subscriptions platform-wide
+      where: { status: 'active' },
+      select: { plan_catalog: { select: { monthly_price_cents: true } } },
+    });
+    const mrr = subs.reduce(
+      (sum, s) => sum + (s.plan_catalog?.monthly_price_cents ?? 0) / 100,
+      0,
+    );
+    return Math.round(mrr * 100) / 100;
   }
 
   async getPaymentIssues() {

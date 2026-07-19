@@ -43,6 +43,7 @@ interface ManualPaymentDialogProps {
   invoiceNumber: string;
   outstandingAmount: number;
   studentId?: string;
+  currency?: string; // invoice currency — was hardcoded 'KES'
 }
 
 export function ManualPaymentDialog({
@@ -52,6 +53,7 @@ export function ManualPaymentDialog({
   invoiceNumber,
   outstandingAmount,
   studentId,
+  currency = 'KES',
 }: ManualPaymentDialogProps) {
   useAuth();
   const _queryClient = useQueryClient();
@@ -97,9 +99,8 @@ export function ManualPaymentDialog({
       return;
     }
 
-    // CreatePaymentDto requires a non-empty UUID student_id. When the invoice
-    // row carries no joined student the prop is undefined; coercing to '' just
-    // guarantees a backend 400. Guard up-front with a clear message instead.
+    // CreatePaymentDto requires a non-empty UUID student_id; an unlinked invoice
+    // would otherwise 400 — guard up-front with a clear message.
     if (!studentId) {
       toast.error("This invoice is not linked to a student; cannot record a payment.");
       return;
@@ -110,8 +111,7 @@ export function ManualPaymentDialog({
       student_id: studentId,
       amount: data.amount,
       payment_method: data.receipt_type,
-      // CreatePaymentDto requires receipt_number (the typed receipt/reference)
-      // and payment_date (the transaction date, a date-only ISO string).
+      // CreatePaymentDto requires receipt_number + payment_date (date-only ISO).
       receipt_number: data.receipt_number,
       payment_reference: data.receipt_number,
       payment_date: data.transaction_date,
@@ -139,7 +139,7 @@ export function ManualPaymentDialog({
         <Alert>
           <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
-            Recording payment for Invoice <strong>{invoiceNumber}</strong>. Outstanding amount: <strong>KES {outstandingAmount.toLocaleString()}</strong>
+            Recording payment for Invoice <strong>{invoiceNumber}</strong>. Outstanding amount: <strong>{currency} {outstandingAmount.toLocaleString()}</strong>
           </AlertDescription>
         </Alert>
 

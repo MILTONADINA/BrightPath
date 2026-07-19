@@ -1290,6 +1290,49 @@ describe('FinancialService', () => {
         fetchSpy.mockRestore();
       });
 
+      // FINDINGS[10][11] regression: every outbound Daraja fetch (OAuth token
+      // + STK processrequest) must carry an AbortSignal timeout so a
+      // reachable-but-hung host can't pin the serverless invocation to
+      // undici's ~300s default.
+      it('time-boxes each Daraja fetch with an AbortSignal', async () => {
+        const mockOAuthResponse = {
+          ok: true,
+          json: jest.fn().mockResolvedValue({ access_token: 'mock-token' }),
+          text: jest.fn(),
+        };
+        const mockStkResponse = {
+          ok: true,
+          json: jest.fn().mockResolvedValue({
+            MerchantRequestID: 'merch-123',
+            CheckoutRequestID: 'checkout-456',
+            ResponseCode: '0',
+            ResponseDescription: 'Success',
+            CustomerMessage: 'Enter your PIN',
+          }),
+          text: jest.fn(),
+        };
+
+        const fetchSpy = jest
+          .spyOn(global, 'fetch')
+          .mockResolvedValueOnce(mockOAuthResponse as any)
+          .mockResolvedValueOnce(mockStkResponse as any);
+
+        await liveService.initiateMpesaPayment('t1', 'user-1', {
+          phone_number: '254712345678',
+          amount: 1000,
+          invoice_id: 'inv-1',
+        });
+
+        // call[0] = OAuth token, call[1] = STK push — both time-boxed.
+        expect(fetchSpy.mock.calls).toHaveLength(2);
+        for (const call of fetchSpy.mock.calls) {
+          const opts = call[1] as RequestInit;
+          expect(opts.signal).toBeInstanceOf(AbortSignal);
+        }
+
+        fetchSpy.mockRestore();
+      });
+
       it('R78: short-circuits a double-tap to the in-flight pending STK push (no 2nd prompt, no 2nd row)', async () => {
         // A recent still-pending mpesa row already exists for this invoice/amount.
         livePrisma.payments.findFirst.mockResolvedValue({

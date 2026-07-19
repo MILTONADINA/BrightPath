@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../money_format.dart';
 import '../providers/payment_provider.dart';
 import '../../domain/payment_model.dart';
 
@@ -20,7 +21,8 @@ class PaymentResultScreen extends ConsumerWidget {
     this.error,
   });
 
-  static final _currencyFormat = NumberFormat.currency(symbol: 'KES ', decimalDigits: 0);
+  // Per-invoice currency (see money_format.dart) — was hardcoded 'KES'.
+  NumberFormat get _currencyFormat => feeMoneyFormat(invoice.currency);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

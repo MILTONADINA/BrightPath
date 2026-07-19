@@ -2,9 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException } from '@nestjs/common';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 describe('PlatformTenantsService create/delete', () => {
   let service: PlatformTenantsService;
+  let subscriptionCache: { invalidateTenantCache: jest.Mock };
   let prisma: {
     tenants: {
       findUnique: jest.Mock;
@@ -20,13 +22,22 @@ describe('PlatformTenantsService create/delete', () => {
         create: jest.fn(),
         delete: jest.fn(),
       },
+      tenant_subscription: {
+        findUnique: jest.fn(),
+        update: jest.fn(),
+        create: jest.fn(),
+      },
       user_roles: { findFirst: jest.fn() },
       profiles: { findFirst: jest.fn() },
+    };
+    subscriptionCache = {
+      invalidateTenantCache: jest.fn().mockResolvedValue(undefined),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformTenantsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: SubscriptionCacheService, useValue: subscriptionCache },
       ],
     }).compile();
     service = module.get(PlatformTenantsService);
@@ -81,41 +92,31 @@ describe('PlatformTenantsService create/delete', () => {
     expect(res).toEqual({ success: true, id: 'd-1' });
   });
 
-  describe('getTenantPrincipalUser', () => {
-    it('resolves the tenant principal to { id, full_name }', async () => {
-      prisma.user_roles.findFirst.mockResolvedValue({ user_id: 'u-1' });
-      prisma.profiles.findFirst.mockResolvedValue({
-        id: 'u-1',
-        full_name: 'Jane Head',
+  describe('upsertTenantSubscription cache invalidation', () => {
+    // Locking test for FINDING [13]: the SubscriptionGuard caches
+    // `sub:status:${tenantId}` for 60s, so a platform-admin subscription change
+    // MUST invalidate that cache or the guard serves the stale status.
+    it('invalidates the guard status cache after creating a subscription', async () => {
+      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
+      prisma.tenant_subscription.create.mockResolvedValue({ id: 'sub-1' });
+      await service.upsertTenantSubscription('t-1', {
+        plan_id: 'p1',
+        status: 'suspended',
       });
-      const res = await service.getTenantPrincipalUser('t-1');
-      expect(res).toEqual({ id: 'u-1', full_name: 'Jane Head' });
-      expect(prisma.user_roles.findFirst.mock.calls[0][0].where).toMatchObject({
-        tenant_id: 't-1',
-        role: { contains: 'principal' },
-      });
+      expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith(
+        't-1',
+      );
     });
 
-    it('returns null when the tenant has no principal role', async () => {
-      prisma.user_roles.findFirst.mockResolvedValue(null);
-      expect(await service.getTenantPrincipalUser('t-1')).toBeNull();
-      expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
-    });
-
-    it('returns null when the principal role points at no profile', async () => {
-      prisma.user_roles.findFirst.mockResolvedValue({ user_id: 'u-x' });
-      prisma.profiles.findFirst.mockResolvedValue(null);
-      expect(await service.getTenantPrincipalUser('t-1')).toBeNull();
-    });
-
-    it('defaults full_name to empty string when null', async () => {
-      prisma.user_roles.findFirst.mockResolvedValue({ user_id: 'u-2' });
-      prisma.profiles.findFirst.mockResolvedValue({
-        id: 'u-2',
-        full_name: null,
+    it('invalidates the guard status cache after updating an existing subscription', async () => {
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        current_period_end: new Date(),
       });
-      const res = await service.getTenantPrincipalUser('t-1');
-      expect(res).toEqual({ id: 'u-2', full_name: '' });
+      prisma.tenant_subscription.update.mockResolvedValue({ id: 'sub-1' });
+      await service.upsertTenantSubscription('t-2', { plan_id: 'p2' });
+      expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith(
+        't-2',
+      );
     });
   });
 });

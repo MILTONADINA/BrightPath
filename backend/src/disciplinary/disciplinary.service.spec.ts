@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { DisciplinaryService } from './disciplinary.service';
 import { DisciplinaryIncidentsService } from './disciplinary-incidents.service';
 import { DisciplinaryHearingsService } from './disciplinary-hearings.service';
@@ -46,6 +46,7 @@ describe('DisciplinaryService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
     },
     counseling_sessions: {
@@ -639,14 +640,12 @@ describe('DisciplinaryService', () => {
   });
 
   describe('completeSanction', () => {
-    it('should mark sanction as completed with end_date', async () => {
-      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue({
-        id: 's-1',
-        tenant_id: 'tenant-1',
-      });
-      mockPrismaService.disciplinary_sanctions.update.mockResolvedValue({
-        id: 's-1',
-        status: 'completed',
+    it('should mark sanction as completed with end_date via a status-scoped CAS', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst
+        .mockResolvedValueOnce({ id: 's-1', tenant_id: 'tenant-1' })
+        .mockResolvedValueOnce({ id: 's-1', status: 'completed' });
+      mockPrismaService.disciplinary_sanctions.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const result = await service.completeSanction(
@@ -656,10 +655,12 @@ describe('DisciplinaryService', () => {
       );
 
       expect(result.status).toBe('completed');
+      // R46 compare-and-set: updateMany scoped to a NON-terminal status so an
+      // already-completed sanction can't be re-stamped.
       expect(
-        mockPrismaService.disciplinary_sanctions.update,
+        mockPrismaService.disciplinary_sanctions.updateMany,
       ).toHaveBeenCalledWith({
-        where: { id: 's-1' },
+        where: { id: 's-1', tenant_id: 'tenant-1', status: { not: 'completed' } },
         data: {
           status: 'completed',
           end_date: expect.any(Date),
@@ -678,20 +679,35 @@ describe('DisciplinaryService', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
-    it('should work without notes', async () => {
+    // R46 (locking): a concurrent completer already flipped the row to the
+    // terminal `completed` status, so the CAS updateMany matches 0 rows and the
+    // second completer must get a 409 instead of clobbering the terminal record.
+    it('should throw ConflictException when the sanction is already completed', async () => {
       mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue({
         id: 's-1',
         tenant_id: 'tenant-1',
       });
-      mockPrismaService.disciplinary_sanctions.update.mockResolvedValue({
-        id: 's-1',
-        status: 'completed',
+      mockPrismaService.disciplinary_sanctions.updateMany.mockResolvedValue({
+        count: 0,
+      });
+
+      await expect(
+        service.completeSanction('s-1', 'tenant-1'),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('should work without notes', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst
+        .mockResolvedValueOnce({ id: 's-1', tenant_id: 'tenant-1' })
+        .mockResolvedValueOnce({ id: 's-1', status: 'completed' });
+      mockPrismaService.disciplinary_sanctions.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       await service.completeSanction('s-1', 'tenant-1');
 
       expect(
-        mockPrismaService.disciplinary_sanctions.update,
+        mockPrismaService.disciplinary_sanctions.updateMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ notes: undefined }),

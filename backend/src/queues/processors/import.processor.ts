@@ -77,7 +77,20 @@ export class ImportProcessor {
         const message = err instanceof Error ? err.message : 'Blocked URL';
         throw new InternalServerErrorException(message);
       }
-      const response = await fetch(safeUrl);
+      let response: Response;
+      try {
+        // Bound the download: a hung/slow file host must not stall the import
+        // queue worker indefinitely. 30s allows for larger CSV files.
+        response = await fetch(safeUrl, {
+          signal: AbortSignal.timeout(30000),
+        });
+      } catch (err) {
+        const message =
+          err instanceof Error && err.name === 'TimeoutError'
+            ? 'File download timed out after 30s'
+            : `File download failed: ${err instanceof Error ? err.message : String(err)}`;
+        throw new InternalServerErrorException(message);
+      }
       if (!response.ok)
         throw new InternalServerErrorException(
           `Failed to download file: ${response.statusText}`,

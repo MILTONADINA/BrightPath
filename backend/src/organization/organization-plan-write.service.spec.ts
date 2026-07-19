@@ -12,10 +12,16 @@ describe('OrganizationPlanWriteService', () => {
     },
     security_audit_log: { create: jest.fn() },
   };
+  const subscriptionCache = {
+    invalidateTenantCache: jest.fn().mockResolvedValue(undefined),
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new OrganizationPlanWriteService(prisma as any);
+    service = new OrganizationPlanWriteService(
+      prisma as any,
+      subscriptionCache as any,
+    );
   });
 
   it('rejects when tenant context missing', async () => {
@@ -43,6 +49,24 @@ describe('OrganizationPlanWriteService', () => {
     expect(arg.create.plan_id).toBe('p1');
     expect(arg.update.plan_id).toBe('p1');
     expect(res).toEqual({ id: 'sub1' });
+  });
+
+  // Locking test for FINDING [13]: the SubscriptionGuard caches
+  // `sub:status:${tenantId}` for 60s, so an interactive plan change MUST
+  // invalidate that cache or the guard serves the stale status for up to a minute.
+  it('invalidates the guard status cache after a plan change', async () => {
+    prisma.plan_catalog.findUnique.mockResolvedValue({ id: 'p1' });
+    prisma.tenant_subscription.upsert.mockResolvedValue({ id: 'sub1' });
+    await service.changePlan('t1', 'p1');
+    expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith('t1');
+  });
+
+  it('invalidates the guard status cache after a cancellation', async () => {
+    prisma.tenant_subscription.findUnique.mockResolvedValue({ id: 'sub1' });
+    prisma.tenant_subscription.update.mockResolvedValue({ id: 'sub1' });
+    prisma.security_audit_log.create.mockResolvedValue({});
+    await service.cancelPlan('t1', 'u1');
+    expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith('t1');
   });
 
   it('advances the period by one month when no yearly cycle is given (ternary :1 arm)', async () => {

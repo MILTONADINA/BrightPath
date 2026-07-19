@@ -4,6 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 /**
  * Caller-tenant subscription plan changes, backed by the existing
@@ -13,7 +14,10 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 @Injectable()
 export class OrganizationPlanWriteService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly subscriptionCache: SubscriptionCacheService,
+  ) {}
 
   /**
    * Move the tenant onto a new plan (upgrade or downgrade share the same
@@ -59,6 +63,8 @@ export class OrganizationPlanWriteService {
       },
     });
 
+    // Guard caches status for 60s — clear it so the upgrade takes effect now.
+    await this.subscriptionCache.invalidateTenantCache(tenantId);
     return subscription;
   }
 
@@ -106,6 +112,8 @@ export class OrganizationPlanWriteService {
       // audit is best-effort; never block the cancellation
     }
 
+    // Guard caches status for 60s — clear it so the cancel takes effect now.
+    await this.subscriptionCache.invalidateTenantCache(tenantId);
     return updated;
   }
 }

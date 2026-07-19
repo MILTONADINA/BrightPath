@@ -74,9 +74,9 @@ export class TvetAttachmentsService {
       where.status = { in: ['pending', 'approved'] };
     }
     if (filters?.ongoing) {
-      // end_date is @db.Date: gte tenant-local start-of-day still INCLUDES today.
+      // Both bounds are @db.Date: compare to tenant-local start-of-day, not `new Date()` (instant) which drops a same-day-start in a UTC+ tenant.
       const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
-      where.start_date = { lte: new Date() };
+      where.start_date = { lte: startOfToday };
       where.end_date = { gte: startOfToday };
       where.status = 'ongoing';
     }

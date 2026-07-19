@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -47,16 +48,18 @@ export class BillingPaymentMethodsService {
     });
     if (!target) throw new NotFoundException('Payment method not found');
 
-    await this.prisma.$transaction([
-      this.prisma.tenant_payment_methods.updateMany({
-        where: { tenant_id: tenantId, deleted_at: null, is_default: true },
-        data: { is_default: false, updated_at: new Date() },
-      }),
-      this.prisma.tenant_payment_methods.update({
-        where: { id },
-        data: { is_default: true, updated_at: new Date() },
-      }),
-    ]);
+    // Single atomic UPDATE recomputes is_default across every live method in
+    // the tenant (true only for the target, false for the rest). One statement
+    // takes row locks that serialize concurrent setDefault calls, so two
+    // callers can never both leave a default set — unlike a clear-then-set
+    // pair whose clear step no-ops when no prior default existed.
+    await this.prisma.$executeRaw(Prisma.sql`
+      UPDATE tenant_payment_methods
+      SET is_default = (id = ${id}::uuid),
+          updated_at = now()
+      WHERE tenant_id = ${tenantId}::uuid
+        AND deleted_at IS NULL
+    `);
     return { success: true };
   }
 }

@@ -190,8 +190,48 @@ describe('ImportProcessor', () => {
       );
       expect(global.fetch).toHaveBeenCalledWith(
         new URL('https://example.com/staff.csv'),
+        // R47: an AbortSignal.timeout now guards the download against a hung host.
+        expect.objectContaining({ signal: expect.anything() }),
       );
       expect(result.success).toBe(1);
+    });
+
+    it('should pass a 30s AbortSignal.timeout to fetch so a hung host cannot stall the worker', async () => {
+      const csvContent = 'first_name,last_name\nJohn,Doe';
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        text: jest.fn().mockResolvedValue(csvContent),
+      });
+
+      const job = createMockJob('process-import', {
+        fileUrl: 'https://example.com/staff.csv',
+        entityType: 'staff',
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+      });
+
+      await processor.process(job);
+
+      const fetchArgs = (global.fetch as jest.Mock).mock.calls[0];
+      expect(fetchArgs[1]).toBeDefined();
+      expect(fetchArgs[1].signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it('should fail the job gracefully when the download times out', async () => {
+      const timeoutError = new Error('The operation was aborted');
+      timeoutError.name = 'TimeoutError';
+      global.fetch = jest.fn().mockRejectedValue(timeoutError);
+
+      const job = createMockJob('process-import', {
+        fileUrl: 'https://slow-host.example/big.csv',
+        entityType: 'staff',
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+      });
+
+      await expect(processor.process(job)).rejects.toThrow(
+        'File download timed out',
+      );
     });
 
     it('should throw a blocked-URL error when the SSRF guard rejects the URL', async () => {

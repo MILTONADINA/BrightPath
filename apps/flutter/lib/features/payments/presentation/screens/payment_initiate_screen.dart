@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../money_format.dart';
 import '../../domain/payment_model.dart';
 import '../providers/payment_provider.dart';
 
@@ -19,7 +20,8 @@ class _PaymentInitiateScreenState extends ConsumerState<PaymentInitiateScreen> {
   final _phoneController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   static final _phoneRegex = RegExp(r'^254[0-9]{9}$');
-  static final _currencyFormat = NumberFormat.currency(symbol: 'KES ', decimalDigits: 0);
+  // Per-invoice currency (see money_format.dart) — was hardcoded 'KES'.
+  NumberFormat get _currencyFormat => feeMoneyFormat(widget.invoice.currency);
 
   @override
   void initState() {

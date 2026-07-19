@@ -4,6 +4,8 @@ import { TeacherClassesService } from './teacher-classes.service';
 import { APP_ROLES } from '../auth/app-roles';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 
+const PASS_PERCENTAGE = 50;
+
 @Injectable()
 export class TeacherParentsService {
   constructor(
@@ -20,11 +22,14 @@ export class TeacherParentsService {
     if (classes.length === 0) return [];
 
     const classIds = classes.map((c) => c.class_id);
-    // Full-set DB aggregation (NO row cap): mean marks_obtained and the >=50
+    // Full-set DB aggregation (NO row cap): mean percentage and the >=50%
     // pass fraction over EVERY matching grade per (class_section, subject),
     // not a capped 500-row sample that silently drops rows and skews the
-    // figures. Mirrors GradesTeacherPerformanceService.getClassPerformance /
-    // TeacherWidgetsService.classPerformance (grades.groupBy).
+    // figures. Aggregate the generated `percentage` column (marks/max*100),
+    // NOT raw marks_obtained — raw marks break whenever max_marks != 100 (a
+    // 20-point quiz would report 0% pass against a fixed 50). Mirrors
+    // GradesTeacherPerformanceService.getClassPerformance (percentage +
+    // PASS_PERCENTAGE) / TeacherWidgetsService.classPerformance.
     const gradeScope = {
       deleted_at: null,
       class_section_id: { in: classIds },
@@ -34,12 +39,12 @@ export class TeacherParentsService {
       this.prisma.grades.groupBy({
         by: ['class_section_id', 'subject_id'],
         where: gradeScope,
-        _avg: { marks_obtained: true },
+        _avg: { percentage: true },
         _count: { _all: true },
       }),
       this.prisma.grades.groupBy({
         by: ['class_section_id', 'subject_id'],
-        where: { ...gradeScope, marks_obtained: { gte: 50 } },
+        where: { ...gradeScope, percentage: { gte: PASS_PERCENTAGE } },
         _count: { _all: true },
       }),
     ]);
@@ -61,7 +66,7 @@ export class TeacherParentsService {
       const passCount = passByKey.get(keyOf(c.class_id, c.subject_id)) ?? 0;
       return {
         class_id: c.class_id,
-        average_score: total > 0 ? Number(agg?._avg.marks_obtained ?? 0) : 0,
+        average_score: total > 0 ? Number(agg?._avg.percentage ?? 0) : 0,
         pass_rate: total > 0 ? (passCount / total) * 100 : 0,
       };
     });

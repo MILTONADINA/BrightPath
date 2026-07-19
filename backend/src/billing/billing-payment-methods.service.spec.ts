@@ -15,7 +15,7 @@ describe('BillingPaymentMethodsService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
-    $transaction: jest.Mock;
+    $executeRaw: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -26,7 +26,7 @@ describe('BillingPaymentMethodsService', () => {
         findFirst: jest.fn().mockResolvedValue({ id: 'pm-1' }),
         update: jest.fn().mockResolvedValue({ id: 'pm-1' }),
       },
-      $transaction: jest.fn().mockResolvedValue([]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -59,8 +59,30 @@ describe('BillingPaymentMethodsService', () => {
     expect(
       prisma.tenant_payment_methods.findFirst.mock.calls[0][0].where,
     ).toEqual({ id: 'pm-1', tenant_id: T, deleted_at: null });
-    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(res).toEqual({ success: true });
+  });
+
+  // Locking test: the clear-others + set-this must be ONE atomic statement.
+  // The old two-step ($transaction of clear-where-is_default + set-target)
+  // races when no prior default exists — both concurrent callers' clear step
+  // no-ops and each sets its own row, leaving TWO defaults. A single UPDATE
+  // that recomputes is_default = (id = target) for the whole tenant set takes
+  // row locks that serialize the callers, so exactly one default survives.
+  it('setDefault flips defaults in a single atomic tenant-wide UPDATE', async () => {
+    await service.setDefault(U, 'pm-1');
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    const sql = prisma.$executeRaw.mock.calls[0][0];
+    const text: string = sql.strings.join('?');
+    // one statement recomputes every live method's flag against the target
+    expect(text).toMatch(/is_default\s*=\s*\(\s*id\s*=/i);
+    expect(text).toMatch(/tenant_id\s*=/i);
+    expect(text).toMatch(/deleted_at\s+IS\s+NULL/i);
+    // bound params, not interpolated: target id then tenant id
+    expect(sql.values).toEqual(['pm-1', T]);
+    // no non-atomic clear-then-set path
+    expect(prisma.tenant_payment_methods.update).not.toHaveBeenCalled();
+    expect(prisma.tenant_payment_methods.updateMany).not.toHaveBeenCalled();
   });
 
   it('setDefault 404s a foreign payment method', async () => {
@@ -68,7 +90,7 @@ describe('BillingPaymentMethodsService', () => {
     await expect(service.setDefault(U, 'pm-x')).rejects.toThrow(
       NotFoundException,
     );
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
   it('throws Forbidden without a tenant', async () => {

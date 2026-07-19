@@ -5,7 +5,10 @@
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/features/timetable/providers/timetable_view_provider.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
@@ -39,10 +42,15 @@ ProviderContainer _container(
   List<String> roles = const [],
   String? userId,
 }) {
+  // The provider now caches to / falls back on the offline timetable DAO
+  // (R46), so give it an in-memory database.
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
   final container = ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(api),
       authProvider.overrideWith(() => _FakeAuth(roles: roles, userId: userId)),
+      appDatabaseProvider.overrideWithValue(db),
     ],
   );
   addTearDown(container.dispose);

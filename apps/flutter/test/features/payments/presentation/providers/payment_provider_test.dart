@@ -24,6 +24,25 @@ void main() {
       expect(updated.error, isNull);
     });
 
+    // R46: `error: null` was a no-op via `error ?? this.error`, so a stale
+    // failure message persisted into a fresh/retried payment. clearError clears.
+    test('copyWith(clearError: true) clears a previously-set error', () {
+      const failed = MpesaFlowState(
+        status: MpesaFlowStatus.failed,
+        error: 'M-Pesa could not be started',
+      );
+      final retried =
+          failed.copyWith(status: MpesaFlowStatus.initiating, clearError: true);
+      expect(retried.error, isNull);
+      expect(retried.status, MpesaFlowStatus.initiating);
+    });
+
+    test('copyWith(error: null) alone does NOT clear (documents the guard)', () {
+      const failed = MpesaFlowState(error: 'boom');
+      expect(failed.copyWith(error: null).error, 'boom');
+      expect(failed.copyWith(error: 'new').error, 'new');
+    });
+
     test('copyWith preserves unchanged fields', () {
       const original = MpesaFlowState(
         status: MpesaFlowStatus.waitingForCallback,

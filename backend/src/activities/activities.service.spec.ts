@@ -10,6 +10,9 @@ describe('ActivitiesService', () => {
   let service: ActivitiesService;
 
   const mockPrismaService = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     extra_curricular_activities: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

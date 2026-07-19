@@ -10,6 +10,8 @@ import {
   toSessionResponse,
 } from './activities-sessions.helpers';
 
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+
 export type { SessionCreateInput, SessionUpdateInput };
 
 @Injectable()
@@ -63,7 +65,10 @@ export class ActivitiesSessionsService {
 
     if (filters?.activityId) where.activity_id = filters.activityId;
     if (filters?.upcoming) {
-      where.session_date = { gte: new Date() };
+      // session_date is @db.Date: start-of-tenant-local-day INCLUDES today.
+      where.session_date = {
+        gte: await startOfTenantLocalDay(this.prisma, tenantId),
+      };
     }
     if (filters?.fromDate || filters?.toDate) {
       where.session_date = {};

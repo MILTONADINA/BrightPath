@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class DisciplinaryStatsService {
@@ -72,6 +73,8 @@ export class DisciplinaryStatsService {
       ? { incident_date: { gte: dateRange.from, lte: dateRange.to } }
       : {};
 
+    // hearing_date is @db.Date: a hearing scheduled for today is still pending.
+    const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
     const [
       totalIncidents,
       incidentsBySeverity,
@@ -100,7 +103,7 @@ export class DisciplinaryStatsService {
         where: {
           tenant_id: tenantId,
           decision: 'pending',
-          hearing_date: { gte: new Date() },
+          hearing_date: { gte: startOfToday },
         },
       }),
       this.prisma.behavior_incidents.findMany({

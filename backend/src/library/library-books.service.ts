@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertNoActiveLibraryDependents } from './library-delete-guard';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 @Injectable()
 export class LibraryBooksService {
@@ -75,6 +76,9 @@ export class LibraryBooksService {
   }
 
   async getLibraryStats(tenantId: string) {
+    // due_date is @db.Date: compare against the tenant-local start-of-today so a
+    // book due TODAY is not counted overdue. { lt: startOfToday } EXCLUDES today.
+    const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
     const [
       totalBooks,
       totalBorrowed,
@@ -92,7 +96,7 @@ export class LibraryBooksService {
         where: {
           tenant_id: tenantId,
           returned_date: null,
-          due_date: { lt: new Date() },
+          due_date: { lt: startOfToday },
         },
       }),
       this.prisma.library_fines.aggregate({

@@ -7,6 +7,8 @@ import {
   assertHearingInTenant,
 } from './disciplinary.helpers';
 import { toHearingTime } from './disciplinary-time.helper';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { recordHearingOutcome } from './disciplinary-hearing-outcome.helper';
 
 @Injectable()
 export class DisciplinaryHearingsService {
@@ -54,7 +56,10 @@ export class DisciplinaryHearingsService {
     }
     if (filters?.status) where.decision = filters.status;
     if (filters?.upcoming) {
-      where.hearing_date = { gte: new Date() };
+      // hearing_date is @db.Date: start-of-tenant-local-day INCLUDES today.
+      where.hearing_date = {
+        gte: await startOfTenantLocalDay(this.prisma, tenantId),
+      };
       where.decision = 'pending';
     }
 
@@ -99,18 +104,7 @@ export class DisciplinaryHearingsService {
     tenantId: string,
     outcome: { decision: string; notes: string; sanctionRecommended?: string },
   ) {
-    const hearing = await this.prisma.disciplinary_hearings.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!hearing) throw new NotFoundException('Hearing not found');
-    return this.prisma.disciplinary_hearings.update({
-      where: { id },
-      data: {
-        decision: outcome.decision,
-        decision_rationale: outcome.notes,
-        updated_at: new Date(),
-      },
-    });
+    return recordHearingOutcome(this.prisma, id, tenantId, outcome);
   }
 
   // ========== SANCTIONS ==========
@@ -151,7 +145,9 @@ export class DisciplinaryHearingsService {
     if (filters?.status) where.status = filters.status;
     if (filters?.active) {
       where.status = 'active';
-      where.OR = [{ end_date: null }, { end_date: { gte: new Date() } }];
+      // end_date is @db.Date: a sanction ending today is still active (gte).
+      const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
+      where.OR = [{ end_date: null }, { end_date: { gte: startOfToday } }];
     }
 
     return this.prisma.disciplinary_sanctions.findMany({

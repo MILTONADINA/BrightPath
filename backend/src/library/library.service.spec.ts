@@ -205,6 +205,37 @@ describe('LibraryService', () => {
       expect(result.uniqueBorrowers).toBe(2);
       expect(result.circulationRate).toBe('25.0%');
     });
+
+    // Locking regression (@db.Date off-by-one): the overdue KPI count filters
+    // due_date (a @db.Date calendar column) with `{ lt: <boundary> }`. The
+    // boundary must be the tenant-local start-of-today at UTC midnight, NOT the
+    // current instant `new Date()` — else a book due TODAY is counted overdue,
+    // contradicting the fine engine (no same-day fine). Assert UTC midnight.
+    it('overdue KPI boundary is start-of-today (UTC midnight), not the current instant', async () => {
+      mockPrismaService.library_books.count.mockResolvedValue(0);
+      mockPrismaService.library_borrowings.count.mockResolvedValue(0);
+      mockPrismaService.library_fines.aggregate.mockResolvedValue({
+        _sum: { amount: 0 },
+        _count: 0,
+      });
+      mockPrismaService.library_books.aggregate.mockResolvedValue({
+        _sum: { available_copies: 0 },
+      });
+      mockPrismaService.library_borrowings.groupBy.mockResolvedValue([]);
+
+      await service.getLibraryStats('tenant-1');
+
+      const overdueCall =
+        mockPrismaService.library_borrowings.count.mock.calls.find(
+          (c: any) => c[0]?.where?.due_date?.lt instanceof Date,
+        );
+      expect(overdueCall).toBeDefined();
+      const lt: Date = overdueCall[0].where.due_date.lt;
+      expect(lt.getUTCHours()).toBe(0);
+      expect(lt.getUTCMinutes()).toBe(0);
+      expect(lt.getUTCSeconds()).toBe(0);
+      expect(lt.getUTCMilliseconds()).toBe(0);
+    });
   });
 
   // ========== createBook ==========

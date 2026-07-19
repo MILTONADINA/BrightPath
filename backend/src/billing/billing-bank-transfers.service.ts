@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -82,14 +83,22 @@ export class BillingBankTransfersService {
       throw new NotFoundException('Bank transfer request not found');
 
     const status = action === 'verify' ? 'verified' : 'rejected';
-    return this.prisma.bank_transfer_requests.update({
-      where: { id: requestId },
+    // Compare-and-set: only a still-pending row may be reviewed, so a terminal
+    // state (verified/rejected) can never be re-flipped and its reviewer/reason
+    // cannot be overwritten by a second reviewer racing the first.
+    const { count } = await this.prisma.bank_transfer_requests.updateMany({
+      where: { id: requestId, tenant_id: tenantId, status: 'pending' },
       data: {
         status,
         approved_by: userId,
         reason: dto.notes ?? undefined,
         updated_at: new Date(),
       },
+    });
+    if (count === 0)
+      throw new ConflictException('Request has already been reviewed');
+    return this.prisma.bank_transfer_requests.findFirst({
+      where: { id: requestId, tenant_id: tenantId },
     });
   }
 

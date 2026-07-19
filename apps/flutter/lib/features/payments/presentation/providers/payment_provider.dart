@@ -40,13 +40,14 @@ class MpesaFlowState {
     String? paymentId,
     String? receiptNumber,
     String? error,
+    bool clearError = false, // `error: null` is a no-op via ??; this clears it
   }) =>
       MpesaFlowState(
         status: status ?? this.status,
         checkoutRequestId: checkoutRequestId ?? this.checkoutRequestId,
         paymentId: paymentId ?? this.paymentId,
         receiptNumber: receiptNumber ?? this.receiptNumber,
-        error: error ?? this.error,
+        error: clearError ? null : (error ?? this.error),
       );
 }
 
@@ -71,7 +72,7 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
     required String phoneNumber,
     required double amount,
   }) async {
-    state = state.copyWith(status: MpesaFlowStatus.initiating, error: null);
+    state = state.copyWith(status: MpesaFlowStatus.initiating, clearError: true);
 
     try {
       final api = ref.read(paymentApiProvider);

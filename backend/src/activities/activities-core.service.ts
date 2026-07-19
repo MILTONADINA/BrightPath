@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 export interface ActivityCreateInput {
   tenant_id: string;
@@ -153,6 +154,8 @@ export class ActivitiesCoreService {
   }
 
   async getActivitiesStats(tenantId: string) {
+    // session_date is @db.Date: today's sessions count as upcoming.
+    const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
     const [
       totalActivities,
       activeActivities,
@@ -172,7 +175,7 @@ export class ActivitiesCoreService {
       }),
       this.prisma.activity_sessions.count({ where: { tenant_id: tenantId } }),
       this.prisma.activity_sessions.count({
-        where: { tenant_id: tenantId, session_date: { gte: new Date() } },
+        where: { tenant_id: tenantId, session_date: { gte: startOfToday } },
       }),
       this.prisma.houses.count({ where: { tenant_id: tenantId } }),
     ]);

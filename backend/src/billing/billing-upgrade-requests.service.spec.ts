@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { BillingUpgradeRequestsService } from './billing-upgrade-requests.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -13,8 +17,9 @@ describe('BillingUpgradeRequestsService', () => {
     plan_upgrade_requests: {
       create: jest.Mock;
       findFirst: jest.Mock;
+      findUnique: jest.Mock;
       findMany: jest.Mock;
-      update: jest.Mock;
+      updateMany: jest.Mock;
     };
     tenants: { findMany: jest.Mock };
     plan_templates: { findMany: jest.Mock };
@@ -26,8 +31,11 @@ describe('BillingUpgradeRequestsService', () => {
       plan_upgrade_requests: {
         create: jest.fn().mockResolvedValue({ id: 'r-1' }),
         findFirst: jest.fn().mockResolvedValue({ id: 'r-1' }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ id: 'r-1', status: 'approved' }),
         findMany: jest.fn().mockResolvedValue([]),
-        update: jest.fn().mockResolvedValue({ id: 'r-1', status: 'approved' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       tenants: { findMany: jest.fn().mockResolvedValue([]) },
       plan_templates: { findMany: jest.fn().mockResolvedValue([]) },
@@ -182,7 +190,7 @@ describe('BillingUpgradeRequestsService', () => {
       id: 'r-1',
       tenant_id: T,
     });
-    const data = prisma.plan_upgrade_requests.update.mock.calls[0][0].data;
+    const data = prisma.plan_upgrade_requests.updateMany.mock.calls[0][0].data;
     expect(data.status).toBe('approved');
     expect(data.reviewed_by).toBe(U);
     expect(res.status).toBe('approved');
@@ -191,7 +199,7 @@ describe('BillingUpgradeRequestsService', () => {
   it('review maps reject action to rejected status', async () => {
     await service.review(U, 'r-1', { action: 'reject' });
     expect(
-      prisma.plan_upgrade_requests.update.mock.calls[0][0].data.status,
+      prisma.plan_upgrade_requests.updateMany.mock.calls[0][0].data.status,
     ).toBe('rejected');
   });
 
@@ -200,6 +208,26 @@ describe('BillingUpgradeRequestsService', () => {
     await expect(
       service.review(U, 'r-x', { action: 'approve' }),
     ).rejects.toThrow(NotFoundException);
-    expect(prisma.plan_upgrade_requests.update).not.toHaveBeenCalled();
+    expect(prisma.plan_upgrade_requests.updateMany).not.toHaveBeenCalled();
+  });
+
+  // Locking: review must be a compare-and-set on status='pending'. A request
+  // already decided (approved/rejected) — re-approve, un-approve, resurrect —
+  // must 409 via updateMany count===0, never silently flip the terminal status.
+  it('review guards the update on status=pending (compare-and-set)', async () => {
+    await service.review(U, 'r-1', { action: 'approve' });
+    expect(
+      prisma.plan_upgrade_requests.updateMany.mock.calls[0][0].where,
+    ).toEqual({ id: 'r-1', tenant_id: T, status: 'pending' });
+  });
+
+  it('review 409s an already-reviewed request instead of re-flipping it', async () => {
+    // Row exists in-tenant (findFirst hits) but is no longer pending, so the
+    // guarded updateMany matches nothing.
+    prisma.plan_upgrade_requests.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      service.review(U, 'r-1', { action: 'approve' }),
+    ).rejects.toThrow(ConflictException);
+    expect(prisma.plan_upgrade_requests.findUnique).not.toHaveBeenCalled();
   });
 });

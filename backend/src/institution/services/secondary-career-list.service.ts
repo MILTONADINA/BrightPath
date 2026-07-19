@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { startOfTenantLocalDay } from '../../common/tenant-timezone.util';
 
 /**
  * SecondaryCareerListService — tenant-wide career-counseling reads for the
@@ -37,6 +38,8 @@ export class SecondaryCareerListService {
   /** Counselor dashboard stat cards, derived entirely from tenant-scoped data. */
   async getCareerStats(userId: string) {
     const tenantId = await this.resolveTenant(userId);
+    // follow_up_date is @db.Date: a follow-up due today is still pending (gte).
+    const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
 
     // Full-set DB-side aggregates. The old take:5000 findMany + JS
     // reduce/Set/filter silently truncated every stat card for any tenant with
@@ -58,7 +61,7 @@ export class SecondaryCareerListService {
         // Mirrors the old JS filter (follow_up_date != null && >= now); an SQL
         // `gte` inherently excludes NULLs, so the semantics are identical.
         this.prisma.career_assessments.count({
-          where: { tenant_id: tenantId, follow_up_date: { gte: new Date() } },
+          where: { tenant_id: tenantId, follow_up_date: { gte: startOfToday } },
         }),
         // "Form 4" maps to the final secondary form; we approximate the eligible
         // cohort as active secondary students in the tenant. A missing grade model

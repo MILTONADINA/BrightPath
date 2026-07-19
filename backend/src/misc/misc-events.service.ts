@@ -77,11 +77,16 @@ export class MiscEventsService {
         })
       : [];
     const presentSet = new Set(present.map((e) => e.user_id));
-    const created = await Promise.all(
-      dto.attendees
-        .filter((a) => !a.user_id || !presentSet.has(a.user_id))
-        .map((a) =>
-          this.prisma.event_attendees.create({
+    const toCreate = dto.attendees.filter(
+      (a) => !a.user_id || !presentSet.has(a.user_id),
+    );
+    // Atomicity: fan out the roster inserts inside a single transaction so a
+    // mid-batch failure rolls back the whole roster instead of committing a
+    // partial one (mirrors attendance-bulk.service.ts).
+    const created = await this.prisma.$transaction((tx) =>
+      Promise.all(
+        toCreate.map((a) =>
+          tx.event_attendees.create({
             data: {
               tenant_id: tenantId,
               event_id: eventId,
@@ -92,6 +97,7 @@ export class MiscEventsService {
             },
           }),
         ),
+      ),
     );
     return created;
   }

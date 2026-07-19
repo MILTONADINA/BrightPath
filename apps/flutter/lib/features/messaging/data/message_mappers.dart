@@ -26,6 +26,37 @@ Message buildOptimisticMessage({
       createdAt: DateTime.now(),
     );
 
+/// Compute the message list after a Supabase realtime INSERT, or null when
+/// nothing changes. An OWN message reconciles the optimistic
+/// `pending_<clientMessageId>` bubble with the committed server row — the
+/// offline-drain replay commits the send out-of-band and never notifies the
+/// controller, so without this the bubble stays 'pending' on-screen. A message
+/// from someone else is appended (deduped by id).
+List<Message>? applyRealtimeInsert(
+  List<Message> messages,
+  Map<String, dynamic> newRecord,
+  String currentUserId,
+) {
+  final message = messageFromRealtimeRecord(newRecord);
+  if ((newRecord['sender_id'] as String?) == currentUserId) {
+    final cid = message.clientMessageId;
+    final hasPending = cid != null &&
+        messages.any(
+          (m) => m.clientMessageId == cid && m.id.startsWith('pending_'),
+        );
+    if (!hasPending) return null; // online send already reconciled it; no dup
+    return messages
+        .map(
+          (m) => (m.clientMessageId == cid && m.id.startsWith('pending_'))
+              ? message
+              : m,
+        )
+        .toList();
+  }
+  if (messages.any((m) => m.id == message.id)) return null;
+  return [...messages, message];
+}
+
 /// Build a [Message] from a Supabase realtime `conversation_messages` INSERT
 /// payload (snake_case columns).
 Message messageFromRealtimeRecord(Map<String, dynamic> r) => Message(
@@ -36,6 +67,9 @@ Message messageFromRealtimeRecord(Map<String, dynamic> r) => Message(
       contentType: r['message_type'] as String? ?? 'text',
       replyToId: r['reply_to_id'] as String?,
       isEdited: r['is_edited'] as bool? ?? false,
+      // Carry client_message_id so an own-message INSERT can reconcile the
+      // optimistic pending bubble (offline-drain replay).
+      clientMessageId: r['client_message_id'] as String?,
       createdAt: r['created_at'] != null
           ? DateTime.parse(r['created_at'] as String)
           : DateTime.now(),

@@ -6,6 +6,9 @@ describe('DisciplinaryStatsService', () => {
   let service: DisciplinaryStatsService;
 
   const mockPrismaService = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     behavior_incidents: {
       findMany: jest.fn(),
       count: jest.fn(),

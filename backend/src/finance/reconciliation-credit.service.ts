@@ -72,10 +72,36 @@ export class ReconciliationCreditService {
       // ledger destruction. Fail closed with 404 instead.
       const invoice = await tx.invoices.findFirst({
         where: { id: invoiceId, tenant_id: tenantId },
-        select: { id: true, status: true },
+        select: { id: true, status: true, student_id: true, currency: true },
       });
       if (!invoice) {
         throw new NotFoundException(`Invoice ${invoiceId} not found`);
+      }
+      // Same-student + same-currency invariants (parity with the create +
+      // recredit paths and applyPaymentToInvoiceRun): a credit note is minted
+      // for one student in one currency, so applying it to a different
+      // student's invoice pollutes the ledger, and crediting across currencies
+      // mis-values the invoice. Load the note's student/currency and fail
+      // closed BEFORE consuming any credit. Treat a null currency as USD on
+      // both sides (parity with the helper).
+      const creditNote = await tx.credit_notes.findFirst({
+        where: { id: creditNoteId, tenant_id: tenantId },
+        select: { student_id: true, currency: true },
+      });
+      if (creditNote) {
+        if (
+          creditNote.student_id &&
+          creditNote.student_id !== invoice.student_id
+        ) {
+          throw new BadRequestException(
+            'Credit note student does not match the invoice student',
+          );
+        }
+        if ((creditNote.currency || 'USD') !== (invoice.currency || 'USD')) {
+          throw new BadRequestException(
+            'Credit note currency does not match the invoice currency',
+          );
+        }
       }
       // Do not apply a credit note to a written-off invoice (cancelled/void/
       // refunded) — crediting it would flip status back to paid/partial

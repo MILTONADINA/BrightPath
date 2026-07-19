@@ -8,6 +8,9 @@ describe('AlumniService', () => {
   let service: AlumniService;
 
   const mockPrismaService = {
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     alumni: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

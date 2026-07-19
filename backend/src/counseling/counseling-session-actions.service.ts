@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -23,6 +27,13 @@ export interface SessionNoteResponse {
 }
 
 /**
+ * Non-terminal statuses a session may legally transition OUT of. A session that
+ * has already been completed or cancelled is terminal and must not flip to the
+ * other terminal state (or back), so complete()/cancel() only fire from here.
+ */
+const NON_TERMINAL_STATUSES = ['scheduled', 'in_progress'] as const;
+
+/**
  * Counseling session lifecycle transitions (complete / cancel / follow-up).
  * Split from the query service to keep each file within the surface budget.
  * Every method asserts tenant ownership before mutating.
@@ -35,11 +46,31 @@ export class CounselingSessionActionsService {
     tenantId: string,
     id: string,
     data: Prisma.counseling_sessionsUpdateInput,
+    allowedPriorStatuses?: readonly string[],
   ) {
     await assertSessionExists(this.prisma, tenantId, id);
+    const patch = { ...data, updated_at: new Date() };
+    // Compare-and-set: a guarded transition only writes when the row is still in
+    // an allowed prior status. count===0 means it already reached a terminal
+    // state — reject rather than silently flip completed<->cancelled.
+    if (allowedPriorStatuses) {
+      const { count } = await this.prisma.counseling_sessions.updateMany({
+        where: { id, tenant_id: tenantId, status: { in: [...allowedPriorStatuses] } },
+        data: patch as Prisma.counseling_sessionsUpdateManyMutationInput,
+      });
+      if (count === 0) {
+        const current = await this.prisma.counseling_sessions.findFirst({
+          where: { id, tenant_id: tenantId },
+          select: { status: true },
+        });
+        throw new ConflictException(
+          `Session is already ${current?.status ?? 'in a terminal state'}`,
+        );
+      }
+    }
     const row = await this.prisma.counseling_sessions.update({
       where: { id },
-      data: { ...data, updated_at: new Date() },
+      data: patch,
     });
     return composeSession(this.prisma, row);
   }
@@ -49,11 +80,16 @@ export class CounselingSessionActionsService {
     if (dto.summary !== undefined) data.reason = dto.summary;
     if (dto.recommendations !== undefined)
       data.recommendations = dto.recommendations;
-    return this.apply(tenantId, id, data);
+    return this.apply(tenantId, id, data, NON_TERMINAL_STATUSES);
   }
 
   async cancel(tenantId: string, id: string) {
-    return this.apply(tenantId, id, { status: 'cancelled' });
+    return this.apply(
+      tenantId,
+      id,
+      { status: 'cancelled' },
+      NON_TERMINAL_STATUSES,
+    );
   }
 
   async scheduleFollowUp(tenantId: string, id: string, followUpDate: string) {

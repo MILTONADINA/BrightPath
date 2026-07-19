@@ -377,6 +377,108 @@ describe('ReconciliationService', () => {
       },
     );
 
+    it('rejects a credit note whose student differs from the invoice student — no cross-student ledger pollution, credit not consumed', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) =>
+        cb(mockPrismaService),
+      );
+      (mockPrismaService as any).credit_notes = {
+        updateMany: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({
+          student_id: 'stu-B',
+          currency: 'USD',
+        }),
+      };
+      (mockPrismaService as any).credit_note_applications = {
+        create: jest.fn(),
+      };
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        status: 'sent',
+        student_id: 'stu-A',
+        currency: 'USD',
+      });
+
+      await expect(
+        service.applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1'),
+      ).rejects.toThrow(BadRequestException);
+
+      // fail-closed BEFORE consuming the credit note or crediting the invoice
+      expect(
+        (mockPrismaService as any).credit_notes.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a credit note whose currency differs from the invoice currency — no cross-currency mis-valuation, credit not consumed', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) =>
+        cb(mockPrismaService),
+      );
+      (mockPrismaService as any).credit_notes = {
+        updateMany: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({
+          student_id: 'stu-A',
+          currency: 'KES',
+        }),
+      };
+      (mockPrismaService as any).credit_note_applications = {
+        create: jest.fn(),
+      };
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        status: 'sent',
+        student_id: 'stu-A',
+        currency: 'USD',
+      });
+
+      await expect(
+        service.applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1'),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(
+        (mockPrismaService as any).credit_notes.updateMany,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('applies when the credit note student and currency both match the invoice', async () => {
+      (mockPrismaService as any).$transaction = jest.fn((cb) =>
+        cb(mockPrismaService),
+      );
+      (mockPrismaService as any).credit_notes = {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findFirst: jest.fn().mockResolvedValue({
+          student_id: 'stu-A',
+          currency: 'USD',
+          remaining_balance: 20,
+        }),
+      };
+      (mockPrismaService as any).credit_note_applications = {
+        create: jest.fn().mockResolvedValue({}),
+      };
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        status: 'sent',
+        student_id: 'stu-A',
+        currency: 'USD',
+        amount_paid: 50,
+        total_amount: 200,
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.invoices.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.applyCreditNote(
+        'cn-1',
+        'inv-1',
+        80,
+        'tenant-1',
+      );
+
+      expect(result.success).toBe(true);
+      expect(
+        (mockPrismaService as any).credit_notes.updateMany,
+      ).toHaveBeenCalled();
+    });
+
     it('should mark credit note as used when fully consumed', async () => {
       (mockPrismaService as any).$transaction = jest.fn((cb) =>
         cb(mockPrismaService),

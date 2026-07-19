@@ -1,0 +1,72 @@
+// R46: the timetable feed was network-only, so a mandated offline daily-
+// reference screen showed 'Failed to load timetable' when disconnected despite a
+// built tenant-scoped DAO. These cover the cache write/read helpers that wire it.
+
+import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/features/timetable/data/timetable_cache.dart';
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() => db = AppDatabase(NativeDatabase.memory()));
+  tearDown(() async => db.close());
+
+  group('timetable cache round-trip', () {
+    test('cacheTimetableRows then readCachedTimetable returns the rows', () async {
+      final rows = [
+        {'id': 's1', 'dayOfWeek': 'monday', 'subject': 'Math'},
+        {'id': 's2', 'dayOfWeek': 'tuesday', 'subject': 'English'},
+      ];
+      await cacheTimetableRows(db.timetableDao, 'tenant-1', rows);
+
+      final cached = await readCachedTimetable(db.timetableDao, 'tenant-1');
+      expect(cached, hasLength(2));
+      expect(cached.map((r) => r['subject']), containsAll(['Math', 'English']));
+    });
+
+    test('skips rows without an id and is tenant-scoped', () async {
+      await cacheTimetableRows(db.timetableDao, 'tenant-1', [
+        {'subject': 'NoId'}, // dropped — no id
+        {'id': 's9', 'subject': 'Kept'},
+      ]);
+      expect(await readCachedTimetable(db.timetableDao, 'tenant-1'), hasLength(1));
+      // Another tenant sees none of tenant-1's cached slots.
+      expect(await readCachedTimetable(db.timetableDao, 'tenant-2'), isEmpty);
+    });
+
+    test('re-caching the same id upserts (no duplicate)', () async {
+      await cacheTimetableRows(db.timetableDao, 't', [
+        {'id': 's1', 'subject': 'Old'},
+      ]);
+      await cacheTimetableRows(db.timetableDao, 't', [
+        {'id': 's1', 'subject': 'New'},
+      ]);
+      final cached = await readCachedTimetable(db.timetableDao, 't');
+      expect(cached, hasLength(1));
+      expect(cached.single['subject'], 'New');
+    });
+  });
+
+  group('isOfflineDioError', () {
+    test('true for connectivity failures, false for a server error', () {
+      expect(
+        isOfflineDioError(DioException(
+          requestOptions: RequestOptions(path: '/x'),
+          type: DioExceptionType.connectionError,
+        )),
+        isTrue,
+      );
+      expect(
+        isOfflineDioError(DioException(
+          requestOptions: RequestOptions(path: '/x'),
+          type: DioExceptionType.badResponse,
+        )),
+        isFalse,
+      );
+      expect(isOfflineDioError(Exception('other')), isFalse);
+    });
+  });
+}

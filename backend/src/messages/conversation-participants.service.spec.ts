@@ -8,6 +8,7 @@ describe('ConversationParticipantsService', () => {
   let prisma: {
     conversation_participants: { createMany: jest.Mock; updateMany: jest.Mock };
     profiles: { findMany: jest.Mock };
+    $transaction: jest.Mock;
   };
   let conversations: { verifyParticipant: jest.Mock };
 
@@ -21,6 +22,9 @@ describe('ConversationParticipantsService', () => {
       profiles: {
         findMany: jest.fn().mockResolvedValue([{ id: 'u-2' }, { id: 'u-3' }]),
       },
+      // Interactive transaction: hand the callback the same client so the
+      // reactivate + insert writes are exercised (and asserted) as one unit.
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
     conversations = {
       verifyParticipant: jest.fn().mockResolvedValue(undefined),
@@ -80,6 +84,44 @@ describe('ConversationParticipantsService', () => {
         data: { left_at: null, role: 'member' },
       }),
     );
+  });
+
+  it('reactivate + insert share one $transaction (atomic, no partial commit)', async () => {
+    // Both writes must run inside the interactive transaction so a failure
+    // between them can never leave reactivations committed without the inserts.
+    const inTx: string[] = [];
+    prisma.$transaction.mockImplementationOnce(
+      async (cb: (tx: unknown) => unknown) => {
+        const tx = {
+          conversation_participants: {
+            updateMany: jest.fn().mockImplementation(() => {
+              inTx.push('updateMany');
+              return Promise.resolve({ count: 1 });
+            }),
+            createMany: jest.fn().mockImplementation(() => {
+              inTx.push('createMany');
+              return Promise.resolve({ count: 2 });
+            }),
+          },
+        };
+        return cb(tx);
+      },
+    );
+
+    const res = await service.addParticipants(
+      'c-1',
+      ['u-2', 'u-3'],
+      'u-1',
+      't-1',
+    );
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    // Both writes ran, in order, inside the single transaction callback and
+    // NOT against the top-level client.
+    expect(inTx).toEqual(['updateMany', 'createMany']);
+    expect(prisma.conversation_participants.updateMany).not.toHaveBeenCalled();
+    expect(prisma.conversation_participants.createMany).not.toHaveBeenCalled();
+    expect(res).toEqual({ success: true, added: 2 });
   });
 
   it('drops user ids that belong to another tenant (IDOR guard)', async () => {

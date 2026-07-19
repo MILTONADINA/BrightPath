@@ -6,7 +6,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertBorrowerInTenant } from './library.helpers';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  resolveTenantLocalDate,
+  startOfTenantLocalDay,
+} from '../common/tenant-timezone.util';
 
 @Injectable()
 export class LibraryBorrowingsService {
@@ -174,6 +177,10 @@ export class LibraryBorrowingsService {
       status?: 'borrowed' | 'returned' | 'overdue';
     },
   ) {
+    // due_date is @db.Date: compare against tenant-local start-of-today (UTC
+    // midnight), not the current instant, so a book due TODAY is not flagged
+    // overdue (matches the fine engine's no-same-day-fine rule).
+    const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
     const where: Prisma.library_borrowingsWhereInput = { tenant_id: tenantId };
 
     if (filters?.borrowerId) where.borrower_id = filters.borrowerId;
@@ -181,7 +188,7 @@ export class LibraryBorrowingsService {
     if (filters?.borrowerType) where.borrower_type = filters.borrowerType;
     if (filters?.status === 'returned') where.returned_date = { not: null };
     else if (filters?.status) where.returned_date = null; // borrowed | overdue
-    if (filters?.status === 'overdue') where.due_date = { lt: new Date() };
+    if (filters?.status === 'overdue') where.due_date = { lt: startOfToday };
 
     return this.prisma.library_borrowings.findMany({
       where,

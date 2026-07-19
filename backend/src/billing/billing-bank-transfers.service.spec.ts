@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { BillingBankTransfersService } from './billing-bank-transfers.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -14,7 +18,7 @@ describe('BillingBankTransfersService', () => {
     bank_transfer_requests: {
       findFirst: jest.Mock;
       findMany: jest.Mock;
-      update: jest.Mock;
+      updateMany: jest.Mock;
     };
     payment_events: { create: jest.Mock };
   };
@@ -25,7 +29,7 @@ describe('BillingBankTransfersService', () => {
       bank_transfer_requests: {
         findFirst: jest.fn().mockResolvedValue({ id: 'bt-1' }),
         findMany: jest.fn().mockResolvedValue([]),
-        update: jest.fn().mockResolvedValue({ id: 'bt-1', status: 'verified' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       payment_events: { create: jest.fn().mockResolvedValue({ id: 'pe-1' }) },
     };
@@ -92,11 +96,14 @@ describe('BillingBankTransfersService', () => {
   });
 
   it('verify stamps status + reviewer scoped to tenant', async () => {
+    prisma.bank_transfer_requests.findFirst
+      .mockResolvedValueOnce({ id: 'bt-1' })
+      .mockResolvedValueOnce({ id: 'bt-1', status: 'verified' });
     const res = await service.review(U, 'bt-1', 'verify', { notes: 'ok' });
     expect(
       prisma.bank_transfer_requests.findFirst.mock.calls[0][0].where,
     ).toEqual({ id: 'bt-1', tenant_id: T });
-    const data = prisma.bank_transfer_requests.update.mock.calls[0][0].data;
+    const data = prisma.bank_transfer_requests.updateMany.mock.calls[0][0].data;
     expect(data.status).toBe('verified');
     expect(data.approved_by).toBe(U);
     expect(data.reason).toBe('ok');
@@ -106,8 +113,27 @@ describe('BillingBankTransfersService', () => {
   it('reject maps to rejected status', async () => {
     await service.review(U, 'bt-1', 'reject', {});
     expect(
-      prisma.bank_transfer_requests.update.mock.calls[0][0].data.status,
+      prisma.bank_transfer_requests.updateMany.mock.calls[0][0].data.status,
     ).toBe('rejected');
+  });
+
+  it('review guards the write to still-pending rows (compare-and-set)', async () => {
+    await service.review(U, 'bt-1', 'verify', {});
+    expect(
+      prisma.bank_transfer_requests.updateMany.mock.calls[0][0].where,
+    ).toEqual({ id: 'bt-1', tenant_id: T, status: 'pending' });
+  });
+
+  it('review 409s an already-reviewed row and does not overwrite it', async () => {
+    // CAS matched no pending row → a terminal state cannot be re-flipped.
+    prisma.bank_transfer_requests.updateMany.mockResolvedValueOnce({
+      count: 0,
+    });
+    await expect(service.review(U, 'bt-1', 'reject', {})).rejects.toThrow(
+      ConflictException,
+    );
+    // No re-read (which would represent returning a mutated row) happened.
+    expect(prisma.bank_transfer_requests.findFirst).toHaveBeenCalledTimes(1);
   });
 
   it('review 404s a foreign-tenant request', async () => {
@@ -115,7 +141,7 @@ describe('BillingBankTransfersService', () => {
     await expect(service.review(U, 'bt-x', 'verify', {})).rejects.toThrow(
       NotFoundException,
     );
-    expect(prisma.bank_transfer_requests.update).not.toHaveBeenCalled();
+    expect(prisma.bank_transfer_requests.updateMany).not.toHaveBeenCalled();
   });
 
   it('logPaymentEvent stores money as Decimal with tenant + creator from JWT', async () => {
@@ -149,7 +175,7 @@ describe('BillingBankTransfersService', () => {
 
   it('review omits reason when no notes supplied', async () => {
     await service.review(U, 'bt-1', 'verify', {});
-    const data = prisma.bank_transfer_requests.update.mock.calls[0][0].data;
+    const data = prisma.bank_transfer_requests.updateMany.mock.calls[0][0].data;
     expect(data.reason).toBeUndefined();
   });
 

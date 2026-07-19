@@ -20,6 +20,9 @@ describe('SecondaryCareerListService (R5-14)', () => {
     profiles: { findUnique },
     career_assessments: { findMany, count: careerCount },
     students: { count: studentsCount },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     $queryRaw: queryRaw,
   };
 

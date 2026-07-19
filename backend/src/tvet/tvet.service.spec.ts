@@ -38,6 +38,9 @@ describe('TvetService', () => {
       updateMany: jest.fn(),
       count: jest.fn(),
     },
+    // R46: the ongoing filter resolves the tenant-local day (startOfTenantLocalDay
+    // → resolveTenantTimezone → tenants.findUnique); mock it (UTC fallback).
+    tenants: { findUnique: jest.fn() },
     attachment_logbooks: {
       findMany: jest.fn(),
       findFirst: jest.fn(),

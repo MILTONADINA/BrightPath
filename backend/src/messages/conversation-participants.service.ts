@@ -41,24 +41,28 @@ export class ConversationParticipantsService {
     // A previously-departed member still has a row (with left_at set), so
     // createMany({ skipDuplicates }) would skip them and they could never
     // rejoin. Reactivate departed rows first (side-effect), then insert the
-    // genuinely new. `added` counts only the new inserts.
-    await this.prisma.conversation_participants.updateMany({
-      where: {
-        conversation_id: conversationId,
-        tenant_id: tenantId,
-        user_id: { in: scoped },
-        left_at: { not: null },
-      },
-      data: { left_at: null, role: 'member' },
-    });
-    const result = await this.prisma.conversation_participants.createMany({
-      data: scoped.map((userId) => ({
-        tenant_id: tenantId,
-        conversation_id: conversationId,
-        user_id: userId,
-        role: 'member',
-      })),
-      skipDuplicates: true,
+    // genuinely new. Both writes run in one $transaction so a failure between
+    // them can never leave reactivations committed without the inserts.
+    // `added` counts only the new inserts.
+    const result = await this.prisma.$transaction(async (tx) => {
+      await tx.conversation_participants.updateMany({
+        where: {
+          conversation_id: conversationId,
+          tenant_id: tenantId,
+          user_id: { in: scoped },
+          left_at: { not: null },
+        },
+        data: { left_at: null, role: 'member' },
+      });
+      return tx.conversation_participants.createMany({
+        data: scoped.map((userId) => ({
+          tenant_id: tenantId,
+          conversation_id: conversationId,
+          user_id: userId,
+          role: 'member',
+        })),
+        skipDuplicates: true,
+      });
     });
     return { success: true, added: result.count };
   }

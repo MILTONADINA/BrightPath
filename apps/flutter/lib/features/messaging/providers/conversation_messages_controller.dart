@@ -173,10 +173,8 @@ class ConversationMessagesController {
       _handleRealtimeInsert(newRecord);
 
   void _handleRealtimeInsert(Map<String, dynamic> newRecord) {
-    if ((newRecord['sender_id'] as String?) == currentUserId) return;
-    final message = messageFromRealtimeRecord(newRecord);
-    if (_state.messages.any((m) => m.id == message.id)) return;
-    _updateState(_state.copyWith(messages: [..._state.messages, message]));
+    final next = applyRealtimeInsert(_state.messages, newRecord, currentUserId);
+    if (next != null) _updateState(_state.copyWith(messages: next));
   }
 
   Future<void> markAsRead() async {

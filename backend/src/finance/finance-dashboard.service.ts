@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 const n = (v: unknown) => Number(v ?? 0);
 
@@ -24,6 +25,9 @@ export class FinanceDashboardService {
   async getOverdueFees(userId: string) {
     const t = await this.tenant(userId);
     if (!t) return { count: 0, total: 0 };
+    // due_date is @db.Date: { lt: start-of-tenant-local-day } EXCLUDES today —
+    // an invoice due today is not yet overdue.
+    const startOfToday = await startOfTenantLocalDay(this.prisma, t);
     const where = {
       tenant_id: t,
       deleted_at: null,
@@ -31,7 +35,7 @@ export class FinanceDashboardService {
       // a real obligation), cancelled/refunded (voided/written off), and paid —
       // matching every other "outstanding" query in the slice.
       status: { in: OUTSTANDING_INVOICE_STATUSES },
-      due_date: { lt: new Date() },
+      due_date: { lt: startOfToday },
     };
     const [agg, count] = await Promise.all([
       this.prisma.invoices.aggregate({

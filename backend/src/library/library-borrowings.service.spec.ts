@@ -793,5 +793,26 @@ describe('LibraryBorrowingsService', () => {
         }),
       );
     });
+
+    // Locking regression (@db.Date off-by-one): due_date is a calendar date at
+    // UTC midnight, so the overdue boundary must be the tenant-local
+    // start-of-today (UTC-midnight), NOT the current instant `new Date()`. With
+    // the old code the boundary carried a wall-clock time-of-day, wrongly
+    // flagging a book due TODAY as overdue. Assert the boundary sits exactly at
+    // UTC midnight.
+    it('overdue boundary is start-of-today (UTC midnight), not the current instant', async () => {
+      mockPrismaService.library_borrowings.findMany.mockResolvedValue([]);
+
+      await service.findBorrowings('tenant-1', { status: 'overdue' });
+
+      const arg =
+        mockPrismaService.library_borrowings.findMany.mock.calls[0][0];
+      const lt: Date = arg.where.due_date.lt;
+      expect(lt).toBeInstanceOf(Date);
+      expect(lt.getUTCHours()).toBe(0);
+      expect(lt.getUTCMinutes()).toBe(0);
+      expect(lt.getUTCSeconds()).toBe(0);
+      expect(lt.getUTCMilliseconds()).toBe(0);
+    });
   });
 });

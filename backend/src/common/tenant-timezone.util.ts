@@ -96,3 +96,24 @@ export async function resolveTenantLocalDate(
   const tz = await resolveTenantTimezone(prisma, tenantId);
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(at);
 }
+
+/**
+ * Start-of-today as a date-only boundary (the tenant-local calendar day at UTC
+ * midnight), for filtering `@db.Date` columns.
+ *
+ * A `@db.Date` column is a calendar date stored at UTC midnight; comparing it to
+ * `new Date()` (the current INSTANT) is an off-by-one for the current day: an
+ * "overdue" `{ lt: new Date() }` flags a row due TODAY as overdue, and an
+ * "upcoming"/"active" `{ gte: new Date() }` EXCLUDES a row dated today — both
+ * worse for UTC+ (African) tenants whose local day is still current. Use this
+ * boundary instead: `{ lt: startOfTenantLocalDay }` excludes today and
+ * `{ gte: startOfTenantLocalDay }` includes today, matching the tenant-local
+ * calendar-date semantics the fine/return engines already use.
+ */
+export async function startOfTenantLocalDay(
+  prisma: PrismaService,
+  tenantId: string,
+  at: Date = new Date(),
+): Promise<Date> {
+  return new Date(await resolveTenantLocalDate(prisma, tenantId, at));
+}

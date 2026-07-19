@@ -16,6 +16,9 @@ describe('SecondaryService', () => {
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn() },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+    },
     subject_combinations: {
       findMany: jest.fn(),
       create: jest.fn(),

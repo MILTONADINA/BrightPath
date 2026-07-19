@@ -66,3 +66,9 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 final attendanceDaoProvider = Provider((ref) {
   return ref.watch(appDatabaseProvider).attendanceDao;
 });
+
+/// Convenience provider exposing the [TimetableDao] so the timetable feed can
+/// cache its last-synced schedule for offline daily reference (CLAUDE.md rule 6).
+final timetableDaoProvider = Provider((ref) {
+  return ref.watch(appDatabaseProvider).timetableDao;
+});

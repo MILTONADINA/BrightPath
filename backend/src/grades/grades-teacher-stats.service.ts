@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesTeacherResolverService } from './grades-teacher-resolver.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 export interface TeacherAssessmentStats {
   ungradedSubmissions: number;
@@ -46,7 +47,10 @@ export class GradesTeacherStatsService {
       class_section_id: p.class_section_id,
       subject_id: p.subject_id,
     }));
-    const now = new Date();
+    // assessments.due_date is @db.Date (calendar date at UTC midnight). Compare
+    // against the tenant-local start-of-today so an assessment due TODAY counts
+    // as upcoming ({ gte } includes today) rather than being excluded.
+    const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
 
     const [totalAssessments, upcomingAssessments, ungradedSubmissions, agg] =
       await Promise.all([
@@ -54,7 +58,11 @@ export class GradesTeacherStatsService {
           where: { tenant_id: tenantId, OR: pairOr },
         }),
         this.prisma.assessments.count({
-          where: { tenant_id: tenantId, OR: pairOr, due_date: { gte: now } },
+          where: {
+            tenant_id: tenantId,
+            OR: pairOr,
+            due_date: { gte: startOfToday },
+          },
         }),
         this.prisma.assignment_submissions.count({
           where: {

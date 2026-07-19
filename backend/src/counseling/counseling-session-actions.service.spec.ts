@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { CounselingSessionActionsService } from './counseling-session-actions.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -33,6 +33,7 @@ describe('CounselingSessionActionsService', () => {
     counseling_sessions: {
       findFirst: jest.Mock;
       update: jest.Mock;
+      updateMany: jest.Mock;
     };
     students: { findMany: jest.Mock };
   };
@@ -42,6 +43,7 @@ describe('CounselingSessionActionsService', () => {
       counseling_sessions: {
         findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
         update: jest.fn().mockResolvedValue(row()),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       students: { findMany: jest.fn().mockResolvedValue([]) },
     };
@@ -81,6 +83,39 @@ describe('CounselingSessionActionsService', () => {
     expect(prisma.counseling_sessions.update.mock.calls[0][0].data.status).toBe(
       'cancelled',
     );
+  });
+
+  it('complete only fires from a non-terminal prior status (compare-and-set)', async () => {
+    await service.complete(TENANT, 's-1', {});
+    expect(prisma.counseling_sessions.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          status: { in: ['scheduled', 'in_progress'] },
+        }),
+      }),
+    );
+  });
+
+  it('rejects completing an already-cancelled session (terminal-state guard)', async () => {
+    prisma.counseling_sessions.updateMany.mockResolvedValueOnce({ count: 0 });
+    prisma.counseling_sessions.findFirst
+      .mockResolvedValueOnce({ id: 's-1' }) // assertSessionExists
+      .mockResolvedValueOnce({ status: 'cancelled' }); // conflict status read
+    const err = await service.complete(TENANT, 's-1', {}).catch((e) => e);
+    expect(err).toBeInstanceOf(ConflictException);
+    expect(err.message).toMatch(/already cancelled/);
+    expect(prisma.counseling_sessions.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects cancelling an already-completed session (terminal-state guard)', async () => {
+    prisma.counseling_sessions.updateMany.mockResolvedValueOnce({ count: 0 });
+    prisma.counseling_sessions.findFirst
+      .mockResolvedValueOnce({ id: 's-1' })
+      .mockResolvedValueOnce({ status: 'completed' });
+    await expect(service.cancel(TENANT, 's-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(prisma.counseling_sessions.update).not.toHaveBeenCalled();
   });
 
   it('scheduleFollowUp sets the follow-up flag + date', async () => {

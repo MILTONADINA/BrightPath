@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/self_scope.dart';
 import '../../../core/auth/auth_service.dart';
+import '../../../core/database/database_provider.dart';
+import '../data/timetable_cache.dart';
 
 /// Roles permitted on the staff entries feed (`GET /timetables/entries`).
 /// Mirrors the backend @Roles on that route; the teacher dashboard
@@ -32,24 +34,39 @@ final timetableProvider =
   final auth = ref.watch(authProvider);
   final roles = auth.roles;
   final userId = auth.user?.id;
+  final tenantId = auth.tenantId;
+  final dao = ref.read(timetableDaoProvider);
 
   final isStudent = roles.contains('student');
   final isParent = roles.contains('parent');
   final isStaff = roles.any(_staffTimetableRoles.contains);
 
-  // Staff (and not also a student/parent) keep the entries feed.
-  if (isStaff && !isStudent && !isParent) {
-    final response = await api.get<dynamic>('/timetables/entries');
-    return unwrapList(response.data);
+  try {
+    List<Map<String, dynamic>> rows;
+    if (isStaff && !isStudent && !isParent) {
+      // Staff (and not also a student/parent) keep the entries feed.
+      final response = await api.get<dynamic>('/timetables/entries');
+      rows = unwrapList(response.data);
+    } else if (isStudent && userId != null) {
+      final classSectionId = await resolveOwnClassSectionId(api, userId);
+      if (classSectionId == null) return const <Map<String, dynamic>>[];
+      final response =
+          await api.get<dynamic>('/timetables/class/$classSectionId/schedule');
+      rows = unwrapList(response.data);
+    } else {
+      return const <Map<String, dynamic>>[];
+    }
+    // Offline-first (rule 6): cache the fresh schedule so it still renders when
+    // the device later drops to no connectivity.
+    if (tenantId != null) await cacheTimetableRows(dao, tenantId, rows);
+    return rows;
+  } on Object catch (e) {
+    // Connectivity failure → serve the last-synced schedule instead of the
+    // 'Failed to load timetable' error on a mandated offline daily-reference.
+    if (tenantId != null && isOfflineDioError(e)) {
+      final cached = await readCachedTimetable(dao, tenantId);
+      if (cached.isNotEmpty) return cached;
+    }
+    rethrow;
   }
-
-  if (isStudent && userId != null) {
-    final classSectionId = await resolveOwnClassSectionId(api, userId);
-    if (classSectionId == null) return const <Map<String, dynamic>>[];
-    final response =
-        await api.get<dynamic>('/timetables/class/$classSectionId/schedule');
-    return unwrapList(response.data);
-  }
-
-  return const <Map<String, dynamic>>[];
 });

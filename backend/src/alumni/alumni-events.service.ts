@@ -11,6 +11,8 @@ import {
   ALUMNI_DONOR_INCLUDE,
   EVENT_DETAIL_INCLUDE,
 } from './alumni-events-tenant-guard';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { getAlumniStats } from './alumni-events-stats.helper';
 
 @Injectable()
 export class AlumniEventsService {
@@ -67,7 +69,11 @@ export class AlumniEventsService {
 
   async findAllEvents(tenantId: string, filters?: { upcoming?: boolean }) {
     const where: Prisma.alumni_eventsWhereInput = { tenant_id: tenantId };
-    if (filters?.upcoming) where.event_date = { gte: new Date() };
+    // event_date is @db.Date: { gte: start-of-tenant-local-day } INCLUDES today.
+    if (filters?.upcoming)
+      where.event_date = {
+        gte: await startOfTenantLocalDay(this.prisma, tenantId),
+      };
 
     return this.prisma.alumni_events.findMany({
       where,
@@ -162,39 +168,6 @@ export class AlumniEventsService {
   }
 
   async getAlumniStats(tenantId: string) {
-    const [totalAlumni, activeAlumni, totalContributions, upcomingEvents] =
-      await Promise.all([
-        this.prisma.alumni.count({ where: { tenant_id: tenantId } }),
-        this.prisma.alumni.count({
-          where: { tenant_id: tenantId, is_contactable: true },
-        }),
-        this.prisma.alumni_contributions.aggregate({
-          where: { tenant_id: tenantId },
-          _sum: { amount: true },
-          _count: true,
-        }),
-        this.prisma.alumni_events.count({
-          where: { tenant_id: tenantId, event_date: { gte: new Date() } },
-        }),
-      ]);
-
-    const currentYear = new Date().getFullYear();
-    const graduationYears = await this.prisma.alumni.groupBy({
-      by: ['graduation_year'],
-      where: {
-        tenant_id: tenantId,
-        graduation_year: { gte: currentYear - 10 },
-      },
-      _count: true,
-    });
-
-    return {
-      totalAlumni,
-      activeAlumni,
-      totalContributions: totalContributions._count,
-      totalContributionAmount: totalContributions._sum.amount ?? 0,
-      upcomingEvents,
-      graduationYearBreakdown: graduationYears,
-    };
+    return getAlumniStats(this.prisma, tenantId);
   }
 }

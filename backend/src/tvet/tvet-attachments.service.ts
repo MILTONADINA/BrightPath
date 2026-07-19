@@ -9,6 +9,7 @@ import {
   AttachmentCreateInput,
 } from './tvet-attachments.helpers';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 // R55-sib: the only mutable industry_attachments columns the portal PATCH sends.
 // Matches UpdateAttachmentDto exactly so the controller body flows in untyped
@@ -36,12 +37,10 @@ export class TvetAttachmentsService {
       new Date(createData.end_date),
     );
     // R86-03: idempotency BEFORE the create — industry_attachments has no natural
-    // @@unique, so a retry/double-click/offline-replay would insert a duplicate
-    // attachment for the same placement. Dedup on the tenant-scoped natural key
-    // as resolved: (tenant_id, enrollment_id, company_name, start_date), limited
-    // to active statuses (NOT terminal: completed/rejected/cancelled) so a fresh
-    // placement after a prior one ended is still allowed. Tenant-scoped because
-    // the Prisma DB role bypasses RLS. Return the prior row on hit.
+    // @@unique, so a retry/double-click/offline-replay would insert a duplicate.
+    // Dedup on the tenant-scoped natural key (tenant_id, enrollment_id,
+    // company_name, start_date), limited to active statuses (NOT terminal:
+    // completed/rejected/cancelled) so a fresh placement is allowed. Prior row wins.
     const existing = await this.prisma.industry_attachments.findFirst({
       where: {
         tenant_id: createData.tenant_id,
@@ -75,8 +74,10 @@ export class TvetAttachmentsService {
       where.status = { in: ['pending', 'approved'] };
     }
     if (filters?.ongoing) {
+      // end_date is @db.Date: gte tenant-local start-of-day still INCLUDES today.
+      const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
       where.start_date = { lte: new Date() };
-      where.end_date = { gte: new Date() };
+      where.end_date = { gte: startOfToday };
       where.status = 'ongoing';
     }
     return this.prisma.industry_attachments.findMany({

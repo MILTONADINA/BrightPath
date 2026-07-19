@@ -19,6 +19,9 @@ describe('MiscEventsService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
     },
+    // Interactive-transaction shim: the callback receives a tx client; hand it
+    // the same mock so per-model create assertions still see the calls.
+    $transaction: jest.fn((cb) => cb(prisma)),
   };
 
   beforeEach(async () => {
@@ -84,6 +87,27 @@ describe('MiscEventsService', () => {
         attended: false,
       }),
     });
+  });
+
+  // Finding [9]: the roster fan-out must run inside ONE $transaction so a
+  // mid-batch failure cannot commit a partial roster.
+  it('wraps the attendee fan-out in a single $transaction (atomic roster)', async () => {
+    prisma.event_attendees.findMany.mockResolvedValue([]);
+    prisma.event_attendees.create.mockResolvedValue({ id: 'a1' });
+    await service.addAttendees('u1', 'ev1', {
+      attendees: [
+        { attendee_type: 'staff', user_id: 'u9' },
+        { attendee_type: 'parent', user_id: 'u10' },
+      ],
+    });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    // Both creates happen against the tx client handed to the callback, and
+    // the create call order is nested inside the single $transaction call.
+    expect(prisma.event_attendees.create).toHaveBeenCalledTimes(2);
+    const txOrder = prisma.$transaction.mock.invocationCallOrder[0];
+    const createOrder =
+      prisma.event_attendees.create.mock.invocationCallOrder[0];
+    expect(createOrder).toBeGreaterThan(txOrder);
   });
 
   it('defaults user_id/response_status/attended when omitted', async () => {

@@ -20,6 +20,9 @@ describe('FinanceDashboardService', () => {
         count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([]),
       },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -47,6 +50,22 @@ describe('FinanceDashboardService', () => {
     expect(where.status.in).not.toContain('refunded');
     expect(where.status.in).not.toContain('draft');
     expect(where.due_date.lt).toBeInstanceOf(Date);
+  });
+
+  // Locking test for the @db.Date off-by-one fix: due_date is a calendar date
+  // stored at UTC midnight, so the overdue boundary must be the start of the
+  // tenant-local day (not the current INSTANT). With a UTC tenant that means the
+  // { lt } boundary sits exactly at UTC midnight — an invoice due TODAY is NOT
+  // overdue. `new Date()` (the pre-fix code) carries the current wall-clock time.
+  it('getOverdueFees uses start-of-tenant-day (not now) for the overdue cutoff', async () => {
+    await service.getOverdueFees(U);
+    const where = prisma.invoices.count.mock.calls.at(-1)[0].where;
+    const lt: Date = where.due_date.lt;
+    expect(lt.getUTCHours()).toBe(0);
+    expect(lt.getUTCMinutes()).toBe(0);
+    expect(lt.getUTCSeconds()).toBe(0);
+    expect(lt.getUTCMilliseconds()).toBe(0);
+    expect(prisma.tenants.findUnique).toHaveBeenCalled();
   });
 
   it('getStudentFees maps invoices to the fee shape', async () => {

@@ -16,6 +16,7 @@ describe('TvetAttachmentsService', () => {
     },
     industry_attachments: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -25,6 +26,9 @@ describe('TvetAttachmentsService', () => {
     },
     student_program_enrollments: {
       findFirst: jest.fn(),
+    },
+    tenants: {
+      findUnique: jest.fn(),
     },
   };
 
@@ -332,6 +336,32 @@ describe('TvetAttachmentsService', () => {
         mockPrismaService.industry_attachments.updateMany.mock.calls[0][0];
       expect(call.where.status).toBe('ongoing');
       expect(call.data.final_score).toBe(85);
+    });
+  });
+
+  describe('findAttachments ongoing filter (@db.Date off-by-one)', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('gte-bounds end_date at the tenant-local start-of-day so a same-day-ending attachment is still listed', async () => {
+      // Freeze mid-afternoon UTC: the instant (new Date()) carries a nonzero
+      // time-of-day, but end_date is @db.Date (calendar date at UTC midnight).
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-16T14:30:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
+      mockPrismaService.industry_attachments.findMany.mockResolvedValue([]);
+
+      await service.findAttachments('tenant-a', { ongoing: true });
+
+      const where =
+        mockPrismaService.industry_attachments.findMany.mock.calls[0][0].where;
+      // Boundary is today's calendar date at UTC midnight, NOT the 14:30 instant.
+      const startOfToday = Date.parse('2026-07-16T00:00:00.000Z');
+      expect(where.end_date.gte.getTime()).toBe(startOfToday);
+      // An attachment ending TODAY (stored at UTC midnight) satisfies the gte and
+      // stays in the result set; the old `new Date()` bound would have dropped it.
+      const endsToday = new Date('2026-07-16T00:00:00.000Z');
+      expect(endsToday.getTime()).toBeGreaterThanOrEqual(
+        where.end_date.gte.getTime(),
+      );
     });
   });
 });

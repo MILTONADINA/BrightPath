@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -129,14 +130,24 @@ export class BillingUpgradeRequestsService {
     if (!existing) throw new NotFoundException('Upgrade request not found');
 
     const status = dto.action === 'approve' ? 'approved' : 'rejected';
-    return this.prisma.plan_upgrade_requests.update({
-      where: { id: requestId },
+    // Compare-and-set: only a still-pending request may be reviewed. The
+    // status='pending' guard makes review idempotent-safe against re-approve /
+    // un-approve / resurrect races (a second reviewer, a double-click, an
+    // offline replay). count===0 => already decided => 409, never a silent flip.
+    const res = await this.prisma.plan_upgrade_requests.updateMany({
+      where: { id: requestId, tenant_id: tenantId, status: 'pending' },
       data: {
         status,
         reviewed_by: userId,
         reviewed_at: new Date(),
         updated_at: new Date(),
       },
+    });
+    if (res.count === 0) {
+      throw new ConflictException('Upgrade request already reviewed');
+    }
+    return this.prisma.plan_upgrade_requests.findUnique({
+      where: { id: requestId },
     });
   }
 }

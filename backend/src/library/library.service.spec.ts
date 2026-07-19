@@ -378,6 +378,40 @@ describe('LibraryService', () => {
         service.updateBook('bad-id', 'tenant-1', { title: 'X' } as any),
       ).rejects.toThrow(NotFoundException);
     });
+
+    it('carries a total_copies increase into available_copies (preserves on-loan count)', async () => {
+      // 3 total, 1 available ⇒ 2 on loan. Raise total to 5 ⇒ available 1→3.
+      mockPrismaService.library_books.findFirst.mockResolvedValue({
+        id: 'b-1',
+        total_copies: 3,
+        available_copies: 1,
+      });
+      mockPrismaService.library_books.update.mockImplementation(
+        ({ data }: { data: Record<string, unknown> }) =>
+          Promise.resolve({ id: 'b-1', ...data }),
+      );
+      const result = (await service.updateBook('b-1', 'tenant-1', {
+        total_copies: 5,
+      } as any)) as any;
+      expect(result.available_copies).toBe(3);
+    });
+
+    it('never lets available_copies exceed total_copies when total is reduced', async () => {
+      // 5 total, 5 available (0 on loan). Reduce total to 2 ⇒ available clamps to 2.
+      mockPrismaService.library_books.findFirst.mockResolvedValue({
+        id: 'b-1',
+        total_copies: 5,
+        available_copies: 5,
+      });
+      mockPrismaService.library_books.update.mockImplementation(
+        ({ data }: { data: Record<string, unknown> }) =>
+          Promise.resolve({ id: 'b-1', ...data }),
+      );
+      const result = (await service.updateBook('b-1', 'tenant-1', {
+        total_copies: 2,
+      } as any)) as any;
+      expect(result.available_copies).toBe(2);
+    });
   });
 
   // ========== deleteBook ==========

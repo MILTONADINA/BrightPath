@@ -87,6 +87,23 @@ describe('AssetsStoresService (R5-04)', () => {
     expect(queryRaw).toHaveBeenCalledTimes(1);
   });
 
+  it('createTransaction is idempotent on a repeated reference — no double stock adjustment', async () => {
+    const existing = { id: 'txn-1', reference: 'GRN-123', quantity: 5 };
+    queryRaw
+      .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read
+      .mockResolvedValueOnce([existing]); // dedup SELECT finds the prior txn
+    const result = await service.createTransaction('user-1', {
+      item_id: 'item-1',
+      type: 'stock_out',
+      quantity: 5,
+      reference: 'GRN-123',
+    });
+    expect(result).toEqual(existing);
+    // The stock adjustment (UPDATE) and a second INSERT must NOT run.
+    expect(executeRaw).not.toHaveBeenCalled();
+    expect(queryRaw).toHaveBeenCalledTimes(2); // re-read + dedup only, no insert
+  });
+
   it('createTransaction binds the tenant id once the item is owned', async () => {
     queryRaw
       .mockResolvedValueOnce([{ id: 'item-1', current_quantity: 10 }]) // FOR UPDATE re-read

@@ -36,6 +36,26 @@ export async function createStoreTransactionAtomic(
     );
     if (!item) throw new NotFoundException('Store item not found');
 
+    // Idempotency: a client-supplied `reference` (e.g. a GRN number) is the
+    // natural idempotency key. The FOR UPDATE lock above serialises concurrent
+    // movements for this item, so a double-click / timeout-retry with the same
+    // reference sees the first request's already-committed transaction row here
+    // and returns it WITHOUT re-adjusting current_quantity (which would silently
+    // drift inventory by applying the movement twice).
+    if (data.reference) {
+      const [existing] = await tx.$queryRaw<Array<Record<string, unknown>>>(
+        Prisma.sql`
+          SELECT * FROM public.store_transactions
+          WHERE tenant_id = ${tenantId}::uuid
+            AND item_id = ${data.item_id}::uuid
+            AND type = ${data.type}
+            AND reference = ${data.reference}
+          LIMIT 1
+        `,
+      );
+      if (existing) return existing;
+    }
+
     const onHand = Number(item.current_quantity ?? 0);
     if (data.type === 'stock_out') {
       if (onHand < data.quantity)

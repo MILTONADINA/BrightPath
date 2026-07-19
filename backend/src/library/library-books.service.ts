@@ -56,11 +56,34 @@ export class LibraryBooksService {
     tenantId: string,
     data: Prisma.library_booksUncheckedUpdateInput,
   ) {
-    await this.findBookById(id, tenantId);
-    return this.prisma.library_books.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
+    const book = await this.findBookById(id, tenantId);
+    const patch: Prisma.library_booksUncheckedUpdateInput = {
+      ...data,
+      updated_at: new Date(),
+    };
+    // Keep the denormalized available_copies consistent with total_copies:
+    // available must never exceed total (else the library lends copies it no
+    // longer has), and a total_copies edit must carry its delta into available
+    // (added copies become available; removed copies reduce it) so the on-loan
+    // count (total - available) is preserved — clamped to [0, total].
+    const newTotal =
+      typeof data.total_copies === 'number' ? data.total_copies : undefined;
+    const explicitAvail =
+      typeof data.available_copies === 'number'
+        ? data.available_copies
+        : undefined;
+    if (newTotal !== undefined) {
+      const oldTotal = Number(book.total_copies ?? 0);
+      const base =
+        explicitAvail ?? Number(book.available_copies ?? 0) + (newTotal - oldTotal);
+      patch.available_copies = Math.max(0, Math.min(newTotal, base));
+    } else if (explicitAvail !== undefined) {
+      patch.available_copies = Math.max(
+        0,
+        Math.min(Number(book.total_copies ?? 0), explicitAvail),
+      );
+    }
+    return this.prisma.library_books.update({ where: { id }, data: patch });
   }
 
   async deleteBook(id: string, tenantId: string) {

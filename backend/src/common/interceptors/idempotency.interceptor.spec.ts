@@ -4,7 +4,7 @@ import {
   CallHandler,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { of, lastValueFrom } from 'rxjs';
+import { of, throwError, lastValueFrom } from 'rxjs';
 import { IdempotencyInterceptor } from './idempotency.interceptor';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -14,8 +14,9 @@ describe('IdempotencyInterceptor', () => {
   const create = jest.fn();
   const findFirst = jest.fn();
   const update = jest.fn();
+  const deleteMany = jest.fn();
   const prisma = {
-    idempotency_keys: { create, findFirst, update },
+    idempotency_keys: { create, findFirst, update, deleteMany },
   } as unknown as PrismaService;
 
   const P2002 = Object.assign(new Error('unique'), { code: 'P2002' });
@@ -51,6 +52,7 @@ describe('IdempotencyInterceptor', () => {
     create.mockResolvedValue({}); // default: reservation wins
     update.mockResolvedValue({});
     findFirst.mockResolvedValue(null);
+    deleteMany.mockResolvedValue({ count: 1 });
     interceptor = new IdempotencyInterceptor(prisma);
   });
 
@@ -366,6 +368,79 @@ describe('IdempotencyInterceptor', () => {
           c[0].data.tenant_id,
       );
       expect(takeover?.[0].data.tenant_id).toBe('tenant-a');
+    });
+  });
+
+  // LOCKING TEST (defect 2): a handler that THROWS must release its PENDING
+  // reservation so a legitimate retry of the genuinely-failed mutation is not
+  // 409'd for the 60s pending TTL.
+  describe('reservation release on handler error', () => {
+    const errorHandler = (): CallHandler => ({
+      handle: () => throwError(() => new Error('mutation blew up')),
+    });
+
+    it('releases the pending row (deleteMany on the pending sentinel) when the handler throws', async () => {
+      const ctx = mockExecutionContext('POST', { 'x-idempotency-key': 'boom' });
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx, errorHandler())),
+      ).rejects.toThrow('mutation blew up');
+      await flush();
+
+      // The error must propagate (not be swallowed) AND the reservation freed.
+      expect(deleteMany).toHaveBeenCalledWith({
+        where: {
+          key: '__none__:POST:/api/v1/things:boom',
+          response: { equals: { __idempotencyPending: true } },
+        },
+      });
+      // complete() must NOT have run — the failed mutation left no cached body.
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('a retry after a failed handler is NOT 409d (reservation was released)', async () => {
+      // In-memory store honoring the unique key, so a lingering PENDING row
+      // would make the retry a 409. Passes only because release() cleared it.
+      const store = new Map<string, { response: unknown; expires_at: Date }>();
+      create.mockImplementation(({ data }) => {
+        if (store.has(data.key)) return Promise.reject(P2002);
+        store.set(data.key, {
+          response: data.response,
+          expires_at: data.expires_at,
+        });
+        return Promise.resolve({});
+      });
+      findFirst.mockImplementation(({ where }) =>
+        Promise.resolve(store.get(where.key) ?? null),
+      );
+      deleteMany.mockImplementation(({ where }) => {
+        store.delete(where.key);
+        return Promise.resolve({ count: 1 });
+      });
+      update.mockImplementation(({ where, data }) => {
+        const row = store.get(where.key) ?? {
+          response: null,
+          expires_at: new Date(),
+        };
+        store.set(where.key, { ...row, ...data });
+        return Promise.resolve({});
+      });
+
+      const ctx = () =>
+        mockExecutionContext('POST', { 'x-idempotency-key': 'retry-me' });
+
+      // First attempt fails.
+      await expect(
+        lastValueFrom(interceptor.intercept(ctx(), errorHandler())),
+      ).rejects.toThrow('mutation blew up');
+      await flush();
+      expect(store.size).toBe(0); // reservation released
+
+      // Retry now succeeds instead of getting a stale 409.
+      const retry = await lastValueFrom(
+        interceptor.intercept(ctx(), mockCallHandler({ ok: true })),
+      );
+      await flush();
+      expect(retry).toEqual({ ok: true });
     });
   });
 

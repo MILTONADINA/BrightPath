@@ -141,11 +141,14 @@ class _CheckpointField extends StatelessWidget {
         );
       },
       fieldViewBuilder: (context, textController, focusNode, onSubmit) {
-        // Keep the form's controller in sync with the autocomplete field.
-        textController.addListener(() => controller.text = textController.text);
         return TextFormField(
           controller: textController,
           focusNode: focusNode,
+          // Sync the form's controller via onChanged, NOT addListener:
+          // fieldViewBuilder re-runs on every rebuild, so addListener would
+          // accumulate an unbounded number of listeners (input laggier over
+          // the session on low-end devices).
+          onChanged: (v) => controller.text = v,
           decoration: const InputDecoration(
             labelText: 'Checkpoint *',
             hintText: 'e.g. Main Gate',

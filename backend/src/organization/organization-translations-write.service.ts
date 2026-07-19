@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { setTenantSettingsKey } from './tenant-settings-merge.helper';
+import {
+  appendTenantSettingsArrayItem,
+  patchTenantSettingsArrayItem,
+} from './tenant-settings-merge.helper';
 import { CreateTranslationDto } from './dto/create-translation.dto';
 import { UpdateTranslationDto } from './dto/update-translation.dto';
 
@@ -59,19 +62,6 @@ export class OrganizationTranslationsWriteService {
     return { settings, list };
   }
 
-  private async persist(
-    tenantId: string,
-    _settings: Record<string, unknown>,
-    list: TranslationRecord[],
-  ): Promise<void> {
-    // Atomic single-statement merge of ONLY settings.translations (jsonb_set),
-    // so a concurrent write to another settings sub-key is not clobbered by a
-    // stale whole-column read-modify-write. (The list itself is still computed
-    // from a prior read in load(); a narrower intra-list append race is out of
-    // scope here — this closes the cross-sub-key lost-update.)
-    await setTenantSettingsKey(this.prisma, tenantId, 'translations', list);
-  }
-
   /** Append a new translation override to the caller tenant. */
   async create(
     userId: string,
@@ -79,7 +69,6 @@ export class OrganizationTranslationsWriteService {
     jwtTenantId?: string,
   ): Promise<TranslationRecord> {
     const tenantId = await this.resolveTenant(userId, jwtTenantId);
-    const { settings, list } = await this.load(tenantId);
     const now = new Date().toISOString();
     const record: TranslationRecord = {
       id: randomUUID(),
@@ -90,8 +79,14 @@ export class OrganizationTranslationsWriteService {
       created_at: now,
       updated_at: now,
     };
-    list.push(record);
-    await this.persist(tenantId, settings, list);
+    // Atomic DB-side append onto the LIVE settings.translations array — a
+    // concurrent create's sibling is preserved (no stale whole-array rewrite).
+    await appendTenantSettingsArrayItem(
+      this.prisma,
+      tenantId,
+      'translations',
+      record,
+    );
     return record;
   }
 
@@ -103,16 +98,26 @@ export class OrganizationTranslationsWriteService {
     jwtTenantId?: string,
   ): Promise<TranslationRecord> {
     const tenantId = await this.resolveTenant(userId, jwtTenantId);
-    const { settings, list } = await this.load(tenantId);
+    const { list } = await this.load(tenantId);
     const existing = list.find((t) => t.id === id);
     if (!existing) {
       throw new NotFoundException('Translation not found');
     }
-    if (dto.key !== undefined) existing.key = dto.key;
-    if (dto.language !== undefined) existing.language = dto.language;
-    if (dto.value !== undefined) existing.value = dto.value;
-    existing.updated_at = new Date().toISOString();
-    await this.persist(tenantId, settings, list);
-    return existing;
+    const patch: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (dto.key !== undefined) patch.key = dto.key;
+    if (dto.language !== undefined) patch.language = dto.language;
+    if (dto.value !== undefined) patch.value = dto.value;
+    // Atomic patch of ONLY the matching element; siblings a concurrent write
+    // appended are copied through by jsonb_agg over the live array.
+    await patchTenantSettingsArrayItem(
+      this.prisma,
+      tenantId,
+      'translations',
+      id,
+      patch,
+    );
+    return { ...existing, ...patch };
   }
 }

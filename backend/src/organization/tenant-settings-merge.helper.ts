@@ -63,6 +63,98 @@ export async function setTenantSettingsKey(
 }
 
 /**
+ * Atomically APPEND one element to a whitelisted `tenants.settings` array
+ * sub-key (e.g. `translations`) in a single UPDATE, concatenating onto the
+ * CURRENT column value with the jsonb `||` operator.
+ *
+ * Previously the writer read the whole array into JS, `push`ed, and wrote the
+ * WHOLE array back via {@link setTenantSettingsKey} — so two concurrent appends
+ * both read `[A]`, wrote `[A,B]`/`[A,C]`, and the second overwrote the first
+ * (one override silently lost). Appending against the live column value inside
+ * the DB preserves any sibling a concurrent transaction just added.
+ *
+ * SAFETY: `key` is whitelisted against {@link TENANT_SETTINGS_KEYS}; `item` is
+ * bound as a parameter (`JSON.stringify(item)::jsonb`) and `tenantId` as `::uuid`.
+ *
+ * @returns rows affected (0 when the tenant does not exist).
+ */
+export async function appendTenantSettingsArrayItem(
+  prisma: PrismaService,
+  tenantId: string,
+  key: TenantSettingsKey,
+  item: unknown,
+): Promise<number> {
+  if (!TENANT_SETTINGS_KEYS.includes(key)) {
+    throw new Error(`Illegal tenant settings key: ${String(key)}`);
+  }
+  const path = `{${key}}`;
+  return prisma.$executeRaw(
+    Prisma.sql`
+      UPDATE tenants
+      SET settings = jsonb_set(
+            COALESCE(settings, '{}'::jsonb),
+            ${path}::text[],
+            COALESCE(settings #> ${path}::text[], '[]'::jsonb)
+              || ${JSON.stringify(item)}::jsonb,
+            true
+          ),
+          updated_at = now()
+      WHERE id = ${tenantId}::uuid
+    `,
+  );
+}
+
+/**
+ * Atomically PATCH the element whose `id` matches `itemId` inside a whitelisted
+ * `tenants.settings` array sub-key, merging `patch` into that element only
+ * (`elem || patch`) while every sibling is copied through unchanged — all in a
+ * single UPDATE that reads the LIVE column value.
+ *
+ * Replaces the whole-array read-modify-write in the update path, which dropped
+ * any sibling a concurrent transaction appended between the JS read and write.
+ * Non-matching elements are preserved by `jsonb_agg` over the current array.
+ *
+ * SAFETY: `key` is whitelisted; `itemId` and `patch`
+ * (`JSON.stringify(patch)::jsonb`) are bound parameters; `tenantId` is `::uuid`.
+ *
+ * @returns rows affected (0 when the tenant does not exist).
+ */
+export async function patchTenantSettingsArrayItem(
+  prisma: PrismaService,
+  tenantId: string,
+  key: TenantSettingsKey,
+  itemId: string,
+  patch: Record<string, unknown>,
+): Promise<number> {
+  if (!TENANT_SETTINGS_KEYS.includes(key)) {
+    throw new Error(`Illegal tenant settings key: ${String(key)}`);
+  }
+  const path = `{${key}}`;
+  return prisma.$executeRaw(
+    Prisma.sql`
+      UPDATE tenants
+      SET settings = jsonb_set(
+            COALESCE(settings, '{}'::jsonb),
+            ${path}::text[],
+            COALESCE((
+              SELECT jsonb_agg(
+                CASE WHEN elem->>'id' = ${itemId}
+                     THEN elem || ${JSON.stringify(patch)}::jsonb
+                     ELSE elem END
+              )
+              FROM jsonb_array_elements(
+                COALESCE(settings #> ${path}::text[], '[]'::jsonb)
+              ) AS elem
+            ), '[]'::jsonb),
+            true
+          ),
+          updated_at = now()
+      WHERE id = ${tenantId}::uuid
+    `,
+  );
+}
+
+/**
  * Atomically set ONE feature flag in `tenants.features` via `jsonb_set` in a
  * single UPDATE. Replaces the per-tenant read-modify-write of the whole
  * `features` blob (which lost concurrent writes to OTHER flags). The flag name

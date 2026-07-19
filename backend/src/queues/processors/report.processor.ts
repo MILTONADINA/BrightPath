@@ -84,9 +84,10 @@ export class ReportProcessor {
       data.tenantId,
     );
 
-    // Generate filename with timestamp for uniqueness
-    const timestamp = Date.now();
-    const filename = `${data.tenantId}/${data.termId}/${data.studentId}-${timestamp}.pdf`;
+    // DETERMINISTIC key (no Date.now()): a retried job re-uploads the SAME
+    // path, so upsert:true overwrites in place instead of orphaning a fresh
+    // timestamped PII PDF in the private bucket on every retry.
+    const filename = `${data.tenantId}/${data.termId}/${data.studentId}.pdf`;
 
     // Upload to Supabase Storage if available
     if (this.supabase) {
@@ -154,8 +155,11 @@ export class ReportProcessor {
     let savedCount = 0;
 
     for (const res of results) {
-      const timestamp = Date.now();
-      const filename = `${data.tenantId}/${data.termId}/${res.studentId}-${timestamp}.pdf`;
+      // DETERMINISTIC key (no Date.now()): on the JobDrainService retry that a
+      // per-student failure triggers below, each student re-uploads the SAME
+      // path so upsert:true overwrites — no orphaned report-card PII PDFs
+      // accumulate in the private bucket across retries.
+      const filename = `${data.tenantId}/${data.termId}/${res.studentId}.pdf`;
 
       if (this.supabase) {
         const { error } = await this.supabase.storage

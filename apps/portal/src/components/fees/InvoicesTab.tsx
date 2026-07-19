@@ -196,9 +196,12 @@ export function InvoicesTab() {
                         </Button>
                       </TableCell>
                       <TableCell>{invoice.terms?.name || "-"}</TableCell>
-                      <TableCell>KES {invoice.total_amount.toLocaleString()}</TableCell>
+                      {/* total_amount / amount_paid are @db.Decimal → JSON strings;
+                          coerce to Number so toLocaleString groups thousands
+                          consistently with the computed Balance column below. */}
+                      <TableCell>KES {Number(invoice.total_amount).toLocaleString()}</TableCell>
                       <TableCell sx={{ color: 'success.main' }}>
-                        KES {(invoice.amount_paid || 0).toLocaleString()}
+                        KES {Number(invoice.amount_paid || 0).toLocaleString()}
                       </TableCell>
                       <TableCell
                         sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}

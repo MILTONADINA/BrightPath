@@ -21,6 +21,9 @@ describe('applyPaymentAcrossInvoices', () => {
     return {
       payments: {
         updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
+        // metadata.invoice_allocations recording (read-existing + update).
+        findFirst: jest.fn().mockResolvedValue({ metadata: null }),
+        update: jest.fn().mockResolvedValue({}),
       },
       invoices: {
         updateMany: jest.fn(

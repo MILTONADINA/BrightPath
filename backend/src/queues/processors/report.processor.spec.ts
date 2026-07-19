@@ -527,6 +527,43 @@ describe('ReportProcessor', () => {
       );
       await expect(proc.process(job)).rejects.toThrow('s2');
     });
+
+    // LOCKING TEST (defect 1): the upload key must be DETERMINISTIC (no
+    // Date.now()) so a JobDrainService retry re-uploads each student to the
+    // SAME path — upsert:true overwrites, no orphaned PII PDFs accumulate.
+    it('a retried bulk job re-uploads each student to the SAME deterministic path (no orphan)', async () => {
+      const uploadPaths: string[] = [];
+      const proc = await buildProcWithUploads(() =>
+        Promise.resolve({ error: null }),
+      );
+      // Capture the path arg the processor uploads under.
+      const supabase = (proc as any).supabase;
+      const uploadSpy = supabase.storage.from().upload as jest.Mock;
+      uploadSpy.mockImplementation((path: string) => {
+        uploadPaths.push(path);
+        return Promise.resolve({ error: null });
+      });
+
+      mockReportCardsService.generateBulkReportCards.mockResolvedValue([
+        { studentId: 's1', pdfBuffer: Buffer.from('pdf1') },
+      ]);
+      const job = createMockJob('generate-bulk-reports', {
+        classId: 'c1',
+        termId: 't1',
+        tenantId: 'ten1',
+      });
+
+      // First run + a retry of the identical job.
+      await proc.process(job);
+      await proc.process(job);
+
+      expect(uploadPaths).toEqual([
+        'ten1/t1/s1.pdf',
+        'ten1/t1/s1.pdf', // retry reuses the SAME key → upsert overwrites
+      ]);
+      // No embedded timestamp that would make each retry a new orphan.
+      uploadPaths.forEach((p) => expect(p).not.toMatch(/s1-\d{10,}\.pdf/));
+    });
   });
 
   // ==========================================================================

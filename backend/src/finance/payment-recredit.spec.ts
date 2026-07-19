@@ -346,4 +346,64 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(updated).toEqual({ id: 'p-1', updated: true });
     expect(tx.payments.update).toHaveBeenCalled();
   });
+
+  it('R60: reverses a multi-invoice-reconciled payment across EACH recorded allocation (not the full amount against invoice #1)', async () => {
+    // A 5000 payment was split A=3000 / B=2000 by the multi-invoice reconciler.
+    // Flipping completed→failed must reverse 3000 from A and 2000 from B —
+    // NOT -5000 against A (which would drive A negative and orphan B's credit).
+    const tx = makeTx({
+      existing: {
+        amount: 5000,
+        status: 'completed',
+        invoice_id: 'A',
+        student_id: 's1',
+        metadata: {
+          invoice_allocations: [
+            { invoice_id: 'A', amount: 3000 },
+            { invoice_id: 'B', amount: 2000 },
+          ],
+        },
+      },
+      invoices: {
+        A: { amount_paid: 3000, total_amount: 3000 },
+        B: { amount_paid: 2000, total_amount: 2000 },
+      },
+    });
+
+    await applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' });
+
+    const incs = incrementCalls(tx.invoices.updateMany);
+    const byId = incs.map((a) => ({
+      id: a.where.id,
+      inc: a.data.amount_paid.increment,
+    }));
+    // Exactly two reversals: A -3000 and B -2000, each returning to 0.
+    expect(byId).toEqual(
+      expect.arrayContaining([
+        { id: 'A', inc: -3000 },
+        { id: 'B', inc: -2000 },
+      ]),
+    );
+    // NOT a -5000 reversal against A (the pre-fix over-reversal bug).
+    expect(byId).not.toContainEqual({ id: 'A', inc: -5000 });
+  });
+
+  it('R60: a single-invoice payment (no allocations) still reverses the scalar invoice (regression)', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: 1000,
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 's1',
+        metadata: null,
+      },
+      invoices: { 'inv-1': { amount_paid: 1000, total_amount: 1000 } },
+    });
+    await applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' });
+    const incs = incrementCalls(tx.invoices.updateMany).map((a) => ({
+      id: a.where.id,
+      inc: a.data.amount_paid.increment,
+    }));
+    expect(incs).toContainEqual({ id: 'inv-1', inc: -1000 });
+  });
 });

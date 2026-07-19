@@ -67,6 +67,12 @@ export async function applyPaymentAcrossInvoices(
   if (claimed.count === 0) return [];
 
   const credited: string[] = [];
+  // Record the ACTUAL per-invoice split so a later reversal (payment-recredit)
+  // can undo EXACTLY what was credited to each invoice. The scalar
+  // payments.invoice_id only holds applications[0]; without this allocation
+  // record a reversal would over-reverse the first invoice (negative) and orphan
+  // the credits on invoices 2..N. Stored in the existing payments.metadata jsonb.
+  const allocations: Array<{ invoice_id: string; amount: number }> = [];
   for (const { invoiceId, amount } of applications) {
     // Re-read the live balance under this tenant and cap the credit to it; a
     // missing invoice (null) is skipped, mirroring creditInvoice's 0-row guard.
@@ -81,7 +87,28 @@ export async function applyPaymentAcrossInvoices(
     const status = await creditInvoice(tx, tenantId, invoiceId, capped);
     // creditInvoice returns null only when the invoice is missing under this
     // tenant — never report an uncredited invoice as matched.
-    if (status !== null) credited.push(invoiceId);
+    if (status !== null) {
+      credited.push(invoiceId);
+      allocations.push({ invoice_id: invoiceId, amount: capped });
+    }
+  }
+
+  if (allocations.length > 0) {
+    // The payment was already claimed + tenant-verified by the updateMany above,
+    // so a follow-up update({ where: { id } }) is safe. Merge into (not replace)
+    // any existing metadata (e.g. provider receipt info).
+    const existing = await tx.payments.findFirst({
+      where: { id: paymentId, tenant_id: tenantId },
+      select: { metadata: true },
+    });
+    const baseMeta =
+      existing?.metadata && typeof existing.metadata === 'object'
+        ? (existing.metadata as Record<string, unknown>)
+        : {};
+    await tx.payments.update({
+      where: { id: paymentId },
+      data: { metadata: { ...baseMeta, invoice_allocations: allocations } },
+    });
   }
   return credited;
 }

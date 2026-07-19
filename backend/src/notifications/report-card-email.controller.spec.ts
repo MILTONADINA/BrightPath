@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import { ReportCardEmailController } from './report-card-email.controller';
 
 const USER = '22222222-2222-2222-2222-222222222222';
@@ -25,5 +26,18 @@ describe('ReportCardEmailController', () => {
     const res = await controller.send(dto, req);
     expect(service.send).toHaveBeenCalledWith(USER, dto);
     expect(res.status).toBe('sent');
+  });
+
+  // POST /notifications/send-report-card renders a PDF AND sends an email per
+  // call. It must carry a strict @Throttle keyed to a CONFIGURED throttler
+  // ('long' in app.module) — an override under an unconfigured name is inert.
+  it('send carries a @Throttle on the configured "long" throttler', () => {
+    const handler = ReportCardEmailController.prototype.send;
+    const limit = Reflect.getMetadata('THROTTLER:LIMITlong', handler);
+    const ttl = Reflect.getMetadata('THROTTLER:TTLlong', handler);
+    expect(limit).toBeDefined();
+    expect(typeof limit).toBe('number');
+    expect(limit).toBeLessThanOrEqual(30);
+    expect(ttl).toBe(60000);
   });
 });

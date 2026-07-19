@@ -8,8 +8,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
-import { Observable, from, of } from 'rxjs';
-import { switchMap, tap } from 'rxjs/operators';
+import { Observable, from, of, throwError } from 'rxjs';
+import { catchError, switchMap, tap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /**
@@ -97,6 +97,15 @@ export class IdempotencyInterceptor implements NestInterceptor {
         return next.handle().pipe(
           tap((response) => {
             void this.complete(storageKey, response);
+          }),
+          catchError((err) => {
+            // The mutation genuinely FAILED. Release our PENDING reservation so
+            // a legitimate retry of the failed request is not misleadingly
+            // 409'd for its 60s TTL. complete() runs only on success, so on
+            // this path the row is still PENDING — release() deletes only the
+            // pending sentinel, never a row a prior call already COMPLETED.
+            void this.release(storageKey);
+            return throwError(() => err);
           }),
         );
       }),
@@ -211,6 +220,27 @@ export class IdempotencyInterceptor implements NestInterceptor {
       });
     } catch (error) {
       this.logger.warn(`Idempotency complete failed: ${String(error)}`);
+    }
+  }
+
+  /**
+   * Release a still-PENDING reservation after the handler threw, so a retry of
+   * the failed mutation can re-reserve instead of hitting a stale 409. Deletes
+   * ONLY the pending sentinel row (never a COMPLETED response) so a concurrent
+   * request that has since completed the key is left untouched. Best-effort.
+   */
+  private async release(key: string): Promise<void> {
+    try {
+      await this.prisma.idempotency_keys.deleteMany({
+        where: {
+          key,
+          response: {
+            equals: IdempotencyInterceptor.PENDING as Prisma.InputJsonValue,
+          },
+        },
+      });
+    } catch (error) {
+      this.logger.warn(`Idempotency release failed: ${String(error)}`);
     }
   }
 }

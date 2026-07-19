@@ -8,6 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -31,6 +32,10 @@ export class ReportCardEmailController {
 
   @Post('send-report-card')
   @HttpCode(HttpStatus.OK)
+  // Each call renders a PDF AND sends an email (CPU + send cost): cap to 5/min
+  // per caller on top of the global limit. Keyed to the configured 'long'
+  // throttler ('default' would be inert since it is not configured).
+  @Throttle({ long: { ttl: 60000, limit: 5 } })
   @Roles(
     UserRole.TEACHER,
     UserRole.ADMIN,

@@ -15,6 +15,30 @@ function contributesToInvoice(status: string | null | undefined): boolean {
 }
 
 /**
+ * Parse `payments.metadata.invoice_allocations` (written by the multi-invoice
+ * reconciler) into a clean list of {invoice_id, amount>0}. Empty for a
+ * single-invoice payment or any malformed/legacy metadata.
+ */
+function readInvoiceAllocations(
+  metadata: unknown,
+): Array<{ invoice_id: string; amount: number }> {
+  if (!metadata || typeof metadata !== 'object') return [];
+  const raw = (metadata as Record<string, unknown>).invoice_allocations;
+  if (!Array.isArray(raw)) return [];
+  const out: Array<{ invoice_id: string; amount: number }> = [];
+  for (const a of raw) {
+    if (a && typeof a === 'object') {
+      const inv = (a as Record<string, unknown>).invoice_id;
+      const amt = Number((a as Record<string, unknown>).amount);
+      if (typeof inv === 'string' && inv && Number.isFinite(amt) && amt > 0) {
+        out.push({ invoice_id: inv, amount: amt });
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * Apply a payment PATCH while keeping the linked invoice ledger correct (R6-20).
  *
  * A bare `payments.update` lets a correction tool desync the very ledger it is
@@ -39,9 +63,21 @@ export async function applyPaymentUpdate(
 ) {
   const existing = await tx.payments.findFirst({
     where: { id, tenant_id: tenantId },
-    select: { amount: true, status: true, invoice_id: true, student_id: true },
+    select: {
+      amount: true,
+      status: true,
+      invoice_id: true,
+      student_id: true,
+      metadata: true,
+    },
   });
   if (!existing) throw new NotFoundException('Payment not found');
+
+  // A payment auto-reconciled ACROSS multiple invoices records its per-invoice
+  // split in metadata.invoice_allocations (the scalar invoice_id only holds the
+  // first). Reverse/re-apply against that split so a correction doesn't
+  // over-reverse invoice #1 negative and orphan the credits on #2..N.
+  const allocations = readInvoiceAllocations(existing.metadata);
 
   // The id stays the same; resolve the OLD and NEW (invoice, amount, status).
   const oldInvoiceId = existing.invoice_id ?? null;
@@ -83,9 +119,23 @@ export async function applyPaymentUpdate(
     }
   }
 
-  // 1. Reverse the old contribution.
-  if (oldCredits && oldInvoiceId) {
-    await creditInvoice(tx, tenantId, oldInvoiceId, -oldAmount);
+  // A re-point or amount change invalidates the recorded split — only reuse the
+  // allocations for a status-only correction of the same payment/amount/invoice.
+  const useAllocations =
+    allocations.length > 0 &&
+    (newInvoiceId === oldInvoiceId || newInvoiceId === null) &&
+    newAmount === oldAmount;
+
+  // 1. Reverse the old contribution — across each recorded allocation when the
+  // payment was reconciled across multiple invoices, else the single scalar.
+  if (oldCredits) {
+    if (allocations.length > 0) {
+      for (const a of allocations) {
+        await creditInvoice(tx, tenantId, a.invoice_id, -a.amount);
+      }
+    } else if (oldInvoiceId) {
+      await creditInvoice(tx, tenantId, oldInvoiceId, -oldAmount);
+    }
   }
 
   // R-over-balance: mirror the create-path guard (payments-write:64-71). A bare
@@ -94,7 +144,7 @@ export async function applyPaymentUpdate(
   // the target invoice's total + its CURRENT amount_paid (already net of the
   // step-1 reversal above) and reject when the new contribution would push paid
   // past total. Rounded to cents to match creditInvoice's accounting.
-  if (newCredits && newInvoiceId) {
+  if (newCredits && newInvoiceId && !useAllocations) {
     const target = await tx.invoices.findFirst({
       where: { id: newInvoiceId, tenant_id: tenantId },
       select: { amount_paid: true, total_amount: true },
@@ -117,8 +167,14 @@ export async function applyPaymentUpdate(
     data,
   });
 
-  // 3. Re-apply the new contribution.
-  if (newCredits && newInvoiceId) {
+  // 3. Re-apply the new contribution. A status-only correction of a multi-invoice
+  // payment re-credits EACH original allocation (symmetric with the reversal);
+  // it cannot over-balance since it restores exactly what was just reversed.
+  if (newCredits && useAllocations) {
+    for (const a of allocations) {
+      await creditInvoice(tx, tenantId, a.invoice_id, a.amount);
+    }
+  } else if (newCredits && newInvoiceId) {
     await creditInvoice(tx, tenantId, newInvoiceId, newAmount);
     // The pre-check above (96-111) reads amount_paid BEFORE this increment, so
     // two concurrent PATCHes both see the stale total, both pass, and both

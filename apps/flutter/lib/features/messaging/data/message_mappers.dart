@@ -73,6 +73,14 @@ Message messageFromRealtimeRecord(Map<String, dynamic> r) => Message(
       contentType: r['message_type'] as String? ?? 'text',
       replyToId: r['reply_to_id'] as String?,
       isEdited: r['is_edited'] as bool? ?? false,
+      // The attachment URL lives under the jsonb `attachments` column
+      // (attachments.url) — the HTTP mapper exposes it as attachmentUrl. Without
+      // reading it here, a live-pushed image/file message renders with no
+      // attachment until a full HTTP refetch (and reconcile drops the sender's
+      // own optimistic URL too).
+      attachmentUrl: r['attachments'] is Map
+          ? (r['attachments'] as Map)['url'] as String?
+          : null,
       // Carry client_message_id so an own-message INSERT can reconcile the
       // optimistic pending bubble (offline-drain replay).
       clientMessageId: r['client_message_id'] as String?,

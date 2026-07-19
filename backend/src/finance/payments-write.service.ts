@@ -126,7 +126,7 @@ export class PaymentsWriteService {
       throw new ForbiddenException('User does not have a tenant assigned');
     const tenantId = user.tenant_id;
 
-    return this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       const payment = await tx.payments.findFirst({
         where: { id: paymentId, tenant_id: tenantId },
         include: { invoices: true },
@@ -167,6 +167,15 @@ export class PaymentsWriteService {
         payment.amount,
       );
 
+      return { success: true, reconciled: true, newInvoiceStatus: newStatus };
+    });
+
+    // Audit AFTER the transaction commits, not inside it: auditService.log writes
+    // on a separate connection, so a tx that rolls back after crediting (e.g. a
+    // late constraint failure) would otherwise leave a phantom 'reconcile' audit
+    // row for money movement that never persisted. Only the committed, actually-
+    // reconciled path (reconciled=true) records the audit.
+    if ('reconciled' in outcome && outcome.reconciled) {
       this.auditService.log({
         tenantId,
         userId,
@@ -176,11 +185,12 @@ export class PaymentsWriteService {
         changes: {
           action: 'reconcile',
           receiptNumber,
-          newInvoiceStatus: newStatus,
+          newInvoiceStatus: outcome.newInvoiceStatus,
         },
       });
-
       return { success: true };
-    });
+    }
+
+    return outcome;
   }
 }

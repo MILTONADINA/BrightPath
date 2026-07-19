@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ExecutionContext } from '@nestjs/common';
 import request = require('supertest');
@@ -247,5 +248,19 @@ describe('ReportCardsController', () => {
         userId: 'u1',
       });
     });
+  });
+
+  // ========== RATE LIMIT: expensive synchronous PDF render ==========
+  // GET /report-cards/student/:studentId renders a PDF per call. It must carry a
+  // strict @Throttle keyed to a CONFIGURED throttler ('long' in app.module) —
+  // an override under an unconfigured name (e.g. 'default') would be inert.
+  it('generateReportCard carries a @Throttle on the configured "long" throttler', () => {
+    const handler = ReportCardsController.prototype.generateReportCard;
+    const limit = Reflect.getMetadata('THROTTLER:LIMITlong', handler);
+    const ttl = Reflect.getMetadata('THROTTLER:TTLlong', handler);
+    expect(limit).toBeDefined();
+    expect(typeof limit).toBe('number');
+    expect(limit).toBeLessThanOrEqual(30);
+    expect(ttl).toBe(60000);
   });
 });

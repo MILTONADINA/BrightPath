@@ -16,6 +16,7 @@ import {
   ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { ReportCardsService } from './report-cards.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -36,6 +37,9 @@ export class ReportCardsController {
   ) {}
 
   @Get('student/:studentId')
+  // Each call synchronously renders a PDF (CPU-heavy): cap to 10/min per caller
+  // on top of the global limit. Keyed to the configured 'long' throttler.
+  @Throttle({ long: { ttl: 60000, limit: 10 } })
   @ApiOperation({ summary: 'Generate report card for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiQuery({

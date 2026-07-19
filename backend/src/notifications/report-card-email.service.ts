@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { ReportCardsService } from '../academic/report-cards/report-cards.service';
 import { SendReportCardDto } from './dto/send-report-card.dto';
+import { escapeHtml } from '../common/escape-html';
 
 export interface SendReportCardResult {
   success: boolean;
@@ -103,10 +104,19 @@ export class ReportCardEmailService {
         tenantId,
       );
 
+      // Escape every attacker-settable value (recipientName is DTO-supplied;
+      // first_name/last_name are stored, settable via registration/CSV import)
+      // before it enters the subject/HTML body — this send bypasses
+      // EmailTemplatesService.renderTemplate, so escape here to prevent
+      // stored/reflected HTML & link injection into the recipient's inbox.
+      const safeRecipientName = escapeHtml(recipientName);
+      const safeFirstName = escapeHtml(student.first_name ?? '');
+      const safeLastName = escapeHtml(student.last_name ?? '');
+
       const result = await this.email.sendEmail({
         to: dto.recipientEmail,
-        subject: `Report Card — ${student.first_name} ${student.last_name}`,
-        html: `<p>Hello ${recipientName},</p><p>Please find ${student.first_name}'s report card attached.</p>`,
+        subject: `Report Card — ${safeFirstName} ${safeLastName}`,
+        html: `<p>Hello ${safeRecipientName},</p><p>Please find ${safeFirstName}'s report card attached.</p>`,
         attachments: [
           {
             filename: `report-card-${dto.studentId}.pdf`,

@@ -131,7 +131,22 @@ export class MaintenanceRequestsService {
     // Re-assert tenant ownership of the request before mutating.
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('Maintenance request not found');
-    await this.findOne(userId, id);
+    const existing = await this.findOne(userId, id);
+
+    // Terminal state-machine guard: `completed`/`cancelled` are terminal. A bare
+    // update writing `status: dto.status` would let a completed/cancelled request
+    // be reopened to pending/in_progress — resurrecting it into the pending/overdue
+    // dashboards while completed_at stays stamped. Refuse a STATUS change off a
+    // terminal row; benign non-status field edits are still allowed.
+    if (
+      dto.status !== undefined &&
+      dto.status !== existing.status &&
+      (existing.status === 'completed' || existing.status === 'cancelled')
+    ) {
+      throw new BadRequestException(
+        `Maintenance request is ${existing.status} and its status cannot be changed`,
+      );
+    }
     // A caller-supplied assignee (profiles.id) must belong to the caller's
     // tenant — the column has no FK/RLS at the Prisma (service-role) layer, so a
     // foreign-tenant profile id would otherwise persist on this tenant's row.

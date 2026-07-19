@@ -59,7 +59,14 @@ export class PlatformInsightsService {
     if (filters.dateFrom || filters.dateTo) {
       where.created_at = {};
       if (filters.dateFrom) where.created_at.gte = new Date(filters.dateFrom);
-      if (filters.dateTo) where.created_at.lte = new Date(filters.dateTo);
+      if (filters.dateTo) {
+        // created_at is Timestamptz: a date-only `dateTo` parses to UTC-midnight,
+        // so `lte` would drop that final day's rows. Extend to end-of-day.
+        const to = new Date(filters.dateTo);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(filters.dateTo))
+          to.setUTCHours(23, 59, 59, 999);
+        where.created_at.lte = to;
+      }
     }
     if (filters.search) {
       where.OR = [

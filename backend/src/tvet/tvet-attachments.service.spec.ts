@@ -392,5 +392,32 @@ describe('TvetAttachmentsService', () => {
         where.start_date.lte.getTime(),
       );
     });
+
+    it('upcoming filter gt-bounds start_date at the tenant-local start-of-day, NOT new Date(), so a placement starting TOMORROW in a UTC+ tenant is upcoming and one starting TODAY is not', async () => {
+      // UTC+3 tenant late in the UTC day: local day is 2026-07-19 while UTC is
+      // still 2026-07-18T23:00. start_date is @db.Date; a `new Date()` bound
+      // (2026-07-18T23:00Z) would treat a placement starting TODAY (2026-07-19
+      // @ UTC midnight) as upcoming, because that midnight instant is > 23:00Z.
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-18T23:00:00.000Z'));
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      mockPrismaService.industry_attachments.findMany.mockResolvedValue([]);
+
+      await service.findAttachments('tenant-a', { upcoming: true });
+
+      const where =
+        mockPrismaService.industry_attachments.findMany.mock.calls[0][0].where;
+      // Bound is tenant-local start-of-day (2026-07-19 @ UTC midnight), NOT the
+      // frozen 2026-07-18T23:00Z instant.
+      const startOfLocalDay = Date.parse('2026-07-19T00:00:00.000Z');
+      expect(where.start_date.gt.getTime()).toBe(startOfLocalDay);
+      // A placement starting TODAY (2026-07-19 @ UTC midnight) is NOT > the
+      // bound, so it is excluded from 'upcoming'; the old instant bound leaked it.
+      const startsToday = new Date('2026-07-19T00:00:00.000Z');
+      expect(startsToday.getTime()).not.toBeGreaterThan(
+        where.start_date.gt.getTime(),
+      );
+    });
   });
 });

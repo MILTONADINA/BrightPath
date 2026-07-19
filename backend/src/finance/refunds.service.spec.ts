@@ -107,6 +107,58 @@ describe('RefundsService', () => {
       });
     });
 
+    // Regression lock (double-submit double-refund): refunds has no @@unique on
+    // (payment_id, amount), so a double-clicked partial refund (e.g. 400 on a
+    // 1000 payment) would create TWO pending refunds that each later disburse
+    // real cash. Two identical submits inside the 45s dedup window must yield
+    // ONE refund row — the 2nd short-circuits to the existing non-terminal row.
+    it('dedups a double-clicked identical partial refund to ONE row', async () => {
+      const payment = {
+        id: 'pay-1',
+        amount: 1000,
+        currency: 'KES',
+        payment_method: 'mpesa',
+        student_id: 'stu-1',
+        status: 'completed',
+      };
+      mockTx.payments.findFirst.mockResolvedValue(payment);
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } });
+      const created = { id: 'ref-1', amount: 400, status: 'pending' };
+      // First submit: no recent duplicate -> creates. Second submit: the just-
+      // created still-pending refund is found and returned without a 2nd create.
+      mockTx.refunds.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(created);
+      mockTx.refunds.create.mockResolvedValue(created);
+
+      const dto = {
+        payment_id: 'pay-1',
+        amount: 400,
+        reason: 'Partial refund double-click',
+      };
+      const first = await service.create(tenantId, userId, dto);
+      const second = await service.create(tenantId, userId, dto);
+
+      expect(first.id).toBe('ref-1');
+      expect(second.id).toBe('ref-1');
+      // Only ONE refund row is ever written.
+      expect(mockTx.refunds.create).toHaveBeenCalledTimes(1);
+      // The dedup lookup is scoped to the same payment + amount, non-terminal,
+      // undeleted, and within the recency window.
+      expect(mockTx.refunds.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: tenantId,
+            payment_id: 'pay-1',
+            amount: 400,
+            status: { in: ['pending', 'approved'] },
+            deleted_at: null,
+            created_at: expect.objectContaining({ gte: expect.any(Date) }),
+          }),
+        }),
+      );
+    });
+
     it('should throw NotFoundException when payment not found', async () => {
       mockTx.payments.findFirst.mockResolvedValue(null);
 

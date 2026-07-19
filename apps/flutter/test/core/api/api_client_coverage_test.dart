@@ -99,7 +99,7 @@ class _DelegationSpyClient extends ApiClient {
   }
 
   @override
-  Future<Response<T>> delete<T>(String path) async {
+  Future<Response<T>> delete<T>(String path, {Object? data}) async {
     deletes.add(path);
     return Response<T>(requestOptions: RequestOptions(path: path));
   }

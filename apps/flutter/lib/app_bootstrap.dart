@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:window_manager/window_manager.dart';
 import 'core/api/api_client.dart';
+import 'core/auth/secure_supabase_local_storage.dart';
 import 'core/desktop/tray_service.dart';
 import 'core/notifications/push_notification_service.dart';
 import 'core/offline/sync_queue.dart';
@@ -47,15 +48,28 @@ Future<void> initCritical() async {
   }
 
   // Initialize Supabase (auth only — business data goes through NestJS backend)
+  const supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co',
+  );
   await Supabase.initialize(
-    url: const String.fromEnvironment(
-      'SUPABASE_URL',
-      defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co',
-    ),
+    url: supabaseUrl,
     // F-056: anonKey is deprecated in supabase_flutter; publishableKey is the
     // replacement (same value source — the project's publishable/anon key).
     publishableKey:
         const String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: ''),
+    // Persist the session (incl. the long-lived refresh_token) in the
+    // hardware-backed keystore, not plaintext shared_prefs XML. The default
+    // SharedPreferencesLocalStorage leaves the refresh token readable on rooted
+    // devices / adb backups / FS-reading malware — a silent-takeover vector.
+    authOptions: FlutterAuthClientOptions(
+      localStorage: SecureSupabaseLocalStorage(
+        // Mirror supabase_flutter's default key so any pre-existing plaintext
+        // session is found and migrated into the keystore on first run.
+        persistSessionKey:
+            'sb-${Uri.parse(supabaseUrl).host.split('.').first}-auth-token',
+      ),
+    ),
   );
 
   // Desktop window configuration (Windows / macOS / Linux)

@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { MiscEventsRsvpService } from './misc-events-rsvp.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -117,6 +118,44 @@ describe('MiscEventsRsvpService', () => {
     expect(prisma.event_attendees.create).not.toHaveBeenCalled();
     expect(res.rsvp_status).toBe('maybe');
     expect(res.attended).toBe(true);
+  });
+
+  it('collapses a concurrent-RSVP race: a P2002 on create returns the winning row without throwing or double-inserting', async () => {
+    // TOCTOU: both requests saw no existing row, so this path attempts create.
+    prisma.event_attendees.findFirst.mockResolvedValueOnce(null);
+    const p2002 = new Prisma.PrismaClientKnownRequestError('dup', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+    prisma.event_attendees.create.mockRejectedValueOnce(p2002);
+    // Re-read after the unique violation finds the row the winner created.
+    prisma.event_attendees.findFirst.mockResolvedValueOnce({ id: 'winner' });
+    prisma.event_attendees.update.mockResolvedValue({
+      id: 'winner',
+      event_id: 'e1',
+      user_id: 'u1',
+      response_status: 'going',
+      attended: false,
+      responded_at: respondedAt,
+      created_at: createdAt,
+    });
+
+    const res = await service.rsvp('u1', 'e1', { status: 'going' });
+
+    expect(prisma.event_attendees.update).toHaveBeenCalledWith({
+      where: { id: 'winner' },
+      data: expect.objectContaining({ response_status: 'going' }),
+    });
+    expect(res.id).toBe('winner');
+    expect(res.rsvp_status).toBe('going');
+  });
+
+  it('rethrows a non-P2002 create error', async () => {
+    prisma.event_attendees.findFirst.mockResolvedValue(null);
+    prisma.event_attendees.create.mockRejectedValueOnce(new Error('boom'));
+    await expect(
+      service.rsvp('u1', 'e1', { status: 'going' }),
+    ).rejects.toThrow('boom');
   });
 
   it('maps a null responded_at to null rsvp_at', async () => {

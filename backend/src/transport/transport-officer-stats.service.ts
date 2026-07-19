@@ -38,7 +38,6 @@ export class TransportOfficerStatsService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return empty;
 
-    const now = new Date();
     // todayTrips must count the TENANT-LOCAL day (matching TransportTripsService
     // .today()) — a naive server-UTC boundary would count yesterday's/tomorrow's
     // trips for a non-UTC tenant near midnight, so the headline counter would
@@ -56,7 +55,9 @@ export class TransportOfficerStatsService {
           where: { tenant_id: tenantId, is_active: true },
         }),
         this.prisma.transport_vehicles.count({
-          where: { tenant_id: tenantId, next_service_due: { lte: now } },
+          // next_service_due is @db.Date: compare to tenant-local start-of-day
+          // (dayStart), not a mid-day instant which is a wrong-day boundary.
+          where: { tenant_id: tenantId, next_service_due: { lte: dayStart } },
         }),
         this.prisma.transport_trips.count({
           where: {

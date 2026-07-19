@@ -178,6 +178,29 @@ describe('PlatformInsightsService', () => {
       expect(where.created_at.lte).toBeInstanceOf(Date);
       expect(result[0].entity_type).toBeNull();
     });
+
+    it('extends a date-only dateTo to end-of-day so the final days rows are not dropped (created_at is Timestamptz)', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await service.searchAuditLogs({ dateTo: '2026-04-01' });
+
+      const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
+      const lte = where.created_at.lte as Date;
+      // A bare `new Date('2026-04-01')` is UTC-midnight, which would exclude
+      // every 2026-04-01 audit row (their created_at instants are > 00:00Z).
+      // The bound must be the end of that day.
+      expect(lte.toISOString()).toBe('2026-04-01T23:59:59.999Z');
+    });
+
+    it('leaves a dateTo that already carries a time component untouched', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await service.searchAuditLogs({ dateTo: '2026-04-01T08:30:00.000Z' });
+
+      const where = prisma.audit_logs.findMany.mock.calls[0][0].where;
+      const lte = where.created_at.lte as Date;
+      expect(lte.toISOString()).toBe('2026-04-01T08:30:00.000Z');
+    });
   });
 
   describe('getMrr', () => {

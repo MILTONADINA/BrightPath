@@ -188,6 +188,32 @@ describe('ReportCardEmailService', () => {
     expect(createData.recipient_name).toBe('Guardian Joe');
   });
 
+  it('HTML-escapes attacker-controlled names in the email subject and body', async () => {
+    // first_name/last_name are stored, attacker-settable via registration/CSV
+    // import; recipientName is DTO-supplied. All must be escaped before entering
+    // the raw HTML body/subject, or a parent's inbox receives injected markup
+    // (phishing anchor / tracking-beacon <img>).
+    prisma.students.findFirst.mockResolvedValue({
+      id: STUDENT,
+      first_name: '<img src=x onerror=alert(1)>',
+      last_name: '<a href="https://evil">L</a>',
+    });
+
+    await service.send(USER, {
+      ...dto,
+      recipientName: '<script>steal()</script>',
+    });
+
+    const emailArg = email.sendEmail.mock.calls[0][0];
+    // No raw angle-bracket markup survives into subject or html.
+    expect(emailArg.subject).not.toContain('<img');
+    expect(emailArg.subject).toContain('&lt;img');
+    expect(emailArg.html).not.toContain('<img');
+    expect(emailArg.html).not.toContain('<script>');
+    expect(emailArg.html).toContain('&lt;img');
+    expect(emailArg.html).toContain('&lt;script&gt;');
+  });
+
   it('falls back to a generic message when a non-Error is thrown', async () => {
     reportCards.generateReportCard.mockRejectedValue('plain string');
     await expect(service.send(USER, dto)).rejects.toBe('plain string');

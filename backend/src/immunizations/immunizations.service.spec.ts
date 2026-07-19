@@ -34,6 +34,7 @@ describe('ImmunizationsService', () => {
       update: jest.Mock;
     };
     students: { count: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock };
+    tenants: { findUnique: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -49,6 +50,7 @@ describe('ImmunizationsService', () => {
         findFirst: jest.fn(),
         findMany: jest.fn(),
       },
+      tenants: { findUnique: jest.fn() },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -240,6 +242,28 @@ describe('ImmunizationsService', () => {
           where.next_dose_date.gte.getTime()) /
         86400000;
       expect(days).toBe(30);
+    });
+
+    it('anchors the window at the tenant-local start-of-day, NOT server-UTC midnight, so a UTC+ tenant near midnight uses the right calendar day', async () => {
+      // UTC+3 tenant late in the UTC day: local day is 2026-07-19 while UTC is
+      // still 2026-07-18T23:00. next_dose_date is @db.Date; server-UTC midnight
+      // (`setUTCHours`) would anchor the window a full day early (2026-07-18).
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-18T23:00:00.000Z'));
+      prisma.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      prisma.immunization_records.findMany.mockResolvedValue([]);
+
+      await service.upcoming(TENANT, 7);
+
+      const where = prisma.immunization_records.findMany.mock.calls[0][0].where;
+      expect(where.next_dose_date.gte.toISOString()).toBe(
+        '2026-07-19T00:00:00.000Z',
+      );
+      expect(where.next_dose_date.lte.toISOString()).toBe(
+        '2026-07-26T00:00:00.000Z',
+      );
+      jest.useRealTimers();
     });
   });
 

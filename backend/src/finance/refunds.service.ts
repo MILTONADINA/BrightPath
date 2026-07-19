@@ -94,6 +94,27 @@ export class RefundsService {
         );
       }
 
+      // Idempotency backstop for a double-clicked/replayed submit: refunds has
+      // no @@unique on (payment_id, amount) — legitimately-distinct partial
+      // refunds can share an amount — so without this a double-submit creates a
+      // 2nd non-terminal refund that each later disburses real cash. Mirror the
+      // requisition dedup (finance-procurement.helpers findRecentDuplicateRequisition,
+      // 45s window): short-circuit to a recent still-open (pending/approved)
+      // refund for the SAME payment_id + SAME amount instead of a 2nd create.
+      // The amount>remaining guard above still stands. This runs inside the same
+      // FOR UPDATE tx so concurrent creates for one payment serialize.
+      const dup = await tx.refunds.findFirst({
+        where: {
+          tenant_id: tenantId,
+          payment_id: dto.payment_id,
+          amount: dto.amount,
+          status: { in: ['pending', 'approved'] },
+          deleted_at: null,
+          created_at: { gte: new Date(Date.now() - 45_000) },
+        },
+      });
+      if (dup) return dup;
+
       return tx.refunds.create({
         data: {
           tenant_id: tenantId,

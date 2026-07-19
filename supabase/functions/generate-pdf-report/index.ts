@@ -172,6 +172,10 @@ serve(async (req: Request) => {
           `
           )
           .eq("tenant_id", profile.tenant_id)
+          // Exclude soft-deleted (tombstoned) grades — a corrected/removed grade
+          // must not appear on the official Grades Report (mirrors the
+          // student_list case + generate-student-report).
+          .is("deleted_at", null)
           .order("created_at", { ascending: false })
           .limit(500);
         reportData = grades;

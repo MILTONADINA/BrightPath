@@ -220,6 +220,47 @@ describe('MaintenanceRequestsService', () => {
       expect(data.completed_at).toBeInstanceOf(Date);
     });
 
+    // Terminal state-machine guard: a completed/cancelled request cannot be
+    // reopened to a non-terminal status via the generic PATCH — that would
+    // resurrect it into the pending/overdue dashboards while completed_at stays
+    // stamped.
+    it('refuses to reopen a completed request to pending', async () => {
+      const { BadRequestException } = require('@nestjs/common');
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue({
+        id: 'r1',
+        status: 'completed',
+      });
+      await expect(
+        service.update('u1', 'r1', { status: 'pending' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.maintenance_requests.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses to reopen a cancelled request to in_progress', async () => {
+      const { BadRequestException } = require('@nestjs/common');
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue({
+        id: 'r1',
+        status: 'cancelled',
+      });
+      await expect(
+        service.update('u1', 'r1', { status: 'in_progress' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.maintenance_requests.update).not.toHaveBeenCalled();
+    });
+
+    it('allows benign non-status edits on a completed request', async () => {
+      withTenant();
+      prisma.maintenance_requests.findFirst.mockResolvedValue({
+        id: 'r1',
+        status: 'completed',
+      });
+      prisma.maintenance_requests.update.mockResolvedValue({ id: 'r1' });
+      await service.update('u1', 'r1', { notes: 'follow-up done' });
+      expect(prisma.maintenance_requests.update).toHaveBeenCalled();
+    });
+
     it('applies arbitrary field updates and bumps updated_at', async () => {
       withTenant();
       prisma.maintenance_requests.findFirst.mockResolvedValue({ id: 'r1' });

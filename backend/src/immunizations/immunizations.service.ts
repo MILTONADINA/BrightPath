@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateImmunizationDto } from './dto/create-immunization.dto';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
+import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 
 type Row = Prisma.immunization_recordsGetPayload<Record<string, never>>;
 
@@ -90,8 +91,10 @@ export class ImmunizationsService {
 
   /** Vaccinations whose next dose falls within the next `daysAhead` days. */
   async upcoming(tenantId: string, daysAhead = 30) {
-    const start = new Date();
-    start.setUTCHours(0, 0, 0, 0);
+    // next_dose_date is @db.Date: anchor the window at the tenant-local
+    // start-of-day, not server-UTC midnight (`setUTCHours`), which for a UTC+
+    // tenant near midnight would include/exclude the wrong calendar day.
+    const start = await startOfTenantLocalDay(this.prisma, tenantId);
     const end = new Date(start);
     end.setUTCDate(end.getUTCDate() + daysAhead);
     const rows = await this.prisma.immunization_records.findMany({

@@ -16,7 +16,9 @@ describe('DisciplinaryHearingsService', () => {
     },
     disciplinary_sanctions: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
+      update: jest.fn(),
     },
     behavior_incidents: {
       findFirst: jest.fn(),
@@ -324,6 +326,56 @@ describe('DisciplinaryHearingsService', () => {
         behavior_incidents: { deleted_at: null },
       });
       expect(arg.include.behavior_incidents).toBe(true);
+    });
+  });
+
+  describe('updateSanction terminal-state guard', () => {
+    // R46: `completed` is terminal (owned by completeSanction's CAS). The generic
+    // UpdateSanctionDto exposes a free `status`, so a PATCH {status:'active'} must
+    // NOT be allowed to reopen a completed sanction via the bare update.
+    it('refuses to reopen a completed sanction to active', async () => {
+      const { BadRequestException } = require('@nestjs/common');
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue({
+        id: 's1',
+        tenant_id: 'tenant-1',
+        status: 'completed',
+      });
+      await expect(
+        service.updateSanction('s1', 'tenant-1', { status: 'active' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(
+        mockPrismaService.disciplinary_sanctions.update,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('allows benign non-status edits on a completed sanction', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue({
+        id: 's1',
+        tenant_id: 'tenant-1',
+        status: 'completed',
+      });
+      mockPrismaService.disciplinary_sanctions.update.mockResolvedValue({
+        id: 's1',
+      });
+      await service.updateSanction('s1', 'tenant-1', { notes: 'appeal filed' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.update,
+      ).toHaveBeenCalled();
+    });
+
+    it('allows a status change on a non-terminal sanction', async () => {
+      mockPrismaService.disciplinary_sanctions.findFirst.mockResolvedValue({
+        id: 's1',
+        tenant_id: 'tenant-1',
+        status: 'active',
+      });
+      mockPrismaService.disciplinary_sanctions.update.mockResolvedValue({
+        id: 's1',
+      });
+      await service.updateSanction('s1', 'tenant-1', { status: 'completed' });
+      expect(
+        mockPrismaService.disciplinary_sanctions.update,
+      ).toHaveBeenCalled();
     });
   });
 });

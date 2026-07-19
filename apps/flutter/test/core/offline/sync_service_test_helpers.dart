@@ -53,7 +53,7 @@ class RecordingApiClient extends ApiClient {
   }
 
   @override
-  Future<Response<T>> delete<T>(String path) async {
+  Future<Response<T>> delete<T>(String path, {Object? data}) async {
     calls.add('DELETE $path');
     if (shouldThrow) {
       throw DioException(

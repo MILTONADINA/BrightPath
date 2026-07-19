@@ -69,15 +69,15 @@ export class TvetAttachmentsService {
     };
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.status) where.status = filters.status;
+    // start_date/end_date are @db.Date: use the tenant-local start-of-day, not the `new Date()` instant which mis-buckets a same-day row in a UTC+ tenant.
+    const dayStart = await startOfTenantLocalDay(this.prisma, tenantId);
     if (filters?.upcoming) {
-      where.start_date = { gt: new Date() };
+      where.start_date = { gt: dayStart };
       where.status = { in: ['pending', 'approved'] };
     }
     if (filters?.ongoing) {
-      // Both bounds are @db.Date: compare to tenant-local start-of-day, not `new Date()` (instant) which drops a same-day-start in a UTC+ tenant.
-      const startOfToday = await startOfTenantLocalDay(this.prisma, tenantId);
-      where.start_date = { lte: startOfToday };
-      where.end_date = { gte: startOfToday };
+      where.start_date = { lte: dayStart };
+      where.end_date = { gte: dayStart };
       where.status = 'ongoing';
     }
     return this.prisma.industry_attachments.findMany({

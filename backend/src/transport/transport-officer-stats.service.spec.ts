@@ -77,5 +77,29 @@ describe('TransportOfficerStatsService', () => {
       expect(tripsCall.where.trip_date.gte).toBeInstanceOf(Date);
       expect(tripsCall.where.trip_date.lt).toBeInstanceOf(Date);
     });
+
+    it('bounds needsService at the tenant-local start-of-day, NOT a mid-day instant, so a UTC+ tenant uses the right calendar day for next_service_due (@db.Date)', async () => {
+      // UTC+3 tenant late in the UTC day: local day is 2026-07-19 while UTC is
+      // still 2026-07-18T23:00. next_service_due is @db.Date; a `new Date()`
+      // (mid-day instant) bound is a wrong-day boundary near midnight.
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-18T23:00:00.000Z'));
+      prisma.tenants.findUnique.mockResolvedValue({
+        timezone: 'Africa/Nairobi',
+      });
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      prisma.transport_vehicles.count.mockResolvedValue(0);
+      prisma.transport_routes.count.mockResolvedValue(0);
+      prisma.transport_trips.count.mockResolvedValue(0);
+
+      await service.officerStats('user-1');
+
+      const serviceCall = prisma.transport_vehicles.count.mock.calls[1][0];
+      // Bound is the tenant-local start-of-day (2026-07-19 @ UTC midnight), the
+      // same @db.Date boundary the todayTrips window uses — not the 23:00Z instant.
+      expect(serviceCall.where.next_service_due.lte.toISOString()).toBe(
+        '2026-07-19T00:00:00.000Z',
+      );
+      jest.useRealTimers();
+    });
   });
 });

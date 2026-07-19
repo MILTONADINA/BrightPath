@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RsvpEventDto } from './dto/misc-events.dto';
 
@@ -84,24 +85,67 @@ export class MiscEventsRsvpService {
       select: { id: true },
     });
     const row = existing
-      ? await this.prisma.event_attendees.update({
-          where: { id: existing.id },
-          data: {
-            response_status: dto.status,
-            responded_at: now,
-            updated_at: now,
-          },
-        })
-      : await this.prisma.event_attendees.create({
-          data: {
-            tenant_id: tenantId,
-            event_id: eventId,
-            user_id: userId,
-            attendee_type: 'user',
-            response_status: dto.status,
-            responded_at: now,
-          },
-        });
+      ? await this.updateResponse(existing.id, dto.status, now)
+      : await this.createOrRecoverRsvp(tenantId, eventId, userId, dto.status, now);
     return this.toView(row);
+  }
+
+  private updateResponse(
+    id: string,
+    status: string,
+    now: Date,
+  ): Promise<AttendeeRow> {
+    return this.prisma.event_attendees.update({
+      where: { id },
+      data: { response_status: status, responded_at: now, updated_at: now },
+    });
+  }
+
+  /**
+   * Insert the self-RSVP row. Two concurrent RSVPs can both observe no existing
+   * row and both attempt an INSERT (TOCTOU race). The partial unique index on
+   * (tenant_id, event_id, user_id) WHERE deleted_at IS NULL (migration
+   * 20260719020000) makes the loser raise P2002; we collapse that duplicate by
+   * re-reading and updating the row the winner created, so the caller still gets
+   * their chosen status back instead of a 500.
+   */
+  private async createOrRecoverRsvp(
+    tenantId: string,
+    eventId: string,
+    userId: string,
+    status: string,
+    now: Date,
+  ): Promise<AttendeeRow> {
+    try {
+      return await this.prisma.event_attendees.create({
+        data: {
+          tenant_id: tenantId,
+          event_id: eventId,
+          user_id: userId,
+          attendee_type: 'user',
+          response_status: status,
+          responded_at: now,
+        },
+      });
+    } catch (err: unknown) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        const winner = await this.prisma.event_attendees.findFirst({
+          where: {
+            event_id: eventId,
+            tenant_id: tenantId,
+            user_id: userId,
+            deleted_at: null,
+          },
+          select: { id: true },
+        });
+        if (winner) {
+          return this.updateResponse(winner.id, status, now);
+        }
+      }
+      throw err;
+    }
   }
 }

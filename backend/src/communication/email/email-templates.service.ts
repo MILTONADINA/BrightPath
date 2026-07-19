@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EmailSenderService } from './email-sender.service';
 import { EmailResult } from './email.service';
+import { escapeHtml } from '../../common/escape-html';
 
 @Injectable()
 export class EmailTemplatesService {
@@ -58,7 +59,7 @@ export class EmailTemplatesService {
     const raw = String(value);
     // URL-bearing placeholders must be safe https links before embedding.
     if (/url$/i.test(key) && !this.isSafeHttpsUrl(raw)) return '';
-    return this.escapeHtml(raw);
+    return escapeHtml(raw);
   }
 
   private isSafeHttpsUrl(value: string): boolean {
@@ -67,15 +68,6 @@ export class EmailTemplatesService {
     } catch {
       return false;
     }
-  }
-
-  private escapeHtml(value: string): string {
-    return value
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
   }
 
   private getTemplateContent(template: string): string {

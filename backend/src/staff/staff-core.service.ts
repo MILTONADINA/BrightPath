@@ -5,6 +5,7 @@ import {
   InternalServerErrorException,
   ConflictException,
   NotFoundException,
+  HttpException,
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -127,6 +128,13 @@ export class StaffCoreService {
       });
     } catch (error) {
       await this.supabase.auth.admin.deleteUser(userId);
+      // A deliberately-thrown HttpException (e.g. NotFound 'Tenant has no
+      // organization defined', or a validation 400) already carries the correct
+      // client status — re-throw it as-is. Wrapping it in a 500 would mask the
+      // real status AND fire a false Sentry alert.
+      if (error instanceof HttpException) {
+        throw error;
+      }
       // A duplicate staff_number (unique[tenant_id, staff_number]) is a client
       // conflict, not a server fault — 409, not a 500 + false Sentry alert. The
       // wrapping InternalServerError would otherwise mask P2002 from the filter.

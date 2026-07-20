@@ -46,6 +46,7 @@ class NotificationRouter {
         return '/payments/fees/${(id != null && id.isNotEmpty) ? id : 'current'}';
       case 'grade':
       case 'grades':
+      case 'grade_release': // backend grade-release push data.type
         return '/grades';
       case 'attendance':
         return '/attendance';
@@ -67,11 +68,14 @@ class NotificationRouter {
       return _bareRouteCanonical[explicit] ?? explicit;
     }
 
-    // Structured fallback: {type, id}.
-    final type = data['type'];
-    if (type is String) {
-      final id = data['id'];
-      final route = _routeForType(type, id is String ? id : id?.toString());
+    // Structured fallback: {type, id}. R66: also try `category` — fee-reminder /
+    // absence / grade-posted pushes carry the severity in `type` and the
+    // routable value ('fee'/'attendance'/'grade') only in `category`.
+    final id = data['id'];
+    final idStr = id is String ? id : id?.toString();
+    for (final key in [data['type'], data['category']]) {
+      if (key is! String) continue;
+      final route = _routeForType(key, idStr);
       if (route != null && _isAllowed(route)) {
         return _bareRouteCanonical[route] ?? route;
       }

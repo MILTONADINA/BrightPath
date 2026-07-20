@@ -12,6 +12,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { CommunicationService } from './communication.service';
 import { PrincipalService } from '../principal/principal.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -78,6 +79,10 @@ export class CommunicationBroadcastsController {
 
   @Post('broadcasts')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  // R66: a tenant-wide fan-out (push + in-app to every member) — tighten to the
+  // same 5/60s as the sibling costly senders (sms/report-card-email), not just
+  // the loose global 120/60s default.
+  @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({
     summary:
       'Send a broadcast message to a group (all parents, all teachers, etc.)',

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -109,19 +113,50 @@ export class BoardingWardenAllocationsService {
   ) {
     const approvedAt =
       target === 'active' ? Prisma.sql`now()` : Prisma.sql`approved_at`;
+    // R66: enforce boarding_houses.capacity atomically on approval — the active
+    // count must be BELOW capacity, checked inside the CAS WHERE so an approval
+    // that would over-fill the house matches 0 rows (mirrors bed allocateBed).
     const [updated] = await this.prisma.$queryRaw<
       Array<Record<string, unknown>>
     >(
       Prisma.sql`
-        UPDATE public.boarding_house_allocations
+        UPDATE public.boarding_house_allocations a
         SET status = ${target}, approved_at = ${approvedAt}, updated_at = now()
-        WHERE id = ${allocationId}::uuid
-          AND tenant_id = ${tenantId}::uuid
-          AND status = 'pending'
+        WHERE a.id = ${allocationId}::uuid
+          AND a.tenant_id = ${tenantId}::uuid
+          AND a.status = 'pending'
+          AND (
+            ${target} <> 'active'
+            OR (
+              SELECT count(*) FROM public.boarding_house_allocations x
+              WHERE x.boarding_house_id = a.boarding_house_id
+                AND x.tenant_id = a.tenant_id
+                AND x.status = 'active'
+            ) < (
+              SELECT h.capacity FROM public.boarding_houses h
+              WHERE h.id = a.boarding_house_id
+            )
+          )
         RETURNING *
       `,
     );
-    if (!updated) throw new NotFoundException('Allocation not found');
+    if (!updated) {
+      // Distinguish an at-capacity rejection from a genuine not-found.
+      if (target === 'active') {
+        const [stillPending] = await this.prisma.$queryRaw<Array<{ id: string }>>(
+          Prisma.sql`
+            SELECT id FROM public.boarding_house_allocations
+            WHERE id = ${allocationId}::uuid
+              AND tenant_id = ${tenantId}::uuid
+              AND status = 'pending'
+          `,
+        );
+        if (stillPending) {
+          throw new BadRequestException('Boarding house is at full capacity');
+        }
+      }
+      throw new NotFoundException('Allocation not found');
+    }
     return updated;
   }
 }

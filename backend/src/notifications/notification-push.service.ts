@@ -89,7 +89,12 @@ export class NotificationPushService implements OnModuleInit {
       notification: { title: notification.title, body: notification.message },
       data: {
         notificationId: notification.id,
+        // `type` is the SEVERITY (info/warning) — not routable. R66: also carry
+        // the routable `category` (grade/fee/attendance) so the Flutter router
+        // can deep-link fee-reminder / absence / grade-posted pushes (whose data
+        // has no routable `type`) to the right screen.
         type: notification.type,
+        category: notification.category ?? '',
         tenantId: notification.tenantId,
         ...(notification.data
           ? Object.fromEntries(

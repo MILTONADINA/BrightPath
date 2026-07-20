@@ -13,6 +13,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PaymentsService } from './payments.service';
 import { InvoicesService } from './invoices.service';
+import { FinanceStudentsService } from './finance-students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
@@ -32,6 +33,7 @@ export class FinanceStudentFinanceController {
   constructor(
     private readonly paymentService: PaymentsService,
     private readonly invoiceService: InvoicesService,
+    private readonly studentsService: FinanceStudentsService,
   ) {}
 
   @Get('students/:studentId/summary')
@@ -42,29 +44,22 @@ export class FinanceStudentFinanceController {
     @Request() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
-    // R9-06-sib: totalPaid MUST count only settled money. The payments table
-    // holds 'pending'/'initiated' rows (every M-Pesa/Stripe/MoMo initiation
-    // persists a pending row before settlement) plus 'failed'/'refunded'/'voided'
-    // rows; summing those into totalPaid counts un-settled money as paid and
-    // understates the outstanding balance staff act on. We fetch a tenant-scoped
-    // status:'completed' set for the total (mirrors finance-students.service
-    // getStatement + finance-analytics mrr) while the display list still surfaces
-    // every status to the user.
-    // R62/R45: BOTH totals MUST be UNBOUNDED tenant+student-scoped aggregates,
-    // never a reduce over a 100-row display list. totalInvoiced already was;
-    // totalPaid used to reduce over the capped completed-payments findAll, so a
-    // student with >100 completed installments had paid truncated — overstating
-    // the balance (phantom debt → false dunning). Now both are full aggregates.
-    const [invoices, payments, totalPaid, totalInvoiced] = await Promise.all([
-      this.invoiceService.findAll(req.user.sub, studentId),
-      this.paymentService.findAll(req.user.sub, studentId),
-      this.paymentService.sumCompletedForStudent(req.user.sub, studentId),
-      this.invoiceService.sumTotalForStudent(req.user.sub, studentId),
-    ]);
+    // R66: delegate to the canonical getStatement so this summary can NEVER
+    // diverge from it. Both totals come from the INVOICE LEDGER over the owing
+    // set (Σtotal_amount − Σamount_paid, status notIn cancelled/refunded/draft).
+    // The prior split (Σinvoice.total_amount all-status vs Σpayments completed)
+    // showed 0 owed after a manual refund (which decrements amount_paid but
+    // leaves the payment 'completed') and inflated debt with cancelled/draft
+    // invoices — contradicting getStatement for the same student.
+    const stmt = await this.studentsService.getStatement(req.user.sub, studentId);
     return {
-      invoices,
-      payments,
-      summary: { totalInvoiced, totalPaid, balance: totalInvoiced - totalPaid },
+      invoices: stmt.invoices,
+      payments: stmt.payments,
+      summary: {
+        totalInvoiced: stmt.summary.totalInvoiced,
+        totalPaid: stmt.summary.totalPaid,
+        balance: stmt.summary.totalOutstanding,
+      },
     };
   }
 

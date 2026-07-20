@@ -121,4 +121,17 @@ describe('BoardingWardenAllocationsService (R85-xx)', () => {
       service.transition('missing', 'tenant-4', 'rejected'),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  it('R66: transition throws at-capacity when approval would exceed house capacity', async () => {
+    // The capacity-guarded UPDATE matches 0 rows (active count >= capacity)...
+    queryRaw
+      .mockResolvedValueOnce([])
+      // ...but the row IS still pending, so it's an at-capacity rejection, not 404.
+      .mockResolvedValueOnce([{ id: 'al1' }]);
+    await expect(
+      service.transition('al1', 'tenant-4', 'active'),
+    ).rejects.toThrow(/capacity/i);
+    // The UPDATE now carries the capacity subquery.
+    expect(callSql(0)).toContain('boarding_houses');
+  });
 });

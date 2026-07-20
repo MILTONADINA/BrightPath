@@ -812,6 +812,25 @@ describe('AssessmentsService', () => {
     );
   });
 
+  it('R66: updateStatus sets workflow_status for submitted (buckets as inReview, not pending)', async () => {
+    // A draft → submitted transition must stamp workflow_status='submitted' so
+    // the HOD workflowStats counts it under inReview.
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'draft',
+    });
+    mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
+    await service.updateStatus('a1', tenantId, 'submitted');
+    expect(mockPrisma.assessments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: 'submitted',
+          workflow_status: 'submitted',
+        }),
+      }),
+    );
+  });
+
   it('updateStatus throws 409 when the status was flipped concurrently', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'a1',

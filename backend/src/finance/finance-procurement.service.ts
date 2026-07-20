@@ -98,17 +98,18 @@ export class FinanceProcurementService {
   ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    // Read the current status first so the state machine can be enforced — a
-    // bare updateMany would let an already-approved requisition be re-approved
-    // (re-stamping approved_by/approved_at) or a terminal one be driven back to
-    // pending (mirror the assessments-grades status-transition guard).
+    // Read the current status first to enforce the state machine (a bare
+    // updateMany would let a terminal requisition be re-approved / reverted).
     const current = await this.prisma.purchase_requisitions.findFirst({
       where: { id, tenant_id: t },
-      select: { status: true },
+      select: { status: true, requested_by: true },
     });
     if (!current) throw new NotFoundException('Requisition not found');
     const from = current.status ?? 'pending';
     assertRequisitionTransition(from, dto.status);
+    // R66: SoD — the requester must not approve their OWN requisition.
+    if (dto.status === 'approved' && current.requested_by === userId)
+      throw new ForbiddenException('You cannot approve your own requisition');
 
     const data: Record<string, unknown> = {
       status: dto.status,

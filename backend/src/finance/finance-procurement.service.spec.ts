@@ -148,6 +148,18 @@ describe('FinanceProcurementService', () => {
     expect(call.where.status).toBe('pending');
   });
 
+  it('R66: updateRequisitionStatus blocks the requester approving their OWN requisition (SoD)', async () => {
+    // Pre-read returns requested_by === the approver → self-approval.
+    prisma.purchase_requisitions.findFirst.mockResolvedValueOnce({
+      status: 'pending',
+      requested_by: U,
+    });
+    await expect(
+      service.updateRequisitionStatus(U, 'r-1', { status: 'approved' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.purchase_requisitions.updateMany).not.toHaveBeenCalled();
+  });
+
   it('updateRequisitionStatus 409s on a concurrent status change (compare-and-set miss)', async () => {
     prisma.purchase_requisitions.findFirst.mockResolvedValueOnce({
       status: 'pending',

@@ -12,6 +12,7 @@ import { FinanceReconciliationController } from './finance/finance-reconciliatio
 import { FeeStructuresService } from './finance/fee-structures.service';
 import { InvoicesService } from './finance/invoices.service';
 import { PaymentsService } from './finance/payments.service';
+import { FinanceStudentsService } from './finance/finance-students.service';
 import { ReconciliationService } from './finance/reconciliation.service';
 import { RefundsService } from './finance/refunds.service';
 import { PrismaService } from './prisma/prisma.service';
@@ -92,6 +93,8 @@ describe('FinanceController', () => {
     payments: { findMany: jest.fn() },
   };
 
+  // R66: getStudentFinancialSummary now delegates to the canonical getStatement.
+  const mockStudentsService = { getStatement: jest.fn() };
   const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
   const mockReqNoTenant = { user: { sub: 'user-1', tenant_id: '' } } as any;
 
@@ -112,6 +115,7 @@ describe('FinanceController', () => {
         { provide: FeeStructuresService, useValue: mockFeeService },
         { provide: InvoicesService, useValue: mockInvoiceService },
         { provide: PaymentsService, useValue: mockPaymentService },
+        { provide: FinanceStudentsService, useValue: mockStudentsService },
         { provide: ReconciliationService, useValue: mockReconciliationService },
         { provide: RefundsService, useValue: mockRefundsService },
         { provide: PrismaService, useValue: mockPrisma },
@@ -491,39 +495,20 @@ describe('FinanceController', () => {
   // ── Student Financial Summary ───────────────────────────────────────
 
   describe('getStudentFinancialSummary', () => {
-    it('should return invoices, payments, and computed summary', async () => {
-      mockInvoiceService.findAll.mockResolvedValue([
-        { total_amount: 1000 },
-        { total_amount: 500 },
-      ]);
-      // R62: totalInvoiced comes from the unbounded aggregate, not the list.
-      mockInvoiceService.sumTotalForStudent.mockResolvedValue(1500);
-      // display list (all statuses) surfaced to the user.
-      mockPaymentService.findAll.mockResolvedValue([
-        { amount: 800 },
-        { amount: 200, status: 'pending' },
-      ]);
-      // R45: totalPaid now comes from the unbounded completed-only aggregate.
-      mockPaymentService.sumCompletedForStudent.mockResolvedValue(800);
+    // R66: delegates to the canonical getStatement (both totals from the invoice
+    // ledger over the owing set) so it can never diverge from the statement view.
+    it('delegates to getStatement and maps totalOutstanding → balance', async () => {
+      mockStudentsService.getStatement.mockResolvedValue({
+        invoices: [{ total_amount: 1000 }, { total_amount: 500 }],
+        payments: [{ amount: 800 }, { amount: 200, status: 'pending' }],
+        summary: { totalInvoiced: 1500, totalPaid: 800, totalOutstanding: 700 },
+      });
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,
         'student-1',
       );
-      expect(mockInvoiceService.findAll).toHaveBeenCalledWith(
-        'user-1',
-        'student-1',
-      );
-      expect(mockInvoiceService.sumTotalForStudent).toHaveBeenCalledWith(
-        'user-1',
-        'student-1',
-      );
-      expect(mockPaymentService.findAll).toHaveBeenCalledWith(
-        'user-1',
-        'student-1',
-      );
-      // totalPaid is the unbounded completed aggregate, not a capped reduce.
-      expect(mockPaymentService.sumCompletedForStudent).toHaveBeenCalledWith(
+      expect(mockStudentsService.getStatement).toHaveBeenCalledWith(
         'user-1',
         'student-1',
       );
@@ -532,60 +517,44 @@ describe('FinanceController', () => {
         totalPaid: 800,
         balance: 700,
       });
+      // The divergent per-source sums are NO LONGER used.
+      expect(mockInvoiceService.sumTotalForStudent).not.toHaveBeenCalled();
+      expect(mockPaymentService.sumCompletedForStudent).not.toHaveBeenCalled();
     });
 
-    // R62 regression: with >100 lifetime invoices the display list (findAll) is
-    // take:100-capped, so totalInvoiced MUST follow the unbounded aggregate, not
-    // the capped list sum — otherwise the balance is understated / negative.
-    it('uses the unbounded aggregate for totalInvoiced, not the capped list', async () => {
-      mockInvoiceService.findAll.mockResolvedValue([
-        { total_amount: 6000 },
-        { total_amount: 3000 },
-      ]);
-      mockInvoiceService.sumTotalForStudent.mockResolvedValue(250000);
-      mockPaymentService.findAll.mockResolvedValue([]);
-      mockPaymentService.sumCompletedForStudent.mockResolvedValue(100000);
-
+    // R66: a manual refund decrements invoice.amount_paid but leaves the payment
+    // 'completed'; the ledger-sourced getStatement reflects the re-owing balance
+    // (the old payment-completed-sum wrongly showed 0 owed).
+    it('reflects the ledger balance after a refund (re-owing, not zero)', async () => {
+      mockStudentsService.getStatement.mockResolvedValue({
+        invoices: [],
+        payments: [{ amount: 1000, status: 'completed' }],
+        summary: { totalInvoiced: 1000, totalPaid: 0, totalOutstanding: 1000 },
+      });
       const result = await controller.getStudentFinancialSummary(
         mockReq,
         'student-1',
       );
-      expect(result.summary).toEqual({
-        totalInvoiced: 250000,
-        totalPaid: 100000,
-        balance: 150000,
-      });
+      expect(result.summary.balance).toBe(1000);
     });
 
-    // R9-06-sib regression: pending/failed/refunded payments MUST NOT count as
-    // paid. The display list still surfaces them, but totalPaid is sourced from
-    // the status:'completed' fetch only.
-    it('excludes non-completed payments from totalPaid', async () => {
-      mockInvoiceService.findAll.mockResolvedValue([{ total_amount: 1000 }]);
-      mockInvoiceService.sumTotalForStudent.mockResolvedValue(1000);
-      // display list surfaces every status; the completed-only aggregate is the
-      // source of totalPaid.
-      mockPaymentService.findAll.mockResolvedValue([
-        { amount: 300, status: 'completed' },
-        { amount: 500, status: 'pending' },
-        { amount: 200, status: 'failed' },
-        { amount: 100, status: 'refunded' },
-      ]);
-      mockPaymentService.sumCompletedForStudent.mockResolvedValue(300);
-
+    it('surfaces the statement display lists verbatim', async () => {
+      mockStudentsService.getStatement.mockResolvedValue({
+        invoices: [{ id: 'i1' }],
+        payments: [
+          { amount: 300, status: 'completed' },
+          { amount: 500, status: 'pending' },
+          { amount: 200, status: 'failed' },
+          { amount: 100, status: 'refunded' },
+        ],
+        summary: { totalInvoiced: 1000, totalPaid: 300, totalOutstanding: 700 },
+      });
       const result = await controller.getStudentFinancialSummary(
         mockReq,
         'student-1',
       );
-      // Naive row-sum would be 1100 and wrongly show a credit balance; only the
-      // 300 completed payment counts.
-      expect(result.summary).toEqual({
-        totalInvoiced: 1000,
-        totalPaid: 300,
-        balance: 700,
-      });
-      // The user still SEES every payment status in the list (4 rows).
       expect(result.payments).toHaveLength(4);
+      expect(result.invoices).toHaveLength(1);
     });
   });
 
@@ -868,11 +837,12 @@ describe('FinanceController', () => {
   });
 
   describe('getStudentFinancialSummary — zero amounts', () => {
-    it('should handle empty invoices and payments', async () => {
-      mockInvoiceService.findAll.mockResolvedValue([]);
-      mockInvoiceService.sumTotalForStudent.mockResolvedValue(0);
-      mockPaymentService.findAll.mockResolvedValue([]);
-      mockPaymentService.sumCompletedForStudent.mockResolvedValue(0);
+    it('should handle an empty statement', async () => {
+      mockStudentsService.getStatement.mockResolvedValue({
+        invoices: [],
+        payments: [],
+        summary: { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0 },
+      });
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,
@@ -1484,15 +1454,12 @@ describe('FinanceController', () => {
   // Branch coverage — getStudentFinancialSummary
   // =========================================================================
   describe('branch coverage — getStudentFinancialSummary', () => {
-    it('should calculate summary correctly', async () => {
-      mockInvoiceService.findAll.mockResolvedValue([
-        { total_amount: '100' },
-        { total_amount: '200' },
-      ]);
-      // R62: total is the unbounded aggregate, independent of the display list.
-      mockInvoiceService.sumTotalForStudent.mockResolvedValue(300);
-      mockPaymentService.findAll.mockResolvedValue([{ amount: '50' }]);
-      mockPaymentService.sumCompletedForStudent.mockResolvedValue(50);
+    it('should map the statement summary correctly', async () => {
+      mockStudentsService.getStatement.mockResolvedValue({
+        invoices: [{ total_amount: '100' }, { total_amount: '200' }],
+        payments: [{ amount: '50' }],
+        summary: { totalInvoiced: 300, totalPaid: 50, totalOutstanding: 250 },
+      });
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,
@@ -1504,11 +1471,12 @@ describe('FinanceController', () => {
       expect(result.summary.balance).toBe(250);
     });
 
-    it('should handle null amounts', async () => {
-      mockInvoiceService.findAll.mockResolvedValue([{ total_amount: null }]);
-      mockInvoiceService.sumTotalForStudent.mockResolvedValue(0);
-      mockPaymentService.findAll.mockResolvedValue([{ amount: null }]);
-      mockPaymentService.sumCompletedForStudent.mockResolvedValue(0);
+    it('should handle a zero statement', async () => {
+      mockStudentsService.getStatement.mockResolvedValue({
+        invoices: [{ total_amount: null }],
+        payments: [{ amount: null }],
+        summary: { totalInvoiced: 0, totalPaid: 0, totalOutstanding: 0 },
+      });
 
       const result = await controller.getStudentFinancialSummary(
         mockReq,

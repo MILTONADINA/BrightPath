@@ -150,6 +150,8 @@ describe('JssService', () => {
         id: true,
         staff_number: true,
         designation: true,
+        // R70: selected only to null-out a soft-deleted patron in the mapper.
+        deleted_at: true,
         profiles: { select: { full_name: true } },
       },
     });

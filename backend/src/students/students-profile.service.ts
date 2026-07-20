@@ -78,19 +78,24 @@ export class StudentsProfileService {
     if (studentId) where.student_id = studentId;
     if (counselorId) where.counselor_id = counselorId;
 
-    return this.prisma.counseling_sessions.findMany({
+    const sessions = await this.prisma.counseling_sessions.findMany({
       where,
       include: {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },
         },
         staff: {
-          select: { users: { select: { first_name: true, last_name: true } } },
+          select: {
+            deleted_at: true, // R70: to null-out a soft-deleted counselor below
+            users: { select: { first_name: true, last_name: true } },
+          },
         },
       },
       orderBy: { session_date: 'desc' },
       take: 100,
     });
+    // R70: hide a soft-deleted counselor (no cascade nulls counselor_id).
+    return sessions.map((s) => ({ ...s, staff: s.staff?.deleted_at ? null : s.staff }));
   }
 
   async createCounselingSession(

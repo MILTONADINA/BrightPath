@@ -46,8 +46,14 @@ export class ImmunizationsController {
     return tenantId;
   }
 
-  private auditRead(req: Request, scope: string, studentId?: string): void {
-    this.auditService.log({
+  // R70: AWAITED — a READ of medical PII has no mutation row as evidence, and a
+  // fire-and-forget write is dropped when the Vercel instance freezes post-response.
+  private auditRead(
+    req: Request,
+    scope: string,
+    studentId?: string,
+  ): Promise<void> {
+    return this.auditService.logAwait({
       tenantId: req.user?.tenant_id ?? '',
       userId: req.user?.sub ?? '',
       action: 'READ',
@@ -72,14 +78,14 @@ export class ImmunizationsController {
   @ApiOperation({ summary: 'Vaccinations due within N days' })
   @ApiQuery({ name: 'daysAhead', required: false, example: 30 })
   @ApiResponse({ status: 200, description: 'Upcoming vaccinations' })
-  upcoming(
+  async upcoming(
     @Req() req: Request,
     @Optional()
     @Query('daysAhead', new ParseIntPipe({ optional: true }))
     daysAhead?: number,
   ) {
     const tenantId = this.tenantOrThrow(req);
-    this.auditRead(req, 'upcoming');
+    await this.auditRead(req, 'upcoming');
     return this.service.upcoming(tenantId, daysAhead ?? 30);
   }
 
@@ -92,9 +98,9 @@ export class ImmunizationsController {
     description: 'Comma-separated vaccine names',
   })
   @ApiResponse({ status: 200, description: 'Coverage statistics' })
-  coverage(@Req() req: Request, @Query('vaccines') vaccines?: string) {
+  async coverage(@Req() req: Request, @Query('vaccines') vaccines?: string) {
     const tenantId = this.tenantOrThrow(req);
-    this.auditRead(req, 'coverage');
+    await this.auditRead(req, 'coverage');
     const names = vaccines
       ? vaccines
           .split(',')
@@ -109,12 +115,12 @@ export class ImmunizationsController {
   @ApiOperation({ summary: "A student's immunization history" })
   @ApiParam({ name: 'studentId', description: 'Student UUID' })
   @ApiResponse({ status: 200, description: 'Immunization history' })
-  findByStudent(
+  async findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ) {
     const tenantId = this.tenantOrThrow(req);
-    this.auditRead(req, 'student-history', studentId);
+    await this.auditRead(req, 'student-history', studentId);
     return this.service.findByStudent(tenantId, studentId);
   }
 

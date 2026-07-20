@@ -47,9 +47,9 @@ export class ClinicVisitsController {
     return tenantId;
   }
 
-  /** Log access to children's clinic PII (GDPR/data-privacy access trail). */
-  private auditRead(req: Request, scope: string, studentId?: string): void {
-    this.auditService.log({
+  // R70: AWAITED clinic-PII access trail (fire-and-forget is dropped on serverless).
+  private auditRead(req: Request, scope: string, studentId?: string) {
+    return this.auditService.logAwait({
       tenantId: req.user?.tenant_id ?? '',
       userId: req.user?.sub ?? '',
       action: 'READ',
@@ -75,7 +75,7 @@ export class ClinicVisitsController {
   @ApiQuery({ name: 'endDate', required: false, example: '2026-06-30' })
   @ApiQuery({ name: 'attendedBy', required: false })
   @ApiResponse({ status: 200, description: 'List of clinic visits' })
-  findAll(
+  async findAll(
     @Req() req: Request,
     @Query('studentId') studentId?: string,
     @Query('startDate') startDate?: string,
@@ -83,7 +83,7 @@ export class ClinicVisitsController {
     @Query('attendedBy') attendedBy?: string,
   ) {
     const tenantId = this.tenantOrThrow(req);
-    this.auditRead(req, 'tenant-list');
+    await this.auditRead(req, 'tenant-list');
     return this.service.findAll(tenantId, {
       studentId,
       startDate,
@@ -115,12 +115,12 @@ export class ClinicVisitsController {
   @ApiOperation({ summary: "A student's clinic-visit history" })
   @ApiParam({ name: 'studentId', description: 'Student UUID' })
   @ApiResponse({ status: 200, description: 'Student clinic history' })
-  findByStudent(
+  async findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ) {
     const tenantId = this.tenantOrThrow(req);
-    this.auditRead(req, 'student-history', studentId);
+    await this.auditRead(req, 'student-history', studentId);
     return this.service.findByStudent(tenantId, studentId);
   }
 

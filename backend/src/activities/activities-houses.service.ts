@@ -16,9 +16,30 @@ export class ActivitiesHousesService {
 
   // ── Houses ────────────────────────────────────────────────────────────
   async findHouses(tenantId: string) {
+    // R70: student_house_assignments is one row PER (student, academic_year), and
+    // assignStudentToHouse never sets is_active=false — so an unfiltered _count
+    // accumulates EVERY member the house ever had across all years (a student who
+    // moved houses still counts in the old one), inflating the roster yearly.
+    // Count only the CURRENT year's active members (mirrors activities-core's
+    // status-scoped _count).
+    const currentYear = await this.prisma.academic_years.findFirst({
+      where: { tenant_id: tenantId, is_current: true },
+      select: { id: true },
+    });
     return this.prisma.houses.findMany({
       where: { tenant_id: tenantId },
-      include: { _count: { select: { student_house_assignments: true } } },
+      include: {
+        _count: {
+          select: {
+            student_house_assignments: {
+              where: {
+                is_active: true,
+                ...(currentYear ? { academic_year_id: currentYear.id } : {}),
+              },
+            },
+          },
+        },
+      },
       orderBy: { name: 'asc' },
       take: 100,
     });

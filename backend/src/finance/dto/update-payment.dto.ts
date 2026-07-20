@@ -13,20 +13,21 @@ import {
 } from 'class-validator';
 
 /**
- * Whitelisted payment statuses for a PATCH. 'completed'/'paid' are the only
- * money-received states (see isMoneyReceived / contributesToInvoice) — they
- * gate creditInvoice(), so a free-form string could flip a payment into a
- * money-received state (or any other value) and pollute reporting. This is the
- * union of the receipt-verification set and the 'paid' money-received status.
+ * Whitelisted payment statuses — MUST match the DB CHECK chk_payments_status
+ * (migration 20260216000001) exactly, or an accepted-but-unpersistable value
+ * raises Postgres 23514 (surfaced as an unhandled 500). R70: the prior set
+ * advertised 'paid'/'rejected'/'flagged', none of which the CHECK permits — a
+ * finance user sending those documented values got an opaque 500. 'completed'
+ * is the payment money-received state (isMoneyReceived / contributesToInvoice);
+ * 'paid' is an INVOICE status, never a payment status here.
  */
 export const PAYMENT_UPDATE_STATUSES = [
   'pending',
   'completed',
-  'paid',
   'failed',
+  'cancelled',
+  'refunded',
   'verified',
-  'rejected',
-  'flagged',
 ] as const;
 
 /**

@@ -22,8 +22,23 @@ export class AuditService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Fire-and-forget audit persist for mutation actions (the mutation's own row
+   * is the primary evidence, so a dropped audit row is tolerable). NEVER blocks.
+   */
   log(params: AuditLogParams): void {
-    // Structured log for Loki/Grafana visibility
+    void this.logAwait(params);
+  }
+
+  /**
+   * Awaitable audit persist — use for actions that MUST leave a durable record
+   * (a READ of sensitive PII has NO mutation row as secondary evidence, and on
+   * Vercel serverless a post-response fire-and-forget write is dropped when the
+   * instance freezes). Awaits the create; swallows DB failures so auditing never
+   * breaks the request.
+   */
+  async logAwait(params: AuditLogParams): Promise<void> {
+    // Structured log for Loki/Grafana visibility (synchronous).
     this.logger.log(
       JSON.stringify({
         message: 'AUDIT',
@@ -34,10 +49,8 @@ export class AuditService {
         userId: params.userId,
       }),
     );
-
-    // Fire-and-forget DB persist — NEVER blocks the main operation
-    this.prisma.audit_logs
-      .create({
+    try {
+      await this.prisma.audit_logs.create({
         data: {
           tenant_id: params.tenantId,
           user_id: params.userId,
@@ -49,10 +62,10 @@ export class AuditService {
           user_agent: params.userAgent,
           status: 'success',
         },
-      })
-      .catch((err: Error) => {
-        this.logger.warn(`Audit log failed: ${err.message}`);
       });
+    } catch (err) {
+      this.logger.warn(`Audit log failed: ${(err as Error).message}`);
+    }
   }
 
   /**

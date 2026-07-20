@@ -89,7 +89,12 @@ export function useAssignmentSubmissionsData(assignmentId: string) {
       score: gradeScore,
       grade: gradeGrade || undefined,
       feedback: gradeFeedback || undefined,
-      return_to_student: true,
+      // R70: the Grade dialog FINALIZES a grade (status='graded'). Sending
+      // return_to_student:true persisted status='returned', which reopens the
+      // submission and WIPES the score/feedback on resubmit (assignment-submit
+      // helper clearGrade) — the separate handleReturn/ReturnDialog path is the
+      // one that returns a submission for revision.
+      return_to_student: false,
     });
 
     setGradeDialogOpen(false);

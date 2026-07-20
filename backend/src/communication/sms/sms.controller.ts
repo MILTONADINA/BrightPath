@@ -12,13 +12,12 @@ import { SendSmsDto, SendBulkSmsDto } from './dto/send-sms.dto';
 @ApiBearerAuth('supabase-jwt')
 @Controller('sms')
 @UseGuards(SupabaseGuard, RolesGuard)
-@Roles(
-  UserRole.ADMIN,
-  UserRole.SCHOOL_ADMIN,
-  UserRole.PRINCIPAL,
-  UserRole.HOD,
-  UserRole.TEACHER,
-)
+// R70: paid external dispatch (billable Africa's Talking, and send-bulk fans out
+// to the WHOLE tenant's parents/staff) with NO per-caller audience scoping —
+// restrict to admin-tier, matching the sibling mass-comms endpoints
+// (notification-broadcast /bulk, communication /broadcasts = ADMIN/PRINCIPAL).
+// A subject TEACHER/HOD must not blast school-wide paid SMS.
+@Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL)
 export class SmsController {
   constructor(private readonly smsService: SmsService) {}
 

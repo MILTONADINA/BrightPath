@@ -32,18 +32,17 @@ export class JssClubsService {
     };
     if (category && category !== 'All') where.category = category;
 
-    return this.prisma.student_clubs.findMany({
+    const clubs = await this.prisma.student_clubs.findMany({
       where,
       include: {
-        // PII clamp: the club list is served to STUDENT callers. Never project
-        // the full patron staff row (salary/national_id/bank_*/tax_pin/nssf/
-        // nhif/tsc/DOB/address/emergency_*) — only the identity fields the UI
-        // renders. Mirrors StaffByUserService's safe projection.
+        // PII clamp (STUDENT-served): identity fields only, never salary/PII.
+        // deleted_at is selected only to null-out a soft-deleted patron below.
         staff: {
           select: {
             id: true,
             staff_number: true,
             designation: true,
+            deleted_at: true,
             profiles: { select: { full_name: true } },
           },
         },
@@ -52,6 +51,8 @@ export class JssClubsService {
       orderBy: { name: 'asc' },
       take: 100,
     });
+    // R70: a soft-deleted patron keeps pointing here (no cascade) — hide them.
+    return clubs.map((c) => ({ ...c, staff: c.staff?.deleted_at ? null : c.staff }));
   }
 
   async getClubMemberships(

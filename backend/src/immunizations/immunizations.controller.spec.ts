@@ -26,7 +26,7 @@ describe('ImmunizationsController', () => {
       upcoming: jest.fn().mockResolvedValue([]),
       coverage: jest.fn().mockResolvedValue({}),
     } as unknown as jest.Mocked<ImmunizationsService>;
-    audit = { log: jest.fn() };
+    audit = { log: jest.fn(), logAwait: jest.fn() }; // R70: READ audits awaited
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ImmunizationsController],
@@ -77,7 +77,7 @@ describe('ImmunizationsController', () => {
     it('uses the provided daysAhead and audits', async () => {
       await controller.upcoming(req(), 14);
       expect(service.upcoming).toHaveBeenCalledWith('tenant-1', 14);
-      expect(audit.log).toHaveBeenCalledWith(
+      expect(audit.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({ changes: { scope: 'upcoming' } }),
       );
     });
@@ -89,7 +89,7 @@ describe('ImmunizationsController', () => {
 
     it('audits with empty userId when sub is absent', async () => {
       await controller.upcoming(req({ user: { tenant_id: 'tenant-1' } }));
-      expect(audit.log).toHaveBeenCalledWith(
+      expect(audit.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({ userId: '' }),
       );
     });
@@ -110,7 +110,7 @@ describe('ImmunizationsController', () => {
   it('findByStudent audits and delegates', async () => {
     await controller.findByStudent('stu-1', req());
     expect(service.findByStudent).toHaveBeenCalledWith('tenant-1', 'stu-1');
-    expect(audit.log).toHaveBeenCalledWith(
+    expect(audit.logAwait).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceId: 'stu-1',
         changes: { scope: 'student-history' },

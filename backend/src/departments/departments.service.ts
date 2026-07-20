@@ -25,8 +25,7 @@ export class DepartmentsService {
         code: data.code,
         description: data.description,
         head_of_department_id: data.head_of_department_id,
-        // Dual-write: school_id (legacy) ↔ organization_id (canonical, Q-3
-        // expand-contract) share the same value during the transition window.
+        // Dual-write: school_id (legacy) ↔ organization_id (canonical, Q-3).
         school_id: data.school_id,
         organization_id: data.school_id,
         budget_allocated: data.budget_allocated,
@@ -85,9 +84,10 @@ export class DepartmentsService {
       where: { id, tenant_id: tenantId },
       include: {
         staff_departments: {
+          // R70: hide soft-deleted staff (membership row survives, no cascade).
+          where: { staff: { deleted_at: null } },
           include: {
-            // PII clamp (HOD-exposed): only identity fields the dept UI renders —
-            // NEVER salary/national_id/bank_*/tax_pin/nssf/nhif/tsc/dob/address.
+            // PII clamp (HOD-exposed): identity fields only, never salary/PII.
             staff: {
               select: {
                 id: true,

@@ -8,7 +8,8 @@ import { AuditService } from '../audit/audit.service';
 
 describe('MedicalRecordsController', () => {
   let controller: MedicalRecordsController;
-  const mockAuditService = { log: jest.fn() };
+  // R70: READ audits are AWAITED via logAwait (durable on serverless).
+  const mockAuditService = { log: jest.fn(), logAwait: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -101,7 +102,7 @@ describe('MedicalRecordsController', () => {
     it('emits a READ audit row for the tenant-wide list access', async () => {
       mockMedRecordsService.findAll.mockResolvedValue([]);
       await controller.findAll(req);
-      expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'READ',
           resourceType: 'MedicalRecord',
@@ -127,7 +128,7 @@ describe('MedicalRecordsController', () => {
     it('emits a READ audit row carrying the actor, student and category', async () => {
       mockMedRecordsService.findByStudent.mockResolvedValue([{ id: 'mr1' }]);
       await controller.findByStudent('s1', req);
-      expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'READ',
           resourceType: 'MedicalRecord',
@@ -151,7 +152,7 @@ describe('MedicalRecordsController', () => {
     it('emits a READ audit row for emergency-info access', async () => {
       mockMedRecordsService.getEmergencyInfo.mockResolvedValue({});
       await controller.getEmergencyInfo('s1', req);
-      expect(mockAuditService.log).toHaveBeenCalledWith(
+      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'READ',
           resourceId: 's1',

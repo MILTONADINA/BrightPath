@@ -6,10 +6,12 @@ import {
   IsUUID,
   IsOptional,
   IsDateString,
+  IsIn,
   Min,
   Max,
   MaxLength,
 } from 'class-validator';
+import { PAYMENT_UPDATE_STATUSES } from './update-payment.dto';
 
 export class CreatePaymentDto {
   @ApiProperty({
@@ -87,11 +89,14 @@ export class CreatePaymentDto {
   @ApiPropertyOptional({
     description: 'Payment status',
     example: 'completed',
-    maxLength: 50,
+    enum: PAYMENT_UPDATE_STATUSES,
   })
   @IsOptional()
   @IsString()
   @MaxLength(50)
+  // R70: constrain to the DB CHECK chk_payments_status set — an out-of-vocab
+  // status ('success'/'paid'/'approved') otherwise raises Postgres 23514 → 500.
+  @IsIn(PAYMENT_UPDATE_STATUSES)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Additional notes' })

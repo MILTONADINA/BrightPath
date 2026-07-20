@@ -250,10 +250,12 @@ describe('finance DTO money bounds (F-018)', () => {
     });
   });
 
-  // R74: status gates creditInvoice() ('completed'/'paid' are money-received).
-  // A free-form string would flip payment state + pollute reporting, so the
-  // accepted set is whitelisted.
-  describe('UpdatePaymentDto.status (R74)', () => {
+  // R70: the accepted set MUST match the DB CHECK chk_payments_status exactly
+  // (pending/completed/failed/cancelled/refunded/verified). A value the CHECK
+  // rejects (previously 'paid'/'rejected'/'flagged') would pass @IsIn then raise
+  // Postgres 23514 → unhandled 500. 'completed' is the payment money-received
+  // state; 'paid' is an INVOICE status, never a payment status.
+  describe('UpdatePaymentDto.status (R70 — aligned to chk_payments_status)', () => {
     async function statusErrors(value: unknown) {
       const dto = plainToInstance(UpdatePaymentDto, { status: value });
       const errors = await validate(dto);
@@ -264,12 +266,23 @@ describe('finance DTO money bounds (F-018)', () => {
       expect(await statusErrors('hacked')).toBe(true);
     });
 
-    it('accepts the money-received completed status', async () => {
-      expect(await statusErrors('completed')).toBe(false);
+    it('accepts every DB-CHECK-permitted status', async () => {
+      for (const s of [
+        'pending',
+        'completed',
+        'failed',
+        'cancelled',
+        'refunded',
+        'verified',
+      ]) {
+        expect(await statusErrors(s)).toBe(false);
+      }
     });
 
-    it('accepts the money-received paid status', async () => {
-      expect(await statusErrors('paid')).toBe(false);
+    it('rejects values the DB CHECK forbids (would 500 on write)', async () => {
+      for (const s of ['paid', 'rejected', 'flagged', 'success']) {
+        expect(await statusErrors(s)).toBe(true);
+      }
     });
   });
 

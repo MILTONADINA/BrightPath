@@ -74,6 +74,31 @@ export class CommunicationBroadcastDispatchService {
       data.recipient_type,
       data.filter_ids ?? [],
     );
+
+    // R70: persist the idempotency log BEFORE the fan-out. The dedup guard above
+    // keys ONLY on a recent broadcast_logs row, so if the fan-out (tens of
+    // thousands of rows) partially committed and THEN the log write failed, a
+    // client retry within 60s would find no log, pass dedup, and re-blast the
+    // whole tenant (duplicate delivery). Writing the log first makes it the
+    // idempotency record; partial delivery on failure is reconciled by the
+    // delivery tracker — duplicate mass-delivery is the worse outcome.
+    const log = await this.prisma.broadcast_logs.create({
+      data: {
+        tenant_id: tenantId,
+        broadcast_type: data.recipient_type || 'all',
+        subject: audience,
+        content: data.message,
+        channels: ['push'],
+        recipient_count: recipientIds.length,
+        // Delivery is fan-out-and-forget here (no per-recipient confirmation),
+        // so do NOT claim sent_count = audience size before anything is sent —
+        // it stays 0 (queued) and is reconciled by the delivery tracker (R7-18).
+        sent_count: 0,
+        initiated_by: data.sender_id || null,
+        sent_at: null,
+      },
+    });
+
     // Deliver in bounded batches: resolveRecipients now yields the FULL audience
     // (possibly tens of thousands), so a single fan-out would be an unbounded
     // synchronous Promise.allSettled that could time out. Chunk the send so peak
@@ -95,22 +120,6 @@ export class CommunicationBroadcastDispatchService {
       );
     }
 
-    const log = await this.prisma.broadcast_logs.create({
-      data: {
-        tenant_id: tenantId,
-        broadcast_type: data.recipient_type || 'all',
-        subject: audience,
-        content: data.message,
-        channels: ['push'],
-        recipient_count: recipientIds.length,
-        // Delivery is fan-out-and-forget here (no per-recipient confirmation),
-        // so do NOT claim sent_count = audience size before anything is sent —
-        // it stays 0 (queued) and is reconciled by the delivery tracker (R7-18).
-        sent_count: 0,
-        initiated_by: data.sender_id || null,
-        sent_at: null,
-      },
-    });
     return {
       id: log.id,
       status: 'queued',

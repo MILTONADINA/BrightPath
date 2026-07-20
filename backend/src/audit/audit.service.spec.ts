@@ -88,24 +88,21 @@ describe('AuditService', () => {
       });
     });
 
-    it('should not crash when prisma create rejects (fire-and-forget)', () => {
-      const catchFn = jest.fn();
-      mockPrismaService.audit_logs.create.mockReturnValue({
-        catch: catchFn,
-      });
-
-      expect(() =>
-        service.log({
-          tenantId: 'tenant-1',
-          userId: 'user-1',
-          action: 'CREATE',
-          resourceType: 'staff',
-          resourceId: 'staff-1',
-        }),
-      ).not.toThrow();
-
-      // Verify catch handler is registered
-      expect(catchFn).toHaveBeenCalled();
+    it('should not crash when the audit persist rejects (R70: logAwait swallows)', async () => {
+      // R70: log() delegates to logAwait, which awaits the create in a try/catch
+      // and swallows failures — neither log() nor logAwait rejects.
+      mockPrismaService.audit_logs.create.mockRejectedValue(
+        new Error('db down'),
+      );
+      const params = {
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        action: 'CREATE' as const,
+        resourceType: 'staff',
+        resourceId: 'staff-1',
+      };
+      expect(() => service.log(params)).not.toThrow();
+      await expect(service.logAwait(params)).resolves.toBeUndefined();
     });
 
     it('should handle all action types', () => {

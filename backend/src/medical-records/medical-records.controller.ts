@@ -37,9 +37,10 @@ export class MedicalRecordsController {
     private readonly auditService: AuditService,
   ) {}
 
-  /** Record an access to children's medical PII (HIPAA/GDPR access log). */
-  private auditRead(req: Request, category: string, studentId?: string): void {
-    this.auditService.log({
+  // R70: AWAITED medical-PII access log — a READ has no mutation row as evidence
+  // and a fire-and-forget write is dropped when the Vercel instance freezes.
+  private auditRead(req: Request, category: string, studentId?: string) {
+    return this.auditService.logAwait({
       tenantId: req.user?.tenant_id ?? '',
       userId: req.user?.sub ?? '',
       action: 'READ',
@@ -71,9 +72,9 @@ export class MedicalRecordsController {
   @ApiResponse({ status: 200, description: 'List of medical records' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
-  findAll(@Req() req: Request) {
+  async findAll(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    this.auditRead(req, 'tenant-wide-list');
+    await this.auditRead(req, 'tenant-wide-list');
     return this.medicalRecordsService.findAll(tenantId);
   }
 
@@ -84,12 +85,12 @@ export class MedicalRecordsController {
   @ApiResponse({ status: 200, description: 'Student medical records returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
-  findByStudent(
+  async findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    this.auditRead(req, 'full-record', studentId);
+    await this.auditRead(req, 'full-record', studentId);
     return this.medicalRecordsService.findByStudent(studentId, tenantId);
   }
 
@@ -100,12 +101,12 @@ export class MedicalRecordsController {
   @ApiResponse({ status: 200, description: 'Emergency info returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
-  getEmergencyInfo(
+  async getEmergencyInfo(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    this.auditRead(req, 'emergency-info', studentId);
+    await this.auditRead(req, 'emergency-info', studentId);
     return this.medicalRecordsService.getEmergencyInfo(studentId, tenantId);
   }
 

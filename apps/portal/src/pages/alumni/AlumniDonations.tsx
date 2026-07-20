@@ -108,7 +108,9 @@ export default function AlumniDonations() {
                 {typedDonations.map((don) => (
                   <TableRow key={don.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{don.donor_name}</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{don.currency || "$"}{don.amount?.toLocaleString()}</TableCell>
+                    {/* amount is @db.Decimal → a JSON string; Number()-coerce so
+                        toLocaleString actually groups thousands. */}
+                    <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{don.currency || "$"}{Number(don.amount ?? 0).toLocaleString()}</TableCell>
                     <TableCell><Badge variant="outline">{don.donation_type}</Badge></TableCell>
                     <TableCell>{format(new Date(don.donation_date), "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={don.thank_you_sent ? "default" : "secondary"}>{don.thank_you_sent ? "Sent" : "Pending"}</Badge></TableCell>

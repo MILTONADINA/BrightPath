@@ -8,6 +8,7 @@ import {
   assertValidSlotForUpdate,
 } from './timetable-slot-guard';
 import { coerceSlotTimes } from './timetable-time-coerce';
+import { assertNoTimetableConflicts } from './timetable-conflict-guard';
 
 @Injectable()
 export class TimetableEntriesService {
@@ -32,6 +33,9 @@ export class TimetableEntriesService {
     // create — otherwise the include join below leaks the foreign tenant's
     // subject/section names and teacher PII.
     await assertTimetableEntryFksInTenant(this.prisma, tenantId, [data]);
+    // R63: reject a teacher/class double-booking (checkConflicts was advisory-
+    // only; the DB @@unique doesn't cover a teacher across two sections).
+    await assertNoTimetableConflicts(this.prisma, tenantId, [data]);
     // Coerce the validated HH:MM strings to @db.Time-compatible Date values —
     // Prisma rejects the raw string with PrismaClientValidationError otherwise.
     return this.prisma.timetable_entries.create({
@@ -159,6 +163,9 @@ export class TimetableEntriesService {
     // teacher) is foreign — a single cross-tenant FK in the batch would later
     // leak the foreign tenant's data via findEntries' include join.
     await assertTimetableEntryFksInTenant(this.prisma, tenantId, entries);
+    // R63: reject intra-batch AND vs-committed teacher/class double-bookings —
+    // bulk import previously had no overlap check at all.
+    await assertNoTimetableConflicts(this.prisma, tenantId, entries);
     const withTenant = entries.map((e) => ({
       ...coerceSlotTimes(e),
       tenant_id: tenantId,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../timetable/screens/timetable_screen.dart' show timetableProvider;
 import '../providers/teacher_dashboard_provider.dart';
 import 'dashboard_states.dart';
 
@@ -77,7 +78,13 @@ class TeacherScheduleStrip extends ConsumerWidget {
       loading: () => const DashboardLoading(height: 100),
       error: (_, __) => DashboardCardError(
         message: 'Could not load schedule',
-        onRetry: () => ref.invalidate(teacherScheduleProvider),
+        // Invalidate the SOURCE timetableProvider: invalidating only the derived
+        // teacherScheduleProvider re-reads the source's cached AsyncError and
+        // never re-fetches, so Retry would be a no-op.
+        onRetry: () {
+          ref.invalidate(timetableProvider);
+          ref.invalidate(teacherScheduleProvider);
+        },
       ),
       data: (slots) {
         if (slots.isEmpty) {

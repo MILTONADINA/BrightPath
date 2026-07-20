@@ -339,7 +339,8 @@ export class UpdateAttachmentDto {
   @ApiPropertyOptional() @IsOptional() @IsString() company_name?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() start_date?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() end_date?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
+  // R63: `status` removed — it bypassed the approve/start/complete/grade state
+  // machine (which stamps approved_by/final_score). Use those endpoints instead.
 }
 
 export class AttachmentsQueryDto {

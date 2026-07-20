@@ -76,4 +76,24 @@ describe('BoardingExeatService range/bounds guards', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(explodingPrisma.hostel_allocations.findFirst).not.toHaveBeenCalled();
   });
+
+  it('R63: rejects an UPDATE that pushes amount_paid past total_amount (parity with create)', async () => {
+    const prisma = {
+      mess_bills: {
+        // Existing bill: total 100, nothing paid. The partial PATCH sends only
+        // amount_paid, so the guard must merge it over the stored total.
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'mb1', total_amount: 100, amount_paid: 0 }),
+        update: jest.fn(() => {
+          throw new Error('update must not be reached');
+        }),
+      },
+    };
+    const svc = new BoardingExeatService(prisma as unknown as PrismaService);
+    await expect(
+      svc.updateMessBill('mb1', { amount_paid: 150 } as never, 't1'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.mess_bills.update).not.toHaveBeenCalled();
+  });
 });

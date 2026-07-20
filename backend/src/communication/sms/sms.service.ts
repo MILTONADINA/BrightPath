@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { SmsSenderService, type SendSmsResult } from './sms-sender.service';
 import {
   SmsRecipientsService,
@@ -59,7 +59,11 @@ export class SmsService {
         }
         break;
       case 'custom':
-        break;
+        // R63: no field carries a custom recipient list, so this branch would
+        // silently send to nobody and report success. Fail loudly instead.
+        throw new BadRequestException(
+          'custom recipient lists are not supported by this endpoint',
+        );
     }
 
     const results = await this.sender.sendSms(

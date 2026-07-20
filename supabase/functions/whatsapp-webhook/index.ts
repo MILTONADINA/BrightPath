@@ -218,6 +218,22 @@ serve(async (req) => {
                 inboundPersistFailed = true;
                 continue;
               }
+              // R63: dedup on the WhatsApp wamid (message.id -> provider_message_id).
+              // Meta redelivers the whole batch on any non-2xx, and this fn 503s
+              // when ANY message in a batch is unattributed, so a message that
+              // persisted on attempt 1 is re-sent on redelivery. communication_logs
+              // has no unique index on provider_message_id, so guard in code before
+              // inserting — otherwise the two-way inbox shows a message 2..N times.
+              const { data: existingInbound } = await supabase
+                .from("communication_logs")
+                .select("id")
+                .eq("tenant_id", tenantId)
+                .eq("provider_message_id", message.id)
+                .limit(1)
+                .maybeSingle();
+              if (existingInbound) {
+                continue; // already stored on a prior delivery — idempotent skip
+              }
               const { error } = await supabase.from("communication_logs")
                 .insert(
                   buildIncomingLogRow(

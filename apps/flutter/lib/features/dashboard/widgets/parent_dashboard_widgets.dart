@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../grades/screens/grades_screen.dart' show gradesProvider;
 import '../providers/parent_dashboard_provider.dart';
 import 'dashboard_states.dart';
 
@@ -65,7 +66,13 @@ class ParentGradesCard extends ConsumerWidget {
         loading: () => const DashboardLoading(),
         error: (_, __) => DashboardCardError(
           message: 'Could not load grades',
-          onRetry: () => ref.invalidate(parentRecentGradesProvider),
+          // Invalidate the SOURCE gradesProvider: invalidating only the derived
+          // parentRecentGradesProvider re-reads the source's cached AsyncError
+          // and never re-fetches, so Retry would be a no-op.
+          onRetry: () {
+            ref.invalidate(gradesProvider);
+            ref.invalidate(parentRecentGradesProvider);
+          },
         ),
         data: (grades) {
           if (grades.isEmpty) {

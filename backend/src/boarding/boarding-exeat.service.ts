@@ -154,9 +154,8 @@ export class BoardingExeatService {
   // ========== MESS BILLS ==========
   async createMessBill(data: Prisma.mess_billsUncheckedCreateInput) {
     assertMessBillBounds(data);
-    // Tenant guard (sibling of createExeatRequest): scope the client FK
-    // hostel_allocation_id so a tenant-A caller cannot bill a tenant-B
-    // allocation (later leaked via findMessBills include:{ hostel_allocations }).
+    // Tenant guard: scope the client FK hostel_allocation_id (a tenant-A caller
+    // must not bill a tenant-B allocation, later leaked via the include).
     const allocation = await this.prisma.hostel_allocations.findFirst({
       where: { id: data.hostel_allocation_id, tenant_id: data.tenant_id },
       select: { id: true },
@@ -192,6 +191,7 @@ export class BoardingExeatService {
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Mess bill not found');
+    assertMessBillBounds({ total_amount: data.total_amount ?? existing.total_amount, amount_paid: data.amount_paid ?? existing.amount_paid }); // R63: amount_paid<=total on UPDATE too // prettier-ignore
     return this.prisma.mess_bills.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

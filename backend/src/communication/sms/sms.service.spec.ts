@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
 import { SmsService } from './sms.service';
 import { SmsSenderService } from './sms-sender.service';
 import { SmsRecipientsService } from './sms-recipients.service';
@@ -481,15 +482,12 @@ describe('SmsService', () => {
       expect(result.failed).toBe(0);
     });
 
-    it('should return 0 sent/failed for custom type (empty recipients)', async () => {
-      const result = await service.sendBulkSms(
-        'custom',
-        'Custom msg',
-        'tenant-1',
-      );
-
-      expect(result.sent).toBe(0);
-      expect(result.failed).toBe(0);
+    it('R63: rejects the custom type instead of silently sending to nobody', async () => {
+      // No field carries a custom recipient list, so the old switch silently
+      // sent to [] and reported success. It must now fail loudly.
+      await expect(
+        service.sendBulkSms('custom', 'Custom msg', 'tenant-1'),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('should deduplicate recipients by phone for class type', async () => {

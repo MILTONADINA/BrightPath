@@ -8,12 +8,20 @@
  * blocks a still-settling payment from being credited even though M-Pesa
  * already debited the customer.
  *
- * Mirrors the sibling reconciliation paths, which both preserve a reconcilable
- * state for non-terminal codes:
+ * This shares the NON-terminal handling of the sibling reconciliation paths
+ * (both keep a reconcilable 'pending' for still-settling codes):
  *  - finance/payment-provider-query.service.ts (5-min cleanup cron)
  *  - supabase/functions/mpesa-webhook parsePaymentStatus
  *
- * Only a DEFINITIVELY-terminal failure code may flip 'pending' -> 'failed':
+ * NOTE (vocabulary): the poll + cleanup cron deliberately use a COARSER terminal
+ * vocabulary than the async webhook. Here every definitively-terminal non-zero
+ * code maps to 'failed' (the cron buckets on completed/failed/pending only). The
+ * authoritative webhook additionally distinguishes 'cancelled' for 1032/1037.
+ * Both are terminal, non-crediting states; whichever path CAS-flips 'pending'
+ * first wins, so a user-cancel can persist as 'failed' or 'cancelled'. This is
+ * intentional — the poll does NOT try to reproduce the webhook's finer labels.
+ *
+ * Terminal failure codes that may flip 'pending' -> 'failed':
  *  - 1    insufficient balance
  *  - 1032 request cancelled by user
  *  - 1037 timeout / unreachable (DS timeout)

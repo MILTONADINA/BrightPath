@@ -18,7 +18,7 @@ export interface AttachmentUpdateInput {
   company_name?: string;
   start_date?: string;
   end_date?: string;
-  status?: string;
+  // R63: NO `status` — status changes go via the CAS transition endpoints only.
 }
 
 @Injectable()
@@ -119,7 +119,7 @@ export class TvetAttachmentsService {
       updateData.start_date = new Date(data.start_date);
     if (data.end_date !== undefined)
       updateData.end_date = new Date(data.end_date);
-    if (data.status !== undefined) updateData.status = data.status;
+    // R63: status is NOT written here — it is not in AttachmentUpdateInput.
     return this.prisma.industry_attachments.update({
       where: { id },
       data: updateData,

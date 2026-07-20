@@ -233,7 +233,7 @@ describe('TvetAttachmentsService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('updateAttachment allows a status-only patch (dates untouched)', async () => {
+    it('R63: updateAttachment does NOT write status (state-machine bypass closed)', async () => {
       mockPrismaService.industry_attachments.findFirst.mockResolvedValue({
         id: 'att-1',
         start_date: new Date('2026-02-01'),
@@ -241,13 +241,19 @@ describe('TvetAttachmentsService', () => {
       });
       mockPrismaService.industry_attachments.update.mockResolvedValue({
         id: 'att-1',
-        status: 'ongoing',
       });
 
-      await expect(
-        service.updateAttachment('att-1', 'tenant-a', { status: 'ongoing' }),
-      ).resolves.toEqual({ id: 'att-1', status: 'ongoing' });
-      expect(mockPrismaService.industry_attachments.update).toHaveBeenCalled();
+      // A caller trying to jump the approval/grade state machine via the generic
+      // PATCH (cast to bypass the now-narrowed type) must NOT reach the status
+      // column — status changes go only through the CAS transition endpoints.
+      await service.updateAttachment('att-1', 'tenant-a', {
+        company_name: 'Acme',
+        status: 'completed',
+      } as never);
+      const data =
+        mockPrismaService.industry_attachments.update.mock.calls[0][0].data;
+      expect(data.status).toBeUndefined();
+      expect(data.company_name).toBe('Acme');
     });
   });
 

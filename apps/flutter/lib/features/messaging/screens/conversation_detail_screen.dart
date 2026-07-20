@@ -184,8 +184,9 @@ class _ConversationDetailScreenState
       onToggleAttachmentPicker: _toggleAttachmentPicker,
       onImageUploaded: _onImageUploaded,
       buildReconcileContext: () => _buildReconcileContext(currentUserId),
-      onRetry: () => ref.invalidate(
-          conversationMessagesStateProvider(widget.conversationId),),
+      onRetry: () => ref // R63: invalidate the CONTROLLER too, not just the stream
+        ..invalidate(conversationMessagesProvider(widget.conversationId))
+        ..invalidate(conversationMessagesStateProvider(widget.conversationId)),
     );
 
     if (widget.embedded) return body;

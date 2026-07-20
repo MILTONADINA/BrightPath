@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { TimetableService } from './timetable.service';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { TimetableSchedulesService } from './timetable-schedules.service';
@@ -656,6 +656,31 @@ describe('TimetableService', () => {
           }),
         }),
       );
+    });
+
+    it('R63: rejects a teacher/class double-booking (overlap conflict) before create', async () => {
+      // An existing entry overlaps this slot (checkConflicts count > 0), so the
+      // write path must 409 — the DB @@unique alone would let it through.
+      // Once() so the conflict count doesn't leak into later create tests.
+      mockPrismaService.timetable_entries.count.mockResolvedValueOnce(1);
+      await expect(
+        service.createEntry(
+          {
+            timetable_id: 'tt-1',
+            class_section_id: 'cs-1',
+            subject_id: 'sub-1',
+            teacher_id: 'teach-1',
+            day_of_week: 'monday',
+            start_time: '08:00',
+            end_time: '09:20',
+            period_number: 1,
+          } as any,
+          'tenant-1',
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(
+        mockPrismaService.timetable_entries.create,
+      ).not.toHaveBeenCalled();
     });
 
     // Regression: start_time/end_time are @db.Time(6) columns — the validated

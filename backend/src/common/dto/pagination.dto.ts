@@ -56,6 +56,9 @@ export class PaginationQueryDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  // R65: cap page so a huge value can't emit an unbounded SQL OFFSET
+  // (skip = (page-1)*limit) → a full sorted scan on every offset-paginated list.
+  @Max(100000)
   @Transform(({ value }) => parseInt(String(value), 10))
   page?: number;
 

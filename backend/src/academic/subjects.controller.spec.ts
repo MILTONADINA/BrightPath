@@ -1,4 +1,8 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SubjectsController } from './subjects.controller';
 import { SubjectsAdminController } from './subjects-admin.controller';
@@ -337,18 +341,18 @@ describe('SubjectsController', () => {
       expect(mockPrisma2.subjects.findFirst).not.toHaveBeenCalled();
     });
 
-    it('update with falsy tenant_id omits tenant_id from where (L115 arm=1)', async () => {
-      await ctrl2.update('s1', falsyReq, { name: 'Bio' } as any);
-      expect(mockPrisma2.subjects.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 's1' } }),
-      );
+    it('R65: update with falsy tenant_id fails closed (no write)', async () => {
+      await expect(
+        ctrl2.update('s1', falsyReq, { name: 'Bio' } as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma2.subjects.updateMany).not.toHaveBeenCalled();
     });
 
-    it('remove with falsy tenant_id omits tenant_id from where (L137 arm=1)', async () => {
-      await ctrl2.remove('s1', falsyReq);
-      expect(mockPrisma2.subjects.deleteMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 's1' } }),
+    it('R65: remove with falsy tenant_id fails closed (no delete)', async () => {
+      await expect(ctrl2.remove('s1', falsyReq)).rejects.toBeInstanceOf(
+        ForbiddenException,
       );
+      expect(mockPrisma2.subjects.deleteMany).not.toHaveBeenCalled();
     });
 
     it('enrollStudent with falsy tenant_id falls back to empty string (L176 arm=1)', async () => {

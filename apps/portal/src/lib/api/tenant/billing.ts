@@ -226,16 +226,18 @@ export async function updateTranslation(
 // PRINCIPAL TRANSFER
 // ============================================================================
 
+// R65: aligned to the backend PlatformTransfersService DTO (was drifted —
+// current_principal_id/new_principal_id/requested_at don't exist server-side).
 export interface TransferRequest {
   id: string;
   tenant_id: string;
-  current_principal_id: string;
-  new_principal_id: string;
+  tenant_name?: string;
+  from_principal?: { full_name: string; email: string };
+  to_principal?: { full_name: string; email: string };
   status: 'pending' | 'approved' | 'rejected' | 'cancelled';
   reason?: string;
-  requested_at: string;
-  decided_at?: string;
-  decided_by?: string;
+  created_at?: string;
+  approved_at?: string;
 }
 
 export async function fetchCurrentTransferRequest(

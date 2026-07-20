@@ -181,10 +181,10 @@ export class GradesGradingService {
           assessment_id: { in: assessmentIds },
           tenant_id: tenantId,
           deleted_at: null,
+          verified_at: null, // R65 CAS: don't re-stamp already-verified grades (keep original verifier)
         },
         data: { verified_by: userId, verified_at: now, updated_at: now },
       });
-      // Flip the assessments to released too (grades verified but status stale).
       await tx.assessments.updateMany({
         where: { id: { in: assessmentIds }, tenant_id: tenantId },
         data: {

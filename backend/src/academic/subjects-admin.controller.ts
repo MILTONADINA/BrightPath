@@ -9,6 +9,7 @@ import {
   Request,
   ParseUUIDPipe,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -85,6 +86,10 @@ export class SubjectsAdminController {
     @Body() data: UpdateSubjectDto,
   ) {
     const tenantId = req.user.tenant_id;
+    // R65: fail CLOSED on a missing tenant. A null-tenant admin would otherwise
+    // collapse the WHERE to { id } only and overwrite ANY tenant's subject.
+    if (!tenantId)
+      throw new ForbiddenException('User is not associated with a tenant');
     // Explicit allowlist mirrors the create path — keeps the write honest if the
     // UpdateSubjectDto and the subjects columns ever drift apart.
     const update: Prisma.subjectsUncheckedUpdateInput = {
@@ -95,7 +100,7 @@ export class SubjectsAdminController {
       is_active: data.is_active,
     };
     return this.prisma.subjects.updateMany({
-      where: { id, ...(tenantId ? { tenant_id: tenantId } : {}) },
+      where: { id, tenant_id: tenantId },
       data: update,
     });
   }
@@ -116,7 +121,8 @@ export class SubjectsAdminController {
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id;
-    const tenantScope = tenantId ? { tenant_id: tenantId } : {};
+    if (!tenantId) throw new ForbiddenException('No tenant'); // R65: fail closed vs cross-tenant delete // prettier-ignore
+    const tenantScope = { tenant_id: tenantId };
     // R9-10 sibling: subjects has no deleted_at (hard-delete only) and several
     // child FKs (grades.subject_id, class_subjects.subject_id,
     // subject_assignments.subject_id, timetable_entries, ...) are onDelete:

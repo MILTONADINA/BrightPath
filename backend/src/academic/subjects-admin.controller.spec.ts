@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { SubjectsAdminController } from './subjects-admin.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -92,22 +92,22 @@ describe('SubjectsAdminController', () => {
     expect(mockPrisma.subjects.deleteMany).not.toHaveBeenCalled();
   });
 
-  // ========== BRANCH COVERAGE — falsy tenant_id arms ==========
-  describe('falsy tenant_id branches', () => {
+  // ========== R65: fail CLOSED on a missing/empty tenant_id ==========
+  describe('falsy tenant_id fails closed (no cross-tenant write)', () => {
     const falsyReq = { user: { sub: 'u1', tenant_id: '' } } as any;
 
-    it('update with falsy tenant_id omits tenant_id from where', async () => {
-      await controller.update('s1', falsyReq, { name: 'Bio' } as any);
-      expect(mockPrisma.subjects.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 's1' } }),
-      );
+    it('update with falsy tenant_id throws Forbidden and does NOT write', async () => {
+      await expect(
+        controller.update('s1', falsyReq, { name: 'Bio' } as any),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockPrisma.subjects.updateMany).not.toHaveBeenCalled();
     });
 
-    it('remove with falsy tenant_id omits tenant_id from where', async () => {
-      await controller.remove('s1', falsyReq);
-      expect(mockPrisma.subjects.deleteMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 's1' } }),
+    it('remove with falsy tenant_id throws Forbidden and does NOT delete', async () => {
+      await expect(controller.remove('s1', falsyReq)).rejects.toBeInstanceOf(
+        ForbiddenException,
       );
+      expect(mockPrisma.subjects.deleteMany).not.toHaveBeenCalled();
     });
   });
 });

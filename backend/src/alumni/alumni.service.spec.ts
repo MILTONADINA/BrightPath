@@ -46,6 +46,7 @@ describe('AlumniService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     public_users: {
       findFirst: jest.fn(),
@@ -53,6 +54,9 @@ describe('AlumniService', () => {
     students: {
       findFirst: jest.fn(),
     },
+    // R65: registerForEvent runs capacity-check + cancel-reactivation in a
+    // Serializable tx; the tx client IS this mock so per-model assertions hold.
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -69,6 +73,10 @@ describe('AlumniService', () => {
     }).compile();
 
     service = module.get<AlumniService>(AlumniService);
+    mockPrismaService.$transaction.mockImplementation((cb: any) =>
+      cb(mockPrismaService),
+    );
+    mockPrismaService.alumni_event_registrations.count.mockResolvedValue(0);
   });
 
   afterEach(() => {
@@ -618,6 +626,53 @@ describe('AlumniService', () => {
       await expect(
         service.registerForEvent('alumni-1', 'ev-1', 'tenant-1'),
       ).rejects.toThrow('Already registered');
+    });
+
+    it('R65: rejects when the event is at capacity (max_attendees reached)', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1' });
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+        max_attendees: 100,
+      });
+      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue(
+        null,
+      );
+      mockPrismaService.alumni_event_registrations.count.mockResolvedValue(100);
+      await expect(
+        service.registerForEvent('alumni-1', 'ev-1', 'tenant-1'),
+      ).rejects.toThrow('at capacity');
+      expect(
+        mockPrismaService.alumni_event_registrations.create,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R65: reactivates a cancelled registration on re-register (not a fresh insert)', async () => {
+      mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1' });
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({ id: 'ev-1' });
+      mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue({
+        id: 'reg-old',
+        attendance_status: 'cancelled',
+      });
+      mockPrismaService.alumni_event_registrations.update.mockResolvedValue({
+        id: 'reg-old',
+        attendance_status: 'registered',
+      });
+      const result = await service.registerForEvent(
+        'alumni-1',
+        'ev-1',
+        'tenant-1',
+      );
+      expect(result.attendance_status).toBe('registered');
+      // The @@unique blocks a fresh insert — must UPDATE the cancelled row.
+      expect(
+        mockPrismaService.alumni_event_registrations.update,
+      ).toHaveBeenCalledWith({
+        where: { id: 'reg-old' },
+        data: { attendance_status: 'registered' },
+      });
+      expect(
+        mockPrismaService.alumni_event_registrations.create,
+      ).not.toHaveBeenCalled();
     });
   });
 

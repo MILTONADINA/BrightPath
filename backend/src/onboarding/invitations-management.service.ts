@@ -92,15 +92,15 @@ export class InvitationsManagementService {
     const tenant = this.assertTenant(tenantId);
     return this.prisma.user_invitations_v2.findMany({
       where: { tenant_id: tenant, ...(status ? { status } : {}) },
+      omit: { invitation_token: true }, // SEC R65: never surface the acceptance credential
       orderBy: { created_at: 'desc' },
       take: 100,
     });
   }
 
   /**
-   * Resend an invitation: rotate the token, extend the expiry to 7 days, and
-   * re-send the invitation email. Only invitations in the caller's tenant can
-   * be resent.
+   * Resend an invitation: rotate the token, extend expiry 7 days, re-send email.
+   * Tenant-scoped.
    */
   async resend(id: string, tenantId: string | undefined) {
     const tenant = this.assertTenant(tenantId);

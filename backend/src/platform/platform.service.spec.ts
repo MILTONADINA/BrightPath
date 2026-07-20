@@ -51,6 +51,13 @@ describe('PlatformService', () => {
             class_sections: { count: jest.fn() },
             plan_definitions: { findMany: jest.fn() },
             tenant_subscription: { findMany: jest.fn().mockResolvedValue([]) },
+            // R65: platform settings are now DURABLY persisted to system_settings
+            // (tenant_id=null) with the cache as a read-through.
+            system_settings: {
+              findFirst: jest.fn().mockResolvedValue(null),
+              create: jest.fn().mockResolvedValue({ id: 'ss-1' }),
+              update: jest.fn().mockResolvedValue({ id: 'ss-1' }),
+            },
             $queryRaw: jest.fn(),
           },
         },

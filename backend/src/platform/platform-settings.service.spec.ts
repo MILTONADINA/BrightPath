@@ -1,17 +1,35 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformSettingsService } from './platform-settings.service';
 import { CacheService } from '../cache/cache.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 describe('PlatformSettingsService.updateRateLimitConfig', () => {
   let service: PlatformSettingsService;
   let cache: { get: jest.Mock; set: jest.Mock };
+  let prisma: {
+    system_settings: {
+      findFirst: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+    };
+  };
 
   beforeEach(async () => {
     cache = { get: jest.fn(), set: jest.fn() };
+    // R65: config is now DURABLY persisted to system_settings (tenant_id=null),
+    // with the cache only a read-through. Default: no existing row → create path.
+    prisma = {
+      system_settings: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'ss-1' }),
+        update: jest.fn().mockResolvedValue({ id: 'ss-1' }),
+      },
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformSettingsService,
         { provide: CacheService, useValue: cache },
+        { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
     service = module.get(PlatformSettingsService);
@@ -50,5 +68,35 @@ describe('PlatformSettingsService.updateRateLimitConfig', () => {
       max_requests: 1,
     });
     expect(result?.id).toBe('rl-1');
+  });
+
+  it('R65: saveApiKeys DURABLY persists to system_settings (not just the cache)', async () => {
+    prisma.system_settings.findFirst.mockResolvedValue(null); // no prior row
+    await service.saveApiKeys([{ id: 'k1', name: 'CI' }]);
+    // Durable DB write to a platform-global (tenant_id=null) row...
+    expect(prisma.system_settings.create).toHaveBeenCalledWith({
+      data: {
+        tenant_id: null,
+        category: 'platform',
+        key: 'apikeys',
+        value: [{ id: 'k1', name: 'CI' }],
+      },
+    });
+    // ...and the cache is refreshed (read-through), not the sole store.
+    expect(cache.set).toHaveBeenCalledWith('system:apikeys', [
+      { id: 'k1', name: 'CI' },
+    ]);
+  });
+
+  it('R65: getApiKeys falls back to the DB row on a cache miss (cold instance)', async () => {
+    cache.get.mockResolvedValue(null); // cold/other serverless instance
+    prisma.system_settings.findFirst.mockResolvedValue({
+      value: [{ id: 'k9' }],
+    });
+    expect(await service.getApiKeys()).toEqual([{ id: 'k9' }]);
+    expect(prisma.system_settings.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: null, category: 'platform', key: 'apikeys' },
+      select: { value: true },
+    });
   });
 });

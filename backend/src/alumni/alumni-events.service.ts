@@ -13,6 +13,7 @@ import {
 } from './alumni-events-tenant-guard';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { getAlumniStats } from './alumni-events-stats.helper';
+import { registerForEventTx } from './alumni-registration.helper';
 
 @Injectable()
 export class AlumniEventsService {
@@ -126,19 +127,17 @@ export class AlumniEventsService {
       where: { id: eventId, tenant_id: tenantId },
     });
     if (!event) throw new NotFoundException('Event not found');
-    const existing = await this.prisma.alumni_event_registrations.findFirst({
-      where: { alumni_id: alumniId, event_id: eventId },
-    });
-    if (existing)
-      throw new BadRequestException('Already registered for this event');
 
-    return this.prisma.alumni_event_registrations.create({
-      data: {
-        alumni_id: alumniId,
-        event_id: eventId,
-        attendance_status: 'registered',
-      },
-    });
+    // R65: capacity check + cancel-reactivation, atomic vs concurrent registers.
+    return this.prisma.$transaction(
+      (tx) =>
+        registerForEventTx(tx, {
+          alumniId,
+          eventId,
+          maxAttendees: event.max_attendees ?? null,
+        }),
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 
   async cancelEventRegistration(registrationId: string, tenantId: string) {

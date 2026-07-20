@@ -57,14 +57,16 @@ export function PrincipalTransferSection() {
   };
 
   const getStatusBadge = (status: string) => {
+    // R65: backend returns LOWERCASE status — match it or every case falls
+    // through to the raw-string default.
     switch (status) {
-      case "PENDING":
+      case "pending":
         return <Badge variant="secondary"><AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Pending Approval</Badge>;
-      case "APPROVED":
+      case "approved":
         return <Badge variant="default" sx={{ bgcolor: 'success.main' }}><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Approved</Badge>;
-      case "REJECTED":
+      case "rejected":
         return <Badge variant="destructive"><CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Rejected</Badge>;
-      case "CANCELLED":
+      case "cancelled":
         return <Badge variant="outline"><CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Cancelled</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
@@ -83,7 +85,7 @@ export function PrincipalTransferSection() {
     );
   }
 
-  const hasPendingRequest = currentRequest?.status === "PENDING";
+  const hasPendingRequest = currentRequest?.status === "pending";
 
   return (
     <>
@@ -114,7 +116,7 @@ export function PrincipalTransferSection() {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <div>
                   <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>New Principal Email</Label>
-                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{currentRequest.new_email}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{currentRequest.to_principal?.email || "-"}</Box>
                 </div>
                 {currentRequest.reason && (
                   <div>
@@ -122,13 +124,13 @@ export function PrincipalTransferSection() {
                     <Box component="p" sx={{ fontSize: '0.875rem' }}>{currentRequest.reason}</Box>
                   </div>
                 )}
-                {currentRequest.decided_at && (
+                {currentRequest.approved_at && (
                   <div>
                     <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                      {currentRequest.status === "APPROVED" ? "Approved" : "Decided"} on
+                      {currentRequest.status === "approved" ? "Approved" : "Decided"} on
                     </Label>
                     <Box component="p" sx={{ fontSize: '0.875rem' }}>
-                      {format(new Date(currentRequest.decided_at), "MMM d, yyyy 'at' h:mm a")}
+                      {format(new Date(currentRequest.approved_at), "MMM d, yyyy 'at' h:mm a")}
                     </Box>
                   </div>
                 )}

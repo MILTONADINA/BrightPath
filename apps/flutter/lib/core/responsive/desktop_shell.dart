@@ -25,16 +25,25 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  int _currentIndex = 0;
-
   void _navigateTo(int index, BuildContext ctx) {
-    setState(() => _currentIndex = index);
+    // No local index state: the route change rebuilds the shell and the
+    // highlight is re-derived from the live location (below).
     ctx.go(appDestinations[index].route);
   }
 
   @override
   Widget build(BuildContext context) {
     final screenSize = context.screenSize;
+
+    // R65: derive the highlighted destination from the LIVE router location, not
+    // a local _currentIndex that only updated on a nav tap. A deep-link (push
+    // notification) or a context.go from a dashboard quick-link otherwise left
+    // the wrong tab highlighted while showing a different screen.
+    final location = GoRouterState.of(context).uri.toString();
+    final matched = appDestinations.indexWhere(
+      (d) => location == d.route || location.startsWith('${d.route}/'),
+    );
+    final currentIndex = matched >= 0 ? matched : 0;
 
     // Build keyboard shortcut actions
     final shortcutActions = <Type, Action<Intent>>{
@@ -45,17 +54,17 @@ class _AppShellState extends State<AppShell> {
 
     final shell = switch (screenSize) {
       ScreenSize.mobile => MobileShell(
-          currentIndex: _currentIndex,
+          currentIndex: currentIndex,
           onDestinationSelected: (i) => _navigateTo(i, context),
           child: widget.child,
         ),
       ScreenSize.tablet => TabletShell(
-          currentIndex: _currentIndex,
+          currentIndex: currentIndex,
           onDestinationSelected: (i) => _navigateTo(i, context),
           child: widget.child,
         ),
       ScreenSize.desktop => DesktopShell(
-          currentIndex: _currentIndex,
+          currentIndex: currentIndex,
           onDestinationSelected: (i) => _navigateTo(i, context),
           child: widget.child,
         ),

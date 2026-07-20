@@ -51,6 +51,8 @@ describe('InvitationsManagementService', () => {
       await service.list('tenant-1', 'pending');
       expect(mockPrisma.user_invitations_v2.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', status: 'pending' },
+        // SEC R65: the acceptance credential must never be surfaced in the list.
+        omit: { invitation_token: true },
         orderBy: { created_at: 'desc' },
         take: 100,
       });

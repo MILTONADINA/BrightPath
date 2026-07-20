@@ -1171,6 +1171,8 @@ describe('GradesService', () => {
             assessment_id: { in: ['a1', 'a2'] },
             tenant_id: 'tenant-1',
             deleted_at: null,
+            // R65 CAS: only NOT-yet-verified grades (re-publish is a no-op).
+            verified_at: null,
           },
         }),
       );

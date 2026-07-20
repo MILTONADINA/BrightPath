@@ -39,7 +39,11 @@ Future<void> cacheTimetableRows(
       ),
     );
   }
-  if (companions.isNotEmpty) await dao.upsertFromApi(companions);
+  // R64: full REPLACE, not upsert-only — evict slots the server no longer
+  // returns (deleted/rescheduled) so the offline schedule never shows ghost
+  // slots. Called after a successful fetch, so an empty feed correctly clears
+  // the cache (the tenant genuinely has no slots).
+  await dao.replaceForTenant(tenantId, companions);
 }
 
 /// Read the last-synced timetable for [tenantId] from the offline cache,

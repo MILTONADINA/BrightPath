@@ -41,8 +41,11 @@ export default function InvoiceManagement() {
   // Use existing hook instead of inline query
   const { data: rawInvoices, isLoading, error, } = usePlatformInvoices();
 
-  const getInvoiceStatus = (inv: { status?: string; due_date?: string; paid_at?: string }): Invoice["status"] => {
-    if (inv.paid_at) return "paid";
+  // The backend subscription-invoice DTO returns `amount` (@db.Decimal → JSON
+  // string) and `paid_date` — NOT `total_amount`/`paid_at`. Reading the wrong
+  // keys made every amount render 0 and no invoice ever showed as paid.
+  const getInvoiceStatus = (inv: { status?: string; due_date?: string; paid_date?: string }): Invoice["status"] => {
+    if (inv.status === "paid" || inv.paid_date) return "paid";
     if (inv.status === "cancelled") return "cancelled";
     if (inv.due_date && differenceInDays(new Date(), new Date(inv.due_date)) > 0) return "overdue";
     return "pending";
@@ -55,12 +58,12 @@ export default function InvoiceManagement() {
       tenant_id: inv.tenant_id,
       tenant_name: inv.tenant_name || "Unknown",
       invoice_number: inv.invoice_number || `INV-${String(1000 + i).padStart(5, "0")}`,
-      amount: inv.total_amount || 0,
+      amount: Number(inv.amount ?? 0),
       currency: inv.currency || "KES",
       status: getInvoiceStatus(inv),
       due_date: inv.due_date || new Date().toISOString(),
-      paid_at: inv.paid_at || undefined,
-      items: [{ description: "Subscription", amount: inv.total_amount || 0 }],
+      paid_at: inv.paid_date || undefined,
+      items: [{ description: "Subscription", amount: Number(inv.amount ?? 0) }],
     }));
 
     const totalRevenue = formattedInvoices.filter(i => i.status === "paid").reduce((sum, i) => sum + i.amount, 0);

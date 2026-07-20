@@ -28,6 +28,12 @@ export class GradesReadsService {
     const where: Prisma.gradesWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
+      // R64: exclude grades whose STUDENT was soft-deleted. Student soft-delete
+      // cascades to enrollments, NOT grades, so a withdrawn student's grade rows
+      // stay deleted_at=null and would otherwise reappear in the gradebook list
+      // (with name/admission_number) and inflate meta.total. Applies to both the
+      // findMany and the count below (same `where`).
+      students: { deleted_at: null },
     };
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.subjectId) where.subject_id = filters.subjectId;

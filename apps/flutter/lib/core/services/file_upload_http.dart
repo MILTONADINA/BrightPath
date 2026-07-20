@@ -19,19 +19,42 @@ class FileUploadHttp {
 
   FileUploadHttp(this.apiClient);
 
-  /// Step 1: Request a presigned upload URL from our backend.
+  /// Map the caller's freeform `context` to the backend FileCategory enum. The
+  /// backend RequestUploadUrlDto @IsEnum-validates this against
+  /// avatar/document/assignment/chat_attachment.
+  static String categoryForContext(String? context) {
+    switch (context) {
+      case 'message':
+      case 'chat':
+        return 'chat_attachment';
+      case 'profile':
+      case 'avatar':
+        return 'avatar';
+      case 'assignment':
+        return 'assignment';
+      default:
+        return 'document';
+    }
+  }
+
+  /// Step 1: Request a presigned upload URL from our backend. The body MUST match
+  /// RequestUploadUrlDto exactly ({filename, mimeType, fileSize, category}) — the
+  /// backend runs whitelist + forbidNonWhitelisted, so a stray field or a missing
+  /// required one 400s. Returns {uploadUrl, path, expiresIn} (there is no fileId).
   Future<Map<String, dynamic>> requestPresignedUrl({
-    required String fileName,
+    required String filename,
     required String mimeType,
-    String? context,
+    required int fileSize,
+    required String category,
   }) async {
     try {
       final response = await apiClient.post<Map<String, dynamic>>(
         '/files/upload-url',
         data: {
-          'fileName': fileName,
+          'filename': filename,
           'mimeType': mimeType,
-          if (context != null) 'context': context,
+          'fileSize': fileSize,
+          'category': category,
         },
       );
 
@@ -45,9 +68,9 @@ class FileUploadHttp {
           ? body['data'] as Map<String, dynamic>
           : body;
 
-      if (payload['uploadUrl'] == null || payload['fileId'] == null) {
+      if (payload['uploadUrl'] == null || payload['path'] == null) {
         throw const FileUploadException(
-          'upload-url response missing uploadUrl or fileId',
+          'upload-url response missing uploadUrl or path',
         );
       }
       return payload;
@@ -92,12 +115,27 @@ class FileUploadHttp {
     }
   }
 
-  /// Step 3: Confirm upload completion with the backend.
-  Future<String> confirmUpload({required String fileId}) async {
+  /// Step 3: Confirm upload completion with the backend. Body MUST match
+  /// ConfirmUploadDto ({path, category, ...optional}). Returns the created file
+  /// record id (the confirm response carries no usable url — the object is not
+  /// world-readable; a signed url is fetched separately via [fetchSignedUrl]).
+  Future<String> confirmUpload({
+    required String path,
+    required String category,
+    String? fileName,
+    String? mimeType,
+    int? sizeBytes,
+  }) async {
     try {
       final response = await apiClient.post<Map<String, dynamic>>(
         '/files/confirm',
-        data: {'fileId': fileId},
+        data: {
+          'path': path,
+          'category': category,
+          if (fileName != null) 'fileName': fileName,
+          if (mimeType != null) 'mimeType': mimeType,
+          if (sizeBytes != null) 'sizeBytes': sizeBytes,
+        },
       );
 
       final body = response.data;
@@ -109,13 +147,31 @@ class FileUploadHttp {
           ? body['data'] as Map<String, dynamic>
           : body;
 
-      final fileUrl = payload['fileUrl'] as String?;
-      if (fileUrl == null) {
-        throw const FileUploadException('confirm response missing fileUrl');
+      final id = payload['id'] as String?;
+      if (id == null) {
+        throw const FileUploadException('confirm response missing id');
       }
-      return fileUrl;
+      return id;
     } on DioException catch (e) {
       throw FileUploadException('Failed to confirm upload: ${e.message}');
+    }
+  }
+
+  /// Step 3b: fetch a short-lived signed download URL for a confirmed file via
+  /// GET /files/:id. The confirm response stores only the path (bytes are not
+  /// world-readable), so the usable url is minted here. Returns '' if unsignable.
+  Future<String> fetchSignedUrl(String fileId) async {
+    try {
+      final response =
+          await apiClient.get<Map<String, dynamic>>('/files/$fileId');
+      final body = response.data;
+      if (body == null) return '';
+      final payload = body['data'] is Map<String, dynamic>
+          ? body['data'] as Map<String, dynamic>
+          : body;
+      return (payload['signedUrl'] ?? payload['url'] ?? '') as String;
+    } on DioException catch (e) {
+      throw FileUploadException('Failed to fetch file url: ${e.message}');
     }
   }
 

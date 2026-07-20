@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -70,6 +74,20 @@ export class ExamsSeatingService {
     const studentIds = [...new Set(input.student_ids)].filter((id) =>
       allowedStudentIds.has(id),
     );
+
+    // R64: the seat-laying loop below caps output at the rows×columns grid and
+    // silently breaks when seats run out (room.capacity is never consulted). A
+    // grid smaller than the cohort would drop the overflow students with a 200
+    // "success". Reject up front so no student is left without an exam seat.
+    const totalSeats = input.rooms.reduce(
+      (sum, r) => sum + r.rows * r.columns,
+      0,
+    );
+    if (totalSeats < studentIds.length) {
+      throw new BadRequestException(
+        `Seating grid holds ${totalSeats} seats but ${studentIds.length} students need a seat — add rooms, rows, or columns`,
+      );
+    }
 
     const seatingPlan: Array<{
       exam_timetable_entry_id: string;

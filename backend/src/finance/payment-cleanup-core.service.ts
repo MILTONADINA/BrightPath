@@ -46,13 +46,10 @@ export class PaymentCleanupCoreService {
   ) {}
 
   // Triggered by Vercel Cron via GET /api/v1/internal/cron/payment-cleanup
-  // (every 5 minutes). Was an in-process @Cron before the serverless migration.
-  //
-  // Drains the backlog in batches within a single run (not a one-shot take:50)
-  // so a large backlog is fully cleared, not nibbled one cron tick at a time.
-  // Loops until a short batch is returned (backlog drained) or MAX_PER_RUN is
-  // reached. Already-seen ids are excluded each pass because still-pending
-  // payments keep 'pending' status and would otherwise be re-fetched forever.
+  // (every 5 min). Drains the backlog in batches within a single run so a large
+  // backlog is fully cleared, not nibbled one tick at a time. Loops until a
+  // short batch (drained) or MAX_PER_RUN. Already-seen ids are excluded each
+  // pass because still-pending payments would otherwise be re-fetched forever.
   async handleStalePendingPayments() {
     const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
     const seenIds: string[] = [];
@@ -65,6 +62,9 @@ export class PaymentCleanupCoreService {
         where: {
           status: 'pending',
           created_at: { lt: tenMinutesAgo },
+          // R64: skip needs_review payments (permanently 'pending' via metadata)
+          // — else they fill seenIds every run and starve fresh stale payments.
+          NOT: { metadata: { path: ['needs_review'], equals: true } },
           ...(seenIds.length > 0 ? { id: { notIn: seenIds } } : {}),
         },
         select: {

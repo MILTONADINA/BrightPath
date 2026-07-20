@@ -56,7 +56,6 @@ export class LibraryBooksService {
     tenantId: string,
     data: Prisma.library_booksUncheckedUpdateInput,
   ) {
-    const book = await this.findBookById(id, tenantId);
     const patch: Prisma.library_booksUncheckedUpdateInput = {
       ...data,
       updated_at: new Date(),
@@ -72,18 +71,35 @@ export class LibraryBooksService {
       typeof data.available_copies === 'number'
         ? data.available_copies
         : undefined;
-    if (newTotal !== undefined) {
-      const oldTotal = Number(book.total_copies ?? 0);
-      const base =
-        explicitAvail ?? Number(book.available_copies ?? 0) + (newTotal - oldTotal);
-      patch.available_copies = Math.max(0, Math.min(newTotal, base));
-    } else if (explicitAvail !== undefined) {
-      patch.available_copies = Math.max(
-        0,
-        Math.min(Number(book.total_copies ?? 0), explicitAvail),
-      );
-    }
-    return this.prisma.library_books.update({ where: { id }, data: patch });
+    // R64: available_copies is a denormalized counter that borrow/return mutate
+    // with atomic {inc/dec}. A plain read-modify-write here would clobber a
+    // concurrent borrow/return that commits between the read and the write.
+    // Lock the row (SELECT ... FOR UPDATE) and recompute from the LOCKED value,
+    // which serializes this edit against those atomic mutations.
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<
+        Array<{ total_copies: number | null; available_copies: number | null }>
+      >(Prisma.sql`
+        SELECT total_copies, available_copies FROM public.library_books
+        WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid
+        FOR UPDATE
+      `);
+      if (!locked.length) throw new NotFoundException('Book not found');
+      const row = locked[0];
+      if (newTotal !== undefined) {
+        const oldTotal = Number(row.total_copies ?? 0);
+        const base =
+          explicitAvail ??
+          Number(row.available_copies ?? 0) + (newTotal - oldTotal);
+        patch.available_copies = Math.max(0, Math.min(newTotal, base));
+      } else if (explicitAvail !== undefined) {
+        patch.available_copies = Math.max(
+          0,
+          Math.min(Number(row.total_copies ?? 0), explicitAvail),
+        );
+      }
+      return tx.library_books.update({ where: { id }, data: patch });
+    });
   }
 
   async deleteBook(id: string, tenantId: string) {

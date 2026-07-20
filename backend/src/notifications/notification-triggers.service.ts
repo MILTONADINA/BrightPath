@@ -95,6 +95,7 @@ export class NotificationTriggersService {
         WHERE g.assessment_id = ${assessmentId}::uuid
           AND g.tenant_id = ${tenantId}::uuid
           AND g.deleted_at IS NULL
+          AND s.deleted_at IS NULL -- R64: no push to withdrawn (soft-deleted) students
           AND s.profile_id IS NOT NULL
       `,
     );

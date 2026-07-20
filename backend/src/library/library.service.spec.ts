@@ -68,6 +68,9 @@ describe('LibraryService', () => {
       findFirst: jest.fn(),
     },
     $transaction: jest.fn(),
+    // R64: updateBook locks the row (SELECT ... FOR UPDATE) via $queryRaw and
+    // recomputes available_copies from the LOCKED value inside the tx.
+    $queryRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -356,11 +359,19 @@ describe('LibraryService', () => {
 
   // ========== updateBook ==========
   describe('updateBook', () => {
+    // R64: updateBook now runs inside a $transaction and locks the row via a
+    // SELECT ... FOR UPDATE ($queryRaw). The tx client IS the mock; $queryRaw
+    // returns the LOCKED [total_copies, available_copies] row.
+    beforeEach(() => {
+      mockPrismaService.$transaction.mockImplementation((cb: any) =>
+        cb(mockPrismaService),
+      );
+    });
+
     it('should update a book after verifying it exists', async () => {
-      mockPrismaService.library_books.findFirst.mockResolvedValue({
-        id: 'b-1',
-        title: 'Old',
-      });
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { total_copies: 3, available_copies: 1 },
+      ]);
       const updated = { id: 'b-1', title: 'New Title' };
       mockPrismaService.library_books.update.mockResolvedValue(updated);
 
@@ -371,21 +382,20 @@ describe('LibraryService', () => {
       expect(result.title).toBe('New Title');
     });
 
-    it('should throw NotFoundException when book does not exist', async () => {
-      mockPrismaService.library_books.findFirst.mockResolvedValue(null);
+    it('should throw NotFoundException when the locked row is absent', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
 
       await expect(
         service.updateBook('bad-id', 'tenant-1', { title: 'X' } as any),
       ).rejects.toThrow(NotFoundException);
     });
 
-    it('carries a total_copies increase into available_copies (preserves on-loan count)', async () => {
-      // 3 total, 1 available ⇒ 2 on loan. Raise total to 5 ⇒ available 1→3.
-      mockPrismaService.library_books.findFirst.mockResolvedValue({
-        id: 'b-1',
-        total_copies: 3,
-        available_copies: 1,
-      });
+    it('carries a total_copies increase into available_copies atomically (preserves on-loan count)', async () => {
+      // 3 total, 1 available ⇒ 2 on loan. Raise total to 5 ⇒ available 1→3. The
+      // recompute reads the LOCKED value, not a pre-tx snapshot (lost-update fix).
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { total_copies: 3, available_copies: 1 },
+      ]);
       mockPrismaService.library_books.update.mockImplementation(
         ({ data }: { data: Record<string, unknown> }) =>
           Promise.resolve({ id: 'b-1', ...data }),
@@ -398,11 +408,9 @@ describe('LibraryService', () => {
 
     it('never lets available_copies exceed total_copies when total is reduced', async () => {
       // 5 total, 5 available (0 on loan). Reduce total to 2 ⇒ available clamps to 2.
-      mockPrismaService.library_books.findFirst.mockResolvedValue({
-        id: 'b-1',
-        total_copies: 5,
-        available_copies: 5,
-      });
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { total_copies: 5, available_copies: 5 },
+      ]);
       mockPrismaService.library_books.update.mockImplementation(
         ({ data }: { data: Record<string, unknown> }) =>
           Promise.resolve({ id: 'b-1', ...data }),

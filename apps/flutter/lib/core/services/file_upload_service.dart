@@ -97,15 +97,18 @@ class FileUploadService {
   }) async {
     final mimeType = _http.detectMime(file);
     final fileName = file.path.split(Platform.pathSeparator).last;
+    final fileSize = await file.length();
+    final category = FileUploadHttp.categoryForContext(context);
 
     final uploadUrlData = await _http.requestPresignedUrl(
-      fileName: fileName,
+      filename: fileName,
       mimeType: mimeType,
-      context: context,
+      fileSize: fileSize,
+      category: category,
     );
 
     final presignedUrl = uploadUrlData['uploadUrl'] as String;
-    final fileId = uploadUrlData['fileId'] as String;
+    final path = uploadUrlData['path'] as String;
 
     await _http.putToStorage(
       presignedUrl: presignedUrl,
@@ -114,30 +117,27 @@ class FileUploadService {
       onProgress: onProgress,
     );
 
-    final fileUrl = await _http.confirmUpload(fileId: fileId);
+    // Confirm returns the file id; the usable (signed) url is fetched via
+    // GET /files/:id (the object is not world-readable).
+    final fileId = await _http.confirmUpload(
+      path: path,
+      category: category,
+      fileName: fileName,
+      mimeType: mimeType,
+      sizeBytes: fileSize,
+    );
+    final fileUrl = await _http.fetchSignedUrl(fileId);
 
     return UploadResult(fileUrl: fileUrl, fileId: fileId);
   }
 
-  /// R4-05: replay a queued offline upload. The sync drain calls this for
-  /// `file_uploads` ops instead of POSTing to `/sync/record/file_uploads`
-  /// (which the backend rejects). Re-runs the real presigned protocol against
-  /// the locally-captured file.
-  ///
-  /// Failure routing (R4-44 — no silent data loss): if the source file was
-  /// evicted from disk, or the op is malformed (no `filePath`), the upload can
-  /// NEVER succeed on retry. Throw [FileUploadNonRetryableException] so the
-  /// drain dead-letters the op (→ `failed`) and the [SyncStatusBanner] tells
-  /// the user the attachment didn't sync — rather than silently dropping it.
-  /// Transient (network) failures from [_performUpload] propagate as ordinary
-  /// errors so the op stays queued for another attempt.
-  ///
-  /// R74: the server `fileUrl` from the replayed upload is RECONCILED back into
-  /// the originating entity (chat message / avatar) via [_reconcile]. The op is
-  /// marked done only once reconciliation succeeds — a reconcile failure
-  /// propagates so the drain retries (transient) or dead-letters (the entity is
-  /// unreachable, [FileUploadReconcileException]) rather than orphaning the URL.
-  /// Idempotent: re-runs send the same clientMessageId, which the backend dedupes.
+  /// R4-05: replay a queued offline upload — the sync drain calls this for
+  /// `file_uploads` ops (the generic `/sync/record` rejects them), re-running the
+  /// real presigned protocol. R4-44: a gone source file / missing `filePath` is
+  /// non-retryable → [FileUploadNonRetryableException] dead-letters the op (no
+  /// silent loss); transient failures propagate so the op stays queued. R74: the
+  /// server url is RECONCILED into the originating entity via [_reconcile]; a
+  /// reconcile failure propagates. Idempotent via the replayed clientMessageId.
   Future<void> replayQueued(SyncOperation op) async {
     final filePath = op.data['filePath'] as String?;
     if (filePath == null) {

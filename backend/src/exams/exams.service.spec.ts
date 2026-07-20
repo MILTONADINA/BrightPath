@@ -802,6 +802,31 @@ describe('ExamsService', () => {
       expect(createData[0].student_id).toBe('mine');
     });
 
+    // R64: the seat-laying loop caps output at rows×columns and silently drops
+    // overflow students. Reject up front when the grid can't hold the cohort.
+    it('R64: rejects when the seating grid is smaller than the cohort', async () => {
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+      });
+      const ids = Array.from({ length: 30 }, (_, i) => `s${i}`);
+      mockPrismaService.students.findMany.mockResolvedValue(
+        ids.map((id) => ({ id })),
+      );
+      await expect(
+        seatingService.generateSeating(
+          {
+            exam_timetable_entry_id: 'entry-1',
+            student_ids: ids,
+            // one 5×5 = 25-seat grid can't hold 30 students
+            rooms: [{ name: 'Room A', capacity: 40, rows: 5, columns: 5 }],
+          },
+          'tenant-1',
+        ),
+      ).rejects.toThrow(/seat/i);
+      expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
+    });
+
     // Fail closed: missing caller tenant must refuse (the facade passes no tenant).
     it('R4-02: rejects when caller tenant is absent (fail-closed)', async () => {
       await expect(

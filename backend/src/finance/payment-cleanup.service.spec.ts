@@ -59,6 +59,19 @@ describe('PaymentCleanupService', () => {
       expect(mockPrismaService.payments.findMany).toHaveBeenCalled();
     });
 
+    it('R64: excludes needs_review payments from the scan (no tail-starvation)', async () => {
+      mockPrismaService.payments.findMany.mockResolvedValue([]);
+
+      await service.handleStalePendingPayments();
+
+      // needs_review payments stay 'pending' forever (flagged via metadata only);
+      // scanning them each run would fill the seen-set and starve fresh payments.
+      const where = mockPrismaService.payments.findMany.mock.calls[0][0].where;
+      expect(where.NOT).toEqual({
+        metadata: { path: ['needs_review'], equals: true },
+      });
+    });
+
     it('should mark payments as needs_review after 5 retries', async () => {
       mockPrismaService.payments.findMany.mockResolvedValue([
         {

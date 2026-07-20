@@ -121,4 +121,23 @@ class TimetableDao extends DatabaseAccessor<AppDatabase>
   /// delete operation was applied.
   Future<int> deleteById(String id) =>
       (delete(cachedTimetableSlots)..where((t) => t.id.equals(id))).go();
+
+  /// R64: fully REPLACE the cached timetable for [tenantId] with the fresh feed
+  /// in one transaction — deletes the tenant's rows, then inserts [records].
+  /// An upsert-only cache never evicted slots the server deleted/rescheduled, so
+  /// they lingered as ghost/cancelled slots on the offline schedule forever.
+  Future<void> replaceForTenant(
+    String tenantId,
+    List<CachedTimetableSlotsCompanion> records,
+  ) =>
+      transaction(() async {
+        await (delete(cachedTimetableSlots)
+              ..where((t) => t.tenantId.equals(tenantId)))
+            .go();
+        if (records.isNotEmpty) {
+          await batch((b) {
+            b.insertAllOnConflictUpdate(cachedTimetableSlots, records);
+          });
+        }
+      });
 }

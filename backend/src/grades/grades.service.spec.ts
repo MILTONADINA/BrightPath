@@ -777,13 +777,18 @@ describe('GradesService', () => {
 
       await service.findAll('tenant-1');
 
+      // R64: the where also excludes grades whose STUDENT was soft-deleted
+      // (student soft-delete cascades to enrollments, not grades).
+      const softDeleteScoped = {
+        tenant_id: 'tenant-1',
+        deleted_at: null,
+        students: { deleted_at: null },
+      };
       expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { tenant_id: 'tenant-1', deleted_at: null },
-        }),
+        expect.objectContaining({ where: softDeleteScoped }),
       );
       expect(mockPrismaService.grades.count).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1', deleted_at: null },
+        where: softDeleteScoped,
       });
     });
 
@@ -805,6 +810,7 @@ describe('GradesService', () => {
       expect(findCall.where).toEqual({
         tenant_id: 'tenant-1',
         deleted_at: null,
+        students: { deleted_at: null }, // R64: exclude soft-deleted students
         student_id: 's1',
         subject_id: 'sub1',
         class_section_id: 'c1',

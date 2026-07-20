@@ -6,6 +6,7 @@ import {
 } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { timingSafeEqual } from "../_shared/constant-time.ts";
 import {
   aggregateInvoiceStatus,
   type DeliveryOutcome,
@@ -26,8 +27,13 @@ serve(async (req: Request) => {
 
   try {
     // --- Cron secret check ---
-    const cronSecret = req.headers.get("X-Cron-Secret");
-    if (cronSecret !== Deno.env.get("CRON_SECRET")) {
+    // R73: constant-time compare (matches the sibling mpesa/airtel/mtn/whatsapp
+    // secret gates) — a `!==` short-circuits on the first mismatching byte and
+    // leaks per-byte match progress via response timing. Also fail closed when
+    // CRON_SECRET is unset (never accept an empty secret).
+    const cronSecret = req.headers.get("X-Cron-Secret") ?? "";
+    const expectedCronSecret = Deno.env.get("CRON_SECRET") ?? "";
+    if (!expectedCronSecret || !timingSafeEqual(cronSecret, expectedCronSecret)) {
       return new Response("Unauthorized", {
         status: 401,
         headers: {

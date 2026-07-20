@@ -95,7 +95,18 @@ export const ALUMNI_REGISTRANT_INCLUDE = {
   },
 } as const;
 
-/** Event-detail embed (findEventById): registrants clamped to identity-only. */
+/**
+ * Event-detail embed (findEventById): registrants clamped to identity-only AND
+ * bounded. R73: alumni_event_registrations is an unbounded growth relation (one
+ * row per registered alumnus); a popular reunion accumulates thousands of RSVPs,
+ * so an unbounded include ballooned the payload/memory and risked a timeout.
+ * Cap the embed (deterministic id order); a fuller list needs its own paginated
+ * endpoint.
+ */
 export const EVENT_DETAIL_INCLUDE = {
-  alumni_event_registrations: { include: ALUMNI_REGISTRANT_INCLUDE },
+  alumni_event_registrations: {
+    include: ALUMNI_REGISTRANT_INCLUDE,
+    orderBy: { id: 'asc' as const },
+    take: 500,
+  },
 } as const;

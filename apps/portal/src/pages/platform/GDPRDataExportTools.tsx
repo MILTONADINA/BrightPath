@@ -231,7 +231,12 @@ export default function GDPRDataExportTools() {
             </Box>
             <DialogFooter>
               <Button variant="outline" onClick={() => setNewRequestOpen(false)}>Cancel</Button>
-              <Button onClick={handleCreate}>Create Request</Button>
+              {/* R73: guard against a double-click — each click reads the same
+                  stale requestsList and PUTs the WHOLE array, so a second click
+                  clobbers the first's just-appended GDPR record (lost/duplicate). */}
+              <Button onClick={handleCreate} disabled={saveMutation.isPending}>
+                {saveMutation.isPending ? "Creating…" : "Create Request"}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -259,9 +264,10 @@ export default function GDPRDataExportTools() {
               <Button
                 variant="destructive"
                 onClick={() => selectedRequest && handleProcess(selectedRequest.id, "complete")}
+                disabled={saveMutation.isPending}
               >
                 <DeleteIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                Mark Fulfilled
+                {saveMutation.isPending ? "Saving…" : "Mark Fulfilled"}
               </Button>
             </DialogFooter>
           </DialogContent>

@@ -45,7 +45,10 @@ export default function AssetInventory() {
   const available = assets.filter(a => a.status === "available");
   const assigned = assets.filter(a => a.status === "assigned");
   const maintenance = assets.filter(a => a.status === "maintenance");
-  const totalValue = assets.reduce((sum, a) => sum + (a.purchase_price || 0), 0);
+  // purchase_price is @db.Decimal(12,2) → serialized as a JSON STRING. Coerce
+  // with Number() before summing, else `0 + "1500.00"` concatenates into a
+  // garbage string that toLocaleString() then renders verbatim.
+  const totalValue = assets.reduce((sum, a) => sum + Number(a.purchase_price || 0), 0);
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { available: "success", assigned: "secondary", maintenance: "warning", retired: "outline" };
   const conditionColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { excellent: "success", good: "secondary", fair: "warning", poor: "destructive" };
@@ -112,7 +115,7 @@ export default function AssetInventory() {
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[asset.status]}>{asset.status}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={conditionColors[asset.condition]}>{asset.condition}</Badge></TableCell>
                     <TableCell>{asset.location || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>{asset.purchase_price ? `$${asset.purchase_price.toLocaleString()}` : "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>{asset.purchase_price ? `$${Number(asset.purchase_price).toLocaleString()}` : "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

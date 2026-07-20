@@ -4,6 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { AppRole } from '../../auth/app-roles';
 import {
   CreateLeaveRequestDto,
   LeaveStatus,
@@ -79,7 +80,12 @@ export class LeaveRequestsService {
     return findLeaveRequestsByStaff(this.prisma, staffId, tenantId);
   }
 
-  async approve(id: string, tenantId: string, approverId: string) {
+  async approve(
+    id: string,
+    tenantId: string,
+    approverId: string,
+    approverRoles?: readonly AppRole[],
+  ) {
     // R6-06: status guard, balance debit and status flip are ONE atomic unit. A
     // conditional updateMany keyed on `status: pending` compare-and-sets the row;
     // only the winner (count===1) debits, so concurrent approve()s can't double-
@@ -90,6 +96,14 @@ export class LeaveRequestsService {
       });
 
       if (!request) throw new NotFoundException('Leave request not found');
+
+      // R62: segregation of duties — a HOD cannot approve their own request.
+      await this.selfStaff.assertNotSelfApproval(
+        request.staff_id,
+        tenantId,
+        approverId,
+        approverRoles,
+      );
 
       const transitioned = await tx.staff_leave_requests.updateMany({
         where: { id, tenant_id: tenantId, status: LeaveStatus.PENDING },
@@ -128,6 +142,7 @@ export class LeaveRequestsService {
     tenantId: string,
     approverId: string,
     reason: string,
+    approverRoles?: readonly AppRole[],
   ) {
     // Sweep (same anti-pattern as approve): compare-and-set the status flip so a
     // request that another approver transitioned between read and write cannot
@@ -136,6 +151,14 @@ export class LeaveRequestsService {
       where: { id, tenant_id: tenantId },
     });
     if (!request) throw new NotFoundException('Leave request not found');
+
+    // R62: segregation of duties — a HOD cannot reject/deny their own request.
+    await this.selfStaff.assertNotSelfApproval(
+      request.staff_id,
+      tenantId,
+      approverId,
+      approverRoles,
+    );
 
     const transitioned = await this.prisma.staff_leave_requests.updateMany({
       where: { id, tenant_id: tenantId, status: LeaveStatus.PENDING },

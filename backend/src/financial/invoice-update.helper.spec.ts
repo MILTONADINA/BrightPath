@@ -103,4 +103,23 @@ describe('buildInvoiceUpdateData', () => {
     });
     expect(data.status).toBe('paid');
   });
+
+  it('R62: caps amount_paid at total_amount (no over-collection / inflated revenue)', async () => {
+    findFirst.mockResolvedValue({ total_amount: 100, status: 'pending' });
+    // A fat-finger PATCH of 5000 on a $100 invoice must clamp to 100, else
+    // amount_paid > total corrupts the ledger and overstates collected revenue.
+    const data = await buildInvoiceUpdateData(prisma, T, ID, {
+      amount_paid: 5000,
+    });
+    expect(data.amount_paid).toBe(100);
+    expect(data.status).toBe('paid');
+  });
+
+  it('R62: leaves amount_paid uncapped when the invoice total is 0 (uninitialized draft)', async () => {
+    findFirst.mockResolvedValue({ total_amount: 0, status: 'pending' });
+    const data = await buildInvoiceUpdateData(prisma, T, ID, {
+      amount_paid: 250,
+    });
+    expect(data.amount_paid).toBe(250);
+  });
 });

@@ -27,11 +27,15 @@ describe('JssClubMembershipService', () => {
       count: jest.fn(),
     },
     // R86-05: when max_members is set, joinClub recounts + creates inside an
-    // interactive $transaction. The mock passes the same Prisma mock as the `tx`
-    // handle so the count/create assertions still observe the calls.
+    // interactive $transaction. R62: the uncapped path ALSO runs inside an
+    // advisory-locked $transaction (dup re-check). The mock passes the same
+    // Prisma mock as the `tx` handle so the count/create assertions still
+    // observe the calls.
     $transaction: jest.fn((cb: (tx: typeof mockPrisma) => unknown) =>
       cb(mockPrisma),
     ),
+    // R62: advisory lock guarding the uncapped-join dedup.
+    $executeRaw: jest.fn().mockResolvedValue(0),
   };
 
   beforeEach(async () => {
@@ -212,7 +216,7 @@ describe('JssClubMembershipService', () => {
       });
     });
 
-    it('skips the $transaction when the club has no max_members cap', async () => {
+    it('R62: uncapped join runs in an advisory-locked tx (dedup) and creates', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.student_clubs.findFirst.mockResolvedValue({
         id: 'club-1',
@@ -230,8 +234,34 @@ describe('JssClubMembershipService', () => {
         student_id: 'stu-1',
       } as never);
 
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      // The @@unique is defeated by a NULL academic_year_id, so the uncapped
+      // path must serialize on an advisory lock and re-check inside the tx.
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.$executeRaw).toHaveBeenCalled();
       expect(mockPrisma.club_memberships.create).toHaveBeenCalled();
+    });
+
+    it('R62: uncapped join throws Conflict when the in-tx dedup finds a dup (race loser)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.student_clubs.findFirst.mockResolvedValue({
+        id: 'club-1',
+        max_members: null,
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([{ role: 'admin' }]);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      // Outer guard misses (null), but the advisory-locked re-check inside the
+      // tx sees the winner's committed row → ConflictException, no duplicate.
+      mockPrisma.club_memberships.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: 'mem-existing' });
+
+      await expect(
+        service.joinClub(userId, {
+          club_id: 'club-1',
+          student_id: 'stu-1',
+        } as never),
+      ).rejects.toThrow('Already a member');
+      expect(mockPrisma.club_memberships.create).not.toHaveBeenCalled();
     });
   });
 

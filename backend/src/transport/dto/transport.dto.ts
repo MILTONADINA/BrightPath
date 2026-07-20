@@ -43,6 +43,9 @@ export class CreateVehicleDto {
   @ApiProperty({ description: 'Seating capacity', example: 30, minimum: 1 })
   @IsInt()
   @Min(1)
+  // capacity is an int4 column — cap well below 2^31-1 so an absurd value
+  // returns 400, not a Postgres integer_out_of_range (22003) → unhandled 500.
+  @Max(100000)
   capacity!: number;
 
   @ApiProperty({ description: 'Organization ID', format: 'uuid' })

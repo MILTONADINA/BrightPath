@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -30,6 +31,10 @@ export class SaveRubricScoreDto {
   @ApiProperty({ description: 'Points awarded for this criterion' })
   @IsNumber()
   @Min(0)
+  // submission_rubric_scores.points_awarded is @db.Decimal(6,2). The service's
+  // ceiling guard is skipped when the criterion's max_points is 0, so cap here
+  // at the column max — an out-of-range value returns 400, not a 22003 → 500.
+  @Max(9999.99)
   points_awarded!: number;
 
   @ApiPropertyOptional({

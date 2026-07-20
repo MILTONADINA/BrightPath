@@ -65,7 +65,12 @@ describe('LeaveController', () => {
     expect(controller).toBeDefined();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    // R62: RolesGuard attaches normalized roles; approve/reject/deny forward
+    // them so the service can enforce the self-approval bar.
+    userRoles: ['principal'],
+  };
 
   describe('createRequest', () => {
     it('resolves the caller staff PK server-side, stamps tenant from JWT, and forwards the caller id (R6-22)', async () => {
@@ -208,7 +213,9 @@ describe('LeaveController', () => {
         status: 'approved',
       });
       controller.approve('lr-1', req);
-      expect(mockLeaveService.approve).toHaveBeenCalledWith('lr-1', 't1', 'u1');
+      expect(mockLeaveService.approve).toHaveBeenCalledWith('lr-1', 't1', 'u1', [
+        'principal',
+      ]);
     });
   });
 
@@ -224,6 +231,7 @@ describe('LeaveController', () => {
         't1',
         'u1',
         'Short staffed',
+        ['principal'],
       );
     });
   });
@@ -240,6 +248,7 @@ describe('LeaveController', () => {
         't1',
         'u1',
         'Policy',
+        ['principal'],
       );
     });
 
@@ -254,6 +263,7 @@ describe('LeaveController', () => {
         't1',
         'u1',
         'Denied by approver',
+        ['principal'],
       );
     });
   });

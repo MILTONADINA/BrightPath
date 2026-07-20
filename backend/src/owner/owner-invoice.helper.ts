@@ -144,22 +144,33 @@ export async function runGenerateInvoice(
   const periodStart = new Date(dto.billingPeriodStart);
   const periodEnd = new Date(dto.billingPeriodEnd);
 
-  const existing = await prisma.subscription_invoices.findFirst({
-    where: existingPlanInvoiceWhere({
-      tenantId,
-      planInstanceId: dto.planInstanceId,
-      periodStart,
-      periodEnd,
-    }),
-    select: { id: true },
-  });
-  if (existing) return { invoiceId: existing.id };
+  // subscription_invoices has no @@unique on (tenant, plan-instance, period), so
+  // a plain findFirst→create lets two double-submitted requests both miss and
+  // both insert a duplicate draft. Serialize on the dedup key with a tx-scoped
+  // advisory lock: the second caller blocks until the first commits, then sees
+  // its row and returns it (the documented idempotent behaviour).
+  const lockKey = `owner-inv:${tenantId}:${dto.planInstanceId}:${periodStart.toISOString()}:${periodEnd.toISOString()}`;
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw(
+      Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
+    );
+    const existing = await tx.subscription_invoices.findFirst({
+      where: existingPlanInvoiceWhere({
+        tenantId,
+        planInstanceId: dto.planInstanceId,
+        periodStart,
+        periodEnd,
+      }),
+      select: { id: true },
+    });
+    if (existing) return { invoiceId: existing.id };
 
-  const created = await prisma.subscription_invoices.create({
-    data: buildPlanInvoiceData({ tenantId, instance, periodStart, periodEnd }),
-    select: { id: true },
+    const created = await tx.subscription_invoices.create({
+      data: buildPlanInvoiceData({ tenantId, instance, periodStart, periodEnd }),
+      select: { id: true },
+    });
+    return { invoiceId: created.id };
   });
-  return { invoiceId: created.id };
 }
 
 /**
@@ -183,31 +194,40 @@ export async function runGenerateOverageInvoice(
   const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-  const existing = await prisma.subscription_invoices.findFirst({
-    where: existingOverageInvoiceWhere({
-      tenantId: targetTenantId,
-      periodStart,
-      periodEnd,
-    }),
-  });
-  if (existing) return existing;
-
   const invoiceNumber = `OVG-${now.getFullYear()}${String(
     now.getMonth() + 1,
   ).padStart(2, '0')}-${now.getTime().toString(36).toUpperCase()}`;
 
-  return prisma.subscription_invoices.create({
-    data: {
-      tenant_id: targetTenantId,
-      invoice_number: invoiceNumber,
-      amount: total,
-      total_amount: total,
-      billing_period_start: periodStart,
-      billing_period_end: periodEnd,
-      due_date: periodEnd,
-      status: 'draft',
-      line_items: items as unknown as Prisma.InputJsonValue,
-    },
+  // Same find-then-create race as runGenerateInvoice: no @@unique on (tenant,
+  // period), so serialize the dedup on a tx-scoped advisory lock. The second
+  // concurrent overage generation blocks, then returns the first's draft.
+  const lockKey = `owner-ovg:${targetTenantId}:${periodStart.toISOString()}:${periodEnd.toISOString()}`;
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw(
+      Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
+    );
+    const existing = await tx.subscription_invoices.findFirst({
+      where: existingOverageInvoiceWhere({
+        tenantId: targetTenantId,
+        periodStart,
+        periodEnd,
+      }),
+    });
+    if (existing) return existing;
+
+    return tx.subscription_invoices.create({
+      data: {
+        tenant_id: targetTenantId,
+        invoice_number: invoiceNumber,
+        amount: total,
+        total_amount: total,
+        billing_period_start: periodStart,
+        billing_period_end: periodEnd,
+        due_date: periodEnd,
+        status: 'draft',
+        line_items: items as unknown as Prisma.InputJsonValue,
+      },
+    });
   });
 }
 

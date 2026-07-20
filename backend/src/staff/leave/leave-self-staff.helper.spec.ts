@@ -185,4 +185,35 @@ describe('LeaveSelfStaffHelper', () => {
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
+
+  // assertNotSelfApproval (R62) — segregation of duties on leave approve/reject.
+  describe('assertNotSelfApproval', () => {
+    it('blocks a non-top approver (HOD) acting on their OWN request', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      await expect(
+        helper.assertNotSelfApproval('staff-1', 'tenant-1', 'u-hod', ['hod']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('allows a non-top approver acting on someone ELSE’s request', async () => {
+      prisma.staff.findFirst.mockResolvedValue({ id: 'approver-staff' });
+      await expect(
+        helper.assertNotSelfApproval('staff-1', 'tenant-1', 'u-hod', ['hod']),
+      ).resolves.toBeUndefined();
+    });
+
+    it('exempts a top authority (ADMIN) even on their own request — no staff read', async () => {
+      await helper.assertNotSelfApproval('staff-1', 'tenant-1', 'u-admin', [
+        'admin',
+      ]);
+      expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('allows when the approver has no staff record (cannot be the owner)', async () => {
+      prisma.staff.findFirst.mockResolvedValue(null);
+      await expect(
+        helper.assertNotSelfApproval('staff-1', 'tenant-1', 'u-x', ['hod']),
+      ).resolves.toBeUndefined();
+    });
+  });
 });

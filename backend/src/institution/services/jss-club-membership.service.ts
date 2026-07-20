@@ -72,14 +72,30 @@ export class JssClubMembershipService {
     // tx to abort, so the in-tx recount is authoritative. Mirrors
     // boarding-allocations.allocateBed (R7-24). When max_members is null, no cap.
     if (club.max_members == null) {
-      return this.prisma.club_memberships.create({
-        data: {
-          tenant_id: tenantId,
-          club_id: clubId,
-          student_id: studentId,
-          role: 'member',
-          joined_date: joinedDate,
-        },
+      // No capacity cap, but the duplicate-guard still races: the @@unique on
+      // (club_id, student_id, academic_year_id) is defeated because this create
+      // never sets academic_year_id (NULLs are distinct in a unique index), so
+      // two concurrent joins both pass the findFirst above and both insert.
+      // Serialize on (club, student) with a tx-scoped advisory lock; the second
+      // caller blocks, re-checks, and gets the ConflictException.
+      return this.prisma.$transaction(async (tx) => {
+        await tx.$executeRaw(
+          Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${`club-join:${clubId}:${studentId}`}))`,
+        );
+        const dup = await tx.club_memberships.findFirst({
+          where: { club_id: clubId, student_id: studentId, tenant_id: tenantId },
+          select: { id: true },
+        });
+        if (dup) throw new ConflictException('Already a member');
+        return tx.club_memberships.create({
+          data: {
+            tenant_id: tenantId,
+            club_id: clubId,
+            student_id: studentId,
+            role: 'member',
+            joined_date: joinedDate,
+          },
+        });
       });
     }
     const maxMembers = club.max_members;

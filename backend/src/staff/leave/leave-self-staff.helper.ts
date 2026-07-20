@@ -15,6 +15,19 @@ const LEAVE_MANAGER_ROLES: readonly AppRole[] = [
   UserRole.HOD,
 ];
 
+/**
+ * Top authorities that may sign off leave without a superior — exempt from the
+ * self-approval bar (a school's OWNER/PRINCIPAL/ADMIN often has no one above
+ * them). Everyone else who can reach approve/reject (notably HOD) must not act
+ * on their OWN request. Normalized forms (school_admin→admin).
+ */
+const TOP_APPROVER_ROLES: readonly AppRole[] = [
+  UserRole.ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.OWNER,
+  UserRole.DEPUTY_PRINCIPAL,
+];
+
 /** Express request carrying the JWT user + RolesGuard-attached tenant roles. */
 type LeaveAuthRequest = Request & { userRoles?: AppRole[] };
 
@@ -97,6 +110,39 @@ export class LeaveSelfStaffHelper {
     if (ownStaffId !== staffId) {
       throw new ForbiddenException(
         'You can only view your own leave information',
+      );
+    }
+  }
+
+  /**
+   * R62 — segregation of duties on leave approve/reject/deny. A non-top-authority
+   * approver (e.g. HOD, who the @Roles set permits) must not sign off their OWN
+   * request. Resolves the approver's staff.id (JWT sub == staff.user_id/
+   * profile_id, a DIFFERENT column than staff.id) and blocks when it equals the
+   * request's owner. Top authorities (ADMIN/PRINCIPAL/OWNER/DEPUTY) are exempt —
+   * they may have no superior. No staff record ⇒ can't be the owner ⇒ allowed.
+   */
+  async assertNotSelfApproval(
+    requestStaffId: string | null,
+    tenantId: string,
+    approverId: string,
+    approverRoles?: readonly AppRole[],
+  ): Promise<void> {
+    if ((approverRoles ?? []).some((r) => TOP_APPROVER_ROLES.includes(r))) {
+      return;
+    }
+    if (!requestStaffId) return;
+    const ownStaff = await this.prisma.staff.findFirst({
+      where: {
+        OR: [{ user_id: approverId }, { profile_id: approverId }],
+        tenant_id: tenantId,
+        deleted_at: null,
+      },
+      select: { id: true },
+    });
+    if (ownStaff && ownStaff.id === requestStaffId) {
+      throw new ForbiddenException(
+        'You cannot approve or reject your own leave request',
       );
     }
   }

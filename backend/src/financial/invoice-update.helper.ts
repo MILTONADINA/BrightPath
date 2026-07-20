@@ -58,8 +58,15 @@ export async function buildInvoiceUpdateData(
   if (rawPaid === undefined) {
     return { ...rest, updated_at: new Date() };
   }
-  const newPaid = Math.round((Number(rawPaid) || 0) * 100) / 100;
+  const rawNewPaid = Math.round((Number(rawPaid) || 0) * 100) / 100;
   const total = Math.round((Number(invoice.total_amount) || 0) * 100) / 100;
+  // Cap the directly-set paid amount at the invoice total. Every other credit
+  // path enforces amount_paid <= total_amount (recordPayment lte-guard,
+  // assertNoOverCollection, validateReconcileAmount); without this clamp a
+  // bursar/admin PATCH could set amount_paid past the balance, permanently
+  // breaking the paid<=total invariant and overstating collected revenue
+  // (getFeeStats sums amount_paid). A fat-finger no longer corrupts the ledger.
+  const newPaid = total > 0 ? Math.min(rawNewPaid, total) : rawNewPaid;
   const updateData: Record<string, unknown> = {
     ...rest,
     amount_paid: newPaid,

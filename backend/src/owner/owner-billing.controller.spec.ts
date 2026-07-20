@@ -28,6 +28,8 @@ describe('OwnerBilling', () => {
     subscription_invoices: { create: jest.Mock; findFirst: jest.Mock };
     plan_instances: { findFirst: jest.Mock; findMany: jest.Mock };
     plan_definitions: { findUnique: jest.Mock };
+    $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
 
   const req = (tenantId: string | null = 'tenant-1') =>
@@ -49,7 +51,14 @@ describe('OwnerBilling', () => {
       subscription_invoices: { create: jest.fn(), findFirst: jest.fn() },
       plan_instances: { findFirst: jest.fn(), findMany: jest.fn() },
       plan_definitions: { findUnique: jest.fn() },
+      // Invoice generation serializes find-then-create in an advisory-locked tx;
+      // the tx client IS this mock so per-model assertions hold.
+      $executeRaw: jest.fn().mockResolvedValue(0),
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) =>
+      cb(prisma),
+    );
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [OwnerBillingController],

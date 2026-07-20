@@ -45,6 +45,19 @@ describe('CreateVehicleDto', () => {
     expect(errors.some((e) => e.property === 'make')).toBe(true);
   });
 
+  // R62: capacity is an int4 column — an absurd value must 400, not overflow
+  // Postgres (integer_out_of_range) into an unhandled 500.
+  it('rejects a capacity above the @Max (int4-overflow guard)', async () => {
+    const dto = plainToInstance(CreateVehicleDto, {
+      vehicle_registration: 'KAA 123B',
+      vehicle_type: 'bus',
+      capacity: 9999999999,
+      organization_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'capacity')).toBe(true);
+  });
+
   // capacity must seat at least one rider; year is bounded to a plausible range.
   it('rejects a capacity below 1 (@Min)', async () => {
     const dto = plainToInstance(CreateVehicleDto, {

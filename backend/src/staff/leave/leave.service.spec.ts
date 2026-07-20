@@ -532,6 +532,58 @@ describe('LeaveService', () => {
       start_date: `${new Date().getFullYear()}-06-15`,
     };
 
+    // R62 SoD: the approver resolves to a DIFFERENT staff than the request owner
+    // (staff-1), so the self-approval guard permits these approvals. (An earlier
+    // suite test's selfStaff() leaves staff.findFirst → owner otherwise.)
+    beforeEach(() => {
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 'approver-staff',
+        user_id: 'admin-1',
+        profile_id: null,
+      });
+    });
+
+    it('R62: a non-top approver (HOD) cannot approve their OWN request (SoD)', async () => {
+      mockPrismaService.staff_leave_requests.findFirst.mockResolvedValue(
+        pendingRequest,
+      );
+      // The approver resolves to the SAME staff as the request owner.
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'hod-1',
+        profile_id: null,
+      });
+      await expect(
+        service.approve('lr-1', 'tenant-1', 'hod-1', ['hod']),
+      ).rejects.toThrow('your own leave request');
+      // Blocked before the CAS flip / balance debit.
+      expect(
+        mockPrismaService.staff_leave_requests.updateMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('R62: a top authority (ADMIN) MAY approve their own request (exempt)', async () => {
+      mockPrismaService.staff_leave_requests.findFirst
+        .mockResolvedValueOnce(pendingRequest)
+        .mockResolvedValueOnce({ ...pendingRequest, status: 'approved' });
+      // Approver IS the owner, but the admin role exempts them from the SoD bar.
+      mockPrismaService.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'admin-1',
+        profile_id: null,
+      });
+      mockPrismaService.staff_leave_requests.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.staff_leave_balances.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      const result = await service.approve('lr-1', 'tenant-1', 'admin-1', [
+        'admin',
+      ]);
+      expect(result!.status).toBe('approved');
+    });
+
     it('should approve a pending request atomically and debit balance via a guarded updateMany (R6-06)', async () => {
       mockPrismaService.staff_leave_requests.findFirst
         .mockResolvedValueOnce(pendingRequest) // initial read inside tx

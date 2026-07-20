@@ -452,6 +452,29 @@ describe('PaymentsWriteService', () => {
       );
     });
 
+    it('R62: rejects a reconcile that would over-collect the invoice (symmetric with create)', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'pending',
+        amount: 10000,
+        invoices: { id: 'inv-1', amount_paid: 10000, total_amount: 10000 },
+      });
+      // Post-credit re-read (used by creditInvoice AND assertNoOverCollection):
+      // a second payment already settled the invoice, so this credit pushes
+      // amount_paid past total → the over-collection backstop must throw.
+      mockPrisma.invoices.findFirst.mockResolvedValue({
+        amount_paid: 20000,
+        total_amount: 10000,
+      });
+      mockPrisma.payments.update.mockResolvedValue({});
+      await expect(
+        service.reconcile(userId, 'p1', 'REC-001'),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      // The phantom audit is never written (the tx rolls back before commit).
+      expect(auditLog).not.toHaveBeenCalled();
+    });
+
     it('does NOT double-credit when the compare-and-set claim is lost (R9-08)', async () => {
       // A concurrent reconcile already flipped the payment to completed, so the
       // status-guarded updateMany matches 0 rows. The credit MUST be skipped.

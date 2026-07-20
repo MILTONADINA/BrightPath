@@ -120,7 +120,11 @@ class SyncService {
         if (blocked) continue;
         // Atomically CLAIM (pending→syncing); a losing concurrent drain skips.
         if (!await _queue.claim(op.id)) continue;
-
+        // Superseded by a newer same-entity op → drop the stale payload (LWW).
+        if (_queue.all.any((o) => o.id == op.id && o.superseded)) {
+          await _queue.markCompleted(op.id);
+          continue;
+        }
         try {
           await _executeOperation(op);
           await _queue.markCompleted(op.id);
@@ -130,13 +134,9 @@ class SyncService {
             await _queue.markConflicted(
                 op.id, 'Server value newer — conflict auto-resolved',);
           } else if (SyncRetryPolicy.isConnectivityError(e)) {
-            // F-007: no server contact → no retry. If a newer same-entity op
-            // superseded this stale in-flight one, drop it (don't re-clobber).
-            if (_queue.all.any((o) => o.id == op.id && o.superseded)) {
-              await _queue.markCompleted(op.id);
-            } else {
-              await _queue.touchAttempt(op.id, 'offline: ${e.type.name}');
-            }
+            // F-007: offline → re-anchor backoff; a superseded op is dropped by
+            // the pre-execute guard on the next drain (no re-clobber).
+            await _queue.touchAttempt(op.id, 'offline: ${e.type.name}');
           } else {
             await _queue.markFailed(op.id, e.toString());
           }

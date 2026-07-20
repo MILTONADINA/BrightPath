@@ -85,6 +85,8 @@ export function useSubscriptionBilling() {
     onSuccess: () => {
       toast.success("Invoice generated successfully");
       queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      // The Activity tab reads the combined invoice+payment feed under this key.
+      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to generate invoice: ${error.message}`);
@@ -146,6 +148,7 @@ export function useSubscriptionBilling() {
       toast.success("Payment recorded successfully");
       queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
       queryClient.invalidateQueries({ queryKey: ["subscription-payments"] });
+      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to record payment: ${error.message}`);
@@ -177,6 +180,7 @@ export function useSubscriptionBilling() {
     onSuccess: () => {
       toast.success("Invoice cancelled");
       queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
     },
     onError: (error: Error) => {
       toast.error(`Failed to cancel invoice: ${error.message}`);
@@ -207,6 +211,7 @@ export function useSubscriptionBilling() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["subscription-invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["billing-history"] });
       toast.success("Invoice updated");
     },
     onError: (error: Error) => {

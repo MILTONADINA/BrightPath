@@ -52,6 +52,11 @@ describe('JssService', () => {
     $queryRawUnsafe: jest.fn().mockResolvedValue([]),
     $queryRaw: jest.fn().mockResolvedValue([]),
     $executeRaw: jest.fn().mockResolvedValue(1),
+    // joinClub (capped + R62 uncapped advisory-lock) runs inside a $transaction;
+    // the tx client IS this mock so per-model assertions still observe the calls.
+    $transaction: jest.fn((cb: (tx: typeof mockPrisma) => unknown) =>
+      cb(mockPrisma),
+    ),
   };
 
   beforeEach(async () => {

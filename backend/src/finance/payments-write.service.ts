@@ -166,6 +166,9 @@ export class PaymentsWriteService {
         payment.invoices.id,
         payment.amount,
       );
+      // Symmetric with create(): reject an over-collecting reconcile (rolls back).
+      if (Number(payment.amount) > 0)
+        await assertNoOverCollection(tx, tenantId, payment.invoices.id);
 
       return { success: true, reconciled: true, newInvoiceStatus: newStatus };
     });

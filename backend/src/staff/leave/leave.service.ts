@@ -4,6 +4,7 @@ import {
   LeaveStatus,
 } from './dto/create-leave-request.dto';
 import { staff_leave_balances } from '@prisma/client';
+import type { AppRole } from '../../auth/app-roles';
 import { LeaveRequestsService } from './leave-requests.service';
 import { LeaveBalanceService } from './leave-balance.service';
 
@@ -30,12 +31,29 @@ export class LeaveService {
     return this.requestsService.findByStaff(staffId, tenantId);
   }
 
-  approve(id: string, tenantId: string, approverId: string) {
-    return this.requestsService.approve(id, tenantId, approverId);
+  approve(
+    id: string,
+    tenantId: string,
+    approverId: string,
+    approverRoles?: readonly AppRole[],
+  ) {
+    return this.requestsService.approve(id, tenantId, approverId, approverRoles);
   }
 
-  reject(id: string, tenantId: string, approverId: string, reason: string) {
-    return this.requestsService.reject(id, tenantId, approverId, reason);
+  reject(
+    id: string,
+    tenantId: string,
+    approverId: string,
+    reason: string,
+    approverRoles?: readonly AppRole[],
+  ) {
+    return this.requestsService.reject(
+      id,
+      tenantId,
+      approverId,
+      reason,
+      approverRoles,
+    );
   }
 
   cancel(id: string, tenantId: string, staffId: string) {

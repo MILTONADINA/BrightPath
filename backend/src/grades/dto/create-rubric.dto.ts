@@ -8,6 +8,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -34,6 +35,9 @@ export class CreateRubricLevelDto {
   @ApiProperty({ description: 'Points awarded at this level' })
   @IsNumber()
   @Min(0)
+  // rubric_levels.points is @db.Decimal(6,2) — cap at the column max so an
+  // out-of-range value returns 400, not a Postgres 22003 → unhandled 500.
+  @Max(9999.99)
   points!: number;
 
   @ApiProperty({ description: 'Display order (0-based)' })
@@ -62,6 +66,8 @@ export class CreateRubricCriterionDto {
   @ApiProperty({ description: 'Max points for this criterion' })
   @IsNumber()
   @Min(0)
+  // rubric_criteria.max_points is @db.Decimal(6,2) — cap at the column max.
+  @Max(9999.99)
   points!: number;
 
   @ApiProperty({ description: 'Display order (0-based)' })
@@ -100,6 +106,8 @@ export class CreateRubricDto {
   @ApiProperty({ description: 'Total max points for the rubric' })
   @IsNumber()
   @Min(0)
+  // grading_rubrics.max_points is @db.Decimal(10,2) — cap at the column max.
+  @Max(99999999.99)
   max_points!: number;
 
   @ApiPropertyOptional({

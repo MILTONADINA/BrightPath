@@ -26,6 +26,9 @@ import type { AppRole } from '../../auth/app-roles';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
 
+/** Express request carrying the RolesGuard-attached normalized tenant roles. */
+type LeaveAuthReq = Request & { userRoles?: AppRole[] };
+
 @ApiTags('Staff Leave')
 @ApiBearerAuth('supabase-jwt')
 @Controller('staff/leave')
@@ -78,10 +81,11 @@ export class LeaveController {
   @Post('requests/:id/approve')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'Approve a leave request' })
-  approve(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  approve(@Param('id', ParseUUIDPipe) id: string, @Req() req: LeaveAuthReq) {
     const tenantId = req.user?.tenant_id ?? '';
     const approverId = req.user!.sub;
-    return this.leaveService.approve(id, tenantId, approverId);
+    // Pass caller roles so the service can bar a HOD self-approving (SoD).
+    return this.leaveService.approve(id, tenantId, approverId, req.userRoles);
   }
 
   @Post('requests/:id/reject')
@@ -90,11 +94,11 @@ export class LeaveController {
   reject(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RejectLeaveRequestDto,
-    @Req() req: Request,
+    @Req() req: LeaveAuthReq,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     const approverId = req.user!.sub;
-    return this.leaveService.reject(id, tenantId, approverId, dto.reason);
+    return this.leaveService.reject(id, tenantId, approverId, dto.reason, req.userRoles); // prettier-ignore
   }
 
   @Post('requests/:id/deny')
@@ -103,16 +107,12 @@ export class LeaveController {
   deny(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DenyLeaveRequestDto,
-    @Req() req: Request,
+    @Req() req: LeaveAuthReq,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     const approverId = req.user!.sub;
-    return this.leaveService.reject(
-      id,
-      tenantId,
-      approverId,
-      dto.reason ?? 'Denied by approver',
-    );
+    const reason = dto.reason ?? 'Denied by approver';
+    return this.leaveService.reject(id, tenantId, approverId, reason, req.userRoles); // prettier-ignore
   }
 
   @Post('requests/:id/cancel')

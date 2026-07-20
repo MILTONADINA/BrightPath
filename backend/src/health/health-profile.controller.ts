@@ -10,6 +10,7 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AuditService } from '../audit/audit.service';
 
 const HEALTH_ROLES = [
   UserRole.ADMIN,
@@ -23,7 +24,10 @@ const HEALTH_ROLES = [
 @Controller('health')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class HealthProfileController {
-  constructor(private readonly service: HealthProfileService) {}
+  constructor(
+    private readonly service: HealthProfileService,
+    private readonly auditService: AuditService,
+  ) {}
 
   @Get('students/:studentId/profile')
   @Roles(...HEALTH_ROLES)
@@ -33,10 +37,21 @@ export class HealthProfileController {
       'Clinic visits, immunization records, and medical record for one student.',
   })
   @ApiParam({ name: 'studentId', format: 'uuid' })
-  getProfile(
+  async getProfile(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest,
   ) {
+    // R72: AWAITED PHI read-audit — getProfile returns the DECRYPTED medical
+    // record; this endpoint was the lone health-PHI read with no audit trail
+    // (siblings medical-records/clinic-visits both logAwait). Awaited so the
+    // row isn't dropped when the serverless instance freezes post-response.
+    await this.auditService.logAwait({
+      tenantId: req.user?.tenant_id ?? '',
+      userId: req.user?.sub ?? '',
+      action: 'READ',
+      resourceType: 'HealthProfile',
+      resourceId: studentId,
+    });
     return this.service.getProfile(req.user.sub, studentId);
   }
 }

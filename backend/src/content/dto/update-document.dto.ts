@@ -1,11 +1,13 @@
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   MaxLength,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { DOCUMENT_ACCESS_LEVELS } from '../documents-access';
 
 /**
  * UpdateDocumentDto — PATCH /documents/:id body.
@@ -56,9 +58,11 @@ export class UpdateDocumentDto {
   @IsBoolean()
   is_public?: boolean;
 
-  @ApiPropertyOptional({ maxLength: 50 })
+  @ApiPropertyOptional({ enum: DOCUMENT_ACCESS_LEVELS })
   @IsOptional()
   @IsString()
   @MaxLength(50)
+  // R72: reject an arbitrary access_level (fail-closed contract; see guard).
+  @IsIn(DOCUMENT_ACCESS_LEVELS)
   access_level?: string;
 }

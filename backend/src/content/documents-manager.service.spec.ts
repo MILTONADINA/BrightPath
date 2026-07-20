@@ -230,6 +230,33 @@ describe('DocumentsManagerService', () => {
       const dto = await service.getById('u1', 'd1', [APP_ROLES.TEACHER]);
       expect(dto.id).toBe('d1');
     });
+
+    // R72: fail CLOSED — the portal's restrictive labels ('owner_only',
+    // 'specific_users') and any unknown/typo value must be treated as restricted,
+    // not passed through as the old confidential/admin_only-only whitelist did.
+    it.each(['owner_only', 'specific_users', 'confidental', 'medical'])(
+      "404s a TEACHER on a non-standard restrictive level '%s' (fail closed)",
+      async (level) => {
+        prisma.documents.findFirst.mockResolvedValue({
+          ...ROW,
+          access_level: level,
+          uploaded_by: 'u9',
+        });
+        await expect(
+          service.getById('u1', 'd1', [APP_ROLES.TEACHER]),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      },
+    );
+
+    it('still allows an admin-tier role to read an owner_only document', async () => {
+      prisma.documents.findFirst.mockResolvedValue({
+        ...ROW,
+        access_level: 'owner_only',
+        uploaded_by: 'u9',
+      });
+      const dto = await service.getById('u1', 'd1', [APP_ROLES.ADMIN]);
+      expect(dto.id).toBe('d1');
+    });
   });
 
   describe('update', () => {

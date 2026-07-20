@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HealthProfileController } from './health-profile.controller';
 import { HealthProfileService } from './health-profile.service';
+import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -16,12 +17,19 @@ describe('HealthProfileController', () => {
         medicalRecord: null,
       }),
   };
-  const req = { user: { sub: 'user-1' } } as AuthenticatedRequest;
+  // R72: PHI reads are AWAITED-audited via logAwait (durable on serverless).
+  const audit = { log: jest.fn(), logAwait: jest.fn() };
+  const req = {
+    user: { sub: 'user-1', tenant_id: 't1' },
+  } as AuthenticatedRequest;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [HealthProfileController],
-      providers: [{ provide: HealthProfileService, useValue: service }],
+      providers: [
+        { provide: HealthProfileService, useValue: service },
+        { provide: AuditService, useValue: audit },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -41,5 +49,18 @@ describe('HealthProfileController', () => {
       immunizations: [],
       medicalRecord: null,
     });
+  });
+
+  it('R72: writes an awaited PHI READ audit for the decrypted profile', async () => {
+    await controller.getProfile('stu-1', req);
+    expect(audit.logAwait).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'READ',
+        resourceType: 'HealthProfile',
+        resourceId: 'stu-1',
+        userId: 'user-1',
+        tenantId: 't1',
+      }),
+    );
   });
 });

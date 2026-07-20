@@ -1,5 +1,6 @@
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsOptional, IsString, IsUUID, IsIn, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { DOCUMENT_ACCESS_LEVELS } from '../documents-access';
 
 /**
  * CreateDocumentDto — POST /documents (multipart/form-data) text fields.
@@ -49,10 +50,13 @@ export class CreateDocumentDto {
   @MaxLength(5)
   is_public?: string;
 
-  @ApiPropertyOptional({ maxLength: 50 })
+  @ApiPropertyOptional({ enum: DOCUMENT_ACCESS_LEVELS })
   @IsOptional()
   @IsString()
   @MaxLength(50)
+  // R72: reject an arbitrary access_level at the boundary — the read guard fails
+  // closed on unknowns, but an unvalidated tier is a fail-open authz contract.
+  @IsIn(DOCUMENT_ACCESS_LEVELS)
   access_level?: string;
 
   @ApiPropertyOptional({ maxLength: 50 })

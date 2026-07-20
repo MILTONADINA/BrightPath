@@ -2,15 +2,37 @@ import { NotFoundException } from '@nestjs/common';
 import { APP_ROLES, type AppRole } from '../auth/app-roles';
 
 /**
- * Access levels that restrict a document BEYOND the broad staff READ_ROLES the
- * controller already enforces. 'confidential' / 'admin_only' cover HR / medical
- * / disciplinary / ID attachments that a TEACHER or LIBRARIAN must not be able
- * to read merely by holding a document read-role.
+ * R72: FAIL-CLOSED access model. Only these levels are broadly staff-readable
+ * (any document READ_ROLE); EVERY other value — the portal's own restrictive
+ * labels 'owner_only'/'specific_users', 'confidential'/'admin_only', a typo, or
+ * any unknown/future label — is treated as RESTRICTED and readable only by the
+ * uploader or a CONFIDENTIAL_READ_ROLE. Previously the guard whitelisted the
+ * two RESTRICTED strings and let everything else pass, so a PII doc labelled
+ * 'owner_only' (the portal's strongest option, never in the old restricted set)
+ * leaked to any TEACHER/LIBRARIAN/BURSAR — a fail-OPEN authorization hole.
  */
-const RESTRICTED_ACCESS_LEVELS: ReadonlySet<string> = new Set([
+const NON_RESTRICTED_ACCESS_LEVELS: ReadonlySet<string> = new Set([
+  '',
+  'public',
+  'staff',
+  'staff_only',
+]);
+
+/**
+ * R72: the full set of accepted document access levels — the DTO @IsIn contract
+ * (union of the portal's labels and the backend restricted tiers). Rejects an
+ * arbitrary/garbage value at the API boundary; the guard above additionally
+ * fails closed so even a bypassing unknown value is treated as restricted.
+ */
+export const DOCUMENT_ACCESS_LEVELS = [
+  'public',
+  'staff',
+  'staff_only',
+  'specific_users',
+  'owner_only',
   'confidential',
   'admin_only',
-]);
+] as const;
 
 /**
  * Administrative-leadership roles permitted to read a RESTRICTED document.
@@ -44,7 +66,8 @@ export function assertDocumentAccess(
   userId: string,
 ): void {
   const level = (doc.access_level ?? '').toLowerCase();
-  if (!RESTRICTED_ACCESS_LEVELS.has(level)) return;
+  // R72: fail closed — anything NOT in the broadly-readable set is restricted.
+  if (NON_RESTRICTED_ACCESS_LEVELS.has(level)) return;
   // The uploader always retains access to their own confidential document.
   if (doc.uploaded_by === userId) return;
   if ((roles ?? []).some((r) => CONFIDENTIAL_READ_ROLES.has(r))) return;

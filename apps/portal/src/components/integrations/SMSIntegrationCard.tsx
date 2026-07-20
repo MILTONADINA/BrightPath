@@ -36,7 +36,10 @@ export function SMSIntegrationCard() {
       setFormData({
         api_key: "",
         sender_id: settings.sender_id || "",
-        is_sandbox: !settings.is_active,
+        // R71: is_sandbox (test-mode) and is_active (enabled) are ORTHOGONAL —
+        // do NOT bind sandbox to !is_active. Enable/disable is the top Switch
+        // (handleToggle); sandbox is a client-only test flag (never persisted).
+        is_sandbox: false,
       });
     }
   }, [settings]);
@@ -78,10 +81,14 @@ export function SMSIntegrationCard() {
           is_sandbox: formData.is_sandbox,
         });
       }
+      // R71: saving credentials must NOT flip the enabled state off just because
+      // the (client-only, default-ON) sandbox toggle is set. Preserve the current
+      // is_active — a first-time config saves disabled; the admin enables it via
+      // the top Switch. Binding is_active to !is_sandbox silently never-sent SMS.
       saveMutation.mutate({
         api_key: formData.api_key || undefined,
         sender_id: formData.sender_id,
-        is_active: !formData.is_sandbox
+        is_active: settings?.is_active ?? false,
       });
     } catch (error) {
       if (error instanceof z.ZodError) {

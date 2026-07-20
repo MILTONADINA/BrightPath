@@ -103,6 +103,7 @@ export class CreateBookDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(1_000_000) // R71: cap under int4 (2.1B) — else Postgres 22003 → 500
   total_copies?: number;
 
   @ApiPropertyOptional({
@@ -112,6 +113,7 @@ export class CreateBookDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(1_000_000) // R71: cap under int4 — else Postgres 22003 → 500
   available_copies?: number;
 
   @ApiPropertyOptional({
@@ -226,12 +228,14 @@ export class UpdateBookDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(1_000_000) // R71: cap under int4 (2.1B) — else Postgres 22003 → 500
   total_copies?: number;
 
   @ApiPropertyOptional({ description: 'Number of available copies' })
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(1_000_000) // R71: cap under int4 — else Postgres 22003 → 500
   available_copies?: number;
 
   @ApiPropertyOptional({

@@ -1,6 +1,5 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 
 // Daily attendance trend aggregator extracted from
 // AttendanceStatsService for Q-10. Reads N days of attendance
@@ -18,11 +17,6 @@ export class AttendanceTrendsService {
     });
     if (!user || !user.tenant_id)
       throw new ForbiddenException('Tenant not found');
-
-    // R75: the day-bucket matching below is already UTC-consistent (both sides
-    // use toISOString day keys); only the human weekday LABEL needs the tenant
-    // timezone so an EAT tenant near midnight isn't shown the previous weekday.
-    const tz = await resolveTenantTimezone(this.prisma, user.tenant_id);
 
     // attendance_records.date is @db.Date (date-only); the per-day buckets
     // below are UTC-keyed (toISOString). Anchor the query window start at UTC
@@ -71,10 +65,14 @@ export class AttendanceTrendsService {
       const rate = total > 0 ? (present / total) * 100 : 0;
       trends.push({
         date: dateStr,
-        displayDate: d.toLocaleDateString('en-US', {
-          weekday: 'short',
-          timeZone: tz,
-        }),
+        // R71: label by the weekday of the bar's OWN date bucket (dateStr, a UTC
+        // calendar date whose weekday is absolute). The old code applied the
+        // tenant tz to the live wall-clock instant `d`, shifting the label a day
+        // ahead of its data during the local-pre-midnight UTC window.
+        displayDate: new Date(`${dateStr}T12:00:00Z`).toLocaleDateString(
+          'en-US',
+          { weekday: 'short', timeZone: 'UTC' },
+        ),
         attendanceRate: Math.round(rate * 10) / 10,
         present,
         absent,

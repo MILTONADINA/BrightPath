@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -13,14 +13,33 @@ export async function recordHearingOutcome(
 ) {
   const hearing = await prisma.disciplinary_hearings.findFirst({
     where: { id, tenant_id: tenantId },
+    select: { id: true },
   });
   if (!hearing) throw new NotFoundException('Hearing not found');
-  return prisma.disciplinary_hearings.update({
-    where: { id },
+
+  // R71: a recorded ruling is FINAL. Without a guard a retry / concurrent
+  // panelist / malicious re-POST silently overwrites an already-decided outcome
+  // (e.g. 'expelled' → 'warning'), losing the original legal record with no 409.
+  // Atomic compare-and-set on is_final ({ not: true } matches false AND null):
+  // only a not-yet-final hearing is updated; a second attempt gets a 409.
+  // R71: fold the recommended sanction into the rationale so the panel's input
+  // isn't silently dropped (disciplinary_hearings has no structured column).
+  const rationale = outcome.sanctionRecommended
+    ? `${outcome.notes}\n\nRecommended sanction: ${outcome.sanctionRecommended}`
+    : outcome.notes;
+  const { count } = await prisma.disciplinary_hearings.updateMany({
+    where: { id, tenant_id: tenantId, is_final: { not: true } },
     data: {
       decision: outcome.decision,
-      decision_rationale: outcome.notes,
+      decision_rationale: rationale,
+      is_final: true,
       updated_at: new Date(),
     },
+  });
+  if (count === 0) {
+    throw new ConflictException('Hearing outcome has already been finalized');
+  }
+  return prisma.disciplinary_hearings.findFirst({
+    where: { id, tenant_id: tenantId },
   });
 }

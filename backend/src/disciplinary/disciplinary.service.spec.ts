@@ -39,6 +39,7 @@ describe('DisciplinaryService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
     },
     disciplinary_sanctions: {
@@ -938,14 +939,17 @@ describe('DisciplinaryService', () => {
   // recordHearingOutcome
   // =========================================================================
   describe('recordHearingOutcome', () => {
-    it('should record outcome for a hearing', async () => {
-      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValue({
-        id: 'h-1',
-      });
-      mockPrismaService.disciplinary_hearings.update.mockResolvedValue({
-        id: 'h-1',
-        decision: 'guilty',
-        decision_rationale: 'Evidence clear',
+    it('should record outcome via an is_final compare-and-set (R71)', async () => {
+      mockPrismaService.disciplinary_hearings.findFirst
+        .mockResolvedValueOnce({ id: 'h-1' }) // pre-read existence
+        .mockResolvedValueOnce({
+          id: 'h-1',
+          decision: 'guilty',
+          decision_rationale: 'Evidence clear',
+          is_final: true,
+        });
+      mockPrismaService.disciplinary_hearings.updateMany.mockResolvedValue({
+        count: 1,
       });
 
       const result = await service.recordHearingOutcome('h-1', 'tenant-1', {
@@ -953,16 +957,52 @@ describe('DisciplinaryService', () => {
         notes: 'Evidence clear',
       });
 
-      expect(result.decision).toBe('guilty');
+      expect(result?.decision).toBe('guilty');
+      // Atomic CAS: only a not-yet-final hearing is updated, and it becomes final.
       expect(
-        mockPrismaService.disciplinary_hearings.update,
+        mockPrismaService.disciplinary_hearings.updateMany,
       ).toHaveBeenCalledWith({
-        where: { id: 'h-1' },
+        where: { id: 'h-1', tenant_id: 'tenant-1', is_final: { not: true } },
         data: expect.objectContaining({
           decision: 'guilty',
           decision_rationale: 'Evidence clear',
+          is_final: true,
         }),
       });
+      expect(mockPrismaService.disciplinary_hearings.update).not.toHaveBeenCalled();
+    });
+
+    it('R71: 409s when the outcome has already been finalized (CAS miss)', async () => {
+      mockPrismaService.disciplinary_hearings.findFirst.mockResolvedValueOnce({
+        id: 'h-1',
+      });
+      mockPrismaService.disciplinary_hearings.updateMany.mockResolvedValue({
+        count: 0,
+      });
+      await expect(
+        service.recordHearingOutcome('h-1', 'tenant-1', {
+          decision: 'warning',
+          notes: 'override',
+        }),
+      ).rejects.toThrow(/already been finalized/i);
+    });
+
+    it('R71: folds sanctionRecommended into the rationale (no structured column)', async () => {
+      mockPrismaService.disciplinary_hearings.findFirst
+        .mockResolvedValueOnce({ id: 'h-1' })
+        .mockResolvedValueOnce({ id: 'h-1' });
+      mockPrismaService.disciplinary_hearings.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      await service.recordHearingOutcome('h-1', 'tenant-1', {
+        decision: 'guilty',
+        notes: 'Clear evidence',
+        sanctionRecommended: '3-day suspension',
+      });
+      const data =
+        mockPrismaService.disciplinary_hearings.updateMany.mock.calls[0][0].data;
+      expect(data.decision_rationale).toContain('Clear evidence');
+      expect(data.decision_rationale).toContain('3-day suspension');
     });
 
     it('should throw NotFoundException when hearing not found', async () => {

@@ -151,6 +151,9 @@ export class UpsertAdmissionNumberSettingsDto {
   @IsOptional()
   @IsInt()
   @Min(1)
+  // R71: cap under int4 (2147483647) with headroom for the +1 increment — else
+  // a huge start/current_number overflows on write or on the next admission.
+  @Max(2_000_000_000)
   start_number?: number;
 
   @ApiPropertyOptional({
@@ -160,6 +163,9 @@ export class UpsertAdmissionNumberSettingsDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  // R71: cap under int4 with +1 headroom (see start_number) — else the next
+  // claimNextAdmissionNumber increment overflows and 500s every admission.
+  @Max(2_000_000_000)
   current_number?: number;
 
   @ApiPropertyOptional({

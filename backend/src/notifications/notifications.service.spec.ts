@@ -50,6 +50,12 @@ describe('NotificationService', () => {
     grades: {
       findMany: jest.fn(),
     },
+    // R67: fanOutGradeRelease first gates on the assessment being present
+    // in-tenant AND published. Default: a published assessment so the happy
+    // path proceeds; the not-found / not-published cases override per-test.
+    assessments: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'assess-1', is_published: true }),
+    },
     public_users: {
       findUnique: jest.fn(),
     },
@@ -998,6 +1004,27 @@ describe('NotificationService', () => {
     // so the dedup findFirst resolves null and the fan-out proceeds to create.
     beforeEach(() => {
       mockPrismaService.notifications.findFirst.mockResolvedValue(null);
+    });
+
+    it('R67: throws NotFound for an assessment not in the caller tenant (no fan-out)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.fanOutGradeRelease('t1', 'foreign', 'Midterm', 'Math', 'A'),
+      ).rejects.toThrow('Assessment not found');
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
+    });
+
+    it('R67: throws Forbidden when grades are not yet released (unpublished assessment)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValueOnce({
+        id: 'assess-1',
+        is_published: false,
+      });
+      await expect(
+        service.fanOutGradeRelease('t1', 'assess-1', 'Midterm', 'Math', 'A'),
+      ).rejects.toThrow('have not been released');
+      // No premature push, and the idempotency marker is never written.
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
     });
 
     it('returns the prior recipient count WITHOUT re-sending on a re-submit', async () => {

@@ -398,7 +398,9 @@ describe('BoardingAllocationsService', () => {
       });
       const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
       expect(arg.take).toBe(50);
+      // R67: soft-deleted students are always excluded, alongside the search OR.
       expect(arg.where.students).toEqual({
+        deleted_at: null,
         OR: [
           { first_name: { contains: 'ada', mode: 'insensitive' } },
           { last_name: { contains: 'ada', mode: 'insensitive' } },
@@ -407,11 +409,12 @@ describe('BoardingAllocationsService', () => {
       });
     });
 
-    it('ignores a blank/whitespace-only search term', async () => {
+    it('R67: always excludes soft-deleted students (no resurfaced roster PII)', async () => {
       mockPrismaService.bed_allocations.findMany.mockResolvedValue([]);
       await service.findBedAllocations('tenant-1', { search: '   ' });
       const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
-      expect(arg.where.students).toBeUndefined();
+      // Blank search → no OR, but the deleted_at:null guard still applies.
+      expect(arg.where.students).toEqual({ deleted_at: null });
     });
 
     it('PII clamp: projects identity fields only, never banned student columns', async () => {

@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { safeContentType } from '../common/safe-content-type';
+import { assertLmsRefsInTenant } from './lms-refs-guard';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
@@ -133,6 +134,15 @@ export class LmsMaterialsCreateService {
     if (!organizationId) {
       throw new BadRequestException('No organization exists for this tenant');
     }
+    // R67: FK-validate course/subject/class against the caller's tenant before
+    // the write. Service role bypasses RLS, so an unvalidated client FK could
+    // reference another tenant's row (tenant-isolation break); mirrors the
+    // sibling academic/course-materials.service.ts findFirst-in-tenant checks.
+    await assertLmsRefsInTenant(this.prisma, tenantId, {
+      course_id: dto.course_id,
+      subject_id: dto.subject_id,
+      class_id: dto.class_id,
+    });
     const created = await this.prisma.course_materials.create({
       data: {
         tenant_id: tenantId,

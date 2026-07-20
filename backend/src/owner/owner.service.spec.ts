@@ -799,6 +799,28 @@ describe('OwnerService', () => {
       });
     });
 
+    it('R67: collapses multiple schools of ONE organization to a single row (no double-count)', async () => {
+      // students/staff counts are org-wide; 3 schools under org-1 must NOT each
+      // show 900 (a false 2700 total) — one row represents the organization.
+      mockPrisma.schools.findMany.mockResolvedValue([
+        { id: 's1', name: 'A', is_active: true, organization_id: 'org-1', principal_id: null },
+        { id: 's2', name: 'B', is_active: true, organization_id: 'org-1', principal_id: null },
+        { id: 's3', name: 'C', is_active: true, organization_id: 'org-1', principal_id: null },
+      ]);
+      mockPrisma.students.groupBy.mockResolvedValue([
+        { organization_id: 'org-1', _count: { id: 900 } },
+      ]);
+      mockPrisma.staff.groupBy.mockResolvedValue([
+        { organization_id: 'org-1', _count: { id: 30 } },
+      ]);
+
+      const result = await service.getDashboardSchools(mockTenantId);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].student_count).toBe(900);
+      expect(result[0].staff_count).toBe(30);
+    });
+
     it('should filter by search term', async () => {
       mockPrisma.schools.findMany.mockResolvedValue([]);
       mockPrisma.students.groupBy.mockResolvedValue([]);
@@ -868,6 +890,27 @@ describe('OwnerService', () => {
           _sum: { total_amount: true, amount_paid: true },
         }),
       );
+    });
+
+    it('R67: collapses per-school collection rates to one row per organization', async () => {
+      // invoices are org-scoped: 2 schools under org-1 must not each show the
+      // identical org-wide rate as if it were their own per-school figure.
+      mockPrisma.students.count.mockResolvedValue(0);
+      mockPrisma.schools.findMany.mockResolvedValue([
+        { id: 's1', name: 'School A', organization_id: 'org-1' },
+        { id: 's2', name: 'School B', organization_id: 'org-1' },
+      ]);
+      mockPrisma.invoices.groupBy.mockResolvedValue([
+        {
+          organization_id: 'org-1',
+          _sum: { total_amount: 1000, amount_paid: 600 },
+        },
+      ]);
+
+      const result = await service.getDashboardMetrics(mockTenantId);
+
+      expect(result.collectionRates).toHaveLength(1);
+      expect(result.collectionRates[0].rate).toBe(60);
     });
 
     it('should return 0 rate when no invoices', async () => {

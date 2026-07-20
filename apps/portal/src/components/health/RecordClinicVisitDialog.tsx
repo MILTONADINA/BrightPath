@@ -64,15 +64,23 @@ export function RecordClinicVisitDialog({ open, onOpenChange }: RecordClinicVisi
             toast.error('Select a student and enter the complaint.');
             return;
         }
-        await recordMutation.mutateAsync({
-            ...formData,
-            // attended_by is the authenticated nurse/staff profile (a real UUID),
-            // never a literal string. Omit it (server stores null) when unknown.
-            ...(profile?.id ? { attended_by: profile.id } : {}),
-        });
-        toast.success('Clinic visit recorded successfully!');
-        setFormData(emptyForm);
-        onOpenChange(false);
+        // R67: surface backend rejections. Without a catch, a failed point-of-care
+        // clinic record left the nurse with an open dialog and NO feedback (the
+        // promise rejected past the skipped toast.success). Toast the error and
+        // keep the dialog open so the entered visit isn't silently lost.
+        try {
+            await recordMutation.mutateAsync({
+                ...formData,
+                // attended_by is the authenticated nurse/staff profile (a real UUID),
+                // never a literal string. Omit it (server stores null) when unknown.
+                ...(profile?.id ? { attended_by: profile.id } : {}),
+            });
+            toast.success('Clinic visit recorded successfully!');
+            setFormData(emptyForm);
+            onOpenChange(false);
+        } catch {
+            toast.error('Failed to record clinic visit. Please try again.');
+        }
     };
 
     return (

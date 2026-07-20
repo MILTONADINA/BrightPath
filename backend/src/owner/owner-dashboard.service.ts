@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { uniqueByOrganization } from './owner-dashboard.helper';
 
 @Injectable()
 export class OwnerDashboardService {
@@ -61,7 +62,10 @@ export class OwnerDashboardService {
         : [];
     const principalMap = new Map(principals.map((p) => [p.id, p.full_name]));
 
-    return schools.map((school) => ({
+    // R67: collapse to one row per organization — students/staff counts are
+    // org-wide, so one-row-per-school would repeat the same total on every
+    // sibling school (over-count). Mirrors the fixed getSchoolComparison.
+    return uniqueByOrganization(schools).map((school) => ({
       id: school.id,
       name: school.name,
       status: school.is_active ? 'active' : 'inactive',
@@ -110,7 +114,10 @@ export class OwnerDashboardService {
       });
     }
 
-    const collectionRates = schools.map((school) => {
+    // R67: invoices carry only organization_id, so the collection rate is
+    // org-wide — collapse to one row per organization (mirrors
+    // getDashboardSchools) instead of repeating the same rate per sibling school.
+    const collectionRates = uniqueByOrganization(schools).map((school) => {
       const orgData = invoicesByOrg.get(school.organization_id ?? '') ?? {
         totalInvoiced: 0,
         totalPaid: 0,

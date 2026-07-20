@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { PrefsRow } from './notification-prefs.util';
+import { assertAssessmentReleasable } from './notification-grade-release-guard';
 
 @Injectable()
 export class NotificationTriggersService {
@@ -81,12 +82,13 @@ export class NotificationTriggersService {
     courseName: string,
     className: string,
   ): Promise<number> {
+    // R67 (AUTHZ): block a false/premature fan-out for an unpublished or foreign
+    // assessment (would otherwise poison the legitimate release).
+    await assertAssessmentReleasable(this.prisma, tenantId, assessmentId);
     // R31-01/R32 (DELIVERY DROP): recipients = students.profile_id (the
-    // public_users.id notifications.recipient_id FKs, never students.id). One
-    // assessment spans many subjects/sections, so the old findMany take:1000
-    // silently NEVER notified recipients past row 1000 and undercounted. Resolve
-    // the FULL DISTINCT recipient set DB-side with NO cap (DISTINCT = the
-    // per-assessment, once-per-recipient dedup; skip students with no identity).
+    // public_users.id notifications.recipient_id FKs, never students.id). Resolve
+    // the FULL DISTINCT recipient set DB-side with NO cap (the old take:1000
+    // silently dropped recipients past row 1000; DISTINCT dedups per assessment).
     const rows = await this.prisma.$queryRaw<Array<{ profile_id: string }>>(
       Prisma.sql`
         SELECT DISTINCT s.profile_id AS profile_id
@@ -103,13 +105,12 @@ export class NotificationTriggersService {
       .map((r) => r.profile_id)
       .filter((id): id is string => Boolean(id));
     if (!recipientIds.length) return 0;
-    // Idempotency: a re-submit of POST /notifications/grade-release must not
-    // re-notify + re-push every recipient. Detect a prior grade-release fan-out
-    // for this assessment (tenant-scoped metadata json-path match on assessment_id
-    // + the grade_release marker written in notification-delivery) and return the
-    // prior recipient count without re-sending. Clients send no X-Idempotency-Key
-    // so the inert global interceptor cannot cover this. FOLLOWUP(owner migration):
-    // a partial unique index would make this atomic (closes read-then-send TOCTOU).
+    // Idempotency: a re-submit must not re-notify + re-push. Detect a prior
+    // grade-release fan-out for this assessment (tenant-scoped metadata json-path
+    // match on assessment_id + the grade_release marker) and return the prior
+    // count without re-sending. Clients send no X-Idempotency-Key so the global
+    // interceptor can't cover this. FOLLOWUP(owner migration): a partial unique
+    // index would make this atomic (closes read-then-send TOCTOU).
     const prior = await this.prisma.notifications.findFirst({
       where: {
         tenant_id: tenantId,

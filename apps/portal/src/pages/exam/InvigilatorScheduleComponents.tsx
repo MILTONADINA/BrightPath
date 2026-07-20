@@ -105,9 +105,7 @@ export function AllInvigilationAssignments({ timetable }: { timetable: ExamTimet
             {timetable.map((entry) => (
                 <Card key={entry.id}>
                     <CardHeader>
-                        <CardTitle sx={{ fontSize: '1.125rem' }}>
-                            {entry.subjects?.name} - {entry.grade_levels?.name}
-                        </CardTitle>
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>{entry.subjects?.name} - {entry.grade_levels?.name}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
@@ -156,9 +154,7 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
 }
 
 export function UnassignedExams({ timetable, onAssign }: { timetable: ExamTimetableEntry[]; onAssign: (entry: ExamTimetableEntry) => void }) {
-    const unassigned = timetable.filter(entry =>
-        (entry.invigilator_assignments?.count ?? 0) === 0
-    );
+    const unassigned = timetable.filter((entry) => (entry.invigilator_assignments?.count ?? 0) === 0);
 
     if (unassigned.length === 0) {
         return (
@@ -226,7 +222,9 @@ export function AssignInvigilatorDialog({
     const assignMutation = useAssignInvigilator();
 
     const handleSubmit = async () => {
-        if (examEntry) {
+        if (!examEntry) return;
+        // R67: surface backend rejections + isPending-guard against double-assign.
+        try {
             await assignMutation.mutateAsync({
                 exam_timetable_entry_id: examEntry.id,
                 ...formData,
@@ -234,6 +232,8 @@ export function AssignInvigilatorDialog({
             toast.success('Invigilator assigned successfully');
             onOpenChange(false);
             setFormData({ staff_id: '', room: '', role: 'invigilator', notes: '' });
+        } catch {
+            toast.error('Failed to assign invigilator. Please try again.');
         }
     };
 
@@ -290,8 +290,8 @@ export function AssignInvigilatorDialog({
                 </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={!formData.staff_id || !formData.room}>
-                        Assign
+                    <Button onClick={handleSubmit} disabled={assignMutation.isPending || !formData.staff_id || !formData.room}>
+                        {assignMutation.isPending ? 'Assigning…' : 'Assign'}
                     </Button>
                 </DialogFooter>
             </DialogContent>

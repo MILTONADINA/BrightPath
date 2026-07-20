@@ -57,6 +57,12 @@ describe('NotificationService', () => {
     grades: {
       findMany: jest.fn(),
     },
+    // R67: fanOutGradeRelease first gates on the assessment being present
+    // in-tenant AND published. Default: a published assessment so the happy
+    // path proceeds; not-found / not-published cases override per-test.
+    assessments: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'assess-1', is_published: true }),
+    },
     // fanOutGradeRelease resolves the FULL DISTINCT recipient set DB-side via
     // $queryRaw (SELECT DISTINCT s.profile_id …) with NO row cap — a large
     // assessment (>1000 grade rows) must still reach every recipient. Rows are
@@ -1250,6 +1256,26 @@ describe('NotificationService', () => {
     // dedup findFirst resolves null and the fan-out proceeds to create.
     beforeEach(() => {
       mockPrismaService.notifications.findFirst.mockResolvedValue(null);
+    });
+
+    it('R67: throws NotFound for an assessment not in the caller tenant', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.fanOutGradeRelease('tenant-1', 'foreign', 'M', 'Math', '1A'),
+      ).rejects.toThrow('Assessment not found');
+      expect(mockPrismaService.$queryRaw).not.toHaveBeenCalled();
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
+    });
+
+    it('R67: throws Forbidden when the assessment is not yet published', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValueOnce({
+        id: 'assess-1',
+        is_published: false,
+      });
+      await expect(
+        service.fanOutGradeRelease('tenant-1', 'assess-1', 'M', 'Math', '1A'),
+      ).rejects.toThrow('have not been released');
+      expect(mockPrismaService.notifications.create).not.toHaveBeenCalled();
     });
 
     it('returns the prior recipient count WITHOUT re-sending on a re-submit', async () => {

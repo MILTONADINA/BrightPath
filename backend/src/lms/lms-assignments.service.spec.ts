@@ -42,6 +42,15 @@ describe('LmsAssignmentsService', () => {
         update: jest.fn(),
       },
       assignment_submissions: { findFirst: jest.fn() },
+      // R67: assertLmsRefsInTenant findFirst-validates each FK in the caller's
+      // tenant. Default: every ref resolves (guard passes) so the happy-path
+      // create/update tests proceed; foreign-ref cases override with null.
+      courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
+      course_offerings: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'co1' }),
+      },
+      subjects: { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) },
+      classes: { findFirst: jest.fn().mockResolvedValue({ id: 'cl1' }) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -90,6 +99,20 @@ describe('LmsAssignmentsService', () => {
       });
     });
 
+    it('R67: rejects a create referencing another tenant\'s course (FK-tenant guard)', async () => {
+      const { ForbiddenException } = require('@nestjs/common');
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.courses.findFirst.mockResolvedValueOnce(null); // foreign course
+      await expect(
+        service.create('u1', {
+          title: 't',
+          description: 'd',
+          course_id: 'foreign',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.lms_assignments.create).not.toHaveBeenCalled();
+    });
+
     it('leaves optional numeric/date fields null/undefined when omitted', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.lms_assignments.create.mockResolvedValue(
@@ -131,6 +154,20 @@ describe('LmsAssignmentsService', () => {
         service.update('u1', 'a1', { title: 'x' }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.lms_assignments.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('R67: rejects an update re-pointing at a foreign class (FK-tenant guard)', async () => {
+      const { ForbiddenException } = require('@nestjs/common');
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'a1',
+        created_by: 'u1',
+      });
+      prisma.classes.findFirst.mockResolvedValueOnce(null); // foreign class
+      await expect(
+        service.update('u1', 'a1', { class_id: 'foreign' }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.lms_assignments.update).not.toHaveBeenCalled();
     });
 
     it("R14: a plain teacher cannot modify ANOTHER teacher's assignment (object-level authz)", async () => {

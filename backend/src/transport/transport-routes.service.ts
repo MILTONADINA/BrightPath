@@ -44,7 +44,13 @@ export class TransportRoutesService {
       where,
       include: {
         route_stops: { orderBy: { stop_order: 'asc' } },
-        _count: { select: { transport_assignments: true } },
+        // R67: exclude soft-deleted students from the passenger count (else a
+        // withdrawn student keeps inflating the dashboard's rider total).
+        _count: {
+          select: {
+            transport_assignments: { where: { students: { deleted_at: null } } },
+          },
+        },
       },
       orderBy: { route_name: 'asc' },
       take: 100,
@@ -60,6 +66,9 @@ export class TransportRoutesService {
         route_stops: { orderBy: { stop_order: 'asc' } },
         ...(includeRoster && {
           transport_assignments: {
+            // R67: drop soft-deleted students so the roster doesn't resurface a
+            // withdrawn student's PII to staff.
+            where: { students: { deleted_at: null } },
             include: { students: { select: STUDENT_IDENTITY_SELECT } },
           },
         }),
@@ -83,8 +92,7 @@ export class TransportRoutesService {
 
   async deleteRoute(id: string, tenantId: string) {
     await this.findRouteById(id, tenantId);
-    // R28-02: transport_assignments.route_id cascades on delete (no deleted_at),
-    // so block deleting a route while assignments reference it.
+    // R28-02: block deleting a route while assignments cascade-reference it.
     const assignments = await this.prisma.transport_assignments.count({
       where: { route_id: id, tenant_id: tenantId },
     });
@@ -114,9 +122,8 @@ export class TransportRoutesService {
     });
     if (!route) throw new NotFoundException('Route not found');
 
-    // Compute stop_order server-side (max+1) and insert with a P2002 retry so
-    // two concurrent adds can't collide on @@unique([route_id, stop_order]) —
-    // a client-sent value is ignored.
+    // Compute stop_order server-side (max+1) with a P2002 retry so concurrent
+    // adds can't collide on @@unique([route_id, stop_order]); client value ignored.
     const { pickup_time, dropoff_time, stop_order: _ignored, ...rest } = data;
     return createRouteStopWithNextOrder(this.prisma.route_stops, routeId, {
       ...rest,

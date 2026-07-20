@@ -169,27 +169,27 @@ export class BoardingAllocationsService {
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.status) where.status = filters.status;
 
-    // Matron "Boarding Students" search: filter on the students relation so the
-    // take cap does not truncate matches before client-side filtering. The
-    // idx_students_search index (first_name,last_name,admission_number) backs it.
+    // R67: always exclude soft-deleted students — a withdrawn child's non-
+    // 'occupied' bed row would otherwise resurface their PII on the roster.
+    const studentFilter: Prisma.studentsWhereInput = { deleted_at: null };
+
+    // Matron "Boarding Students" search on the students relation (so the take cap
+    // doesn't truncate matches). idx_students_search backs the contains.
     const search = filters?.search?.trim();
     if (search) {
-      where.students = {
-        OR: [
-          { first_name: { contains: search, mode: 'insensitive' } },
-          { last_name: { contains: search, mode: 'insensitive' } },
-          { admission_number: { contains: search, mode: 'insensitive' } },
-        ],
-      };
+      studentFilter.OR = [
+        { first_name: { contains: search, mode: 'insensitive' } },
+        { last_name: { contains: search, mode: 'insensitive' } },
+        { admission_number: { contains: search, mode: 'insensitive' } },
+      ];
     }
+    where.students = studentFilter;
 
     return this.prisma.bed_allocations.findMany({
       where,
       include: {
-        // PII clamp: TEACHER reaches GET /boarding/allocations; the warden/matron
-        // UIs render only first/last name + admission_number. `students:true`
-        // would leak national_id / date_of_birth / guardian_* (see allocateBed's
-        // tenant-guard note) — project the identity fields only.
+        // PII clamp: project identity fields only — `students:true` would leak
+        // national_id / date_of_birth / guardian_* to the TEACHER-reachable list.
         students: { select: STUDENT_IDENTITY_SELECT },
         dormitory_rooms: { include: { dormitories: true } },
       },

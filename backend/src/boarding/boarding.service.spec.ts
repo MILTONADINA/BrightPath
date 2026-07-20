@@ -1110,8 +1110,12 @@ describe('BoardingService', () => {
     it('should return allocations for a tenant', async () => {
       await service.findBedAllocations('tenant-1');
 
+      // R67: the roster always excludes soft-deleted students so a withdrawn
+      // child's PII does not resurface on the boarding list.
       expect(mockPrismaService.bed_allocations.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', students: { deleted_at: null } },
+        }),
       );
     });
 

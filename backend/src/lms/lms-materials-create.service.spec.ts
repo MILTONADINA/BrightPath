@@ -44,6 +44,12 @@ describe('LmsMaterialsCreateService', () => {
       profiles: { findUnique: jest.fn() },
       organizations: { findFirst: jest.fn() },
       course_materials: { create: jest.fn() },
+      // R67: assertLmsRefsInTenant findFirst-validates course/subject/class in
+      // the caller's tenant. Default: each resolves (guard passes); the
+      // foreign-ref test overrides with null.
+      courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
+      subjects: { findFirst: jest.fn().mockResolvedValue({ id: 's1' }) },
+      classes: { findFirst: jest.fn().mockResolvedValue({ id: 'cl1' }) },
     };
     storage = {
       upload: jest.fn(),
@@ -89,6 +95,21 @@ describe('LmsMaterialsCreateService', () => {
       await expect(
         service.create('u1', { title: 't', material_type: 'document' }),
       ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.course_materials.create).not.toHaveBeenCalled();
+    });
+
+    it('R67: rejects a create referencing another tenant\'s subject (FK-tenant guard)', async () => {
+      const { ForbiddenException } = require('@nestjs/common');
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });
+      prisma.subjects.findFirst.mockResolvedValueOnce(null); // foreign subject
+      await expect(
+        service.create('u1', {
+          title: 't',
+          material_type: 'document',
+          subject_id: 'foreign',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.course_materials.create).not.toHaveBeenCalled();
     });
 

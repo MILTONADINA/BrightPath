@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateLmsAssignmentDto } from './dto/create-lms-assignment.dto';
 import { UpdateLmsAssignmentDto } from './dto/update-lms-assignment.dto';
 import { assertAssignmentMutator } from '../assignments/assignment-tenant-guard';
+import { assertLmsRefsInTenant } from './lms-refs-guard';
 import {
   mapAssignment,
   mapSubmission,
@@ -36,6 +37,16 @@ export class LmsAssignmentsService {
   ): Promise<LmsAssignmentView | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
+    // R67: FK-validate course/course_offering/subject/class in-tenant before the
+    // write. Service role bypasses RLS, so an unvalidated client FK could point
+    // at another tenant's row — the findAll/findOne include:{courses,classes}
+    // join would then leak that foreign tenant's records (cross-tenant read).
+    await assertLmsRefsInTenant(this.prisma, tenantId, {
+      course_id: dto.course_id,
+      course_offering_id: dto.course_offering_id,
+      subject_id: dto.subject_id,
+      class_id: dto.class_id,
+    });
     const created = await this.prisma.lms_assignments.create({
       data: {
         tenant_id: tenantId,
@@ -109,6 +120,13 @@ export class LmsAssignmentsService {
     // enforces — both mutate the shared lms_assignments table, so without this
     // any teacher could tamper with another's assignment via the /lms route.
     assertAssignmentMutator(existing.created_by, userId, roles);
+    // R67: re-pointing any FK at a foreign tenant is the same hole as create.
+    await assertLmsRefsInTenant(this.prisma, tenantId!, {
+      course_id: dto.course_id,
+      course_offering_id: dto.course_offering_id,
+      subject_id: dto.subject_id,
+      class_id: dto.class_id,
+    });
     const updated = await this.prisma.lms_assignments.update({
       where: { id },
       data: this.buildUpdateData(dto),

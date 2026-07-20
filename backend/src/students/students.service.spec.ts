@@ -30,8 +30,15 @@ describe('StudentsService', () => {
       delete: jest.fn(),
       count: jest.fn(),
     },
-    // softDeleteStudentCascade cascades the soft-delete to enrollments in a tx.
+    // softDeleteStudentCascade cascades the soft-delete to enrollments, and
+    // (R67) releases the student's bed + deactivates transport, all in a tx.
     student_enrollments: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    bed_allocations: {
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    transport_assignments: {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
@@ -975,6 +982,27 @@ describe('StudentsService', () => {
       ).toHaveBeenCalledWith({
         where: { student_id: 's-1', tenant_id: 'tenant-1', deleted_at: null },
         data: expect.objectContaining({ deleted_at: expect.any(Date) }),
+      });
+      // R67: the cascade also releases the student's occupied boarding bed (so
+      // the freed slot can be reallocated and occupancy stats correct) and
+      // deactivates their transport assignments (route roster / passenger count).
+      expect(
+        mockPrismaService.bed_allocations.updateMany,
+      ).toHaveBeenCalledWith({
+        where: { student_id: 's-1', tenant_id: 'tenant-1', status: 'occupied' },
+        data: expect.objectContaining({
+          status: 'vacated',
+          deallocation_date: expect.anything(),
+        }),
+      });
+      expect(
+        mockPrismaService.transport_assignments.updateMany,
+      ).toHaveBeenCalledWith({
+        where: { student_id: 's-1', tenant_id: 'tenant-1', is_active: true },
+        data: expect.objectContaining({
+          is_active: false,
+          end_date: expect.anything(),
+        }),
       });
     });
 

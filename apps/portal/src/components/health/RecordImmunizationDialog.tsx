@@ -51,22 +51,30 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
     const { data: students } = useStudents();
 
     const handleSubmit = async () => {
-        // Backend's @IsOptional() only skips null/undefined — empty strings still
-        // hit @IsDateString/@IsString and 400. Omit blank optional fields entirely.
-        await recordMutation.mutateAsync({
-            student_id: formData.student_id,
-            vaccine_name: formData.vaccine_name,
-            administration_date: formData.administration_date,
-            dose_number: formData.dose_number,
-            vaccine_code: formData.vaccine_code || undefined,
-            next_dose_date: formData.next_dose_date || undefined,
-            administered_by: formData.administered_by || undefined,
-            clinic_facility: formData.clinic_facility || undefined,
-            batch_number: formData.batch_number || undefined,
-            side_effects: formData.side_effects || undefined,
-        });
-        toast.success('Immunization recorded successfully!');
-        onOpenChange(false);
+        // R67: surface backend rejections. Without a catch, a failed vaccine
+        // record left the nurse with an open dialog and NO feedback (the promise
+        // rejected past the skipped toast.success). Toast the error and keep the
+        // dialog open so the entered data isn't lost.
+        try {
+            // Backend's @IsOptional() only skips null/undefined — empty strings still
+            // hit @IsDateString/@IsString and 400. Omit blank optional fields entirely.
+            await recordMutation.mutateAsync({
+                student_id: formData.student_id,
+                vaccine_name: formData.vaccine_name,
+                administration_date: formData.administration_date,
+                dose_number: formData.dose_number,
+                vaccine_code: formData.vaccine_code || undefined,
+                next_dose_date: formData.next_dose_date || undefined,
+                administered_by: formData.administered_by || undefined,
+                clinic_facility: formData.clinic_facility || undefined,
+                batch_number: formData.batch_number || undefined,
+                side_effects: formData.side_effects || undefined,
+            });
+            toast.success('Immunization recorded successfully!');
+            onOpenChange(false);
+        } catch {
+            toast.error('Failed to record immunization. Please try again.');
+        }
     };
 
     return (
@@ -194,8 +202,16 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
 
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={!formData.student_id || !formData.vaccine_name || !formData.administration_date}>
-                        Record Immunization
+                    <Button
+                        onClick={handleSubmit}
+                        disabled={
+                            recordMutation.isPending ||
+                            !formData.student_id ||
+                            !formData.vaccine_name ||
+                            !formData.administration_date
+                        }
+                    >
+                        {recordMutation.isPending ? 'Recording…' : 'Record Immunization'}
                     </Button>
                 </DialogFooter>
             </DialogContent>

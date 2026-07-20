@@ -135,18 +135,23 @@ export class NotifyGradeReleaseDto {
   @IsUUID()
   assessmentId!: string;
 
+  // R67: bound the client-supplied labels — they are interpolated into the push
+  // body, so an unbounded string is an oversized-payload / abuse vector.
   @ApiProperty({ description: 'Assessment name', example: 'Mid-Term Exam' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   assessmentName!: string;
 
   @ApiProperty({ description: 'Course/subject name', example: 'Mathematics' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   courseName!: string;
 
   @ApiProperty({ description: 'Class name', example: 'Form 3A' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   className!: string;
 }

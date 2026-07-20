@@ -14,12 +14,9 @@ import {
   SendConversationMessageDto,
   EditConversationMessageDto,
 } from './dto/conversation-crud.dto';
+import { beforeMessageCursor } from './message-cursor.helper';
 
-/**
- * Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT;
- * participant+tenant-scoped on RLS. Reuses MessagesSendService +
- * MessagesConversationsService (send/notify + participant guard).
- */
+/** Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT. */
 @Injectable()
 export class ConversationsCrudService {
   private readonly logger = new Logger(ConversationsCrudService.name);
@@ -93,21 +90,19 @@ export class ConversationsCrudService {
       userId,
       tenantId,
     );
-    const beforeCondition = before
-      ? {
-          created_at: {
-            lt: await this.conversations.getMessageTimestamp(before),
-          },
-        }
-      : {};
+    // R69: compound (created_at desc, id desc) cursor so rows sharing the
+    // boundary timestamp aren't dropped between pages (see message-cursor.helper).
+    const beforeTs = before
+      ? await this.conversations.getMessageTimestamp(before)
+      : null;
     const rows = await this.prisma.conversation_messages.findMany({
       where: {
         conversation_id: conversationId,
         tenant_id: tenantId,
         is_deleted: false,
-        ...beforeCondition,
+        ...beforeMessageCursor(before, beforeTs),
       },
-      orderBy: { created_at: 'desc' },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: Math.min(limit, 100),
       include: { users: true },
     });

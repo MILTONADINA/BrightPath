@@ -163,7 +163,20 @@ export class CommunicationBroadcastDispatchService {
           }),
         (r) => r.user_id,
       );
-      return [...new Set(ids)];
+      // R69: user_roles has no status; exclude suspended/archived recipients so
+      // a deactivated parent/student doesn't still receive the broadcast — the
+      // sibling type==='all' branch applies the same profiles-status filter.
+      const active = await this.prisma.profiles.findMany({
+        // prisma-scan-allow-unbounded: bounded by the already-resolved id in-list
+        // (the role audience) — the status/archived filter must visit them all.
+        where: {
+          id: { in: [...new Set(ids)] },
+          status: { notIn: BROADCAST_EXCLUDED_STATUSES },
+          archived_at: null,
+        },
+        select: { id: true },
+      });
+      return active.map((p) => p.id);
     }
     // individual / explicit ids — re-validated against the tenant downstream.
     return [...new Set(filterIds)];

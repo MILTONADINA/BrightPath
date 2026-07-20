@@ -33,36 +33,47 @@ export class ImmunizationsService {
   async create(tenantId: string, dto: CreateImmunizationDto) {
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     const administrationDate = new Date(`${dto.administration_date}T00:00:00Z`);
-    // R78 idempotency: immunization_records has no @@unique, so a double-click
-    // would insert a duplicate vaccination row (inflating coverage stats).
-    // Short-circuit to an existing record for the same natural key.
-    const existing = await this.prisma.immunization_records.findFirst({
-      where: {
-        tenant_id: tenantId,
-        student_id: dto.student_id,
-        vaccine_name: dto.vaccine_name,
-        dose_number: dto.dose_number ?? null,
-        administration_date: administrationDate,
-      },
-    });
-    if (existing) return ImmunizationsService.toResponse(existing);
-    const row = await this.prisma.immunization_records.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: dto.student_id,
-        vaccine_name: dto.vaccine_name,
-        vaccine_code: dto.vaccine_code ?? null,
-        dose_number: dto.dose_number ?? null,
-        administration_date: administrationDate,
-        next_dose_date: dto.next_dose_date
-          ? new Date(`${dto.next_dose_date}T00:00:00Z`)
-          : null,
-        administered_by: dto.administered_by ?? null,
-        clinic_facility: dto.clinic_facility ?? null,
-        batch_number: dto.batch_number ?? null,
-        side_effects: dto.side_effects ?? null,
-        verified: false,
-      },
+    const doseNumber = dto.dose_number ?? null;
+    // R69 idempotency: immunization_records has no @@unique (migration
+    // 20260720010000 adds one), so a plain findFirst→create lets two
+    // double-submitted requests (nurse double-click / offline replay) both miss
+    // and both INSERT a duplicate vaccination row (inflating coverage stats).
+    // Serialize the read-then-create on the natural key with a tx-scoped
+    // advisory lock: the second caller blocks until the first commits, sees its
+    // row, and returns it (documented idempotent behaviour).
+    const lockKey = `imm:${tenantId}:${dto.student_id}:${dto.vaccine_name}:${doseNumber}:${dto.administration_date}`;
+    const row = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw(
+        Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
+      );
+      const existing = await tx.immunization_records.findFirst({
+        where: {
+          tenant_id: tenantId,
+          student_id: dto.student_id,
+          vaccine_name: dto.vaccine_name,
+          dose_number: doseNumber,
+          administration_date: administrationDate,
+        },
+      });
+      if (existing) return existing;
+      return tx.immunization_records.create({
+        data: {
+          tenant_id: tenantId,
+          student_id: dto.student_id,
+          vaccine_name: dto.vaccine_name,
+          vaccine_code: dto.vaccine_code ?? null,
+          dose_number: doseNumber,
+          administration_date: administrationDate,
+          next_dose_date: dto.next_dose_date
+            ? new Date(`${dto.next_dose_date}T00:00:00Z`)
+            : null,
+          administered_by: dto.administered_by ?? null,
+          clinic_facility: dto.clinic_facility ?? null,
+          batch_number: dto.batch_number ?? null,
+          side_effects: dto.side_effects ?? null,
+          verified: false,
+        },
+      });
     });
     return ImmunizationsService.toResponse(row);
   }

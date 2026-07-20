@@ -112,12 +112,14 @@ describe('CommunicationBroadcastDispatchService', () => {
     expect(res.recipientCount).toBe(3);
   });
 
-  it('type=role resolves user ids from tenant-scoped user_roles', async () => {
+  it('type=role resolves user ids from tenant-scoped user_roles, then filters out inactive profiles', async () => {
     prisma.user_roles.findMany.mockResolvedValueOnce([
       { id: 'r-1', user_id: 'u-1' },
       { id: 'r-2', user_id: 'u-1' },
       { id: 'r-3', user_id: 'u-3' },
     ]);
+    // R69: only u-1 is active; u-3 is suspended/archived → excluded.
+    prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'u-1' }]);
     await service.dispatch({
       tenant_id: T,
       sender_id: 's-1',
@@ -129,9 +131,15 @@ describe('CommunicationBroadcastDispatchService', () => {
       tenant_id: T,
       role: { in: ['teacher'] },
     });
+    // R69: the role branch applies the SAME status/archived filter as 'all'.
+    expect(prisma.profiles.findMany.mock.calls[0][0].where).toEqual({
+      id: { in: ['u-1', 'u-3'] },
+      status: { notIn: BROADCAST_EXCLUDED_STATUSES },
+      archived_at: null,
+    });
     expect(
       prisma.broadcast_logs.create.mock.calls[0][0].data.recipient_count,
-    ).toBe(2);
+    ).toBe(1);
   });
 
   // ── Locking tests: the audience must be resolved in FULL (cursor-paged),
@@ -198,6 +206,11 @@ describe('CommunicationBroadcastDispatchService', () => {
     prisma.user_roles.findMany
       .mockResolvedValueOnce(page1)
       .mockResolvedValueOnce(page2);
+    // R69: all 1001 distinct users are active → the status filter keeps them all.
+    prisma.profiles.findMany.mockResolvedValueOnce([
+      ...Array.from({ length: 1000 }, (_, i) => ({ id: `u-${i}` })),
+      { id: 'u-new' },
+    ]);
 
     await service.dispatch({
       tenant_id: T,
@@ -282,6 +295,10 @@ describe('CommunicationBroadcastDispatchService', () => {
     prisma.user_roles.findMany
       .mockResolvedValueOnce([{ id: 'r-1', user_id: 'u-parent' }])
       .mockResolvedValueOnce([{ id: 'r-2', user_id: 'u-staff' }]);
+    // R69: both resolved users are active.
+    prisma.profiles.findMany
+      .mockResolvedValueOnce([{ id: 'u-parent' }])
+      .mockResolvedValueOnce([{ id: 'u-staff' }]);
 
     const parents = await service.dispatch({
       tenant_id: T,

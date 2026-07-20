@@ -33,6 +33,14 @@ export class NotificationDeviceTokensService {
     platform: DevicePlatform,
   ): Promise<void> {
     const settingCategory = `device_tokens_${userId}`;
+    // R69: an FCM token is bound to ONE physical device. On a shared family
+    // phone, if the prior owner never unregistered (logout while offline /
+    // session-expiry / reinstall — the Flutter best-effort DELETE is swallowed
+    // offline), their set still holds the token, and a push targeted at them
+    // would be FCM-delivered to the device now used by whoever registers next —
+    // leaking another family's child PII. Transfer ownership: evict the token
+    // from every OTHER user's set before (re)binding it to this user.
+    await this.evictTokenFromOtherUsers(token, settingCategory);
     const registeredAt = new Date().toISOString();
     const newElement = JSON.stringify({
       token,
@@ -89,6 +97,39 @@ export class NotificationDeviceTokensService {
       });
     }
     this.logger.log(`Device token registered for user ${userId} (${platform})`);
+  }
+
+  /**
+   * R69: evict [token] from every OTHER user's device_tokens_* set (all rows
+   * whose tokens array contains it, except [ownCategory]). Atomic per-row SQL
+   * filter against the current column value — no read-modify-write clobber.
+   */
+  private async evictTokenFromOtherUsers(
+    token: string,
+    ownCategory: string,
+  ): Promise<void> {
+    await this.prisma.$executeRaw(Prisma.sql`
+      UPDATE tenant_settings
+      SET settings = jsonb_set(
+            COALESCE(settings, '{}'::jsonb),
+            '{tokens}'::text[],
+            (
+              SELECT COALESCE(
+                       jsonb_agg(e.value ORDER BY e.ordinality ASC),
+                       '[]'::jsonb
+                     )
+              FROM jsonb_array_elements(
+                     COALESCE(settings->'tokens', '[]'::jsonb)
+                   ) WITH ORDINALITY AS e(value, ordinality)
+              WHERE e.value->>'token' IS DISTINCT FROM ${token}
+            ),
+            true
+          ),
+          updated_at = now()
+      WHERE setting_category LIKE 'device_tokens_%'
+        AND setting_category <> ${ownCategory}
+        AND settings->'tokens' @> ${`[{"token":${JSON.stringify(token)}}]`}::jsonb
+    `);
   }
 
   async unregisterDeviceToken(userId: string, token: string): Promise<void> {

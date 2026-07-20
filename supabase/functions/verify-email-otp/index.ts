@@ -112,11 +112,28 @@ serve(async (req: Request) => {
       );
     }
 
-    // Mark OTP as used
-    await supabase
+    // R69: consume the OTP with a COMPARE-AND-SET, not a bare id UPDATE. The
+    // SELECT above only blocks SEQUENTIAL replay; two verify requests carrying
+    // the same valid code concurrently both pass the SELECT (both read
+    // used=false) and, without the `.eq("used", false)` predicate, both mark it
+    // used and both return success — violating the single-use invariant. Adding
+    // the predicate + .select() makes exactly one win; a 0-row result means the
+    // OTP was already consumed by a racing request → treat as invalid.
+    const { data: consumed } = await supabase
       .from("email_otps")
       .update({ used: true })
-      .eq("id", otpRecord.id);
+      .eq("id", otpRecord.id)
+      .eq("used", false)
+      .select("id");
+    if (!consumed || consumed.length === 0) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Invalid or expired OTP" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
 
     // Record the successful verification (also resets the failed-count signal
     // since only success:false rows are counted by the limiter).

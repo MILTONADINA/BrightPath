@@ -204,20 +204,24 @@ describe('ConversationsCrudService', () => {
       );
     });
 
-    it('applies a before-cursor condition when supplied', async () => {
-      conversations.getMessageTimestamp.mockResolvedValueOnce(
-        new Date('2026-06-01T00:00:00.000Z'),
-      );
+    it('applies a compound before-cursor (created_at + id tie-breaker) when supplied', async () => {
+      const ts = new Date('2026-06-01T00:00:00.000Z');
+      conversations.getMessageTimestamp.mockResolvedValueOnce(ts);
       prisma.conversation_messages.findMany.mockResolvedValueOnce([]);
       await service.listMessages('c-1', 'u-1', 't-1', 50, 'cursor-msg');
       expect(conversations.getMessageTimestamp).toHaveBeenCalledWith(
         'cursor-msg',
       );
-      const where =
-        prisma.conversation_messages.findMany.mock.calls[0][0].where;
-      expect(where.created_at).toEqual({
-        lt: new Date('2026-06-01T00:00:00.000Z'),
-      });
+      const call = prisma.conversation_messages.findMany.mock.calls[0][0];
+      // R69: tuple cursor so rows sharing the boundary timestamp aren't dropped.
+      expect(call.where.OR).toEqual([
+        { created_at: { lt: ts } },
+        { created_at: ts, id: { lt: 'cursor-msg' } },
+      ]);
+      expect(call.orderBy).toEqual([
+        { created_at: 'desc' },
+        { id: 'desc' },
+      ]);
     });
   });
 

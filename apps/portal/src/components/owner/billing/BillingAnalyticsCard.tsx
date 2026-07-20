@@ -8,13 +8,22 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { getChartColor } from "@/lib/chart-colors";
 import { countByPredicates } from "@/lib/array-utils";
 import { BillingInvoice } from "@/types/common";
+import {
+  invoicePaid,
+  invoiceOutstanding,
+  paidTimestamp,
+  monthLabel,
+} from "./billing-invoice-fields";
 import { Box } from "@mui/material";
 
 export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] }) {
-  const totalRevenue = invoices.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0);
+  // R69: read via the shared subscription-invoice helpers — the DTO has no
+  // paid_amount/total_amount/billing_period_start, so the old reads rendered
+  // Total Revenue KES 0 and Outstanding KES NaN.
+  const totalRevenue = invoices.reduce((sum, inv) => sum + invoicePaid(inv), 0);
   const totalOutstanding = invoices
     .filter((inv) => inv.status === "pending" || inv.status === "overdue")
-    .reduce((sum, inv) => sum + (inv.total_amount - (inv.paid_amount || 0)), 0);
+    .reduce((sum, inv) => sum + invoiceOutstanding(inv), 0);
   const totalInvoices = invoices.length;
 
   const statusCounts = countByPredicates(invoices, {
@@ -34,12 +43,13 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
   const monthlyData = invoices
     .filter((inv) => inv.status === "paid")
     .reduce((acc, inv) => {
-      const month = new Date(inv.billing_period_start).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+      const month = monthLabel(paidTimestamp(inv));
+      const amt = invoicePaid(inv);
       const existing = acc.find((item) => item.month === month);
       if (existing) {
-        existing.revenue += inv.paid_amount || 0;
+        existing.revenue += amt;
       } else {
-        acc.push({ month, revenue: inv.paid_amount || 0 });
+        acc.push({ month, revenue: amt });
       }
       return acc;
     }, [] as { month: string; revenue: number }[])

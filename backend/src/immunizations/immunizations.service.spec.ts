@@ -35,6 +35,9 @@ describe('ImmunizationsService', () => {
     };
     students: { count: jest.Mock; findFirst: jest.Mock; findMany: jest.Mock };
     tenants: { findUnique: jest.Mock };
+    // R69: create() serializes the find-then-create in a tx-scoped advisory lock.
+    $transaction: jest.Mock;
+    $executeRaw: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -51,6 +54,9 @@ describe('ImmunizationsService', () => {
         findMany: jest.fn(),
       },
       tenants: { findUnique: jest.fn() },
+      // The tx IS the same mock; $executeRaw is the pg_advisory_xact_lock call.
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+      $executeRaw: jest.fn().mockResolvedValue(1),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

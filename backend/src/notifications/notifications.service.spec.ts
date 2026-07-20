@@ -690,26 +690,47 @@ describe('NotificationService', () => {
       });
     });
 
-    it('should atomically upsert an existing record via a single $executeRaw (no read-modify-write)', async () => {
+    it('R69: evicts the token from OTHER users, then atomically upserts (no read-modify-write)', async () => {
       mockPrismaService.$executeRaw.mockResolvedValue(1);
 
       await service.registerDeviceToken('user-1', 'token-abc', 'android');
 
-      // Filter-out-then-append is computed in SQL against the CURRENT column,
-      // so a concurrent registration can't clobber it. Exactly one atomic
-      // statement; NEVER the whole-column update() the old code used.
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      // Two atomic statements: the cross-user eviction (R69 ownership transfer)
+      // then the own-user append. NEVER the whole-column update() the old code used.
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
-      const sql = mockPrismaService.$executeRaw.mock.calls[0][0] as {
-        values: unknown[];
-      };
-      expect(sql.values).toContain('device_tokens_user-1');
+      const allValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
+        (c) => (c[0] as { values: unknown[] }).values,
+      );
+      expect(allValues).toContain('device_tokens_user-1');
       expect(
-        sql.values.some(
+        allValues.some(
           (v) =>
             typeof v === 'string' &&
             v.includes('"token":"token-abc"') &&
             v.includes('"platform":"android"'),
+        ),
+      ).toBe(true);
+    });
+
+    it('R69: the eviction UPDATE targets OTHER users device_tokens_* rows (ownership transfer)', async () => {
+      mockPrismaService.$executeRaw.mockResolvedValue(1);
+
+      await service.registerDeviceToken('user-2', 'shared-token', 'android');
+
+      // The FIRST $executeRaw is the eviction: scoped to OTHER device_tokens_*
+      // rows (LIKE 'device_tokens_%' AND setting_category <> the registrant's).
+      const evict = mockPrismaService.$executeRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      const text = evict.strings.join('');
+      expect(text).toContain("LIKE 'device_tokens_%'");
+      expect(text).toContain('setting_category <>');
+      expect(evict.values).toContain('device_tokens_user-2');
+      expect(
+        evict.values.some(
+          (v) => typeof v === 'string' && v.includes('shared-token'),
         ),
       ).toBe(true);
     });
@@ -719,11 +740,11 @@ describe('NotificationService', () => {
 
       await service.registerDeviceToken('user-1', 'new-token', 'ios');
 
-      const sql = mockPrismaService.$executeRaw.mock.calls[0][0] as {
-        values: unknown[];
-      };
-      // The JS slice(-10) cap is now a bound LIMIT param, not a JS array op.
-      expect(sql.values).toContain(10);
+      // The JS slice(-10) cap is a bound LIMIT param on the register statement.
+      const allValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
+        (c) => (c[0] as { values: unknown[] }).values,
+      );
+      expect(allValues).toContain(10);
     });
 
     it('should use placeholder tenant_id when user has no tenant', async () => {
@@ -750,7 +771,9 @@ describe('NotificationService', () => {
         service.registerDeviceToken('user-1', 'device-B', 'android'),
       ]);
 
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
+      // R69: each registration is an eviction + an atomic append = 2 statements
+      // apiece, 4 total; still no whole-column update().
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(4);
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
       const boundValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
         (call) => (call[0] as { values: unknown[] }).values,

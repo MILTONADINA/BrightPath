@@ -422,23 +422,23 @@ describe('NotificationService', () => {
   // registerDeviceToken
   // =========================================================================
   describe('registerDeviceToken', () => {
-    it('should atomically upsert the token via a single $executeRaw (no read-modify-write)', async () => {
+    it('R69: evicts the token from OTHER users then atomically upserts (no read-modify-write)', async () => {
       // Row exists → the atomic UPDATE affects 1 row, so no create fallback.
       mockPrismaService.$executeRaw.mockResolvedValue(1);
 
       await service.registerDeviceToken('user-1', 'new-token', 'ios');
 
-      // Exactly ONE atomic statement; NEVER the whole-column update() that the
-      // pre-fix read-modify-write used (which lost concurrent registrations).
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
+      // Two atomic statements (cross-user eviction + own-user append); NEVER the
+      // whole-column update() the pre-fix read-modify-write used.
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
-      const sql = mockPrismaService.$executeRaw.mock.calls[0][0] as {
-        values: unknown[];
-      };
+      const allValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
+        (c) => (c[0] as { values: unknown[] }).values,
+      );
       // New token element + row key are BOUND params (no raw interpolation).
-      expect(sql.values).toContain('device_tokens_user-1');
+      expect(allValues).toContain('device_tokens_user-1');
       expect(
-        sql.values.some(
+        allValues.some(
           (v) =>
             typeof v === 'string' &&
             v.includes('"token":"new-token"') &&
@@ -479,11 +479,11 @@ describe('NotificationService', () => {
 
       await service.registerDeviceToken('user-1', 'token-new', 'ios');
 
-      const sql = mockPrismaService.$executeRaw.mock.calls[0][0] as {
-        values: unknown[];
-      };
-      // The JS slice(-10) cap is now a bound LIMIT param, not a JS array op.
-      expect(sql.values).toContain(10);
+      // The JS slice(-10) cap is a bound LIMIT param on the register statement.
+      const allValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
+        (c) => (c[0] as { values: unknown[] }).values,
+      );
+      expect(allValues).toContain(10);
     });
 
     it('should use placeholder tenant_id when profile has no tenant', async () => {
@@ -550,8 +550,9 @@ describe('NotificationService', () => {
         service.registerDeviceToken('user-1', 'device-B', 'android'),
       ]);
 
-      // Each concurrent register is its own single atomic statement.
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
+      // R69: each concurrent register = an eviction + an atomic append (2 each,
+      // 4 total); still no whole-column read-modify-write update().
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(4);
       // No lost-update-prone read-modify-write: no whole-column findFirst read
       // feeding an update(), and no update() at all on this path.
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();

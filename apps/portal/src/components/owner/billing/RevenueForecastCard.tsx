@@ -5,6 +5,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useMemo } from "react";
 import { BillingInvoice } from "@/types/common";
+import { invoicePaid, paidTimestamp } from "./billing-invoice-fields";
 import { Box } from "@mui/material";
 
 export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }) {
@@ -16,14 +17,23 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
     for (let i = 5; i >= 0; i--) {
       const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
       
+      // R69: bucket collected revenue by the paid/period timestamp (the
+      // subscription DTO has no created_at → new Date(undefined) never matched
+      // any month) and read the amount via invoicePaid (paid_amount is absent).
       const monthInvoices = invoices.filter((inv: BillingInvoice) => {
-        const invDate = new Date(inv.created_at);
-        return invDate.getFullYear() === date.getFullYear() && 
-               invDate.getMonth() === date.getMonth();
+        const ts = paidTimestamp(inv);
+        const invDate = ts ? new Date(ts) : null;
+        return (
+          !!invDate &&
+          !isNaN(invDate.getTime()) &&
+          invDate.getFullYear() === date.getFullYear() &&
+          invDate.getMonth() === date.getMonth()
+        );
       });
 
-      const actualRevenue = monthInvoices.reduce((sum: number, inv: BillingInvoice) => 
-        sum + (inv.paid_amount || 0), 0
+      const actualRevenue = monthInvoices.reduce(
+        (sum: number, inv: BillingInvoice) => sum + invoicePaid(inv),
+        0,
       );
 
       months.push({

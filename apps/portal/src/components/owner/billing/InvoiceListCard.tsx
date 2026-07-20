@@ -14,6 +14,12 @@ import { RecordPaymentDialog } from "./RecordPaymentDialog";
 import { MpesaSubscriptionPaymentDialog } from "./MpesaSubscriptionPaymentDialog";
 import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
 import { BillingInvoice } from "@/types/common";
+import {
+  invoiceAmount,
+  invoicePaid,
+  periodTimestamp,
+  safeDate,
+} from "./billing-invoice-fields";
 import { Box } from "@mui/material";
 
 export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
@@ -71,13 +77,17 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                     <TableRow key={invoice.id}>
                       <TableCell sx={{ fontWeight: 500, fontSize: { sm: '0.875rem' } }}>{invoice.invoice_number}</TableCell>
                       <TableCell>
+                        {/* R69: subscription invoices carry no billing_period_*
+                            — new Date(undefined) threw an Invalid-Date RangeError
+                            and crashed the tab. Format defensively (— when absent). */}
                         <Box sx={{ fontSize: { sm: '0.875rem' } }}>
-                          {format(new Date(invoice.billing_period_start), "MMM dd")} -{" "}
-                          {format(new Date(invoice.billing_period_end), "MMM dd, yyyy")}
+                          {invoice.billing_period_start && invoice.billing_period_end
+                            ? `${safeDate(periodTimestamp(invoice), (d) => format(d, "MMM dd"))} - ${safeDate(invoice.billing_period_end, (d) => format(d, "MMM dd, yyyy"))}`
+                            : safeDate(invoice.due_date, (d) => format(d, "MMM yyyy"))}
                         </Box>
                       </TableCell>
-                      <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>KES {invoice.total_amount.toLocaleString()}</TableCell>
-                      <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>KES {(invoice.paid_amount || 0).toLocaleString()}</TableCell>
+                      <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>KES {invoiceAmount(invoice).toLocaleString()}</TableCell>
+                      <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>KES {invoicePaid(invoice).toLocaleString()}</TableCell>
                       <TableCell>{getStatusBadge(invoice.status)}</TableCell>
                       <TableCell sx={{ fontSize: { sm: '0.875rem' } }}>
                         {invoice.due_date ? format(new Date(invoice.due_date), "MMM dd, yyyy") : "-"}

@@ -28,30 +28,22 @@ export 'file_upload_reconciler.dart'
 /// the drain retries/marks-failed like any other op.
 typedef FileUploadReplay = Future<void> Function(SyncOperation op);
 
-/// Handles the three-step file upload protocol:
-///
-///   1. POST /api/v1/files/upload-url  → get presigned URL + fileId
-///   2. PUT presignedUrl               → push bytes directly to Supabase Storage
-///   3. POST /api/v1/files/confirm     → tell backend the upload succeeded
-///
-/// Progress callbacks fire during step 2.
-/// When offline, the upload is queued and retried when connectivity returns.
+/// Three-step upload: (1) POST /files/upload-url → presigned URL + path,
+/// (2) PUT bytes to Supabase Storage (progress fires here), (3) POST /files
+/// confirm → fileId. Offline → queued and retried on reconnect.
 class FileUploadService {
   final FileUploadHttp _http;
 
-  /// Whether the device currently has network connectivity.
-  /// Injected so callers (and tests) can control offline behaviour.
+  /// Whether the device has connectivity (injected so tests control offline).
   final bool Function() _isOnline;
   final SyncQueueManager _syncQueue;
 
-  /// R74: writes a replayed upload's server `fileUrl` back into the entity that
-  /// referenced the local path (e.g. send the deferred chat image / set avatar).
+  /// R74: writes a replayed upload's server `fileUrl` back into the originating
+  /// entity (send the deferred chat image / set avatar).
   final FileUploadReconcile _reconcile;
 
-  /// F-008: resolves the current session user id so a queued offline upload is
-  /// stamped with its creator. The sync drain fences ops by `userId`, so an
-  /// unstamped op would replay under whoever next signs in on a shared device.
-  /// Null (background-isolate replay path, which never queues) → unstamped.
+  /// F-008: current session user id, stamped on a queued upload so the drain
+  /// fences it to its creator (shared-device safety). Null → unstamped.
   final CurrentUserIdProvider? _currentUserId;
 
   FileUploadService({
@@ -66,18 +58,15 @@ class FileUploadService {
         _currentUserId = currentUserId,
         _reconcile = reconcile ?? FileUploadReconciler(apiClient).reconcile;
 
-  /// Upload [file] with an optional [onProgress] callback.
-  ///
-  /// Throws [FileUploadOfflineException] if offline — the caller should
-  /// present appropriate UI and the upload is queued for retry.
-  /// Throws [FileUploadException] on any other failure.
+  /// Upload [file] with an optional [onProgress] callback. Throws
+  /// [FileUploadOfflineException] when offline (upload is queued for retry) or
+  /// [FileUploadException] on any other failure.
   Future<UploadResult> upload(
     File file, {
     void Function(UploadProgress)? onProgress,
     String? context, // e.g. 'message', 'profile', 'assignment'
     // R74: originating-entity context (conversationId, clientMessageId, …) so a
-    // queued upload can reconcile the server URL back into the right entity on
-    // replay. Ignored online (the caller writes the URL back synchronously).
+    // queued upload can reconcile the server URL back on replay (ignored online).
     Map<String, dynamic>? reconcileContext,
   }) async {
     if (!_isOnline()) {
@@ -89,8 +78,22 @@ class FileUploadService {
     return _performUpload(file, onProgress: onProgress, context: context);
   }
 
-  /// The three-step presigned upload, shared by [upload] and [replayQueued].
+  /// The full presigned upload, shared by [upload] and [replayQueued].
   Future<UploadResult> _performUpload(
+    File file, {
+    void Function(UploadProgress)? onProgress,
+    String? context,
+  }) async {
+    final fileId =
+        await _uploadAndConfirm(file, onProgress: onProgress, context: context);
+    final fileUrl = await _http.fetchSignedUrl(fileId);
+    return UploadResult(fileUrl: fileUrl, fileId: fileId);
+  }
+
+  /// Steps 1-3 (presign → PUT bytes → confirm) → the confirmed fileId. Split out
+  /// so the queued replay can CHECKPOINT the fileId after confirm (the
+  /// irreversible row-creating step) before the post-confirm fetch/reconcile.
+  Future<String> _uploadAndConfirm(
     File file, {
     void Function(UploadProgress)? onProgress,
     String? context,
@@ -106,39 +109,38 @@ class FileUploadService {
       fileSize: fileSize,
       category: category,
     );
-
-    final presignedUrl = uploadUrlData['uploadUrl'] as String;
-    final path = uploadUrlData['path'] as String;
-
     await _http.putToStorage(
-      presignedUrl: presignedUrl,
+      presignedUrl: uploadUrlData['uploadUrl'] as String,
       file: file,
       mimeType: mimeType,
       onProgress: onProgress,
     );
-
-    // Confirm returns the file id; the usable (signed) url is fetched via
-    // GET /files/:id (the object is not world-readable).
-    final fileId = await _http.confirmUpload(
-      path: path,
+    return _http.confirmUpload(
+      path: uploadUrlData['path'] as String,
       category: category,
       fileName: fileName,
       mimeType: mimeType,
       sizeBytes: fileSize,
     );
-    final fileUrl = await _http.fetchSignedUrl(fileId);
-
-    return UploadResult(fileUrl: fileUrl, fileId: fileId);
   }
 
-  /// R4-05: replay a queued offline upload — the sync drain calls this for
-  /// `file_uploads` ops (the generic `/sync/record` rejects them), re-running the
-  /// real presigned protocol. R4-44: a gone source file / missing `filePath` is
-  /// non-retryable → [FileUploadNonRetryableException] dead-letters the op (no
-  /// silent loss); transient failures propagate so the op stays queued. R74: the
-  /// server url is RECONCILED into the originating entity via [_reconcile]; a
-  /// reconcile failure propagates. Idempotent via the replayed clientMessageId.
+  /// R4-05: replay a queued offline `file_uploads` op. R4-44: a gone source file
+  /// / missing `filePath` dead-letters via [FileUploadNonRetryableException];
+  /// transient failures propagate so the op stays queued. R74: the server url is
+  /// RECONCILED into the originating entity via [_reconcile].
+  ///
+  /// R68 (idempotent replay): confirm creates a storage object + file_uploads row
+  /// on a FRESH path each run, so a re-run after a POST-confirm failure orphans a
+  /// duplicate. After confirm we CHECKPOINT the fileId into the op; a resumed
+  /// replay skips straight to fetch + reconcile.
   Future<void> replayQueued(SyncOperation op) async {
+    final confirmedFileId = op.data['confirmedFileId'] as String?;
+    if (confirmedFileId != null) {
+      final url = await _http.fetchSignedUrl(confirmedFileId);
+      await _reconcile(
+          op.data, UploadResult(fileUrl: url, fileId: confirmedFileId),);
+      return;
+    }
     final filePath = op.data['filePath'] as String?;
     if (filePath == null) {
       throw const FileUploadNonRetryableException(
@@ -151,23 +153,22 @@ class FileUploadService {
         'Queued upload source file is gone ($filePath) — cannot replay.',
       );
     }
-    final result =
-        await _performUpload(file, context: op.data['context'] as String?);
-    await _reconcile(op.data, result);
+    final fileId =
+        await _uploadAndConfirm(file, context: op.data['context'] as String?);
+    await _syncQueue.patchData(op.id, {'confirmedFileId': fileId});
+    final url = await _http.fetchSignedUrl(fileId);
+    await _reconcile(op.data, UploadResult(fileUrl: url, fileId: fileId));
   }
 
-  /// Queue the upload as a pending sync operation so it retries automatically.
-  /// The op is SELF-DESCRIBING (R74): [reconcile] carries the originating-entity
-  /// identifiers (conversationId, clientMessageId, …) flattened into `data` so
-  /// the replay can write the server URL back without external lookup.
+  /// Queue the upload as a pending sync op. Self-describing (R74): [reconcile]
+  /// carries the originating-entity ids flattened into `data` so the replay can
+  /// write the server URL back without external lookup.
   Future<void> _queueForLater(
     File file, {
     String? context,
     Map<String, dynamic>? reconcile,
   }) async {
-    // F-008: stamp the current session user so the drain fences this op to its
-    // creator (mirrors the attendance/grade/clinic save services). Without it a
-    // second user on a shared device could replay another user's queued upload.
+    // F-008: stamp the session user so the drain fences this op to its creator.
     final userId = _currentUserId?.call() ?? '';
     final operation = SyncOperation(
       id: 'upload_${DateTime.now().millisecondsSinceEpoch}',

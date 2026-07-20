@@ -79,18 +79,12 @@ export class DocumentsManagerService {
   /**
    * GET /documents/:id/download — a URL the client can fetch the bytes from.
    *
-   * SEC (PII): the persisted `file_url` is a PERMANENT, world-readable
-   * getPublicUrl link from the uploads bucket (medical/ID/HR attachments).
-   * Returning it verbatim leaked non-expiring, unauthenticated PII. Mirror
-   * files.service.ts: after the tenant-ownership check, derive the object PATH
-   * from the stored URL and mint a SHORT-LIVED signed URL so the bytes are
-   * gated by the same guard as the metadata, never permanently public. If
-   * signing is unavailable, return an empty string rather than leaking the
-   * public link.
-   *
-   * NOTE (owner infra): the `uploads` bucket must be made PRIVATE for the
-   * signed URL to actually restrict the bytes — while the bucket stays public,
-   * getPublicUrl paths remain resolvable regardless of signing.
+   * SEC (PII): the persisted `file_url` is a PERMANENT world-readable getPublicUrl
+   * link (medical/ID/HR attachments). After the tenant+access check, derive the
+   * object path and mint a SHORT-LIVED signed URL (mirrors files.service.ts);
+   * return '' rather than leaking the public link if signing is unavailable.
+   * NOTE (owner infra): the `uploads` bucket must be PRIVATE for signing to
+   * actually restrict the bytes — while public, getPublicUrl paths still resolve.
    */
   async downloadUrl(
     userId: string,
@@ -162,14 +156,20 @@ export class DocumentsManagerService {
     userId: string,
     id: string,
     dto: UpdateDocumentDto,
+    roles?: readonly AppRole[],
   ): Promise<DocumentDto> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('Document not found');
     const existing = await this.prisma.documents.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+      select: { id: true, access_level: true, uploaded_by: true },
     });
     if (!existing) throw new NotFoundException('Document not found');
+    // R68: gate the metadata write by the SAME per-document confidentiality tier
+    // as the read path — WRITE_ROLES includes HOD/REGISTRAR (barred from reading
+    // a confidential doc), so without this they could PATCH access_level:'public'
+    // on a confidential doc then read the PII (a two-step boundary bypass).
+    assertDocumentAccess(existing, roles, userId);
 
     const data: Record<string, unknown> = { updated_at: new Date() };
     if (dto.title !== undefined) data.title = dto.title;

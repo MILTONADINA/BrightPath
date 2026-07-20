@@ -53,6 +53,6 @@ export class ContentDocumentsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ): Promise<{ id: string; deleted: true }> {
-    return this.documentsService.remove(id, req.user?.sub ?? '');
+    return this.documentsService.remove(id, req.user?.sub ?? '', req.userRoles);
   }
 }

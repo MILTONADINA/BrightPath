@@ -54,11 +54,11 @@ describe('DocumentsManagerController', () => {
     expect(service.accessLogs).toHaveBeenCalledWith('u1', 'd1', ['teacher']);
   });
 
-  it('delegates update with the dto', async () => {
+  it('delegates update with the dto + caller roles (R68 confidentiality gate)', async () => {
     service.update.mockResolvedValue({ id: 'd1' });
     const dto = { title: 'New' };
     expect(await controller.update('d1', dto, req)).toEqual({ id: 'd1' });
-    expect(service.update).toHaveBeenCalledWith('u1', 'd1', dto);
+    expect(service.update).toHaveBeenCalledWith('u1', 'd1', dto, ['teacher']);
   });
 
   it('passes empty user id and undefined roles when no JWT user is present', async () => {

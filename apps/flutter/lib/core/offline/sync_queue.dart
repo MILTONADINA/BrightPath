@@ -28,16 +28,14 @@ class SyncQueueManager extends ChangeNotifier {
             );
 
   Future<void> init() async {
-    // F-024: decode is per-entry with salvage + quarantine + Sentry capture
-    // (in SyncQueuePersistence.load) so one malformed entry never wipes the
-    // whole queue, and a corrupt blob can never crash-loop startup (init is
-    // awaited before runApp).
+    // F-024: per-entry decode with salvage + quarantine + Sentry capture (in
+    // SyncQueuePersistence.load) so one malformed entry never wipes the queue
+    // and a corrupt blob can't crash-loop startup (init is awaited before run).
     final load = await _persistence.load();
     _queue = List<SyncOperation>.of(load.operations); // growable copy
 
-    // FLT-1 crash recovery: an op left in `syncing` (app killed between
-    // markSyncing and markCompleted) is invisible to [pending] and would be
-    // orphaned FOREVER. Re-queue it — server upserts are idempotent.
+    // FLT-1 crash recovery: an op left `syncing` (app killed mid-drain) is
+    // invisible to [pending] and orphaned forever. Re-queue it (upserts idempotent).
     var recovered = false;
     for (final op in _queue) {
       if (op.status == SyncStatus.syncing) {
@@ -65,14 +63,11 @@ class SyncQueueManager extends ChangeNotifier {
   ///
   /// CROSS-ISOLATE SAFETY: the foreground [SyncService] and the WorkManager
   /// background isolate each run their own [SyncQueueManager] with its own
-  /// in-memory `_queue`, and both persist by whole-blob overwrite. Mutating the
-  /// STALE in-memory snapshot (the old behaviour) let one isolate's write clobber
-  /// the other's — e.g. a background `markCompleted` persisting a reduced list on
-  /// top of a foreground `enqueue`, silently dropping a queued offline attendance/
-  /// grade write. Reloading the persisted state first means a concurrent change
-  /// from the other isolate is MERGED, not lost. (The residual sub-millisecond
-  /// read→write interleave is fully closed only by the Drift migration noted
-  /// above; this removes the wide-window loss that spanned a whole drain.)
+  /// in-memory `_queue`, persisting by whole-blob overwrite. Reloading the
+  /// persisted state first means a concurrent change from the other isolate is
+  /// MERGED, not lost (mutating the stale snapshot let one clobber the other,
+  /// silently dropping a queued write). The residual sub-ms interleave is closed
+  /// only by the Drift migration noted above.
   Future<T> _mutate<T>(T Function(List<SyncOperation> q) mutate) async {
     final fresh = List<SyncOperation>.of((await _persistence.load()).operations);
     final result = mutate(fresh); // may throw (e.g. queue full) → no persist
@@ -96,8 +91,8 @@ class SyncQueueManager extends ChangeNotifier {
   }
 
   /// Atomically CLAIM a pending op (pending→syncing in one RMW). Returns false
-  /// when it is missing or already claimed by a concurrent drain/isolate, so
-  /// each op is sent — and its retry charged — exactly once (Fix: double-drain).
+  /// when missing or already claimed by a concurrent drain, so each op sends —
+  /// and its retry is charged — exactly once (Fix: double-drain).
   Future<bool> claim(String id) async {
     return _mutate((q) {
       final i = q.indexWhere((o) => o.id == id);
@@ -119,8 +114,8 @@ class SyncQueueManager extends ChangeNotifier {
     await _mutate((q) => q.removeWhere((o) => o.id == id));
   }
 
-  /// Record a failed drain attempt. [permanent] (R4-44 dead-letter) sends a
-  /// NON-retryable op straight to `failed` so a lost upload surfaces, not drops.
+  /// Record a failed drain attempt. [permanent] (R4-44) sends a non-retryable op
+  /// straight to `failed` so a lost upload surfaces, not drops.
   Future<void> markFailed(String id, String error, {bool permanent = false}) async {
     await _mutate((q) {
       final opIndex = q.indexWhere((o) => o.id == id);
@@ -134,6 +129,14 @@ class SyncQueueManager extends ChangeNotifier {
     });
   }
 
+  /// R68: durable replay CHECKPOINT — merge [patch] into a queued op's `data` so
+  /// the upload replay resumes from the confirmed fileId instead of re-uploading.
+  Future<void> patchData(String id, Map<String, dynamic> patch) async {
+    await _mutate((q) {
+      final i = q.indexWhere((o) => o.id == id);
+      if (i != -1) q[i].data.addAll(patch);
+    });
+  }
   Future<void> markConflicted(String id, String reason) async {
     await _mutate((q) {
       final opIndex = q.indexWhere((o) => o.id == id);
@@ -144,9 +147,8 @@ class SyncQueueManager extends ChangeNotifier {
     });
   }
 
-  /// F-007: record a connectivity-failure attempt that did NOT consume the
-  /// retry budget. Reverts syncing→pending (keeps the op replayable) and
-  /// anchors backoff to now without incrementing retries.
+  /// F-007: record a connectivity-failure attempt that did NOT consume the retry
+  /// budget. Reverts syncing→pending and re-anchors backoff without a retry bump.
   Future<void> touchAttempt(String id, [String? note]) async {
     await _mutate((q) {
       final opIndex = q.indexWhere((o) => o.id == id);
@@ -158,8 +160,8 @@ class SyncQueueManager extends ChangeNotifier {
     });
   }
 
-  /// F-007 recovery: resurrect failed ops to pending (clean counter) so the
-  /// banner's "Tap to retry" replays them. Returns the count.
+  /// F-007 recovery: resurrect failed ops to pending (clean counter) for the
+  /// banner's "Tap to retry". Returns the count.
   Future<int> requeueFailed() async {
     return _mutate((q) {
       var count = 0;
@@ -183,8 +185,7 @@ class SyncQueueManager extends ChangeNotifier {
       _queue.where((op) => op.status == SyncStatus.conflicted).length;
 
   Future<void> clearAll() async {
-    // Intentional whole-blob clear (logout / user switch): drop everything.
-    _queue = [];
+    _queue = []; // intentional whole-blob clear (logout / user switch)
     await _persistence.persist(_queue);
     notifyListeners();
   }

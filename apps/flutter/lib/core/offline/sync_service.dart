@@ -11,9 +11,10 @@ import '../services/file_upload_service.dart'
     show FileUploadReplay, FileUploadNonRetryableException, fileUploadServiceProvider;
 import 'sync_queue.dart';
 import 'sync_retry_policy.dart';
+import 'sync_ordering.dart' show blockedByEarlierMessage;
 
-// SyncState/syncStateProvider live in sync_state.dart (file-size budget);
-// re-exported so existing `import '.../sync_service.dart'` sites keep working.
+// SyncState/syncStateProvider live in sync_state.dart; re-exported so existing
+// `import '.../sync_service.dart'` sites keep working.
 export 'sync_state.dart' show SyncState, syncStateProvider;
 
 /// Resolves the id of the currently signed-in user, or null when signed out.
@@ -22,12 +23,11 @@ export 'sync_state.dart' show SyncState, syncStateProvider;
 typedef CurrentUserIdProvider = String? Function();
 
 /// Sync service — drains the offline queue (API_DESIGN_SPEC.md §4) on a 30s
-/// timer + connectivity listener. Backoff is anchored to the LAST ATTEMPT
-/// (F-007). After [SyncQueueManager.maxRetries] (5) failures → `failed`; a 409
-/// → `conflicted`; a non-retryable upload replay (source file gone) →
-/// dead-lettered `failed` at once (R4-44). Fenced to the signed-in user (F-008).
-/// R4-05: `file_uploads`/`messages` replay via [_uploadReplay]/[_messageReplay]
-/// (the backend's generic `/sync/record` rejects both tables).
+/// timer + connectivity listener. Backoff anchored to the LAST ATTEMPT (F-007).
+/// After maxRetries (5) → `failed`; 409 → `conflicted`; non-retryable upload
+/// replay → dead-lettered `failed` (R4-44). Fenced to the signed-in user
+/// (F-008). R4-05: `file_uploads`/`messages` replay via [_uploadReplay]/
+/// [_messageReplay] (the backend's generic `/sync/record` rejects both).
 class SyncService {
   final ApiClient _api;
   final SyncQueueManager _queue;
@@ -93,8 +93,7 @@ class SyncService {
       final now = DateTime.now().millisecondsSinceEpoch;
 
       // F-008: when fencing is wired, drain only the signed-in user's ops.
-      // Signed out (sessionUser == null) → drain nothing (a post-logout 401
-      // would burn ops to failed; a second user must not replay them).
+      // Signed out (sessionUser == null) → drain nothing (post-logout safety).
       final fencing = _currentUserId != null;
       final sessionUser = _currentUserId?.call();
       if (fencing && sessionUser == null) return processed; // logged out
@@ -103,9 +102,8 @@ class SyncService {
         if (fencing && op.userId.isNotEmpty && op.userId != sessionUser) {
           continue;
         }
-        // F-007: backoff anchored to the LAST ATTEMPT, not the creation
-        // timestamp, so a long-offline op isn't deemed "due" the instant it's
-        // created.
+        // F-007: backoff anchored to the LAST ATTEMPT, not creation time, so a
+        // long-offline op isn't deemed "due" the instant it's created.
         final backoffMs = SyncRetryPolicy.backoffDelay(op.retries);
         final anchor = op.lastAttemptAt ?? op.timestamp;
         if (op.retries > 0 && now < anchor + backoffMs) continue;
@@ -118,6 +116,8 @@ class SyncService {
               o.entityId == op.entityId,
         );
         if (blocked) continue;
+        // R68: preserve per-conversation chat order (hold behind earlier msg).
+        if (blockedByEarlierMessage(op, _queue.all)) continue;
         // Atomically CLAIM (pending→syncing); a losing concurrent drain skips.
         if (!await _queue.claim(op.id)) continue;
         // Superseded by a newer same-entity op → drop the stale payload (LWW).

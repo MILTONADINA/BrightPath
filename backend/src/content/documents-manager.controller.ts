@@ -95,6 +95,6 @@ export class DocumentsManagerController {
     @Body() dto: UpdateDocumentDto,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.service.update(req.user?.sub ?? '', id, dto);
+    return this.service.update(req.user?.sub ?? '', id, dto, req.userRoles);
   }
 }

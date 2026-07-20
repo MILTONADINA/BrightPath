@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ContentDocumentsService } from './content-documents.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { APP_ROLES } from '../auth/app-roles';
 
 describe('ContentDocumentsService', () => {
   let service: ContentDocumentsService;
@@ -35,13 +36,43 @@ describe('ContentDocumentsService', () => {
 
     expect(prisma.documents.findFirst).toHaveBeenCalledWith({
       where: { id: 'd1', tenant_id: 't1', deleted_at: null },
-      select: { id: true },
+      // R68: also reads access_level + uploaded_by for the confidentiality gate.
+      select: { id: true, access_level: true, uploaded_by: true },
     });
     expect(prisma.documents.updateMany).toHaveBeenCalledWith({
       where: { id: 'd1', tenant_id: 't1', deleted_at: null },
       data: expect.objectContaining({ deleted_at: expect.any(Date) }),
     });
     expect(result).toEqual({ id: 'd1', deleted: true });
+  });
+
+  // R68: the destructive path must honor the per-document confidentiality tier —
+  // a HOD (in @Delete's roles, barred from CONFIDENTIAL_READ_ROLES) must not be
+  // able to soft-delete a confidential doc it cannot even read.
+  it('R68: blocks a confidential-barred role (HOD) from deleting a confidential doc', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.documents.findFirst.mockResolvedValue({
+      id: 'd1',
+      access_level: 'confidential',
+      uploaded_by: 'u9',
+    });
+    await expect(
+      service.remove('d1', 'u1', [APP_ROLES.HOD]),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.documents.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('R68: allows an admin-tier role to delete a confidential doc', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+    prisma.documents.findFirst.mockResolvedValue({
+      id: 'd1',
+      access_level: 'confidential',
+      uploaded_by: 'u9',
+    });
+    prisma.documents.updateMany.mockResolvedValue({ count: 1 });
+    const result = await service.remove('d1', 'u1', [APP_ROLES.ADMIN]);
+    expect(result).toEqual({ id: 'd1', deleted: true });
+    expect(prisma.documents.updateMany).toHaveBeenCalled();
   });
 
   it('throws 404 when the document is not in the caller tenant', async () => {

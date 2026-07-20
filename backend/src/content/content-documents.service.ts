@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertDocumentAccess } from './documents-access';
+import type { AppRole } from '../auth/app-roles';
 
 /**
  * ContentDocumentsService — backs the document-management endpoints.
@@ -37,16 +39,21 @@ export class ContentDocumentsService {
   async remove(
     id: string,
     userId: string,
+    roles?: readonly AppRole[],
   ): Promise<{ id: string; deleted: true }> {
     const tenantId = await this.resolveTenantId(userId);
 
     const doc = await this.prisma.documents.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+      select: { id: true, access_level: true, uploaded_by: true },
     });
     if (!doc) {
       throw new NotFoundException('Document not found');
     }
+    // R68: the destructive path must honor the per-document confidentiality tier
+    // — HOD (in @Delete's roles, barred from CONFIDENTIAL_READ_ROLES) must not be
+    // able to soft-delete a confidential doc it cannot even read.
+    assertDocumentAccess(doc, roles, userId);
 
     await this.prisma.documents.updateMany({
       where: { id, tenant_id: tenantId, deleted_at: null },

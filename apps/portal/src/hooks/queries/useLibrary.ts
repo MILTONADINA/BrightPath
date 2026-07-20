@@ -84,7 +84,9 @@ export function useBorrowBook() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "library_book.borrowed", entityType: "library_borrowing", entityId: result?.id, details: { bookId: borrowing.book_id, studentId: borrowing.student_id } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-books'] }); queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }); toast.success('Book borrowed'); },
+    // R68: also refresh stat cards — a new loan changes Active Loans / Active
+    // Borrowers on the librarian dashboard (['library-stats']).
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-books'] }); queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }); queryClient.invalidateQueries({ queryKey: ['library-stats'] }); toast.success('Book borrowed'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to borrow'); },
   });
 }
@@ -101,7 +103,9 @@ export function useReturnBook() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "library_book.returned", entityType: "library_borrowing", entityId: borrowingId, details: { returned: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-books'] }); queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }); toast.success('Book returned'); },
+    // R68: also refresh the Overdue tab + stat cards — a return removes the row
+    // from ['library-overdue'] and decrements Active Loans / Overdue Items.
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-books'] }); queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }); queryClient.invalidateQueries({ queryKey: ['library-overdue'] }); queryClient.invalidateQueries({ queryKey: ['library-stats'] }); toast.success('Book returned'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to return'); },
   });
 }
@@ -118,7 +122,9 @@ export function useRenewBook() {
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "library_borrowing.renewed", entityType: "library_borrowing", entityId: borrowingId, details: { renewed: true } });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }); toast.success('Borrowing renewed'); },
+    // R68: a renewal extends the due date, so it can clear an overdue row and
+    // shifts the Overdue Items stat — refresh ['library-overdue'] + ['library-stats'].
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['library-borrowings'] }); queryClient.invalidateQueries({ queryKey: ['library-overdue'] }); queryClient.invalidateQueries({ queryKey: ['library-stats'] }); toast.success('Borrowing renewed'); },
     onError: (error: Error) => { toast.error(error.message || 'Failed to renew'); },
   });
 }

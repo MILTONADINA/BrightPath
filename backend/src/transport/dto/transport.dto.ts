@@ -351,9 +351,13 @@ export class CreateRouteDto {
   @MaxLength(20)
   driver_phone?: string;
 
-  @ApiPropertyOptional({ description: 'Capacity' })
+  // R68: @Min(1) — null means "unlimited", but 0/negative makes the capacity
+  // guard (active >= route.capacity) always true, permanently locking every
+  // student assignment to the route. Mirrors CreateVehicleDto.capacity.
+  @ApiPropertyOptional({ description: 'Capacity', minimum: 1 })
   @IsOptional()
   @IsInt()
+  @Min(1)
   capacity?: number;
 
   @ApiPropertyOptional({
@@ -409,9 +413,12 @@ export class UpdateRouteDto {
   @MaxLength(20)
   driver_phone?: string;
 
-  @ApiPropertyOptional({ description: 'Capacity' })
+  // R68: @Min(1) — 0/negative would permanently lock the route's capacity guard
+  // (see CreateRouteDto.capacity); null remains the "unlimited" sentinel.
+  @ApiPropertyOptional({ description: 'Capacity', minimum: 1 })
   @IsOptional()
   @IsInt()
+  @Min(1)
   capacity?: number;
 
   @ApiPropertyOptional({

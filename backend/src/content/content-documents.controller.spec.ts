@@ -23,19 +23,22 @@ describe('ContentDocumentsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('delegates delete using the JWT subject as the user id', async () => {
+  it('delegates delete using the JWT subject + roles (R68 confidentiality gate)', async () => {
     service.remove.mockResolvedValue({ id: 'd1', deleted: true });
-    const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+    const req: any = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      userRoles: ['hod'],
+    };
 
     const result = await controller.remove('d1', req);
 
-    expect(service.remove).toHaveBeenCalledWith('d1', 'u1');
+    expect(service.remove).toHaveBeenCalledWith('d1', 'u1', ['hod']);
     expect(result).toEqual({ id: 'd1', deleted: true });
   });
 
   it('passes empty user id when no JWT user is present', async () => {
     service.remove.mockResolvedValue({ id: 'd1', deleted: true });
     await controller.remove('d1', {} as any);
-    expect(service.remove).toHaveBeenCalledWith('d1', '');
+    expect(service.remove).toHaveBeenCalledWith('d1', '', undefined);
   });
 });

@@ -314,5 +314,46 @@ describe('DocumentsManagerService', () => {
         service.update('u1', 'd1', { title: 'x' }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
+
+    // R68: the metadata write must honor the SAME per-document confidentiality
+    // tier as the read path, else a HOD/REGISTRAR (in WRITE_ROLES but barred
+    // from CONFIDENTIAL_READ_ROLES) could downgrade access_level then read the PII.
+    it('R68: blocks a confidential-barred role (HOD) from editing a confidential doc', async () => {
+      prisma.documents.findFirst.mockResolvedValueOnce({
+        id: 'd1',
+        access_level: 'confidential',
+        uploaded_by: 'u9',
+      });
+      await expect(
+        service.update('u1', 'd1', { access_level: 'public' }, [APP_ROLES.HOD]),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.documents.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('R68: allows an admin-tier role to edit a confidential doc', async () => {
+      prisma.documents.findFirst
+        .mockResolvedValueOnce({
+          id: 'd1',
+          access_level: 'confidential',
+          uploaded_by: 'u9',
+        })
+        .mockResolvedValueOnce(ROW);
+      prisma.documents.updateMany.mockResolvedValue({ count: 1 });
+      await service.update('u1', 'd1', { title: 'X' }, [APP_ROLES.ADMIN]);
+      expect(prisma.documents.updateMany).toHaveBeenCalled();
+    });
+
+    it('R68: allows the uploader to edit their own confidential doc', async () => {
+      prisma.documents.findFirst
+        .mockResolvedValueOnce({
+          id: 'd1',
+          access_level: 'confidential',
+          uploaded_by: 'u9',
+        })
+        .mockResolvedValueOnce(ROW);
+      prisma.documents.updateMany.mockResolvedValue({ count: 1 });
+      await service.update('u9', 'd1', { title: 'X' }, [APP_ROLES.TEACHER]);
+      expect(prisma.documents.updateMany).toHaveBeenCalled();
+    });
   });
 });

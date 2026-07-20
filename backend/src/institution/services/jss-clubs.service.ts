@@ -12,6 +12,7 @@ import {
   JoinClubDto,
 } from '../dto/institution.dto';
 import { assertPatronInTenant } from './jss-clubs-fk-guard';
+import { assertClubHasNoMembers } from './jss-clubs-delete-guard';
 import { JssClubMembershipService } from './jss-club-membership.service';
 
 @Injectable()
@@ -73,12 +74,9 @@ export class JssClubsService {
 
     return this.prisma.club_memberships.findMany({
       where,
-      // PII clamp: memberships are served to STUDENT/PARENT/TEACHER callers.
-      // Never project the raw student row (national_id/date_of_birth/
-      // guardian_*/nationality) or the full profile (email/phone/gender/
-      // status/consents). Emit only the membership fields the portal
-      // ClubMembership interface reads + the identity fields the UI renders.
-      // Mirrors the safe projection in getClubs above.
+      // PII clamp (STUDENT/PARENT/TEACHER-served): emit only the membership
+      // fields + identity fields the UI renders — never the raw student row
+      // (national_id/DOB/guardian_*) or full profile (email/phone/consents).
       select: {
         id: true,
         tenant_id: true,
@@ -184,7 +182,8 @@ export class JssClubsService {
       where: { id: clubId, tenant_id: profile.tenant_id },
     });
     if (!club) throw new NotFoundException('Club not found');
-
+    // R72: block the cascade-wipe of member history.
+    await assertClubHasNoMembers(this.prisma, clubId, profile.tenant_id);
     return this.prisma.student_clubs.deleteMany({
       where: { id: clubId, tenant_id: profile.tenant_id },
     });

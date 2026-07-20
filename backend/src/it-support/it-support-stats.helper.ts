@@ -42,7 +42,10 @@ export async function countTicketStats(
       ) AS resolved_today,
       COUNT(*) FILTER (
         WHERE settings->>'priority' = 'critical'
-          AND settings->>'status' = 'open'
+          -- R72: an in_progress critical ticket is still unresolved — match the
+          -- 'open' bucket above, else a critical ticket a technician started
+          -- working silently drops out of the Critical Issues KPI (shows 0).
+          AND settings->>'status' IN ('open', 'in_progress')
       ) AS critical
     FROM tenant_settings
     WHERE tenant_id = ${tenantId}

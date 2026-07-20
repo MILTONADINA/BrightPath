@@ -44,6 +44,8 @@ describe('JssService', () => {
       create: jest.fn(),
       delete: jest.fn(),
       deleteMany: jest.fn(),
+      // R72: deleteClub blocks when members exist; default 0 → delete proceeds.
+      count: jest.fn().mockResolvedValue(0),
     },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
@@ -311,7 +313,7 @@ describe('JssService', () => {
       id: 'club-1',
       tenant_id: tenantId,
     });
-    mockPrisma.club_memberships.deleteMany.mockResolvedValue({ count: 0 });
+    mockPrisma.club_memberships.count.mockResolvedValueOnce(0);
     mockPrisma.student_clubs.deleteMany.mockResolvedValue({ count: 1 });
     await service.deleteClub(userId, 'club-1');
     expect(mockPrisma.student_clubs.findFirst).toHaveBeenCalledWith(
@@ -319,6 +321,20 @@ describe('JssService', () => {
         where: expect.objectContaining({ tenant_id: tenantId }),
       }),
     );
+  });
+
+  it('R72: deleteClub blocks (409) when the club still has members', async () => {
+    const { ConflictException } = require('@nestjs/common');
+    mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+    mockPrisma.student_clubs.findFirst.mockResolvedValue({
+      id: 'club-1',
+      tenant_id: tenantId,
+    });
+    mockPrisma.club_memberships.count.mockResolvedValueOnce(3);
+    await expect(service.deleteClub(userId, 'club-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(mockPrisma.student_clubs.deleteMany).not.toHaveBeenCalled();
   });
 
   // ====================================================================

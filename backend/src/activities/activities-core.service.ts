@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { assertActivityHasNoDependents } from './activities-delete-guard';
 
 export interface ActivityCreateInput {
   tenant_id: string;
@@ -109,9 +110,8 @@ export class ActivitiesCoreService {
       include: {
         activity_participation: {
           where: { status: 'active' },
-          // PII clamp: the participant list renders only the student
-          // name/admission — NEVER project date_of_birth / national_id /
-          // guardian_* / address to the (STUDENT-reachable) activity detail.
+          // PII clamp: participant list renders name/admission only — never
+          // date_of_birth/national_id/guardian_*/address (STUDENT-reachable).
           include: { students: { select: STUDENT_IDENTITY_SELECT } },
         },
         activity_sessions: { orderBy: { session_date: 'desc' }, take: 10 },
@@ -148,6 +148,7 @@ export class ActivitiesCoreService {
 
   async deleteActivity(id: string, tenantId: string) {
     await this.findActivityById(id, tenantId);
+    await assertActivityHasNoDependents(this.prisma, id, tenantId); // R72 cascade guard
     return this.prisma.extra_curricular_activities.deleteMany({
       where: { id, tenant_id: tenantId },
     });

@@ -70,14 +70,20 @@ export class CommunicationDeliveryExtendedService {
     if (ids.length === 0) return { success: true, updated: 0 };
     const status =
       typeof statusData.status === 'string' ? statusData.status : undefined;
-    const data: Prisma.notificationsUpdateManyMutationInput = {
-      metadata: statusData as Prisma.InputJsonValue,
-      ...(status ? { status } : {}),
-    };
-    const result = await this.prisma.notifications.updateMany({
-      where: { id: { in: ids }, tenant_id: tenantId, deleted_at: null },
-      data,
-    });
-    return { success: true, updated: result.count };
+    // R74: MERGE statusData into the existing metadata (the DTO documents "merge"),
+    // not a full-column overwrite. metadata is render-load-bearing — notifications-
+    // system reads notification_type/priority/expires_at back OUT of it — so an
+    // overwrite wiped every targeted notification's type/priority. jsonb `||` merges
+    // the new keys over the old atomically in one statement.
+    const setStatus = status ? Prisma.sql`, status = ${status}` : Prisma.empty;
+    const updated = await this.prisma.$executeRaw(Prisma.sql`
+      UPDATE notifications
+      SET metadata = COALESCE(metadata, '{}'::jsonb) || ${JSON.stringify(statusData)}::jsonb,
+          updated_at = now()${setStatus}
+      WHERE id IN (${Prisma.join(ids)})
+        AND tenant_id = ${tenantId}::uuid
+        AND deleted_at IS NULL
+    `);
+    return { success: true, updated };
   }
 }

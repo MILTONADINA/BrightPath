@@ -579,7 +579,7 @@ describe('LibraryService', () => {
       // transition, stock bump and fine create all run INSIDE $transaction.
       const txBorrowingFindFirst = jest.fn().mockResolvedValue(borrowing);
       const txBorrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
-      const txBooksUpdate = jest.fn().mockResolvedValue({ id: 'b-1' });
+      const txExecuteRaw = jest.fn().mockResolvedValue(1); // R74: capped stock bump
       const txFinesCreate = jest.fn().mockResolvedValue({});
       mockPrismaService.$transaction.mockImplementation(async (cb) => {
         const txMock = {
@@ -587,7 +587,7 @@ describe('LibraryService', () => {
             findFirst: txBorrowingFindFirst,
             updateMany: txBorrowingUpdateMany,
           },
-          library_books: { update: txBooksUpdate },
+          $executeRaw: txExecuteRaw,
           library_fines: { create: txFinesCreate },
         };
         return cb(txMock);
@@ -597,13 +597,9 @@ describe('LibraryService', () => {
 
       expect(result.returned_date).toBeDefined();
       expect(result.fineAmount).toBe(0);
-      // not overdue → no fine row created, stock incremented once
-      expect(txBooksUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'b-1' },
-          data: { available_copies: { increment: 1 } },
-        }),
-      );
+      // not overdue → no fine row created; stock bumped once via the capped
+      // LEAST(available+1, total) UPDATE (R74 — never above total_copies).
+      expect(txExecuteRaw).toHaveBeenCalled();
       expect(txFinesCreate).not.toHaveBeenCalled();
     });
 
@@ -665,7 +661,7 @@ describe('LibraryService', () => {
       };
       // Overdue + student borrower → fine computed and persisted in the same tx.
       const txBorrowingUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
-      const txBooksUpdate = jest.fn().mockResolvedValue({ id: 'b-1' });
+      const txExecuteRaw = jest.fn().mockResolvedValue(1); // R74: capped stock bump
       const txFinesCreate = jest.fn().mockResolvedValue({});
       mockPrismaService.$transaction.mockImplementation(async (cb) => {
         const txMock = {
@@ -673,7 +669,7 @@ describe('LibraryService', () => {
             findFirst: jest.fn().mockResolvedValue(borrowing),
             updateMany: txBorrowingUpdateMany,
           },
-          library_books: { update: txBooksUpdate },
+          $executeRaw: txExecuteRaw,
           library_fines: { create: txFinesCreate },
         };
         return cb(txMock);

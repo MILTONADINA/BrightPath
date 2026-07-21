@@ -153,12 +153,26 @@ serve(async (req: Request) => {
       throw new Error(`Failed to update profile: ${profileError.message}`);
     }
 
-    // Create user role
-    await supabase.from("user_roles").insert({
+    // Create user role. R74: supabase-js RESOLVES with {error} (never throws) on
+    // an RLS/constraint/transient failure — an UNCHECKED insert silently returned
+    // success:true, leaving the account STRANDED (tenant+profile committed, zero
+    // roles) and the re-onboard guard (existingProfile.tenant_id set) then blocked
+    // every retry. Check the result and roll back the committed tenant + profile
+    // so the user can re-onboard (mirrors accept-invitation's roleError rollback).
+    const { error: roleError } = await supabase.from("user_roles").insert({
       user_id: user.id,
       tenant_id: tenant.id,
       role: "admin",
     });
+    if (roleError) {
+      // Reset the profile FIRST (its tenant_id FKs the tenant), THEN delete the tenant.
+      await supabase
+        .from("profiles")
+        .update({ tenant_id: null, onboarding_complete: false })
+        .eq("id", user.id);
+      await supabase.from("tenants").delete().eq("id", tenant.id);
+      throw new Error(`Failed to assign admin role: ${roleError.message}`);
+    }
 
     // Initialize default settings. tenant_settings has (setting_category NOT NULL,
     // settings JSONB NOT NULL) — one row per category, no session_settings column.

@@ -136,10 +136,10 @@ export class LibraryBorrowingsService {
         if (transitioned.count === 0)
           throw new BadRequestException('Book already returned');
 
-        await tx.library_books.update({
-          where: { id: borrowing.book_id },
-          data: { available_copies: { increment: 1 } },
-        });
+        // R74: LEAST caps available at total_copies (a return must never push it above total → phantom oversell).
+        await tx.$executeRaw`
+          UPDATE library_books SET available_copies = LEAST(available_copies + 1, total_copies), updated_at = now()
+          WHERE id = ${borrowing.book_id}::uuid AND tenant_id = ${tenantId}::uuid`;
 
         if (fine > 0 && borrowing.borrower_type === 'student') {
           await tx.library_fines.create({

@@ -82,21 +82,36 @@ export class BoardingWardenAllocationsService {
     );
     if (!house) throw new NotFoundException('Boarding house not found');
 
+    // R74: block a second active/pending allocation for the same student+year in
+    // one statement (INSERT…WHERE NOT EXISTS) — without it a warden could allocate
+    // an already-housed student again, over-consuming house capacity. 0 rows
+    // inserted → the student is already allocated.
     const [row] = await this.prisma.$queryRaw<Array<Record<string, unknown>>>(
       Prisma.sql`
         INSERT INTO public.boarding_house_allocations
           (tenant_id, student_id, boarding_house_id, room_number, status, academic_year_id)
-        VALUES (
+        SELECT
           ${tenantId}::uuid,
           ${data.studentId}::uuid,
           ${data.boardingHouseId}::uuid,
           ${data.roomNumber ?? null},
           'pending',
           ${data.academicYearId ?? null}::uuid
+        WHERE NOT EXISTS (
+          SELECT 1 FROM public.boarding_house_allocations
+          WHERE student_id = ${data.studentId}::uuid
+            AND tenant_id = ${tenantId}::uuid
+            AND status IN ('pending', 'active')
+            AND academic_year_id IS NOT DISTINCT FROM ${data.academicYearId ?? null}::uuid
         )
         RETURNING *
       `,
     );
+    if (!row) {
+      throw new BadRequestException(
+        'Student already has a boarding-house allocation for this academic year',
+      );
+    }
     return row;
   }
 
@@ -128,10 +143,15 @@ export class BoardingWardenAllocationsService {
           AND (
             ${target} <> 'active'
             OR (
+              -- R74: scope the capacity count to the SAME academic year as the
+              -- request being approved. Counting active rows across ALL years
+              -- (with no vacate path) meant a house filled permanently and could
+              -- never be re-allocated in a new year.
               SELECT count(*) FROM public.boarding_house_allocations x
               WHERE x.boarding_house_id = a.boarding_house_id
                 AND x.tenant_id = a.tenant_id
                 AND x.status = 'active'
+                AND x.academic_year_id IS NOT DISTINCT FROM a.academic_year_id
             ) < (
               SELECT h.capacity FROM public.boarding_houses h
               WHERE h.id = a.boarding_house_id

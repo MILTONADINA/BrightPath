@@ -13,6 +13,7 @@ describe('CommunicationDeliveryExtendedService', () => {
       update: jest.Mock;
     };
     notifications: { updateMany: jest.Mock };
+    $executeRaw: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -24,6 +25,9 @@ describe('CommunicationDeliveryExtendedService', () => {
         update: jest.fn().mockResolvedValue({}),
       },
       notifications: { updateMany: jest.fn().mockResolvedValue({ count: 2 }) },
+      // R74: updateStatuses now MERGES metadata via a raw jsonb `||` UPDATE
+      // ($executeRaw returns the affected-row count).
+      $executeRaw: jest.fn().mockResolvedValue(2),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -136,34 +140,48 @@ describe('CommunicationDeliveryExtendedService', () => {
   });
 
   describe('updateStatuses', () => {
-    it('updates only tenant-scoped, non-deleted notifications', async () => {
+    it('R74: MERGES metadata (jsonb ||) for tenant-scoped, non-deleted notifications', async () => {
       const res = await service.updateStatuses('t-1', ['n-1', 'n-2'], {
         status: 'sent',
       });
-      expect(prisma.notifications.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            id: { in: ['n-1', 'n-2'] },
-            tenant_id: 't-1',
-            deleted_at: null,
-          },
-          data: expect.objectContaining({ status: 'sent' }),
-        }),
+      // No full-column overwrite via updateMany — a raw merge UPDATE instead.
+      expect(prisma.notifications.updateMany).not.toHaveBeenCalled();
+      const sql = prisma.$executeRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      const text = sql.strings.join('');
+      // COALESCE(metadata,'{}') || <new> preserves existing type/priority/expiry.
+      expect(text).toContain('COALESCE(metadata');
+      expect(text).toContain('||');
+      expect(text).toContain('tenant_id');
+      expect(text).toContain('deleted_at IS NULL');
+      expect(sql.values).toEqual(
+        expect.arrayContaining(['t-1', 'n-1', 'n-2', 'sent']),
       );
       expect(res).toEqual({ success: true, updated: 2 });
     });
 
     it('no-ops on an empty id list', async () => {
       const res = await service.updateStatuses('t-1', [], {});
-      expect(prisma.notifications.updateMany).not.toHaveBeenCalled();
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
       expect(res).toEqual({ success: true, updated: 0 });
     });
 
-    it('omits the status column when status is not a string', async () => {
+    it('R74: omits the status SET when status is not a string, still merges metadata', async () => {
       await service.updateStatuses('t-1', ['n-1'], { status: 5 });
-      const arg = prisma.notifications.updateMany.mock.calls[0][0];
-      expect(arg.data).not.toHaveProperty('status');
-      expect(arg.data.metadata).toEqual({ status: 5 });
+      const sql = prisma.$executeRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      // status=5 is not a string → no `status =` SET fragment…
+      expect(sql.strings.join('')).not.toContain('status =');
+      // …but the whole statusData is still merged into metadata as jsonb.
+      expect(
+        sql.values.some(
+          (v) => typeof v === 'string' && v.includes('"status":5'),
+        ),
+      ).toBe(true);
     });
   });
 });

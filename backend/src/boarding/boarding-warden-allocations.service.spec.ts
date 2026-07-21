@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { BoardingWardenAllocationsService } from './boarding-warden-allocations.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -104,6 +104,24 @@ describe('BoardingWardenAllocationsService (R85-xx)', () => {
     expect(insertValues).toContain(null);
   });
 
+  it('R74: create dedups an already-allocated student for the same year (INSERT…WHERE NOT EXISTS → 0 rows → BadRequest)', async () => {
+    queryRaw
+      .mockResolvedValueOnce([{ id: 'stu-1' }]) // student ok
+      .mockResolvedValueOnce([{ id: 'bh1' }]) // house ok
+      .mockResolvedValueOnce([]); // insert matched 0 rows (already allocated)
+    await expect(
+      service.create('tenant-4', {
+        studentId: 'stu-1',
+        boardingHouseId: 'bh1',
+        academicYearId: 'ay-1',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    // The INSERT carries the year-scoped dedup guard so a second active/pending
+    // allocation for the same student+year cannot be created.
+    expect(callSql(2)).toContain('WHERE NOT EXISTS');
+    expect(callSql(2)).toContain('academic_year_id IS NOT DISTINCT FROM');
+  });
+
   it('transition compare-and-sets pending -> active scoped by tenant', async () => {
     queryRaw.mockResolvedValueOnce([{ id: 'al1', status: 'active' }]);
     const result = await service.transition('al1', 'tenant-4', 'active');
@@ -131,7 +149,10 @@ describe('BoardingWardenAllocationsService (R85-xx)', () => {
     await expect(
       service.transition('al1', 'tenant-4', 'active'),
     ).rejects.toThrow(/capacity/i);
-    // The UPDATE now carries the capacity subquery.
+    // The UPDATE now carries the capacity subquery...
     expect(callSql(0)).toContain('boarding_houses');
+    // ...scoped to the SAME academic year (R74: cross-year counting permanently
+    // filled a house since there is no vacate path).
+    expect(callSql(0)).toContain('academic_year_id IS NOT DISTINCT FROM');
   });
 });

@@ -391,6 +391,9 @@ describe('LibraryBorrowingsService', () => {
         .fn()
         .mockResolvedValue({ count: opts?.transitionCount ?? 1 });
       const txBookUpdate = jest.fn().mockResolvedValue({});
+      // R74: the available_copies bump is now a raw LEAST(...) UPDATE (capped at
+      // total_copies), issued via tx.$executeRaw instead of library_books.update.
+      const txExecuteRaw = jest.fn().mockResolvedValue(1);
       const txFineCreate = jest.fn().mockResolvedValue({ id: 'f-1' });
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
@@ -404,10 +407,17 @@ describe('LibraryBorrowingsService', () => {
           library_fines: {
             create: txFineCreate,
           },
+          $executeRaw: txExecuteRaw,
         };
         return cb(txMock);
       });
-      return { txFindFirst, txUpdateMany, txBookUpdate, txFineCreate };
+      return {
+        txFindFirst,
+        txUpdateMany,
+        txBookUpdate,
+        txExecuteRaw,
+        txFineCreate,
+      };
     }
 
     it('should return a book and increment available copies (not overdue)', async () => {
@@ -420,17 +430,16 @@ describe('LibraryBorrowingsService', () => {
         due_date: new Date('2099-12-31'),
         library_books: { id: 'b-1' },
       };
-      const { txBookUpdate } = mockReturnTransaction(borrowing);
+      const { txBookUpdate, txExecuteRaw } = mockReturnTransaction(borrowing);
 
       const result = await service.returnBook('bor-1', 'tenant-1');
 
       expect(result.returned_date).toBeDefined();
       expect(result.fineAmount).toBe(0);
-      expect(txBookUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: { available_copies: { increment: 1 } },
-        }),
-      );
+      // R74: the stock bump is a raw LEAST(available+1, total) UPDATE, not the
+      // old unbounded library_books.update({ increment: 1 }).
+      expect(txExecuteRaw).toHaveBeenCalled();
+      expect(txBookUpdate).not.toHaveBeenCalled();
     });
 
     // R76 finding #6: returned_date is a @db.Date column. The transition write
@@ -630,6 +639,7 @@ describe('LibraryBorrowingsService', () => {
           library_books: {
             update: jest.fn().mockResolvedValue({}),
           },
+          $executeRaw: jest.fn().mockResolvedValue(1), // R74 stock cap (LEAST)
           library_fines: {
             create: jest.fn().mockRejectedValue(new Error('constraint')),
           },
@@ -677,7 +687,7 @@ describe('LibraryBorrowingsService', () => {
         due_date: pastDue,
         library_books: { id: 'b-1' },
       };
-      const { txFineCreate, txBookUpdate } = mockReturnTransaction(borrowing);
+      const { txFineCreate, txExecuteRaw } = mockReturnTransaction(borrowing);
 
       const result = await service.returnBook('bor-1', 'tenant-1');
 
@@ -685,12 +695,8 @@ describe('LibraryBorrowingsService', () => {
       expect(result.fineAmount).toBeGreaterThan(0);
       // ...but no student fine row is persisted for a staff borrower.
       expect(txFineCreate).not.toHaveBeenCalled();
-      // Stock is still returned to inventory.
-      expect(txBookUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: { available_copies: { increment: 1 } },
-        }),
-      );
+      // Stock is still returned to inventory (R74: via the capped LEAST UPDATE).
+      expect(txExecuteRaw).toHaveBeenCalled();
     });
   });
 

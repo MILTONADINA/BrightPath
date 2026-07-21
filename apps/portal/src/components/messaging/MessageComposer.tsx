@@ -97,12 +97,12 @@ export function MessageComposer({
 
     setIsSending(true);
     try {
-      const channel = data.channel;
+      // R74: send over the VERIFIED consented channel, not the raw selection (else an SMS reaches an email-only-consented recipient — consentStatus.channel is what the banner shows).
+      const channel = consentStatus.channel;
       const messageText = data.message;
 
       if (channel === "in_app") {
-        // Resolve/create the direct conversation (server dedups + derives
-        // tenant_id & sender from the JWT), then send into it.
+        // Resolve/create the direct conversation (server dedups + JWT-derives), then send.
         const convResponse = await backendApi.post<{ id: string }>("/conversations", {
           type: "direct",
           participant_ids: [recipientId],
@@ -218,6 +218,7 @@ export function MessageComposer({
               <Select
                 onValueChange={(value) => {
                   field.onChange(value);
+                  setConsentStatus(null); // R74: clear stale prior-channel result
                   checkConsent(value as MessageChannel);
                 }}
                 defaultValue={field.value}
@@ -288,7 +289,7 @@ export function MessageComposer({
 
         <Button
           type="submit"
-          disabled={isSending || !consentStatus?.canSend}
+          disabled={isSending || isChecking || !consentStatus?.canSend}
         >
           {isSending && <CircularProgress size={16} sx={{ mr: 1 }} />}
           Send Message

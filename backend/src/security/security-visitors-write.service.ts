@@ -2,6 +2,7 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckInVisitorDto } from './dto/security-extras.dto';
@@ -69,20 +70,28 @@ export class SecurityVisitorsWriteService {
   async checkOut(callerId: string, visitorLogId: string) {
     const tenantId = await this.tenantOf(callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.visitor_logs.findFirst({
+    // R73: compare-and-set on status='checked_in' so a double-click / retry /
+    // concurrent checkout can't re-stamp the audited exit-time (the old
+    // unconditional update overwrote check_out_time with a later timestamp).
+    // Mirrors the guarded processGatePass CAS in the same module.
+    const now = new Date();
+    const { count } = await this.prisma.visitor_logs.updateMany({
+      where: { id: visitorLogId, tenant_id: tenantId, status: 'checked_in' },
+      data: { status: 'checked_out', check_out_time: now, updated_at: now },
+    });
+    if (count === 0) {
+      // Distinguish "no such log for this tenant" (404) from "already out" (409).
+      const existing = await this.prisma.visitor_logs.findFirst({
+        where: { id: visitorLogId, tenant_id: tenantId },
+        select: { id: true },
+      });
+      if (!existing) throw new NotFoundException('Visitor log not found');
+      throw new ConflictException('Visitor is already checked out');
+    }
+    const row = await this.prisma.visitor_logs.findFirst({
       where: { id: visitorLogId, tenant_id: tenantId },
-      select: { id: true },
     });
-    if (!existing) throw new NotFoundException('Visitor log not found');
-    const row = await this.prisma.visitor_logs.update({
-      where: { id: visitorLogId },
-      data: {
-        status: 'checked_out',
-        check_out_time: new Date(),
-        updated_at: new Date(),
-      },
-    });
-    return this.map(row);
+    return this.map(row!);
   }
 
   private map(r: VisitorRow) {

@@ -36,20 +36,31 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     expect(findFirst).not.toHaveBeenCalled();
   });
 
-  it('NEGATIVE amount (reversal) is allowed on ANY status — no terminal filter', async () => {
+  it('NEGATIVE amount (reversal) allowed on ANY status but guarded against amount_paid underflow (R73)', async () => {
     await creditInvoice(tx as never, T, INV, -250);
+    // No terminal-status filter (a reversal may apply to any status), but the
+    // decrement is guarded so amount_paid can never go below zero.
     expect(updateMany.mock.calls[0][0].where).toEqual({
       id: INV,
       tenant_id: T,
+      amount_paid: { gte: 250 },
     });
   });
 
-  it('a zero amount carries no terminal filter (no-op credit)', async () => {
+  it('a zero amount carries no terminal filter and a >=0 no-op guard (R73)', async () => {
     await creditInvoice(tx as never, T, INV, 0);
     expect(updateMany.mock.calls[0][0].where).toEqual({
       id: INV,
       tenant_id: T,
+      amount_paid: { gte: 0 },
     });
+  });
+
+  it('R73: a reversal that would underflow amount_paid matches 0 rows → no-op (null)', async () => {
+    updateMany.mockResolvedValueOnce({ count: 0 }); // gte guard fails
+    const status = await creditInvoice(tx as never, T, INV, -5000);
+    expect(status).toBeNull();
+    expect(updateMany.mock.calls[0][0].where.amount_paid).toEqual({ gte: 5000 });
   });
 
   it('setInvoiceStatusFromCurrentPaid is unaffected (recomputes from post-credit total)', async () => {

@@ -514,7 +514,9 @@ describe('PaymentsWriteService', () => {
       const result = await service.reconcile(userId, 'p1', 'REC-001');
       expect(result).toEqual({ success: true });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv1', tenant_id: tenantId },
+        // R73: the reversal/zero branch carries a >=|amount| underflow guard
+        // ({ gte: 0 } here — always true, behaviourally identical).
+        where: { id: 'inv1', tenant_id: tenantId, amount_paid: { gte: 0 } },
         data: { amount_paid: { increment: 0 } },
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({

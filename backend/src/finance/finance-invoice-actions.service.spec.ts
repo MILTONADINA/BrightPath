@@ -427,9 +427,10 @@ describe('FinanceInvoiceActionsService', () => {
     });
     // The plain (un-guarded) update path must NOT have been taken.
     expect(prisma.payments.update).not.toHaveBeenCalled();
-    // creditInvoice ran with a NEGATIVE amount: amount_paid decremented by 250.
+    // creditInvoice ran with a NEGATIVE amount: amount_paid decremented by 250,
+    // guarded (R73) so the decrement can't drive amount_paid below zero.
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T },
+      where: { id: 'inv-1', tenant_id: T, amount_paid: { gte: 250 } },
       data: { amount_paid: { increment: -250 } },
     });
     // ...and the invoice status was recomputed from the post-decrement total.
@@ -455,7 +456,7 @@ describe('FinanceInvoiceActionsService', () => {
       'paid',
     );
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T },
+      where: { id: 'inv-1', tenant_id: T, amount_paid: { gte: 80 } },
       data: { amount_paid: { increment: -80 } },
     });
   });

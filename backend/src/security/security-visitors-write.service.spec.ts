@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { SecurityVisitorsWriteService } from './security-visitors-write.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -26,9 +30,10 @@ describe('SecurityVisitorsWriteService', () => {
   const create = jest.fn();
   const findFirst = jest.fn();
   const update = jest.fn();
+  const updateMany = jest.fn();
   const prisma = {
     profiles: { findUnique: profileFind },
-    visitor_logs: { create, findFirst, update },
+    visitor_logs: { create, findFirst, update, updateMany },
   } as unknown as PrismaService;
 
   beforeEach(() => {
@@ -91,28 +96,41 @@ describe('SecurityVisitorsWriteService', () => {
 
     it('throws NotFound when the log is not in the caller tenant', async () => {
       withTenant();
-      findFirst.mockResolvedValue(null);
+      updateMany.mockResolvedValue({ count: 0 }); // CAS miss
+      findFirst.mockResolvedValue(null); // …and the row does not exist
       await expect(service.checkOut('c-1', 'v-1')).rejects.toBeInstanceOf(
         NotFoundException,
       );
-      expect(findFirst.mock.calls[0][0].where).toEqual({
-        id: 'v-1',
-        tenant_id: 't-1',
-      });
     });
 
-    it('marks the visitor checked_out with a check_out_time', async () => {
+    it('R73: 409s when the visitor is already checked out (CAS miss, row exists)', async () => {
       withTenant();
-      findFirst.mockResolvedValue({ id: 'v-1' });
-      update.mockResolvedValue({
+      updateMany.mockResolvedValue({ count: 0 });
+      findFirst.mockResolvedValue({ id: 'v-1' }); // row exists but not checked_in
+      await expect(service.checkOut('c-1', 'v-1')).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
+
+    it('marks the visitor checked_out via a checked_in compare-and-set (R73)', async () => {
+      withTenant();
+      updateMany.mockResolvedValue({ count: 1 });
+      findFirst.mockResolvedValue({
         ...baseRow,
         status: 'checked_out',
         check_out_time: new Date(),
       });
       const result = await service.checkOut('c-1', 'v-1');
-      const data = update.mock.calls[0][0].data;
-      expect(data.status).toBe('checked_out');
-      expect(data.check_out_time).toBeInstanceOf(Date);
+      // CAS only acts on a currently checked_in row (can't re-stamp exit-time).
+      const call = updateMany.mock.calls[0][0];
+      expect(call.where).toEqual({
+        id: 'v-1',
+        tenant_id: 't-1',
+        status: 'checked_in',
+      });
+      expect(call.data.status).toBe('checked_out');
+      expect(call.data.check_out_time).toBeInstanceOf(Date);
+      expect(update).not.toHaveBeenCalled();
       expect(result.status).toBe('checked_out');
     });
   });

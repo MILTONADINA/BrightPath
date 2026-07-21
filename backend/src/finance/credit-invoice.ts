@@ -64,16 +64,27 @@ export async function creditInvoice(
   // invoice, crediting it would flip status back to paid/partial and silently
   // reverse the write-off (over-collection). Block that by filtering terminal
   // statuses in the atomic updateMany WHERE (race-safe — no read-modify-write).
-  // A NEGATIVE amount is a reversal (payment-recredit) and is intentionally
-  // allowed on ANY status, so only positive credits carry the terminal filter.
-  const where =
-    paymentAmount > 0
-      ? {
-          id: invoiceId,
-          tenant_id: tenantId,
-          status: { notIn: TERMINAL_CREDIT_STATUSES },
-        }
-      : { id: invoiceId, tenant_id: tenantId };
+  let where: Prisma.invoicesWhereInput;
+  if (paymentAmount > 0) {
+    where = {
+      id: invoiceId,
+      tenant_id: tenantId,
+      status: { notIn: TERMINAL_CREDIT_STATUSES },
+    };
+  } else {
+    // R73: a NEGATIVE amount is a reversal (payment-recredit). Guard the atomic
+    // decrement with amount_paid >= |amount| so it can NEVER drive amount_paid
+    // below zero. Without this, a double-reversal — a manual refund already
+    // zeroed amount_paid, then a payment PATCH re-reverses the SAME credit —
+    // stored a negative amount_paid, so the generated balance (total - paid)
+    // showed 2x owed (parent over-billed) and Σ amount_paid understated collected
+    // revenue. Mirrors reverseInvoiceCreditForRefund's { amount_paid: { gte } }.
+    where = {
+      id: invoiceId,
+      tenant_id: tenantId,
+      amount_paid: { gte: Math.abs(paymentAmount) },
+    };
+  }
   const claimed = await tx.invoices.updateMany({
     where,
     data: { amount_paid: { increment: paymentAmount } },

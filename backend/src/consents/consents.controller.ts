@@ -83,7 +83,13 @@ export class ConsentsController {
     @Request() req: AuthenticatedRequest,
     @Body() data: RevokeConsentDto,
   ) {
-    return this.consentsService.revokeConsent(req.user.sub, data.type);
+    // tenant_id enables the never-granted opt-out marker row (R76): revoking
+    // with no active row INSERTs a revoked marker so the refusal is enforceable.
+    return this.consentsService.revokeConsent(
+      req.user.sub,
+      data.type,
+      req.user.tenant_id,
+    );
   }
 
   /**

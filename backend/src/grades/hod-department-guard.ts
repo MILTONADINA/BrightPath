@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
@@ -47,7 +47,11 @@ export async function assertHodDepartmentAuthority(
 ): Promise<void> {
   const { userId, tenantId, assessmentId, roles } = params;
   if (isPrivilegedDeptRole(roles)) return;
-  if (!(roles ?? []).includes('hod')) return; // other roles: @Roles already gates
+  // R76: hod_tvet is dept-bound too — it sat in PRIVILEGED_ASSESSMENT_ROLES
+  // with tenant-wide power via the generic transition. Its headship source is
+  // trade_departments.hod_id (user-keyed), added to the set below.
+  const hodRoles = ['hod', 'hod_tvet'];
+  if (!(roles ?? []).some((r) => hodRoles.includes(r))) return; // others: @Roles gates
 
   // --- caller's active headship departments -------------------------------
   const today = await startOfTenantLocalDay(prisma, tenantId);
@@ -72,6 +76,16 @@ export async function assertHodDepartmentAuthority(
     });
     for (const d of headed) headshipIds.add(d.id);
   }
+  // TVET headships: trade_departments.hod_id references the USER id directly.
+  // TVET assessments rarely resolve through staff_departments, so a trade-only
+  // HOD usually lands on the unmapped-allow+audit path — the binding's real
+  // teeth here are the phantom-role refusal and the foreign-dept refusal.
+  const tradeHeaded = await prisma.trade_departments.findMany({
+    where: { tenant_id: tenantId, hod_id: userId, is_active: true },
+    select: { id: true },
+    take: 50,
+  });
+  for (const t of tradeHeaded) headshipIds.add(t.id);
   if (headshipIds.size === 0) {
     throw new ForbiddenException(
       'HOD verification requires an active department headship',
@@ -151,14 +165,24 @@ export async function assertHodAuthorityAudited(
     assessmentId,
     roles,
     onUnmappedAllow: async (info) => {
-      await audit.record({
-        tenantId,
-        userId,
-        action: `assessment.${action}.unmapped_department_allow`,
-        resourceType: 'assessments',
-        resourceId: assessmentId,
-        changes: info as unknown as Record<string, unknown>,
-      });
+      // Best-effort: AuditService.record throws on a failed insert, and an
+      // audit-infra hiccup must not 500 a legitimate HOD verify (the allow
+      // decision has already been made). Mirror AuditService.logAwait's
+      // swallow-and-log posture.
+      try {
+        await audit.record({
+          tenantId,
+          userId,
+          action: `assessment.${action}.unmapped_department_allow`,
+          resourceType: 'assessments',
+          resourceId: assessmentId,
+          changes: info as unknown as Record<string, unknown>,
+        });
+      } catch (e) {
+        new Logger('HodDepartmentGuard').error(
+          `unmapped-allow audit write failed: ${(e as Error)?.message ?? e}`,
+        );
+      }
     },
   });
 }

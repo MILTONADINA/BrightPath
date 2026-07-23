@@ -16,13 +16,24 @@
 #        bash scripts/portal-typecheck-ratchet.sh --update # tighten baseline
 set -uo pipefail
 
-cd "$(dirname "$0")/../apps/portal"
+cd "$(dirname "$0")/../apps/portal" || { echo "FAIL: apps/portal not found"; exit 1; }
 BASELINE_FILE=".typecheck-baseline"
 baseline=$(cat "$BASELINE_FILE" 2>/dev/null || echo 999999)
 
 out=$(npx tsc -p tsconfig.app.json --noEmit 2>&1)
+rc=$?
 count=$(printf '%s\n' "$out" | grep -c "error TS" || true)
 syntax=$(printf '%s\n' "$out" | grep -cE "error TS1[0-9]{3}:" || true)
+
+# Guard against a vacuous pass: tsc exiting nonzero WITHOUT any "error TS"
+# lines means the check itself failed to run (npx/tsc missing, bad tsconfig
+# path, OOM) — the exact silent-green failure mode this ratchet exists to
+# kill. Never PASS (and never --update) on a run that didn't actually check.
+if [ "$rc" -ne 0 ] && [ "$count" -eq 0 ]; then
+  echo "FAIL: tsc did not run (exit $rc, no TS errors parsed). Output:"
+  printf '%s\n' "$out" | head -10
+  exit 1
+fi
 
 echo "portal typecheck: $count errors (baseline $baseline, syntax-class $syntax)"
 

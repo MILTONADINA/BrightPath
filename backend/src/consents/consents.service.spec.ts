@@ -168,6 +168,35 @@ describe('ConsentsService', () => {
       expect(result).toEqual({ success: true });
     });
 
+    it('R76: inserts a revoked marker row when the user never granted (0-row update + tenantId)', async () => {
+      // The consent-optout send blocks key on a revoked row EXISTING — a
+      // revoke that updates 0 rows must leave a marker or the opt-out is
+      // unenforceable under the legitimate-interest default.
+      mockPrisma.$executeRaw = jest
+        .fn()
+        .mockResolvedValueOnce(0) // UPDATE hit no active row
+        .mockResolvedValueOnce(1); // INSERT marker
+
+      const result = await service.revokeConsent('user-1', 'sms', 'tenant-1');
+
+      expect(result).toEqual({ success: true });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(2);
+      const insertSql = (mockPrisma.$executeRaw as jest.Mock).mock.calls[1][0]
+        .join(' ')
+        .replace(/\s+/g, ' ');
+      expect(insertSql).toContain('INSERT INTO data_processing_consents');
+      expect(insertSql).toContain('revoked_at');
+    });
+
+    it('R76: does NOT insert a marker without a tenantId (0-row update, legacy caller)', async () => {
+      mockPrisma.$executeRaw = jest.fn().mockResolvedValueOnce(0);
+
+      const result = await service.revokeConsent('user-1', 'sms');
+
+      expect(result).toEqual({ success: true });
+      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(1);
+    });
+
     it('throws InternalServerErrorException on database error', async () => {
       mockPrisma.$executeRaw = jest
         .fn()

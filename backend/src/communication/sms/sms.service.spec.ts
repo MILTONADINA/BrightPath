@@ -310,6 +310,65 @@ describe('SmsService', () => {
       expect(result.failed).toBe(0);
     });
 
+    it('R76: drops a linked guardian with an EXPLICIT sms consent revocation', async () => {
+      mockPrismaService.guardians = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            user_id: 'u-revoked',
+            phone_primary: '+254700000001',
+            first_name: 'Alice',
+            last_name: 'K',
+          },
+          {
+            user_id: null, // unlinked guardian cannot have portal-revoked
+            phone_primary: '+254700000002',
+            first_name: 'Bob',
+            last_name: 'M',
+          },
+        ]),
+      };
+      // data_processing_consents: revoked row, no re-grant → opted out.
+      (mockPrismaService as Record<string, unknown>).$queryRaw = jest
+        .fn()
+        .mockResolvedValue([
+          { user_id: 'u-revoked', revoked_at: new Date('2026-07-01') },
+        ]);
+
+      const result = await service.sendBulkSms(
+        'all_parents',
+        'Fee reminder',
+        'tenant-1',
+      );
+
+      // Only the unlinked guardian receives; the explicit refusal is honoured
+      // even though guardians.sms_opt_in was true (disjoint stores reconciled).
+      expect(result.sent).toBe(1);
+    });
+
+    it('R76: consent lookup failure fails OPEN (emergency broadcast not silenced)', async () => {
+      mockPrismaService.guardians = {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            user_id: 'u-1',
+            phone_primary: '+254700000001',
+            first_name: 'Alice',
+            last_name: 'K',
+          },
+        ]),
+      };
+      (mockPrismaService as Record<string, unknown>).$queryRaw = jest
+        .fn()
+        .mockRejectedValue(new Error('consent table unavailable'));
+
+      const result = await service.sendBulkSms(
+        'all_parents',
+        'Emergency: school closed',
+        'tenant-1',
+      );
+
+      expect(result.sent).toBe(1);
+    });
+
     it('reaches EVERY opted-in guardian across pages (no silent 100 cap)', async () => {
       // First page is full (500) so a second cursor page must be fetched —
       // proves the broadcast is not truncated at a single bounded page.

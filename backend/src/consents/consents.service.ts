@@ -90,15 +90,27 @@ export class ConsentsService {
   async revokeConsent(
     userId: string,
     type: string,
+    tenantId?: string,
   ): Promise<{ success: boolean }> {
     try {
-      await this.prisma.$executeRaw`
+      const updated = await this.prisma.$executeRaw`
         UPDATE data_processing_consents
         SET revoked_at = NOW()
         WHERE user_id = ${userId}
         AND consent_type = ${type}
         AND revoked_at IS NULL
       `;
+      // R76: a user who never granted must still be able to opt OUT. The
+      // server-side send blocks (supabase/functions/_shared/consent-optout.ts)
+      // key on a revoked row EXISTING — without this marker, revoking a
+      // never-granted consent updated 0 rows, left no trace, and the explicit
+      // refusal was unenforceable under the legitimate-interest default.
+      if (updated === 0 && tenantId) {
+        await this.prisma.$executeRaw`
+          INSERT INTO data_processing_consents (user_id, tenant_id, consent_type, granted, revoked_at, created_at)
+          VALUES (${userId}, ${tenantId}, ${type}, false, NOW(), NOW())
+        `;
+      }
       return { success: true };
     } catch (error) {
       this.logger.error(

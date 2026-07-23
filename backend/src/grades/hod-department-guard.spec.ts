@@ -35,6 +35,7 @@ describe('assertHodDepartmentAuthority', () => {
       staff_departments: {
         findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-sci' }]),
       },
+      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
       ...over,
     } as never;
   }
@@ -92,6 +93,43 @@ describe('assertHodDepartmentAuthority', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('R76: hod_tvet with NO headship anywhere (incl. trade_departments) is refused', async () => {
+    const prisma = mockPrisma({
+      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+    });
+    await expect(
+      assertHodDepartmentAuthority(prisma, { ...base, roles: ['hod_tvet'] }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('R76: hod_tvet with a trade_departments headship passes via the unmapped-allow path', async () => {
+    const prisma = mockPrisma({
+      hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      trade_departments: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'trade-1' }]),
+      },
+      // TVET assessment: subject unmapped through staff_departments.
+      staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+    });
+    const onUnmappedAllow = jest.fn().mockResolvedValue(undefined);
+    await assertHodDepartmentAuthority(prisma, {
+      ...base,
+      roles: ['hod_tvet'],
+      onUnmappedAllow,
+    });
+    // The trade headship query is user-keyed and tenant-scoped.
+    const where = (prisma as any).trade_departments.findMany.mock.calls[0][0]
+      .where;
+    expect(where).toMatchObject({
+      tenant_id: 't-1',
+      hod_id: 'u-1',
+      is_active: true,
+    });
+    expect(onUnmappedAllow).toHaveBeenCalled();
+  });
+
   it('head_of_department_id headship (no hod_assignments row) also authorizes', async () => {
     const prisma = mockPrisma({
       hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
@@ -140,6 +178,23 @@ describe('assertHodDepartmentAuthority', () => {
     expect(onUnmappedAllow).toHaveBeenCalledWith(
       expect.objectContaining({ subjectId: null }),
     );
+  });
+
+  it('assertHodAuthorityAudited swallows an audit-write failure (best-effort — an audit hiccup must not 500 the verify)', async () => {
+    const prisma = mockPrisma({
+      staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
+    });
+    const audit = {
+      record: jest.fn().mockRejectedValue(new Error('audit insert failed')),
+    };
+    await expect(
+      assertHodAuthorityAudited(prisma, audit, {
+        ...base,
+        roles: ['hod'],
+        action: 'verify-hod',
+      }),
+    ).resolves.toBeUndefined();
+    expect(audit.record).toHaveBeenCalled();
   });
 
   it('assertHodAuthorityAudited records the unmapped allow to audit_logs (free-form record API)', async () => {

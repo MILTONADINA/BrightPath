@@ -167,7 +167,7 @@ serve(async (req) => {
     // EXPLICIT opt-out (revoked data_processing_consents row, no re-grant) —
     // absence of rows allows (legitimate-interest default for school comms).
     // Checks raw + formatted forms; the send continues for the remainder.
-    const { allowed, blocked } = await filterOptedOutPhones(
+    const { blocked } = await filterOptedOutPhones(
       supabase,
       tenantId,
       [...new Set([...allRecipients, ...allRecipients.map(formatPhoneNumber)])],
@@ -177,11 +177,13 @@ serve(async (req) => {
     const recipients = allRecipients.filter(
       (r) => !blockedSet.has(r) && !blockedSet.has(formatPhoneNumber(r)),
     );
-    void allowed;
     const messageIds: string[] = [];
     const errors: string[] = [];
-    if (blocked.length > 0) {
-      errors.push(`${blocked.length} recipient(s) skipped: opted out`);
+    // Count skipped RECIPIENTS (blocked[] can hold both the raw and formatted
+    // form of the same person, which would double-count).
+    const skipped = allRecipients.length - recipients.length;
+    if (skipped > 0) {
+      errors.push(`${skipped} recipient(s) skipped: opted out`);
     }
 
     for (const recipient of recipients) {

@@ -44,6 +44,49 @@ describe('AssessmentsService', () => {
     class_subjects: {
       findFirst: jest.fn(),
     },
+    // R75 follow-up: generic verified/released transitions dept-bind an HOD
+    // caller via assertHodDepartmentAuthority — these back that guard.
+    tenants: {
+      findUnique: jest.fn(),
+    },
+    hod_assignments: {
+      findMany: jest.fn(),
+    },
+    staff: {
+      findFirst: jest.fn(),
+    },
+    departments: {
+      findMany: jest.fn(),
+    },
+    staff_subject_assignments: {
+      findMany: jest.fn(),
+    },
+    staff_departments: {
+      findMany: jest.fn(),
+    },
+    trade_departments: {
+      findMany: jest.fn(),
+    },
+  };
+
+  // Arm the HOD dept guard's queries: caller heads dept-sci, and the
+  // assessment's subject maps (teacher -> staff_departments) into `subjectDept`.
+  const armHodDeptGuard = (subjectDept = 'dept-sci') => {
+    mockPrisma.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
+    mockPrisma.hod_assignments.findMany.mockResolvedValue([
+      { department_id: 'dept-sci' },
+    ]);
+    mockPrisma.staff.findFirst.mockResolvedValue(null);
+    mockPrisma.departments.findMany.mockResolvedValue([]);
+    mockPrisma.staff_subject_assignments.findMany.mockResolvedValue([
+      { staff_id: 'st-1' },
+    ]);
+    mockPrisma.staff_departments.findMany.mockResolvedValue([
+      { department_id: subjectDept },
+    ]);
+    mockPrisma.trade_departments.findMany.mockResolvedValue([]);
   };
 
   // Re-arm the tenant-guard happy path before each test: caller resolves to
@@ -925,6 +968,7 @@ describe('AssessmentsService', () => {
       subject_id: 'sub1',
     });
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
+    armHodDeptGuard(); // subject maps into the caller's own department
     await service.updateStatus('a1', tenantId, 'verified', {
       userId: 'hod-1',
       roles: ['hod'],
@@ -937,6 +981,25 @@ describe('AssessmentsService', () => {
         }),
       }),
     );
+  });
+
+  it('updateStatus dept-binds an HOD on the generic transition (R75 side door)', async () => {
+    // A Science HOD PATCHing a History assessment to `verified` must be
+    // refused — same binding as the named /grades verify-hod transition.
+    mockPrisma.assessments.findFirst.mockResolvedValue({
+      id: 'a1',
+      status: 'published',
+      class_section_id: 'cs1',
+      subject_id: 'sub-history',
+    });
+    armHodDeptGuard('dept-history'); // subject maps ONLY to another department
+    await expect(
+      service.updateStatus('a1', tenantId, 'verified', {
+        userId: 'hod-1',
+        roles: ['hod'],
+      }),
+    ).rejects.toThrow('outside your headship');
+    expect(mockPrisma.assessments.updateMany).not.toHaveBeenCalled();
   });
 
   it('updateStatus rejects an invalid transition (draft → released)', async () => {

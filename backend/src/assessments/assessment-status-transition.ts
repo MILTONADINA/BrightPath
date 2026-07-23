@@ -11,6 +11,7 @@ import {
   isPrivilegedAssessmentRole,
   type AssessmentCaller,
 } from './assessment-ownership';
+import { assertHodDepartmentAuthority } from '../grades/hod-department-guard';
 
 /**
  * Privilege-escalation / mass-assignment guard for the assessment CREATE
@@ -83,6 +84,22 @@ export async function transitionAssessmentStatus(
     throw new ForbiddenException(
       'Only HOD/exam-officer/admin may verify or release an assessment; use the approval workflow',
     );
+  }
+
+  // R75 follow-up: the named /grades verify-hod/reject transitions dept-bind a
+  // plain HOD, but `hod` is also in PRIVILEGED_ASSESSMENT_ROLES, so this
+  // generic transition was an open side door — a Science HOD could PATCH a
+  // History assessment straight to verified/released. Apply the same
+  // department binding here (internally a no-op for privileged/non-HOD
+  // callers; the unmapped-subject allow stays silent on this path — the named
+  // transitions are the audited surface).
+  if (caller && (status === 'verified' || status === 'released')) {
+    await assertHodDepartmentAuthority(prisma, {
+      userId: caller.userId,
+      tenantId,
+      assessmentId: id,
+      roles: caller.roles,
+    });
   }
 
   // Snapshot-based state-machine guard (friendly 400 message only).

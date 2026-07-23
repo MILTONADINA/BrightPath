@@ -9,6 +9,7 @@ import {
   IsInt,
   IsUUID,
   Min,
+  Max,
   MaxLength,
   ValidateNested,
   IsNotEmpty,
@@ -179,10 +180,15 @@ export class UpcomingEventsQueryDto {
   @ApiPropertyOptional({
     description: 'Max number of upcoming events',
     default: 10,
+    maximum: 100,
   })
   @IsOptional()
   @IsInt()
   @Min(1)
+  // R75: bound the page size per CLAUDE.md ("paginate ALL list endpoints, max
+  // 100 per page"). The service already slices a take:200 read, so an oversized
+  // limit was silently truncated instead of rejected — the API advertised no cap.
+  @Max(100)
   @Transform(({ value }) => parseInt(String(value), 10))
   limit?: number;
 }

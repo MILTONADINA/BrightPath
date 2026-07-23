@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
+import { mergeJsonbColumn } from '../common/jsonb-merge.util';
 
 export interface PostRpcParams {
   userId: string;
@@ -42,15 +43,6 @@ export async function applyPostRpcConfiguration(
 
   if (orgs.length > 0) {
     const orgId = orgs[0].id;
-    const existingSettings =
-      (orgs[0].settings as Record<string, unknown>) || {};
-    const newSettings = {
-      ...existingSettings,
-      curriculum: dto.curriculum,
-      boarding_type: dto.boardingType,
-      gender: dto.gender,
-      capacity: dto.capacity,
-    };
 
     await tx.organizations.update({
       where: { id: orgId },
@@ -64,7 +56,26 @@ export async function applyPostRpcConfiguration(
         website: dto.website,
         principal_name: dto.principalName,
         established_year: dto.establishedYear,
-        settings: newSettings,
+      },
+    });
+
+    // R75: merge the four onboarding keys atomically instead of the previous
+    // read-modify-write (read settings -> spread in JS -> write the whole
+    // column). This step is deliberately resumable, so a re-run could race a
+    // concurrent setSchoolActive/updateSchoolBasic — both of which merge
+    // logo_url/motto/preferences/suspension into this SAME column — and the
+    // stale spread silently reverted their keys. Same tx, so it commits or
+    // rolls back with the scalar update above.
+    await mergeJsonbColumn(tx, {
+      table: 'organizations',
+      column: 'settings',
+      id: orgId,
+      tenantId,
+      patch: {
+        curriculum: dto.curriculum,
+        boarding_type: dto.boardingType,
+        gender: dto.gender,
+        capacity: dto.capacity,
       },
     });
   }

@@ -94,6 +94,21 @@ describe('CheckConflictsDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('R75: UpcomingEventsQueryDto caps limit at 100 (CLAUDE.md pagination bound)', async () => {
+    const { plainToInstance } = require('class-transformer');
+    const { validate } = require('class-validator');
+    const { UpcomingEventsQueryDto } = require('./calendar.dto');
+    // At the cap is accepted…
+    expect(
+      await validate(plainToInstance(UpcomingEventsQueryDto, { limit: '100' })),
+    ).toHaveLength(0);
+    // …above it is REJECTED rather than silently truncated by the service slice.
+    const over = await validate(
+      plainToInstance(UpcomingEventsQueryDto, { limit: '5000' }),
+    );
+    expect(over.find((e: { property: string }) => e.property === 'limit')?.constraints?.max).toBeDefined();
+  });
   it('should validate CreateAcademicYearCalendarDto terms', async () => {
     const { plainToInstance } = require('class-transformer');
     const { validate } = require('class-validator');

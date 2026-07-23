@@ -42,9 +42,13 @@ export interface JsonbMergeParams {
  * CURRENT column value preserves keys the caller did not touch.
  *
  * @returns rows affected (0 when no row matches id + tenant_id).
+ *
+ * Accepts either the root PrismaService or a `$transaction` client (R75) — only
+ * `$executeRaw` is used, so an in-transaction caller can merge atomically
+ * alongside its other writes instead of falling back to a read-modify-write.
  */
 export async function mergeJsonbColumn(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, '$executeRaw'>,
   params: JsonbMergeParams,
 ): Promise<number> {
   const { table, column, id, tenantId, patch, deepMergeKeys = [] } = params;

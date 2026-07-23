@@ -280,13 +280,32 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       // Nothing transitioned (replay / wrong source state) — do not touch the
       // invoice, or we would re-credit it.
       if (!subRow) return;
+      // R75: the invoice write is the ONLY record that the tenant paid, and
+      // subscription_invoices has NO reconciliation cron (only the 4 webhooks
+      // touch it). supabase-js RESOLVES with { error } instead of throwing, so
+      // an unchecked write left a paying tenant's invoice permanently unpaid ->
+      // wrong dunning/suspension. On failure REVERT the subscription_payments
+      // transition back to `fromStatus` and throw: the dedup marker is only
+      // written after settlement, so Stripe's retry then re-drives the whole
+      // hand-off (without the revert the retry would match 0 rows and no-op).
+      const revertAndFail = async (invoiceError: { message?: string }) => {
+        await supabase
+          .from("subscription_payments")
+          .update({ status: fromStatus })
+          .eq("id", subRow.id)
+          .eq("status", status);
+        throw new Error(
+          `subscription_invoices ${status}-flip failed for invoice ${subRow.invoice_id}: ${invoiceError?.message ?? "unknown"}`,
+        );
+      };
       // Credit the linked subscription invoice on success. subscription_invoices
       // is a full-payment model (no incremental amount_paid column): mark paid.
       if (status === "completed" && subRow.invoice_id) {
-        await supabase
+        const { error: invoiceError } = await supabase
           .from("subscription_invoices")
           .update({ status: "paid", paid_at: new Date().toISOString() })
           .eq("id", subRow.invoice_id);
+        if (invoiceError) await revertAndFail(invoiceError);
       }
       // Symmetric reversal on refund: without this the invoice stays 'paid'
       // (paid_at set) after a full Stripe refund, so billing reads a refunded
@@ -294,10 +313,11 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
       // reversal. Runs only after the guarded subscription_payments transition
       // succeeded (subRow present), so it fires exactly once per real refund.
       if (status === "refunded" && subRow.invoice_id) {
-        await supabase
+        const { error: invoiceError } = await supabase
           .from("subscription_invoices")
           .update({ status: "refunded", paid_at: null })
           .eq("id", subRow.invoice_id);
+        if (invoiceError) await revertAndFail(invoiceError);
       }
     };
 

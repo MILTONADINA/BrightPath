@@ -536,7 +536,14 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
         }
 
         // Only real subscription_payments columns are written (no metadata col).
-        await supabase
+        // R75: capture the result — this flip was previously fire-and-forget AND
+        // the invoice write below was gated on the LOCAL `status` string rather
+        // than on the flip actually landing. A silently-failed flip therefore
+        // still marked the invoice 'paid': the invoice showed paid while
+        // subscription_payments stayed 'pending' forever, so revenue reports
+        // (which count status='completed') undercounted real paid subscriptions.
+        // Gate on the confirmed DB write, matching airtel/mtn's optimistic lock.
+        const { data: subUpdated } = await supabase
             .from('subscription_payments')
             .update({
                 status,
@@ -544,14 +551,28 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
             })
             .eq('id', pendingSub.id)
             .eq('status', 'pending')
+            .select('id')
+            .maybeSingle()
 
         // subscription_invoices is a full-payment model (no incremental
         // amount_paid column): mark the linked invoice paid on success.
-        if (status === 'completed' && pendingSub.invoice_id) {
-            await supabase
+        if (status === 'completed' && subUpdated && pendingSub.invoice_id) {
+            // R75: subscription_invoices has NO reconciliation cron (only the 4
+            // webhooks touch it) and supabase-js RESOLVES with { error } rather
+            // than throwing, so an unchecked write left a paying tenant's invoice
+            // permanently unpaid -> wrong dunning/suspension. Safaricom stops
+            // retrying once we answer ResultCode 0, so the recovery path here is
+            // NOT a 5xx but the durable webhook_logs 'error' row: throw and let
+            // the outer catch persist it via logError().
+            const { error: invoiceError } = await supabase
                 .from('subscription_invoices')
                 .update({ status: 'paid', paid_at: new Date().toISOString() })
                 .eq('id', pendingSub.invoice_id)
+            if (invoiceError) {
+                throw new Error(
+                    `subscription_invoices paid-flip failed for invoice ${pendingSub.invoice_id}: ${invoiceError.message}`,
+                )
+            }
         }
 
         await logCallback(supabase, callback, sourceIP)

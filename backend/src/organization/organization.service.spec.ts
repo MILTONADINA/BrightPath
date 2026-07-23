@@ -789,6 +789,16 @@ describe('OrganizationService', () => {
   // initializeOrganization
   // ============================================
   describe('initializeOrganization', () => {
+    beforeEach(() => {
+      // R75: applyPostRpcConfiguration now merges organizations.settings via an
+      // atomic jsonb `||` UPDATE ($executeRaw) instead of a read-modify-write.
+      // The trackOnboardingEvent block above permanently REASSIGNS
+      // mockPrismaService.$executeRaw and leaves a rejected implementation on it
+      // (clearAllMocks resets calls, not implementations), so give this block its
+      // own resolving stub rather than inheriting that leak.
+      mockPrismaService.$executeRaw = jest.fn().mockResolvedValue(1);
+    });
+
     it('should throw NotFoundException when country preset not found', async () => {
       mockPrismaService.country_presets.findUnique.mockResolvedValue(null);
 
@@ -1008,6 +1018,23 @@ describe('OrganizationService', () => {
             address: '123 Street',
           }),
         }),
+      );
+
+      // R75: settings must NOT ride along on the scalar update as a whole-column
+      // overwrite — a concurrent setSchoolActive/updateSchoolBasic merge into the
+      // same column would be silently reverted by the stale read.
+      const scalarData =
+        mockPrismaService.organizations.update.mock.calls[0][0].data;
+      expect(scalarData).not.toHaveProperty('settings');
+
+      // …it is merged atomically instead (jsonb `||` against the CURRENT value).
+      const mergeSql = mockPrismaService.$executeRaw.mock.calls[0][0];
+      const mergeText = mergeSql.strings.join('');
+      expect(mergeText).toContain('UPDATE');
+      expect(mergeText).toContain('organizations');
+      expect(mergeText).toContain('||');
+      expect(mergeSql.values).toEqual(
+        expect.arrayContaining([expect.stringContaining('"curriculum":"CBC"')]),
       );
     });
 

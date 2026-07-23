@@ -125,13 +125,21 @@ serve(async (req) => {
         .maybeSingle();
 
     if (!pendingPayment && pendingSub) {
-      await reconcileSubscription(
+      const reconciled = await reconcileSubscription(
         supabase,
         pendingSub,
         status,
         data.amount,
         data.reason,
       );
+      if (!reconciled) {
+        // Invoice flip failed and the payment was reverted to 'pending' — 5xx so
+        // MTN retries and the hand-off re-drives cleanly.
+        return new Response(
+          JSON.stringify({ error: "Subscription invoice update failed" }),
+          { status: 500, headers: JSON_HEADERS },
+        );
+      }
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
         headers: JSON_HEADERS,
@@ -363,7 +371,7 @@ serve(async (req) => {
 // columns are written (no metadata / student_id / payment_allocations on the
 // subscription flow). subscription_invoices is a full-payment model, so the
 // linked invoice is marked paid on success rather than incrementally credited.
-async function reconcileSubscription(
+export async function reconcileSubscription(
   supabase: any,
   pendingSub: {
     id: string;
@@ -374,7 +382,7 @@ async function reconcileSubscription(
   status: string,
   callbackAmount: number | string | undefined,
   _reason: string | undefined,
-): Promise<void> {
+): Promise<boolean> {
   if (status === "SUCCESSFUL") {
     // Amount validation (defence-in-depth).
     if (callbackAmount !== undefined && callbackAmount !== null) {
@@ -390,7 +398,7 @@ async function reconcileSubscription(
           .update({ status: "failed", processed_at: new Date().toISOString() })
           .eq("id", pendingSub.id)
           .eq("status", "pending");
-        return;
+        return true;
       }
     }
 
@@ -404,10 +412,30 @@ async function reconcileSubscription(
       .maybeSingle();
 
     if (updated && pendingSub.invoice_id) {
-      await supabase
+      // R75: this invoice flip is the ONLY record that the tenant paid, and
+      // subscription_invoices has NO reconciliation cron (only the 4 webhooks
+      // touch it). supabase-js RESOLVES with { error } instead of throwing, so
+      // an unchecked write left a paying tenant's invoice permanently unpaid ->
+      // wrong dunning/suspension. Check it, and on failure REVERT the payments
+      // flip and signal the caller to 5xx so MTN's retry re-drives the whole
+      // hand-off (the top-of-handler guard sees 'pending' again).
+      const { error: invoiceError } = await supabase
         .from("subscription_invoices")
         .update({ status: "paid", paid_at: new Date().toISOString() })
         .eq("id", pendingSub.invoice_id);
+      if (invoiceError) {
+        console.error(
+          "[MTN Webhook] subscription_invoices paid-flip failed for invoice",
+          pendingSub.invoice_id,
+          invoiceError,
+        );
+        await supabase
+          .from("subscription_payments")
+          .update({ status: "pending" })
+          .eq("id", pendingSub.id)
+          .eq("status", "completed");
+        return false;
+      }
     }
   } else if (["FAILED", "REJECTED"].includes(String(status).toUpperCase())) {
     await supabase
@@ -422,4 +450,5 @@ async function reconcileSubscription(
       `[MTN Webhook] Non-terminal subscription status '${status}' — leaving ${pendingSub.id} pending`,
     );
   }
+  return true;
 }

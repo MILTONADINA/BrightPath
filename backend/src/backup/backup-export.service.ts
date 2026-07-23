@@ -69,10 +69,13 @@ export class BackupExportService {
 
     for (;;) {
       const page = await delegate.findMany({
-        where,
+        // R76: KEYSET pagination (id > cursor), not Prisma `cursor`/`skip:1`. A
+        // hard-deleted boundary row makes a `cursor` reference vanish → Prisma
+        // returns [] → the export silently truncates yet is recorded complete
+        // (and the last-backup stamp advances). `id > cursor` is deletion-immune.
+        where: cursor ? { ...where, id: { gt: cursor } } : where,
         take: this.pageSize,
         orderBy: { id: 'asc' },
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
       rows.push(...page);
 

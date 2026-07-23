@@ -48,6 +48,7 @@ describe('DocumentsUploadService', () => {
   let upload: jest.Mock;
   let getPublicUrl: jest.Mock;
   let remove: jest.Mock;
+  let createSignedUrl: jest.Mock;
 
   beforeEach(async () => {
     prisma = {
@@ -59,9 +60,14 @@ describe('DocumentsUploadService', () => {
       .fn()
       .mockReturnValue({ data: { publicUrl: 'http://cdn/obj' } });
     remove = jest.fn().mockResolvedValue({ error: null });
+    createSignedUrl = jest
+      .fn()
+      .mockResolvedValue({ data: { signedUrl: 'http://cdn/signed?token=x' } });
     const supabase = {
       getClient: () => ({
-        storage: { from: () => ({ upload, getPublicUrl, remove }) },
+        storage: {
+          from: () => ({ upload, getPublicUrl, remove, createSignedUrl }),
+        },
       }),
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -77,10 +83,14 @@ describe('DocumentsUploadService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('uploadFile', () => {
-    it('stores the bytes under a tenant-scoped path and returns the URL', async () => {
+    it('stores the bytes under a tenant-scoped path and returns a SIGNED url + path', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       const result = await service.uploadFile('u1', makeFile());
-      expect(result).toEqual({ url: 'http://cdn/obj' });
+      // R76: returns the short-lived signed URL, NOT the permanent public one.
+      expect(result.url).toBe('http://cdn/signed?token=x');
+      expect(result.url).not.toBe('http://cdn/obj');
+      expect(result.path.startsWith('t1/documents/')).toBe(true);
+      expect(createSignedUrl).toHaveBeenCalledWith(result.path, 3600);
       const path = upload.mock.calls[0][0] as string;
       expect(path.startsWith('t1/documents/')).toBe(true);
       // filename sanitised (no spaces / punctuation)

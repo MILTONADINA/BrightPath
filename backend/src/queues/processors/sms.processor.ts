@@ -81,6 +81,11 @@ export class SmsProcessor {
 
     let sent = 0;
     let failed = 0;
+    // R76: capture the FAILED recipients so a partial batch does not drop them
+    // with only scattered warn logs. A whole-job retry would re-send to the
+    // already-delivered majority, so instead we emit ONE structured, alertable
+    // error record listing exactly who to re-send to (manual/targeted follow-up).
+    const failedRecipients: Array<{ phone: string; error: string }> = [];
 
     // Process in batches of 10
     const batchSize = 10;
@@ -104,14 +109,17 @@ export class SmsProcessor {
         }),
       );
 
-      for (const result of results) {
+      results.forEach((result, idx) => {
         if (result.status === 'fulfilled') {
           sent++;
         } else {
           failed++;
-          this.logger.warn(`Bulk SMS recipient failed: ${result.reason}`);
+          failedRecipients.push({
+            phone: batch[idx].phone,
+            error: String(result.reason),
+          });
         }
-      }
+      });
     }
 
     this.logger.log(`Bulk SMS complete: ${sent} sent, ${failed} failed`);
@@ -122,6 +130,22 @@ export class SmsProcessor {
     if (sent === 0 && failed > 0) {
       throw new Error(
         `Bulk SMS delivery failed for all ${failed} recipient(s)`,
+      );
+    }
+
+    // R76: a PARTIAL failure — surface the exact failed recipients as one
+    // structured error record (Loki/monitoring can alert + the phones are
+    // captured for a targeted re-send) rather than losing them to per-recipient
+    // warns that no one queries.
+    if (failedRecipients.length > 0) {
+      this.logger.error(
+        JSON.stringify({
+          message: 'BULK_SMS_PARTIAL_FAILURE',
+          tenantId: data.tenantId,
+          sent,
+          failed,
+          failedRecipients,
+        }),
       );
     }
 

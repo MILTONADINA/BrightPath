@@ -13,6 +13,10 @@ export interface StorageBucket {
     opts: { contentType: string; upsert: boolean },
   ): Promise<{ error: { message: string } | null }>;
   getPublicUrl(path: string): { data: { publicUrl: string } };
+  createSignedUrl(
+    path: string,
+    expiresIn: number,
+  ): Promise<{ data: { signedUrl: string } | null; error?: unknown }>;
   remove(paths: string[]): Promise<unknown>;
 }
 

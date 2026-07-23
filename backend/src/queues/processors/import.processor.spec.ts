@@ -103,63 +103,31 @@ describe('ImportProcessor', () => {
       );
     });
 
-    it('should skip empty lines in CSV (non-students entity)', async () => {
-      const csvContent = 'first_name,last_name\nJohn,Doe\n\n';
-
+    // R76: NO entityType has an implemented insert path — staff/grades used to
+    // fall through to success++ (silent no-op reporting success). They now throw
+    // NotImplementedException so the job fails LOUDLY instead of soft-passing.
+    it('R76: a staff import throws NotImplemented (was a silent no-op success)', async () => {
       const job = createMockJob('process-import', {
-        fileUrl: csvContent,
+        fileUrl: 'first_name,last_name\nJohn,Doe\n\n',
         entityType: 'staff',
         tenantId: 'tenant-1',
         userId: 'user-1',
       });
-
-      const result = (await processor.process(job)) as {
-        success: number;
-        failed: number;
-        errors: Array<{ row: number; error: string }>;
-      };
-
-      expect(result.success).toBe(1);
-      expect(result.failed).toBe(0);
+      await expect(processor.process(job)).rejects.toThrow(
+        NotImplementedException,
+      );
     });
 
-    it('should handle staff entity type', async () => {
-      const csvContent = 'first_name,last_name\nAlice,Brown';
-
+    it('R76: a grades import throws NotImplemented (was a silent no-op success)', async () => {
       const job = createMockJob('process-import', {
-        fileUrl: csvContent,
-        entityType: 'staff',
-        tenantId: 'tenant-1',
-        userId: 'user-1',
-      });
-
-      const result = (await processor.process(job)) as {
-        success: number;
-        failed: number;
-        errors: Array<{ row: number; error: string }>;
-      };
-
-      expect(result.success).toBe(1);
-      expect(result.failed).toBe(0);
-    });
-
-    it('should handle grades entity type', async () => {
-      const csvContent = 'student_id,grade\nstudent-1,A';
-
-      const job = createMockJob('process-import', {
-        fileUrl: csvContent,
+        fileUrl: 'student_id,grade\nstudent-1,A',
         entityType: 'grades',
         tenantId: 'tenant-1',
         userId: 'user-1',
       });
-
-      const result = (await processor.process(job)) as {
-        success: number;
-        failed: number;
-        errors: Array<{ row: number; error: string }>;
-      };
-
-      expect(result.success).toBe(1);
+      await expect(processor.process(job)).rejects.toThrow(
+        NotImplementedException,
+      );
     });
 
     it('should fetch CSV from HTTP(S) URL after the SSRF guard passes', async () => {
@@ -178,13 +146,12 @@ describe('ImportProcessor', () => {
         userId: 'user-1',
       });
 
-      const result = (await processor.process(job)) as {
-        success: number;
-        failed: number;
-        errors: Array<{ row: number; error: string }>;
-      };
+      // R76: staff import throws NotImplemented AFTER the download — the SSRF
+      // guard + fetch (the real subject of this test) still run first.
+      await expect(processor.process(job)).rejects.toThrow(
+        NotImplementedException,
+      );
 
-      // The URL is validated by the SSRF guard, then fetched as the parsed URL.
       expect(mockAssertSafeFetchUrl).toHaveBeenCalledWith(
         'https://example.com/staff.csv',
       );
@@ -193,7 +160,6 @@ describe('ImportProcessor', () => {
         // R47: an AbortSignal.timeout now guards the download against a hung host.
         expect.objectContaining({ signal: expect.anything() }),
       );
-      expect(result.success).toBe(1);
     });
 
     it('should pass a 30s AbortSignal.timeout to fetch so a hung host cannot stall the worker', async () => {
@@ -210,7 +176,11 @@ describe('ImportProcessor', () => {
         userId: 'user-1',
       });
 
-      await processor.process(job);
+      // R76: the download (with its AbortSignal.timeout — the subject here) runs
+      // before the not-implemented staff import throws.
+      await expect(processor.process(job)).rejects.toThrow(
+        NotImplementedException,
+      );
 
       const fetchArgs = (global.fetch as jest.Mock).mock.calls[0];
       expect(fetchArgs[1]).toBeDefined();
@@ -282,7 +252,7 @@ describe('ImportProcessor', () => {
       await expect(processor.process(job)).rejects.toThrow('Invalid file URL');
     });
 
-    it('should update job progress as rows are processed', async () => {
+    it('R76: an unimplemented import throws before any progress is reported', async () => {
       const csvContent = 'first_name,last_name\nJohn,Doe\nJane,Smith\nBob,Lee';
 
       const job = createMockJob('process-import', {
@@ -292,10 +262,12 @@ describe('ImportProcessor', () => {
         userId: 'user-1',
       });
 
-      await processor.process(job);
-
-      // 3 data rows → updateProgress called 3 times
-      expect(job.updateProgress).toHaveBeenCalledTimes(3);
+      // No entityType is implemented, so the job fails loudly on the first row —
+      // it never reports partial progress for a no-op import.
+      await expect(processor.process(job)).rejects.toThrow(
+        NotImplementedException,
+      );
+      expect(job.updateProgress).not.toHaveBeenCalled();
     });
   });
 
@@ -336,8 +308,7 @@ describe('ImportProcessor', () => {
       expect(job.updateProgress).not.toHaveBeenCalled();
     });
 
-    it('processes a non-students entity to success and returns an empty errors array', async () => {
-      // Provide valid CSV content as raw data (not HTTP URL)
+    it('R76: a non-students entity throws NotImplemented (no silent-success no-op)', async () => {
       const csvContent = 'first_name,last_name\nJohn,Doe\nJane,Smith';
       const job = createMockJob('process-import', {
         fileUrl: csvContent, // raw CSV string passed as URL (contains comma)
@@ -346,14 +317,13 @@ describe('ImportProcessor', () => {
         userId: 'user-1',
       });
 
-      const result = await processor.process(job);
-      expect(result).toBeDefined();
-      expect((result as any).success).toBe(2);
-      expect((result as any).errors).toEqual([]);
+      await expect(processor.process(job)).rejects.toThrow(
+        NotImplementedException,
+      );
     });
 
-    it('handles a minimal CSV row for a non-students entity gracefully', async () => {
-      const csvContent = 'first_name\n,'; // minimal CSV with empty values
+    it('R76: a minimal non-students row still throws NotImplemented', async () => {
+      const csvContent = 'first_name,last_name\nAda,L'; // comma → raw CSV path
       const job = createMockJob('process-import', {
         fileUrl: csvContent,
         entityType: 'staff',
@@ -361,8 +331,9 @@ describe('ImportProcessor', () => {
         userId: 'user-1',
       });
 
-      const result = await processor.process(job);
-      expect(result).toBeDefined();
+      await expect(processor.process(job)).rejects.toThrow(
+        NotImplementedException,
+      );
     });
   });
 

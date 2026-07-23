@@ -49,11 +49,17 @@ export class PlatformBulkService {
       user_id: string;
     }>((cursor, take) =>
       this.prisma.user_roles.findMany({
-        where: { tenant_id: { in: tenantIds }, role: { in: ADMIN_ROLES } },
+        // R76: KEYSET (id > cursor) — a hard-deleted boundary user_roles row
+        // would make a Prisma `cursor` return [] and drop later tenants' admins
+        // from the platform mass email.
+        where: {
+          tenant_id: { in: tenantIds },
+          role: { in: ADMIN_ROLES },
+          ...(cursor ? { id: { gt: cursor } } : {}),
+        },
         select: { id: true, tenant_id: true, user_id: true },
         orderBy: { id: 'asc' },
         take,
-        ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       }),
     );
     const userIds = [...new Set(roleRows.map((r) => r.user_id))];

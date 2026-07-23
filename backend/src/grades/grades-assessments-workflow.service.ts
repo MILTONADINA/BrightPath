@@ -15,12 +15,9 @@ import {
 } from '../assessments/assessment-ownership';
 import { assertHodAuthorityAudited } from './hod-department-guard';
 
-// Assessment status-transition workflow extracted from
-// GradesAssessmentsService for Q-10. Each method is a status change
-// gated by the assessment existing under the same tenant. Verbs that
-// belong to a role (hod, exam officer) move it through the
-// draft → verified → released chain; rejectAssessment / releaseGrades
-// are the explicit named transitions. Self-contained: only Prisma.
+// Assessment status-transition workflow (extracted from GradesAssessmentsService
+// for Q-10). Each method is a status change gated by the assessment existing
+// under the same tenant; role verbs move it draft → verified → released.
 
 @Injectable()
 export class GradesAssessmentsWorkflowService {
@@ -56,9 +53,8 @@ export class GradesAssessmentsWorkflowService {
     const claimed = await this.prisma.assessments.updateMany({
       where: { id, tenant_id: tenantId, status: { in: from } },
       // Mirror workflow_status + is_published in lock-step with status (twin:
-      // assessment-status-transition.ts / publishByAssessments). workflowStats
-      // groups by workflow_status only, so a verified/released assessment whose
-      // workflow_status stayed 'draft' never advanced out of the pending bucket.
+      // assessment-status-transition.ts) — workflowStats groups by
+      // workflow_status, so leaving it 'draft' strands a verified assessment.
       data: {
         status: to,
         workflow_status: to,
@@ -85,8 +81,7 @@ export class GradesAssessmentsWorkflowService {
   ) {
     const current = await this.ensureExists(id, tenantId);
     // Object-level auth (R88 parity): bind a plain teacher to the assessments
-    // they teach; privileged roles bypass. The @Roles gate alone lets ANY
-    // teacher flip ANY tenant assessment's status — this closes that hole.
+    // they teach; the @Roles gate alone lets ANY teacher flip ANY status.
     await assertCallerCanMutateAssessment(
       this.prisma,
       current,
@@ -106,10 +101,19 @@ export class GradesAssessmentsWorkflowService {
         'Only HOD/exam-officer/admin may verify or release an assessment; use the approval workflow',
       );
     }
-    // State-machine guard (parity with assessment-status-transition.ts): the
-    // verified/released terminal states are reachable ONLY via the HOD-verify →
-    // exam-officer-release chain. Reject terminal moves + the draft→verified /
-    // draft→released privileged skips so a teacher can't self-release grades.
+    // R76: generic status twin of assessment-status-transition.ts — a plain HOD
+    // reaching verified/released here must be dept-bound too (else bypassable).
+    if (caller && (status === 'verified' || status === 'released')) {
+      await assertHodAuthorityAudited(this.prisma, this.audit, {
+        userId: caller.userId,
+        tenantId,
+        assessmentId: id,
+        roles: caller.roles,
+        action: `status-${status}`,
+      });
+    }
+    // State-machine guard (parity with assessment-status-transition.ts): reject
+    // terminal moves + draft→verified/released skips (teacher can't self-release).
     const currentStatus = current.status ?? 'draft';
     const terminal = currentStatus === 'released';
     const skipsPublish =
@@ -132,13 +136,10 @@ export class GradesAssessmentsWorkflowService {
     roles?: string[],
   ) {
     await this.ensureExists(id, tenantId);
-    // R75: dept-bind the HOD (blanket @Roles let a Science HOD verify History);
-    // derived via subject->staff assignments->staff_departments, see the guard.
+    // R75: dept-bind the HOD (blanket @Roles let a Science HOD verify History).
     await this.assertHodAuthority(id, userId, tenantId, roles, 'verify-hod');
-    // HOD verification acts on a teacher-submitted assessment: approve ->
-    // verified, reject -> bounces back to draft for the teacher. The portal only
-    // shows the HOD-verify button for status='submitted' (GradeVerificationPage),
-    // so transitioning from ['draft'] made every HOD verify 409.
+    // Approve → verified, reject → draft. Portal only shows verify for
+    // status='submitted', so the transition source is ['submitted'].
     return this.transition(
       id,
       tenantId,
@@ -173,8 +174,7 @@ export class GradesAssessmentsWorkflowService {
   ) {
     await this.ensureExists(id, tenantId);
     if (!approved) return null;
-    // Exam-officer release acts on an HOD-verified assessment: verified -> released.
-    return this.transition(id, tenantId, ['verified'], 'released');
+    return this.transition(id, tenantId, ['verified'], 'released'); // verified→released
   }
 
   async releaseGrades(id: string, tenantId: string) {
@@ -194,7 +194,6 @@ export class GradesAssessmentsWorkflowService {
     if (userId) {
       await this.assertHodAuthority(id, userId, tenantId, roles, 'reject');
     }
-    // Reject bounces a verified assessment back to draft.
-    return this.transition(id, tenantId, ['verified'], 'draft');
+    return this.transition(id, tenantId, ['verified'], 'draft'); // → draft
   }
 }

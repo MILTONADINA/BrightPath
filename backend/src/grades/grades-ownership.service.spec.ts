@@ -2,19 +2,52 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { GradesOwnershipService } from './grades-ownership.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 const T = 'tenant-1';
 
 describe('GradesOwnershipService', () => {
   let service: GradesOwnershipService;
-  let prisma: { grades: { findFirst: jest.Mock; count: jest.Mock } };
+  let prisma: {
+    grades: { findFirst: jest.Mock; count: jest.Mock; findMany: jest.Mock };
+    class_subjects: { findFirst: jest.Mock };
+    tenants: { findUnique: jest.Mock };
+    hod_assignments: { findMany: jest.Mock };
+    staff: { findFirst: jest.Mock };
+    departments: { findMany: jest.Mock };
+    trade_departments: { findMany: jest.Mock };
+    staff_subject_assignments: { findMany: jest.Mock };
+    staff_departments: { findMany: jest.Mock };
+  };
+  let audit: { record: jest.Mock };
 
   beforeEach(async () => {
-    prisma = { grades: { findFirst: jest.fn(), count: jest.fn() } };
+    prisma = {
+      grades: { findFirst: jest.fn(), count: jest.fn(), findMany: jest.fn() },
+      class_subjects: { findFirst: jest.fn() },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+      // Default: caller heads dept-sci; subject 'subj-sci' maps to dept-sci.
+      hod_assignments: {
+        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-sci' }]),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      departments: { findMany: jest.fn().mockResolvedValue([]) },
+      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff_subject_assignments: {
+        findMany: jest.fn().mockResolvedValue([{ staff_id: 'st-1' }]),
+      },
+      staff_departments: {
+        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-sci' }]),
+      },
+    };
+    audit = { record: jest.fn().mockResolvedValue(undefined) };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GradesOwnershipService,
         { provide: PrismaService, useValue: prisma },
+        { provide: AuditService, useValue: audit },
       ],
     }).compile();
     service = module.get(GradesOwnershipService);
@@ -47,6 +80,30 @@ describe('GradesOwnershipService', () => {
     it('no-op when no userId is supplied (internal call)', async () => {
       await expect(service.assertCanMutate('g1', T)).resolves.toBeUndefined();
       expect(prisma.grades.findFirst).not.toHaveBeenCalled();
+    });
+
+    // R76: a plain HOD is dept-bound, NOT tenant-wide, on grade mutation.
+    it('R76: allows a plain HOD to mutate a grade in their department', async () => {
+      prisma.grades.findFirst.mockResolvedValue({
+        entered_by: 'someone-else',
+        subject_id: 'subj-sci',
+      });
+      await expect(
+        service.assertCanMutate('g1', T, 'sci-hod', ['hod']),
+      ).resolves.toBeUndefined();
+    });
+
+    it('R76: FORBIDS a plain HOD mutating a grade in another department', async () => {
+      prisma.grades.findFirst.mockResolvedValue({
+        entered_by: 'someone-else',
+        subject_id: 'subj-hist',
+      });
+      prisma.staff_departments.findMany.mockResolvedValue([
+        { department_id: 'dept-hist' },
+      ]);
+      await expect(
+        service.assertCanMutate('g1', T, 'sci-hod', ['hod']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 

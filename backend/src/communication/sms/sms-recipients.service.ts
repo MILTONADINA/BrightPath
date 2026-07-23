@@ -23,7 +23,14 @@ export class SmsRecipientsService {
 
     for (;;) {
       const batch = await this.prisma.guardians.findMany({
-        where: { tenant_id: tenantId, sms_opt_in: true },
+        // R76: KEYSET (id > cursor) — a guardian hard-deleted mid-run would make
+        // a Prisma `cursor` reference return [] and silently drop the TAIL of an
+        // emergency all-parents / class SMS audience.
+        where: {
+          tenant_id: tenantId,
+          sms_opt_in: true,
+          ...(cursor ? { id: { gt: cursor } } : {}),
+        },
         select: {
           id: true,
           user_id: true,
@@ -33,7 +40,6 @@ export class SmsRecipientsService {
         },
         orderBy: { id: 'asc' },
         take: PAGE,
-        ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       });
 
       for (const g of batch) {
@@ -137,11 +143,11 @@ export class SmsRecipientsService {
     let sCursor: string | undefined;
     for (;;) {
       const batch = await this.prisma.student_enrollments.findMany({
-        where,
+        // R76: keyset (id > cursor) — deletion-immune, see getAllParentPhones.
+        where: sCursor ? { ...where, id: { gt: sCursor } } : where,
         select: { id: true, student_id: true },
         orderBy: { id: 'asc' },
         take: PAGE,
-        ...(sCursor ? { skip: 1, cursor: { id: sCursor } } : {}),
       });
       if (!batch.length) break;
       for (const e of batch) studentIds.push(e.student_id);
@@ -154,7 +160,11 @@ export class SmsRecipientsService {
     let gCursor: string | undefined;
     for (;;) {
       const batch = await this.prisma.student_guardians.findMany({
-        where: { student_id: { in: studentIds } },
+        // R76: keyset (id > cursor) — deletion-immune.
+        where: {
+          student_id: { in: studentIds },
+          ...(gCursor ? { id: { gt: gCursor } } : {}),
+        },
         select: {
           id: true,
           guardians: {
@@ -169,7 +179,6 @@ export class SmsRecipientsService {
         },
         orderBy: { id: 'asc' },
         take: PAGE,
-        ...(gCursor ? { skip: 1, cursor: { id: gCursor } } : {}),
       });
       if (!batch.length) break;
       for (const sg of batch) {

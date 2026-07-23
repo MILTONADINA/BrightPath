@@ -121,16 +121,15 @@ export class ImportProcessor {
       });
 
       try {
-        if (data.entityType === 'students') {
-          // The students bulk-insert path is not yet implemented. Throw so the
-          // job is marked FAILED by JobDrain rather than silently reporting
-          // every row as a successful (but non-existent) insert.
-          throw new NotImplementedException(
-            'Students bulk-import is not yet implemented',
-          );
-        }
-
-        success++;
+        // R76: NO entityType has an actual insert path yet — 'students' already
+        // threw, but 'staff'/'grades'/any other type fell through to success++,
+        // silently reporting every row as inserted when nothing was written.
+        // Throw for every unimplemented type so the job fails LOUDLY (JobDrain
+        // marks it FAILED) instead of soft-passing a no-op import. Add a type
+        // to IMPLEMENTED_IMPORT_TYPES when its insert path lands.
+        throw new NotImplementedException(
+          `${data.entityType} bulk-import is not yet implemented`,
+        );
       } catch (e) {
         // A NotImplementedException is a contract failure for the whole job,
         // not a single bad row — propagate it so the job fails, not soft-passes.

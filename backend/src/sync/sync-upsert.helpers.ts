@@ -4,16 +4,21 @@ import { validate } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  isHodDeptBound,
+  assertHodOwnsSubject,
+} from '../grades/hod-department-guard';
 
 // Roles that may write ANY grade in the tenant via sync — a plain teacher is
 // confined to (class_section, subject) pairs they are assigned to. Mirrors
-// grades-ownership.service PRIVILEGED_GRADE_ROLES (the online write path).
+// grades-ownership.service PRIVILEGED_GRADE_ROLES (the online write path). NOTE:
+// `hod` is NOT here — R76 dept-binds a plain HOD to their department's subjects
+// on the offline write path too (else /sync bypasses the online binding).
 const PRIVILEGED_GRADE_ROLES = [
   'admin',
   'school_admin',
   'principal',
   'owner',
-  'hod',
   'exam_officer',
 ];
 
@@ -174,6 +179,15 @@ export async function assertSyncGradeAuthorized(
   ) {
     return;
   }
+  if (isHodDeptBound(roles)) {
+    await assertHodOwnsSubject(prisma, {
+      userId,
+      tenantId,
+      subjectId: dto.subject_id,
+      roles,
+    });
+    return;
+  }
   const assigned = await prisma.class_subjects.findFirst({
     where: {
       tenant_id: tenantId,
@@ -200,12 +214,20 @@ export async function assertSyncGradeAuthorized(
  * entered_by === userId; privileged roles bypass. Mirrors the entered_by check
  * the sync DELETE path (sync-delete-authz.service) already enforces.
  */
-export function assertSyncGradeMutable(
+export async function assertSyncGradeMutable(
+  prisma: PrismaService,
+  tenantId: string,
+  subjectId: string,
   existingEnteredBy: string | null | undefined,
   userId: string | undefined,
   roles: string[] | undefined,
-): void {
+): Promise<void> {
   if ((roles ?? []).some((r) => PRIVILEGED_GRADE_ROLES.includes(r))) {
+    return;
+  }
+  // R76: a plain HOD is dept-bound on the offline UPDATE path too.
+  if (isHodDeptBound(roles) && userId) {
+    await assertHodOwnsSubject(prisma, { userId, tenantId, subjectId, roles });
     return;
   }
   if (existingEnteredBy && existingEnteredBy !== userId) {

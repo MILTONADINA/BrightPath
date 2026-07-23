@@ -1,5 +1,9 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  isHodDeptBound,
+  assertHodOwnsSubject,
+} from '../grades/hod-department-guard';
 
 /**
  * Object-level authorization for assessment writes (edit/delete).
@@ -27,12 +31,21 @@ const PRIVILEGED_ASSESSMENT_ROLES = [
   'exam_officer',
 ];
 
+// KEEP hod/hod_tvet: this predicate gates who may REACH verified/released at all
+// (the workflow then dept-binds them separately). Do NOT drop hod here.
 export function isPrivilegedAssessmentRole(roles?: string[]): boolean {
   return (roles ?? []).some((r) => PRIVILEGED_ASSESSMENT_ROLES.includes(r));
 }
 
-function isPrivileged(roles?: string[]): boolean {
-  return isPrivilegedAssessmentRole(roles);
+// Tenant-wide EDIT/DELETE bypass = privileged roles EXCEPT hod/hod_tvet, which
+// R76 dept-binds to their own department's subjects on the mutate path.
+function isTenantWideAssessmentRole(roles?: string[]): boolean {
+  return (roles ?? []).some(
+    (r) =>
+      PRIVILEGED_ASSESSMENT_ROLES.includes(r) &&
+      r !== 'hod' &&
+      r !== 'hod_tvet',
+  );
 }
 
 /** Caller identity for object-level (teaching-assignment) authorization. */
@@ -76,7 +89,18 @@ export async function assertCanMutateAssessment(
   userId?: string,
   roles?: string[],
 ): Promise<void> {
-  if (!userId || isPrivileged(roles)) return;
+  if (!userId || isTenantWideAssessmentRole(roles)) return;
+  // R76: a plain HOD editing/deleting an assessment is bound to their own
+  // department's subjects (parity with the verify/release binding + grades).
+  if (isHodDeptBound(roles)) {
+    await assertHodOwnsSubject(prisma, {
+      userId,
+      tenantId,
+      subjectId: assessment.subject_id,
+      roles,
+    });
+    return;
+  }
   // Without a class/subject we cannot evaluate the teaching assignment, so a
   // plain teacher is denied (fail closed) rather than silently allowed.
   if (!assessment.class_section_id || !assessment.subject_id) {

@@ -231,7 +231,14 @@ export async function upsertGrade(
       // (assertSyncGradeAuthorized) is the CREATE/import mirror; on update a
       // non-privileged teacher may only overwrite a grade THEY entered, so a
       // co-teacher on the same (class, subject) cannot clobber it via /sync.
-      assertSyncGradeMutable(existing.entered_by, userId, roles);
+      await assertSyncGradeMutable(
+        prisma,
+        tenantId,
+        existing.subject_id,
+        existing.entered_by,
+        userId,
+        roles,
+      );
       const u = await tx.grades.update({
         where: { id: existing.id },
         // Resurrect a soft-deleted tombstone (deleted_at:null) — mirror the

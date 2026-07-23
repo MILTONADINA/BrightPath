@@ -2,19 +2,19 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BackupExportService } from './backup-export.service';
 import { PrismaService } from '../prisma/prisma.service';
 
-// Builds an in-memory cursor-paginating findMany over a fixed row array, so a
-// test can prove the export reads EVERY row (not a truncated first page) and
-// that the cursor/skip plumbing is honored. Rows are { id } objects ordered by
-// id ascending, mirroring the production `orderBy: { id: 'asc' }`.
+// Builds an in-memory KEYSET-paginating findMany over a fixed row array, so a
+// test can prove the export reads EVERY row (not a truncated first page). R76:
+// production now uses `where: { id: { gt: cursor } }` (deletion-immune) instead
+// of Prisma `cursor`/`skip`. Rows are { id } objects ordered id-ascending.
 function pagedFindMany(rows: Array<{ id: string }>) {
   return jest.fn(
-    async (args: { take: number; cursor?: { id: string }; skip?: number }) => {
-      let start = 0;
-      if (args.cursor) {
-        const idx = rows.findIndex((r) => r.id === args.cursor!.id);
-        // `skip: 1` in production means "start after the cursor row".
-        start = idx === -1 ? rows.length : idx + (args.skip ?? 0);
-      }
+    async (args: { take: number; where?: { id?: { gt?: string } } }) => {
+      const gt = args.where?.id?.gt;
+      const start = gt
+        ? rows.findIndex((r) => r.id > gt) === -1
+          ? rows.length
+          : rows.findIndex((r) => r.id > gt)
+        : 0;
       return rows.slice(start, start + args.take);
     },
   );
@@ -96,10 +96,9 @@ describe('BackupExportService (R7-23 — no silent truncation)', () => {
     // Pre-fix regression: a single `take: 10000` would have read once. Here the
     // sweep pages until a short page is returned.
     expect(prisma.students.findMany).toHaveBeenCalledTimes(3);
-    // Cursor advanced past the first full page on the second call.
-    expect(prisma.students.findMany.mock.calls[1][0]).toMatchObject({
-      cursor: { id: studentRows[999].id },
-      skip: 1,
+    // R76: keyset advanced past the first full page (id > last id) on call 2.
+    expect(prisma.students.findMany.mock.calls[1][0].where).toMatchObject({
+      id: { gt: studentRows[999].id },
     });
     expect(result.metadata.complete).toBe(true);
     expect(result.metadata.totalRecords).toBe(2500);

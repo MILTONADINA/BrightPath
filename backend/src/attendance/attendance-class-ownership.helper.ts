@@ -3,12 +3,17 @@ import { PrismaService } from '../prisma/prisma.service';
 
 // Roles allowed to mark ANY class's attendance in the tenant. A plain teacher
 // may only mark a class they are assigned to (mirrors GradesOwnershipService).
+// R76: `hod` intentionally removed — attendance is class-based (no clean
+// subject→department mapping), and a department head has no inherent teaching
+// relationship to an arbitrary class. A plain HOD now falls through to the
+// class-assignment check below: if they teach/homeroom the class they pass,
+// otherwise they are denied like any other teacher. (An HOD who is also an
+// admin/principal still bypasses via those roles.)
 const PRIVILEGED_ATTENDANCE_ROLES = [
   'admin',
   'school_admin',
   'principal',
   'owner',
-  'hod',
 ];
 
 /**

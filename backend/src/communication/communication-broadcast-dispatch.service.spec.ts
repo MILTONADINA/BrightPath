@@ -166,18 +166,17 @@ describe('CommunicationBroadcastDispatchService', () => {
     for (const call of prisma.profiles.findMany.mock.calls) {
       expect(typeof call[0].take).toBe('number');
       expect(call[0].take).toBeLessThanOrEqual(1000);
-      expect(call[0].where).toEqual({
+      expect(call[0].where).toMatchObject({
         tenant_id: T,
         status: { notIn: BROADCAST_EXCLUDED_STATUSES },
         archived_at: null,
       });
     }
-    // First page has no cursor; the second seeks past the last id of page 1.
-    expect(prisma.profiles.findMany.mock.calls[0][0].cursor).toBeUndefined();
-    expect(prisma.profiles.findMany.mock.calls[1][0].cursor).toEqual({
-      id: 'u-999',
+    // R76: keyset — page 1 has no id predicate; page 2 seeks id > last of page 1.
+    expect(prisma.profiles.findMany.mock.calls[0][0].where.id).toBeUndefined();
+    expect(prisma.profiles.findMany.mock.calls[1][0].where.id).toEqual({
+      gt: 'u-999',
     });
-    expect(prisma.profiles.findMany.mock.calls[1][0].skip).toBe(1);
 
     // recipient_count equals the TRUE audience size (1003), not a capped page.
     expect(
@@ -225,8 +224,8 @@ describe('CommunicationBroadcastDispatchService', () => {
       expect(typeof call[0].take).toBe('number');
       expect(call[0].take).toBeLessThanOrEqual(1000);
     }
-    expect(prisma.user_roles.findMany.mock.calls[1][0].cursor).toEqual({
-      id: 'r-999',
+    expect(prisma.user_roles.findMany.mock.calls[1][0].where.id).toEqual({
+      gt: 'r-999',
     });
     // 1000 from page1 + 1 new from page2, u-0 de-duplicated
     expect(

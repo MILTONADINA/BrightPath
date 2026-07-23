@@ -79,6 +79,12 @@ export class SubscriptionLifecycleService {
         'Subscription expiration check failed',
         error instanceof Error ? error.stack : String(error),
       );
+      // R76: RETHROW so the cron controller 500s and Vercel Cron records a
+      // FAILED invocation — a swallowed total-run failure made a dead billing
+      // loop invisible (endpoint always returned ok:true). Per-tenant dunning
+      // failures are already contained inside processDunning, so reaching here
+      // means an infra-level failure that monitoring must see.
+      throw error;
     }
   }
 

@@ -71,6 +71,23 @@ describe('GradesService', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    // R76 HOD dept-binding guard tables (used only on the plain-HOD path;
+    // defaults make the HOD head 'dept-x' and the subject map to 'dept-x').
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
+    hod_assignments: {
+      findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-x' }]),
+    },
+    staff: { findFirst: jest.fn().mockResolvedValue(null) },
+    departments: { findMany: jest.fn().mockResolvedValue([]) },
+    trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+    staff_subject_assignments: {
+      findMany: jest.fn().mockResolvedValue([{ staff_id: 'st-1' }]),
+    },
+    staff_departments: {
+      findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-x' }]),
+    },
     $transaction: jest.fn(),
     $queryRaw: jest.fn(),
   };
@@ -89,7 +106,10 @@ describe('GradesService', () => {
         GradesUpsertService,
         GradesOwnershipService,
         { provide: PrismaService, useValue: mockPrismaService },
-        { provide: AuditService, useValue: { log: jest.fn() } },
+        {
+          provide: AuditService,
+          useValue: { log: jest.fn(), record: jest.fn() },
+        },
       ],
     }).compile();
 
@@ -2621,7 +2641,7 @@ describe('GradesService', () => {
       expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
     });
 
-    it('lets a privileged HOD verify via the generic flip (published → verified)', async () => {
+    it('R76: lets a dept-matching HOD verify via the generic flip (published → verified)', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',
         status: 'published',
@@ -2629,11 +2649,32 @@ describe('GradesService', () => {
         subject_id: 'sub1',
       });
       mockPrismaService.assessments.updateMany.mockResolvedValue({ count: 1 });
+      // Guard defaults: HOD heads dept-x, subject maps to dept-x → allowed.
       await service.updateAssessmentStatus('a1', 'tenant-1', 'verified', {
         userId: 'hod-user',
         roles: ['hod'],
       });
       expect(mockPrismaService.assessments.updateMany).toHaveBeenCalled();
+    });
+
+    it('R76: FORBIDS a foreign-department HOD verifying via the generic flip (side-door twin)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        status: 'published',
+        class_section_id: 'cs1',
+        subject_id: 'sub1',
+      });
+      // Subject maps to dept-history; the HOD heads only dept-x.
+      mockPrismaService.staff_departments.findMany.mockResolvedValueOnce([
+        { department_id: 'dept-history' },
+      ]);
+      await expect(
+        service.updateAssessmentStatus('a1', 'tenant-1', 'verified', {
+          userId: 'sci-hod',
+          roles: ['hod'],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.assessments.updateMany).not.toHaveBeenCalled();
     });
   });
 

@@ -109,11 +109,25 @@ export class ReportProcessor {
       // time-limited SIGNED url instead of getPublicUrl so the link is not a
       // permanent, enumerable, world-readable URL — and keeps working once the
       // 'report-cards' bucket is made PRIVATE (owner action). Mirrors R71 files.
-      const { data: urlData } = await this.supabase.storage
+      const { data: urlData, error: signError } = await this.supabase.storage
         .from('report-cards')
         .createSignedUrl(filename, REPORT_CARD_URL_TTL_SECONDS);
 
-      const pdfUrl = urlData?.signedUrl ?? '';
+      // R76: a failed sign previously fell through to pdfUrl='' — the job
+      // COMPLETED with a dead download link and was never retried. Throw so the
+      // idempotent job (upsert:true upload) retries with backoff, exactly like
+      // the upload-error branch above.
+      if (signError || !urlData?.signedUrl) {
+        this.logger.error(
+          'Failed to sign report-card URL:',
+          signError ?? 'no signedUrl returned',
+        );
+        throw new InternalServerErrorException(
+          `Report-card URL signing failed: ${signError?.message ?? 'no signedUrl'}`,
+        );
+      }
+
+      const pdfUrl = urlData.signedUrl;
       this.logger.log(`Report card uploaded: ${filename}`);
 
       return { pdfUrl };

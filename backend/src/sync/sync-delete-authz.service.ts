@@ -7,6 +7,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SyncableTable } from './sync-helper.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  isHodDeptBound,
+  assertHodOwnsSubject,
+} from '../grades/hod-department-guard';
 
 /**
  * Object-level authorization for the offline-sync DELETE path
@@ -39,14 +43,14 @@ import { ErrorCode } from '../common/errors/error-codes';
  * cross-tenant delete).
  */
 
-// Privileged roles that may delete ANY grade in the tenant (a plain teacher is
-// confined to grades they entered). Mirrors grades-ownership.service.
+// Roles that may delete ANY grade in the tenant. `hod` is NOT here (R76): a
+// plain HOD is dept-bound to their department's subjects. A plain teacher is
+// confined to grades they entered. Mirrors grades-ownership.service.
 const PRIVILEGED_GRADE_ROLES = [
   'admin',
   'school_admin',
   'principal',
   'owner',
-  'hod',
   'exam_officer',
 ];
 
@@ -140,7 +144,12 @@ export class SyncDeleteAuthzService {
   ): Promise<void> {
     const grade = await this.prisma.grades.findFirst({
       where: { id, tenant_id: tenantId },
-      select: { entered_by: true, verified_at: true, deleted_at: true },
+      select: {
+        entered_by: true,
+        subject_id: true,
+        verified_at: true,
+        deleted_at: true,
+      },
     });
     if (!grade) throw new NotFoundException('Record not found');
     // A LIVE verified/published grade is LOCKED for EVERYONE — mirror the online
@@ -154,6 +163,16 @@ export class SyncDeleteAuthzService {
       );
     }
     if (this.hasAnyRole(roles, PRIVILEGED_GRADE_ROLES)) return;
+    // R76: a plain HOD may delete only their own department's subject grades.
+    if (isHodDeptBound(roles) && userId) {
+      await assertHodOwnsSubject(this.prisma, {
+        userId,
+        tenantId,
+        subjectId: grade.subject_id,
+        roles,
+      });
+      return;
+    }
     if (userId && grade.entered_by !== userId) {
       throw new ForbiddenException('You can only delete grades you entered');
     }

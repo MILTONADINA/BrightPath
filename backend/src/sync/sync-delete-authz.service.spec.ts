@@ -15,6 +15,13 @@ describe('SyncDeleteAuthzService', () => {
     clinic_visits: { findFirst: jest.Mock };
     grades: { findFirst: jest.Mock };
     security_rounds: { findFirst: jest.Mock };
+    tenants: { findUnique: jest.Mock };
+    hod_assignments: { findMany: jest.Mock };
+    staff: { findFirst: jest.Mock };
+    departments: { findMany: jest.Mock };
+    trade_departments: { findMany: jest.Mock };
+    staff_subject_assignments: { findMany: jest.Mock };
+    staff_departments: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -25,6 +32,22 @@ describe('SyncDeleteAuthzService', () => {
       clinic_visits: { findFirst: jest.fn() },
       grades: { findFirst: jest.fn() },
       security_rounds: { findFirst: jest.fn() },
+      // R76 HOD dept-guard tables (defaults: HOD heads dept-x, subject→dept-x).
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
+      hod_assignments: {
+        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-x' }]),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      departments: { findMany: jest.fn().mockResolvedValue([]) },
+      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      staff_subject_assignments: {
+        findMany: jest.fn().mockResolvedValue([{ staff_id: 'st-1' }]),
+      },
+      staff_departments: {
+        findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-x' }]),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -128,10 +151,37 @@ describe('SyncDeleteAuthzService', () => {
       ).rejects.toBeInstanceOf(DomainException);
     });
 
-    it('allows a privileged role (hod) to delete any grade', async () => {
-      prisma.grades.findFirst.mockResolvedValue({ entered_by: 'other' });
+    it('R76: allows a dept-matching HOD to delete a grade in their department', async () => {
+      prisma.grades.findFirst.mockResolvedValue({
+        entered_by: 'other',
+        subject_id: 'subj-x',
+      });
+      // Guard defaults: HOD heads dept-x, subject maps to dept-x → allowed.
       await expect(
         service.assertCanDelete('grades', 'g1', T, ME, ['hod']),
+      ).resolves.toBeUndefined();
+    });
+
+    it('R76: FORBIDS a foreign-department HOD deleting a grade', async () => {
+      prisma.grades.findFirst.mockResolvedValue({
+        entered_by: 'other',
+        subject_id: 'subj-hist',
+      });
+      prisma.staff_departments.findMany.mockResolvedValue([
+        { department_id: 'dept-history' },
+      ]);
+      await expect(
+        service.assertCanDelete('grades', 'g1', T, ME, ['hod']),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('still allows ADMIN to delete any grade tenant-wide', async () => {
+      prisma.grades.findFirst.mockResolvedValue({
+        entered_by: 'other',
+        subject_id: 'subj-x',
+      });
+      await expect(
+        service.assertCanDelete('grades', 'g1', T, ME, ['admin']),
       ).resolves.toBeUndefined();
     });
   });

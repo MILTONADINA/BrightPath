@@ -399,14 +399,11 @@ describe('SmsService', () => {
       // 530 eligible guardians all reached — not capped at one page.
       expect(result.sent).toBe(530);
       expect(findMany).toHaveBeenCalledTimes(2);
-      // Second call must cursor past the last id of page one.
-      expect(findMany.mock.calls[1][0]).toEqual(
-        expect.objectContaining({
-          cursor: { id: fullPage[fullPage.length - 1].id },
-          skip: 1,
-          orderBy: { id: 'asc' },
-        }),
-      );
+      // R76: keyset — page two seeks id > the last id of page one (no cursor/skip).
+      expect(findMany.mock.calls[1][0].where).toMatchObject({
+        id: { gt: fullPage[fullPage.length - 1].id },
+      });
+      expect(findMany.mock.calls[1][0].orderBy).toEqual({ id: 'asc' });
     });
 
     it('should fetch class parent phones for class type', async () => {
@@ -482,13 +479,11 @@ describe('SmsService', () => {
 
       expect(result.sent).toBe(520); // 500 + 20 — not capped at one page
       expect(gFind).toHaveBeenCalledTimes(2);
-      expect(gFind.mock.calls[1][0]).toEqual(
-        expect.objectContaining({
-          cursor: { id: fullG[fullG.length - 1].id },
-          skip: 1,
-          orderBy: { id: 'asc' },
-        }),
-      );
+      // R76: keyset — page two seeks id > the last id of page one.
+      expect(gFind.mock.calls[1][0].where).toMatchObject({
+        id: { gt: fullG[fullG.length - 1].id },
+      });
+      expect(gFind.mock.calls[1][0].orderBy).toEqual({ id: 'asc' });
     });
 
     it('should return 0 sent/failed for class type without filterIds', async () => {

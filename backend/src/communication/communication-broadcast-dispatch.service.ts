@@ -147,15 +147,18 @@ export class CommunicationBroadcastDispatchService {
             // Exclude deactivated/suspended/archived accounts — a disabled
             // user must not be notified. `status` defaults to 'active';
             // archived_at scopes out soft-archived rows.
+            // R76: KEYSET (id > cursor) — profiles are HARD-deleted, so a
+            // Prisma `cursor` pointing at a deleted boundary row returns []
+            // and silently truncates the broadcast audience mid-run.
             where: {
               tenant_id: tenantId,
               status: { notIn: BROADCAST_EXCLUDED_STATUSES },
               archived_at: null,
+              ...(cursor ? { id: { gt: cursor } } : {}),
             },
             select: { id: true },
             orderBy: { id: 'asc' },
             take,
-            ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
           }),
         (r) => r.id,
       );
@@ -164,11 +167,14 @@ export class CommunicationBroadcastDispatchService {
       const ids = await collectPagedIds(
         (cursor, take) =>
           this.prisma.user_roles.findMany({
-            where: { tenant_id: tenantId, role: { in: filterIds } },
+            where: {
+              tenant_id: tenantId,
+              role: { in: filterIds },
+              ...(cursor ? { id: { gt: cursor } } : {}),
+            },
             select: { id: true, user_id: true },
             orderBy: { id: 'asc' },
             take,
-            ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
           }),
         (r) => r.user_id,
       );

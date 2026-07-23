@@ -465,12 +465,14 @@ describe('SubscriptionService', () => {
   });
 
   describe('handleExpiration — error handling', () => {
-    it('should not throw when DB query fails', async () => {
+    it('R76: RETHROWS a total-run failure so the cron 500s (dead billing loop must be visible)', async () => {
       prisma.tenant_subscription.updateMany.mockRejectedValue(
         new Error('DB down'),
       );
 
-      await expect(service.handleExpiration()).resolves.not.toThrow();
+      // Previously swallowed → cron always returned ok:true and a dead billing
+      // loop was invisible. Per-tenant dunning failures are still contained.
+      await expect(service.handleExpiration()).rejects.toThrow('DB down');
     });
   });
 

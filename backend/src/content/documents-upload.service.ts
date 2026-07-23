@@ -18,6 +18,8 @@ import {
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
+/** Signed-URL TTL for the upload-file response (mirrors the /download path). */
+const SIGNED_URL_TTL_SECONDS = 3600;
 
 /** Minimal multipart-file shape (avoids a hard @types/multer dependency). */
 export interface UploadedFileLike {
@@ -84,15 +86,27 @@ export class DocumentsUploadService {
     return { url, path };
   }
 
-  /** POST /documents/upload-file — store bytes, return the storage URL. */
+  /**
+   * POST /documents/upload-file — store bytes, return a SHORT-LIVED SIGNED URL
+   * (+ the object path). R76: the `uploads` bucket holds sensitive medical/ID/HR
+   * bytes, so the read path (documents.mapper) deliberately never surfaces the
+   * permanent world-readable getPublicUrl. This endpoint previously returned
+   * exactly that permanent URL — re-exposing what the read path was hardened to
+   * hide. Return a 1-hour signed URL instead; the caller re-signs via the object
+   * path if it needs longer-lived access.
+   */
   async uploadFile(
     userId: string,
     file?: UploadedFileLike,
-  ): Promise<{ url: string }> {
+  ): Promise<{ url: string; path: string }> {
     this.assertFile(file);
     const tenantId = await this.tenant(userId);
-    const { url } = await this.putObject(tenantId, file);
-    return { url };
+    const { path } = await this.putObject(tenantId, file);
+    const { data } = await this.bucket().createSignedUrl(
+      path,
+      SIGNED_URL_TTL_SECONDS,
+    );
+    return { url: data?.signedUrl ?? '', path };
   }
 
   /** POST /documents — store bytes and persist the document metadata row. */

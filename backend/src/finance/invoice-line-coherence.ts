@@ -23,7 +23,12 @@ export function assertInvoiceLinesCoherent(
     if (
       item.quantity != null &&
       item.unit_price != null &&
-      quantity > 1 &&
+      // R77: was `quantity > 1`, which skipped FRACTIONAL lines (0<q<1, e.g. a
+      // half-term fee) — a client could then set amount ≠ q×unit_price and
+      // over/under-bill. Enforce coherence for any supplied q>0 except the q==1
+      // convention (where `amount` is the authoritative single-line total).
+      quantity > 0 &&
+      quantity !== 1 &&
       Math.abs((Number(item.amount) || 0) - quantity * unitPrice) > 0.01
     ) {
       throw new BadRequestException(

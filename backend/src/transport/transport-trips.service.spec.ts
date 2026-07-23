@@ -194,6 +194,29 @@ describe('TransportTripsService', () => {
       expect(prisma.transport_trips.update).not.toHaveBeenCalled();
     });
 
+    it('R77: refuses to flip a terminal (completed) trip status backward', async () => {
+      withTenant();
+      prisma.transport_trips.findFirst.mockResolvedValue({
+        id: 't1',
+        status: 'completed',
+      });
+      await expect(
+        service.update('u1', 't1', { status: 'scheduled' }),
+      ).rejects.toThrow(/completed/i);
+      expect(prisma.transport_trips.update).not.toHaveBeenCalled();
+    });
+
+    it('R77: a benign non-status edit on a completed trip is still allowed', async () => {
+      withTenant();
+      prisma.transport_trips.findFirst.mockResolvedValue({
+        id: 't1',
+        status: 'completed',
+      });
+      prisma.transport_trips.update.mockResolvedValue({ id: 't1' });
+      await service.update('u1', 't1', { notes: 'corrected note' });
+      expect(prisma.transport_trips.update).toHaveBeenCalled();
+    });
+
     it('rejects repointing to a cross-tenant route_id (IDOR guard)', async () => {
       withTenant();
       prisma.transport_trips.findFirst.mockResolvedValue({ id: 't1' });

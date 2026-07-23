@@ -189,7 +189,7 @@ describe('PaymentsWriteService', () => {
           payment_method: 'cash',
           status: 'completed',
         } as any),
-      ).rejects.toThrow(/over-collect/i);
+      ).rejects.toThrow(/over-cred|over-collect/i);
     });
 
     it('does NOT credit the invoice for a non-completed payment', async () => {

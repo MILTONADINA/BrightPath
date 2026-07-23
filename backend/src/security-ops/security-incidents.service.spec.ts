@@ -85,10 +85,20 @@ describe('SecurityIncidentsService', () => {
       expect(data.occurred_at).toEqual(new Date(when));
     });
 
-    it('idempotent replay: updates an existing incident with the same id', async () => {
-      prisma.security_incidents.findFirst.mockResolvedValue({ id: 'fixed-id' });
-      await service.create({ ...dto(), id: 'fixed-id' }, USER);
-      expect(prisma.security_incidents.update).toHaveBeenCalled();
+    it('R77: idempotent replay is a NO-OP — returns the existing row, never overwrites investigation state', async () => {
+      // Server-side state after a supervisor resolved + investigated it.
+      const resolved = {
+        id: 'fixed-id',
+        status: 'resolved',
+        witnesses: ['w1'],
+        persons_involved: ['p1'],
+        action_taken: 'Detained and reported',
+      };
+      prisma.security_incidents.findFirst.mockResolvedValue(resolved);
+      const result = await service.create({ ...dto(), id: 'fixed-id' }, USER);
+      // The replay must NOT reopen ('open') or wipe the investigation arrays.
+      expect(result).toBe(resolved);
+      expect(prisma.security_incidents.update).not.toHaveBeenCalled();
       expect(prisma.security_incidents.create).not.toHaveBeenCalled();
     });
 

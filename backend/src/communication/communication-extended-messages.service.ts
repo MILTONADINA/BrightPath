@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
@@ -9,19 +13,10 @@ import {
 } from './dto/comm-extended-messages.dto';
 import { COMM_ADMIN_ROLES } from './comm-admin.access';
 import { CommunicationPolicyService } from './communication-policy.service';
-
-// Resolve a singular role (e.g. 'parent') to its broad audience label so the
-// admin-only / teacher→parent / mass-approval gates see the true fan-out breadth.
-function canonicalAudience(recipientType: string): string {
-  const k = String(recipientType).trim().toLowerCase();
-  if (k === 'parent') return 'all_parents';
-  if (k === 'student') return 'all_students';
-  if (['teacher', 'class_teacher', 'hod', 'hod_tvet'].includes(k))
-    return 'all_teachers';
-  if (['admin', 'school_admin', 'finance', 'bursar', 'principal'].includes(k))
-    return 'all_staff';
-  return k;
-}
+import {
+  canonicalAudience,
+  SCHOOL_STAFF_ROLES,
+} from './comm-messages-audience';
 
 /** Extended portal messaging: audience broadcasts + the parent→school channel. */
 @Injectable()
@@ -149,14 +144,19 @@ export class CommunicationExtendedMessagesService {
     }
 
     const admins = await this.prisma.user_roles.findMany({
-      where: {
-        tenant_id: tenantId,
-        role: { in: ['admin', 'school_admin', 'principal'] },
-      },
+      where: { tenant_id: tenantId, role: { in: SCHOOL_STAFF_ROLES } },
       select: { user_id: true },
       take: 200,
     });
     const adminIds = [...new Set(admins.map((a) => a.user_id))];
+
+    // R77: a zero-recipient message previously persisted + returned success:true
+    // (silently undelivered). Fail honestly so the parent isn't misled.
+    if (adminIds.length === 0) {
+      throw new BadRequestException(
+        'No school staff are available to receive this message; please contact the school directly.',
+      );
+    }
 
     const message = await this.prisma.messages.create({
       data: {

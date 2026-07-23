@@ -109,7 +109,21 @@ export class TransportTripsService {
     // Re-assert tenant ownership of the trip before mutating.
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('Trip not found');
-    await this.findOne(userId, id);
+    const existing = await this.findOne(userId, id);
+    // R77: terminal state-machine guard (mirrors maintenance-requests). A bare
+    // `status: dto.status` write would let a completed/cancelled trip be flipped
+    // back to scheduled/in_progress, resurrecting a finished trip into live
+    // rosters/dashboards. Refuse a STATUS change off a terminal row; benign
+    // non-status field edits stay allowed.
+    if (
+      dto.status !== undefined &&
+      dto.status !== existing.status &&
+      (existing.status === 'completed' || existing.status === 'cancelled')
+    ) {
+      throw new BadRequestException(
+        `Trip is ${existing.status} and its status cannot be changed`,
+      );
+    }
     // A repointed route/driver must belong to the caller's tenant too.
     if (dto.route_id) await assertRouteInTenant(this.prisma, dto.route_id, tenantId);
     if (dto.driver_id)

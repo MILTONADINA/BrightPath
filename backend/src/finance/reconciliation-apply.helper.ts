@@ -90,7 +90,14 @@ export async function applyPaymentToInvoiceRun(
     data: { amount_paid: { increment: amt } },
   });
   if (credited.count > 0) {
-    await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+    // R77: validateReconcileAmount ran on a STALE pre-read and the terminal-status
+    // WHERE does not cap the increment against the balance, so two concurrent
+    // reconciles onto one invoice both pass and push amount_paid past total.
+    // Enforce the over-credit backstop on the post-increment read (rolls the tx
+    // back on paid>total), mirroring the credit-note + creditInvoice paths.
+    await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, {
+      enforceNoOverCredit: true,
+    });
   }
   return true;
 }

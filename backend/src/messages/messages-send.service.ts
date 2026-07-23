@@ -151,19 +151,30 @@ export class MessagesSendService {
     tenantId: string,
     content: string,
   ) {
-    const participants = await this.prisma.conversation_participants.findMany({
-      where: {
-        conversation_id: conversationId,
-        tenant_id: tenantId,
-        left_at: null,
-      },
-      select: { user_id: true },
-      take: 100,
-    });
-
-    const recipientIds = participants
-      .map((p) => p.user_id)
-      .filter((id) => id !== senderId);
+    // R77: page the FULL active participant set (a class-wide conversation can
+    // exceed 100) via keyset — a bare take:100 silently gave everyone past the
+    // 100th no message notification.
+    const recipientIds: string[] = [];
+    let cursor: string | undefined;
+    for (;;) {
+      const batch = await this.prisma.conversation_participants.findMany({
+        where: {
+          conversation_id: conversationId,
+          tenant_id: tenantId,
+          left_at: null,
+          ...(cursor ? { id: { gt: cursor } } : {}),
+        },
+        select: { id: true, user_id: true },
+        orderBy: { id: 'asc' },
+        take: 500,
+      });
+      if (!batch.length) break;
+      for (const p of batch) {
+        if (p.user_id !== senderId) recipientIds.push(p.user_id);
+      }
+      if (batch.length < 500) break;
+      cursor = batch[batch.length - 1].id;
+    }
     const sender = await this.prisma.profiles.findUnique({
       where: { id: senderId },
       select: { full_name: true },

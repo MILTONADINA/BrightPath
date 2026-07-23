@@ -71,4 +71,32 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
       data: { status: 'partial' },
     });
   });
+
+  // R77: over-credit backstop (concurrent credits push amount_paid past total).
+  it('R77: a POSITIVE credit whose post-increment paid EXCEEDS total rolls the tx back', async () => {
+    // Post-increment re-read shows the invoice over-credited (1200 of 1000).
+    findFirst.mockResolvedValue({ amount_paid: 1200, total_amount: 1000 });
+    await expect(creditInvoice(tx as never, T, INV, 600)).rejects.toThrow(
+      /over-credit/i,
+    );
+  });
+
+  it('R77: paying EXACTLY in full (paid==total) is allowed, not treated as over-credit', async () => {
+    findFirst.mockResolvedValue({ amount_paid: 1000, total_amount: 1000 });
+    const status = await creditInvoice(tx as never, T, INV, 500);
+    expect(status).toBe('paid');
+  });
+
+  it('R77: setInvoiceStatusFromCurrentPaid does NOT enforce the cap unless asked', async () => {
+    // A pre-existing paid>total (not caused by this call) must not throw by default.
+    findFirst.mockResolvedValue({ amount_paid: 1200, total_amount: 1000 });
+    await expect(
+      setInvoiceStatusFromCurrentPaid(tx as never, T, INV),
+    ).resolves.toBe('paid');
+    await expect(
+      setInvoiceStatusFromCurrentPaid(tx as never, T, INV, {
+        enforceNoOverCredit: true,
+      }),
+    ).rejects.toThrow(/over-credit/i);
+  });
 });

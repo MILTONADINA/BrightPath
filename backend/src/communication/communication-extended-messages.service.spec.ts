@@ -319,19 +319,19 @@ describe('CommunicationExtendedMessagesService', () => {
       expect(res).toEqual({ success: true, messageId: 'msg-1' });
     });
 
-    it('creates the message without recipients when no admins exist', async () => {
+    it('R77: THROWS (does not silently persist an undeliverable message) when no staff can receive it', async () => {
       prisma.user_roles.findMany.mockResolvedValueOnce([]);
 
-      const res = await service.parentToSchool('t-1', 'parent-1', {
-        studentId: 's-1',
-        body: 'Hello',
-      });
-
-      const createArg = prisma.messages.create.mock.calls[0][0];
-      // falsy adminIds.length arm -> no message_recipients spread.
-      expect(createArg.data.message_recipients).toBeUndefined();
+      // Previously persisted with zero recipients + returned success:true —
+      // a parent told the message was sent when it went nowhere.
+      await expect(
+        service.parentToSchool('t-1', 'parent-1', {
+          studentId: 's-1',
+          body: 'Hello',
+        }),
+      ).rejects.toThrow(/No school staff/i);
+      expect(prisma.messages.create).not.toHaveBeenCalled();
       expect(notifications.sendNotification).not.toHaveBeenCalled();
-      expect(res).toEqual({ success: true, messageId: 'msg-1' });
     });
 
     it('dedupes admin ids before notifying', async () => {

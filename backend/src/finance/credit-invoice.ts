@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   invoiceStatusForPaid,
@@ -23,6 +24,13 @@ export async function setInvoiceStatusFromCurrentPaid(
   tx: Tx,
   tenantId: string,
   invoiceId: string,
+  // R77: when the caller just applied a POSITIVE credit, enforce the
+  // over-credit invariant on the SAME post-increment read (no extra query). The
+  // atomic {increment} + terminal-status WHERE does NOT cap paid against total,
+  // and callers validate on a STALE pre-read, so two concurrent credits both
+  // pass and push amount_paid past total_amount (phantom overpayment → inflated
+  // refund headroom). paid==total is fine; only OVER (>0.01) rolls the tx back.
+  opts: { enforceNoOverCredit?: boolean } = {},
 ): Promise<string | null> {
   const current = await tx.invoices.findFirst({
     where: { id: invoiceId, tenant_id: tenantId },
@@ -30,10 +38,14 @@ export async function setInvoiceStatusFromCurrentPaid(
   });
   if (!current) return null;
 
-  const status = invoiceStatusForPaid(
-    Number(current.amount_paid) || 0,
-    Number(current.total_amount) || 0,
-  );
+  const paid = Number(current.amount_paid) || 0;
+  const total = Number(current.total_amount) || 0;
+  if (opts.enforceNoOverCredit && total > 0 && paid - total > 0.01) {
+    throw new BadRequestException(
+      `Payment would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
+    );
+  }
+  const status = invoiceStatusForPaid(paid, total);
   await tx.invoices.updateMany({
     where: { id: invoiceId, tenant_id: tenantId },
     data: { status },
@@ -91,5 +103,11 @@ export async function creditInvoice(
   });
   if (claimed.count === 0) return null;
 
-  return setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+  // R77: enforce the over-credit backstop on the SAME post-increment read for a
+  // positive credit (negative reversals already have the gte guard above). This
+  // makes over-credit structurally impossible for EVERY creditInvoice caller
+  // (webhook/reconcile-single/reconcile-multi) with no extra query.
+  return setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, {
+    enforceNoOverCredit: paymentAmount > 0,
+  });
 }

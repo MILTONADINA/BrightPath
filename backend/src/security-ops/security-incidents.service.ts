@@ -43,17 +43,19 @@ export class SecurityIncidentsService {
     };
 
     if (data.id) {
-      // Idempotent offline replay: upsert on the client-supplied id, scoped to
-      // the tenant on update so a guessed id can't overwrite another tenant.
+      // Idempotent offline replay: the officer's device only ever CREATES an
+      // incident (this is CreateIncidentDto); investigation state — status,
+      // witnesses, persons_involved, action_taken — is populated SERVER-SIDE by
+      // the supervisor resolve path on the same table. R77: overwriting the row
+      // with this fresh-report payload on replay silently REOPENED a resolved
+      // incident (status→'open') and WIPED the investigation record (witnesses/
+      // persons_involved→[]). A replay of an already-recorded id is therefore a
+      // pure no-op — return the existing row untouched, never re-stamp it.
       const existing = await this.prisma.security_incidents.findFirst({
         where: { id: data.id, tenant_id: tenantId },
-        select: { id: true },
       });
       if (existing) {
-        return this.prisma.security_incidents.update({
-          where: { id: data.id },
-          data: { ...payload, updated_at: now },
-        });
+        return existing;
       }
       return this.prisma.security_incidents.create({
         data: {

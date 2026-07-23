@@ -329,7 +329,8 @@ describe('applyPaymentUpdate (R6-20)', () => {
         status: 'completed',
         amount: 800,
       }),
-    ).rejects.toThrow(/over-collect/);
+      // R77: the centralized creditInvoice over-credit backstop now fires first.
+    ).rejects.toThrow(/over-cred|over-collect/i);
   });
 
   it('R-over-balance: allows a PATCH that exactly fills the remaining balance', async () => {

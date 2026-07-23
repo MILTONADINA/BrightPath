@@ -177,6 +177,7 @@ describe('GradesWorkflowController', () => {
       'OK',
       'user-1',
       'tenant-1',
+      mockReq.userRoles, // R75: dept-binding roles forwarded
     );
   });
 
@@ -216,6 +217,8 @@ describe('GradesWorkflowController', () => {
       'a-1',
       'Errors',
       'tenant-1',
+      'user-1',
+      mockReq.userRoles, // R75: dept-binding identity forwarded
     );
   });
 

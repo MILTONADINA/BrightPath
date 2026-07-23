@@ -219,9 +219,9 @@ export function AppSidebar() {
       {!collapsed && (
         <>
           <Separator />
-          <Box sx={{ p: { lg: 2 }, fontSize: { lg: '0.75rem' } ,  p: 3.5, fontSize: '1.125rem', color: 'text.secondary', flexShrink: 0 }}>
-            <Box component="p" sx={{ fontSize: { lg: '0.875rem' } ,  fontWeight: 500, fontSize: '1.25rem' }}>SchoolHub</Box>
-            <Box component="p" sx={{ mt: { lg: 0.5 }, fontSize: { lg: '0.75rem' } ,  mt: 1.5, fontSize: '1.125rem' }}>School Management System</Box>
+          <Box sx={{ p: 3.5, fontSize: '1.125rem', color: 'text.secondary', flexShrink: 0 }}>
+            <Box component="p" sx={{ fontWeight: 500, fontSize: '1.25rem' }}>SchoolHub</Box>
+            <Box component="p" sx={{ mt: 1.5, fontSize: '1.125rem' }}>School Management System</Box>
           </Box>
         </>
       )}

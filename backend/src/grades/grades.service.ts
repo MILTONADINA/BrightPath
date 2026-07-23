@@ -149,15 +149,10 @@ export class GradesService {
   getAssessmentScores(id: string, tenantId: string) {
     return this.assessments.getAssessmentScores(id, tenantId);
   }
-  verifyAssessmentAsHOD(
-    id: string,
-    approved: boolean,
-    notes: string,
-    userId: string,
-    tenantId: string,
-  ) {
+  // prettier-ignore
+  verifyAssessmentAsHOD(id: string, approved: boolean, notes: string, userId: string, tenantId: string, roles?: string[]) {
     const w = this.assessmentsWorkflow;
-    return w.verifyAssessmentAsHOD(id, approved, notes, userId, tenantId);
+    return w.verifyAssessmentAsHOD(id, approved, notes, userId, tenantId, roles);
   }
   verifyAssessmentAsExamOfficer(
     id: string,
@@ -178,8 +173,10 @@ export class GradesService {
   releaseGrades(id: string, tenantId: string) {
     return this.assessmentsWorkflow.releaseGrades(id, tenantId);
   }
-  rejectAssessment(id: string, reason: string, tenantId: string) {
-    return this.assessmentsWorkflow.rejectAssessment(id, reason, tenantId);
+  // prettier-ignore
+  rejectAssessment(id: string, reason: string, tenantId: string, userId?: string, roles?: string[]) {
+    // prettier-ignore
+    return this.assessmentsWorkflow.rejectAssessment(id, reason, tenantId, userId, roles);
   }
   importGrades(
     id: string,

@@ -27,7 +27,7 @@ interface StudentActionButtonsProps {
 export function StudentActionButtons({ studentId, onView, onEdit, onDelete, isDeleting }: StudentActionButtonsProps) {
   return (
     <TooltipProvider>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, gap: { md: 0.5 } }}>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button

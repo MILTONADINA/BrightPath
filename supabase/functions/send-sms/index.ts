@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
 
 interface SendSMSRequest {
   phone_number: string;
@@ -94,6 +95,33 @@ serve(async (req: Request) => {
         }
       }
     };
+
+    // Server-side consent enforcement (2026-07-23): an EXPLICIT opt-out
+    // (revoked data_processing_consents row, no re-grant) blocks the send here
+    // regardless of any client-side check. Absence of consent rows allows
+    // (legitimate-interest default for school operational messages). Both the
+    // raw and formatted phone are checked — profiles.phone format varies.
+    const { blocked } = await filterOptedOutPhones(
+      supabase,
+      tenant_id,
+      [...new Set([formattedPhone, phone_number])],
+      "sms",
+    );
+    if (blocked.length > 0) {
+      await logSms("blocked_optout", "consent");
+      return new Response(
+        JSON.stringify({
+          success: false,
+          blocked: true,
+          reason: "recipient_opted_out",
+          message: "Recipient has opted out of SMS messages",
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
 
     if (!africasTalkingApiKey && !infobipApiKey) {
       // Simulation mode

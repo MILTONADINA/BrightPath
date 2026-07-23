@@ -64,9 +64,9 @@ export default function OfflinePacksPage() {
 
       {/* Packs Grid */}
       {isLoading ? (
-        <Box sx={{ py: { sm: 6 }, fontSize: { sm: '1rem' } ,  textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>Loading packs...</Box>
+        <Box sx={{ textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>Loading packs...</Box>
       ) : filteredPacks.length === 0 ? (
-        <Box sx={{ py: { sm: 6 } ,  textAlign: 'center', py: 8 }}>
+        <Box sx={{ textAlign: 'center', py: 8 }}>
           <DownloadIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mx: 'auto', mb: { sm: 2 } }} />
           <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>
             {searchQuery ? "No packs found" : "No offline packs available"}
@@ -91,7 +91,7 @@ export default function OfflinePacksPage() {
       )}
 
       {/* Info Footer */}
-      <Box sx={{ mt: { sm: 6 }, p: { sm: 3 } ,  mt: 8, p: 4, bgcolor: 'action.hover', borderRadius: '8px' }}>
+      <Box sx={{ mt: 8, p: 4, bgcolor: 'action.hover', borderRadius: '8px' }}>
         <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>About Offline Packs</Box>
         <Box component="ul" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.5 }, fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
           <li>• Download once and access content without internet</li>

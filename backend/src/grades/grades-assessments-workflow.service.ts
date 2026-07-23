@@ -5,6 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -12,6 +13,7 @@ import {
   isPrivilegedAssessmentRole,
   type AssessmentCaller,
 } from '../assessments/assessment-ownership';
+import { assertHodAuthorityAudited } from './hod-department-guard';
 
 // Assessment status-transition workflow extracted from
 // GradesAssessmentsService for Q-10. Each method is a status change
@@ -22,7 +24,10 @@ import {
 
 @Injectable()
 export class GradesAssessmentsWorkflowService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   private async ensureExists(id: string, tenantId: string) {
     const found = await this.prisma.assessments.findFirst({
@@ -122,10 +127,14 @@ export class GradesAssessmentsWorkflowService {
     id: string,
     approved: boolean,
     _notes: string,
-    _userId: string,
+    userId: string,
     tenantId: string,
+    roles?: string[],
   ) {
     await this.ensureExists(id, tenantId);
+    // R75: dept-bind the HOD (blanket @Roles let a Science HOD verify History);
+    // derived via subject->staff assignments->staff_departments, see the guard.
+    await this.assertHodAuthority(id, userId, tenantId, roles, 'verify-hod');
     // HOD verification acts on a teacher-submitted assessment: approve ->
     // verified, reject -> bounces back to draft for the teacher. The portal only
     // shows the HOD-verify button for status='submitted' (GradeVerificationPage),
@@ -136,6 +145,23 @@ export class GradesAssessmentsWorkflowService {
       ['submitted'],
       approved ? 'verified' : 'draft',
     );
+  }
+
+  /** R75 shared dept-authority gate for the HOD-facing named transitions. */
+  private assertHodAuthority(
+    id: string,
+    userId: string,
+    tenantId: string,
+    roles: string[] | undefined,
+    action: string,
+  ) {
+    return assertHodAuthorityAudited(this.prisma, this.audit, {
+      userId,
+      tenantId,
+      assessmentId: id,
+      roles,
+      action,
+    });
   }
 
   async verifyAssessmentAsExamOfficer(
@@ -156,8 +182,18 @@ export class GradesAssessmentsWorkflowService {
     return this.transition(id, tenantId, ['verified'], 'released');
   }
 
-  async rejectAssessment(id: string, _reason: string, tenantId: string) {
+  async rejectAssessment(
+    id: string,
+    _reason: string,
+    tenantId: string,
+    userId?: string,
+    roles?: string[],
+  ) {
     await this.ensureExists(id, tenantId);
+    // R75: same dept binding as verify-hod — reject is HOD-reachable too.
+    if (userId) {
+      await this.assertHodAuthority(id, userId, tenantId, roles, 'reject');
+    }
     // Reject bounces a verified assessment back to draft.
     return this.transition(id, tenantId, ['verified'], 'draft');
   }

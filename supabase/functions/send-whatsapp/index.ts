@@ -21,6 +21,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
+import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
 import { buildWhatsAppLogRow } from "./delivery-log.ts";
 
 interface SendWhatsAppRequest {
@@ -161,9 +162,27 @@ serve(async (req) => {
     }
 
     // Normalize recipients to array
-    const recipients = Array.isArray(to) ? to : [to];
+    const allRecipients = Array.isArray(to) ? to : [to];
+    // Server-side consent enforcement (2026-07-23): drop recipients with an
+    // EXPLICIT opt-out (revoked data_processing_consents row, no re-grant) —
+    // absence of rows allows (legitimate-interest default for school comms).
+    // Checks raw + formatted forms; the send continues for the remainder.
+    const { allowed, blocked } = await filterOptedOutPhones(
+      supabase,
+      tenantId,
+      [...new Set([...allRecipients, ...allRecipients.map(formatPhoneNumber)])],
+      "whatsapp",
+    );
+    const blockedSet = new Set(blocked);
+    const recipients = allRecipients.filter(
+      (r) => !blockedSet.has(r) && !blockedSet.has(formatPhoneNumber(r)),
+    );
+    void allowed;
     const messageIds: string[] = [];
     const errors: string[] = [];
+    if (blocked.length > 0) {
+      errors.push(`${blocked.length} recipient(s) skipped: opted out`);
+    }
 
     for (const recipient of recipients) {
       // Format phone number (ensure it starts with country code)

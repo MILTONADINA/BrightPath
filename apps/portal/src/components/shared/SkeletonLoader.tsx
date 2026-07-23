@@ -55,7 +55,7 @@ export function DashboardSkeletonLoader() {
   return (
     <Box sx={{ '& > * + *': { mt: 3 } }} role="status" aria-label="Loading dashboard">
       {/* Stats cards skeleton */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2, gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } }}>
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={`stat-${i}`}>
             <CardContent sx={{ pt: 3, display: 'flex', flexDirection: 'column', gap: 1 }}>

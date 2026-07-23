@@ -20737,7 +20737,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Reject an assessment — returns to teacher for corrections",
+        "summary": "Reject an assessment back to the teacher",
         "tags": [
           "Grades"
         ]

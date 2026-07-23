@@ -27,10 +27,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
-/**
- * Grades Verification Controller (split from GradesWorkflowController)
- * Handles assessment verification workflow.
- */
+/** Grades Verification Controller (split from GradesWorkflowController). */
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
 @Controller('grades')
@@ -56,6 +53,7 @@ export class GradesVerificationController {
       body.notes || '',
       req.user.sub,
       req.user.tenant_id || '',
+      req.userRoles, // R75: dept-binds a plain HOD
     );
   }
 
@@ -90,9 +88,7 @@ export class GradesVerificationController {
 
   @Post('assessments/:id/reject')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  @ApiOperation({
-    summary: 'Reject an assessment — returns to teacher for corrections',
-  })
+  @ApiOperation({ summary: 'Reject an assessment back to the teacher' })
   @ApiParam({ name: 'id', format: 'uuid' })
   rejectAssessment(
     @Param('id', ParseUUIDPipe) id: string,
@@ -103,6 +99,8 @@ export class GradesVerificationController {
       id,
       body.reason,
       req.user.tenant_id || '',
+      req.user.sub,
+      req.userRoles, // R75: dept-binds a plain HOD
     );
   }
 

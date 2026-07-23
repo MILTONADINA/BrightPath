@@ -1,0 +1,103 @@
+// Locks the 2026-07-23 server-side consent decision: EXPLICIT opt-out blocks,
+// absence allows (legitimate-interest default), re-grant after a revoke
+// re-allows, and every lookup failure fails OPEN (a consent-infra outage must
+// never silently block fee reminders school-wide).
+//
+// Run: deno test --no-check supabase/functions/_shared/consent-optout_test.ts
+import {
+  assert,
+  assertEquals,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import {
+  computeOptedOutUserIds,
+  filterOptedOutPhones,
+} from "./consent-optout.ts";
+
+Deno.test("computeOptedOutUserIds — revoked with no re-grant = opted out", () => {
+  const out = computeOptedOutUserIds([
+    { user_id: "u-1", revoked_at: "2026-07-01T00:00:00Z" },
+  ]);
+  assert(out.has("u-1"));
+});
+
+Deno.test("computeOptedOutUserIds — re-grant after revoke re-allows", () => {
+  const out = computeOptedOutUserIds([
+    { user_id: "u-1", revoked_at: "2026-07-01T00:00:00Z" },
+    { user_id: "u-1", revoked_at: null }, // later re-grant (active row)
+  ]);
+  assertEquals(out.size, 0);
+});
+
+Deno.test("computeOptedOutUserIds — no rows at all = allowed", () => {
+  assertEquals(computeOptedOutUserIds([]).size, 0);
+});
+
+// ---------------------------------------------------------------------------
+
+type Table = { rows: unknown[]; error?: { message: string } };
+
+function makeSupabase(tables: Record<string, Table>) {
+  return {
+    from(table: string) {
+      const t = tables[table] ?? { rows: [] };
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        in: () =>
+          Promise.resolve(
+            t.error ? { data: null, error: t.error } : { data: t.rows, error: null },
+          ),
+      };
+      return chain;
+    },
+  };
+}
+
+Deno.test("filterOptedOutPhones — opted-out profile's phone is blocked", async () => {
+  const supabase = makeSupabase({
+    profiles: { rows: [{ id: "u-1", phone: "+254700000001" }] },
+    data_processing_consents: {
+      rows: [{ user_id: "u-1", revoked_at: "2026-07-01T00:00:00Z" }],
+    },
+  });
+  const res = await filterOptedOutPhones(
+    supabase,
+    "t-1",
+    ["+254700000001", "+254700000002"],
+    "sms",
+  );
+  assertEquals(res.blocked, ["+254700000001"]);
+  // The unmatched phone stays allowed — cannot attribute an opt-out to it.
+  assertEquals(res.allowed, ["+254700000002"]);
+});
+
+Deno.test("filterOptedOutPhones — no consent rows = everything allowed", async () => {
+  const supabase = makeSupabase({
+    profiles: { rows: [{ id: "u-1", phone: "+254700000001" }] },
+    data_processing_consents: { rows: [] },
+  });
+  const res = await filterOptedOutPhones(supabase, "t-1", ["+254700000001"], "sms");
+  assertEquals(res.blocked, []);
+  assertEquals(res.allowed, ["+254700000001"]);
+});
+
+Deno.test("filterOptedOutPhones — missing tenant fails open (all allowed)", async () => {
+  const res = await filterOptedOutPhones(
+    makeSupabase({}),
+    undefined,
+    ["+254700000001"],
+    "sms",
+  );
+  assertEquals(res.allowed, ["+254700000001"]);
+  assertEquals(res.blocked, []);
+});
+
+Deno.test("filterOptedOutPhones — consent lookup ERROR fails open", async () => {
+  const supabase = makeSupabase({
+    profiles: { rows: [{ id: "u-1", phone: "+254700000001" }] },
+    data_processing_consents: { rows: [], error: { message: "boom" } },
+  });
+  const res = await filterOptedOutPhones(supabase, "t-1", ["+254700000001"], "sms");
+  assertEquals(res.blocked, []);
+  assertEquals(res.allowed, ["+254700000001"]);
+});

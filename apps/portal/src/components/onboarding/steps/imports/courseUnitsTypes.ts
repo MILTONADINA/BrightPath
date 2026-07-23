@@ -1,5 +1,6 @@
-export interface ValidationError {
 import { parseCsvLine } from "@/lib/csv/parseCsvLine";
+
+export interface ValidationError {
   row: number;
   field: string;
   message: string;

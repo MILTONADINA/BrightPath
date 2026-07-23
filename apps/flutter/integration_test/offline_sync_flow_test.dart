@@ -55,7 +55,9 @@ class _RecordingApiClient implements ApiClient {
   }
 
   @override
-  Future<Response<T>> delete<T>(String path) async {
+  // ApiClient.delete gained {Object? data} (R52 class); an override must accept
+  // at least the parent's named params or the file fails to compile.
+  Future<Response<T>> delete<T>(String path, {Object? data}) async {
     calls.add('DELETE $path');
     return _ok<T>(path);
   }

@@ -88,9 +88,11 @@ class _SpyErrorHandler extends ErrorInterceptorHandler {
   }
 
   @override
-  void reject(DioException error) {
+  // dio 5.10 added the optional positional callFollowingErrorInterceptor —
+  // an override must accept at least the parent's positionals or it won't compile.
+  void reject(DioException error, [bool callFollowingErrorInterceptor = false]) {
     rejectedError = error;
-    super.reject(error);
+    super.reject(error, callFollowingErrorInterceptor);
   }
 }
 

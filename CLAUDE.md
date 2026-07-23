@@ -69,8 +69,8 @@ supabase/           → PostgreSQL        → DB, Auth, Edge Functions, Migratio
 
 ### 4. Auto-Generated Files Are Off-Limits
 Do not edit:
-- `src/integrations/supabase/types.ts`
-- `src/integrations/supabase/client.ts`
+- `apps/portal/src/integrations/supabase/types.ts`
+- `apps/portal/src/integrations/supabase/client.ts`
 - `supabase/config.toml`
 - Any generated OpenAPI client code
 
@@ -147,7 +147,7 @@ See `docs/architecture/ROUTE_CLASSIFICATION.md` for full inventory.
 ```bash
 # Web development
 pnpm install                         # Install all workspace deps
-pnpm --filter portal dev             # Portal (localhost:8080)
+pnpm --filter @brightpath/portal dev # Portal (localhost:8080)
 pnpm --filter marketing dev          # Marketing (localhost:3000)
 pnpm --filter backend start:dev      # Backend (localhost:3000)
 
@@ -157,7 +157,7 @@ cd apps/flutter && flutter build apk  # Build Android APK
 cd apps/flutter && flutter build ios  # Build iOS
 
 # Testing
-pnpm --filter portal test            # Frontend unit tests (Vitest)
+pnpm --filter @brightpath/portal test # Frontend unit tests (Vitest)
 pnpm --filter backend test           # Backend tests (Jest)
 cd apps/flutter && flutter test       # Flutter unit/widget tests
 
@@ -165,7 +165,7 @@ cd apps/flutter && flutter test       # Flutter unit/widget tests
 pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.json)
 ```
 
-> **Note:** The pnpm workspace (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `backend`) is live — `pnpm --filter <project> <script>` works from the repo root for all web surfaces and the backend. The Flutter project is a standalone Dart/pub project (run from `apps/flutter`).
+> **Note:** The pnpm workspace (`pnpm-workspace.yaml`: `apps/*`, `packages/*`, `backend`) is live — `pnpm --filter <name> <script>` works from the repo root. Filters match **package names**, not directories: portal is `@brightpath/portal`, marketing is `marketing`, backend is `backend`. The Flutter project is a standalone Dart/pub project (run from `apps/flutter`).
 
 ---
 
@@ -173,7 +173,8 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 
 | File | Purpose |
 |------|---------|
-| `CLAUDE.md` | This file — operating rules |
+| `CLAUDE.md` | This file — operating rules (canonical) |
+| `AGENTS.md` | Near-copy of this file for other AI tools — CLAUDE.md is canonical; mirror rule edits into it |
 | `docs/architecture/MULTI_SURFACE_BLUEPRINT.md` | Full architecture blueprint |
 | `docs/architecture/NATIVE_APP_ARCHITECTURE.md` | Flutter native app architecture package |
 | `docs/architecture/ADR/ADR-001-MULTI-SURFACE-DELIVERY.md` | Platform delivery decisions |
@@ -191,6 +192,9 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 - PreToolUse hooks in `.claude/hooks/` enforce edits mechanically: `god-files-guard.mjs`
   (denies growing over-limit files), `guard-invariants.mjs` (architecture invariants),
   `guard-dangerous-bash.mjs`. Don't fight a deny — fix the underlying violation.
+- God-file caps (plan edits UNDER them): backend `*.service.ts` ≤200 lines,
+  `*.controller.ts` ≤150, portal src ≤300, flutter lib ≤200. Specs are exempt.
+  Over the cap → extract to a new `-helper.ts`/`-guard.ts` file (uncapped).
 - Semgrep rules live in `.claude/semgrep/` (`brightpath-invariants.yml`) — add new
   invariant checks there, not as one-off scripts.
 - `docs/audit/VERIFICATION.md` is the canonical verification battery. Re-run the relevant
@@ -198,6 +202,36 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
 - CI gate `openapi-freshness` (`.github/workflows/code-quality-gates.yml`) fails PRs that
   change controllers/DTOs without regenerating `backend/openapi.json`
   (`cd backend && npm run swagger:export`) — keeps the Dart SDK contract honest.
+
+### Verification battery (run before claiming anything is fixed)
+
+- Backend (authoritative): check `docker info` FIRST — a dead daemon makes the run
+  "exit 0" with an empty log (false green); start with `open -a Docker`. Then:
+  `docker run --rm -v "$PWD/backend":/app -v bp_nm:/app/node_modules -v bp_npmcache:/root/.npm -w /app node:24 bash -c "npm run test:cov -- --maxWorkers=2"`
+  Mount `backend/`, NOT the repo root (`test:cov` lives in backend/package.json).
+  Named volumes bp_nm/bp_npmcache are required (npm registry flaky from macOS VM).
+  Coverage gate: 99/99/99/80 (lines/stmts/funcs/branches).
+- Fast local CI mirror: `bash scripts/ci-local-gates.sh` — 6 gates (god-files ×4,
+  unbounded findMany, tsc build). tsc gate matters: ts-jest is transpile-only, so
+  unit tests DON'T catch type errors that break the deploy build.
+- Edge functions: `deno test --no-lock --no-check --allow-all supabase/functions/<fn>/<test>.ts`
+  (`--no-check` required: `deno check` fails on a pre-existing npm:@types/node
+  resolution issue unrelated to your change).
+
+### Recurring correctness invariants (75 audit rounds keep re-finding these)
+
+- Backend Prisma connects as **service_role → BYPASSES RLS**. An explicit
+  `tenant_id` in every WHERE is the ONLY tenant isolation on the backend path.
+- supabase-js (edge functions) **resolves with `{ error }`, never throws** — an
+  unchecked `.insert()/.update()/.rpc()` silently swallows failures. Check every
+  write whose loss leaves money/auth/entitlement state inconsistent.
+- `@db.Decimal` serializes to a JSON **string**. Before any date/money fix,
+  verify the actual column type (`@db.Date` vs `@db.Timestamptz`) in
+  `backend/prisma/schema.prisma` — on the CORRECT model, not a same-named column.
+- Student soft-delete cascades ONLY to **active memberships** (enrolments, beds,
+  transport — see `student-soft-delete.helper.ts`). Financial and academic
+  history is retained BY DESIGN — do not "fix" withdrawn students out of
+  financial reports or grade exports.
 
 ---
 

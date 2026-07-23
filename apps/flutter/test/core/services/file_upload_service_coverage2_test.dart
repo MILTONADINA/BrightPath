@@ -130,8 +130,9 @@ void main() {
         'a missing uploadUrl in step 1 propagates a FileUploadException out of '
         'upload()', () async {
       final ctx = await buildOnlineService(bodies: {
-        // Present-but-incomplete payload: fileId only → source rejects it.
-        '/files/upload-url': () => {'fileId': 'no-url'},
+        // Present-but-incomplete payload: path only, no uploadUrl → the R64
+        // contract ({uploadUrl, path}) rejects it.
+        '/files/upload-url': () => {'path': 'uploads/no-url.bin'},
       },);
       final file = _makeTempFile('fus_cov2_missing_url.bin');
 
@@ -141,7 +142,7 @@ void main() {
           isA<FileUploadException>().having(
             (e) => e.message,
             'message',
-            contains('missing uploadUrl or fileId'),
+            contains('missing uploadUrl or path'),
           ),
         ),
       );
@@ -154,8 +155,9 @@ void main() {
       // so putToStorage fails with a connectionError that the source wraps.
       final ctx = await buildOnlineService(bodies: {
         '/files/upload-url': () => {
+              // R64 contract: {uploadUrl, path} — fileId no longer exists.
               'uploadUrl': 'http://127.0.0.1:1/refused',
-              'fileId': 'file-step2-fail',
+              'path': 'uploads/file-step2-fail.bin',
             },
         '/files/confirm': () =>
             {'fileUrl': 'https://cdn.example.com/should-not-happen.bin'},

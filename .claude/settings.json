@@ -31,6 +31,15 @@
           {
             "type": "command",
             "command": "node .claude/hooks/lint-on-edit.mjs"
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/openapi-staleness.mjs"
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/module-spec-runner.mjs",
+            "timeout": 45
           }
         ]
       }

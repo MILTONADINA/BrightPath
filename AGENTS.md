@@ -69,8 +69,8 @@ supabase/           → PostgreSQL        → DB, Auth, Edge Functions, Migratio
 
 ### 4. Auto-Generated Files Are Off-Limits
 Do not edit:
-- `src/integrations/supabase/types.ts`
-- `src/integrations/supabase/client.ts`
+- `apps/portal/src/integrations/supabase/types.ts`
+- `apps/portal/src/integrations/supabase/client.ts`
 - `supabase/config.toml`
 - Any generated OpenAPI client code
 
@@ -147,7 +147,7 @@ See `docs/architecture/ROUTE_CLASSIFICATION.md` for full inventory.
 ```bash
 # Web development
 pnpm install                         # Install all workspace deps
-pnpm --filter portal dev             # Portal (localhost:8080)
+pnpm --filter @brightpath/portal dev # Portal (localhost:8080)
 pnpm --filter marketing dev          # Marketing (localhost:3000)
 pnpm --filter backend dev            # Backend (localhost:3000)
 
@@ -157,7 +157,7 @@ cd apps/flutter && flutter build apk  # Build Android APK
 cd apps/flutter && flutter build ios  # Build iOS
 
 # Testing
-pnpm --filter portal test            # Frontend unit tests (Vitest)
+pnpm --filter @brightpath/portal test # Frontend unit tests (Vitest)
 pnpm --filter backend test           # Backend tests (Jest)
 cd apps/flutter && flutter test       # Flutter unit/widget tests
 

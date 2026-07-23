@@ -47,6 +47,22 @@ try {
   if (/--no-verify\b/.test(code) && /git\s+(commit|push)/.test(code)) {
     deny('git --no-verify bypasses the secret-scan hook');
   }
+
+  // docker run against a DEAD daemon = the false-green class: the shell wrapper
+  // exits 0 with a one-line "Cannot connect to the Docker daemon" log, and a
+  // backgrounded verification run then reads as passed (bit us twice, 2026-07).
+  // Deny with the fix so the run is only attempted against a live daemon.
+  // (docker info itself is cheap: ~50ms live, instant refusal when dead.)
+  if (/(^|[;&|]\s*)docker\s+run\b/m.test(code)) {
+    const { execFileSync } = await import('node:child_process');
+    try {
+      execFileSync('docker', ['info'], { stdio: 'ignore', timeout: 10000 });
+    } catch {
+      deny(
+        'docker daemon is DOWN — this run would false-green with an empty log. Start it first: open -a Docker && until docker info >/dev/null 2>&1; do sleep 5; done',
+      );
+    }
+  }
   process.exit(0);
 } catch {
   process.exit(0); // fail open — guard bugs must not block work

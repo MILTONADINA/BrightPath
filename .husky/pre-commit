@@ -45,3 +45,25 @@ if [ -n "$SECRETS" ]; then
 fi
 
 echo "pre-commit: secret scan passed."
+
+# -------------------------------------------------------
+# 3. Backend manifest<->lockfile consistency (2026-07-23)
+#
+# `npm audit fix` once bumped backend/package.json (uuid ^14) while the lock
+# kept 11.1.1 — CI's `npm ci` hard-fails on that desync. When either backend
+# manifest file is staged, prove they still resolve together (~1s, no scripts,
+# no node_modules writes).
+# -------------------------------------------------------
+if git diff --cached --name-only | grep -qE '^backend/package(-lock)?\.json$'; then
+  if ! (cd backend && npm ci --dry-run --ignore-scripts --no-audit --no-fund >/dev/null 2>&1); then
+    echo ""
+    echo "ERROR: backend/package.json and backend/package-lock.json fail 'npm ci --dry-run'."
+    echo "Either they are genuinely out of sync (CI's npm ci will fail), or your LOCAL"
+    echo "node_modules/.package-lock.json is stale and confusing npm. Both are fixed by:"
+    echo "  cd backend && npm install --package-lock-only"
+    echo "If that produces a package-lock.json diff, it was a real desync — restage it."
+    echo "If no diff, it was local staleness — just retry the commit."
+    exit 1
+  fi
+  echo "pre-commit: backend manifest/lock consistency OK."
+fi

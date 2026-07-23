@@ -51,7 +51,13 @@
       "Bash(wc -l:*)",
       "Bash(git show:*)",
       "Bash(git log:*)",
-      "Bash(git status:*)"
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(docker info)",
+      "Bash(npx jest:*)",
+      "Bash(deno test:*)",
+      "Bash(bash scripts/ci-local-gates.sh)",
+      "Bash(python3 scripts/audit-candidates.py:*)"
     ]
   }
 }

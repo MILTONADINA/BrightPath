@@ -50,6 +50,25 @@ if (!filePath) process.exit(0);
 
 const abs = resolve(filePath);
 if (!existsSync(abs)) process.exit(0);
+
+// Flutter surface: auto-format the edited .dart file (dart format is ~0.3s and
+// semantics-neutral). eslint has no Dart story, so this is the whole treatment;
+// flutter-ci's format check is the gate this pre-empts. Quiet always.
+{
+  const rel = toPosix(relative(cwd, abs));
+  if (rel.startsWith('apps/flutter/') && rel.endsWith('.dart') &&
+      !rel.includes('/.dart_tool/') && !rel.endsWith('.g.dart') &&
+      !rel.endsWith('.freezed.dart')) {
+    spawnSync('dart', ['format', abs], {
+      encoding: 'utf8',
+      timeout: 15_000,
+      windowsHide: true,
+      env: { ...process.env, FLUTTER_SUPPRESS_ANALYTICS: 'true' },
+    });
+    process.exit(0); // formatter surface only — no eslint for Dart
+  }
+}
+
 const surface = pickSurface(abs);
 if (!surface) process.exit(0);
 

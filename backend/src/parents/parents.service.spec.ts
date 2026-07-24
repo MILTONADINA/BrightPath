@@ -20,8 +20,10 @@ describe('ParentsService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       create: jest.fn(),
     },
+    $executeRaw: jest.fn(),
     student_enrollments: {
       findFirst: jest.fn(),
     },
@@ -382,9 +384,18 @@ describe('ParentsService', () => {
   });
 
   describe('grantConsent', () => {
-    it('should create new consent record when none exists', async () => {
-      mockPrismaService.parental_consents.findFirst.mockResolvedValue(null);
-      mockPrismaService.parental_consents.create.mockResolvedValue({
+    // R78: grantConsent no longer does findFirst -> update-one/create (which
+    // raced: two concurrent grants both saw "no row" and inserted DUPLICATES, and
+    // a later revoke then updated only ONE of them, leaving consent effectively
+    // still granted). It now does a TOTAL updateMany (collapsing any duplicate
+    // that already exists) and, when nothing matched, an atomic
+    // INSERT ... WHERE NOT EXISTS that cannot double-insert.
+    it('R78: inserts atomically (guarded INSERT) when no consent row exists', async () => {
+      mockPrismaService.parental_consents.updateMany.mockResolvedValue({
+        count: 0,
+      });
+      mockPrismaService.$executeRaw.mockResolvedValue(1); // insert won
+      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
         id: 'consent-new',
         granted: true,
         consent_type: 'medical',
@@ -399,34 +410,72 @@ describe('ParentsService', () => {
       );
 
       expect(result.id).toBe('consent-new');
-      expect(mockPrismaService.parental_consents.create).toHaveBeenCalled();
+      const sql = (mockPrismaService.$executeRaw.mock.calls[0][0] as string[])
+        .join('');
+      expect(sql).toContain('INSERT INTO parental_consents');
+      expect(sql).toContain('WHERE NOT EXISTS');
+      // Never the old non-atomic create().
+      expect(mockPrismaService.parental_consents.create).not.toHaveBeenCalled();
     });
 
-    it('should update existing consent record', async () => {
+    it('R78: updates ALL matching rows (revoke collapses a pre-existing duplicate)', async () => {
+      // Two duplicate rows already exist → updateMany reports 2, no insert runs.
+      mockPrismaService.parental_consents.updateMany.mockResolvedValue({
+        count: 2,
+      });
       mockPrismaService.parental_consents.findFirst.mockResolvedValue({
         id: 'consent-1',
         granted: false,
       });
-      mockPrismaService.parental_consents.update.mockResolvedValue({
-        id: 'consent-1',
-        granted: true,
-      });
 
-      const result = await service.grantConsent(
+      await service.grantConsent(
         'tenant-1',
         'parent-1',
         'student-1',
         'medical',
-        true,
+        false,
       );
 
-      expect(mockPrismaService.parental_consents.update).toHaveBeenCalled();
-      expect(result.granted).toBe(true);
+      expect(
+        mockPrismaService.parental_consents.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ granted: false }),
+        }),
+      );
+      expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
     });
 
-    it('should set granted_at to null when revoking consent', async () => {
-      mockPrismaService.parental_consents.findFirst.mockResolvedValue(null);
-      mockPrismaService.parental_consents.create.mockResolvedValue({
+    it('R78: a LOST insert race still applies the caller decision (no silent drop)', async () => {
+      mockPrismaService.parental_consents.updateMany.mockResolvedValue({
+        count: 0,
+      });
+      mockPrismaService.$executeRaw.mockResolvedValue(0); // another writer won
+      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
+        id: 'c-winner',
+        granted: false,
+      });
+
+      await service.grantConsent(
+        'tenant-1',
+        'parent-1',
+        'student-1',
+        'field_trip',
+        false,
+      );
+
+      // Falls back to updating the winner's row rather than leaving the
+      // caller's decision unrecorded → updateMany called twice.
+      expect(
+        mockPrismaService.parental_consents.updateMany,
+      ).toHaveBeenCalledTimes(2);
+    });
+
+    it('sets granted_at to null when revoking consent', async () => {
+      mockPrismaService.parental_consents.updateMany.mockResolvedValue({
+        count: 1,
+      });
+      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
         id: 'c-new',
         granted: false,
       });
@@ -439,7 +488,9 @@ describe('ParentsService', () => {
         false,
       );
 
-      expect(mockPrismaService.parental_consents.create).toHaveBeenCalledWith(
+      expect(
+        mockPrismaService.parental_consents.updateMany,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ granted: false, granted_at: null }),
         }),
@@ -854,10 +905,12 @@ describe('ParentsService', () => {
     });
 
     it('grantConsent with granted=false hits ternary null arm (L141)', async () => {
-      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
-        id: 'pc1',
+      // R78: the write is now updateMany + guarded INSERT; the returned row comes
+      // from the trailing scoped findFirst.
+      mockPrismaService.parental_consents.updateMany.mockResolvedValue({
+        count: 1,
       });
-      mockPrismaService.parental_consents.update.mockResolvedValue({
+      mockPrismaService.parental_consents.findFirst.mockResolvedValue({
         id: 'pc1',
         granted: false,
         granted_at: null,
@@ -870,6 +923,13 @@ describe('ParentsService', () => {
         false,
       );
       expect(result.granted_at).toBeNull();
+      expect(
+        mockPrismaService.parental_consents.updateMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ granted_at: null }),
+        }),
+      );
     });
 
     it('getStudentClassInfo when staff has null profile fields (L179,L180 ?? arms)', async () => {

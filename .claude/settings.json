@@ -6,11 +6,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/god-files-guard.mjs"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/god-files-guard.mjs"
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/guard-invariants.mjs"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-invariants.mjs"
           }
         ]
       },
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/guard-dangerous-bash.mjs"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-dangerous-bash.mjs"
           }
         ]
       }
@@ -30,15 +30,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/lint-on-edit.mjs"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-on-edit.mjs"
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/openapi-staleness.mjs"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/openapi-staleness.mjs"
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/module-spec-runner.mjs",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/module-spec-runner.mjs",
             "timeout": 45
           }
         ]
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/coverage-floor.mjs"
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/coverage-floor.mjs"
           }
         ]
       }

@@ -80,13 +80,17 @@ describe('BillingRateLimitController', () => {
       expect(r).toEqual({ allowed: true, available: 50, limit: 50 });
     });
 
-    it('returns allowed with limit on DB errors (degrades open)', async () => {
+    // R78: still degrades OPEN (an infra blip must not block all billing traffic),
+    // but the result is now explicitly marked degraded so callers/monitoring can
+    // tell "verified under quota" from "we could not check".
+    it('degrades open on DB errors but FLAGS the result as unverified', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('db down'));
       const r = await controller.checkRateLimit(req('t1'), {
         operation: 'export',
         count: 1,
       } as any);
-      expect(r).toEqual({ allowed: true, limit: 50 });
+      expect(r).toMatchObject({ allowed: true, limit: 50, degraded: true });
+      expect(String((r as { reason?: string }).reason)).toMatch(/could not be verified/i);
     });
   });
 

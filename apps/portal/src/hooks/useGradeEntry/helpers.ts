@@ -32,6 +32,20 @@ export interface GradeAssessmentInfo {
 }
 
 /**
+ * R78: the marks divisor, resolved the SAME way everywhere. The backend column
+ * is `max_marks` (assessments.max_marks); `total_marks` only exists on legacy
+ * generated db types. Reading `total_marks` alone yields undefined against the
+ * real API payload, so a percentage/letter grade silently fell back to a /100
+ * divisor — an assessment out of 50 scored every mark at half its true
+ * percentage. Always resolve through here.
+ */
+export function resolveMaxMarks(
+  assessment: GradeAssessmentInfo | null | undefined,
+): number | undefined {
+  return assessment?.max_marks ?? assessment?.total_marks ?? undefined;
+}
+
+/**
  * The on-the-wire grade row consumed by useBulkUpsertGrades →
  * bulkUpsertGrades → POST /grades/bulk-upsert. MUST match the backend
  * CreateGradeDto whitelist (marks_obtained / letter_grade + the required

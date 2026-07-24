@@ -48,11 +48,19 @@ export class BillingRateLimitService {
         reason: `Quota exceeded for ${data.operation}. Limit: ${limit} per month.`,
       };
     } catch (error) {
+      // Availability first: an infra blip must not block all billing traffic.
+      // But `degraded` keeps "we could not check" distinguishable from a
+      // confident under-quota allow, for callers and for monitoring.
       this.logger.error(
-        'checkRateLimit failed',
-        (error as Error)?.message || error,
+        `checkRateLimit failed (degraded-open) tenant=${tenantId} operation=${data.operation} count=${data.count}`,
+        (error as Error)?.stack || (error as Error)?.message || error,
       );
-      return { allowed: true, limit };
+      return {
+        allowed: true,
+        limit,
+        degraded: true,
+        reason: 'Quota could not be verified — usage counters unavailable.',
+      };
     }
   }
 

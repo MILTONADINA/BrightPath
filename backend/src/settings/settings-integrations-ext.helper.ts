@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import {
   UpsertEmailSettingsDto,
   TestEmailConnectionDto,
@@ -11,7 +12,12 @@ import { UpsertSsoSettingsDto } from './dto/sso-settings.dto';
  */
 export type Config = Record<string, unknown>;
 
-/** Decrypt + parse a config blob; tolerate an undecryptable/garbage value. */
+/**
+ * Decrypt + parse a config blob. A genuinely unset blob is `{}`, but an
+ * undecryptable/garbage value must FAIL LOUDLY: silently returning `{}` makes a
+ * live SMTP password / SSO client secret look "not configured", and the very
+ * next save then merges over an empty base and destroys the stored secret.
+ */
 export function decodeConfig(
   decrypt: (s: string) => string,
   encrypted: string | null,
@@ -20,7 +26,9 @@ export function decodeConfig(
   try {
     return JSON.parse(decrypt(encrypted)) as Config;
   } catch {
-    return {};
+    throw new ServiceUnavailableException(
+      'Stored integration credentials could not be decrypted. Check ENCRYPTION_KEY before re-saving — saving now would overwrite the stored secrets.',
+    );
   }
 }
 

@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
@@ -80,6 +85,27 @@ export class EntitlementsPlansService {
     });
   }
 
+  /**
+   * SELF-SERVICE plan subscription (the only caller is the tenant-facing
+   * POST /entitlements/subscription, guarded @Roles(ADMIN, OWNER)).
+   *
+   * R78 (HIGH — paywall bypass): this granted whatever the caller asked for. A
+   * tenant admin could POST { planId: <most expensive plan>, startTrial: false }
+   * and receive status:'active' — a fully paid tier, indefinitely, with no
+   * payment and no billing record. Worse, the unconditional upsert also RESET a
+   * past_due/suspended/cancelled subscription back to a clean state, so a tenant
+   * in dunning could self-clear it (the R44 paywall-bypass class, via a
+   * different door), and a trial could be restarted forever (trial farming).
+   *
+   * Self-service therefore may ONLY ever START A TRIAL:
+   *  - status is always 'trial' — PAID activation belongs to the payment path
+   *    (webhook / platform-admin: platform-tenants, organization-plan-write);
+   *  - a tenant that has already consumed a trial cannot start another;
+   *  - a tenant in a delinquent/terminal billing state (past_due/suspended/
+   *    cancelled/expired) must go through billing, not re-trial itself.
+   * `startTrial` is retained for API compatibility but can no longer buy a paid
+   * tier; passing false is rejected rather than silently upgraded.
+   */
   async subscribeToPlan(
     tenantId: string,
     planId: string,
@@ -92,6 +118,33 @@ export class EntitlementsPlansService {
     if (!plan) {
       throw new NotFoundException(`Plan ${planId} not found`);
     }
+    if (!startTrial) {
+      throw new ForbiddenException(
+        'Self-service subscription can only start a trial; a paid plan is activated through billing.',
+      );
+    }
+
+    const existing = await this.prisma.tenant_subscription.findUnique({
+      where: { tenant_id: tenantId },
+      select: { status: true, trial_ends_at: true },
+    });
+    if (existing) {
+      // Already paying/trialing → no self-service re-grant (also blocks the
+      // "restart my trial" farm and a silent downgrade of a paid plan).
+      if (
+        existing.status === 'active' ||
+        existing.status === 'trial' ||
+        existing.status === 'trialing'
+      ) {
+        throw new ForbiddenException(
+          'This tenant already has a subscription; change plans through billing.',
+        );
+      }
+      // Delinquent/terminal → must be resolved in billing, never self-cleared.
+      throw new ForbiddenException(
+        `Subscription is ${existing.status}; contact billing to reactivate.`,
+      );
+    }
 
     const now = new Date();
     const periodEnd = new Date(
@@ -102,28 +155,15 @@ export class EntitlementsPlansService {
 
     // A trial MUST carry a trial_ends_at, or the lifecycle cron (which exits
     // 'trial' only via trial_ends_at < now) can never expire it — the tenant
-    // would keep free paid-tier access forever and never enter dunning. Non-trial
-    // ('active') subscriptions have no trial window.
-    const trialEndsAt = startTrial ? periodEnd : null;
-    const subscription = await this.prisma.tenant_subscription.upsert({
-      where: { tenant_id: tenantId },
-      create: {
+    // would keep free paid-tier access forever and never enter dunning.
+    const subscription = await this.prisma.tenant_subscription.create({
+      data: {
         tenant_id: tenantId,
         plan_id: planId,
-        status: startTrial ? 'trial' : 'active',
+        status: 'trial',
         current_period_start: now,
         current_period_end: periodEnd,
-        trial_ends_at: trialEndsAt,
-      },
-      update: {
-        plan_id: planId,
-        status: startTrial ? 'trial' : 'active',
-        current_period_start: now,
-        current_period_end: periodEnd,
-        trial_ends_at: trialEndsAt,
-        cancel_at_period_end: false,
-        cancelled_at: null,
-        updated_at: now,
+        trial_ends_at: periodEnd,
       },
     });
     // Guard caches status for 60s — clear it so the new status takes effect now.

@@ -42,6 +42,24 @@ try {
       !/(localhost|127\.0\.0\.1)/.test(cmd)) {
     deny('destructive SQL against a non-local target');
   }
+  // Working-tree DESTROYERS. A parallel fix-agent ran `git stash` on the shared
+  // tree (2026-07-24) and silently reverted every other in-flight edit — hours of
+  // uncommitted work vanished mid-round. These commands discard uncommitted
+  // changes wholesale and are never the right move for an agent editing a shared
+  // checkout; a human can always run them directly.
+  if (/git\s+stash\b(?!\s+(list|show))/.test(code)) {
+    deny('git stash discards EVERY uncommitted change in the shared working tree (including other agents\' in-flight edits) — commit or edit files directly instead');
+  }
+  if (/git\s+reset\s+(--hard|--merge|--keep)\b/.test(code)) {
+    deny('git reset --hard/--merge discards uncommitted work in the shared tree — needs a human');
+  }
+  if (/git\s+(checkout|restore)\b[^|;&]*(--force|-f)\b/.test(code)) {
+    deny('forced git checkout/restore overwrites uncommitted work — needs a human');
+  }
+  if (/git\s+clean\b[^|;&]*-[a-zA-Z]*[dfx]/.test(code)) {
+    deny('git clean deletes untracked files (new source + test files) — needs a human');
+  }
+
   // history rewrites / hook bypass
   if (/git\s+(filter-repo|filter-branch)\b/.test(code)) deny('git history rewrite');
   if (/--no-verify\b/.test(code) && /git\s+(commit|push)/.test(code)) {

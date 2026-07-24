@@ -15,6 +15,7 @@ import { SupabaseGuard } from './supabase.guard';
 import { Public } from './public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { ValidateUsernameDto, LookupEmailByUsernameDto } from './dto/auth.dto';
+import { resolveUniqueUserEmail } from './username-resolution.helper';
 
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
@@ -30,8 +31,13 @@ export class AuthUsernameController {
   @ApiOperation({ summary: 'Check if a username exists' })
   async checkUsernameExists(@Query('username') username: string) {
     try {
+      // R78: match canonical_username (the column the UNIQUE index and the
+      // setUsername write path both use), not the raw case-sensitive column —
+      // otherwise a case variant reads as free and then 23505s on save.
       const result = await this.prisma.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM user_identity WHERE username = ${username} LIMIT 1
+        SELECT id FROM user_identity
+        WHERE canonical_username = ${String(username ?? '').toLowerCase()}
+        LIMIT 1
       `;
       return { exists: (result?.length || 0) > 0 };
     } catch (error) {
@@ -57,8 +63,11 @@ export class AuthUsernameController {
       };
     }
     try {
+      // R78: canonical_username — see checkUsernameExists.
       const result = await this.prisma.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM user_identity WHERE username = ${username} LIMIT 1
+        SELECT id FROM user_identity
+        WHERE canonical_username = ${username.toLowerCase()}
+        LIMIT 1
       `;
       return {
         valid: true,
@@ -87,21 +96,9 @@ export class AuthUsernameController {
     // Supabase auth). Return it when found; abuse is bounded by the 3/min
     // throttle above. Return email:null (not an error) when not found so the
     // response shape is uniform.
-    try {
-      const rows = await this.prisma.$queryRaw<Array<{ email: string }>>`
-        SELECT u.email FROM user_identity ui
-        JOIN auth.users u ON ui.user_id = u.id
-        WHERE ui.username = ${data.username}
-        LIMIT 1
-      `;
-      return { email: rows[0]?.email ?? null };
-    } catch (error) {
-      this.logger.error(
-        'lookupEmailByUsername failed',
-        (error as Error)?.message || error,
-      );
-      return { email: null };
-    }
+    return {
+      email: await resolveUniqueUserEmail(this.prisma, this.logger, data.username, 'lookupEmail'),
+    };
   }
 
   @Public()
@@ -109,22 +106,8 @@ export class AuthUsernameController {
   @Get('resolve-username/:username')
   @ApiOperation({ summary: 'Resolve a username to its email (public)' })
   async resolveUsername(@Param('username') username: string) {
-    // GET alias the portal's username-login flow calls; same resolution as
-    // POST username/lookup-email.
-    try {
-      const rows = await this.prisma.$queryRaw<Array<{ email: string }>>`
-        SELECT u.email FROM user_identity ui
-        JOIN auth.users u ON ui.user_id = u.id
-        WHERE ui.username = ${username}
-        LIMIT 1
-      `;
-      return { email: rows[0]?.email ?? null };
-    } catch (error) {
-      this.logger.error(
-        'resolveUsername failed',
-        (error as Error)?.message || error,
-      );
-      return { email: null };
-    }
+    // GET alias the portal's username-login flow calls; same tenant-safe
+    // resolution as POST username/lookup-email (see resolveUniqueUserEmail).
+    return { email: await resolveUniqueUserEmail(this.prisma, this.logger, username, 'resolveUsername') };
   }
 }

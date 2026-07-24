@@ -148,7 +148,10 @@ describe('SettingsIntegrationsExtService', () => {
       expect(out.is_enabled).toBe(true);
     });
 
-    it('tolerates undecryptable config (bad JSON → empty)', async () => {
+    // R78: see the helper spec — an undecryptable stored blob must surface as an
+    // infrastructure error, not as an empty config the next save would flush over
+    // the live SMTP password.
+    it('R78: FAILS LOUDLY on undecryptable config (never reports it as unconfigured)', async () => {
       withTenant();
       prisma.integration_settings.findFirst.mockResolvedValue({
         id: 'e1',
@@ -158,9 +161,9 @@ describe('SettingsIntegrationsExtService', () => {
         created_at: null,
         updated_at: null,
       });
-      const out: any = await service.findEmailSettings('u1');
-      expect(out.is_configured).toBe(false);
-      expect(out.is_enabled).toBe(false);
+      await expect(service.findEmailSettings('u1')).rejects.toThrow(
+        /could not be decrypted/i,
+      );
     });
   });
 

@@ -92,18 +92,25 @@ export class EntitlementsQuotaService {
     // increments this same table atomically). Same column set the prior INSERT
     // used, so NOT-NULL constraints are still satisfied; the (tenant_id,
     // counter_key, period_start) unique key is the one billing-rate-limit relies
-    // on. NOTE: this writes count_value; billing writes current_value on the same
-    // table — a pre-existing cross-subsystem column split, left as-is here.
+    // on. R78: usage_counters carries BOTH count_value and current_value, and the
+    // two subsystems on this table had each written only ONE of them — this path
+    // wrote count_value while every READER of entitlement usage (platform-stats'
+    // over-quota report, GET /billing usage, billing-rate-limit) selects
+    // current_value. Entitlement counters therefore reported 0 usage against
+    // their limit forever, so a tenant could never be shown (or flagged) as over
+    // quota. The two writers use DISJOINT counter_key namespaces (entity counts
+    // here vs operation counts in billing-rate-limit), so keeping BOTH columns in
+    // lock-step is safe (no double counting) and makes every reader agree without
+    // a migration or a reader change.
     // Usage metering is best-effort: a counter write must never 500 the user's
     // actual operation (mirrors billing-rate-limit's swallow). Log + swallow.
-    // (The usage_counters table is created by the accompanying migration;
-    // before it is applied this swallow keeps the endpoint from 500ing.)
     try {
       await this.prisma.$executeRaw`
-        INSERT INTO usage_counters (tenant_id, counter_key, count_value, period_start, period_end)
-        VALUES (${tenantId}, ${counterKey}, ${incrementBy}, ${periodStart.toISOString()}, ${periodEnd.toISOString()})
+        INSERT INTO usage_counters (tenant_id, counter_key, count_value, current_value, period_start, period_end)
+        VALUES (${tenantId}, ${counterKey}, ${incrementBy}, ${incrementBy}, ${periodStart.toISOString()}, ${periodEnd.toISOString()})
         ON CONFLICT (tenant_id, counter_key, period_start)
-        DO UPDATE SET count_value = usage_counters.count_value + ${incrementBy}
+        DO UPDATE SET count_value = usage_counters.count_value + ${incrementBy},
+                      current_value = usage_counters.current_value + ${incrementBy}
       `;
     } catch (error) {
       this.logger.error(

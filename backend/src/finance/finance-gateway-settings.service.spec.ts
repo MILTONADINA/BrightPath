@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import axios from 'axios';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -296,6 +300,52 @@ describe('FinanceGatewaySettingsService', () => {
     prisma.payment_gateways.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(service.configureGateway(U, 'g-x', {})).rejects.toThrow(
       NotFoundException,
+    );
+  });
+
+  // An undecryptable blob (rotated/missing ENCRYPTION_KEY) is an INFRASTRUCTURE
+  // fault, not "no config". Masking it as {} made the UI render blank credential
+  // fields whose next save overwrote the still-live secrets irrecoverably.
+  it('get FAILS LOUDLY when the stored config cannot be decrypted', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      settings: { _enc: 'corrupt-ciphertext' },
+      is_active: true,
+      test_mode: true,
+    });
+    enc.decrypt.mockImplementationOnce(() => {
+      throw new Error('bad key');
+    });
+    await expect(service.get(U, 'mpesa')).rejects.toThrow(
+      InternalServerErrorException,
+    );
+  });
+
+  it('upsert REFUSES to overwrite an undecryptable stored config', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      id: 's-9',
+      settings: { _enc: 'corrupt-ciphertext' },
+    });
+    enc.decrypt.mockImplementationOnce(() => {
+      throw new Error('bad key');
+    });
+    await expect(
+      service.upsert(U, 'mpesa', { is_enabled: true, is_sandbox: true }),
+    ).rejects.toThrow(InternalServerErrorException);
+    // The live ciphertext must be left exactly as it is.
+    expect(prisma.payment_gateway_settings.update).not.toHaveBeenCalled();
+    expect(prisma.payment_gateway_settings.create).not.toHaveBeenCalled();
+  });
+
+  it('getForCharge fails loudly rather than charging with an empty config', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      settings: { _enc: 'corrupt-ciphertext' },
+      is_active: true,
+    });
+    enc.decrypt.mockImplementationOnce(() => {
+      throw new Error('bad key');
+    });
+    await expect(service.getForCharge(U, 'stripe')).rejects.toThrow(
+      InternalServerErrorException,
     );
   });
 

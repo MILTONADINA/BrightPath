@@ -743,6 +743,34 @@ describe('AuthController', () => {
       expect(sql).toContain('ui.user_id = u.id');
       expect(sql).not.toContain('u.id::text');
     });
+
+    // R78 (HIGH): user_identity is per-tenant with UNIQUE(tenant_id,
+    // canonical_username), so one username can legitimately exist in several
+    // tenants. This endpoint is @Public (pre-login, no tenant context), so it
+    // must NEVER hand back "whichever row the planner emitted first".
+    it('R78: refuses to resolve (null) when the username exists in MULTIPLE tenants', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { email: 'jsmith@school-a.org' },
+        { email: 'jsmith@school-b.org' },
+      ]);
+
+      const result = await controller.lookupEmailByUsername({
+        username: 'jsmith',
+      });
+
+      // Fail closed — no cross-tenant PII, no wrong-account auth/password-reset.
+      expect(result.email).toBeNull();
+    });
+
+    it('R78: reads up to 2 rows and matches canonical_username (lowercased)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([{ email: 'a@b.c' }]);
+      await controller.lookupEmailByUsername({ username: 'JSmith' });
+      const call = mockPrisma.$queryRaw.mock.calls[0];
+      const sql = (call[0] as string[]).join('');
+      expect(sql).toContain('canonical_username');
+      expect(sql).toContain('LIMIT 2'); // ambiguity must be detectable
+      expect(call.slice(1)).toContain('jsmith'); // bound lowercased
+    });
   });
 
   describe('resolveUsername', () => {
@@ -755,6 +783,15 @@ describe('AuthController', () => {
     it('returns email:null on DB error', async () => {
       mockPrisma.$queryRaw.mockRejectedValue(new Error('boom'));
       const result = await controller.resolveUsername('bob');
+      expect(result.email).toBeNull();
+    });
+
+    it('R78: the GET alias also refuses a multi-tenant ambiguous username', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { email: 'jsmith@school-a.org' },
+        { email: 'jsmith@school-b.org' },
+      ]);
+      const result = await controller.resolveUsername('jsmith');
       expect(result.email).toBeNull();
     });
   });

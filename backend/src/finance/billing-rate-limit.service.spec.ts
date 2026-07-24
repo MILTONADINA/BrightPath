@@ -68,22 +68,40 @@ describe('BillingRateLimitService', () => {
       expect(r).toEqual({ allowed: true, available: 50, limit: 50 });
     });
 
-    it('returns allowed with limit on DB errors (degrades open)', async () => {
+    it('marks the result degraded on DB errors (allows open, but visibly)', async () => {
+      const logSpy = jest
+        .spyOn((service as any).logger, 'error')
+        .mockImplementation(() => undefined);
       prisma.$queryRaw.mockRejectedValue(new Error('db down'));
-      const r = await service.checkRateLimit('t1', {
+      const r: any = await service.checkRateLimit('t1', {
         operation: 'export',
         count: 1,
       } as any);
-      expect(r).toEqual({ allowed: true, limit: 50 });
+      expect(r).toMatchObject({ allowed: true, limit: 50, degraded: true });
+      expect(r.reason).toContain('could not be verified');
+      // a genuine under-quota allow must stay distinguishable
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining('tenant=t1'),
+        expect.anything(),
+      );
+    });
+
+    it('never marks a genuine under-quota allow as degraded', async () => {
+      prisma.$queryRaw.mockResolvedValue([{ current_value: 10 }]);
+      const r: any = await service.checkRateLimit('t1', {
+        operation: 'export',
+        count: 1,
+      } as any);
+      expect(r.degraded).toBeUndefined();
     });
 
     it('handles a non-Error rejection (logs the raw value)', async () => {
       prisma.$queryRaw.mockRejectedValue('raw string error');
-      const r = await service.checkRateLimit('t1', {
+      const r: any = await service.checkRateLimit('t1', {
         operation: 'export',
         count: 1,
       } as any);
-      expect(r).toEqual({ allowed: true, limit: 50 });
+      expect(r).toMatchObject({ allowed: true, limit: 50, degraded: true });
     });
   });
 

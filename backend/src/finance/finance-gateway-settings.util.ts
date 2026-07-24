@@ -1,8 +1,33 @@
+import { InternalServerErrorException } from '@nestjs/common';
+
 /**
  * Pure helpers for payment-gateway secret handling — kept out of the service so
  * it stays under the god-file limit and the logic is unit-testable in isolation.
  * Secrets are write-only: never echoed back to a client, only merged/encrypted.
  */
+
+/**
+ * Decrypt the stored secret blob. A missing `_enc` means "genuinely not
+ * configured" → empty config. A DECRYPT FAILURE is an infrastructure fault
+ * (rotated/missing ENCRYPTION_KEY), NOT an absent config: masking it as {} makes
+ * the admin UI render blank credential fields, and the next save would write
+ * those blanks over still-live M-Pesa/Stripe secrets whose ciphertext is then
+ * unrecoverable. Fail loud instead.
+ */
+export function decryptGatewaySettings(
+  settings: unknown,
+  decrypt: (cipher: string) => string,
+): Record<string, unknown> {
+  const enc = (settings as { _enc?: string })?._enc;
+  if (!enc) return {};
+  try {
+    return JSON.parse(decrypt(enc)) as Record<string, unknown>;
+  } catch {
+    throw new InternalServerErrorException(
+      'Stored payment-gateway credentials could not be decrypted (ENCRYPTION_KEY mismatch or corrupt data). Restore the correct key before reading or saving gateway settings.',
+    );
+  }
+}
 
 /** True if the decrypted config holds at least one real secret value. */
 export function hasGatewaySecrets(config: Record<string, unknown>): boolean {

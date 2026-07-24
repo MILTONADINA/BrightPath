@@ -12,6 +12,8 @@ export interface RateLimitCheck {
   limit?: number;
   resetAt?: Date;
   message?: string;
+  /** True when the quota could not be verified and the check allowed open. */
+  degraded?: boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ export async function checkRateLimit(
       available?: number;
       limit?: number;
       reason?: string;
+      degraded?: boolean;
     }>('/billing/rate-limit/check', {
       operation,
       count
@@ -45,13 +48,14 @@ export async function checkRateLimit(
       allowed: data.allowed === true,
       remaining: data.available,
       limit: data.limit,
-      message: data.reason
+      message: data.reason,
+      degraded: data.degraded === true
     };
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Rate limit check error:', error);
-    // Fail open: allow operation if check fails
-    return { allowed: true };
+    // Fail open, but mark it: an unverified allow is not an under-quota allow
+    return { allowed: true, degraded: true };
   }
 }
 

@@ -68,29 +68,49 @@ export class ParentsConsentsService {
       select: { id: true },
     });
     if (!link) throw new NotFoundException('Student not linked to this parent');
-    const existing = await this.prisma.parental_consents.findFirst({
-      where: {
-        parent_id: parentId,
-        student_id: studentId,
-        consent_type: consentType,
-        tenant_id: tenantId,
-      },
+    // R78: the old findFirst -> update-one/create raced. Two concurrent grants
+    // both saw "no row" and inserted DUPLICATE consents; a later revoke updated
+    // only ONE of them, so the consent stayed effectively granted. Make the
+    // write total (updateMany collapses any duplicate that already exists) and
+    // the insert atomically guarded (INSERT ... WHERE NOT EXISTS cannot
+    // double-insert). parental_consents has NO @@unique on
+    // (tenant_id, parent_id, student_id, consent_type) — a partial unique index
+    // would back this durably and is an owner-gated migration follow-up.
+    const scope = {
+      parent_id: parentId,
+      student_id: studentId,
+      consent_type: consentType,
+      tenant_id: tenantId,
+    };
+    const grantedAt = granted ? new Date() : null;
+    const { count } = await this.prisma.parental_consents.updateMany({
+      where: scope,
+      data: { granted, granted_at: grantedAt, updated_at: new Date() },
     });
-    if (existing) {
-      return this.prisma.parental_consents.update({
-        where: { id: existing.id },
-        data: { granted, granted_at: granted ? new Date() : null },
-      });
+    if (count === 0) {
+      const inserted = await this.prisma.$executeRaw`
+        INSERT INTO parental_consents (tenant_id, student_id, parent_id, consent_type, granted, granted_at)
+        SELECT ${tenantId}::uuid, ${studentId}::uuid, ${parentId}::uuid, ${consentType}, ${granted}, ${grantedAt}::timestamptz
+        WHERE NOT EXISTS (
+          SELECT 1 FROM parental_consents
+          WHERE tenant_id = ${tenantId}::uuid
+          AND student_id = ${studentId}::uuid
+          AND parent_id = ${parentId}::uuid
+          AND consent_type = ${consentType}
+        )
+      `;
+      // Lost the insert race: the winner's row exists, so apply THIS response
+      // on top of it rather than leaving the caller's decision unrecorded.
+      if (inserted === 0) {
+        await this.prisma.parental_consents.updateMany({
+          where: scope,
+          data: { granted, granted_at: grantedAt, updated_at: new Date() },
+        });
+      }
     }
-    return this.prisma.parental_consents.create({
-      data: {
-        parent_id: parentId,
-        student_id: studentId,
-        consent_type: consentType,
-        granted,
-        granted_at: granted ? new Date() : null,
-        tenant_id: tenantId,
-      },
+    return this.prisma.parental_consents.findFirst({
+      where: scope,
+      orderBy: { created_at: 'desc' },
     });
   }
 }

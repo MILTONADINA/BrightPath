@@ -524,14 +524,15 @@ describe('EntitlementsService', () => {
   });
 
   describe('subscribeToPlan', () => {
-    it('should create a trial subscription', async () => {
+    it('should create a trial subscription for a tenant with no existing one', async () => {
       const plan = { id: 'plan-1', name: 'Pro' };
       mockPrismaService.plan_catalog = {
         findUnique: jest.fn().mockResolvedValue(plan),
       };
       mockPrismaService.tenant_subscription = {
         ...mockPrismaService.tenant_subscription,
-        upsert: jest.fn().mockResolvedValue({
+        findUnique: jest.fn().mockResolvedValue(null), // no prior subscription
+        create: jest.fn().mockResolvedValue({
           tenant_id: 'tenant-1',
           plan_id: 'plan-1',
           status: 'trial',
@@ -543,32 +544,67 @@ describe('EntitlementsService', () => {
       expect(result.status).toBe('trial');
       // R22 regression: a trial MUST carry trial_ends_at, or the lifecycle cron
       // (which exits 'trial' only via trial_ends_at < now) can never expire it —
-      // perpetual free access. Set in BOTH create and update.
-      const arg = mockPrismaService.tenant_subscription.upsert.mock.calls[0][0];
-      expect(arg.create.trial_ends_at).toBeInstanceOf(Date);
-      expect(arg.update.trial_ends_at).toBeInstanceOf(Date);
+      // perpetual free access.
+      const arg = mockPrismaService.tenant_subscription.create.mock.calls[0][0];
+      expect(arg.data.trial_ends_at).toBeInstanceOf(Date);
+      expect(arg.data.status).toBe('trial');
     });
 
-    it('should create an active subscription when startTrial is false', async () => {
-      const plan = { id: 'plan-1', name: 'Pro' };
+    // R78 (HIGH — paywall bypass). These lock the self-service contract: a tenant
+    // admin may START A TRIAL and nothing more. Paid activation belongs to the
+    // billing/platform path.
+    it('R78: REFUSES startTrial:false (no self-granted paid plan)', async () => {
       mockPrismaService.plan_catalog = {
-        findUnique: jest.fn().mockResolvedValue(plan),
+        findUnique: jest.fn().mockResolvedValue({ id: 'plan-1', name: 'Pro' }),
       };
       mockPrismaService.tenant_subscription = {
         ...mockPrismaService.tenant_subscription,
-        upsert: jest.fn().mockResolvedValue({
-          tenant_id: 'tenant-1',
-          plan_id: 'plan-1',
-          status: 'active',
-        }),
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
       };
 
-      const result = await service.subscribeToPlan('tenant-1', 'plan-1', false);
+      await expect(
+        service.subscribeToPlan('tenant-1', 'plan-1', false),
+      ).rejects.toThrow(/only start a trial/i);
+      expect(mockPrismaService.tenant_subscription.create).not.toHaveBeenCalled();
+    });
 
-      expect(result.status).toBe('active');
-      // A non-trial ('active') subscription has no trial window.
-      const arg = mockPrismaService.tenant_subscription.upsert.mock.calls[0][0];
-      expect(arg.create.trial_ends_at).toBeNull();
+    it('R78: REFUSES a second trial when one already exists (no trial farming)', async () => {
+      mockPrismaService.plan_catalog = {
+        findUnique: jest.fn().mockResolvedValue({ id: 'plan-2', name: 'Max' }),
+      };
+      mockPrismaService.tenant_subscription = {
+        ...mockPrismaService.tenant_subscription,
+        findUnique: jest.fn().mockResolvedValue({
+          status: 'trial',
+          trial_ends_at: new Date(),
+        }),
+        create: jest.fn(),
+      };
+
+      await expect(
+        service.subscribeToPlan('tenant-1', 'plan-2', true),
+      ).rejects.toThrow(/already has a subscription/i);
+      expect(mockPrismaService.tenant_subscription.create).not.toHaveBeenCalled();
+    });
+
+    it('R78: REFUSES to self-clear a past_due subscription into a fresh trial', async () => {
+      mockPrismaService.plan_catalog = {
+        findUnique: jest.fn().mockResolvedValue({ id: 'plan-1', name: 'Pro' }),
+      };
+      mockPrismaService.tenant_subscription = {
+        ...mockPrismaService.tenant_subscription,
+        findUnique: jest.fn().mockResolvedValue({
+          status: 'past_due',
+          trial_ends_at: null,
+        }),
+        create: jest.fn(),
+      };
+
+      await expect(
+        service.subscribeToPlan('tenant-1', 'plan-1', true),
+      ).rejects.toThrow(/past_due/i);
+      expect(mockPrismaService.tenant_subscription.create).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException for non-existent plan', async () => {

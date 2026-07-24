@@ -3,30 +3,15 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UserRole } from '../auth/roles.decorator';
 import type { AppRole } from '../auth/app-roles';
+import {
+  MATERIAL_DETAIL_CAP,
+  MATERIAL_PAGE_CAP,
+  warnIfCapped,
+  type CourseMaterialWithDetails,
+} from './lms-materials-types';
 
-// Raw column names mirroring the portal's CourseMaterialWithDetails (the old
-// shape renamed material_type→type / display_order→order + dropped file_size).
-export interface CourseMaterialWithDetails {
-  id: string;
-  tenant_id: string;
-  organization_id: string;
-  course_id: string | null;
-  subject_id: string | null;
-  class_id: string | null;
-  material_type: string;
-  title: string;
-  description: string | null;
-  file_url: string | null;
-  external_url: string | null;
-  file_size_bytes: number | null;
-  duration_seconds: number | null;
-  uploaded_by: string;
-  visibility: string;
-  display_order: number | null;
-  created_at: Date;
-  updated_at: Date;
-  courses?: { name: string; code: string } | null;
-}
+// Re-exported so existing importers (lms.controller) keep their import path.
+export type { CourseMaterialWithDetails };
 
 const STAFF_ROLES: ReadonlySet<AppRole> = new Set<AppRole>([
   UserRole.ADMIN,
@@ -72,14 +57,15 @@ export class LmsMaterialsQueryService {
       where.class_id = classId;
     }
 
-    const materials = await this.prisma.course_materials.findMany({
+    const rows = await this.prisma.course_materials.findMany({
       where,
       include: {
         courses: { select: { course_name: true, course_code: true } },
       },
       orderBy: { created_at: 'desc' },
-      take: 100,
+      take: MATERIAL_DETAIL_CAP,
     });
+    const materials = warnIfCapped(rows, MATERIAL_DETAIL_CAP, 'listDetailed');
 
     return materials.map((m) => ({
       id: m.id,
@@ -128,11 +114,12 @@ export class LmsMaterialsQueryService {
       }
       where.visibility = { in: [...STUDENT_VISIBLE] };
     }
-    return this.prisma.course_materials.findMany({
+    const rows = await this.prisma.course_materials.findMany({
       where,
       orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
-      take: 500,
+      take: MATERIAL_PAGE_CAP,
     });
+    return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForClass');
   }
 
   // Raw rows for a set of courses, gated for non-staff (enrolled class +
@@ -157,11 +144,12 @@ export class LmsMaterialsQueryService {
       where.visibility = { in: [...STUDENT_VISIBLE] };
       where.class_id = { in: allowed };
     }
-    return this.prisma.course_materials.findMany({
+    const rows = await this.prisma.course_materials.findMany({
       where,
       orderBy: [{ course_id: 'asc' }, { display_order: 'asc' }],
-      take: 500,
+      take: MATERIAL_PAGE_CAP,
     });
+    return warnIfCapped(rows, MATERIAL_PAGE_CAP, 'listRawForCourses');
   }
 
   // Resolve the classes.id set a user is enrolled in (profile_id →
@@ -182,11 +170,15 @@ export class LmsMaterialsQueryService {
       return [];
     }
 
-    const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { student_id: student.id, tenant_id: tenantId, deleted_at: null },
-      select: { class_sections: { select: { class_id: true } } },
-      take: 500,
-    });
+    const enrollments = warnIfCapped(
+      await this.prisma.student_enrollments.findMany({
+        where: { student_id: student.id, tenant_id: tenantId, deleted_at: null },
+        select: { class_sections: { select: { class_id: true } } },
+        take: MATERIAL_PAGE_CAP,
+      }),
+      MATERIAL_PAGE_CAP,
+      'getEnrolledClassIds',
+    );
 
     const classIds = new Set<string>();
     for (const e of enrollments) {

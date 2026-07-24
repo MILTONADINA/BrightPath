@@ -827,6 +827,32 @@ describe('ExamsService', () => {
       expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
     });
 
+    // R78: two rooms sharing a name collide on
+    // @@unique([exam_timetable_entry_id, room, seat_number]) (seat numbers
+    // restart at 1 per room), which surfaced as an unhandled P2002 → 500.
+    it('R78: rejects duplicate room names naming the offending room', async () => {
+      mockPrismaService.exam_timetable_entries.findFirst.mockResolvedValue({
+        id: 'entry-1',
+        tenant_id: 'tenant-1',
+      });
+      mockAllStudentsOwned(['student-1', 'student-2']);
+
+      await expect(
+        seatingService.generateSeating(
+          {
+            exam_timetable_entry_id: 'entry-1',
+            student_ids: ['student-1', 'student-2'],
+            rooms: [
+              { name: 'Room A', capacity: 30, rows: 5, columns: 6 },
+              { name: 'Room A', capacity: 30, rows: 5, columns: 6 },
+            ],
+          },
+          'tenant-1',
+        ),
+      ).rejects.toThrow(/Duplicate room name "Room A"/);
+      expect(mockPrismaService.exam_seating.createMany).not.toHaveBeenCalled();
+    });
+
     // Fail closed: missing caller tenant must refuse (the facade passes no tenant).
     it('R4-02: rejects when caller tenant is absent (fail-closed)', async () => {
       await expect(

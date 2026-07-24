@@ -75,6 +75,21 @@ export class ExamsSeatingService {
       allowedStudentIds.has(id),
     );
 
+    // R78: seat numbers restart at 1 per room entry, so two rooms sharing a name
+    // emit the same (exam_timetable_entry_id, room, seat_number) key and violate
+    // @@unique([exam_timetable_entry_id, room, seat_number]) → unhandled P2002 →
+    // a permanent 500 for that exam. Reject the bad input by name instead of
+    // silently merging the rooms — the operator must fix their room list.
+    const seenRoomNames = new Set<string>();
+    for (const room of input.rooms) {
+      if (seenRoomNames.has(room.name)) {
+        throw new BadRequestException(
+          `Duplicate room name "${room.name}" in the seating request — each room must have a unique name`,
+        );
+      }
+      seenRoomNames.add(room.name);
+    }
+
     // R64: the seat-laying loop below caps output at the rows×columns grid and
     // silently breaks when seats run out (room.capacity is never consulted). A
     // grid smaller than the cohort would drop the overflow students with a 200

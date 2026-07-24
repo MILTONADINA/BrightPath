@@ -1,3 +1,4 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import {
   decodeConfig,
   mergeDefined,
@@ -18,11 +19,18 @@ describe('settings-integrations-ext.helper', () => {
       expect(decodeConfig((s) => s, '{"a":1}')).toEqual({ a: 1 });
     });
 
-    it('tolerates undecryptable/garbage input', () => {
+    // R78: an UNDECRYPTABLE stored blob must NOT be masked as {}. It used to be,
+    // so the settings UI rendered blank secret fields and the next save wrote
+    // those blanks over the live SMTP password / SSO client secret — destroying
+    // credentials whose ciphertext is unrecoverable. A decrypt failure is an
+    // infrastructure fault (rotated/missing ENCRYPTION_KEY), not "no config".
+    it('R78: THROWS on undecryptable input (never masks it as an empty config)', () => {
       const decrypt = () => {
         throw new Error('bad');
       };
-      expect(decodeConfig(decrypt, 'garbage')).toEqual({});
+      expect(() => decodeConfig(decrypt, 'garbage')).toThrow(
+        /could not be decrypted/i,
+      );
     });
   });
 

@@ -7,6 +7,7 @@ import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
+  decryptGatewaySettings,
   mergeGatewaySecrets,
   safeGatewayView,
 } from './finance-gateway-settings.util';
@@ -34,14 +35,13 @@ export class FinanceGatewaySettingsService {
     return u?.tenant_id ?? null;
   }
 
+  /**
+   * Absent config → {}. Undecryptable config → THROWS (see
+   * decryptGatewaySettings): a key fault must never be reported as "no config",
+   * or the next save overwrites live credentials with the UI's blanks.
+   */
   private decryptSettings(settings: unknown): Record<string, unknown> {
-    const enc = (settings as { _enc?: string })?._enc;
-    if (!enc) return {};
-    try {
-      return JSON.parse(this.enc.decrypt(enc)) as Record<string, unknown>;
-    } catch {
-      return {};
-    }
+    return decryptGatewaySettings(settings, (c) => this.enc.decrypt(c));
   }
 
   /**

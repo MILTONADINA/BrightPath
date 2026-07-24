@@ -13,7 +13,7 @@ import { exportAssessmentGrades } from "@/lib/exportUtils";
 import { trackEvent } from "@/lib/posthog";
 import { toast } from "sonner";
 import type { GradeData, StudentInfo } from "./helpers";
-import { buildGradeEntryEvent, buildGradesToSave, computeGradeOnScoreChange } from "./helpers";
+import { buildGradeEntryEvent, buildGradesToSave, computeGradeOnScoreChange, resolveMaxMarks } from "./helpers";
 
 export function useGradeEntry(assessmentId: string | undefined) {
   const { data: assessment, isLoading: assessmentLoading } = useAssessment(
@@ -64,7 +64,7 @@ export function useGradeEntry(assessmentId: string | undefined) {
       [studentId]: computeGradeOnScoreChange(
         studentId,
         score,
-        assessment?.total_marks,
+        resolveMaxMarks(assessment),
         prev[studentId]
       ),
     }));
@@ -77,7 +77,14 @@ export function useGradeEntry(assessmentId: string | undefined) {
     }));
   };
 
-  const handleSaveDraft = useCallback(async () => {
+  // R78 (HIGH): `revertToDraft` is OPT-IN. The 30s autosave used to run the same
+  // path unconditionally, so an assessment the teacher had already SUBMITTED (or
+  // an HOD had VERIFIED) was silently pushed back to `draft` every half minute —
+  // yanking it out of the HOD's verification queue with no user action and no
+  // notice. Autosave now persists marks only; a status change is a deliberate,
+  // user-initiated act, and even then never undoes an approval (verified/
+  // released) — only a not-yet-reviewed `submitted` may be recalled to draft.
+  const handleSaveDraft = useCallback(async (revertToDraft = false) => {
     if (!assessmentId) return;
 
     const gradesToSave = buildGradesToSave(assessmentId, grades, assessment);
@@ -92,8 +99,11 @@ export function useGradeEntry(assessmentId: string | undefined) {
     try {
       await bulkUpsertMutation.mutateAsync(gradesToSave);
 
-      if (assessment?.workflow_status !== "draft") {
+      if (revertToDraft && assessment?.workflow_status === "submitted") {
         await updateStatusMutation.mutateAsync({ id: assessmentId, status: "draft" });
+        toast.info("Assessment recalled to draft", {
+          description: "It has been removed from the verification queue.",
+        });
       }
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : String(error);
@@ -212,7 +222,7 @@ export function useGradeEntry(assessmentId: string | undefined) {
     const newGrades = { ...grades };
 
     importedGrades.forEach((grade) => {
-      const letterGrade = calculateLetterGrade(grade.score, assessment?.total_marks || 100);
+      const letterGrade = calculateLetterGrade(grade.score, resolveMaxMarks(assessment) ?? 100);
       newGrades[grade.student_id] = {
         score: grade.score,
         grade: letterGrade,

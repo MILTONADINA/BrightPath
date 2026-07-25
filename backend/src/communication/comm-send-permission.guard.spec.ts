@@ -1,0 +1,257 @@
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  COMM_SEND_PERMISSION_KEY,
+  CommSendPermission,
+  CommSendPermissionGuard,
+  CommSendPermissionSpec,
+  evaluateCommSendPermission,
+} from './comm-send-permission.guard';
+
+const matrixRow = (over: Record<string, unknown> = {}) => ({
+  role: 'teacher',
+  can_send: true,
+  can_broadcast: false,
+  ...over,
+});
+
+describe('evaluateCommSendPermission (pure matrix decision)', () => {
+  it('denies broadcast when the caller role has a row with can_broadcast=false', () => {
+    const verdict = evaluateCommSendPermission(
+      [matrixRow({ can_send: true, can_broadcast: false })],
+      ['teacher'],
+      'broadcast',
+    );
+    expect(verdict.allowed).toBe(false);
+    expect(verdict.deniedRoles).toEqual(['teacher']);
+  });
+
+  it('denies send when the caller role has a row with can_send=false', () => {
+    expect(
+      evaluateCommSendPermission(
+        [matrixRow({ can_send: false })],
+        ['teacher'],
+        'send',
+      ).allowed,
+    ).toBe(false);
+  });
+
+  it('allows send when the caller role has a granting row', () => {
+    expect(
+      evaluateCommSendPermission(
+        [matrixRow({ can_send: true })],
+        ['teacher'],
+        'send',
+      ).allowed,
+    ).toBe(true);
+  });
+
+  it('allows when the tenant has NO matrix rows for the channel (unconfigured tenants keep legacy behaviour)', () => {
+    expect(evaluateCommSendPermission([], ['teacher'], 'broadcast').allowed).toBe(
+      true,
+    );
+  });
+
+  it('allows when ANY caller role is unconfigured on the channel (least-over-block)', () => {
+    // teacher restricted, but the caller is also an admin with no row →
+    // the unconfigured admin role retains its legacy allowance.
+    expect(
+      evaluateCommSendPermission(
+        [matrixRow({ role: 'teacher', can_broadcast: false })],
+        ['teacher', 'admin'],
+        'broadcast',
+      ).allowed,
+    ).toBe(true);
+  });
+
+  it('denies when EVERY caller role is configured and none grants', () => {
+    expect(
+      evaluateCommSendPermission(
+        [
+          matrixRow({ role: 'teacher', can_broadcast: false }),
+          matrixRow({ role: 'admin', can_broadcast: false }),
+        ],
+        ['teacher', 'admin'],
+        'broadcast',
+      ).allowed,
+    ).toBe(false);
+  });
+
+  it('normalizes role aliases on both sides (school_admin row restricts an admin caller)', () => {
+    expect(
+      evaluateCommSendPermission(
+        [matrixRow({ role: 'school_admin', can_send: false })],
+        ['admin'],
+        'send',
+      ).allowed,
+    ).toBe(false);
+  });
+
+  it('allows when the caller has no roles at all (nothing to key a restriction on)', () => {
+    expect(
+      evaluateCommSendPermission([matrixRow()], [], 'send').allowed,
+    ).toBe(true);
+  });
+});
+
+describe('CommSendPermissionGuard (CanActivate)', () => {
+  let guard: CommSendPermissionGuard;
+  let reflector: { getAllAndOverride: jest.Mock };
+  let prisma: {
+    communication_role_permissions: { findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
+  };
+
+  const makeContext = (request: Record<string, unknown>): ExecutionContext =>
+    ({
+      getHandler: () => jest.fn(),
+      getClass: () => jest.fn(),
+      switchToHttp: () => ({ getRequest: () => request }),
+    }) as unknown as ExecutionContext;
+
+  const baseRequest = () => ({
+    user: { sub: 'u-1', tenant_id: 'tenant-1' },
+    userRoles: ['teacher'],
+    body: {},
+  });
+
+  beforeEach(() => {
+    reflector = { getAllAndOverride: jest.fn() };
+    prisma = {
+      communication_role_permissions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    guard = new CommSendPermissionGuard(
+      reflector as unknown as Reflector,
+      prisma as unknown as PrismaService,
+    );
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('THE FINDING: a teacher restricted by the matrix cannot broadcast SMS', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'broadcast',
+      channel: 'sms',
+    } satisfies CommSendPermissionSpec);
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ role: 'teacher', can_send: true, can_broadcast: false }),
+    ]);
+
+    await expect(
+      guard.canActivate(makeContext(baseRequest())),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    // The matrix lookup is tenant-scoped AND channel-scoped (case-insensitive).
+    const arg = prisma.communication_role_permissions.findMany.mock.calls[0][0];
+    expect(arg.where.tenant_id).toBe('tenant-1');
+    expect(arg.where.channel).toEqual({ equals: 'sms', mode: 'insensitive' });
+    expect(arg.take).toBe(200);
+  });
+
+  it('allows the send when the matrix row grants can_send', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      channel: 'sms',
+    });
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ role: 'teacher', can_send: true }),
+    ]);
+    await expect(guard.canActivate(makeContext(baseRequest()))).resolves.toBe(
+      true,
+    );
+  });
+
+  it('allows when the tenant never configured the matrix (no rows) — existing tenants unaffected', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'broadcast',
+      channel: 'sms',
+    });
+    prisma.communication_role_permissions.findMany.mockResolvedValue([]);
+    await expect(guard.canActivate(makeContext(baseRequest()))).resolves.toBe(
+      true,
+    );
+  });
+
+  it('is a no-op on routes without @CommSendPermission metadata (no DB reads)', async () => {
+    reflector.getAllAndOverride.mockReturnValue(undefined);
+    await expect(guard.canActivate(makeContext(baseRequest()))).resolves.toBe(
+      true,
+    );
+    expect(prisma.communication_role_permissions.findMany).not.toHaveBeenCalled();
+    expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
+  });
+
+  it('reads the channel from the DTO when bodyChannelField is declared', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      channel: 'email',
+      bodyChannelField: 'channel',
+    });
+    const request = { ...baseRequest(), body: { channel: ' SMS ' } };
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ role: 'teacher', can_send: false }),
+    ]);
+
+    await expect(
+      guard.canActivate(makeContext(request)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    const arg = prisma.communication_role_permissions.findMany.mock.calls[0][0];
+    expect(arg.where.channel).toEqual({ equals: 'sms', mode: 'insensitive' });
+  });
+
+  it('falls back to the static channel when the body field is absent, and to email when neither is set', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      bodyChannelField: 'channel',
+    });
+    await guard.canActivate(makeContext({ ...baseRequest(), body: {} }));
+    const arg = prisma.communication_role_permissions.findMany.mock.calls[0][0];
+    expect(arg.where.channel).toEqual({ equals: 'email', mode: 'insensitive' });
+  });
+
+  it('falls back to a tenant-scoped user_roles lookup when RolesGuard did not attach userRoles', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'broadcast',
+      channel: 'sms',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([{ role: 'teacher' }]);
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ role: 'teacher', can_broadcast: false }),
+    ]);
+    const request = { user: { sub: 'u-1', tenant_id: 'tenant-1' }, body: {} };
+
+    await expect(
+      guard.canActivate(makeContext(request)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
+      where: { user_id: 'u-1', tenant_id: 'tenant-1' },
+      select: { role: true },
+      take: 100,
+    });
+  });
+
+  it('allows platform-scope callers with no tenant context (matrix is tenant-scoped)', async () => {
+    reflector.getAllAndOverride.mockReturnValue({ kind: 'send' });
+    const request = { user: { sub: 'u-1' }, body: {} };
+    await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
+    expect(prisma.communication_role_permissions.findMany).not.toHaveBeenCalled();
+  });
+
+  it('exports a SetMetadata decorator keyed by COMM_SEND_PERMISSION_KEY', () => {
+    // Applying the decorator must stamp the spec under the guard's key.
+    const spec: CommSendPermissionSpec = { kind: 'broadcast', channel: 'sms' };
+    class Dummy {
+      @CommSendPermission(spec)
+      handler() {}
+    }
+    const stored = Reflect.getMetadata(
+      COMM_SEND_PERMISSION_KEY,
+      Dummy.prototype.handler,
+    ) as CommSendPermissionSpec;
+    expect(stored).toEqual(spec);
+  });
+});

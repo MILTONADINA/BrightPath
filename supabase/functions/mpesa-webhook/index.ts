@@ -374,7 +374,25 @@ serve(async (req) => {
         // webhook_logs with status 'error' BEFORE returning so it is always
         // recoverable for manual reconciliation — matching the MTN/Airtel
         // webhooks' durable-record guarantee.
-        await logError(supabase, rawForErrorLog, clientIP, error)
+        const persisted = await logError(supabase, rawForErrorLog, clientIP, error)
+
+        if (!persisted) {
+            // The durable recovery row did NOT land (supabase-js RESOLVES with
+            // { error } instead of throwing, so an unchecked insert used to
+            // pass for success here). ACKing now would combine a lost callback
+            // with a stopped retry schedule — the payment would be permanently
+            // unrecoverable. Return a NON-ACK so Safaricom retries. Redelivery
+            // is safe on every path that can reach this catch:
+            //  - fee path: settleFeePayment's compare-and-set claim credits
+            //    exactly once, and a failed credit reverts the flip to
+            //    'pending' before re-throwing, so the retry re-drives cleanly;
+            //  - subscription path: the top-of-handler idempotency guard sees
+            //    the non-pending row and ACKs without re-crediting.
+            return new Response(
+                JSON.stringify({ ResultCode: 1, ResultDesc: 'Server error' }),
+                { status: 500, headers: JSON_HEADERS }
+            )
+        }
 
         // Return success to M-Pesa so it does not schedule further retries for
         // errors that are on our side (e.g. DB temporarily unavailable). The
@@ -670,17 +688,24 @@ async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: str
 // callback is silently dropped (money received, invoice never credited) once
 // we return ResultCode 0 and Safaricom stops retrying.
 //
+// Returns TRUE only when the webhook_logs row is CONFIRMED persisted.
+// supabase-js RESOLVES with { error } and never throws, so the insert result
+// MUST be inspected — an unchecked insert here silently "succeeded" while the
+// recovery row never existed, and the caller then ACKed ResultCode 0 over a
+// permanently lost payment. The caller gates its ACK on this flag and returns
+// a non-ACK (so Safaricom retries) when the durable record did not land.
+//
 // event_id is left null here to avoid colliding with the unique
 // (provider, event_id) index when a success-path row may already exist; the
 // CheckoutRequestID is still preserved in error_message and payload._meta so
 // the row remains findable for reconciliation. Wrapped in its own try/catch so
 // a logging failure can never escape the caller's catch.
-async function logError(
+export async function logError(
     supabase: any,
     rawBody: unknown,
     sourceIP: string,
     error: unknown,
-): Promise<void> {
+): Promise<boolean> {
     try {
         let checkoutRequestId: string | null = null
         if (isValidMpesaCallback(rawBody)) {
@@ -709,7 +734,7 @@ async function logError(
 
         const errorMessage = error instanceof Error ? error.message : String(error)
 
-        await supabase.from('webhook_logs').insert({
+        const { error: insertError } = await supabase.from('webhook_logs').insert({
             tenant_id: tenantId,
             provider: 'mpesa',
             event_type: 'stk_callback',
@@ -719,8 +744,14 @@ async function logError(
             error_message: errorMessage,
             processed_at: new Date().toISOString(),
         })
+        if (insertError) {
+            console.error('[M-Pesa Webhook] FAILED to persist error webhook_log:', insertError)
+            return false
+        }
+        return true
     } catch (logErr) {
         // Last-resort: never let logging failure mask the original error.
         console.error('[M-Pesa Webhook] FAILED to persist error webhook_log:', logErr)
+        return false
     }
 }

@@ -9,6 +9,7 @@ import {
   checkEntryRefsInTenant,
   assertCanMarkEntries,
 } from './attendance-write-authz.helper';
+import { assertEntriesEnrolledInRecordClasses } from './attendance-entries-enrollment.helper';
 
 @Injectable()
 export class AttendanceBulkService {
@@ -40,6 +41,10 @@ export class AttendanceBulkService {
             deleted_at: null,
           },
           select: { student_id: true },
+          // DISTINCT per student: >1 live enrolled row across the class's
+          // sections must not inflate the count past `take` and truncate a
+          // different student out (parity with sync-attendance-entries).
+          distinct: ['student_id'],
           take: studentIds.length,
         })
       : [];

@@ -193,7 +193,7 @@ serve(async (req: Request) => {
           // Skipped invoices had no send attempted (no contact on file); do
           // not fabricate a fee_reminder_logs row for them.
           if (status !== "skipped") {
-            await supabase.from("fee_reminder_logs").insert({
+            await persistReminderLog(supabase, {
               tenant_id: rule.tenant_id,
               rule_id: rule.id,
               invoice_id: invoice.id,
@@ -202,7 +202,7 @@ serve(async (req: Request) => {
               status,
               sent_at: status === "sent" ? now : null,
               created_at: now,
-            });
+            }, results.errors);
           }
         }
 
@@ -301,6 +301,57 @@ function resolveRuleDueDate(rule: ReminderRule, today: Date): string | null {
     return null;
   }
   return target.toISOString().split("T")[0];
+}
+
+// Persist the fee_reminder_logs row that the same-day dedup guard reads.
+// supabase-js RESOLVES with { error } and never throws, so an unchecked
+// insert silently vanishes — and this row is the ONLY dedup backstop
+// (fee_reminder_logs has no unique constraint): a missing 'sent' row means
+// the next cron tick re-sends the same SMS/email to the parent and the
+// tenant is billed again for every repeat.
+//
+// Failure behaviour, justified: the send has ALREADY happened by the time we
+// get here, so failing the run with a 5xx would be WORSE — a cron retry would
+// re-send every reminder whose log row failed, i.e. cause the exact harm the
+// row exists to prevent. Instead: retry the insert once (covers the common
+// transient blip), and on persistent failure surface a CRITICAL entry in the
+// run's errors (returned in the response payload and logged) so the
+// duplicate-send risk is visible, never silent. Returns true only when the
+// row is CONFIRMED persisted.
+export async function persistReminderLog(
+  client: SupabaseClient,
+  row: {
+    tenant_id: string;
+    rule_id: string;
+    invoice_id: string;
+    student_id: string | null;
+    channel: string;
+    status: string;
+    sent_at: string | null;
+    created_at: string;
+  },
+  errors: string[],
+): Promise<boolean> {
+  let { error } = await client.from("fee_reminder_logs").insert(row);
+  if (error) {
+    // One immediate retry: this row is the only same-day dedup guard, so a
+    // transient write blip is worth absorbing in-process.
+    ({ error } = await client.from("fee_reminder_logs").insert(row));
+  }
+  if (error) {
+    console.error(
+      "[process-fee-reminders] fee_reminder_logs insert FAILED for invoice",
+      row.invoice_id,
+      error,
+    );
+    errors.push(
+      `CRITICAL: fee_reminder_logs insert failed for invoice ${row.invoice_id} ` +
+        `(status '${row.status}'): ${error.message ?? String(error)}. ` +
+        `This row is the only same-day dedup guard — the next run may re-send this reminder.`,
+    );
+    return false;
+  }
+  return true;
 }
 
 // Returns the real delivery outcome for ONE channel. "skipped" means no

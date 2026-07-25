@@ -24,6 +24,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { AllowPasswordChange } from '../auth/allow-password-change.decorator';
 import { TerminateOtherSessionsDto } from './dto/security.dto';
+import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
@@ -103,6 +104,7 @@ export class SecurityController {
   @Post('sessions/me/terminate-all')
   @SkipRoles()
   @AllowPasswordChange() // logout must stay reachable under forced password change
+  @AllowWithoutMfa() // ...and under an MFA block — a user must always be able to sign out
   @ApiOperation({
     summary: 'Terminate all sessions for the current user (self-service)',
   })

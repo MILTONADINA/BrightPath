@@ -33,6 +33,14 @@ export interface SecurityEnforcementView {
   password_policy: boolean;
   /** No component reads tenant_security_settings.ip_whitelist. */
   ip_whitelist: boolean;
+  /**
+   * Session policy: session_timeout_minutes plus the five fields saved by
+   * PATCH /auth/session-settings (idle_timeout_minutes, absolute_timeout_hours,
+   * max_concurrent_sessions, require_2fa_after_days, remember_me_days). All six
+   * are persisted and echoed back; NONE has an enforcement read. Access-token
+   * lifetime is governed by Supabase Auth, not by these values.
+   */
+  session_policy: boolean;
   /** Human-readable caveats for anything partially enforced. */
   notes: string[];
 }
@@ -49,6 +57,7 @@ export function buildEnforcement(): SecurityEnforcementView {
   lockout,
   password_policy: false,
   ip_whitelist: false,
+  session_policy: false,
   notes: [
     lockout
       ? 'Account lockout applies to failed sign-ins reported by the identity ' +
@@ -60,6 +69,9 @@ export function buildEnforcement(): SecurityEnforcementView {
     'Password minimum length and special-character rules are enforced by ' +
       'Supabase Auth project-wide, not per school.',
     'IP allow-listing is stored but not yet enforced.',
+    'Session timeout and concurrency limits are stored but not yet enforced; ' +
+      'access-token lifetime is governed by Supabase Auth. Signed-in devices ' +
+      'ARE now tracked and can be revoked individually.',
   ],
   };
 }

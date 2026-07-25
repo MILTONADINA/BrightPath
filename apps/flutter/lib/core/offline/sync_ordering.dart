@@ -1,4 +1,4 @@
-import 'sync_queue.dart' show SyncOperation;
+import 'sync_queue.dart' show SyncOperation, SyncStatus;
 
 /// R68: per-conversation chat-message ORDER guard for the sync drain.
 ///
@@ -10,10 +10,14 @@ import 'sync_queue.dart' show SyncOperation;
 /// reordered for both participants.
 ///
 /// Returns true when [op] (a `messages` op) must WAIT this drain because an
-/// earlier-composed message for the SAME conversation is still queued (any
-/// not-completed status — completed ops are removed from the queue). Ordering
-/// key is (timestamp, id) for a deterministic total order on a same-ms tie.
-/// Non-message ops are never blocked.
+/// earlier-composed message for the SAME conversation is still DELIVERABLE —
+/// i.e. `pending` (queued/backing off) or `syncing` (in flight). Completed ops
+/// are removed from the queue, and a TERMINAL predecessor (`failed` after
+/// retry exhaustion, or `conflicted`) will never send again, so it must NOT
+/// block: without this status filter one permanently-failed message froze
+/// every later message in the conversation as silently pending, forever.
+/// Ordering key is (timestamp, id) for a deterministic total order on a
+/// same-ms tie. Non-message ops are never blocked.
 bool blockedByEarlierMessage(SyncOperation op, List<SyncOperation> all) {
   if (op.table != 'messages') return false;
   final conversationId = op.data['conversationId'];
@@ -21,6 +25,7 @@ bool blockedByEarlierMessage(SyncOperation op, List<SyncOperation> all) {
     (o) =>
         o.id != op.id &&
         o.table == 'messages' &&
+        (o.status == SyncStatus.pending || o.status == SyncStatus.syncing) &&
         o.data['conversationId'] == conversationId &&
         (o.timestamp < op.timestamp ||
             (o.timestamp == op.timestamp && o.id.compareTo(op.id) < 0)),

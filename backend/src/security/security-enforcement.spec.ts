@@ -56,6 +56,16 @@ describe('security enforcement contract', () => {
     expect(buildEnforcement().ip_whitelist).toBe(false);
   });
 
+  // session_timeout_minutes + the five PATCH /auth/session-settings fields are
+  // all persisted, echoed back, and read by nothing — the same
+  // advertised-but-unenforced class as require_mfa was.
+  it('does NOT claim session policy', () => {
+    expect(buildEnforcement().session_policy).toBe(false);
+    expect(buildEnforcement().notes.join(' ')).toContain(
+      'Session timeout and concurrency limits are stored but not yet enforced',
+    );
+  });
+
   it('explains every unenforced control in the notes', () => {
     const joined = buildEnforcement().notes.join(' ').toLowerCase();
     expect(joined).toContain('password');

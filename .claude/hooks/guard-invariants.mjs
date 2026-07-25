@@ -10,9 +10,22 @@ let raw = '';
 try {
   for await (const chunk of process.stdin) raw += chunk;
   const input = JSON.parse(raw || '{}');
-  const p = String(
+  // The harness supplies an ABSOLUTE file_path, so every `^apps/...` /
+  // `^backend/...` anchor below silently never matched and FIVE of the six
+  // checks were dead — only the unanchored secret-pattern check ever ran.
+  // Normalise to a repo-relative posix path, the way god-files-guard.mjs does
+  // (which is why that one actually fires).
+  const root = String(process.env.CLAUDE_PROJECT_DIR || process.cwd()).replace(
+    /\\/g,
+    '/',
+  );
+  const abs = String(
     input?.tool_input?.file_path ?? input?.tool_input?.filePath ?? '',
   ).replace(/\\/g, '/');
+  const p =
+    root && abs.startsWith(root)
+      ? abs.slice(root.length).replace(/^\/+/, '')
+      : abs;
   const text = String(
     input?.tool_input?.content ?? input?.tool_input?.new_string ?? '',
   );

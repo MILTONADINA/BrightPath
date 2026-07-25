@@ -37,9 +37,22 @@ fi
 OUT=$(mktemp)
 trap 'rm -f "$OUT"' EXIT
 
+# Capture semgrep's exit status. Exit 0 = clean, 1 = findings; anything else
+# (config error, crash, OOM) means the scan did NOT happen. Previously the
+# status was discarded, so a broken rule file produced an empty/absent result
+# set that read as "0 findings" — BELOW the baseline, which this script would
+# then report as an improvement and invite you to tighten. A scan that did not
+# run must never look like a clean scan.
 semgrep --config "$CONFIG" \
   backend/src apps/portal/src apps/flutter/lib \
   --metrics=off --quiet --json >"$OUT" 2>/dev/null
+SEMGREP_STATUS=$?
+if [ "$SEMGREP_STATUS" -ne 0 ] && [ "$SEMGREP_STATUS" -ne 1 ]; then
+  echo "FAIL: semgrep exited $SEMGREP_STATUS — the scan did not run, so its"
+  echo "      result cannot be compared against the baseline."
+  echo "      Reproduce: semgrep --config $CONFIG backend/src --metrics=off"
+  exit 1
+fi
 
 COUNT=$(python3 -c "
 import json,sys

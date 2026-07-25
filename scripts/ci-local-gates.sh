@@ -51,8 +51,18 @@ PY
 
 hr; echo "[6] Backend compiles (tsc build — ts-jest is transpile-only, so unit"
 echo "    tests do NOT catch type errors that break 'nest build'/deploy)"
-if ( cd backend && npx tsc --noEmit -p tsconfig.build.json ) 2>&1 | grep -q "error TS"; then
-  echo "FAIL: backend tsc errors:"; ( cd backend && npx tsc --noEmit -p tsconfig.build.json 2>&1 | grep "error TS" | head -20 ); fail=1
+# Capture BOTH the output and the exit status. Grepping the pipe for "error TS"
+# meant a tsc that never ran (missing binary, bad config, OOM) produced no
+# matching line and the gate reported PASS — a compile gate that passes when the
+# compiler is absent protects nothing. npx is avoided for the same reason it is
+# avoided elsewhere in this repo: it resolves a doubled node_modules path here.
+TSC_OUT=$( cd backend && ./node_modules/.bin/tsc --noEmit -p tsconfig.build.json 2>&1 )
+TSC_STATUS=$?
+if [ "$TSC_STATUS" -ne 0 ] || echo "$TSC_OUT" | grep -q "error TS"; then
+  echo "FAIL: backend tsc (exit $TSC_STATUS):"
+  echo "$TSC_OUT" | grep "error TS" | head -20
+  [ -z "$( echo "$TSC_OUT" | grep 'error TS' )" ] && echo "  (no 'error TS' lines — tsc failed to run at all)"
+  fail=1
 else echo "PASS"; fi
 
 hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
@@ -93,6 +103,12 @@ echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
 echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
 echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
 bash scripts/semgrep-invariants-ratchet.sh
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[9] Portal typecheck ratchet. The portal's own 'typecheck' script points"
+echo "    at a solution tsconfig with files:[] and checks ZERO files; this"
+echo "    ratchet is the real check — and until now NOTHING invoked it."
+bash scripts/portal-typecheck-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
 hr

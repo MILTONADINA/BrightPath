@@ -55,5 +55,38 @@ if ( cd backend && npx tsc --noEmit -p tsconfig.build.json ) 2>&1 | grep -q "err
   echo "FAIL: backend tsc errors:"; ( cd backend && npx tsc --noEmit -p tsconfig.build.json 2>&1 | grep "error TS" | head -20 ); fail=1
 else echo "PASS"; fi
 
+hr; echo "[7] Security overrides agree between package.json (pnpm 9, what CI uses)"
+echo "    and pnpm-workspace.yaml (pnpm 10+). Drift here silently downgrades"
+echo "    CVE pins the moment 'packageManager' is bumped."
+python3 - <<'PY'
+import json, re, sys
+pj = json.load(open('package.json')).get('pnpm', {}).get('overrides', {})
+ws, inblock = {}, False
+for line in open('pnpm-workspace.yaml'):
+    if line.startswith('overrides:'):
+        inblock = True; continue
+    if inblock:
+        if line.strip().startswith('#') or not line.strip():
+            continue
+        if not line.startswith(' '):
+            break
+        m = re.match(r"\s+'?([^':]+?)'?\s*:\s*'?([^'\n]+?)'?\s*$", line)
+        if m:
+            ws[m.group(1).strip()] = m.group(2).strip()
+bad = []
+for k in sorted(set(pj) | set(ws)):
+    if k not in ws:
+        bad.append(f"missing from pnpm-workspace.yaml: {k} ({pj[k]})")
+    elif k not in pj:
+        bad.append(f"missing from package.json pnpm.overrides: {k} ({ws[k]})")
+    elif pj[k] != ws[k]:
+        bad.append(f"value differs: {k} package.json={pj[k]} workspace={ws[k]}")
+print("FAIL:" if bad else "PASS")
+for b in bad:
+    print("  ", b)
+sys.exit(1 if bad else 0)
+PY
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

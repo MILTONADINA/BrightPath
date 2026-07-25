@@ -4,6 +4,7 @@ import {
   HOD_ANALYTICS_CAP as CAP,
   resolveHeadedDepartment,
 } from './hod-analytics.helper';
+import { departmentStaffWhere } from './hod-department-match.helper';
 import type {
   DepartmentStaffAssignment,
   DelegationStaffOption,
@@ -33,7 +34,9 @@ export class HodDepartmentStaffService {
     );
     if (!d) return [];
     const rows = await this.prisma.staff.findMany({
-      where: { tenant_id: d.tenantId, deleted_at: null, department: d.name },
+      // staff.department holds the department UUID (API create path) OR its name
+      // (legacy importer) — match both, see hod-department-match.helper.
+      where: departmentStaffWhere(d.tenantId, departmentId, d.name),
       select: {
         id: true,
         profiles: { select: { full_name: true, email: true } },
@@ -69,7 +72,7 @@ export class HodDepartmentStaffService {
     );
     if (!d) return [];
     const rows = await this.prisma.staff.findMany({
-      where: { tenant_id: d.tenantId, deleted_at: null, department: d.name },
+      where: departmentStaffWhere(d.tenantId, departmentId, d.name),
       select: {
         user_id: true,
         profiles: { select: { full_name: true, email: true } },
@@ -99,7 +102,7 @@ export class HodDepartmentStaffService {
     );
     if (!d) return [];
     const rows = await this.prisma.staff.findMany({
-      where: { tenant_id: d.tenantId, deleted_at: null, department: d.name },
+      where: departmentStaffWhere(d.tenantId, departmentId, d.name),
       select: {
         id: true,
         staff_number: true,

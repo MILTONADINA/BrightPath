@@ -2967,6 +2967,84 @@ describe('GradesService', () => {
       expect(mockPrismaService.class_subjects.findFirst).not.toHaveBeenCalled();
     });
 
+    // The test above passes an EMPTY grade list, so it never reaches the
+    // per-row write — which is exactly where the bug lived. importGrades
+    // authorized ONCE with the real roles and then built its per-row context
+    // WITHOUT them, so GradesCrudService.upsert re-authorized as
+    // `roles === undefined`: not privileged, not HOD-bound, therefore it fell
+    // through to the "are you the assigned teacher?" lookup and threw
+    // Forbidden on every row. An ADMIN's 120-row import persisted 0 rows and
+    // still answered 201 { success: true }. This drives real rows.
+    it('threads the caller roles into the PER-ROW upsert (admin import persists)', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      // The admin is NOT an assigned teacher anywhere: if roles fail to reach
+      // the row-level check, every row throws Forbidden.
+      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      const create = jest.fn().mockResolvedValue({ id: 'g1' });
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) =>
+          fn({ grades: { findFirst: jest.fn().mockResolvedValue(null), create } }),
+        );
+
+      const result = await service.importGrades(
+        'a1',
+        [
+          { student_id: 's1', score: 80 },
+          { student_id: 's2', score: 70 },
+        ],
+        't1',
+        'admin-user',
+        ['admin'],
+      );
+
+      expect(result.imported_count).toBe(2);
+      expect(result.error_count).toBe(0);
+      expect(result.success).toBe(true);
+      expect(create).toHaveBeenCalledTimes(2);
+    });
+
+    // A submitted import in which every row failed must NOT answer success.
+    it('does not report success when every submitted row failed', async () => {
+      mockPrismaService.assessments.findFirst.mockResolvedValue({
+        id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+        term_id: 'term1',
+        max_marks: 100,
+      });
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockRejectedValue(new Error('DB error'));
+
+      const result = await service.importGrades(
+        'a1',
+        [
+          { student_id: 's1', score: 80 },
+          { student_id: 's2', score: 70 },
+        ],
+        't1',
+        'admin-user',
+        ['admin'],
+      );
+
+      expect(result.imported_count).toBe(0);
+      expect(result.error_count).toBe(2);
+      expect(result.success).toBe(false);
+    });
+
     it('should import grades and return counts', async () => {
       mockPrismaService.assessments.findFirst.mockResolvedValue({
         id: 'a1',

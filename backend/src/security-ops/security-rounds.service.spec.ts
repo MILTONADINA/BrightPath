@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { SecurityRoundsService } from './security-rounds.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
@@ -73,11 +73,122 @@ describe('SecurityRoundsService', () => {
       );
     });
 
+    // R78: fixture now carries officer_id — a replay is the SAME officer
+    // re-sending their own round (what round_save_service.dart actually does).
+    // The bare {id} fixture silently exercised the pre-fix contract in which
+    // ANY caller could overwrite ANY round.
     it('idempotent replay: updates an existing round with the same id', async () => {
-      prisma.security_rounds.findFirst.mockResolvedValue({ id: 'fixed-id' });
-      await service.create({ ...dto(), id: 'fixed-id' }, USER);
+      prisma.security_rounds.findFirst.mockResolvedValue({
+        id: 'fixed-id',
+        officer_id: USER,
+      });
+      await service.create({ ...dto(), id: 'fixed-id' }, USER, ['security']);
       expect(prisma.security_rounds.update).toHaveBeenCalled();
       expect(prisma.security_rounds.create).not.toHaveBeenCalled();
+    });
+
+    // ── R78 per-record ownership (mirrors sync-security-round.runner.ts) ────
+    describe('per-record ownership on idempotent replay', () => {
+      const OTHER = 'officer-b';
+
+      const foreignRound = () => ({ id: 'b-round', officer_id: OTHER });
+
+      it("rejects a plain officer overwriting another officer's round", async () => {
+        prisma.security_rounds.findFirst.mockResolvedValue(foreignRound());
+        await expect(
+          service.create({ checkpoint: 'Rear Gate', id: 'b-round' }, USER, [
+            'security',
+          ]),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(prisma.security_rounds.update).not.toHaveBeenCalled();
+        expect(prisma.security_rounds.create).not.toHaveBeenCalled();
+      });
+
+      it('rejects when the caller has no roles forwarded', async () => {
+        prisma.security_rounds.findFirst.mockResolvedValue(foreignRound());
+        await expect(
+          service.create({ checkpoint: 'Rear Gate', id: 'b-round' }, USER),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        expect(prisma.security_rounds.update).not.toHaveBeenCalled();
+      });
+
+      it('fails closed on an unattributed (null officer_id) round', async () => {
+        prisma.security_rounds.findFirst.mockResolvedValue({
+          id: 'legacy',
+          officer_id: null,
+        });
+        await expect(
+          service.create({ checkpoint: 'Rear Gate', id: 'legacy' }, USER, [
+            'security',
+          ]),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+      });
+
+      it('allows admin/principal to update any round in the tenant', async () => {
+        prisma.security_rounds.findFirst.mockResolvedValue(foreignRound());
+        await service.create({ checkpoint: 'Rear Gate', id: 'b-round' }, USER, [
+          'admin',
+        ]);
+        expect(prisma.security_rounds.update).toHaveBeenCalled();
+      });
+
+      it('selects officer_id (not just id) on the existence lookup', async () => {
+        prisma.security_rounds.findFirst.mockResolvedValue(null);
+        await service.create({ ...dto(), id: 'fixed-id' }, USER, ['security']);
+        expect(prisma.security_rounds.findFirst).toHaveBeenCalledWith({
+          where: { id: 'fixed-id', tenant_id: TENANT },
+          select: { id: true, officer_id: true },
+        });
+      });
+    });
+
+    // ── R78 no blind field reset on replay ─────────────────────────────────
+    describe('replay does not wipe the existing record', () => {
+      beforeEach(() => {
+        prisma.security_rounds.findFirst.mockResolvedValue({
+          id: 'fixed-id',
+          officer_id: USER,
+        });
+      });
+
+      it("omits status/notes the body didn't supply (keeps 'issue' evidence)", async () => {
+        await service.create(
+          { checkpoint: 'Rear Gate', id: 'fixed-id' },
+          USER,
+          ['security'],
+        );
+        const { data } = prisma.security_rounds.update.mock.calls[0][0];
+        expect(data.checkpoint).toBe('Rear Gate');
+        expect('status' in data).toBe(false);
+        expect('notes' in data).toBe(false);
+        expect(data.updated_at).toBeInstanceOf(Date);
+      });
+
+      it('never re-stamps officer_id on update', async () => {
+        await service.create(
+          { checkpoint: 'Rear Gate', id: 'fixed-id' },
+          USER,
+          ['security'],
+        );
+        const { data } = prisma.security_rounds.update.mock.calls[0][0];
+        expect(data.officer_id).toBeUndefined();
+      });
+
+      it('still writes status/notes when the body supplies them', async () => {
+        await service.create(
+          {
+            checkpoint: 'Rear Gate',
+            id: 'fixed-id',
+            status: 'issue',
+            notes: 'lock forced',
+          },
+          USER,
+          ['security'],
+        );
+        const { data } = prisma.security_rounds.update.mock.calls[0][0];
+        expect(data.status).toBe('issue');
+        expect(data.notes).toBe('lock forced');
+      });
     });
 
     it('idempotent replay: creates with the supplied id when new', async () => {

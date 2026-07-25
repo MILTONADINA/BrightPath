@@ -5,6 +5,10 @@ import {
   resolveTenantTimezone,
   tenantDayStartUtc,
 } from '../common/tenant-timezone.util';
+import {
+  assertRoundOwnership,
+  buildRoundUpdateData,
+} from './security-round-ownership.guard';
 
 /**
  * Patrol rounds service — the security officer's checkpoint log.
@@ -28,7 +32,7 @@ export class SecurityRoundsService {
     return user.tenant_id;
   }
 
-  async create(data: CreateSecurityRoundDto, userId: string) {
+  async create(data: CreateSecurityRoundDto, userId: string, roles?: string[]) {
     const tenantId = await this.getUserTenant(userId);
 
     const payload = {
@@ -41,14 +45,20 @@ export class SecurityRoundsService {
     if (data.id) {
       // Idempotent offline replay: upsert on the client-supplied id, scoped to
       // the tenant on update so a guessed id can't overwrite another tenant.
+      // R78: the tenant scope alone is NOT enough — every officer can read
+      // every round id from GET /rounds, so per-record ownership is enforced
+      // here exactly as the offline sync runner already enforces it, and the
+      // update writes ONLY the supplied fields (never officer_id) so a replay
+      // cannot re-own a patrol or blank an 'issue' round's evidence.
       const existing = await this.prisma.security_rounds.findFirst({
         where: { id: data.id, tenant_id: tenantId },
-        select: { id: true },
+        select: { id: true, officer_id: true },
       });
       if (existing) {
+        assertRoundOwnership(existing, userId, roles);
         return this.prisma.security_rounds.update({
-          where: { id: data.id },
-          data: { ...payload, updated_at: new Date() },
+          where: { id: existing.id },
+          data: { ...buildRoundUpdateData(data), updated_at: new Date() },
         });
       }
       return this.prisma.security_rounds.create({

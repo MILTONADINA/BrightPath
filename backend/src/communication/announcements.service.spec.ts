@@ -17,6 +17,21 @@ describe('AnnouncementsService', () => {
     profiles: {
       findUnique: jest.fn(),
     },
+    // Backing the server-derived audience predicate (announcement-audience.guard).
+    user_roles: { findMany: jest.fn() },
+    students: { findMany: jest.fn() },
+    student_guardians: { findMany: jest.fn() },
+    student_enrollments: { findMany: jest.fn() },
+  };
+
+  /** Default the audience-guard reads so each test only sets what it cares about. */
+  const audienceMocks = (roles: string[] = []) => {
+    mockPrismaService.user_roles.findMany.mockResolvedValue(
+      roles.map((role) => ({ role })),
+    );
+    mockPrismaService.students.findMany.mockResolvedValue([]);
+    mockPrismaService.student_guardians.findMany.mockResolvedValue([]);
+    mockPrismaService.student_enrollments.findMany.mockResolvedValue([]);
   };
 
   beforeEach(async () => {
@@ -77,6 +92,7 @@ describe('AnnouncementsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
+      audienceMocks(['student']);
       mockPrismaService.announcements.findMany.mockResolvedValue([
         { id: 'ann-1' },
       ]);
@@ -90,10 +106,17 @@ describe('AnnouncementsService', () => {
       expect(result.meta.hasMore).toBe(false);
     });
 
-    it('should filter by target audience', async () => {
+    // CONTRACT CHANGE (audience-leak fix): a client-supplied target_audience is
+    // no longer written straight into the WHERE as a bare string. It is now
+    // INTERSECTED with the server-derived set, so the predicate is
+    // `target_audience: { in: [...] }`. The previous assertion
+    // (`target_audience: 'parents'`) encoded the buggy contract in which the
+    // query string alone decided the audience.
+    it('narrows to the requested audience for an entitled caller', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
+      audienceMocks(['parent']);
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
       mockPrismaService.announcements.count.mockResolvedValue(0);
 
@@ -101,15 +124,105 @@ describe('AnnouncementsService', () => {
 
       expect(mockPrismaService.announcements.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ target_audience: 'parents' }),
+          where: expect.objectContaining({
+            target_audience: { in: ['parents'] },
+          }),
         }),
       );
+    });
+
+    it('REGRESSION: a student never receives staff-targeted announcements', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      audienceMocks(['student']);
+      mockPrismaService.announcements.findMany.mockResolvedValue([]);
+      mockPrismaService.announcements.count.mockResolvedValue(0);
+
+      await service.findAll('user-1', 1, 25, undefined, false);
+
+      const where = (
+        mockPrismaService.announcements.findMany.mock.calls[0][0] as any
+      ).where;
+      expect(where.target_audience.in).toEqual(['all', 'class', 'students']);
+      expect(where.target_audience.in).not.toContain('staff');
+      expect(where.target_audience.in).not.toContain('teachers');
+      // count() must use the SAME predicate or the pager over-reports.
+      const countWhere = (
+        mockPrismaService.announcements.count.mock.calls[0][0] as any
+      ).where;
+      expect(countWhere.target_audience.in).toEqual([
+        'all',
+        'class',
+        'students',
+      ]);
+    });
+
+    it('REGRESSION: a student cannot widen the audience via the query param', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      audienceMocks(['student']);
+      mockPrismaService.announcements.findMany.mockResolvedValue([]);
+      mockPrismaService.announcements.count.mockResolvedValue(0);
+
+      await service.findAll('user-1', 1, 25, 'staff', false);
+
+      const where = (
+        mockPrismaService.announcements.findMany.mock.calls[0][0] as any
+      ).where;
+      expect(where.target_audience).toEqual({ in: [] });
+    });
+
+    it('REGRESSION: expired and other-class announcements are excluded for non-staff', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      audienceMocks(['student']);
+      mockPrismaService.students.findMany.mockResolvedValue([{ id: 'stu-1' }]);
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue([
+        { grade_level_id: 'grade-1', class_sections: { class_id: 'class-1' } },
+      ]);
+      mockPrismaService.announcements.findMany.mockResolvedValue([]);
+      mockPrismaService.announcements.count.mockResolvedValue(0);
+
+      await service.findAll('user-1', 1, 25, undefined, false);
+
+      const where = (
+        mockPrismaService.announcements.findMany.mock.calls[0][0] as any
+      ).where;
+      expect(where.AND[0].OR[0]).toEqual({ expires_at: null });
+      expect(where.AND[0].OR[1].expires_at.gt).toBeInstanceOf(Date);
+      expect(where.AND[1].OR).toEqual([
+        { target_class_id: null, target_grade_id: null },
+        { target_class_id: { in: ['class-1'] } },
+        { target_grade_id: { in: ['grade-1'] } },
+      ]);
+    });
+
+    it('staff keep unrestricted audience access (no audience/expiry predicate)', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      audienceMocks(['admin']);
+      mockPrismaService.announcements.findMany.mockResolvedValue([]);
+      mockPrismaService.announcements.count.mockResolvedValue(0);
+
+      await service.findAll('user-1', 1, 25, undefined, true);
+
+      const where = (
+        mockPrismaService.announcements.findMany.mock.calls[0][0] as any
+      ).where;
+      expect(where.target_audience).toBeUndefined();
+      expect(where.AND).toBeUndefined();
+      expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
     });
 
     it('gates drafts for non-staff (is_published + publish_at<=now)', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
+      audienceMocks(['student']);
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
       mockPrismaService.announcements.count.mockResolvedValue(0);
 
@@ -126,6 +239,7 @@ describe('AnnouncementsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
+      audienceMocks(['admin']);
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
       mockPrismaService.announcements.count.mockResolvedValue(0);
 
@@ -166,7 +280,27 @@ describe('AnnouncementsService', () => {
       expect(where.publish_at.lte).toBeInstanceOf(Date);
     });
 
-    it('does NOT gate drafts for staff (includeUnpublished=true)', async () => {
+    it('REGRESSION: non-staff fetch-by-id excludes staff-only and expired posts', async () => {
+      mockPrismaService.announcements.findFirst.mockResolvedValue({
+        id: 'ann-1',
+      });
+      await service.findOne('ann-1', 'tenant-1');
+      const where = (
+        mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
+      ).where;
+      expect(where.target_audience.in).toEqual([
+        'all',
+        'class',
+        'students',
+        'parents',
+      ]);
+      expect(where.target_audience.in).not.toContain('staff');
+      expect(where.target_audience.in).not.toContain('teachers');
+      expect(where.AND[0].OR[0]).toEqual({ expires_at: null });
+      expect(where.AND[0].OR[1].expires_at.gt).toBeInstanceOf(Date);
+    });
+
+    it('does NOT gate drafts or audience for staff (includeUnpublished=true)', async () => {
       mockPrismaService.announcements.findFirst.mockResolvedValue({
         id: 'ann-1',
       });
@@ -176,6 +310,8 @@ describe('AnnouncementsService', () => {
       ).where;
       expect(where.is_published).toBeUndefined();
       expect(where.publish_at).toBeUndefined();
+      expect(where.target_audience).toBeUndefined();
+      expect(where.AND).toBeUndefined();
     });
 
     it('should throw when not found', async () => {

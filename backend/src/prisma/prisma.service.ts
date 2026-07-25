@@ -1,4 +1,9 @@
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -22,6 +27,23 @@ export class PrismaService
       connectionTimeoutMillis: 5_000,
       allowExitOnIdle: isServerless,
     });
+    // pg emits 'error' ON THE POOL whenever a client that is sitting IDLE in
+    // the pool errors out — routine Supavisor recycling, a DB failover, a
+    // maintenance window or a pg_terminate_backend all trigger it. Node's
+    // EventEmitter throws ERR_UNHANDLED_ERROR when an 'error' event has no
+    // listener, so without this the whole process aborts: every in-flight
+    // request dies with a connection reset instead of a handled 500, the
+    // NestJS exception filter never sees it (the crash is outside any request
+    // context), and a long-lived deployment stays down until the supervisor
+    // restarts it. The pool has already discarded the bad client by this
+    // point, so log-and-continue is the correct response.
+    pool.on('error', (err: Error) => {
+      new Logger(PrismaService.name).error(
+        `Postgres idle client error: ${err.message}`,
+        err.stack,
+      );
+    });
+
     const adapter = new PrismaPg(pool, { schema: 'public' });
 
     super({ adapter });

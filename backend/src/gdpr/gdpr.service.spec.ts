@@ -48,6 +48,10 @@ describe('GdprService', () => {
             },
             students: {
               findMany: jest.fn().mockResolvedValue([{ id: 'student-1' }]),
+              // Erasure now anonymizes the students row itself, not just its
+              // child tables — the child-only version left name/DOB/national_id
+              // and guardian contact details live after a "completed" erasure.
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
             },
             student_enrollments: {
               findMany: jest.fn(),

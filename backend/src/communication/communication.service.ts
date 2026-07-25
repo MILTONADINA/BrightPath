@@ -145,12 +145,12 @@ export class CommunicationService {
     id: string,
     tenantId: string,
     roles: readonly AppRole[] = [],
+    userId?: string,
   ) {
-    return this.announcementsService.findOne(
-      id,
-      tenantId,
-      isAnnouncementStaff(roles),
-    );
+    // userId lets findOne apply the SAME audience predicate as the list path;
+    // without it a by-id fetch falls back to a coarse allowlist.
+    const staff = isAnnouncementStaff(roles);
+    return this.announcementsService.findOne(id, tenantId, staff, userId);
   }
 
   async updateAnnouncement(

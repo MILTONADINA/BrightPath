@@ -4,29 +4,55 @@ packages:
   - 'backend'
 
 # Dependency-security version pins (transitive vulnerability remediation).
-# pnpm 10+ reads `overrides` from THIS file; the `pnpm.overrides` block in
-# package.json is ignored by pnpm 10+ (it only worked because CI pins pnpm
-# 9.15.4). Both are kept in sync during the pnpm 9 -> 10 transition.
-# Do not change version pins here without updating package.json to match.
+#
+# There are TWO override sources and which one wins depends on the pnpm major:
+#   - pnpm 9  reads `pnpm.overrides` in package.json  <- what CI uses today
+#              (`packageManager: pnpm@9.15.4`)
+#   - pnpm 10+ reads the `overrides` block BELOW and IGNORES package.json's
+#
+# They had silently DRIFTED: this file was missing 12 pins entirely
+# (form-data, multer, next, nodemailer, body-parser, sharp, websocket-driver,
+# joi@^18, protobufjs@^8, @hono/node-server@^2, @types/request>form-data) and
+# carried 5 WEAKER ones (axios >=1.17.0 vs >=1.18.0, dompurify >=3.4.9 vs
+# >=3.4.11, fast-uri, brace-expansion, hono). Because pnpm 9 never reads this
+# file the drift was invisible — but bumping `packageManager` to pnpm 10+ would
+# have silently downgraded or dropped 17 CVE remediations in a single commit
+# with no advisory, no lockfile conflict and no test failure.
+#
+# The two blocks are now byte-identical in content. `scripts/ci-local-gates.sh`
+# gate 7 enforces that, so they cannot drift again.
+# Edit BOTH, or let the gate fail.
 overrides:
+  '@hono/node-server': '>=1.19.13'
+  '@hono/node-server@^2.0.0': '>=2.0.5'
   '@isaacs/brace-expansion': '>=5.0.1'
-  axios: '>=1.17.0'
+  '@types/request>form-data': '>=4.0.6'
+  axios: '>=1.18.0'
+  body-parser: '>=2.3.0'
+  brace-expansion: '>=5.0.7'
   defu: '>=6.1.5'
-  dompurify: '>=3.4.9'
+  dompurify: '>=3.4.11'
+  fast-uri: '>=3.1.4'
+  fast-xml-builder: '>=1.1.7'
+  'form-data@2': '>=2.5.6'
+  'form-data@4': '>=4.0.6'
   handlebars: '>=4.7.8'
+  hono: '>=4.12.27'
+  'joi@^18.0.0': '>=18.2.1'
   lodash: '>=4.17.21'
   minimatch: '>=10.2.5'
+  multer: '>=2.2.0'
+  next: '>=16.2.11'
+  nodemailer: '>=9.0.1'
   path-to-regexp: '>=8.4.0'
-  fast-uri: '>=3.1.2'
-  fast-xml-builder: '>=1.1.7'
   picomatch: '>=4.0.4'
-  protobufjs: '>=7.5.8'
-  serialize-javascript: '>=7.0.3'
-  tmp: '>=0.2.7'
-  brace-expansion: '>=5.0.6'
-  hono: '>=4.12.25'
-  ws: '>=8.21.0'
-  '@hono/node-server': '>=1.19.13'
   postcss: '>=8.5.10'
-  uuid: '>=11.1.1'
+  protobufjs: '>=7.5.8'
+  'protobufjs@^8.0.0': '>=8.6.0'
   qs: '>=6.15.2'
+  serialize-javascript: '>=7.0.3'
+  sharp: '>=0.35.0'
+  tmp: '>=0.2.7'
+  uuid: '>=11.1.1'
+  websocket-driver: '>=0.7.5'
+  ws: '>=8.21.0'

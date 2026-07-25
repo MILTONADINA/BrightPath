@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import {
+  buildAudienceWhere,
+  nonStaffFallbackAudienceWhere,
+} from './announcement-audience.guard';
 
 @Injectable()
 export class AnnouncementsService {
@@ -39,9 +43,18 @@ export class AnnouncementsService {
     if (!user?.tenant_id)
       throw new ForbiddenException('User not found or no tenant assigned');
 
+    // Audience is derived from the CALLER'S roles + enrolment server-side; the
+    // client-supplied targetAudience may only narrow it, never widen it.
+    const audience = await buildAudienceWhere(this.prisma, {
+      userId,
+      tenantId: user.tenant_id,
+      isStaff: includeUnpublished,
+      requestedAudience: targetAudience,
+    });
+
     const where: Prisma.announcementsWhereInput = {
       tenant_id: user.tenant_id,
-      ...(targetAudience ? { target_audience: targetAudience } : {}),
+      ...audience,
       // Non-staff callers only see announcements that are published AND whose
       // scheduled publish_at has already elapsed — never drafts or future posts.
       ...(includeUnpublished
@@ -73,15 +86,39 @@ export class AnnouncementsService {
     };
   }
 
-  async findOne(id: string, tenantId: string, includeUnpublished = false) {
+  async findOne(
+    id: string,
+    tenantId: string,
+    includeUnpublished = false,
+    userId?: string,
+  ) {
+    const now = new Date();
+    // A non-staff caller may not fetch a draft / not-yet-published post by id,
+    // NOR a staff-only, expired, or wrong-class one. When the caller's user id
+    // is available we build the EXACT same per-role + per-enrolment predicate
+    // findAll uses, so a direct id fetch cannot bypass the list gate (a parent
+    // could otherwise read a 'students'-targeted post, and anyone could read a
+    // post targeted at a class they are not in). The coarse allowlist is only
+    // the fallback for internal callers that have no user id (update/remove,
+    // which pass includeUnpublished=true anyway).
+    const audience = !includeUnpublished
+      ? userId
+        ? await buildAudienceWhere(this.prisma, {
+            userId,
+            tenantId,
+            isStaff: false,
+            now,
+          })
+        : nonStaffFallbackAudienceWhere(now)
+      : {};
     const announcement = await this.prisma.announcements.findFirst({
       where: {
         id,
         tenant_id: tenantId,
-        // A non-staff caller may not fetch a draft / not-yet-published post by id.
         ...(includeUnpublished
           ? {}
-          : { is_published: true, publish_at: { lte: new Date() } }),
+          : { is_published: true, publish_at: { lte: now } }),
+        ...audience,
       },
     });
     if (!announcement) throw new NotFoundException('Announcement not found');

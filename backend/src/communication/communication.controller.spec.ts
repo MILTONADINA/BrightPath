@@ -260,6 +260,8 @@ describe('CommunicationController', () => {
         'a1',
         'tenant-1',
         ['parent'],
+        // caller user id — findOne needs it to apply the per-role audience gate
+        'user-1',
       );
       expect(result).toEqual({ id: 'a1' });
     });

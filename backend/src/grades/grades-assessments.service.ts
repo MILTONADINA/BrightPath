@@ -18,7 +18,7 @@ import {
 } from '../assessments/assessment-tenant-guard';
 import { assertAssessmentUpdatable } from './grades-assessment-update.guard';
 import { aggregateAssessmentStatistics } from './assessment-stats.util';
-import { upsertImportedGrade } from './grades-import.helper';
+import { buildImportResult, upsertImportedGrade } from './grades-import.helper';
 
 @Injectable()
 export class GradesAssessmentsService {
@@ -170,7 +170,12 @@ export class GradesAssessmentsService {
       roles,
     );
     const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
-    const ctx = { assessment, tenantId, userId, gradeRanges };
+    // `roles` MUST be threaded into the per-row upsert. Without it
+    // GradesCrudService.upsert authorizes as `roles === undefined`, which is
+    // neither privileged() nor isHodDeptBound(), so it falls through to the
+    // "are you the assigned teacher?" lookup and throws Forbidden for every
+    // row of an ADMIN's import — 120 rows in, 0 rows persisted, 201 returned.
+    const ctx = { assessment, tenantId, userId, gradeRanges, roles };
     let imported = 0;
     let errors = 0;
     const errorList: Array<{ row: number; message: string }> = [];
@@ -186,11 +191,6 @@ export class GradesAssessmentsService {
         errorList.push({ row: imported + errors, message });
       }
     }
-    return {
-      success: true,
-      imported_count: imported,
-      error_count: errors,
-      errors: errorList,
-    };
+    return buildImportResult(imported, errorList, grades.length);
   }
 }

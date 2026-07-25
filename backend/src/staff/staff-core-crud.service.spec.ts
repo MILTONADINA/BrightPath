@@ -6,8 +6,10 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('StaffCoreCrudService', () => {
   let service: StaffCoreCrudService;
   let prisma: any;
+  let updateUserById: jest.Mock;
 
   beforeEach(async () => {
+    updateUserById = jest.fn().mockResolvedValue({ data: {}, error: null });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         StaffCoreCrudService,
@@ -29,8 +31,26 @@ describe('StaffCoreCrudService', () => {
             // assert this mock is NEVER called.
             subject_assignments: {
               findMany: jest.fn().mockResolvedValue([]),
+              updateMany: jest.fn().mockResolvedValue({ count: 2 }),
             },
+            classes: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+            user_roles: {
+              deleteMany: jest.fn().mockResolvedValue({ count: 3 }),
+            },
+            profiles: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+            user_sessions: {
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+            },
+            // Batch ($transaction([...ops])) form — resolve the already-built
+            // operation promises in order, mirroring Prisma's array signature.
+            $transaction: jest.fn((ops: Promise<unknown>[]) =>
+              Promise.all(ops),
+            ),
           },
+        },
+        {
+          provide: 'SUPABASE_CLIENT',
+          useValue: { auth: { admin: { updateUserById } } },
         },
       ],
     }).compile();
@@ -43,7 +63,10 @@ describe('StaffCoreCrudService', () => {
 
   describe('remove (soft-delete)', () => {
     it('tombstones the row by setting deleted_at and never hard-deletes', async () => {
-      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'user-1',
+      });
       prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
       await service.remove('staff-1', 't-1');
@@ -63,7 +86,10 @@ describe('StaffCoreCrudService', () => {
     });
 
     it('resolves the target with a tenant-scoped, not-already-deleted findFirst', async () => {
-      prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'user-1',
+      });
       prisma.staff.updateMany.mockResolvedValue({ count: 1 });
 
       await service.remove('staff-1', 't-1');
@@ -71,6 +97,154 @@ describe('StaffCoreCrudService', () => {
       expect(prisma.staff.findFirst).toHaveBeenCalledWith({
         where: { id: 'staff-1', tenant_id: 't-1', deleted_at: null },
       });
+    });
+
+    it('returns the tombstone BatchPayload (first op of the transaction)', async () => {
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'user-1',
+      });
+      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.remove('staff-1', 't-1');
+
+      expect(result).toEqual({ count: 1 });
+    });
+
+    it('REVOKES IDENTITY: drops tenant roles, archives the profile, ends sessions and deactivates teaching — atomically with the tombstone', async () => {
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'user-1',
+      });
+      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.remove('staff-1', 't-1');
+
+      // Regression (HIGH): remove() used to stamp deleted_at ONLY. user_roles
+      // FKs auth_users (not staff), so a fired teacher kept their TEACHER grant
+      // and went on reading class rosters / marking attendance from the app.
+      expect(prisma.user_roles.deleteMany).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', tenant_id: 't-1' },
+      });
+      // profiles.status must be a SupabaseStrategy DISABLED_STATUS — 'inactive'
+      // is NOT one of them and would leave the account able to authenticate.
+      const profileArg = prisma.profiles.updateMany.mock.calls[0][0];
+      expect(profileArg.where).toEqual({ id: 'user-1' });
+      expect(profileArg.data.status).toBe('archived');
+      expect(profileArg.data.archived_at).toBeInstanceOf(Date);
+      expect(['suspended', 'archived', 'disabled']).toContain(
+        profileArg.data.status,
+      );
+      // Live sessions carry a still-valid JWT — end them.
+      expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', is_active: true },
+        data: {
+          is_active: false,
+          ended_at: expect.any(Date),
+          updated_at: expect.any(Date),
+        },
+      });
+      // Teaching assignments are DEACTIVATED, never deleted (academic history).
+      expect(prisma.subject_assignments.updateMany).toHaveBeenCalledWith({
+        where: {
+          teacher_user_id: 'user-1',
+          tenant_id: 't-1',
+          is_active: true,
+        },
+        data: { is_active: false, updated_at: expect.any(Date) },
+      });
+      // All of it — including the tombstone — in ONE transaction: a partial
+      // revocation is exactly the bug being fixed.
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(7);
+    });
+
+    it('clears classes.class_teacher_id and terminates employment_status', async () => {
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'user-1',
+      });
+      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.remove('staff-1', 't-1');
+
+      expect(prisma.classes.updateMany).toHaveBeenCalledWith({
+        where: { class_teacher_id: 'staff-1', tenant_id: 't-1' },
+        data: { class_teacher_id: null, updated_at: expect.any(Date) },
+      });
+      expect(prisma.staff.update).toHaveBeenCalledWith({
+        where: { id: 'staff-1' },
+        data: {
+          employment_status: 'terminated',
+          updated_at: expect.any(Date),
+        },
+      });
+    });
+
+    it('bans the Supabase auth user AFTER the transaction commits', async () => {
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'user-1',
+      });
+      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.remove('staff-1', 't-1');
+
+      expect(updateUserById).toHaveBeenCalledWith('user-1', {
+        ban_duration: '876000h',
+      });
+      const banOrder = updateUserById.mock.invocationCallOrder[0];
+      const txOrder = prisma.$transaction.mock.invocationCallOrder[0];
+      expect(banOrder).toBeGreaterThan(txOrder);
+    });
+
+    it('does not roll back the revocation when the Supabase ban fails (best-effort, logged)', async () => {
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'user-1',
+      });
+      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
+      // supabase-js resolves with { error }; it does not throw.
+      updateUserById.mockResolvedValue({
+        data: null,
+        error: { message: 'supabase down' },
+      });
+
+      const result = await service.remove('staff-1', 't-1');
+
+      expect(result).toEqual({ count: 1 });
+      expect(prisma.user_roles.deleteMany).toHaveBeenCalled();
+    });
+
+    it('survives a throwing Supabase admin client without losing the revocation', async () => {
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: 'user-1',
+      });
+      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
+      updateUserById.mockRejectedValue(new Error('network'));
+
+      await expect(service.remove('staff-1', 't-1')).resolves.toEqual({
+        count: 1,
+      });
+      expect(prisma.user_roles.deleteMany).toHaveBeenCalled();
+    });
+
+    it('skips the identity ops when the staff row carries no linked user', async () => {
+      prisma.staff.findFirst.mockResolvedValue({
+        id: 'staff-1',
+        user_id: null,
+      });
+      prisma.staff.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.remove('staff-1', 't-1');
+
+      expect(prisma.user_roles.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
+      expect(updateUserById).not.toHaveBeenCalled();
+      // The HR-side cascade still runs.
+      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(3);
+      expect(prisma.classes.updateMany).toHaveBeenCalled();
     });
 
     it('throws (no existence leak) when the staff row is missing or already deleted', async () => {

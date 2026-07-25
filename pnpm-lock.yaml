@@ -425,7 +425,7 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0
       axios:
-        specifier: ^1.18.1
+        specifier: '>=1.18.0'
         version: 1.18.1
       class-transformer:
         specifier: ^0.5.1
@@ -449,7 +449,7 @@ importers:
         specifier: ^8.3.0
         version: 8.3.0
       joi:
-        specifier: ^18.2.3
+        specifier: '>=18.2.1'
         version: 18.2.3
       jsonwebtoken:
         specifier: ^9.0.3
@@ -467,7 +467,7 @@ importers:
         specifier: ^1.10.2
         version: 1.10.2(@nestjs/common@11.1.28(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(winston@3.19.0)
       nodemailer:
-        specifier: ^9.0.3
+        specifier: '>=9.0.1'
         version: 9.0.3
       otplib:
         specifier: ^13.4.1
@@ -506,7 +506,7 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1(express@5.2.1)
       uuid:
-        specifier: ^14.0.1
+        specifier: '>=11.1.1'
         version: 14.0.1
       winston:
         specifier: ^3.19.0
@@ -576,7 +576,7 @@ importers:
         specifier: ^16.5.0
         version: 16.5.0
       handlebars:
-        specifier: ^4.7.9
+        specifier: '>=4.7.8'
         version: 4.7.9
       jest:
         specifier: ^30.4.2

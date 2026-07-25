@@ -219,13 +219,14 @@ describe('Database Transaction Tests (via API)', () => {
       });
 
       // Verify API was called
+      // Single-arg: recordPaymentFromHook(input). The tenant and actor are
+      // derived from the JWT server-side; the old tenant/user arguments were
+      // accepted and silently discarded.
       expect(financialApi.recordPaymentFromHook).toHaveBeenCalledWith(
         expect.objectContaining({
             invoice_id: 'invoice-1',
             amount: 500
         }),
-        'tenant-1',
-        'user-1'
       );
     });
   });

@@ -105,6 +105,39 @@ describe('TvetAttachmentsService', () => {
       expect(data.start_date).toBeInstanceOf(Date);
     });
 
+    // R78: the create path is the sibling of the R63 PATCH hole — a TEACHER
+    // POSTing `status: 'ongoing'` would land an already-running placement,
+    // skipping the ADMIN/PRINCIPAL-only approve/start endpoints (so approved_by
+    // and approval_date stay NULL) and become immediately gradeable.
+    it('R78: createAttachment ignores a client-supplied status (state-machine bypass closed)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
+        {
+          id: 'enr-1',
+        },
+      );
+      mockPrismaService.industry_attachments.findFirst.mockResolvedValue(null);
+      mockPrismaService.industry_attachments.create.mockResolvedValue({
+        id: 'att-1',
+      });
+
+      // Cast to bypass the now-narrowed type — the wire body can still carry it.
+      await service.createAttachment({
+        tenant_id: 'tenant-a',
+        student_id: 'stu-1',
+        company_name: 'Acme Ltd',
+        start_date: '2026-01-01',
+        end_date: '2026-03-01',
+        status: 'ongoing',
+      } as never);
+
+      const data =
+        mockPrismaService.industry_attachments.create.mock.calls[0][0].data;
+      // Never written -> the row lands on the column default `pending`.
+      expect(data.status).toBeUndefined();
+      expect(data).not.toHaveProperty('status');
+    });
+
     it('404s when the student has no program enrollment', async () => {
       mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(

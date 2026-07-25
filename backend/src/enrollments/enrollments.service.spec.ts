@@ -1080,6 +1080,102 @@ describe('EnrollmentsService', () => {
       expect(result.failed).toBe(0);
       expect(mockTx.student_enrollments.update).toHaveBeenCalledTimes(count);
     });
+
+    // Partial-overlap (HIGH): a student manually enrolled into the target
+    // section before the bulk rollover still holds an active target row. Writing
+    // a second active (student, section, year) row trips the partial unique
+    // index student_enrollments_active_unique and rolls back the WHOLE class
+    // promotion, so the pre-existing student must be skipped — same guard
+    // batchPromote already had via writePromotedEnrollments.
+    it('skips a student who already holds an active target enrollment', async () => {
+      const mockEnrollments = [
+        { id: 'enroll-1', student_id: 'student-1', tenant_id: 'tenant-1' },
+        { id: 'enroll-2', student_id: 'student-2', tenant_id: 'tenant-1' },
+      ];
+      const mockTx = {
+        student_enrollments: {
+          updateMany: jest.fn().mockResolvedValue({ count: 2 }),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          findMany: jest
+            .fn()
+            // 1) claimed-subset re-read: both rows flipped to completed
+            .mockResolvedValueOnce([
+              { id: 'enroll-1', student_id: 'student-1', tenant_id: 'tenant-1' },
+              { id: 'enroll-2', student_id: 'student-2', tenant_id: 'tenant-1' },
+            ])
+            // 2) partial-overlap check: student-2 is already active in target
+            .mockResolvedValueOnce([{ student_id: 'student-2' }])
+            // 3) new-target re-query for the promoted_to back-links
+            .mockResolvedValueOnce([
+              { id: 'new-enroll-1', student_id: 'student-1' },
+              { id: 'existing-enroll-2', student_id: 'student-2' },
+            ]),
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue(
+        mockEnrollments,
+      );
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const result = await service.promote(
+        'tenant-1',
+        'from-class',
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      // Only the non-overlapping student gets a new target row.
+      expect(mockTx.student_enrollments.createMany).toHaveBeenCalledWith({
+        data: [expect.objectContaining({ student_id: 'student-1' })],
+      });
+      expect(result).toEqual({ promoted: 2, failed: 0 });
+    });
+
+    // A concurrent promotion can claim PART of the roster: only the rows this
+    // call actually flipped enrolled→completed may be written.
+    it('writes only the subset the claim actually won', async () => {
+      const mockEnrollments = [
+        { id: 'enroll-1', student_id: 'student-1', tenant_id: 'tenant-1' },
+        { id: 'enroll-2', student_id: 'student-2', tenant_id: 'tenant-1' },
+      ];
+      const mockTx = {
+        student_enrollments: {
+          // The concurrent promotion already took enroll-2.
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          createMany: jest.fn().mockResolvedValue({ count: 1 }),
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([
+              { id: 'enroll-1', student_id: 'student-1', tenant_id: 'tenant-1' },
+            ]) // 1) claimed subset
+            .mockResolvedValueOnce([]) // 2) no pre-existing target rows
+            .mockResolvedValueOnce([
+              { id: 'new-enroll-1', student_id: 'student-1' },
+            ]), // 3) back-link re-query
+          update: jest.fn().mockResolvedValue({}),
+        },
+      };
+      mockPrismaService.student_enrollments.findMany.mockResolvedValue(
+        mockEnrollments,
+      );
+      (mockPrismaService as any).$transaction = jest.fn((fn) => fn(mockTx));
+
+      const result = await service.promote(
+        'tenant-1',
+        'from-class',
+        'to-class',
+        'grade-2',
+        'year-2',
+      );
+
+      expect(mockTx.student_enrollments.createMany).toHaveBeenCalledWith({
+        data: [expect.objectContaining({ student_id: 'student-1' })],
+      });
+      expect(mockTx.student_enrollments.update).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({ promoted: 1, failed: 1 });
+    });
   });
 
   describe('batchPromote', () => {
@@ -2419,8 +2515,12 @@ describe('EnrollmentsService', () => {
       mockPrismaService.student_enrollments.findMany
         .mockResolvedValueOnce([
           { id: 'e-1', student_id: 's-1', tenant_id: 'tenant-1' },
-        ]) // initial findMany for promote
-        .mockResolvedValueOnce([]); // new enrollments fetch returns empty
+        ]) // 1) initial findMany for promote (source roster)
+        .mockResolvedValueOnce([
+          { id: 'e-1', student_id: 's-1', tenant_id: 'tenant-1' },
+        ]) // 2) claimed-subset re-read
+        .mockResolvedValueOnce([]) // 3) partial-overlap pre-existing check (none)
+        .mockResolvedValueOnce([]); // 4) new enrollments fetch returns empty
 
       mockPrismaService.student_enrollments.updateMany.mockResolvedValue({
         count: 1,

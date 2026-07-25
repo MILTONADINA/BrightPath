@@ -93,6 +93,49 @@ describe('MiscAuthOtpChallengeService', () => {
       expect(res).toEqual({ tooSoon: true });
       expect(prisma.verification_codes.create).not.toHaveBeenCalled();
       expect(sms.sendSms).not.toHaveBeenCalled();
+      // Cooldown is looked up per CALLER (prefix), not per destination phone.
+      expect(
+        prisma.verification_codes.findFirst.mock.calls[0][0].where.identifier,
+      ).toEqual({ startsWith: `phone-otp:${USER}:${TENANT}:` });
+    });
+
+    it('SMS-BOMB: cooldown still fires when the caller switches destination phone', async () => {
+      // Faithful store: the only in-flight challenge targets PHONE, so a
+      // destination-keyed lookup misses it while a caller-keyed one hits.
+      const prev = {
+        id: 'vc-prev',
+        identifier: IDENT,
+        created_at: new Date(Date.now() - 10 * 1000),
+        expires_at: new Date(Date.now() + 5 * 60 * 1000),
+      };
+      prisma.verification_codes.findFirst.mockImplementation(
+        async ({ where }: any) => {
+          const ident = where.identifier;
+          if (typeof ident === 'string') return ident === IDENT ? prev : null;
+          return IDENT.startsWith(ident.startsWith) ? prev : null;
+        },
+      );
+      const res = await service.send(USER, TENANT, '+254711111111');
+      expect(res).toEqual({ tooSoon: true });
+      expect(sms.sendSms).not.toHaveBeenCalled();
+    });
+
+    it('SMS-BOMB: refuses once the caller exceeds the hourly send cap', async () => {
+      rateLimit.check.mockResolvedValue({
+        allowed: false,
+        current: 6,
+        remaining: 0,
+      });
+      const res = await service.send(USER, TENANT, '+254722222222');
+      expect(res).toEqual({ tooSoon: true });
+      expect(prisma.verification_codes.create).not.toHaveBeenCalled();
+      expect(sms.sendSms).not.toHaveBeenCalled();
+      // Quota counter is keyed on the actor, so it survives a phone swap.
+      expect(rateLimit.check).toHaveBeenCalledWith(
+        `phone-otp-send:${USER}:${TENANT}`,
+        5,
+        3600,
+      );
     });
   });
 

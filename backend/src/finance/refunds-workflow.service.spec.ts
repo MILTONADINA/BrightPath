@@ -27,6 +27,11 @@ describe('RefundsWorkflowService', () => {
       update: jest.fn(),
       updateMany: jest.fn(),
     },
+    // R79: process() now also flips the PAYMENT to 'refunded' (so the gateway
+    // refund endpoint cannot disburse the same money a second time).
+    payments: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
   };
 
   const mockPrisma = {
@@ -375,7 +380,10 @@ describe('RefundsWorkflowService', () => {
       );
     });
 
-    it('does not recompute status when the decrement claims no row (already reversed below the refund amount)', async () => {
+    // R79: an attempted-but-failed reversal now BLOCKS the refund. Committing it
+    // as 'processed' is exactly how cash left the school while the invoice still
+    // read "paid" — the tx rolls back so the operator sees the inconsistency.
+    it('R79: REFUSES to process when the linked invoice decrement claims no row', async () => {
       mockTx.refunds.findFirst.mockResolvedValue({
         id: 'ref-4',
         status: 'approved',
@@ -387,11 +395,80 @@ describe('RefundsWorkflowService', () => {
       // amount_paid < refundAmount → the `gte` guard matches 0 rows.
       mockTx.invoices.updateMany.mockResolvedValue({ count: 0 });
 
-      await service.process('ref-4', tenantId, userId);
+      await expect(service.process('ref-4', tenantId, userId)).rejects.toThrow(
+        /could not be reversed/i,
+      );
 
-      // Decrement attempted once; status recompute (findFirst) never runs.
+      // Decrement attempted once; status recompute (findFirst) never runs, and
+      // the payment is NOT flipped because the whole tx is rejected.
       expect(mockTx.invoices.updateMany).toHaveBeenCalledTimes(1);
       expect(mockTx.invoices.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('R79: flips the PAYMENT to refunded so a gateway refund cannot double-disburse', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-7',
+        status: 'approved',
+        amount: 250,
+        payment_id: 'pay-7',
+        payments: { invoice_id: 'inv-7' },
+      });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 0,
+        total_amount: 250,
+      });
+
+      await service.process('ref-7', tenantId, userId);
+
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'pay-7',
+            tenant_id: tenantId,
+            status: { in: ['completed', 'paid'] },
+          }),
+          data: expect.objectContaining({ status: 'refunded' }),
+        }),
+      );
+    });
+
+    it('R79: reverses across the RECORDED multi-invoice split, not just invoice #1', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-8',
+        status: 'approved',
+        amount: 5000,
+        payment_id: 'pay-8',
+        payments: {
+          invoice_id: 'inv-A',
+          metadata: {
+            invoice_allocations: [
+              { invoice_id: 'inv-A', amount: 3000 },
+              { invoice_id: 'inv-B', amount: 2000 },
+            ],
+          },
+        },
+      });
+      mockTx.invoices.updateMany.mockResolvedValue({ count: 1 });
+      mockTx.invoices.findFirst.mockResolvedValue({
+        amount_paid: 0,
+        total_amount: 3000,
+      });
+
+      await service.process('ref-8', tenantId, userId);
+
+      // BOTH invoices reversed, each by its own allocated share. (Filter to the
+      // DECREMENT calls — setInvoiceStatusFromCurrentPaid also uses updateMany
+      // to write the recomputed status.)
+      const targets = mockTx.invoices.updateMany.mock.calls
+        .filter((c) => c[0]?.data?.amount_paid?.decrement !== undefined)
+        .map((c) => [c[0].where.id, c[0].data.amount_paid.decrement]);
+      expect(targets).toEqual(
+        expect.arrayContaining([
+          ['inv-A', 3000],
+          ['inv-B', 2000],
+        ]),
+      );
     });
 
     it('does not touch any invoice when the payment is not linked to one', async () => {

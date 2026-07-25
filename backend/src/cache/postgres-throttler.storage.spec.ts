@@ -4,11 +4,14 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('PostgresThrottlerStorage', () => {
   let storage: PostgresThrottlerStorage;
   let queryRaw: jest.Mock;
+  let executeRaw: jest.Mock;
 
   beforeEach(() => {
     queryRaw = jest.fn();
+    executeRaw = jest.fn().mockResolvedValue(0);
     storage = new PostgresThrottlerStorage({
       $queryRaw: queryRaw,
+      $executeRaw: executeRaw,
     } as unknown as PrismaService);
   });
 
@@ -61,5 +64,58 @@ describe('PostgresThrottlerStorage', () => {
     expect(id1).toContain('thr:short:');
     expect(id2).toContain('thr:long:');
     expect(id1).not.toEqual(id2);
+  });
+
+  // Regression: rate_limit / idempotency_keys grew unbounded — nothing in the
+  // codebase ever deleted the expired rows both writers stamp expires_at on.
+  it('reaps expired rate_limit and idempotency_keys rows on the first hit', async () => {
+    queryRaw.mockResolvedValue([{ count: 1 }]);
+    await storage.increment('k', 1000, 5, 0, 'short');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(executeRaw).toHaveBeenCalledTimes(2);
+    const sql1 = String(executeRaw.mock.calls[0][0].strings.join(''));
+    expect(sql1).toContain('DELETE FROM public.rate_limit');
+    expect(sql1).toContain('expires_at < now()');
+    expect(String(executeRaw.mock.calls[1][0].strings.join(''))).toContain(
+      'DELETE FROM public.idempotency_keys',
+    );
+  });
+
+  it('does not re-sweep on every request (throttled per instance)', async () => {
+    queryRaw.mockResolvedValue([{ count: 1 }]);
+    await storage.increment('k', 1000, 5, 0, 'short');
+    await storage.increment('k', 1000, 5, 0, 'short');
+    await storage.increment('k', 1000, 5, 0, 'short');
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // one sweep (two DELETEs) — not one per request
+    expect(executeRaw).toHaveBeenCalledTimes(2);
+  });
+
+  it('swallows and logs a reap failure without affecting the request', async () => {
+    const warn = jest
+      .spyOn(
+        (storage as unknown as { logger: { warn: (m: string) => void } })
+          .logger,
+        'warn',
+      )
+      .mockImplementation(() => undefined);
+    executeRaw.mockRejectedValue(new Error('reap boom'));
+    queryRaw.mockResolvedValue([{ count: 2 }]);
+
+    const rec = await storage.increment('k', 60000, 120, 0, 'long');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(rec.totalHits).toBe(2);
+    expect(rec.isBlocked).toBe(false);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Expired-row reap failed'),
+    );
+    warn.mockRestore();
   });
 });

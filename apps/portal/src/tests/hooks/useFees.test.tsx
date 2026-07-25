@@ -196,8 +196,6 @@ describe('useFees Hooks', () => {
           status: 'completed',
           reference: 'MPESA123',
         }),
-        'tenant1',
-        'user1'
       );
     });
 

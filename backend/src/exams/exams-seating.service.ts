@@ -5,6 +5,15 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+// R79: a seating plan is generated for up to GenerateSeatingDto's
+// @ArrayMaxSize(2000) student_ids, but both read paths capped at 100 rows and
+// the GET endpoint exposes no pagination — so seats 101+ were unreachable and a
+// 400-candidate sitting printed a chart covering only the first hall. The plan
+// is inherently bounded by that DTO cap, so read the whole plan back and keep
+// the cap aligned with it rather than inventing a pagination contract the
+// portal/PDF generator cannot page through.
+const MAX_SEATING_ROWS = 2000;
+
 @Injectable()
 export class ExamsSeatingService {
   constructor(private prisma: PrismaService) {}
@@ -12,7 +21,7 @@ export class ExamsSeatingService {
   async getSeating(entryId: string, tenantId: string) {
     return this.prisma.exam_seating.findMany({
       where: { exam_timetable_entry_id: entryId, tenant_id: tenantId },
-      take: 100,
+      take: MAX_SEATING_ROWS,
       include: {
         students: {
           select: {
@@ -168,7 +177,13 @@ export class ExamsSeatingService {
         tenant_id: tenantId,
         exam_timetable_entries: { exam_session_id: examSessionId },
       },
-      take: 100,
+      // R79: when examSessionId is omitted Prisma drops the relation filter, so
+      // this spans every session the student has ever sat — a multi-year cohort
+      // can exceed 100 rows. Bound it at the same plan cap and order newest
+      // first (idx_exam_seating_created_at) so any truncation drops the oldest
+      // sittings rather than an arbitrary page of the current one.
+      take: MAX_SEATING_ROWS,
+      orderBy: { created_at: 'desc' },
       include: {
         exam_timetable_entries: {
           include: { subjects: true, exam_sessions: true },

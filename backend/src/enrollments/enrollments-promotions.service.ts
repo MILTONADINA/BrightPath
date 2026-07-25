@@ -82,47 +82,27 @@ export class EnrollmentsPromotionsService {
         data: { status: 'completed' },
       });
       if (claim.count === 0) return { promoted: 0, failed: enrollments.length };
-      await tx.student_enrollments.createMany({
-        data: enrollments.map((e) => ({
-          student_id: e.student_id,
-          class_section_id: toClassSectionId,
-          grade_level_id: toGradeLevelId,
-          academic_year_id: academicYearId,
-          tenant_id: e.tenant_id,
-          enrollment_date: enrollmentDate,
-          status: 'enrolled',
-        })),
+      // Only the rows we actually claimed may be written — a concurrent
+      // promotion can have taken part of the roster (claim.count < oldIds
+      // length). Re-read the claimed subset and hand it to the SAME writer
+      // batchPromote uses, so the partial-overlap dedupe (students already
+      // holding an active target enrollment) applies to both paths. Without it
+      // createMany inserts a duplicate active row and the partial unique index
+      // student_enrollments_active_unique aborts the whole transaction.
+      const claimed = await tx.student_enrollments.findMany({
+        // prisma-scan-allow-unbounded: subset of the (uncapped) source roster.
+        where: { id: { in: oldIds }, tenant_id: tenantId, status: 'completed' },
+        select: { id: true, student_id: true, tenant_id: true },
       });
-      const newEnrollments = await tx.student_enrollments.findMany({
-        where: {
-          deleted_at: null,
-          class_section_id: toClassSectionId,
-          academic_year_id: academicYearId,
-          tenant_id: tenantId,
-          status: { in: ENROLLED_STATUSES },
-          student_id: { in: enrollments.map((e) => e.student_id) },
-        },
-        // prisma-scan-allow-unbounded: one row per just-promoted student in this
-        // section/year; matches the (uncapped) source query above.
-        select: { id: true, student_id: true },
-      });
-      const newEnrollmentMap = new Map(
-        newEnrollments.map((ne) => [ne.student_id, ne.id]),
+      const results = await writePromotedEnrollments(
+        tx,
+        tenantId,
+        claimed,
+        { toClassSectionId, toGradeLevelId, academicYearId },
+        enrollmentDate,
       );
-      await Promise.all(
-        enrollments.map((e) => {
-          const newId = newEnrollmentMap.get(e.student_id);
-          if (!newId) return Promise.resolve();
-          return tx.student_enrollments.update({
-            where: { id: e.id },
-            data: { promoted_to: newId },
-          });
-        }),
-      );
-      return {
-        promoted: newEnrollments.length,
-        failed: enrollments.length - newEnrollments.length,
-      };
+      const promoted = results.filter((r) => r.success).length;
+      return { promoted, failed: enrollments.length - promoted };
     });
   }
 

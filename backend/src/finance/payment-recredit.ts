@@ -19,7 +19,7 @@ function contributesToInvoice(status: string | null | undefined): boolean {
  * reconciler) into a clean list of {invoice_id, amount>0}. Empty for a
  * single-invoice payment or any malformed/legacy metadata.
  */
-function readInvoiceAllocations(
+export function readInvoiceAllocations(
   metadata: unknown,
 ): Array<{ invoice_id: string; amount: number }> {
   if (!metadata || typeof metadata !== 'object') return [];
@@ -162,6 +162,30 @@ export async function applyPaymentUpdate(
   }
 
   // 2. Persist the patch (tenant-scoped).
+  // R79: when the recorded split is NO LONGER VALID (an amount change or a
+  // re-point makes useAllocations false), step 3 below re-credits a SINGLE
+  // invoice — but metadata.invoice_allocations was left describing the OLD
+  // multi-invoice split. The NEXT correction then reversed against that stale
+  // split, clawing back money from invoices this payment no longer credits and
+  // leaving phantom credit behind. Rewrite the split in the same write so
+  // metadata always describes what the payment actually funds. A caller that
+  // explicitly supplied its own metadata is left untouched.
+  if (allocations.length > 0 && !useAllocations && data.metadata === undefined) {
+    const base =
+      existing.metadata && typeof existing.metadata === 'object'
+        ? (existing.metadata as Record<string, unknown>)
+        : {};
+    data = {
+      ...data,
+      metadata: {
+        ...base,
+        invoice_allocations:
+          newCredits && newInvoiceId
+            ? [{ invoice_id: newInvoiceId, amount: newAmount }]
+            : [],
+      } as Prisma.InputJsonValue,
+    };
+  }
   const updated = await tx.payments.update({
     where: { id, tenant_id: tenantId },
     data,

@@ -43,15 +43,19 @@ describe('api/bursar', () => {
   // ---- Stats ----
 
   it('fetchBursarStats calls GET /finance/stats', async () => {
+    // The wire shape is the backend's InvoiceStats (invoice-stats.helper.ts),
+    // NOT BursarStats — fetchBursarStats maps between them. Mocking the mapped
+    // shape here made the test pass while the real endpoint's fields went
+    // unmapped, which is the exact drift R48 fixed in the implementation.
     mockGet.mockResolvedValue({
       data: {
-        totalExpected: 100000,
+        totalInvoiced: 100000,
         totalCollected: 75000,
-        outstanding: 25000,
-        collectionRate: 75,
-        paidInvoices: 30,
-        pendingInvoices: 10,
-        todayCollections: 5000,
+        totalPending: 25000,
+        totalInvoices: 40,
+        paidCount: 30,
+        pendingCount: 10,
+        overdueCount: 0,
       },
     });
     const result = await fetchBursarStats();

@@ -3,6 +3,7 @@ import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../communication/sms/sms.service';
 import { RateLimitService } from '../cache/rate-limit.service';
+import { isOtpSendTooSoon } from './misc-auth-otp-send-guard.helper';
 
 export interface SendOtpResult {
   /** verification_codes row id the client echoes back on verify. */
@@ -26,14 +27,14 @@ export interface VerifyOtpResult {
  * user's challenge can never be redeemed by another (cross-user rejection).
  *
  * Abuse defenses use the Postgres-native RateLimitService (consistent across
- * serverless instances): a 60s resend cooldown and a 5-try verify lockout.
+ * serverless instances): an ACTOR-keyed send cooldown + hourly cap (see
+ * misc-auth-otp-send-guard.helper) and a 5-try verify lockout.
  */
 @Injectable()
 export class MiscAuthOtpChallengeService {
   private readonly logger = new Logger(MiscAuthOtpChallengeService.name);
 
   private static readonly EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
-  private static readonly RESEND_COOLDOWN_MS = 60 * 1000; // 60s between sends
   private static readonly VERIFY_MAX_ATTEMPTS = 5; // per challenge
   private static readonly VERIFY_WINDOW_SEC = 10 * 60; // 10 minutes
 
@@ -60,17 +61,10 @@ export class MiscAuthOtpChallengeService {
   ): Promise<SendOtpResult | { tooSoon: true } | { smsNotConfigured: true }> {
     const identifier = this.identifier(userId, tenantId, phone);
 
-    // 60s resend cooldown: refuse a fresh send if an unexpired challenge was
-    // minted < 60s ago (do NOT resend / re-mint). 429 at the controller.
-    const recent = await this.prisma.verification_codes.findFirst({
-      where: { identifier, verified: false, expires_at: { gt: new Date() } },
-      orderBy: { created_at: 'desc' },
-    });
-    if (
-      recent?.created_at &&
-      Date.now() - recent.created_at.getTime() <
-        MiscAuthOtpChallengeService.RESEND_COOLDOWN_MS
-    ) {
+    // Abuse guard keyed on the CALLER, not the destination phone: a 60s resend
+    // cooldown plus an hourly send cap, so swapping dto.phone cannot mint a
+    // fresh window and SMS-bomb arbitrary numbers. 429 at the controller.
+    if (await isOtpSendTooSoon(this.prisma, this.rateLimit, userId, tenantId)) {
       return { tooSoon: true };
     }
 

@@ -141,7 +141,7 @@ export async function getFeeStats(_tenantId: string): Promise<FeeStats> {
 /**
  * Cancel invoice
  */
-export async function cancelInvoice(invoiceId: string, _tenantId: string) {
+export async function cancelInvoice(invoiceId: string, _tenantId?: string) {
     // Terminal cancel goes through the dedicated endpoint (fail-closes on
     // amount_paid). The generic PATCH deliberately rejects 'cancelled' via
     // @IsIn(PATCHABLE_INVOICE_STATUSES), so a PATCH here would 400.
@@ -174,11 +174,18 @@ export async function fetchInvoiceById(invoiceId: string) {
   return data;
 }
 
+/**
+ * GET /finance/invoices. Names are the SNAKE_CASE ones InvoicesQueryDto
+ * whitelists — the ValidationPipe uses forbidNonWhitelisted, so the camelCase
+ * names declared before (studentId/fromDate/toDate) would 400. Tenant scope
+ * comes from the JWT; never pass a tenant id.
+ */
 export async function fetchInvoices(params?: {
   status?: string;
-  studentId?: string;
-  fromDate?: string;
-  toDate?: string;
+  student_id?: string;
+  start_date?: string;
+  end_date?: string;
+  term_id?: string;
   limit?: number;
 }) {
   const { data } = await backendApi.get('/finance/invoices', { params });

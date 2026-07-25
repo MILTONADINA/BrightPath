@@ -1714,13 +1714,20 @@ describe('GradesService', () => {
   });
 
   describe('setupGradingSystems', () => {
-    it('should delete existing and create new grading systems', async () => {
-      const mockTx = {
-        grading_systems: {
-          deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-          createMany: jest.fn().mockResolvedValue({ count: 2 }),
-        },
-      };
+    // R78: these tests previously locked the delete+recreate behaviour, which
+    // dropped the tenant's configured grade_ranges JSON. The contract is now
+    // upsert-the-submitted / deactivate-the-omitted, never delete.
+    const gradingSystemsTx = () => ({
+      grading_systems: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        createMany: jest.fn().mockResolvedValue({ count: 2 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        upsert: jest.fn().mockResolvedValue({ id: 'gs-1' }),
+      },
+    });
+
+    it('upserts submitted systems without deleting (preserves grade_ranges)', async () => {
+      const mockTx = gradingSystemsTx();
       (mockPrismaService as any).$transaction = jest
         .fn()
         .mockImplementation(async (fn) => fn(mockTx));
@@ -1739,17 +1746,54 @@ describe('GradesService', () => {
       );
 
       expect(result).toEqual({ success: true });
-      expect(mockTx.grading_systems.deleteMany).toHaveBeenCalled();
-      expect(mockTx.grading_systems.createMany).toHaveBeenCalled();
+      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.createMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.upsert).toHaveBeenCalledTimes(2);
+      const letterCall = mockTx.grading_systems.upsert.mock.calls[0][0];
+      expect(letterCall.where).toEqual({
+        tenant_id_system_type: {
+          tenant_id: 'tenant-1',
+          system_type: 'letter',
+        },
+      });
+      // grade_ranges must never appear in the update payload.
+      expect(letterCall.update).not.toHaveProperty('grade_ranges');
+      expect(letterCall.update).toMatchObject({
+        is_active: true,
+        is_default: true,
+      });
+      expect(letterCall.create).toMatchObject({
+        tenant_id: 'tenant-1',
+        system_type: 'letter',
+      });
+    });
+
+    it('deactivates omitted systems instead of deleting them', async () => {
+      const mockTx = gradingSystemsTx();
+      (mockPrismaService as any).$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(mockTx));
+
+      await service.setupGradingSystems(
+        {
+          grading_systems: [{ system_type: 'points', is_active: true }],
+        } as any,
+        'tenant-1',
+        'user-1',
+      );
+
+      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.updateMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          system_type: { notIn: ['points'] },
+        },
+        data: expect.objectContaining({ is_active: false, is_default: false }),
+      });
     });
 
     it('should handle empty grading systems array', async () => {
-      const mockTx = {
-        grading_systems: {
-          deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
-          createMany: jest.fn(),
-        },
-      };
+      const mockTx = gradingSystemsTx();
       (mockPrismaService as any).$transaction = jest
         .fn()
         .mockImplementation(async (fn) => fn(mockTx));
@@ -1761,7 +1805,9 @@ describe('GradesService', () => {
       );
 
       expect(result).toEqual({ success: true });
+      expect(mockTx.grading_systems.upsert).not.toHaveBeenCalled();
       expect(mockTx.grading_systems.createMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
     });
   });
 
@@ -3833,11 +3879,14 @@ describe('GradesService', () => {
   });
 
   describe('setupGradingSystems', () => {
-    it('should delete existing and insert new grading systems', async () => {
+    // R78: upsert-not-replace, so the tenant's grade_ranges JSON survives.
+    it('should upsert the submitted grading systems', async () => {
       const mockTx = {
         grading_systems: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          upsert: jest.fn().mockResolvedValue({ id: 'gs-1' }),
         },
       };
       mockPrismaService.$transaction.mockImplementation(async (fn: Function) =>
@@ -3856,8 +3905,8 @@ describe('GradesService', () => {
       );
 
       expect(result.success).toBe(true);
-      expect(mockTx.grading_systems.deleteMany).toHaveBeenCalled();
-      expect(mockTx.grading_systems.createMany).toHaveBeenCalled();
+      expect(mockTx.grading_systems.deleteMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.upsert).toHaveBeenCalledTimes(2);
     });
 
     it('should handle empty grading_systems array', async () => {
@@ -3865,6 +3914,8 @@ describe('GradesService', () => {
         grading_systems: {
           deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
           createMany: jest.fn(),
+          updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          upsert: jest.fn(),
         },
       };
       mockPrismaService.$transaction.mockImplementation(async (fn: Function) =>
@@ -3879,6 +3930,7 @@ describe('GradesService', () => {
 
       expect(result.success).toBe(true);
       expect(mockTx.grading_systems.createMany).not.toHaveBeenCalled();
+      expect(mockTx.grading_systems.upsert).not.toHaveBeenCalled();
     });
   });
 
@@ -4124,9 +4176,13 @@ describe('GradesService', () => {
     });
 
     it('setupGradingSystems — is_active undefined → defaults to true', async () => {
+      const upsert = jest.fn().mockResolvedValue({ id: 'gs-1' });
       mockPrismaService.$transaction.mockImplementation(async (fn) =>
         fn({
-          grading_systems: { deleteMany: jest.fn(), createMany: jest.fn() },
+          grading_systems: {
+            upsert,
+            updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+          },
         }),
       );
       await service.setupGradingSystems(
@@ -4138,6 +4194,7 @@ describe('GradesService', () => {
         't1',
         'u1',
       );
+      expect(upsert.mock.calls[0][0].update.is_active).toBe(true);
     });
 
     it('calculateStudentAverage — no grades → average 0 (totalWeight=0)', async () => {

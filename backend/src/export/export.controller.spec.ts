@@ -17,16 +17,32 @@ describe('ExportController', () => {
     exportGrades: jest.fn(),
   };
 
-  // Chainable Supabase query builder
+  // Chainable Supabase query builder.
+  // R79: the export paths now range-page with a deterministic order
+  // (.order('id').range(from,to)) so an official register/report export is no
+  // longer silently truncated at PostgREST's 1000-row cap — the chain must
+  // therefore terminate on .range(), not on .is().
+  // Two shapes share this builder: getStudentsJson AWAITS the chain right after
+  // .is(), while the paged exports continue .order(...).range(...). So the chain
+  // is itself THENABLE (resolves to returnValue when awaited) and also exposes
+  // .order/.range for the paging path.
   const createChainableQuery = (returnValue: { data: any; error: any }) => {
     const chain: any = {
       select: jest.fn().mockReturnThis(),
       eq: jest.fn().mockReturnThis(),
-      is: jest.fn().mockResolvedValue(returnValue),
+      is: jest.fn().mockReturnThis(),
+      order: jest.fn().mockReturnThis(),
+      // First page returns the rows; the next is empty so the loop terminates.
+      range: jest
+        .fn()
+        .mockResolvedValueOnce(returnValue)
+        .mockResolvedValue({ data: [], error: null }),
+      then: (resolve: (v: unknown) => unknown) => Promise.resolve(returnValue).then(resolve),
     };
     chain.select.mockReturnValue(chain);
     chain.eq.mockReturnValue(chain);
-    chain.is.mockReturnValue(Promise.resolve(returnValue));
+    chain.is.mockReturnValue(chain);
+    chain.order.mockReturnValue(chain);
     return chain;
   };
 

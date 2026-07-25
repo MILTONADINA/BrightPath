@@ -42,6 +42,12 @@ type ThrottlerStorageRecord = {
 export class PostgresThrottlerStorage implements ThrottlerStorage {
   private readonly logger = new Logger(PostgresThrottlerStorage.name);
 
+  // Reap expired rows at most once per instance per interval (best-effort).
+  private static readonly REAP_INTERVAL_MS = 10 * 60 * 1000;
+  // Cap rows removed per sweep so a DELETE can never hold a long lock.
+  private static readonly REAP_BATCH = 5000;
+  private lastReapAt = 0;
+
   // Buckets that fail CLOSED on a storage error (override via env, comma-sep).
   private readonly sensitiveThrottlers = new Set(
     (process.env.THROTTLE_FAIL_CLOSED ?? 'short,auth')
@@ -69,6 +75,8 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
     // Keep the row until the window AND any block window have both elapsed.
     const expiresAt = new Date(windowEndsAtMs + blockMs);
     const identifier = `thr:${throttlerName}:${key}`;
+
+    this.maybeReap(now);
 
     try {
       const rows = await this.prisma.$queryRaw<Array<{ count: number }>>(
@@ -110,6 +118,56 @@ export class PostgresThrottlerStorage implements ThrottlerStorage {
         isBlocked: false,
         timeToBlockExpire: 0,
       };
+    }
+  }
+
+  /**
+   * Best-effort reaper for the two expiring tables this app writes on the hot
+   * path — `rate_limit` (here and in {@link RateLimitService}) and
+   * `idempotency_keys` (IdempotencyInterceptor / FinanceIdempotencyService).
+   * Neither writer ever deletes and this stack has no Redis TTL, so without a
+   * sweep both tables grow forever: the ON CONFLICT upsert that fronts EVERY
+   * request degrades, and once the disk fills the fail-CLOSED buckets lock all
+   * auth traffic out with 429s. The `expires_at` columns (already populated by
+   * every writer, already indexed) become load-bearing instead of decorative.
+   *
+   * Runs off the response path — the caller does not await it — and never
+   * surfaces an error: a failed sweep must not affect the request that
+   * happened to trigger it.
+   */
+  private maybeReap(now: number): void {
+    if (now - this.lastReapAt < PostgresThrottlerStorage.REAP_INTERVAL_MS) {
+      return;
+    }
+    // Claim the slot BEFORE awaiting so concurrent requests on this instance
+    // don't each start a sweep.
+    this.lastReapAt = now;
+    void this.reapExpired();
+  }
+
+  private async reapExpired(): Promise<void> {
+    const batch = PostgresThrottlerStorage.REAP_BATCH;
+    try {
+      await this.prisma.$executeRaw(
+        Prisma.sql`
+          DELETE FROM public.rate_limit
+          WHERE ctid IN (
+            SELECT ctid FROM public.rate_limit
+            WHERE expires_at < now() LIMIT ${batch}
+          )
+        `,
+      );
+      await this.prisma.$executeRaw(
+        Prisma.sql`
+          DELETE FROM public.idempotency_keys
+          WHERE ctid IN (
+            SELECT ctid FROM public.idempotency_keys
+            WHERE expires_at < now() LIMIT ${batch}
+          )
+        `,
+      );
+    } catch (error) {
+      this.logger.warn(`Expired-row reap failed: ${String(error)}`);
     }
   }
 }

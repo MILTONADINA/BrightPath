@@ -10,6 +10,7 @@ import { GradesCrudService } from './grades-crud.service';
 import { AuditService } from '../audit/audit.service';
 import { logGradePublish } from './grade-audit.helper';
 import { scopeGradesToCaller } from './grades-tenant-guard';
+import { applyGradingSystems } from './grades-grading-systems.helper';
 
 @Injectable()
 export class GradesGradingService {
@@ -55,20 +56,9 @@ export class GradesGradingService {
     tenantId: string,
     _userId: string,
   ) {
-    return this.prisma.$transaction(async (tx) => {
-      await tx.grading_systems.deleteMany({ where: { tenant_id: tenantId } });
-      if (dto.grading_systems.length > 0) {
-        await tx.grading_systems.createMany({
-          data: dto.grading_systems.map((system, index) => ({
-            tenant_id: tenantId,
-            system_type: system.system_type,
-            is_active: system.is_active ?? true,
-            is_default: system.is_default ?? index === 0,
-          })),
-        });
-      }
-      return { success: true };
-    });
+    // R78: upsert + deactivate (never delete) — a delete+recreate dropped the
+    // tenant's configured grade_ranges JSON. See grades-grading-systems.helper.
+    return applyGradingSystems(this.prisma, dto, tenantId);
   }
 
   /**

@@ -28,7 +28,14 @@ describe('UsersService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
     },
+    user_sessions: {
+      updateMany: jest.fn(),
+    },
+    $transaction: jest.fn((cb: (tx: unknown) => unknown) =>
+      cb(mockPrismaService),
+    ),
   };
 
   beforeEach(async () => {
@@ -242,15 +249,37 @@ describe('UsersService', () => {
   // remove
   // =========================================================================
   describe('remove', () => {
-    it('should delete a profile after verifying ownership', async () => {
+    // Was "should delete a profile": the hard delete left the auth user, their
+    // user_roles and their live sessions intact, so a de-provisioned user kept
+    // authenticating (SupabaseStrategy's disabled gate reads profiles.status,
+    // which no longer existed). Now archives + revokes + terminates instead.
+    it('should archive the profile, revoke tenant roles and end sessions', async () => {
       mockPrismaService.profiles.findFirst.mockResolvedValue({ id: 'u1' });
-      (mockPrismaService.profiles as any).delete = jest
-        .fn()
-        .mockResolvedValue({ id: 'u1' });
+      mockPrismaService.profiles.update.mockResolvedValue({
+        id: 'u1',
+        status: 'archived',
+      });
+      mockPrismaService.user_roles.deleteMany.mockResolvedValue({ count: 2 });
+      mockPrismaService.user_sessions.updateMany.mockResolvedValue({
+        count: 1,
+      });
 
       const result = await service.remove('tenant-1', 'u1');
 
-      expect(result.id).toBe('u1');
+      expect(result.status).toBe('archived');
+      expect((mockPrismaService.profiles as any).delete).toBeUndefined();
+      const updateArg = mockPrismaService.profiles.update.mock.calls[0][0];
+      expect(updateArg.where).toEqual({ id: 'u1' });
+      expect(updateArg.data.status).toBe('archived');
+      expect(updateArg.data.archived_at).toBeInstanceOf(Date);
+      // tenant-scoped: roles in other tenants must survive
+      expect(mockPrismaService.user_roles.deleteMany).toHaveBeenCalledWith({
+        where: { user_id: 'u1', tenant_id: 'tenant-1' },
+      });
+      expect(mockPrismaService.user_sessions.updateMany).toHaveBeenCalledWith({
+        where: { user_id: 'u1', is_active: true },
+        data: { is_active: false, ended_at: expect.any(Date) },
+      });
     });
 
     it('should throw NotFoundException for non-existent profile', async () => {

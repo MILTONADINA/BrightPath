@@ -17,7 +17,16 @@ describe('RefundsService', () => {
   const mockTx = {
     // FOR UPDATE row-lock on the payment (returns the locked row by default).
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'pay-1' }]),
-    payments: { findFirst: jest.fn() },
+    // R79: process() also flips the PAYMENT to 'refunded' (blocks a second
+    // disbursement via the gateway refund endpoint).
+    payments: {
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    invoices: {
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     refunds: {
       findMany: jest.fn(),
       aggregate: jest.fn(),

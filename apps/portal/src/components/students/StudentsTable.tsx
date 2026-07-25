@@ -20,6 +20,7 @@ import { VirtualizedList } from "@/components/shared/VirtualizedList";
 import { useStudents, useDeleteStudent } from "@/hooks/useStudents";
 import { StudentActionButtons } from "./StudentActionButtons";
 import { filterStudentRows } from "./filterStudentRows";
+import { normalizeStudentRows, type RawStudentRow } from "./normalizeStudentRows";
 import type { Student } from "@/types/models";
 
 /**
@@ -29,24 +30,21 @@ import type { Student } from "@/types/models";
  *
  * The base camelCase `Student` model (firstName/lastName/admissionNumber/…) is
  * extended with the snake_case + relational fields the backend eager-loads and
- * the table/card actually render: the contact fields surfaced from the linked
- * profile (`email`/`phone`), the display `status`, the raw snake_case name
- * fields used for the row aria-label, and the nested enrollment → class
- * relation. All render-only fields are optional/nullable because the list
- * payload does not guarantee them, which is why the `|| '-'` / `|| 'active'`
- * fallbacks below are required.
+ * the table/card actually render: the raw snake_case name fields used for the
+ * row aria-label, the enrollment status (`current_status` on the wire) and the
+ * nested enrollment → class_sections → classes relation.
+ *
+ * The list projection deliberately omits the student's own email/phone (PII
+ * clamp), so the contact column renders the primary guardian instead — see
+ * normalizeStudentRows, which flattens the class/status/guardian fields before
+ * anything reads them.
  */
-type StudentRow = Student & {
-  first_name?: string;
-  last_name?: string;
-  admission_number?: string;
-  email?: string | null;
-  phone?: string | null;
-  status?: string | null;
-  student_enrollments?: Array<{
-    classes?: { id?: string | null; name?: string | null } | null;
-  }> | null;
-};
+type StudentRow = Student &
+  RawStudentRow & {
+    first_name?: string;
+    last_name?: string;
+    admission_number?: string;
+  };
 
 interface StudentsTableProps {
   searchQuery: string;
@@ -72,9 +70,11 @@ export function StudentsTable({
   const [localSelected, setLocalSelected] = useState<string[]>(selectedStudents);
 
   const { data: studentsResult, isLoading, error } = useStudents();
-  const students: StudentRow[] = Array.isArray(studentsResult)
-    ? (studentsResult as StudentRow[])
-    : [];
+  // Normalise BEFORE filtering/rendering: the wire shape nests the class two
+  // levels deep and names the status `current_status` (see normalizeStudentRows).
+  const students = normalizeStudentRows<StudentRow>(
+    Array.isArray(studentsResult) ? (studentsResult as StudentRow[]) : [],
+  );
   const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
 
   // Filter locally: useStudents() fetches the full list (no server-side
@@ -219,13 +219,13 @@ export function StudentsTable({
                 scope="col"
                 sx={{ fontSize: { md: '0.875rem' } }}
               >
-                Email
+                Guardian
               </TableHead>
               <TableHead
                 scope="col"
                 sx={{ display: { xs: 'none', lg: 'table-cell' }, fontSize: { md: '0.875rem' } }}
               >
-                Phone
+                Guardian Phone
               </TableHead>
               <TableHead
                 scope="col"
@@ -272,15 +272,15 @@ export function StudentsTable({
                     {student.first_name} {student.last_name}
                 </TableCell>
                 <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: { md: '0.875rem' } }}>
-                  {student.email || '-'}
+                  {student.guardianName || '-'}
                 </TableCell>
                 <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, fontSize: { md: '0.875rem' } }}>
-                  {student.phone || '-'}
+                  {student.guardianPhone || '-'}
                 </TableCell>
                 <TableCell sx={{ fontSize: { md: '0.875rem' } }}>
-                  {student.student_enrollments?.[0]?.classes?.name || "N/A"}
+                  {student.student_enrollments[0]?.classes?.name || "N/A"}
                 </TableCell>
-                <TableCell>{getStatusBadge(student.status || 'active')}</TableCell>
+                <TableCell>{getStatusBadge(student.status)}</TableCell>
                 <TableCell sx={{ textAlign: 'right' }}>
                   <StudentActionButtons
                     studentId={student.id}

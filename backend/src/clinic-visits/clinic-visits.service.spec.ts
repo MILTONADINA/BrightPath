@@ -222,7 +222,6 @@ describe('ClinicVisitsService', () => {
         // existence probe is tenant-scoped so a guessed id can't cross tenants
         expect(prisma.clinic_visits.findFirst).toHaveBeenCalledWith({
           where: { id: CLIENT_ID, tenant_id: TENANT },
-          select: { id: true },
         });
         const arg = prisma.clinic_visits.create.mock.calls[0][0].data;
         expect(arg.id).toBe(CLIENT_ID);
@@ -230,19 +229,29 @@ describe('ClinicVisitsService', () => {
         expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
       });
 
-      it('updates in place (no second insert) when the id already exists', async () => {
-        prisma.clinic_visits.findFirst.mockResolvedValue({ id: CLIENT_ID });
-        prisma.clinic_visits.update.mockResolvedValue(dbRow({ id: CLIENT_ID }));
-        await service.create(TENANT, {
+      it('returns the stored row untouched when the id already exists', async () => {
+        // A PATCH landed between the lost-response POST and the replay: the
+        // replay must not reset diagnosis/status back to the create payload.
+        prisma.clinic_visits.findFirst.mockResolvedValue(
+          dbRow({
+            id: CLIENT_ID,
+            diagnosis: 'suspected concussion',
+            status: 'referred',
+            referred_to: 'City Hospital',
+            return_to_class: false,
+          }),
+        );
+        const res = await service.create(TENANT, {
           id: CLIENT_ID,
           student_id: 'stu-1',
           complaint: 'Headache',
         });
-        expect(prisma.clinic_visits.update).toHaveBeenCalledTimes(1);
-        expect(prisma.clinic_visits.update.mock.calls[0][0].where).toEqual({
-          id: CLIENT_ID,
-        });
+        expect(prisma.clinic_visits.update).not.toHaveBeenCalled();
         expect(prisma.clinic_visits.create).not.toHaveBeenCalled();
+        expect(res.diagnosis).toBe('suspected concussion');
+        expect(res.status).toBe('referred');
+        expect(res.referred_to).toBe('City Hospital');
+        expect(res.return_to_class).toBe(false);
       });
 
       it('does NOT probe for an existing row when no id is supplied', async () => {

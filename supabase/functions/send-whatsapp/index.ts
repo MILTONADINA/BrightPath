@@ -23,6 +23,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { authorizeSendCaller, checkRateLimit } from "../_shared/send-auth.ts";
 import { filterOptedOutPhones } from "../_shared/consent-optout.ts";
 import { buildWhatsAppLogRow } from "./delivery-log.ts";
+import { callingCodeFor, formatPhoneNumber } from "./phone-format.ts";
 
 interface SendWhatsAppRequest {
   tenant_id: string;
@@ -132,7 +133,7 @@ serve(async (req) => {
     // Get WhatsApp configuration for tenant
     const { data: tenant, error: tenantError } = await supabase
       .from("tenants")
-      .select("settings, name")
+      .select("settings, name, country_code")
       .eq("id", tenantId)
       .single();
 
@@ -163,6 +164,12 @@ serve(async (req) => {
 
     // Normalize recipients to array
     const allRecipients = Array.isArray(to) ? to : [to];
+    // Country code comes from the TENANT (tenants.country_code, ISO-2), never a
+    // Kenya literal — a hardcoded +254 rewrote every non-Kenyan recipient into
+    // a Kenyan MSISDN (misroute + PII leak + billed send). Unresolvable numbers
+    // are skipped below rather than guessed.
+    const defaultCallingCode = callingCodeFor(tenant.country_code);
+    const formatPhone = (p: string) => formatPhoneNumber(p, defaultCallingCode);
     // Server-side consent enforcement (2026-07-23): drop recipients with an
     // EXPLICIT opt-out (revoked data_processing_consents row, no re-grant) —
     // absence of rows allows (legitimate-interest default for school comms).
@@ -170,26 +177,46 @@ serve(async (req) => {
     const { blocked } = await filterOptedOutPhones(
       supabase,
       tenantId,
-      [...new Set([...allRecipients, ...allRecipients.map(formatPhoneNumber)])],
+      [
+        ...new Set([
+          ...allRecipients,
+          ...allRecipients.map(formatPhone).filter((p): p is string => !!p),
+        ]),
+      ],
       "whatsapp",
     );
     const blockedSet = new Set(blocked);
-    const recipients = allRecipients.filter(
-      (r) => !blockedSet.has(r) && !blockedSet.has(formatPhoneNumber(r)),
-    );
+    const consented = allRecipients.filter((r) => {
+      const formatted = formatPhone(r);
+      return !blockedSet.has(r) && !(formatted && blockedSet.has(formatted));
+    });
     const messageIds: string[] = [];
     const errors: string[] = [];
     // Count skipped RECIPIENTS (blocked[] can hold both the raw and formatted
     // form of the same person, which would double-count).
-    const skipped = allRecipients.length - recipients.length;
+    const skipped = allRecipients.length - consented.length;
     if (skipped > 0) {
       errors.push(`${skipped} recipient(s) skipped: opted out`);
     }
 
-    for (const recipient of recipients) {
-      // Format phone number (ensure it starts with country code)
-      const formattedPhone = formatPhoneNumber(recipient);
+    // Drop recipients we cannot resolve to E.164 for this tenant's country.
+    // Guessing a country code sends student/financial PII to an unrelated
+    // number in another country and bills the school for it.
+    const recipients: Array<{ raw: string; phone: string }> = [];
+    for (const r of consented) {
+      const phone = formatPhone(r);
+      if (phone) {
+        recipients.push({ raw: r, phone });
+      } else {
+        errors.push(
+          `Failed to send to ${r}: unable to resolve country code${
+            defaultCallingCode ? "" : " (tenant country not configured)"
+          }`,
+        );
+      }
+    }
 
+    for (const { raw: recipient, phone: formattedPhone } of recipients) {
       // Generate external message ID for tracking
       const externalMessageId = `wa_${tenantId}_${Date.now()}_${
         Math.random()
@@ -356,28 +383,6 @@ serve(async (req) => {
     );
   }
 });
-
-/**
- * Format phone number for WhatsApp API
- */
-function formatPhoneNumber(phone: string): string {
-  // Remove all non-numeric characters
-  let cleaned = phone.replace(/\D/g, "");
-
-  // Add country code if missing (default to Kenya +254)
-  if (cleaned.startsWith("0")) {
-    cleaned = "254" + cleaned.substring(1);
-  } else if (
-    !cleaned.startsWith("254") &&
-    !cleaned.startsWith("1") &&
-    cleaned.length < 12
-  ) {
-    // Assume Kenya if no country code
-    cleaned = "254" + cleaned;
-  }
-
-  return cleaned;
-}
 
 /**
  * Build WhatsApp text message payload

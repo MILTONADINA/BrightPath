@@ -12,8 +12,16 @@ type Row = Prisma.clinic_visitsGetPayload<Record<string, never>>;
  * existence check is tenant-scoped, so a guessed/foreign id can never overwrite
  * another tenant's clinic record.
  *
- * Returns the row when the id already exists (updated in place); returns null
- * when the caller should fall through to a fresh `create` (stamping `data.id`).
+ * The replay branch is a strict NO-OP: it returns the stored row untouched and
+ * never re-applies the create payload. `ClinicVisitsService.create` builds
+ * `data` with every optional clinical field coerced to a value (`diagnosis ??
+ * null`, `status ?? 'observation'`, `return_to_class ?? true`), so writing it
+ * over an existing row would silently erase clinical edits (diagnosis,
+ * treatment, prescription, referral) made between the original create and the
+ * replay — first write wins on a create, later edits belong to PATCH.
+ *
+ * Returns the stored row when the id already exists; returns null when the
+ * caller should fall through to a fresh `create` (stamping `data.id`).
  */
 export async function upsertClinicVisitById(
   prisma: PrismaService,
@@ -23,14 +31,10 @@ export async function upsertClinicVisitById(
 ): Promise<Row | null> {
   const existing = await prisma.clinic_visits.findFirst({
     where: { id, tenant_id: tenantId },
-    select: { id: true },
   });
   if (!existing) {
     data.id = id;
     return null;
   }
-  return prisma.clinic_visits.update({
-    where: { id },
-    data: { ...data, updated_at: new Date() },
-  });
+  return existing;
 }

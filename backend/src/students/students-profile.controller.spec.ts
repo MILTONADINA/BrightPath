@@ -4,6 +4,9 @@ import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { AuditService } from '../audit/audit.service';
+import { COUNSELING_ROLES } from '../counseling/counseling.access';
+import { ROLES_KEY } from '../auth/roles.decorator';
 
 describe('StudentsProfileController', () => {
   let controller: StudentsProfileController;
@@ -22,10 +25,15 @@ describe('StudentsProfileController', () => {
 
   const noTenantReq = { user: { sub: 'u1' } } as any;
 
+  const mockAuditService = { log: jest.fn() };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StudentsProfileController],
-      providers: [{ provide: StudentsService, useValue: mockStudentsService }],
+      providers: [
+        { provide: StudentsService, useValue: mockStudentsService },
+        { provide: AuditService, useValue: mockAuditService },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -133,6 +141,56 @@ describe('StudentsProfileController', () => {
 
     it('createCounselingSession is mapped to counseling/sessions', () => {
       expect(pathFor('createCounselingSession')).toBe('counseling/sessions');
+    });
+  });
+
+  // ========== R78: counseling side-door parity with /counseling/* ==========
+  // These two handlers are a SECOND door onto counseling_sessions (confidential
+  // mental-health / safeguarding notes). They were gated ADMIN+TEACHER, so any
+  // teacher could read/plant every student's notes with no privacy-audit row —
+  // while the canonical /counseling/* controllers rejected them with 403.
+  describe('counseling routes carry COUNSELING_ROLES + audit (R78)', () => {
+    const rolesFor = (method: string): unknown[] =>
+      (Reflect.getMetadata(
+        ROLES_KEY,
+        StudentsProfileController.prototype[
+          method as keyof typeof StudentsProfileController.prototype
+        ],
+      ) as unknown[]) ?? [];
+
+    it.each(['getCounselingSessions', 'createCounselingSession'])(
+      '%s is gated by COUNSELING_ROLES, not blanket TEACHER',
+      (handler) => {
+        expect(rolesFor(handler)).toEqual([...COUNSELING_ROLES]);
+        expect(rolesFor(handler)).not.toContain('teacher');
+      },
+    );
+
+    it('logs a READ audit row when listing sessions', () => {
+      controller.getCounselingSessions(mockReq(), 's1', 'c1');
+      expect(mockAuditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          action: 'READ',
+          resourceType: 'CounselingSession',
+          resourceId: 's1',
+        }),
+      );
+    });
+
+    it('logs a CREATE audit row when recording a session', () => {
+      const dto = { student_id: 's1', notes: 'confidential' } as any;
+      controller.createCounselingSession(dto, mockReq());
+      expect(mockAuditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          action: 'CREATE',
+          resourceType: 'CounselingSession',
+          resourceId: 's1',
+        }),
+      );
     });
   });
 

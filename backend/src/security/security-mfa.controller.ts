@@ -33,6 +33,7 @@ import {
 } from './dto/security.dto';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 import { generateTotpEnrolment } from './security-mfa-enroll.helper';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
@@ -61,14 +62,13 @@ export class SecurityMfaController {
   @ApiOperation({ summary: 'Enable MFA — returns QR code and backup codes' })
   @ApiOkResponse({ type: EnableMfaResponseDto })
   // R62-06: self-service enrollment (assertMfaSelfOrAdmin pins a non-admin to self).
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.TEACHER,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-  )
+  // @SkipRoles, NOT a role list: MfaPolicyGuard 403s EVERY role under
+  // require_mfa, so enrolment must be reachable by every role or the tenant's
+  // nurses, librarians, bursars, wardens, HODs and lecturers are locked out of
+  // the platform with no way to become compliant. Object-level authz is
+  // unchanged — assertMfaSelfOrAdmin pins a non-admin caller to their OWN
+  // userId and SameTenantUserGuard enforces tenancy.
+  @SkipRoles()
   async enableMfa(
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: EnableMfaDto,
@@ -98,14 +98,13 @@ export class SecurityMfaController {
   @ApiOperation({ summary: 'Verify an MFA code (TOTP or recovery code)' })
   @ApiOkResponse({ type: VerifyMfaResponseDto })
   // Low-tier roles self-service their OWN MFA only (assertMfaSelfOrAdmin).
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.OWNER,
-    UserRole.TEACHER,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-  )
+  // @SkipRoles, NOT a role list: MfaPolicyGuard 403s EVERY role under
+  // require_mfa, so enrolment must be reachable by every role or the tenant's
+  // nurses, librarians, bursars, wardens, HODs and lecturers are locked out of
+  // the platform with no way to become compliant. Object-level authz is
+  // unchanged — assertMfaSelfOrAdmin pins a non-admin caller to their OWN
+  // userId and SameTenantUserGuard enforces tenancy.
+  @SkipRoles()
   async verifyMfa(
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: VerifyMfaDto,

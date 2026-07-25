@@ -3,6 +3,15 @@ import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * Which user_security_preferences toggles the BACKEND actually enforces.
+ * NOTE (2026-07-25): a computed `enforcement` block was added here following the
+ * security-enforcement.ts precedent and REVERTED the same day. This surface
+ * round-trips: SecuritySettingsPage copies the whole GET body into state and
+ * PUTs it back verbatim on save, and the global ValidationPipe runs with
+ * forbidNonWhitelisted, so ANY server-computed field that is not on
+ * UpdateUserSecurityPreferencesDto 400s every save for every user. Report
+ * enforcement for these toggles on a separate read-only surface, never inline
+ * here, unless the portal is changed to send a whitelisted subset first.
+ *
  * Follows the security-enforcement.ts precedent: every toggle below is
  * persisted and echoed back, so the portal presented them all as active while
  * the backend read none of them. Rather than let the UI infer enforcement from
@@ -10,50 +19,7 @@ import { PrismaService } from '../prisma/prisma.service';
  * CODE, not of a user's row — when a consumer for a toggle lands, flip its
  * flag here in the same change.
  */
-export interface UserSecurityPreferencesEnforcement {
-  /** No backend component sends a "new login" notification yet. */
-  login_alerts: boolean;
-  /** No backend component sends a password-change notification yet. */
-  password_change_alerts: boolean;
-  /** No backend component sends security-alert notifications yet. */
-  security_alerts: boolean;
-  /** No read path consults profile_visibility. */
-  profile_visibility: boolean;
-  /** No read path consults data_sharing_enabled / analytics_tracking_enabled. */
-  data_sharing: boolean;
-  analytics_tracking: boolean;
-  /** Idle auto-logout is applied by the portal client, not the backend. */
-  auto_logout: boolean;
-  /** Real MFA is MfaPolicyGuard over verified Supabase factors, not this row. */
-  two_factor: boolean;
-  notes: string[];
-}
 
-export const PREFERENCES_ENFORCEMENT: Readonly<UserSecurityPreferencesEnforcement> =
-  Object.freeze({
-    login_alerts: false,
-    password_change_alerts: false,
-    security_alerts: false,
-    profile_visibility: false,
-    data_sharing: false,
-    analytics_tracking: false,
-    auto_logout: false,
-    two_factor: false,
-    notes: [
-      'No backend component sends login, password-change, or security alert ' +
-        'notifications yet, so the three alert toggles have no effect until ' +
-        'that sender exists.',
-      'auto_logout_enabled and session_timeout_minutes are applied by the ' +
-        'portal client; the backend does not terminate sessions (access-token ' +
-        'lifetime is governed by Supabase Auth).',
-      'profile_visibility, data_sharing_enabled and analytics_tracking_enabled ' +
-        'are stored but no read path consults them yet.',
-      'Mandatory MFA is enforced by MfaPolicyGuard over verified Supabase Auth ' +
-        'factors; the two_factor_enabled toggle here is informational.',
-    ],
-  });
-
-/** Per-user security & privacy preferences view returned to the portal. */
 export interface UserSecurityPreferencesView {
   two_factor_enabled: boolean;
   two_factor_method: 'sms' | 'email' | 'authenticator';
@@ -66,16 +32,14 @@ export interface UserSecurityPreferencesView {
   login_alerts_enabled: boolean;
   password_change_alerts_enabled: boolean;
   security_alerts_enabled: boolean;
-  /** Honest server-side enforcement status for the toggles above. */
-  enforcement: UserSecurityPreferencesEnforcement;
 }
 
-/** Writable subset — `enforcement` is computed, never persisted. */
+/** Writable subset — every field above is persisted. */
 export type UserSecurityPreferencesPatch = Partial<
-  Omit<UserSecurityPreferencesView, 'enforcement'>
+  UserSecurityPreferencesView
 >;
 
-const DEFAULTS: Omit<UserSecurityPreferencesView, 'enforcement'> = {
+const DEFAULTS: UserSecurityPreferencesView = {
   two_factor_enabled: false,
   two_factor_method: 'sms',
   session_timeout_minutes: 30,
@@ -110,9 +74,8 @@ export class SecurityPreferencesService {
   }
 
   private toView(row: PrefRow | null): UserSecurityPreferencesView {
-    if (!row) return { ...DEFAULTS, enforcement: PREFERENCES_ENFORCEMENT };
+    if (!row) return { ...DEFAULTS };
     return {
-      enforcement: PREFERENCES_ENFORCEMENT,
       two_factor_enabled:
         (row.two_factor_enabled as boolean) ?? DEFAULTS.two_factor_enabled,
       two_factor_method:
@@ -147,7 +110,7 @@ export class SecurityPreferencesService {
 
   /** The caller's preferences, falling back to safe defaults. */
   async getPreferences(userId: string): Promise<UserSecurityPreferencesView> {
-    if (!userId) return { ...DEFAULTS, enforcement: PREFERENCES_ENFORCEMENT };
+    if (!userId) return { ...DEFAULTS };
     const row = await this.prisma.user_security_preferences.findFirst({
       where: { user_id: userId, deleted_at: null },
     });

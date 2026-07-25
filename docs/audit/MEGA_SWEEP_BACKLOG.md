@@ -2323,3 +2323,42 @@ return this.prisma.user_roles.create({
 The only guards are the role *ceiling* (which role may be granted) and `assertTenant` (which tenant is written) — neither constrains *whom* the row is attached to. `user_roles.user_id` FKs `auth_users`, so any platf
 - **Failure:** An admin of tenant A obtains the auth UUID of an account that has no tenant-bound profile (a self-signed-up user pending onboarding, or a user whose profile was hard-deleted by the DELETE /users/:id path above) and POSTs /user-roles with that `user_id` and role `teacher`. The row is created under tenant A; on that account's next request RolesGuard's null-tenant fallback resolves `request.tenantId` to tenant A, silently enrolling an account that was never provisioned into tenant A into a role-gated tenant context, with no membership record and nothing in the tenant's user directory reflecting it.
 - **Fix:** In both `assignRole` and `setRoles`, first resolve the target: `const target = await this.prisma.profiles.findFirst({ where: { id: userId, tenant_id: tenant }, select: { id: true } }); if (!target) throw new NotFoundException('User not found in tenant');` — so roles can only be granted or revoked for profiles that already belong to the caller's JWT tenant.
+
+---
+
+## OPEN (2026-07-25) — comms channel controls: enforcement deliberately NOT wired
+
+`settings-comms.service.ts` — per-channel `is_active` / `is_enabled` and
+`daily_limit` (sms_settings, communication_settings) are persisted and echoed
+back to the settings screen, but no dispatch path reads them.
+
+A dispatch guard was written and **deleted the same day**. Any retry must solve
+these two first, both verified against the real code:
+
+1. **Naive wiring over-blocks every tenant.** The guard's stated safety property
+   was "only an EXPLICIT false disables a channel" — but `false` IS the database
+   default: `schema.prisma` has `sms_settings.is_active Boolean? @default(false)`
+   and `communication_settings.is_enabled Boolean? @default(false)`. Wiring it
+   would silence SMS for every tenant that never opened the settings screen.
+2. **The obvious wiring point is the wrong layer.** `SmsSenderService.sendSms` is
+   also the transport for authentication OTP —
+   `misc-auth-otp-challenge.service.ts` and
+   `misc-guardian-otp-delivery.service.ts` both call it — so a marketing spend
+   cap applied there would lock users out of logging in.
+
+A real implementation needs a dispatch-intent distinction (transactional vs
+bulk/marketing) and an "unconfigured => allowed" default.
+
+## OPEN (2026-07-25) — feature flags: enforcement deliberately NOT wired
+
+`feature-flags/feature-flag.guard.ts` is applied to zero endpoints. It is NOT
+blanket-wired because `FeatureFlagsCoreService.isEnabled` resolves an unknown key
+to `flag?.default_enabled ?? flag?.is_enabled ?? false` — i.e. **false** — and
+most seeded flags are disabled (`advanced-analytics`, `bulk-sms`,
+`offline_packs`, `analytics_kpis`, `payments_webhooks` all seed false in
+migrations 20260207000007 / 20260402000001). Decorating their endpoints would
+403 features that work today, and any environment where the seed never ran would
+403 every gated route.
+
+Adopting the subsystem is a product decision — which features are genuinely
+flag-gated, and what each flag's default should be — not an audit fix.

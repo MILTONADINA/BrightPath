@@ -15,6 +15,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Verify2faDto } from './dto/security-extras.dto';
+import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 
 const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
 
@@ -35,6 +36,7 @@ export class Security2faController {
     private readonly twoFactor: Security2faService,
   ) {}
 
+  @AllowWithoutMfa()
   @Get('2fa/status')
   @SkipRoles()
   @ApiOperation({ summary: 'Two-factor status for the current user' })
@@ -42,6 +44,7 @@ export class Security2faController {
     return this.twoFactor.status(sub(req));
   }
 
+  @AllowWithoutMfa()
   @Post('2fa/enable')
   @HttpCode(200)
   @SkipRoles()
@@ -50,6 +53,7 @@ export class Security2faController {
     return this.twoFactor.enable(sub(req));
   }
 
+  @AllowWithoutMfa()
   @Post('2fa/verify')
   @HttpCode(200)
   @SkipRoles()
@@ -58,6 +62,7 @@ export class Security2faController {
     return this.twoFactor.verify(sub(req), dto.code);
   }
 
+  @AllowWithoutMfa()
   @Post('2fa/regenerate-backup-codes')
   @HttpCode(200)
   @SkipRoles()

@@ -117,17 +117,28 @@ export async function findExistingOpenInvoice(
   periodEnd: string,
   planInstanceId: string,
 ): Promise<Record<string, unknown> | null> {
-  const { data: existing, error } = await db
+  // Plan discrimination is done in JS, NOT with .contains(). postgrest-js takes
+  // the Array.isArray branch for an array argument and emits a POSTGRES ARRAY
+  // literal (`cs.{...}`), not jsonb containment — against a jsonb column that
+  // errors, so the function would have 500'd on every request. And every row
+  // minted before line_items carried a plan_instance_id sits at the schema
+  // default '[]' (baseline: `"line_items" JSONB NOT NULL DEFAULT '[]'`), so a
+  // containment filter would miss them entirely and re-mint duplicates for
+  // exactly the tenants with billing history.
+  //
+  // The (tenant, period, status) key is narrow — at most a handful of open
+  // invoices — so fetch those and discriminate here: a row matches when it
+  // names this plan instance, OR when it names none at all (legacy row, which
+  // the original key already treated as the tenant's invoice for the period).
+  const { data: candidates, error } = await db
     .from("subscription_invoices")
     .select()
     .eq("tenant_id", tenantId)
     .eq("billing_period_start", periodStart)
     .eq("billing_period_end", periodEnd)
-    .contains("line_items", [{ plan_instance_id: planInstanceId }])
     .in("status", ["draft", "pending"])
     .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    .limit(50);
   if (error) {
     throw new Error(
       `subscription_invoices dedup read failed for tenant ${tenantId}: ${
@@ -135,7 +146,18 @@ export async function findExistingOpenInvoice(
       }`,
     );
   }
-  return existing ?? null;
+  const rows = (candidates ?? []) as Array<Record<string, unknown>>;
+  const namesThisPlan = (row: Record<string, unknown>): boolean => {
+    const items = row.line_items;
+    if (!Array.isArray(items) || items.length === 0) return true; // legacy row
+    return items.some(
+      (li) =>
+        li !== null &&
+        typeof li === "object" &&
+        (li as Record<string, unknown>).plan_instance_id === planInstanceId,
+    );
+  };
+  return rows.find(namesThisPlan) ?? null;
 }
 
 export const handleGenerateSubscriptionInvoice = async (

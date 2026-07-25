@@ -59,10 +59,16 @@ function priceDb(
   return { db, queried };
 }
 
-// Dedup fake: a mini PostgREST that ACTUALLY evaluates eq/in/contains against
-// seeded subscription_invoices rows, so the test exercises the query's
-// semantics, not just its shape. `contains` implements jsonb array containment
-// (every filter object must be a subset of some array element).
+// Dedup fake: a mini PostgREST that ACTUALLY evaluates eq/in against seeded
+// subscription_invoices rows.
+//
+// It deliberately implements NO `contains`. An earlier version did, with
+// correct jsonb-array-containment semantics — semantics postgrest-js does NOT
+// have for an array argument (it emits a Postgres ARRAY literal, which errors
+// against a jsonb column). Asserting against that fake proved only that the
+// fake worked; the real function would have 500'd on every request. Plan
+// discrimination is now done in JS by findExistingOpenInvoice, so the fake only
+// has to model what PostgREST genuinely does.
 function invoiceDb(
   rows: Record<string, unknown>[],
   error: { message: string } | null = null,
@@ -81,25 +87,16 @@ function invoiceDb(
           result = result.filter((r) => vals.includes(r[col]));
           return chain;
         },
-        contains(col: string, val: Record<string, unknown>[]) {
-          result = result.filter((r) => {
-            const arr = r[col];
-            if (!Array.isArray(arr)) return false;
-            return val.every((obj) =>
-              arr.some((el) =>
-                el && typeof el === "object" &&
-                Object.entries(obj).every(
-                  ([k, v]) => (el as Record<string, unknown>)[k] === v,
-                )
-              )
-            );
-          });
-          return chain;
-        },
         order: () => chain,
         limit(n: number) {
           result = result.slice(0, n);
           return chain;
+        },
+        // The dedup read now awaits the builder directly after .limit().
+        then(res: (v: unknown) => unknown) {
+          return Promise.resolve(
+            error ? { data: null, error } : { data: result, error: null },
+          ).then(res);
         },
         maybeSingle: () =>
           Promise.resolve(

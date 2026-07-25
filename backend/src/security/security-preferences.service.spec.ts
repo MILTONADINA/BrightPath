@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import {
   SecurityPreferencesService,
-  PREFERENCES_ENFORCEMENT,
 } from './security-preferences.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -126,49 +125,4 @@ describe('SecurityPreferencesService', () => {
     });
   });
 
-  describe('enforcement honesty (security-enforcement.ts precedent)', () => {
-    it('every response states which toggles the backend actually enforces', async () => {
-      // Guard against a vacuous undefined===undefined pass if the constant is
-      // ever removed: the enforcement block must actually exist.
-      expect(PREFERENCES_ENFORCEMENT).toBeDefined();
-      expect(PREFERENCES_ENFORCEMENT.notes.length).toBeGreaterThan(0);
-      prisma.user_security_preferences.findFirst.mockResolvedValue({
-        login_alerts_enabled: false,
-      });
-      const withRow = await service.getPreferences('u-1');
-      expect(withRow.enforcement).toBe(PREFERENCES_ENFORCEMENT);
-
-      const noUser = await service.getPreferences('');
-      expect(noUser.enforcement).toBe(PREFERENCES_ENFORCEMENT);
-
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-      prisma.user_security_preferences.upsert.mockResolvedValue({});
-      const updated = await service.updatePreferences('u-1', {
-        security_alerts_enabled: false,
-      });
-      expect(updated.enforcement).toBe(PREFERENCES_ENFORCEMENT);
-    });
-
-    it('reports NO toggle as enforced until a real consumer exists (flip only with wiring)', () => {
-      const { notes, ...flags } = PREFERENCES_ENFORCEMENT;
-      // Every flag must be an explicit boolean false: nothing in the backend
-      // reads these columns today (verified: no notification sender for
-      // login/password/security alerts, no reader of profile_visibility or
-      // data_sharing). If you flip one, wire the consumer in the same change.
-      expect(Object.keys(flags).sort()).toEqual([
-        'analytics_tracking',
-        'auto_logout',
-        'data_sharing',
-        'login_alerts',
-        'password_change_alerts',
-        'profile_visibility',
-        'security_alerts',
-        'two_factor',
-      ]);
-      for (const value of Object.values(flags)) expect(value).toBe(false);
-      expect(notes.length).toBeGreaterThanOrEqual(3);
-      expect(notes.join(' ')).toMatch(/portal client/);
-      expect(notes.join(' ')).toMatch(/Supabase Auth/);
-    });
-  });
 });

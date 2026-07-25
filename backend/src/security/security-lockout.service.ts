@@ -1,10 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_WINDOW_MINUTES = 15;
-const AUTO_UNLOCK_MINUTES = 30;
+import { resolveLockoutPolicy } from './lockout-policy.helper';
 
 @Injectable()
 export class SecurityLockoutService {
@@ -54,6 +51,14 @@ export class SecurityLockoutService {
     userId: string,
     ip: string,
   ): Promise<{ locked: boolean }> {
+    // Thresholds come from the tenant's OWN saved policy. They used to be
+    // hardcoded 5/15/30, so a school that configured "lock after 3 attempts for
+    // 60 minutes" had its setting stored, echoed back as active, and ignored.
+    const {
+      maxFailedAttempts: MAX_FAILED_ATTEMPTS,
+      windowMinutes: LOCKOUT_WINDOW_MINUTES,
+      autoUnlockMinutes: AUTO_UNLOCK_MINUTES,
+    } = await resolveLockoutPolicy(this.prisma, userId);
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { status: true, updated_at: true },

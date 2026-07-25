@@ -94,6 +94,74 @@ describe('api/backend-api-client', () => {
     });
   });
 
+  // MfaPolicyGuard 403s every non-allowlisted route when the tenant requires
+  // MFA and the caller has no verified factor. Without this branch the user
+  // would just see failures everywhere with no way to understand or fix it.
+  describe('MFA_REQUIRED handling', () => {
+    const rejectionHandler = () =>
+      (backendApi.interceptors.response as any).handlers.find(
+        (h: any) => h && typeof h.rejected === 'function',
+      ).rejected;
+
+    const originalLocation = window.location;
+    let assign: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      assign = vi.fn();
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { pathname: '/dashboard', assign },
+      });
+    });
+
+    afterEach(() => {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+    });
+
+    it('redirects to the MFA setup page on 403 MFA_REQUIRED', async () => {
+      const err = {
+        response: { status: 403, data: { code: 'MFA_REQUIRED' } },
+        config: {},
+      };
+      await expect(rejectionHandler()(err)).rejects.toBe(err);
+      expect(assign).toHaveBeenCalledWith('/security/mfa');
+    });
+
+    it('also reads the code through the {success,data} envelope', async () => {
+      const err = {
+        response: { status: 403, data: { data: { code: 'MFA_REQUIRED' } } },
+        config: {},
+      };
+      await expect(rejectionHandler()(err)).rejects.toBe(err);
+      expect(assign).toHaveBeenCalledWith('/security/mfa');
+    });
+
+    it('does not redirect when already on the MFA page (no loop)', async () => {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { pathname: '/security/mfa', assign },
+      });
+      const err = {
+        response: { status: 403, data: { code: 'MFA_REQUIRED' } },
+        config: {},
+      };
+      await expect(rejectionHandler()(err)).rejects.toBe(err);
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it('leaves an ordinary 403 alone', async () => {
+      const err = {
+        response: { status: 403, data: { message: 'Insufficient permissions' } },
+        config: {},
+      };
+      await expect(rejectionHandler()(err)).rejects.toBe(err);
+      expect(assign).not.toHaveBeenCalled();
+    });
+  });
+
   describe('checkBackendHealth', () => {
     it('returns false when VITE env vars are not set', async () => {
       // In test env, VITE_ vars are not set

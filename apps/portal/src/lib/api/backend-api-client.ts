@@ -88,6 +88,23 @@ backendApi.interceptors.response.use(
         return response;
     },
     async (error) => {
+        // The tenant requires MFA and this principal has no verified factor.
+        // MfaPolicyGuard 403s every route except the enrolment endpoints, so
+        // without this the user would just see errors everywhere with no way to
+        // understand or fix it. Route them to the setup page instead — that
+        // page's own calls are on the guard's allowlist, so it loads.
+        const mfaBlocked =
+            error.response?.status === 403 &&
+            (error.response?.data?.code === 'MFA_REQUIRED' ||
+                error.response?.data?.data?.code === 'MFA_REQUIRED');
+        if (mfaBlocked && typeof window !== 'undefined') {
+            const target = '/security/mfa';
+            if (window.location.pathname !== target) {
+                window.location.assign(target);
+            }
+            return Promise.reject(error);
+        }
+
         // Handle auth errors (401/403)
         if (error.response?.status === 401 && !error.config?._retry) {
             prodConsole.warn('[BackendAPI] Unauthorized request - session may have expired');

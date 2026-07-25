@@ -18,6 +18,7 @@ import { ImpersonationService } from './impersonation.service';
 import { ImpersonationAuditService } from './impersonation-audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecurityService } from '../security/security.service';
+import { AuthHookController } from './auth-hook.controller';
 import { SecuritySessionsService } from '../security/security-sessions.service';
 import { SecurityMfaService } from '../security/security-mfa.service';
 import { SecurityLockoutService } from '../security/security-lockout.service';
@@ -26,6 +27,9 @@ import { SecurityLockoutService } from '../security/security-lockout.service';
 @Module({
   imports: [PassportModule, EmailModule],
   controllers: [
+    // Attested login-attempt ingest — the only safe way to drive account
+    // lockout, since the backend never observes a failed sign-in itself.
+    AuthHookController,
     AuthSessionController,
     RolesController,
     RolesPermissionsController,

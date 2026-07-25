@@ -1,34 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  DEFAULT_SESSION_SETTINGS,
+  DEFAULT_SETTINGS,
+  buildEnforcement,
+  SecuritySettingsView,
+  TenantSessionSettingsView,
+} from './security-settings.types';
 
-/** Portal SecuritySettings shape. */
-export interface SecuritySettingsView {
-  require_mfa: boolean;
-  session_timeout_minutes: number;
-  password_min_length: number;
-  password_require_special: boolean;
-  max_login_attempts: number;
-  lockout_duration_minutes: number;
-  ip_whitelist_enabled: boolean;
-}
+export type { SecuritySettingsView, TenantSessionSettingsView };
 
-/** Portal SessionSettings shape — mirrors the PATCH payload persisted in
- *  tenant_settings so the GET round-trips every saved field. */
-export interface TenantSessionSettingsView {
-  idle_timeout_minutes: number;
-  absolute_timeout_hours: number;
-  remember_me_days: number;
-  max_concurrent_sessions: number;
-  require_2fa_after_days: number;
-}
 
-const DEFAULT_SESSION_SETTINGS: TenantSessionSettingsView = {
-  idle_timeout_minutes: 30,
-  absolute_timeout_hours: 24,
-  remember_me_days: 30,
-  max_concurrent_sessions: 5,
-  require_2fa_after_days: 7,
-};
 
 /** Portal SessionWithDetails shape (UserSession + display fields). */
 export interface SessionWithDetailsView {
@@ -47,16 +29,6 @@ export interface SessionWithDetailsView {
   tenant_name?: string;
 }
 
-const DEFAULT_SETTINGS: SecuritySettingsView = {
-  require_mfa: false,
-  session_timeout_minutes: 60,
-  password_min_length: 8,
-  password_require_special: true,
-  max_login_attempts: 5,
-  lockout_duration_minutes: 15,
-  ip_whitelist_enabled: false,
-};
-
 /** Tenant security settings + current auth-session lookup (caller-scoped). */
 @Injectable()
 export class SecuritySettingsService {
@@ -74,11 +46,11 @@ export class SecuritySettingsService {
   /** Tenant security settings, falling back to safe defaults. */
   async getSettings(userId: string): Promise<SecuritySettingsView> {
     const tenantId = await this.tenantOf(userId);
-    if (!tenantId) return { ...DEFAULT_SETTINGS };
+    if (!tenantId) return { ...DEFAULT_SETTINGS, enforcement: buildEnforcement() };
     const row = await this.prisma.tenant_security_settings.findUnique({
       where: { tenant_id: tenantId },
     });
-    if (!row) return { ...DEFAULT_SETTINGS };
+    if (!row) return { ...DEFAULT_SETTINGS, enforcement: buildEnforcement() };
     return {
       require_mfa: row.require_mfa ?? DEFAULT_SETTINGS.require_mfa,
       session_timeout_minutes:
@@ -94,6 +66,7 @@ export class SecuritySettingsService {
         row.lockout_duration_minutes ??
         DEFAULT_SETTINGS.lockout_duration_minutes,
       ip_whitelist_enabled: (row.ip_whitelist ?? []).length > 0,
+      enforcement: buildEnforcement(),
     };
   }
 

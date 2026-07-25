@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SecuritySettingsService } from './security-settings.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { buildEnforcement } from './security-enforcement';
 
 describe('SecuritySettingsService', () => {
   let service: SecuritySettingsService;
@@ -72,6 +73,9 @@ describe('SecuritySettingsService', () => {
         max_login_attempts: 3,
         lockout_duration_minutes: 20,
         ip_whitelist_enabled: true,
+        // The API now states which controls are actually enforced, instead of
+        // letting the UI infer it from "a value was saved".
+        enforcement: buildEnforcement(),
       });
     });
 
@@ -95,6 +99,7 @@ describe('SecuritySettingsService', () => {
         max_login_attempts: 5,
         lockout_duration_minutes: 15,
         ip_whitelist_enabled: false,
+        enforcement: buildEnforcement(),
       });
     });
   });

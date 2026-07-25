@@ -1,0 +1,167 @@
+import { ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { MfaPolicyGuard } from './mfa-policy.guard';
+import { PrismaService } from '../prisma/prisma.service';
+import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
+import { IS_PUBLIC_KEY } from './public.decorator';
+
+/**
+ * tenant_security_settings.require_mfa was persisted by POST /security/settings
+ * and echoed back by GET, so a school's compliance screen showed "MFA required"
+ * as an active control — while nothing in the backend read the column. Every
+ * account in that tenant kept full API access with a password alone, from the
+ * portal, the Flutter app and any direct Bearer caller.
+ */
+describe('MfaPolicyGuard', () => {
+  let guard: MfaPolicyGuard;
+  let reflector: { getAllAndOverride: jest.Mock };
+  let prisma: {
+    profiles: { findUnique: jest.Mock };
+    tenant_security_settings: { findUnique: jest.Mock };
+    user_mfa: { findFirst: jest.Mock };
+  };
+
+  const ctx = (req: Record<string, unknown>): ExecutionContext =>
+    ({
+      switchToHttp: () => ({ getRequest: () => req }),
+      getHandler: () => undefined,
+      getClass: () => undefined,
+    }) as unknown as ExecutionContext;
+
+  /** An authenticated caller whose principal an upstream guard already set. */
+  const authedReq = (over: Record<string, unknown> = {}) => ({
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    headers: {},
+    ...over,
+  });
+
+  beforeEach(() => {
+    reflector = { getAllAndOverride: jest.fn().mockReturnValue(false) };
+    prisma = {
+      profiles: { findUnique: jest.fn() },
+      tenant_security_settings: {
+        findUnique: jest.fn().mockResolvedValue({ require_mfa: true }),
+      },
+      user_mfa: { findFirst: jest.fn().mockResolvedValue(null) },
+    };
+    guard = new MfaPolicyGuard(
+      reflector as unknown as Reflector,
+      prisma as unknown as PrismaService,
+    );
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('BLOCKS a caller in a require_mfa tenant with no enrolled factor', async () => {
+    await expect(guard.canActivate(ctx(authedReq()))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('surfaces a machine-readable MFA_REQUIRED code the clients can branch on', async () => {
+    await expect(
+      guard.canActivate(ctx(authedReq())),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'MFA_REQUIRED' }),
+    });
+  });
+
+  it('allows a caller whose factor is enabled AND verified', async () => {
+    prisma.user_mfa.findFirst.mockResolvedValue({ id: 'f1' });
+    await expect(guard.canActivate(ctx(authedReq()))).resolves.toBe(true);
+  });
+
+  // Enabling without completing the challenge is not compliance: the secret has
+  // never been proven to reach the user's device.
+  it('requires verified_at, not merely is_enabled', async () => {
+    await guard.canActivate(ctx(authedReq())).catch(() => undefined);
+
+    expect(prisma.user_mfa.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          user_id: 'user-1',
+          is_enabled: true,
+          verified_at: { not: null },
+        }),
+      }),
+    );
+  });
+
+  it('allows every caller when the tenant does not require MFA', async () => {
+    prisma.tenant_security_settings.findUnique.mockResolvedValue({
+      require_mfa: false,
+    });
+    await expect(guard.canActivate(ctx(authedReq()))).resolves.toBe(true);
+    expect(prisma.user_mfa.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('allows when the tenant has no security-settings row at all', async () => {
+    prisma.tenant_security_settings.findUnique.mockResolvedValue(null);
+    await expect(guard.canActivate(ctx(authedReq()))).resolves.toBe(true);
+  });
+
+  // The allowlist is the ONLY reason a blocked user is not locked out of
+  // becoming compliant — without it, require_mfa would 403 the very endpoints
+  // needed to enrol a factor.
+  it('exempts @AllowWithoutMfa routes so a blocked user can still enrol', async () => {
+    reflector.getAllAndOverride.mockImplementation((key: string) =>
+      key === ALLOW_WITHOUT_MFA_KEY ? true : false,
+    );
+    await expect(guard.canActivate(ctx(authedReq()))).resolves.toBe(true);
+    expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('exempts @Public routes', async () => {
+    reflector.getAllAndOverride.mockImplementation((key: string) =>
+      key === IS_PUBLIC_KEY ? true : false,
+    );
+    await expect(guard.canActivate(ctx(authedReq()))).resolves.toBe(true);
+  });
+
+  // Answering 403 MFA_REQUIRED to an unauthenticated caller would disclose that
+  // the tenant enforces MFA. Fall through to SupabaseGuard, which fails closed.
+  it('defers to SupabaseGuard when there is no resolvable principal', async () => {
+    await expect(
+      guard.canActivate(ctx({ headers: {} })),
+    ).resolves.toBe(true);
+    expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('allows a principal with no tenant (nothing to enforce against)', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+    await expect(
+      guard.canActivate(ctx({ user: { sub: 'user-1' }, headers: {} })),
+    ).resolves.toBe(true);
+  });
+
+  it('falls back to the profile tenant when the request carries none', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-9' });
+
+    await guard
+      .canActivate(ctx({ user: { sub: 'user-1' }, headers: {} }))
+      .catch(() => undefined);
+
+    expect(prisma.tenant_security_settings.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenant_id: 'tenant-9' } }),
+    );
+  });
+
+  // Matches MustChangePasswordGuard: an infra hiccup must not 403 every user,
+  // and the request still has to clear SupabaseGuard. Logged at ERROR because a
+  // security check that did not run is not routine noise.
+  it('does not 403 the whole tenant on a transient DB failure, but logs ERROR', async () => {
+    const errorSpy = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    prisma.tenant_security_settings.findUnique.mockRejectedValue(
+      new Error('connection terminated'),
+    );
+
+    await expect(guard.canActivate(ctx(authedReq()))).resolves.toBe(true);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('MFA policy check could not be evaluated'),
+    );
+  });
+});

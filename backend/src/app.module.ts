@@ -89,6 +89,7 @@ import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { MustChangePasswordGuard } from './auth/must-change-password.guard';
+import { MfaPolicyGuard } from './auth/mfa-policy.guard';
 import { EventsModule } from './events/events.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 import { ExamsMessagesModule } from './exams-messages/exams-messages.module';
@@ -273,6 +274,13 @@ import { ImportModule } from './import/import.module';
     // @AllowPasswordChange() so the temp-credential holder cannot reach the API
     // from Flutter / any direct Bearer caller before rotating the password.
     { provide: APP_GUARD, useClass: MustChangePasswordGuard },
+    // Global MFA policy enforcement. tenant_security_settings.require_mfa was
+    // persisted and echoed back by the settings API but read by NOTHING, so a
+    // tenant could switch mandatory 2FA on and every account kept full access
+    // with a password alone. 403s a non-compliant caller on every route except
+    // @Public() and @AllowWithoutMfa() (MFA status/enable/verify, own profile)
+    // — that allowlist is why a blocked user can still become compliant.
+    { provide: APP_GUARD, useClass: MfaPolicyGuard },
     // Global response format interceptor (A3.3)
     // ResponseInterceptor is provided once by the @Global CommonModule
     // (BDB-15: this second APP_INTERCEPTOR registration ran it twice per request).

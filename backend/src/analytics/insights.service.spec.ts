@@ -4,6 +4,30 @@ import { InsightsGeminiService } from './insights-gemini.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 
+/**
+ * Keep the dynamic `await import('@google/generative-ai')` inside
+ * InsightsGeminiService.callGemini away from the REAL SDK.
+ *
+ * The spec provides the real InsightsGeminiService and one case sets a
+ * 'fake-key', which is enough to get past the missing-key guard — so the test
+ * constructed a genuine client and issued a LIVE outbound HTTPS request to
+ * Google on every run, with the fixture's tenant data in the prompt. It only
+ * "passed" because the call eventually failed and the service fell back. That
+ * made the suite depend on network latency: it blew the 5s default timeout
+ * under Docker's --maxWorkers=2 contention and produced a false RED in the
+ * authoritative coverage gate. A unit test must not leave the box.
+ */
+jest.mock('@google/generative-ai', () => ({
+  GoogleGenerativeAI: class {
+    getGenerativeModel() {
+      return {
+        generateContent: () =>
+          Promise.reject(new Error('gemini unavailable (mocked)')),
+      };
+    }
+  },
+}));
+
 describe('InsightsService', () => {
   let service: InsightsService;
 

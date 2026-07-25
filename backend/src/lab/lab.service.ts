@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { LabChemicalsService } from './lab-chemicals.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import { assertEquipmentSafeToDelete } from './lab-delete-guard.helper';
 
 @Injectable()
 export class LabService {
@@ -83,6 +84,11 @@ export class LabService {
 
   async deleteEquipment(id: string, tenantId: string) {
     await this.findEquipmentById(id, tenantId);
+    // lab_maintenance.equipment_id is onDelete: Cascade, so this hard delete
+    // silently destroys the asset's entire maintenance + cost history. Refuse
+    // once history exists and steer the caller to a terminal status instead
+    // (see lab-delete-guard.helper.ts for the full rationale).
+    await assertEquipmentSafeToDelete(this.prisma, id);
     return this.prisma.lab_equipment.deleteMany({
       where: { id, tenant_id: tenantId },
     });

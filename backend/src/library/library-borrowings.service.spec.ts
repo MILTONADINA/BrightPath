@@ -93,6 +93,40 @@ describe('LibraryBorrowingsService', () => {
       expect(result.id).toBe('bor-1');
     });
 
+    // A book that cannot be hard-deleted (doing so would cascade away its
+    // paid/waived fines and loan history) is meant to be withdrawn by setting
+    // is_active=false. That remedy is only real if a retired title stops
+    // circulating — otherwise the delete guard points operators at a no-op.
+    it('refuses to lend a RETIRED (is_active:false) title', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
+        const txMock = {
+          library_books: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'b-1',
+              available_copies: 3,
+              is_active: false,
+            }),
+            updateMany: jest.fn(),
+          },
+          students: { findFirst: jest.fn() },
+          staff: { findFirst: jest.fn() },
+          library_borrowings: { findFirst: jest.fn(), create: jest.fn() },
+        };
+        return cb(txMock);
+      });
+
+      await expect(
+        service.borrowBook({
+          bookId: 'b-1',
+          borrowerId: 'student-1',
+          borrowerType: 'student',
+          tenantId: 'tenant-1',
+          dueDate: new Date('2026-02-01'),
+          issuedBy: 'librarian-1',
+        }),
+      ).rejects.toThrow('retired');
+    });
+
     // R76 finding #6: borrowed_date is a @db.Date column. A `new Date()` instant
     // truncates to the UTC calendar date, off-by-one near tenant-local midnight.
     // At 2026-06-15T23:30Z the UTC date is 2026-06-15 but Africa/Nairobi (UTC+3)

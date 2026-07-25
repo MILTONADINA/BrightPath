@@ -1,0 +1,294 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException } from '@nestjs/common';
+import { BackupRestoreService } from './backup-restore.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { BackupExportResult } from './backup.service';
+import {
+  CASCADE_DESCENDANTS,
+  CLEAR_DIRECTIVE_KEY,
+} from './backup-restore-guard.helper';
+
+const RESTORABLE = ['departments', 'academic_years', 'terms', 'subjects'];
+
+type Mocked = Record<string, any>;
+
+/**
+ * Full mock: `count` for every cascading child (so the guard is really
+ * exercised) plus deleteMany/createMany for the restorable tables.
+ */
+function makePrisma(counts: Record<string, number> = {}): Mocked {
+  const prisma: Mocked = {};
+  const all = new Set<string>(RESTORABLE);
+  for (const children of Object.values(CASCADE_DESCENDANTS)) {
+    for (const c of children) all.add(c);
+  }
+  for (const table of all) {
+    prisma[table] = {
+      count: jest.fn().mockResolvedValue(counts[table] ?? 0),
+      findMany: jest.fn().mockResolvedValue([]),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 0 }),
+    };
+  }
+  // FK guard lookups (departments.school_id / organization_id / head, terms.ay)
+  prisma.schools = { findMany: jest.fn().mockResolvedValue([]) };
+  prisma.organizations = { findMany: jest.fn().mockResolvedValue([]) };
+  prisma.staff = { findMany: jest.fn().mockResolvedValue([]) };
+  prisma.$transaction = jest.fn((fn: any) => fn(prisma));
+  return prisma;
+}
+
+async function build(prisma: Mocked): Promise<BackupRestoreService> {
+  const module: TestingModule = await Test.createTestingModule({
+    providers: [
+      BackupRestoreService,
+      { provide: PrismaService, useValue: prisma },
+    ],
+  }).compile();
+  return module.get(BackupRestoreService);
+}
+
+const envelope = (tables: Record<string, unknown[]>): BackupExportResult =>
+  ({
+    exportedAt: new Date().toISOString(),
+    tenantId: 't1',
+    tables,
+    metadata: { version: '1.0.0', tableCount: 1, totalRecords: 1 },
+  }) as unknown as BackupExportResult;
+
+describe('BackupRestoreService — destructive-restore guards', () => {
+  // ── (A) cascade guard must count EVERY cascading child, not just 4 ──
+  describe('cascade-wipe guard', () => {
+    it.each([
+      ['timetables', { academic_years: [{ id: 'ay-1', name: '2026' }] }],
+      ['class_subjects', { subjects: [{ id: 's-1', name: 'Math' }] }],
+      ['hod_assignments', { departments: [{ id: 'd-1', name: 'Sci' }] }],
+      ['lms_assignments', { subjects: [{ id: 's-1', name: 'Math' }] }],
+      ['course_materials', { subjects: [{ id: 's-1', name: 'Math' }] }],
+      ['exam_seating', { terms: [{ id: 'tm-1', name: 'Term 1' }] }],
+      ['invoice_items', { terms: [{ id: 'tm-1', name: 'Term 1' }] }],
+      ['staff_departments', { departments: [{ id: 'd-1', name: 'Sci' }] }],
+      ['timetable_entries', { subjects: [{ id: 's-1', name: 'Math' }] }],
+      ['semesters', { academic_years: [{ id: 'ay-1', name: '2026' }] }],
+    ])(
+      'aborts (nothing deleted) when %s would be cascade-wiped',
+      async (table, tables) => {
+        // NOTE: grades/invoices/student_enrollments/fee_structures are all 0 —
+        // the OLD guard counted only those four and would have proceeded.
+        const prisma = makePrisma({ [table]: 3 });
+        const service = await build(prisma);
+
+        await expect(
+          service.restoreData('t1', envelope(tables as any)),
+        ).rejects.toThrow(BadRequestException);
+        await expect(
+          service.restoreData('t1', envelope(tables as any)),
+        ).rejects.toThrow(new RegExp(`3 ${table}`));
+
+        for (const t of RESTORABLE) {
+          expect(prisma[t].deleteMany).not.toHaveBeenCalled();
+          expect(prisma[t].createMany).not.toHaveBeenCalled();
+        }
+      },
+    );
+
+    it('does NOT over-block: a departments-only restore is allowed while grades exist', async () => {
+      // grades do NOT cascade from departments — blocking here would be a
+      // false positive on a supported restore.
+      const prisma = makePrisma({ grades: 500, invoices: 12 });
+      const service = await build(prisma);
+
+      const res = await service.restoreData(
+        't1',
+        envelope({ departments: [{ id: 'd-1', name: 'Sci' }] }),
+      );
+
+      expect(res.success).toBe(true);
+      expect(res.restoredTables).toEqual(['departments']);
+      expect(prisma.departments.deleteMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1' },
+      });
+    });
+
+    it('does not count a cascading child the same restore re-creates', async () => {
+      // terms cascade from academic_years, but this backup re-creates them.
+      const prisma = makePrisma({ terms: 9 });
+      const service = await build(prisma);
+
+      const res = await service.restoreData(
+        't1',
+        envelope({
+          academic_years: [{ id: 'ay-1', name: '2026' }],
+          terms: [{ id: 'tm-1', name: 'Term 1' }],
+        }),
+      );
+      expect(res.success).toBe(true);
+      expect(res.restoredTables).toEqual(['academic_years', 'terms']);
+    });
+
+    it('DOES count a cascading child the restore drops on the floor', async () => {
+      // Same live terms, but this backup does not re-create them → real loss.
+      const prisma = makePrisma({ terms: 9 });
+      const service = await build(prisma);
+
+      await expect(
+        service.restoreData(
+          't1',
+          envelope({ academic_years: [{ id: 'ay-1', name: '2026' }] }),
+        ),
+      ).rejects.toThrow(/9 terms/);
+    });
+
+    it('scopes every guard count by tenant_id', async () => {
+      const prisma = makePrisma();
+      const service = await build(prisma);
+      await service.restoreData(
+        't1',
+        envelope({ departments: [{ id: 'd-1', name: 'Sci' }] }),
+      );
+      expect(prisma.hod_assignments.count).toHaveBeenCalledWith({
+        where: { tenant_id: 't1' },
+      });
+    });
+  });
+
+  // ── (B) an empty array must NOT wipe the table ──
+  describe('empty-array payload', () => {
+    it('does not delete anything when a table is present but empty', async () => {
+      const prisma = makePrisma();
+      const service = await build(prisma);
+
+      const res = await service.restoreData(
+        't1',
+        envelope({ subjects: [], academic_years: [], departments: [] }),
+      );
+
+      expect(res.success).toBe(true);
+      expect(res.restoredTables).toEqual([]);
+      expect(res.clearedTables).toEqual([]);
+      expect(res.totalRecords).toBe(0);
+      for (const t of RESTORABLE) {
+        expect(prisma[t].deleteMany).not.toHaveBeenCalled();
+      }
+      // No guard counts either — nothing is being deleted.
+      expect(prisma.grades.count).not.toHaveBeenCalled();
+    });
+
+    it('restores the non-empty tables and leaves the empty ones untouched', async () => {
+      const prisma = makePrisma();
+      const service = await build(prisma);
+
+      const res = await service.restoreData(
+        't1',
+        envelope({ subjects: [], departments: [{ id: 'd-1', name: 'Sci' }] }),
+      );
+
+      expect(res.restoredTables).toEqual(['departments']);
+      expect(prisma.subjects.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.departments.deleteMany).toHaveBeenCalled();
+    });
+
+    it('still supports an INTENTIONAL clear via the explicit directive', async () => {
+      const prisma = makePrisma();
+      const service = await build(prisma);
+
+      const res = await service.restoreData(
+        't1',
+        envelope({
+          subjects: [],
+          [CLEAR_DIRECTIVE_KEY]: [{ table: 'subjects' }],
+        }),
+      );
+
+      expect(res.clearedTables).toEqual(['subjects']);
+      expect(res.restoredTables).toEqual([]);
+      expect(prisma.subjects.deleteMany).toHaveBeenCalledWith({
+        where: { tenant_id: 't1' },
+      });
+      expect(prisma.subjects.createMany).not.toHaveBeenCalled();
+    });
+
+    it('an intentional clear is still cascade-guarded', async () => {
+      const prisma = makePrisma({ grades: 2 });
+      const service = await build(prisma);
+
+      await expect(
+        service.restoreData(
+          't1',
+          envelope({ [CLEAR_DIRECTIVE_KEY]: [{ table: 'subjects' }] }),
+        ),
+      ).rejects.toThrow(/2 grades/);
+      expect(prisma.subjects.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects an ambiguous clear+rows payload for the same table', async () => {
+      const prisma = makePrisma();
+      const service = await build(prisma);
+
+      await expect(
+        service.restoreData(
+          't1',
+          envelope({
+            subjects: [{ id: 's-1', name: 'Math' }],
+            [CLEAR_DIRECTIVE_KEY]: [{ table: 'subjects' }],
+          }),
+        ),
+      ).rejects.toThrow(/ambiguous restore/);
+      expect(prisma.subjects.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('does not treat the clear directive as an unrestorable table', async () => {
+      const prisma = makePrisma();
+      const service = await build(prisma);
+      await expect(
+        service.restoreData(
+          't1',
+          envelope({ [CLEAR_DIRECTIVE_KEY]: [{ table: 'terms' }] }),
+        ),
+      ).resolves.toMatchObject({ clearedTables: ['terms'] });
+    });
+  });
+
+  // ── envelope validation (unchanged contract) ──
+  describe('envelope validation', () => {
+    it('rejects a cross-tenant backup', async () => {
+      const service = await build(makePrisma());
+      await expect(
+        service.restoreData('t1', {
+          ...envelope({ subjects: [{ id: 's-1' }] }),
+          tenantId: 'other',
+        }),
+      ).rejects.toThrow(/Cross-tenant restore/);
+    });
+
+    it('rejects a backup with a non-restorable table carrying rows', async () => {
+      const service = await build(makePrisma());
+      await expect(
+        service.restoreData('t1', envelope({ students: [{ id: 's' }] })),
+      ).rejects.toThrow(/students/);
+    });
+
+    it('rejects a missing version', async () => {
+      const service = await build(makePrisma());
+      await expect(
+        service.restoreData('t1', {
+          exportedAt: new Date().toISOString(),
+          tenantId: 't1',
+          tables: {},
+          metadata: { tableCount: 0, totalRecords: 0 },
+        } as unknown as BackupExportResult),
+      ).rejects.toThrow(/missing version/);
+    });
+
+    it('rejects a missing tables map', async () => {
+      const service = await build(makePrisma());
+      await expect(
+        service.restoreData('t1', {
+          exportedAt: new Date().toISOString(),
+          tenantId: 't1',
+          metadata: { version: '1.0.0', tableCount: 0, totalRecords: 0 },
+        } as unknown as BackupExportResult),
+      ).rejects.toThrow(/missing metadata or tables/);
+    });
+  });
+});

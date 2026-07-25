@@ -2,6 +2,18 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import { assertVehicleHasNoHistory } from './transport-delete-guard.helper';
+
+// Shared by findAllVehicles + findVehicleById (identical projection); hoisted so
+// the two call sites can't drift and the file stays under the 200-line cap.
+const DRIVER_SUMMARY_SELECT: Prisma.transport_driversSelect = {
+  id: true,
+  first_name: true,
+  last_name: true,
+  phone: true,
+  license_number: true,
+  status: true,
+};
 
 @Injectable()
 export class TransportFleetService {
@@ -51,16 +63,7 @@ export class TransportFleetService {
         driver_vehicle_assignments: {
           where: { end_date: null },
           include: {
-            transport_drivers: {
-              select: {
-                id: true,
-                first_name: true,
-                last_name: true,
-                phone: true,
-                license_number: true,
-                status: true,
-              },
-            },
+            transport_drivers: { select: DRIVER_SUMMARY_SELECT },
           },
         },
       },
@@ -75,16 +78,7 @@ export class TransportFleetService {
       include: {
         driver_vehicle_assignments: {
           include: {
-            transport_drivers: {
-              select: {
-                id: true,
-                first_name: true,
-                last_name: true,
-                phone: true,
-                license_number: true,
-                status: true,
-              },
-            },
+            transport_drivers: { select: DRIVER_SUMMARY_SELECT },
           },
         },
       },
@@ -113,6 +107,9 @@ export class TransportFleetService {
 
   async deleteVehicle(id: string, tenantId: string) {
     await this.findVehicleById(id, tenantId);
+    // fuel_logs.vehicle_id and transport_trips.vehicle_id are ON DELETE CASCADE:
+    // without this guard the hard delete silently destroys fuel spend + trips.
+    await assertVehicleHasNoHistory(this.prisma, id, tenantId);
     return this.prisma.transport_vehicles.deleteMany({
       where: { id, tenant_id: tenantId },
     });

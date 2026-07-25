@@ -1,9 +1,19 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { BackupExportResult } from './backup.service';
 import { buildRestoreRow } from './backup-restore-allowlist';
 import { assertRestoreFksInTenant } from './backup-restore-fk-guard';
+import {
+  assertNoCascadeWipe,
+  CLEAR_DIRECTIVE_KEY,
+  parseClearDirective,
+} from './backup-restore-guard.helper';
+
+type RestoreRow = Record<string, unknown>;
+type RestoreModel = {
+  deleteMany: (args: { where: { tenant_id: string } }) => Promise<unknown>;
+  createMany: (args: { data: RestoreRow[] }) => Promise<unknown>;
+};
 
 /**
  * BackupRestoreService — restore logic split from BackupService.
@@ -13,16 +23,21 @@ export class BackupRestoreService {
   private readonly logger = new Logger(BackupRestoreService.name);
 
   /**
-   * Tables this service can actually restore. Any table present in a backup
-   * but NOT listed here is data we would silently drop — restore must fail
-   * loudly rather than report success on partial data loss.
+   * Tables this service can actually restore, in FK-safe apply order
+   * (academic_years before terms). Any table present in a backup but NOT
+   * listed here is data we would silently drop — restore must fail loudly
+   * rather than report success on partial data loss.
    */
-  private static readonly RESTORABLE_TABLES = new Set([
+  private static readonly RESTORE_ORDER = [
     'departments',
     'academic_years',
     'terms',
     'subjects',
-  ]);
+  ] as const;
+
+  private static readonly RESTORABLE_TABLES = new Set<string>(
+    BackupRestoreService.RESTORE_ORDER,
+  );
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -36,35 +51,17 @@ export class BackupRestoreService {
   ): Promise<{
     success: boolean;
     restoredTables: string[];
+    clearedTables: string[];
     totalRecords: number;
   }> {
-    if (!backup.metadata || !backup.tables) {
-      throw new BadRequestException(
-        'Invalid backup format: missing metadata or tables',
-      );
-    }
-
-    if (!backup.metadata.version) {
-      throw new BadRequestException('Invalid backup format: missing version');
-    }
-
-    if (backup.tenantId && backup.tenantId !== tenantId) {
-      throw new BadRequestException(
-        'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',
-      );
-    }
-
-    this.logger.warn(
-      `Starting data restore for tenant ${tenantId} from backup dated ${backup.exportedAt}`,
-    );
+    this.validateEnvelope(tenantId, backup);
 
     // FAIL LOUDLY on partial restore. If the backup carries non-empty tables we
-    // cannot restore, refuse rather than report success on silent data loss —
-    // a tenant restoring after data loss must not be told all is well while
-    // students/grades/payments/attendance/invoices/timetables are dropped.
+    // cannot restore, refuse rather than report success on silent data loss.
     const unhandled = Object.entries(backup.tables)
       .filter(
         ([name, rows]) =>
+          name !== CLEAR_DIRECTIVE_KEY &&
           Array.isArray(rows) &&
           rows.length > 0 &&
           !BackupRestoreService.RESTORABLE_TABLES.has(name),
@@ -82,110 +79,55 @@ export class BackupRestoreService {
       );
     }
 
-    // Data-loss guard: the restore deletes-then-recreates academic_years/terms/
-    // subjects, whose child FKs (grades, invoices, student_enrollments,
-    // fee_structures) are onDelete: Cascade — so restoring over a tenant with
-    // live transactional data would SILENTLY cascade-wipe it. Refuse loudly.
-    const [grades, invoices, enrollments, feeStructures] = await Promise.all([
-      this.prisma.grades.count({ where: { tenant_id: tenantId } }),
-      this.prisma.invoices.count({ where: { tenant_id: tenantId } }),
-      this.prisma.student_enrollments.count({ where: { tenant_id: tenantId } }),
-      this.prisma.fee_structures.count({ where: { tenant_id: tenantId } }),
-    ]);
-    if (grades + invoices + enrollments + feeStructures > 0) {
-      throw new BadRequestException(
-        `Restore aborted: this tenant has live transactional data ` +
-          `(${grades} grades, ${invoices} invoices, ${enrollments} enrollments, ` +
-          `${feeStructures} fee structures) that replacing academic years/terms/` +
-          `subjects would cascade-delete. Restore is only supported on a tenant ` +
-          `with no such data. No changes were made.`,
+    const { rows, cleared } = this.buildPlan(backup);
+    const targets = [...rows.keys(), ...cleared];
+    if (targets.length === 0) {
+      return {
+        success: true,
+        restoredTables: [],
+        clearedTables: [],
+        totalRecords: 0,
+      };
+    }
+
+    // Data-loss guard: deleting these parents cascades transitively (grades,
+    // timetables, class_subjects, LMS material, HOD/staff assignments,
+    // invoice items…). Abort before touching anything if any of it is live.
+    const { unchecked } = await assertNoCascadeWipe(
+      this.prisma,
+      tenantId,
+      targets,
+      new Set(targets),
+    );
+    if (unchecked.length > 0) {
+      this.logger.warn(
+        `Cascade guard could not check ${unchecked.length} table(s): ${unchecked.join(', ')}`,
       );
     }
+
+    this.logger.warn(
+      `Starting data restore for tenant ${tenantId} from backup dated ${backup.exportedAt}`,
+    );
 
     const restoredTables: string[] = [];
     let totalRecords = 0;
 
     await this.prisma.$transaction(async (tx) => {
-      if (
-        backup.tables.departments &&
-        Array.isArray(backup.tables.departments)
-      ) {
-        const departmentRows = (
-          backup.tables.departments as Record<string, unknown>[]
-        ).map(
-          (r) =>
-            buildRestoreRow(
-              'departments',
-              r,
-              tenantId,
-            ) as Prisma.departmentsCreateManyInput,
+      for (const table of BackupRestoreService.RESTORE_ORDER) {
+        const isCleared = cleared.has(table);
+        const source = rows.get(table);
+        if (!source && !isCleared) continue;
+        const model = (tx as unknown as Record<string, RestoreModel>)[table];
+        const data = (source ?? []).map((r) =>
+          buildRestoreRow(table, r, tenantId),
         );
-        await assertRestoreFksInTenant(
-          tx as never,
-          'departments',
-          departmentRows,
-          tenantId,
-        );
-        await tx.departments.deleteMany({ where: { tenant_id: tenantId } });
-        await tx.departments.createMany({ data: departmentRows });
-        restoredTables.push('departments');
-        totalRecords += backup.tables.departments.length;
-      }
-
-      if (
-        backup.tables.academic_years &&
-        Array.isArray(backup.tables.academic_years)
-      ) {
-        await tx.academic_years.deleteMany({ where: { tenant_id: tenantId } });
-        await tx.academic_years.createMany({
-          data: (backup.tables.academic_years as Record<string, unknown>[]).map(
-            (r) =>
-              buildRestoreRow(
-                'academic_years',
-                r,
-                tenantId,
-              ) as Prisma.academic_yearsCreateManyInput,
-          ),
-        });
-        restoredTables.push('academic_years');
-        totalRecords += backup.tables.academic_years.length;
-      }
-
-      if (backup.tables.terms && Array.isArray(backup.tables.terms)) {
-        const termRows = (backup.tables.terms as Record<string, unknown>[]).map(
-          (r) =>
-            buildRestoreRow(
-              'terms',
-              r,
-              tenantId,
-            ) as Prisma.termsCreateManyInput,
-        );
-        await assertRestoreFksInTenant(
-          tx as never,
-          'terms',
-          termRows,
-          tenantId,
-        );
-        await tx.terms.deleteMany({ where: { tenant_id: tenantId } });
-        await tx.terms.createMany({ data: termRows });
-        restoredTables.push('terms');
-        totalRecords += backup.tables.terms.length;
-      }
-
-      if (backup.tables.subjects && Array.isArray(backup.tables.subjects)) {
-        await tx.subjects.deleteMany({ where: { tenant_id: tenantId } });
-        await tx.subjects.createMany({
-          data: (backup.tables.subjects as Record<string, unknown>[]).map(
-            (r) =>
-              buildRestoreRow(
-                'subjects',
-                r,
-                tenantId,
-              ) as Prisma.subjectsCreateManyInput,
-          ),
-        });
-        restoredTables.push('subjects');
-        totalRecords += backup.tables.subjects.length;
+        await assertRestoreFksInTenant(tx as never, table, data, tenantId);
+        await model.deleteMany({ where: { tenant_id: tenantId } });
+        if (data.length > 0) {
+          await model.createMany({ data });
+          restoredTables.push(table);
+          totalRecords += data.length;
+        }
       }
     });
 
@@ -193,6 +135,55 @@ export class BackupRestoreService {
       `Restore complete for tenant ${tenantId}: ${totalRecords} records across ${restoredTables.length} tables`,
     );
 
-    return { success: true, restoredTables, totalRecords };
+    return {
+      success: true,
+      restoredTables,
+      clearedTables: [...cleared],
+      totalRecords,
+    };
+  }
+
+  private validateEnvelope(tenantId: string, backup: BackupExportResult): void {
+    if (!backup.metadata || !backup.tables) {
+      throw new BadRequestException(
+        'Invalid backup format: missing metadata or tables',
+      );
+    }
+    if (!backup.metadata.version) {
+      throw new BadRequestException('Invalid backup format: missing version');
+    }
+    if (backup.tenantId && backup.tenantId !== tenantId) {
+      throw new BadRequestException(
+        'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',
+      );
+    }
+  }
+
+  /**
+   * Decide what the restore will actually touch. An EMPTY row array carries no
+   * data, so it is a no-op — emptying a table is destructive and must be asked
+   * for explicitly via the `__clear_tables` directive.
+   */
+  private buildPlan(backup: BackupExportResult): {
+    rows: Map<string, RestoreRow[]>;
+    cleared: Set<string>;
+  } {
+    const cleared = parseClearDirective(
+      backup.tables,
+      BackupRestoreService.RESTORABLE_TABLES,
+    );
+    const rows = new Map<string, RestoreRow[]>();
+    for (const table of BackupRestoreService.RESTORE_ORDER) {
+      const value = backup.tables[table];
+      if (!Array.isArray(value) || value.length === 0) continue;
+      if (cleared.has(table)) {
+        throw new BadRequestException(
+          `${CLEAR_DIRECTIVE_KEY} lists "${table}" but the backup also carries ` +
+            `rows for it — refusing an ambiguous restore. No changes were made.`,
+        );
+      }
+      rows.set(table, value as RestoreRow[]);
+    }
+    return { rows, cleared };
   }
 }

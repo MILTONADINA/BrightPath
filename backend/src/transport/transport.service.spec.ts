@@ -52,8 +52,15 @@ describe('TransportService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
-      count: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
+    // The delete guard counts dependent history before allowing a hard delete
+    // (fuel spend is money, trips are a safety record). Default 0 = nothing
+    // blocking, so the pre-existing "deletes a vehicle" cases still pass; the
+    // guard's own blocking behaviour is covered in
+    // transport-delete-guard.helper.spec.ts.
+    fuel_logs: { count: jest.fn().mockResolvedValue(0) },
+    transport_trips: { count: jest.fn().mockResolvedValue(0) },
     driver_vehicle_assignments: {
       findFirst: jest.fn(),
       create: jest.fn(),

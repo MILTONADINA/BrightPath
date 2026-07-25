@@ -26,6 +26,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
+import { medicalAudit } from './medical-records-audit.helper';
 
 @ApiTags('Medical Records')
 @ApiBearerAuth('supabase-jwt')
@@ -33,21 +34,14 @@ import { AuditService } from '../audit/audit.service';
 @UseGuards(SupabaseGuard, RolesGuard)
 export class MedicalRecordsController {
   constructor(
-    private readonly medicalRecordsService: MedicalRecordsService,
+    private readonly service: MedicalRecordsService,
     private readonly auditService: AuditService,
   ) {}
 
-  // R70: AWAITED medical-PII access log — a READ has no mutation row as evidence
-  // and a fire-and-forget write is dropped when the Vercel instance freezes.
-  private auditRead(req: Request, category: string, studentId?: string) {
-    return this.auditService.logAwait({
-      tenantId: req.user?.tenant_id ?? '',
-      userId: req.user?.sub ?? '',
-      action: 'READ',
-      resourceType: 'MedicalRecord',
-      resourceId: studentId,
-      changes: { category },
-    });
+  // R70/R78: AWAITED medical-PII trail for READS *and* WRITES — see
+  // medical-records-audit.helper.ts. Values never enter the audit row.
+  private get audit() {
+    return medicalAudit(this.auditService);
   }
 
   @Post()
@@ -57,13 +51,15 @@ export class MedicalRecordsController {
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
-  create(@Body() createDto: CreateMedicalRecordDto, @Req() req: Request) {
+  async create(@Body() createDto: CreateMedicalRecordDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) {
       throw new ForbiddenException('Missing tenant context');
     }
     createDto.tenant_id = tenantId;
-    return this.medicalRecordsService.create(createDto);
+    const created = await this.service.create(createDto);
+    await this.audit.write(req, 'CREATE', createDto.student_id, createDto);
+    return created;
   }
 
   @Get()
@@ -74,8 +70,8 @@ export class MedicalRecordsController {
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async findAll(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    await this.auditRead(req, 'tenant-wide-list');
-    return this.medicalRecordsService.findAll(tenantId);
+    await this.audit.read(req, 'tenant-wide-list');
+    return this.service.findAll(tenantId);
   }
 
   @Get('student/:studentId')
@@ -90,8 +86,8 @@ export class MedicalRecordsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    await this.auditRead(req, 'full-record', studentId);
-    return this.medicalRecordsService.findByStudent(studentId, tenantId);
+    await this.audit.read(req, 'full-record', studentId);
+    return this.service.findByStudent(studentId, tenantId);
   }
 
   @Get('emergency/:studentId')
@@ -106,8 +102,8 @@ export class MedicalRecordsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    await this.auditRead(req, 'emergency-info', studentId);
-    return this.medicalRecordsService.getEmergencyInfo(studentId, tenantId);
+    await this.audit.read(req, 'emergency-info', studentId);
+    return this.service.getEmergencyInfo(studentId, tenantId);
   }
 
   @Patch('student/:studentId')
@@ -118,13 +114,15 @@ export class MedicalRecordsController {
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
-  update(
+  async update(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Body() updateDto: UpdateMedicalRecordDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.medicalRecordsService.update(studentId, tenantId, updateDto);
+    const updated = await this.service.update(studentId, tenantId, updateDto);
+    await this.audit.write(req, 'UPDATE', studentId, updateDto);
+    return updated;
   }
 
   @Delete('student/:studentId')
@@ -134,11 +132,16 @@ export class MedicalRecordsController {
   @ApiResponse({ status: 200, description: 'Medical record deleted' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
-  remove(
+  async remove(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.medicalRecordsService.remove(studentId, tenantId);
+    // student_medical_records has NO deleted_at column (schema.prisma:4487-4511)
+    // so this destroys the row. Snapshot it and write the audit trail BEFORE the
+    // destroy — afterwards there is nothing left to describe what was lost.
+    const existing = await this.service.findByStudent(studentId, tenantId);
+    await this.audit.write(req, 'DELETE', studentId, existing);
+    return this.service.remove(studentId, tenantId);
   }
 }

@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -100,3 +100,25 @@ export async function findOrCreateActiveReservation(
     throw err;
   }
 }
+
+/**
+ * A book that has ever circulated cannot be hard-deleted — the cascade would
+ * take its paid/waived fines and full loan history with it — so the delete
+ * guard directs operators to withdraw it with `is_active: false` instead. That
+ * remedy is only real if a retired title actually stops circulating; otherwise
+ * "retiring" a lost or damaged book changes nothing observable.
+ */
+export function assertBookBorrowable(
+  book: { is_active?: boolean | null; available_copies?: number | null } | null,
+): void {
+  if (!book) throw new NotFoundException('Book not found');
+  if (book.is_active === false) {
+    throw new BadRequestException(
+      'This title has been retired and is no longer available for borrowing',
+    );
+  }
+  if ((book.available_copies ?? 0) <= 0) {
+    throw new BadRequestException('No copies available for borrowing');
+  }
+}
+

@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MedicalRecordsController } from './medical-records.controller';
 import { MedicalRecordsService } from './medical-records.service';
@@ -83,12 +83,57 @@ describe('MedicalRecordsController', () => {
       );
     });
 
-    it('should reject a tenant-less principal even with body tenant_id', () => {
+    // STRICTER (was a sync `expect(() => ...).toThrow()`): create() is now
+    // async so the same ForbiddenException surfaces as a rejection. Assertion
+    // additionally proves NO audit row is written for a rejected create.
+    it('should reject a tenant-less principal even with body tenant_id', async () => {
       const dto: any = { student_id: 's1', tenant_id: 'attacker-tenant' };
-      expect(() => controller.create(dto, {} as any)).toThrow(
+      await expect(controller.create(dto, {} as any)).rejects.toThrow(
         ForbiddenException,
       );
       expect(mockMedRecordsService.create).not.toHaveBeenCalled();
+      expect(mockAuditService.logAwait).not.toHaveBeenCalled();
+    });
+
+    it('emits an AWAITED CREATE audit row naming the populated fields — never their values', async () => {
+      mockMedRecordsService.create.mockResolvedValue({ id: 'mr1' });
+      const dto: any = {
+        student_id: 's1',
+        blood_group: 'O+',
+        known_allergies: 'peanuts',
+        genotype: '',
+      };
+      await controller.create(dto, req);
+      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'CREATE',
+          resourceType: 'MedicalRecord',
+          resourceId: 's1',
+          userId: 'u1',
+          tenantId: 't1',
+          changes: { fields: ['blood_group', 'known_allergies'] },
+        }),
+      );
+      const payload = JSON.stringify(
+        mockAuditService.logAwait.mock.calls[0][0],
+      );
+      expect(payload).not.toContain('O+');
+      expect(payload).not.toContain('peanuts');
+    });
+
+    it('audits the create only after the service persisted it', async () => {
+      const order: string[] = [];
+      mockMedRecordsService.create.mockImplementation(() => {
+        order.push('create');
+        return Promise.resolve({ id: 'mr1' });
+      });
+      mockAuditService.logAwait.mockImplementation(() => {
+        order.push('audit');
+        return Promise.resolve();
+      });
+      await controller.create({ student_id: 's1' } as any, req);
+      expect(order).toEqual(['create', 'audit']);
+      mockAuditService.logAwait.mockReset();
     });
   });
 
@@ -175,13 +220,93 @@ describe('MedicalRecordsController', () => {
       );
       expect(result.notes).toBe('Updated');
     });
+
+    it('emits an UPDATE audit row and flags fields the caller BLANKED', async () => {
+      mockMedRecordsService.update.mockResolvedValue({ id: 'mr1' });
+      await controller.update(
+        's1',
+        {
+          medical_conditions: 'asthma',
+          known_allergies: null,
+          current_medications: '',
+        } as any,
+        req,
+      );
+      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'UPDATE',
+          resourceType: 'MedicalRecord',
+          resourceId: 's1',
+          changes: {
+            fields: ['medical_conditions'],
+            cleared: ['known_allergies', 'current_medications'],
+          },
+        }),
+      );
+    });
   });
 
   describe('remove', () => {
     it('should delete medical record', async () => {
+      mockMedRecordsService.findByStudent.mockResolvedValue({ id: 'mr1' });
       mockMedRecordsService.remove.mockResolvedValue({ count: 1 });
       const result = await controller.remove('s1', req);
       expect(result).toEqual({ count: 1 });
+    });
+
+    it('writes a DELETE audit row describing the destroyed record BEFORE destroying it', async () => {
+      const order: string[] = [];
+      mockMedRecordsService.findByStudent.mockResolvedValue({
+        id: 'mr1',
+        blood_group: 'O+',
+        known_allergies: 'peanuts',
+        medical_conditions: null,
+      });
+      mockAuditService.logAwait.mockImplementation(() => {
+        order.push('audit');
+        return Promise.resolve();
+      });
+      mockMedRecordsService.remove.mockImplementation(() => {
+        order.push('delete');
+        return Promise.resolve({ count: 1 });
+      });
+
+      await controller.remove('s1', req);
+
+      expect(mockAuditService.logAwait).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'DELETE',
+          resourceType: 'MedicalRecord',
+          resourceId: 's1',
+          userId: 'u1',
+          tenantId: 't1',
+          changes: {
+            fields: ['blood_group', 'known_allergies'],
+            hardDelete: true,
+          },
+        }),
+      );
+      // The trail must exist before the row is irreversibly destroyed.
+      expect(order).toEqual(['audit', 'delete']);
+      // and it must not republish the medical values themselves
+      const payload = JSON.stringify(
+        mockAuditService.logAwait.mock.calls[0][0],
+      );
+      expect(payload).not.toContain('O+');
+      expect(payload).not.toContain('peanuts');
+      mockAuditService.logAwait.mockReset();
+      mockMedRecordsService.remove.mockReset();
+    });
+
+    it('does not destroy anything when the record is not in the caller tenant', async () => {
+      mockMedRecordsService.findByStudent.mockRejectedValue(
+        new NotFoundException('nope'),
+      );
+      await expect(controller.remove('s1', req)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mockMedRecordsService.remove).not.toHaveBeenCalled();
+      mockMedRecordsService.findByStudent.mockReset();
     });
   });
 

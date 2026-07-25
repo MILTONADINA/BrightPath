@@ -1,0 +1,255 @@
+import { Logger } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { assertSafeTenantPath } from './path-safety.helper';
+
+/**
+ * Storage garbage collection for deleted `file_records`.
+ *
+ * DATA-LOSS / PII: deleting a file used to stamp `deleted_at` and nothing else,
+ * deferring the actual object removal to a "background job" that did not exist
+ * anywhere in this repository. So deleted student photos, medical scans and ID
+ * documents stayed downloadable from the bucket forever to anyone holding or
+ * able to mint a signed URL, while the API told callers they were deleted.
+ *
+ * The job now exists: `purgeExpiredFileObjects` below, invoked by Vercel Cron
+ * through `files-cron.controller.ts` (the same pattern as
+ * subscription-lifecycle — in-process @Cron does not fire on request-scoped
+ * serverless functions).
+ *
+ * Purging synchronously inside the user-facing DELETE was considered and
+ * rejected: it makes one mis-click by an ADMIN irreversibly destroy a medical
+ * scan, with no restore endpoint and no confirmation step. Deferring to the
+ * reaper keeps the documented retention window real AND still guarantees the
+ * bytes go away. `FILE_PURGE_RETENTION_DAYS` and the DELETE endpoint's
+ * published description must stay in agreement.
+ */
+
+/** Narrow structural view of the supabase-js storage client (remove only). */
+export interface StorageRemoveClient {
+  storage: {
+    from(bucket: string): {
+      remove(paths: string[]): Promise<{ error: { message: string } | null }>;
+    };
+  };
+}
+
+export interface PurgeStoredObjectArgs {
+  prisma: PrismaService;
+  client: StorageRemoveClient;
+  logger: Logger;
+  bucket: string;
+  tenantId: string;
+  path: string;
+}
+
+export interface SoftDeleteFileArgs extends Omit<
+  PurgeStoredObjectArgs,
+  'path'
+> {
+  fileId: string;
+  userId: string;
+}
+
+/**
+ * Outcome of a byte purge.
+ * - `purged`           — the storage object is gone.
+ * - `still-referenced` — another LIVE file_record points at the same object,
+ *                        so the bytes were deliberately KEPT.
+ * - `failed`           — storage refused/errored; bytes are still retrievable
+ *                        and an ERROR was logged for operator follow-up.
+ */
+export type PurgeOutcome = 'purged' | 'still-referenced' | 'failed';
+
+/** Grep-able marker for the "PII bytes survived a delete" operator alert. */
+export const PURGE_FAILED_MARKER = 'STORAGE_PURGE_FAILED';
+
+/**
+ * Best-effort destruction of a single storage object.
+ *
+ * Never throws: a storage outage must not un-delete (or appear to un-delete)
+ * the row the caller already deleted. Every non-purge outcome is logged, the
+ * hard failures at ERROR level, because the alternative — a silent no-op — is
+ * exactly the bug this helper exists to close.
+ */
+export async function purgeStoredObject(
+  args: PurgeStoredObjectArgs,
+): Promise<PurgeOutcome> {
+  const { prisma, client, logger, bucket, tenantId, path } = args;
+  try {
+    // Validate the key AT THE POINT OF DESTRUCTION, not only at upload.
+    // assertSafeTenantPath was added in R74 and guards confirmUpload
+    // (files-storage.service.ts) — but it post-dates the table, so a legacy
+    // row can hold a path that is not tenant-prefixed. While delete was
+    // non-destructive that was harmless; once this function can remove bytes,
+    // an unvalidated stored path becomes a cross-tenant destruction primitive.
+    // Refuse rather than remove something we cannot prove belongs to
+    // this tenant.
+    try {
+      assertSafeTenantPath(path, tenantId);
+    } catch {
+      logger.error(
+        `${PURGE_FAILED_MARKER} bucket="${bucket}" path="${path}": path is not a safe tenant-scoped key — REFUSING to remove; manual review required`,
+      );
+      return 'failed';
+    }
+    // Never destroy bytes a LIVE row still points at: confirmUpload is
+    // idempotent on `path`, so re-confirming a storage key whose previous row
+    // was deleted yields a second row over the SAME object. tenant_id is in the
+    // WHERE because Prisma runs as service_role and bypasses RLS.
+    const stillReferenced = await prisma.file_records.findFirst({
+      where: { tenant_id: tenantId, path, deleted_at: null },
+      select: { id: true },
+    });
+    if (stillReferenced) {
+      logger.warn(
+        `Storage object "${bucket}/${path}" retained: still referenced by live file_record ${stillReferenced.id}`,
+      );
+      return 'still-referenced';
+    }
+
+    // supabase-js RESOLVES with { error } and NEVER throws — an unchecked call
+    // here would reproduce the original bug (bytes silently left behind).
+    const { error } = await client.storage.from(bucket).remove([path]);
+    if (error) {
+      logger.error(
+        `${PURGE_FAILED_MARKER} bucket="${bucket}" path="${path}": ${error.message} — deleted bytes are STILL retrievable, manual removal required`,
+      );
+      return 'failed';
+    }
+    logger.log(`Storage object purged: ${bucket}/${path}`);
+    return 'purged';
+  } catch (e) {
+    logger.error(
+      `${PURGE_FAILED_MARKER} bucket="${bucket}" path="${path}": ${String(e)} — deleted bytes are STILL retrievable, manual removal required`,
+    );
+    return 'failed';
+  }
+}
+
+/**
+ * Days a soft-deleted file stays recoverable before the reaper destroys its
+ * bytes. The published API contract (files-management.controller DELETE) states
+ * this window, so the two must agree.
+ */
+export const FILE_PURGE_RETENTION_DAYS = 30;
+
+/** Max rows one reaper invocation will purge — bounded per CLAUDE.md. */
+export const FILE_PURGE_BATCH = 100;
+
+/**
+ * Soft-delete a file record.
+ *
+ * Deliberately NON-destructive: the caller-facing DELETE stamps deleted_at and
+ * nothing else, so an accidental delete of a student photo, medical scan or ID
+ * document stays recoverable for FILE_PURGE_RETENTION_DAYS. Destroying the
+ * bytes synchronously here would make a single mis-click by an ADMIN
+ * irreversible, with no restore endpoint and no confirmation step — trading the
+ * original bug ("deleted PII is retrievable forever") for a worse one.
+ *
+ * The bytes ARE destroyed — by purgeExpiredFileObjects below, once the
+ * retention window has passed. That is what makes the API's retention promise
+ * true rather than decorative.
+ */
+export async function softDeleteFileRecord(
+  args: SoftDeleteFileArgs,
+): Promise<void> {
+  const { prisma, logger, fileId, tenantId, userId } = args;
+
+  const record = await prisma.file_records.findFirst({
+    where: { id: fileId, tenant_id: tenantId, deleted_at: null },
+    select: { id: true },
+  });
+  if (!record) {
+    throw new DomainException(
+      ErrorCode.FILE_NOT_FOUND,
+      `File with ID "${fileId}" not found`,
+    );
+  }
+
+  await prisma.file_records.update({
+    where: { id: fileId },
+    data: { deleted_at: new Date() },
+  });
+  logger.log(
+    `File soft-deleted: ${fileId} by user ${userId} in tenant ${tenantId} ` +
+      `(bytes purged after ${FILE_PURGE_RETENTION_DAYS}d)`,
+  );
+}
+
+/**
+ * The reaper the original code's comment promised and never had.
+ *
+ * Destroys the storage objects of records soft-deleted longer ago than the
+ * retention window. Invoked by Vercel Cron via the internal endpoint (see
+ * files-cron.controller.ts) — the same pattern subscription-lifecycle uses,
+ * because in-process @Cron does not fire on request-scoped serverless
+ * functions.
+ *
+ * Bounded to FILE_PURGE_BATCH rows per run. A row is only marked purged when
+ * the object is genuinely gone (or was already absent), so a storage outage
+ * simply leaves it for the next run instead of losing track of it — the failure
+ * mode must be "retry later", never "forget forever".
+ */
+export async function purgeExpiredFileObjects(args: {
+  prisma: PrismaService;
+  client: StorageRemoveClient;
+  logger: Logger;
+  bucket: string;
+  retentionDays?: number;
+  batchSize?: number;
+}): Promise<{ scanned: number; purged: number; failed: number }> {
+  const {
+    prisma,
+    client,
+    logger,
+    bucket,
+    retentionDays = FILE_PURGE_RETENTION_DAYS,
+    batchSize = FILE_PURGE_BATCH,
+  } = args;
+
+  const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+  const due = await prisma.file_records.findMany({
+    where: { deleted_at: { not: null, lt: cutoff } },
+    select: { id: true, path: true, tenant_id: true },
+    orderBy: { id: 'asc' },
+    take: batchSize,
+  });
+
+  let purged = 0;
+  let failed = 0;
+  for (const row of due) {
+    const outcome = await purgeStoredObject({
+      prisma,
+      client,
+      logger,
+      bucket,
+      tenantId: row.tenant_id,
+      path: row.path,
+    });
+    if (outcome === 'failed') {
+      // Leave the row exactly as it is so the NEXT sweep retries it. The
+      // failure mode here must be "try again later", never "forget forever".
+      failed++;
+      continue;
+    }
+    // Bytes are gone (or a live row now owns them). Drop the locator row too:
+    // its only purpose was to find the object, and it carries PII of its own
+    // (file_name, path) which a GDPR erasure should not leave behind. There is
+    // deliberately no `purged_at` column — file_records has none
+    // (schema.prisma model file_records), and inventing one would need an
+    // owner-gated migration to do a job that removing the row already does.
+    // No relation in the schema points AT file_records (entity_type/entity_id
+    // are soft references), so this orphans nothing.
+    await prisma.file_records.delete({ where: { id: row.id } });
+    purged++;
+  }
+
+  if (due.length > 0) {
+    logger.log(
+      `File purge sweep: scanned=${due.length} purged=${purged} failed=${failed}`,
+    );
+  }
+  return { scanned: due.length, purged, failed };
+}

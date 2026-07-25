@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { LabService } from './lab.service';
 import { LabChemicalsService } from './lab-chemicals.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -262,6 +263,11 @@ describe('LabService', () => {
         id: 'eq-1',
         lab_maintenance: [],
       });
+      // Equipment with NO maintenance history still hard-deletes exactly as
+      // before — the guard must not break mistake-cleanup.
+      (mockPrismaService as any).lab_maintenance = {
+        count: jest.fn().mockResolvedValue(0),
+      };
       (mockPrismaService.lab_equipment as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
@@ -269,6 +275,12 @@ describe('LabService', () => {
       const result = await service.deleteEquipment('eq-1', 'tenant-1');
 
       expect(result.count).toBe(1);
+      expect(
+        (mockPrismaService as any).lab_maintenance.count,
+      ).toHaveBeenCalled();
+      expect(
+        (mockPrismaService.lab_equipment as any).deleteMany,
+      ).toHaveBeenCalledWith({ where: { id: 'eq-1', tenant_id: 'tenant-1' } });
     });
 
     it('should throw NotFoundException when equipment not found', async () => {
@@ -277,6 +289,73 @@ describe('LabService', () => {
       await expect(service.deleteEquipment('bad', 'tenant-1')).rejects.toThrow(
         'Equipment not found',
       );
+    });
+
+    // DATA-LOSS: lab_maintenance.equipment_id is onDelete: Cascade
+    // (schema.prisma:2938), so hard-deleting the equipment destroyed every
+    // maintenance row + its cost history with no warning and no recovery.
+    it('should REFUSE to delete equipment that has maintenance history', async () => {
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue({
+        id: 'eq-1',
+        lab_maintenance: [],
+      });
+      (mockPrismaService as any).lab_maintenance = {
+        count: jest.fn().mockResolvedValue(3),
+      };
+      (mockPrismaService.lab_equipment as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await expect(service.deleteEquipment('eq-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
+
+      // The cascade must never have been reached.
+      expect(
+        (mockPrismaService.lab_equipment as any).deleteMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should count maintenance history by equipment_id (cascade is tenant-blind)', async () => {
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue({
+        id: 'eq-1',
+        lab_maintenance: [],
+      });
+      (mockPrismaService as any).lab_maintenance = {
+        count: jest.fn().mockResolvedValue(0),
+      };
+      (mockPrismaService.lab_equipment as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
+
+      await service.deleteEquipment('eq-1', 'tenant-1');
+
+      // Ownership is already proven tenant-scoped by findEquipmentById; the FK
+      // cascade itself ignores tenant_id, so a tenant-scoped count would miss
+      // (and therefore destroy) a mis-stamped row.
+      expect(
+        (mockPrismaService as any).lab_maintenance.count,
+      ).toHaveBeenCalledWith({ where: { equipment_id: 'eq-1' } });
+      expect(mockPrismaService.lab_equipment.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'eq-1', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('should not leak a cross-tenant history count (404 precedes the guard)', async () => {
+      mockPrismaService.lab_equipment.findFirst.mockResolvedValue(null);
+      (mockPrismaService as any).lab_maintenance = {
+        count: jest.fn().mockResolvedValue(9),
+      };
+
+      await expect(
+        service.deleteEquipment('foreign-eq', 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(
+        (mockPrismaService as any).lab_maintenance.count,
+      ).not.toHaveBeenCalled();
     });
   });
 

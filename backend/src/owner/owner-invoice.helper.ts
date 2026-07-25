@@ -58,10 +58,17 @@ export function existingPlanInvoiceWhere(args: {
 }
 
 /**
- * Where-clause matching an existing draft overage invoice for the same tenant
+ * Where-clause matching an existing draft OVERAGE invoice for the same tenant
  * and billing period — used for idempotent overage generation so a retry
- * returns the prior draft instead of duplicating it. Overage invoices have no
- * plan_instance line marker, so (tenant, period, status:'draft') is the key.
+ * returns the prior draft instead of duplicating it.
+ *
+ * The key MUST discriminate the invoice TYPE: plan-subscription drafts
+ * (buildPlanInvoiceData, `INV-…` numbers) share the same (tenant, period,
+ * status:'draft') tuple, so a bare tuple match returned an existing PLAN draft
+ * and the overage invoice was silently never created — overage revenue never
+ * billed. Overage invoices are minted exclusively by runGenerateOverageInvoice
+ * with an `OVG-` invoice_number prefix, so (tenant, period, draft, OVG-prefix)
+ * is the unique idempotency key.
  */
 export function existingOverageInvoiceWhere(args: {
   tenantId: string;
@@ -73,6 +80,7 @@ export function existingOverageInvoiceWhere(args: {
     billing_period_start: args.periodStart,
     billing_period_end: args.periodEnd,
     status: 'draft',
+    invoice_number: { startsWith: 'OVG-' },
   };
 }
 

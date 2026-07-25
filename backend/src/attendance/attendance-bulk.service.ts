@@ -85,6 +85,19 @@ export class AttendanceBulkService {
     // they are assigned to (direct-entry path; the mark path pre-asserts, so it
     // passes no userId and this is a no-op there). Privileged roles bypass.
     await assertCanMarkEntries(this.prisma, data, tenantId, userId, roles);
+    // Enrolment parity with the mark path, which pre-validates and passes no
+    // userId (same convention as assertCanMarkEntries): the direct-entry
+    // endpoints must not record attendance for a student who is not enrolled
+    // in the referenced record's class.
+    if (userId) {
+      await assertEntriesEnrolledInRecordClasses(
+        this.prisma,
+        data,
+        tenantId,
+        (ids, classId, tenant) =>
+          this.validateStudentEnrollments(ids, classId, tenant),
+      );
+    }
     return this.prisma.$transaction(async (tx) => {
       const studentIds = data.map((e) => e.student_id);
       const recordIds = [...new Set(data.map((e) => e.attendance_record_id))];

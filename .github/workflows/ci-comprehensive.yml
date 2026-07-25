@@ -253,8 +253,13 @@ jobs:
           path: apps/portal/test-results/a11y/
           retention-days: 30
 
-  # Job 9: E2E Tests (requires Supabase secrets, skipped if not configured)
+  # Job 9: E2E Tests — BLOCKING on main pushes (skipped on PRs: needs live
+  # Supabase). Previously this job was DOUBLY non-blocking: the step swallowed
+  # failure with `exit 0` AND the job was excluded from all-checks-passed, so a
+  # fully broken E2E suite still showed green. Now a genuine failure (after one
+  # retry for live-service flakiness) fails this job and all-checks-passed.
   e2e:
+    name: E2E Tests (blocking on main push)
     needs: [typecheck, lint, test, build]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -269,11 +274,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Playwright browsers
         run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
-      - name: Run E2E tests
+      - name: Run E2E tests (one retry for live-service flakiness)
         run: |
+          # E2E hits the live Supabase project; a single retry absorbs
+          # transient network/service flakiness. A second failure is REAL and
+          # fails this job (and all-checks-passed) — no exit-0 swallowing.
           pnpm --filter @brightpath/portal test:e2e || {
-            echo "::warning::E2E tests failed — requires live Supabase connection for full pass"
-            exit 0
+            echo "::warning::E2E first attempt failed — retrying once (live-service flakiness allowance)"
+            pnpm --filter @brightpath/portal test:e2e
           }
         env:
           CI: true
@@ -294,7 +302,7 @@ jobs:
 
   # Job 10: Status check (aggregate)
   all-checks-passed:
-    needs: [setup, typecheck, lint, test, build, accessibility]
+    needs: [setup, typecheck, lint, test, build, accessibility, e2e]
     runs-on: ubuntu-latest
     if: always()
     steps:
@@ -307,6 +315,7 @@ jobs:
           echo "Test: ${{ needs.test.result }}"
           echo "Build: ${{ needs.build.result }}"
           echo "Accessibility: ${{ needs.accessibility.result }}"
+          echo "E2E: ${{ needs.e2e.result }}"
 
           FAILED=0
 
@@ -331,6 +340,15 @@ jobs:
             echo "Build failed"
             FAILED=1
           fi
+
+          # E2E is BLOCKING when it runs (main pushes only). On PRs it is
+          # 'skipped' by design (needs live Supabase) and must not block —
+          # but a real failure or cancellation on main blocks the aggregate.
+          if [[ "${{ needs.e2e.result }}" == "failure" || "${{ needs.e2e.result }}" == "cancelled" ]]; then
+            echo "E2E failed"
+            FAILED=1
+          fi
+          [[ "${{ needs.e2e.result }}" == "skipped" ]] && echo "- E2E: skipped (runs only on main pushes)"
 
           # Advisory jobs - report only, do not block
           [[ "${{ needs.accessibility.result }}" == "success" ]] && echo "- Accessibility: passed" || echo "- Accessibility: advisory"

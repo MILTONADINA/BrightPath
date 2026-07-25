@@ -48,9 +48,9 @@ describe('evaluateCommSendPermission (pure matrix decision)', () => {
   });
 
   it('allows when the tenant has NO matrix rows for the channel (unconfigured tenants keep legacy behaviour)', () => {
-    expect(evaluateCommSendPermission([], ['teacher'], 'broadcast').allowed).toBe(
-      true,
-    );
+    expect(
+      evaluateCommSendPermission([], ['teacher'], 'broadcast').allowed,
+    ).toBe(true);
   });
 
   it('allows when ANY caller role is unconfigured on the channel (least-over-block)', () => {
@@ -89,9 +89,9 @@ describe('evaluateCommSendPermission (pure matrix decision)', () => {
   });
 
   it('allows when the caller has no roles at all (nothing to key a restriction on)', () => {
-    expect(
-      evaluateCommSendPermission([matrixRow()], [], 'send').allowed,
-    ).toBe(true);
+    expect(evaluateCommSendPermission([matrixRow()], [], 'send').allowed).toBe(
+      true,
+    );
   });
 });
 
@@ -181,7 +181,9 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     await expect(guard.canActivate(makeContext(baseRequest()))).resolves.toBe(
       true,
     );
-    expect(prisma.communication_role_permissions.findMany).not.toHaveBeenCalled();
+    expect(
+      prisma.communication_role_permissions.findMany,
+    ).not.toHaveBeenCalled();
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
   });
 
@@ -238,7 +240,9 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     reflector.getAllAndOverride.mockReturnValue({ kind: 'send' });
     const request = { user: { sub: 'u-1' }, body: {} };
     await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
-    expect(prisma.communication_role_permissions.findMany).not.toHaveBeenCalled();
+    expect(
+      prisma.communication_role_permissions.findMany,
+    ).not.toHaveBeenCalled();
   });
 
   it('exports a SetMetadata decorator keyed by COMM_SEND_PERMISSION_KEY', () => {

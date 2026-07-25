@@ -59,9 +59,12 @@ jobs:
           VITE_ENABLE_PWA: false
           VITE_ENV: production
 
+      # BLOCKING: CodeQL is this repo's primary SAST signal. A prior
+      # `continue-on-error: true` here meant analysis errors (or CodeQL
+      # failing to run at all) passed silently — a green badge over an
+      # unread report. Genuine analysis failures must fail this job.
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
-        continue-on-error: true
         with:
           category: "/language:${{matrix.language}}"
 

@@ -111,5 +111,25 @@ echo "    ratchet is the real check — and until now NOTHING invoked it."
 bash scripts/portal-typecheck-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[10] No mutation-test stubs left in source. The audit protocol requires"
+echo "     agents to temporarily GUT a fix to prove its test fails without it"
+echo "     (revert -> RED -> restore). A run killed mid-check would leave a"
+echo "     stubbed-out authorization function on disk — an automated security"
+echo "     scan caught exactly that window today. This makes the window fatal"
+echo "     instead of silent."
+# Marker list widened 2026-07-25 after a killed agent left
+#   if (process.env.__INERT_CHECK_REVERT__ === 'never') await assertNoConflicts(...)
+# in timetable-entries.service.ts — a double-booking guard that could never run.
+# The first version of this gate only matched the literal 'INERT-CHECK' and
+# missed it, so the pattern (not just one spelling) is matched now: any
+# double-underscore process.env flag in source is a mutation-test artefact,
+# never a real config knob.
+STUBS=$(grep -rnE 'INERT[-_]CHECK|__INERT|process\.env\.__|enforcement temporarily (gutted|disabled)|MUTATION[- ]TEST STUB|TEMPORARILY DISABLED FOR TEST' \
+  backend/src apps/portal/src apps/flutter/lib supabase/functions 2>/dev/null \
+  | grep -vE '\.spec\.|\.test\.|_test\.' || true)
+if [ -n "$STUBS" ]; then
+  echo "FAIL: mutation-test stub left in source:"; echo "$STUBS"; fail=1
+else echo "PASS"; fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

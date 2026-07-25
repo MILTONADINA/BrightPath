@@ -75,7 +75,7 @@ export async function createEnrollmentsWithCapacity(
  * UTC instant (new Date() truncates to the UTC day = off-by-one east of UTC
  * near local midnight). Extracted from EnrollmentsBulkService (line-cap).
  */
-export async function resolveBulkEnrollmentDate(
+export async function resolveBulkEnrollDate(
   prisma: PrismaService,
   tenantId: string,
 ): Promise<Date> {

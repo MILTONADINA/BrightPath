@@ -1564,6 +1564,11 @@ describe('EnrollmentsService', () => {
   describe('bulkEnrollStudents', () => {
     it('should batch enroll students and return enrolled/failed lists', async () => {
       const mockTx = {
+        // New contract: capacity is recounted inside the tx (no capacity
+        // field = unlimited → insert proceeds).
+        class_sections: {
+          findMany: jest.fn().mockResolvedValue([{ id: 'class-1' }]),
+        },
         student_enrollments: {
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
           // 1st findMany = idempotency dedup pre-check (none already enrolled);
@@ -1594,6 +1599,9 @@ describe('EnrollmentsService', () => {
 
     it('should report students that failed to enroll', async () => {
       const mockTx = {
+        class_sections: {
+          findMany: jest.fn().mockResolvedValue([{ id: 'class-1' }]),
+        },
         student_enrollments: {
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
           findMany: jest
@@ -1622,6 +1630,9 @@ describe('EnrollmentsService', () => {
 
     it('should use skipDuplicates option', async () => {
       const mockTx = {
+        class_sections: {
+          findMany: jest.fn().mockResolvedValue([{ id: 'class-1' }]),
+        },
         student_enrollments: {
           createMany: jest.fn().mockResolvedValue({ count: 1 }),
           findMany: jest
@@ -1709,6 +1720,9 @@ describe('EnrollmentsService', () => {
         .mockResolvedValueOnce([]) // dedup pre-check: none already enrolled
         .mockResolvedValue(createdRows);
       const mockTx = {
+        class_sections: {
+          findMany: jest.fn().mockResolvedValue([{ id: 'class-1' }]),
+        },
         student_enrollments: {
           createMany: jest.fn().mockResolvedValue({ count: 150 }),
           findMany,

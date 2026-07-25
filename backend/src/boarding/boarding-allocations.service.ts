@@ -13,7 +13,6 @@ import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 export class BoardingAllocationsService {
   constructor(private prisma: PrismaService) {}
 
-  // ========== BED ALLOCATIONS ==========
   async allocateBed(data: {
     studentId: string;
     roomId: string;
@@ -21,14 +20,9 @@ export class BoardingAllocationsService {
     startDate: Date;
     tenantId: string;
   }) {
-    // R9-04: Tenant guard on the client-supplied studentId. The DB role bypasses
-    // RLS and the bed_allocations FK only requires the student to exist in SOME
-    // tenant, so a tenant-A admin could allocate a bed referencing a tenant-B
-    // studentId — the row would be stamped tenant_id=A (from the JWT) yet point
-    // at a foreign student, later leaking that student's full PII through
-    // findBedAllocations's include:{ students:true }. Confirm the referenced
-    // student belongs to the caller's tenant (404 on miss) BEFORE the create,
-    // mirroring boarding-exeat.createExeatRequest / boarding-warden.markAttendance.
+    // R9-04: tenant guard on the client-supplied studentId (service_role
+    // bypasses RLS; the FK alone would let a tenant-A admin bind a tenant-B
+    // student and leak PII via findBedAllocations). 404 on miss BEFORE any write.
     const student = await this.prisma.students.findFirst({
       where: {
         id: data.studentId,
@@ -56,8 +50,24 @@ export class BoardingAllocationsService {
         id: data.roomId,
         dormitories: { tenant_id: data.tenantId },
       },
+      include: { dormitories: { select: { gender_restriction: true } } },
     });
     if (!room) throw new NotFoundException('Room not found');
+
+    // dormitories.gender_restriction ('male'|'female'; NULL/''/'mixed' = open):
+    // a single-gender dorm only takes students whose recorded gender matches.
+    const required = room.dormitories?.gender_restriction?.trim().toLowerCase();
+    if (required && required !== 'mixed') {
+      const s = await this.prisma.students.findFirst({
+        where: { id: data.studentId, tenant_id: data.tenantId },
+        select: { gender: true },
+      });
+      if ((s?.gender ?? '').trim().toLowerCase() !== required) {
+        throw new BadRequestException(
+          `Dormitory is restricted to ${required} students`,
+        );
+      }
+    }
 
     const currentYear = await this.prisma.academic_years.findFirst({
       where: { tenant_id: data.tenantId, is_current: true },
@@ -67,11 +77,8 @@ export class BoardingAllocationsService {
         'No current academic year found for tenant',
       );
 
-    // R7-24: the capacity check and the create MUST be atomic, otherwise two
-    // concurrent allocations for the last free slot both read count < capacity
-    // and both insert (distinct bed_numbers dodge the @@unique) — over-filling
-    // the room. Serializable isolation forces one of the racing transactions to
-    // abort, so the re-read count inside the tx is authoritative.
+    // R7-24: capacity recount + create must be atomic — Serializable isolation
+    // aborts one of two racing allocations so the room cannot over-fill.
     return this.prisma.$transaction(
       async (tx) => {
         const occupied = await tx.bed_allocations.count({
@@ -97,18 +104,15 @@ export class BoardingAllocationsService {
     );
   }
 
-  // Warden Approve/Reject on a pending boarding allocation. The portal models a
-  // request lifecycle (pending -> active | rejected); a warden may only act on a
-  // request that is still pending, and exactly once.
+  // Warden Approve/Reject on a pending allocation (pending -> active|rejected),
+  // exactly once.
   async transitionAllocationStatus(
     allocationId: string,
     tenantId: string,
     target: 'active' | 'rejected',
   ) {
-    // Atomic compare-and-set: scope by tenant AND require the row to still be
-    // 'pending'. updateMany returns the affected count, so two concurrent
-    // approvals cannot both win — the second sees count=0. Tenant-isolates the
-    // write too (foreign id matches 0). allocation_date is @db.Date → local day.
+    // Atomic tenant-scoped compare-and-set on status='pending' — concurrent
+    // approvals cannot both win. allocation_date is @db.Date → local day.
     const allocationDate = await startOfTenantLocalDay(this.prisma, tenantId);
     const { count } = await this.prisma.bed_allocations.updateMany({
       where: { id: allocationId, tenant_id: tenantId, status: 'pending' },
@@ -119,8 +123,7 @@ export class BoardingAllocationsService {
     });
 
     if (count === 0) {
-      // Distinguish "no such allocation for this tenant" (404) from "already
-      // processed / not pending" (409) so the warden UI can message correctly.
+      // 404 (not in tenant) vs 409 (no longer pending) for the warden UI.
       const existing = await this.prisma.bed_allocations.findFirst({
         where: { id: allocationId, tenant_id: tenantId },
         select: { id: true },
@@ -169,12 +172,10 @@ export class BoardingAllocationsService {
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.status) where.status = filters.status;
 
-    // R67: always exclude soft-deleted students — a withdrawn child's non-
-    // 'occupied' bed row would otherwise resurface their PII on the roster.
+    // R67: always exclude soft-deleted students (no resurfaced roster PII).
     const studentFilter: Prisma.studentsWhereInput = { deleted_at: null };
 
-    // Matron "Boarding Students" search on the students relation (so the take cap
-    // doesn't truncate matches). idx_students_search backs the contains.
+    // Matron search on the students relation (take cap can't truncate matches).
     const search = filters?.search?.trim();
     if (search) {
       studentFilter.OR = [
@@ -188,8 +189,7 @@ export class BoardingAllocationsService {
     return this.prisma.bed_allocations.findMany({
       where,
       include: {
-        // PII clamp: project identity fields only — `students:true` would leak
-        // national_id / date_of_birth / guardian_* to the TEACHER-reachable list.
+        // PII clamp: identity fields only — never `students:true`.
         students: { select: STUDENT_IDENTITY_SELECT },
         dormitory_rooms: { include: { dormitories: true } },
       },

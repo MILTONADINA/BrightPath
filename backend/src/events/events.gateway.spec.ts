@@ -3,6 +3,7 @@ import { EventsGateway } from './events.gateway';
 import { EventsService } from './events.service';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheService } from '../cache/cache.service';
 import { UnauthorizedException } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { of } from 'rxjs';
@@ -50,14 +51,32 @@ describe('EventsGateway', () => {
     ...extra,
   });
 
+  // R78: the gateway now instantiates the REAL SubscriptionGuard /
+  // MustChangePasswordGuard / MfaPolicyGuard, which read these extra models.
   const mockPrisma = {
     profiles: {
       findUnique: jest.fn(),
     },
+    tenant_subscription: {
+      findUnique: jest.fn(),
+    },
+    tenant_security_settings: {
+      findUnique: jest.fn(),
+    },
+    user_mfa: {
+      findFirst: jest.fn(),
+    },
+  };
+
+  const mockCache = {
+    isAvailable: jest.fn().mockReturnValue(false),
+    get: jest.fn(),
+    set: jest.fn(),
   };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockCache.isAvailable.mockReturnValue(false);
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [EventsGateway],
@@ -65,6 +84,7 @@ describe('EventsGateway', () => {
         { provide: EventsService, useValue: mockEventsService },
         { provide: ConfigService, useValue: mockConfigService },
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: CacheService, useValue: mockCache },
       ],
     }).compile();
 
@@ -72,7 +92,24 @@ describe('EventsGateway', () => {
     eventsService = module.get(EventsService);
     _configService = module.get(ConfigService);
     _prisma = module.get(PrismaService);
+
+    setCleanPolicyState();
   });
+
+  // Policy-clean defaults so the pre-existing stream tests keep passing even
+  // when SUPABASE_JWT_SECRET/SUPABASE_URL are present in the environment (the
+  // real guards read process.env directly and would otherwise see an
+  // unmocked "none" subscription).
+  const setCleanPolicyState = () => {
+    mockPrisma.tenant_subscription.findUnique.mockResolvedValue({
+      status: 'active',
+      current_period_end: null,
+    });
+    mockPrisma.tenant_security_settings.findUnique.mockResolvedValue({
+      require_mfa: false,
+    });
+    mockPrisma.user_mfa.findFirst.mockResolvedValue(null);
+  };
 
   const createMockRequest = (): Request => {
     const listeners: Record<string, Function[]> = {};
@@ -312,6 +349,137 @@ describe('EventsGateway', () => {
         where: { id: 'specific-user-id' },
         select: { tenant_id: true },
       });
+    });
+  });
+
+  // R78: @Public() exempted the SSE stream from EVERY global APP_GUARD, so a
+  // principal blocked on all REST routes (delinquent tenant → 402, unrotated
+  // temp password → 403 FORCE_PASSWORD_CHANGE, missing mandatory MFA → 403
+  // MFA_REQUIRED) could still open a live tenant-data feed. The gateway now
+  // runs the REAL guard classes against the verified query-param token. These
+  // tests fail without that enforcement (the stream resolves successfully) and
+  // pass with it. The real guards read process.env, so the block pins the env.
+  describe('stream — global access policy enforcement (R78)', () => {
+    const prevSecret = process.env.SUPABASE_JWT_SECRET;
+    const prevUrl = process.env.SUPABASE_URL;
+    const prevViteUrl = process.env.VITE_SUPABASE_URL;
+
+    beforeEach(() => {
+      process.env.SUPABASE_JWT_SECRET = 'secret-key';
+      process.env.SUPABASE_URL = 'https://proj.supabase.co';
+      delete process.env.VITE_SUPABASE_URL;
+      setConfig();
+      (jwt.verify as jest.Mock).mockReturnValue(authedPayload());
+      // Serves both the gateway's tenant lookup and the guards' lookups.
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        must_change_password: false,
+      });
+      setCleanPolicyState();
+      mockEventsService.subscribe.mockReturnValue(of());
+    });
+
+    afterAll(() => {
+      const restore = (key: string, value: string | undefined) => {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      };
+      restore('SUPABASE_JWT_SECRET', prevSecret);
+      restore('SUPABASE_URL', prevUrl);
+      restore('VITE_SUPABASE_URL', prevViteUrl);
+    });
+
+    it('rejects a delinquent tenant with the 402 paywall error before any events flow', async () => {
+      mockPrisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'expired',
+        current_period_end: null,
+      });
+
+      await expect(
+        gateway.stream('valid-token', createMockRequest()),
+      ).rejects.toThrow(
+        'Your subscription is not active. Please update your billing to continue.',
+      );
+      expect(mockEventsService.subscribe).not.toHaveBeenCalled();
+    });
+
+    it('rejects a tenant with NO subscription row — parity with every REST route (status "none" → 402)', async () => {
+      mockPrisma.tenant_subscription.findUnique.mockResolvedValue(null);
+
+      await expect(
+        gateway.stream('valid-token', createMockRequest()),
+      ).rejects.toThrow('Your subscription is not active');
+      expect(mockEventsService.subscribe).not.toHaveBeenCalled();
+    });
+
+    it('rejects a principal flagged must_change_password with FORCE_PASSWORD_CHANGE', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+        must_change_password: true,
+      });
+
+      await expect(
+        gateway.stream('valid-token', createMockRequest()),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'FORCE_PASSWORD_CHANGE' }),
+      });
+      expect(mockEventsService.subscribe).not.toHaveBeenCalled();
+    });
+
+    it('rejects a principal without a verified factor in a require_mfa tenant with MFA_REQUIRED', async () => {
+      mockPrisma.tenant_security_settings.findUnique.mockResolvedValue({
+        require_mfa: true,
+      });
+      mockPrisma.user_mfa.findFirst.mockResolvedValue(null);
+
+      await expect(
+        gateway.stream('valid-token', createMockRequest()),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'MFA_REQUIRED' }),
+      });
+      expect(mockEventsService.subscribe).not.toHaveBeenCalled();
+    });
+
+    it('allows a fully compliant principal AND proves the guards actually evaluated (no silent skip)', async () => {
+      mockPrisma.tenant_security_settings.findUnique.mockResolvedValue({
+        require_mfa: true,
+      });
+      mockPrisma.user_mfa.findFirst.mockResolvedValue({ id: 'mfa-1' });
+
+      const result = await gateway.stream('valid-token', createMockRequest());
+
+      expect(result).toBeDefined();
+      expect(mockEventsService.subscribe).toHaveBeenCalledWith(
+        expect.any(String),
+        'user-1',
+        'tenant-1',
+      );
+      // Drift guard: the real policy lookups MUST have run against the
+      // token-derived tenant/user — if the guards were skipped (e.g. a future
+      // refactor reintroduces the @Public() exemption), these calls vanish and
+      // this test fails.
+      expect(mockPrisma.tenant_subscription.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+      );
+      expect(mockPrisma.user_mfa.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            user_id: 'user-1',
+            is_enabled: true,
+            verified_at: { not: null },
+          }),
+        }),
+      );
+    });
+
+    it('keeps a tenant with no security-settings row working exactly as before (MFA control unset)', async () => {
+      mockPrisma.tenant_security_settings.findUnique.mockResolvedValue(null);
+      mockPrisma.user_mfa.findFirst.mockResolvedValue(null);
+
+      const result = await gateway.stream('valid-token', createMockRequest());
+
+      expect(result).toBeDefined();
+      expect(mockEventsService.subscribe).toHaveBeenCalled();
     });
   });
 

@@ -2,6 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { QuotaStatus } from './entitlements.service';
+import {
+  assertQuotaAllowed,
+  insertEntitlementDenial,
+  resolveQuotaFallback,
+} from './entitlements-quota-limit.helper';
 
 @Injectable()
 export class EntitlementsQuotaService {
@@ -38,33 +43,58 @@ export class EntitlementsQuotaService {
     return data!;
   }
 
-  private async checkQuotaFallback(
+  /**
+   * The RPC does not exist in supabase/migrations, so this fallback is the
+   * de-facto implementation. It used to hardcode limit=100 for every tenant;
+   * it now resolves the tenant's REAL cap (tenants.max_students) and fails
+   * OPEN when no cap is configured — see entitlements-quota-limit.helper.ts.
+   */
+  private checkQuotaFallback(
     tenantId: string,
     counterKey: string,
     increment: number,
   ): Promise<QuotaStatus> {
-    const STARTER_LIMIT = 100;
-    let current = 0;
+    return resolveQuotaFallback(
+      this.prisma,
+      tenantId,
+      counterKey,
+      increment,
+      this.logger,
+    );
+  }
 
-    if (counterKey === 'students_count') {
-      current = await this.prisma.students.count({
-        where: { tenant_id: tenantId, deleted_at: null },
-      });
+  /**
+   * ENFORCEMENT entry point for creation paths: throws the canonical 403
+   * DomainException (QUOTA.STUDENTS_LIMIT / QUOTA.EXCEEDED) when the tenant's
+   * configured quota would be exceeded, resolves with the status otherwise.
+   * A tenant with no configured cap fails OPEN and is never blocked.
+   * Creation flows (StudentsMutationsService.create and its bulkImport loop)
+   * are the intended callers — until they call this, the plan cap remains
+   * advisory-only (GET /entitlements/quota/check).
+   */
+  async enforceQuotaForCreate(
+    tenantId: string,
+    counterKey: string,
+    increment: number = 1,
+    userId: string | null = null,
+  ): Promise<QuotaStatus> {
+    const status = await this.checkQuotaAvailable(tenantId, counterKey, increment);
+    if (!status.allowed) {
+      // Denial audit is best-effort — it must never mask the 403 itself.
+      try {
+        await this.logEntitlementDenial(
+          tenantId,
+          userId,
+          counterKey,
+          status.reason ?? 'Plan quota exceeded',
+          'create',
+        );
+      } catch {
+        /* logged inside logEntitlementDenial */
+      }
+      assertQuotaAllowed(counterKey, status);
     }
-
-    const available = Math.max(0, STARTER_LIMIT - current);
-    return {
-      allowed: current + increment <= STARTER_LIMIT,
-      unlimited: false,
-      limit: STARTER_LIMIT,
-      current,
-      available,
-      percentUsed: Math.round((current / STARTER_LIMIT) * 100),
-      reason:
-        current + increment > STARTER_LIMIT
-          ? 'Student limit reached'
-          : undefined,
-    };
+    return status;
   }
 
   async incrementUsage(
@@ -148,7 +178,8 @@ export class EntitlementsQuotaService {
     return usageData?.count_value || 0;
   }
 
-  async logEntitlementDenial(
+  /** Checked insert (supabase-js never throws) — see helper for rationale. */
+  logEntitlementDenial(
     tenantId: string,
     userId: string | null,
     featureKey: string,
@@ -156,16 +187,13 @@ export class EntitlementsQuotaService {
     requestedAction?: string,
     metadata?: Record<string, unknown>,
   ): Promise<void> {
-    await this.supabase
-      .getClient()
-      .from('entitlement_denials')
-      .insert({
-        tenant_id: tenantId,
-        user_id: userId,
-        feature_key: featureKey,
-        denial_reason: denialReason,
-        requested_action: requestedAction,
-        metadata: metadata || {},
-      });
+    return insertEntitlementDenial(this.supabase.getClient(), this.logger, {
+      tenant_id: tenantId,
+      user_id: userId,
+      feature_key: featureKey,
+      denial_reason: denialReason,
+      requested_action: requestedAction,
+      metadata: metadata || {},
+    });
   }
 }

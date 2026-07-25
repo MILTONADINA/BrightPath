@@ -39,7 +39,10 @@ function mergedTime(patch: unknown, committed: Date): Date {
 }
 
 /** Nullable FK/text merge: an explicit null in the patch clears the field. */
-function mergedNullable(patch: unknown, committed: string | null): string | null {
+function mergedNullable(
+  patch: unknown,
+  committed: string | null,
+): string | null {
   if (patch === null) return null;
   return typeof patch === 'string' ? patch : committed;
 }

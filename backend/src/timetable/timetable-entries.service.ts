@@ -9,6 +9,7 @@ import {
 } from './timetable-slot-guard';
 import { coerceSlotTimes } from './timetable-time-coerce';
 import { assertNoTimetableConflicts } from './timetable-conflict-guard';
+import { assertNoConflictsForUpdate } from './timetable-update-conflict-guard';
 
 @Injectable()
 export class TimetableEntriesService {
@@ -128,6 +129,11 @@ export class TimetableEntriesService {
       await assertTimetableEntryFksInTenant(this.prisma, tenantId, [
         presentFks,
       ]);
+    // R63 parity: run the SAME double-booking guard the create paths enforce
+    // over the MERGED row, excluding this entry's own committed row (the
+    // create-guard's excludeId parameter is unused, so a dedicated update
+    // guard performs the self-excluding conflict count).
+    await assertNoConflictsForUpdate(this.prisma, tenantId, existing, data, id);
     return this.prisma.timetable_entries.update({
       where: { id },
       // Coerce any HH:MM start/end string in the patch to a @db.Time Date; times

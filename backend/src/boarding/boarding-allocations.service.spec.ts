@@ -251,6 +251,104 @@ describe('BoardingAllocationsService', () => {
     });
   });
 
+  describe('allocateBed dormitory gender_restriction guard', () => {
+    const roomWith = (gender_restriction: string | null) => ({
+      id: 'r1',
+      dormitory_id: 'd1',
+      capacity: 4,
+      dormitories: { gender_restriction },
+    });
+
+    beforeEach(() => {
+      mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({
+        id: 'y1',
+      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      mockPrismaService.bed_allocations.create.mockResolvedValue({ id: 'a1' });
+    });
+
+    it('rejects allocating a female student into a male-restricted dormitory', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'female',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        roomWith('male'),
+      );
+
+      await expect(service.allocateBed(allocInput)).rejects.toThrow(
+        'Dormitory is restricted to male students',
+      );
+      // Blocked BEFORE any write: no create, and not even the capacity tx.
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      // The guard must be fed real data: the room lookup pulls the dormitory's
+      // gender_restriction, and the gender read is tenant-scoped (2nd student
+      // call; the 1st is the R9-04 tenant guard whose select is unchanged).
+      const roomArg =
+        mockPrismaService.dormitory_rooms.findFirst.mock.calls[0][0];
+      expect(roomArg.include.dormitories.select.gender_restriction).toBe(true);
+      const genderArg = mockPrismaService.students.findFirst.mock.calls[1][0];
+      expect(genderArg.select).toEqual({ gender: true });
+      expect(genderArg.where.tenant_id).toBe('tenant-1');
+      expect(genderArg.where.id).toBe('s1');
+    });
+
+    it('rejects a male student in a female-restricted dormitory (BadRequest)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'male',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        roomWith('female'),
+      );
+      await expect(service.allocateBed(allocInput)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(mockPrismaService.bed_allocations.create).not.toHaveBeenCalled();
+    });
+
+    it('allows a matching gender, case-insensitively (legacy "Male" row)', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'MALE',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        roomWith('Male'),
+      );
+      await expect(service.allocateBed(allocInput)).resolves.toEqual({
+        id: 'a1',
+      });
+    });
+
+    it('treats a mixed dormitory as unrestricted', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'female',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        roomWith('mixed'),
+      );
+      await expect(service.allocateBed(allocInput)).resolves.toEqual({
+        id: 'a1',
+      });
+    });
+
+    it('treats a NULL gender_restriction as unrestricted', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        gender: 'other',
+      });
+      mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(
+        roomWith(null),
+      );
+      await expect(service.allocateBed(allocInput)).resolves.toEqual({
+        id: 'a1',
+      });
+    });
+  });
+
   describe('endBedAllocation', () => {
     it('vacates a tenant-owned allocation', async () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue({

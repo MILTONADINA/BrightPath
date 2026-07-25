@@ -14,6 +14,11 @@ describe('FinancePlatformWritesService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      // recordSubscriptionPayment is platform-side only: default the caller to
+      // a platform_admin so the settlement paths below exercise the happy path.
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([{ role: 'platform_admin' }]),
+      },
       fee_profiles: { create: jest.fn().mockResolvedValue({ id: 'fp-1' }) },
       subscription_plans: {
         findUnique: jest
@@ -25,7 +30,7 @@ describe('FinancePlatformWritesService', () => {
         create: jest.fn().mockResolvedValue({ id: 'si-1' }),
         findFirst: jest
           .fn()
-          .mockResolvedValue({ id: 'si-1', total_amount: 100 }),
+          .mockResolvedValue({ id: 'si-1', tenant_id: T, total_amount: 100 }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       subscription_payments: {
@@ -157,7 +162,7 @@ describe('FinancePlatformWritesService', () => {
     expect(upd.data.paid_at).toBeNull();
   });
 
-  it('recordSubscriptionPayment 404s for an invoice outside the caller tenant', async () => {
+  it('recordSubscriptionPayment 404s for an unknown invoice id', async () => {
     prisma.subscription_invoices.findFirst.mockResolvedValue(null);
     await expect(
       service.recordSubscriptionPayment(U, 'si-x', {
@@ -168,14 +173,52 @@ describe('FinancePlatformWritesService', () => {
     expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
   });
 
-  it('recordSubscriptionPayment throws Forbidden without a tenant', async () => {
-    prisma.profiles.findUnique.mockResolvedValue(null);
+  // REWRITTEN STRICTER: the old test ("throws Forbidden without a tenant")
+  // encoded the vulnerable contract in which the BILLED tenant's own
+  // ADMIN/FINANCE could settle the platform's invoice to them with a
+  // fabricated payment. The contract is now platform-side only.
+  it('recordSubscriptionPayment DENIES tenant-side roles (admin/finance) — a tenant cannot self-settle the platform invoice billed to them', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin' },
+      { role: 'finance' },
+    ]);
     await expect(
       service.recordSubscriptionPayment(U, 'si-1', {
-        amount: 10,
-        method: 'cash',
+        amount: 100,
+        method: 'mpesa',
+        transactionId: 'TX-FAKE',
       }),
     ).rejects.toThrow(ForbiddenException);
+    // Denied BEFORE any money write or settlement recompute.
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
+    expect(prisma.subscription_invoices.updateMany).not.toHaveBeenCalled();
+    // The gate keys on the caller's OWN role rows.
+    expect(prisma.user_roles.findMany).toHaveBeenCalledWith({
+      where: { user_id: U },
+      select: { role: true },
+      take: 100,
+    });
+  });
+
+  it('recordSubscriptionPayment accepts the legacy super_admin alias (normalizes to platform_admin)', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([{ role: 'super_admin' }]);
+    const res = await service.recordSubscriptionPayment(U, 'si-1', {
+      amount: 100,
+      method: 'bank',
+    });
+    expect(res).toEqual({ paymentId: 'sp-1' });
+  });
+
+  it('recordSubscriptionPayment stamps the payment with the tenant BILLED on the invoice, not the caller profile', async () => {
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'other-tenant' });
+    await service.recordSubscriptionPayment(U, 'si-1', {
+      amount: 100,
+      method: 'bank',
+    });
+    expect(
+      prisma.subscription_payments.create.mock.calls[0][0].data,
+    ).toMatchObject({ tenant_id: T, invoice_id: 'si-1' });
   });
 
   it('recordSubscriptionPayment dedups a repeat transactionId — no 2nd row, no double-count', async () => {

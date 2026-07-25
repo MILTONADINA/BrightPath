@@ -38,7 +38,109 @@ interface SubscriptionInvoiceRequest {
   billingPeriodEnd?: string;
 }
 
-serve(async (req: Request) => {
+// Minimal structural surface of the supabase client used by the helpers below —
+// lets the regression tests drive them with fakes. The real supabase-js client
+// satisfies it.
+// deno-lint-ignore no-explicit-any
+export type InvoiceDb = { from(table: string): any };
+
+// Resolve the billed amount for a plan instance from the table its FK actually
+// points at. plan_instances.plan_definition_id REFERENCES
+// public.plan_definitions(id) (baseline migration:
+// plan_instances_plan_definition_id_fkey), whose price columns are
+// monthly_price / yearly_price. The previous code looked the id up in
+// subscription_plans (price_monthly / price_annually) — a DIFFERENT catalog
+// table the id can never exist in — so every invoice was minted at 0.
+// Prices are NUMERIC(10,2) and may arrive as strings — Number() before use.
+export async function resolvePlanInstanceAmount(
+  db: InvoiceDb,
+  planDefinitionId: string | null | undefined,
+  billingCycle: string | null | undefined,
+): Promise<number> {
+  if (!planDefinitionId) return 0;
+  const { data: plan, error } = await db
+    .from("plan_definitions")
+    .select("monthly_price, yearly_price")
+    .eq("id", planDefinitionId)
+    .maybeSingle();
+  // Fail closed: a failed price read must not silently mint a 0-amount invoice.
+  if (error) {
+    throw new Error(
+      `plan_definitions price read failed for ${planDefinitionId}: ${
+        (error as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  if (!plan) return 0;
+  const isAnnual = ["annually", "annual", "yearly"].includes(
+    (billingCycle ?? "").toLowerCase(),
+  );
+  const amount = Number(
+    (isAnnual ? plan.yearly_price : plan.monthly_price) ?? 0,
+  );
+  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+}
+
+// line_items carries the plan-instance discriminator (subscription_invoices has
+// no plan_instance_id column — line_items JSONB NOT NULL DEFAULT '[]' is the
+// only per-invoice structured slot), so the idempotency pre-check below can
+// tell two plan instances of the SAME tenant + billing window apart.
+export function buildInvoiceLineItems(
+  planInstanceId: string,
+  amount: number,
+  periodStart: string,
+  periodEnd: string,
+): Record<string, unknown>[] {
+  return [
+    {
+      plan_instance_id: planInstanceId,
+      description: `Subscription ${periodStart} to ${periodEnd}`,
+      amount,
+    },
+  ];
+}
+
+// IDEMPOTENCY (R-16) + plan-instance discrimination: a retried PaymentStep
+// submit must return the already-open invoice instead of minting a second one
+// (the invoice_number is time-based, so it never collides). The previous
+// pre-check keyed ONLY (tenant_id, billing period), so a tenant's SECOND plan
+// instance sharing the same billing window got the FIRST instance's invoice
+// back — its own invoice was silently never minted (and the returned amount was
+// the wrong plan's). The jsonb containment filter on line_items
+// ([{ plan_instance_id }]) scopes the match to THIS plan instance.
+// Fail closed on a read error — minting blind on a failed dedup read is how
+// duplicates happen.
+export async function findExistingOpenInvoice(
+  db: InvoiceDb,
+  tenantId: string,
+  periodStart: string,
+  periodEnd: string,
+  planInstanceId: string,
+): Promise<Record<string, unknown> | null> {
+  const { data: existing, error } = await db
+    .from("subscription_invoices")
+    .select()
+    .eq("tenant_id", tenantId)
+    .eq("billing_period_start", periodStart)
+    .eq("billing_period_end", periodEnd)
+    .contains("line_items", [{ plan_instance_id: planInstanceId }])
+    .in("status", ["draft", "pending"])
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    throw new Error(
+      `subscription_invoices dedup read failed for tenant ${tenantId}: ${
+        (error as { message?: string })?.message ?? "unknown"
+      }`,
+    );
+  }
+  return existing ?? null;
+}
+
+export const handleGenerateSubscriptionInvoice = async (
+  req: Request,
+): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
   }
@@ -150,22 +252,14 @@ serve(async (req: Request) => {
       }
     }
 
-    let amount = 0;
-    if (planInstance.plan_definition_id) {
-      const { data: plan } = await supabase
-        .from("subscription_plans")
-        .select("price_monthly, price_annually")
-        .eq("id", planInstance.plan_definition_id)
-        .maybeSingle();
-      if (plan) {
-        const isAnnual = planInstance.billing_cycle === "annually" ||
-          planInstance.billing_cycle === "annual" ||
-          planInstance.billing_cycle === "yearly";
-        amount = Number(
-          (isAnnual ? plan.price_annually : plan.price_monthly) ?? 0
-        );
-      }
-    }
+    // Price from plan_definitions — the table plan_instances.plan_definition_id
+    // actually references (see resolvePlanInstanceAmount). The old
+    // subscription_plans lookup never matched, minting every invoice at 0.
+    const amount = await resolvePlanInstanceAmount(
+      supabase,
+      planInstance.plan_definition_id,
+      planInstance.billing_cycle,
+    );
 
     const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
     // subscription_invoices billing-period columns are @db.Date — normalize the
@@ -173,23 +267,17 @@ serve(async (req: Request) => {
     const periodStart = billingPeriodStart.slice(0, 10);
     const periodEnd = billingPeriodEnd.slice(0, 10);
 
-    // IDEMPOTENCY (R-16): a retried PaymentStep submit would otherwise mint a
-    // second invoice for the SAME tenant + billing window (the invoice_number is
-    // time-based, so it never collides). subscription_invoices has no
-    // plan_instance_id column, so a (tenant_id, period) unique constraint would
-    // wrongly block two distinct plan instances sharing a window — instead
-    // pre-check for an already-open invoice (status default 'draft', this fn
-    // writes 'pending') for this exact tenant + period and return it unchanged.
-    const { data: existing } = await supabase
-      .from("subscription_invoices")
-      .select()
-      .eq("tenant_id", planInstance.tenant_id)
-      .eq("billing_period_start", periodStart)
-      .eq("billing_period_end", periodEnd)
-      .in("status", ["draft", "pending"])
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
+    // Idempotency pre-check, discriminated by PLAN INSTANCE (see
+    // findExistingOpenInvoice): a retry returns THIS instance's open invoice,
+    // while a second plan instance sharing the tenant + window still mints its
+    // own.
+    const existing = await findExistingOpenInvoice(
+      supabase,
+      planInstance.tenant_id,
+      periodStart,
+      periodEnd,
+      planInstanceId,
+    );
 
     if (existing) {
       return new Response(JSON.stringify({ success: true, invoice: existing }), {
@@ -209,6 +297,13 @@ serve(async (req: Request) => {
         billing_period_end: periodEnd,
         due_date: periodEnd,
         status: "pending",
+        // Carries the plan-instance discriminator the dedup pre-check keys on.
+        line_items: buildInvoiceLineItems(
+          planInstanceId,
+          amount,
+          periodStart,
+          periodEnd,
+        ),
       })
       .select()
       .single();
@@ -231,4 +326,11 @@ serve(async (req: Request) => {
       }
     );
   }
-});
+};
+
+// Only bind the HTTP listener when run as the function entrypoint — importing
+// this module in tests (to unit-test resolvePlanInstanceAmount /
+// findExistingOpenInvoice) must NOT start a server.
+if (import.meta.main) {
+  serve(handleGenerateSubscriptionInvoice);
+}

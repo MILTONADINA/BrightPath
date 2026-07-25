@@ -11,6 +11,7 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 
 describe('StudentsService', () => {
   let service: StudentsService;
@@ -71,6 +72,17 @@ describe('StudentsService', () => {
         StudentsCoreService,
         StudentsCreateHelpersService,
         StudentsMutationsService,
+        {
+          // The create path now enforces the tenant's plan cap. Allowed by
+          // default here so these suites keep testing what they are about; the
+          // enforcement itself is covered in entitlements-quota specs.
+          provide: EntitlementsService,
+          useValue: {
+            enforceQuotaForCreate: jest
+              .fn()
+              .mockResolvedValue({ allowed: true }),
+          },
+        },
         StudentsProfileService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: AuditService, useValue: { log: jest.fn() } },

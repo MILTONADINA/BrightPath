@@ -7,6 +7,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { sanitizeImportError } from '../common/errors/sanitize-import-error';
 import { StudentsCreateHelpersService } from './students-create-helpers.service';
 import { ChildConsentPolicyService } from './child-consent-policy.service';
+import { EntitlementsService } from '../entitlements/entitlements.service';
 
 @Injectable()
 export class StudentsMutationsService {
@@ -17,6 +18,7 @@ export class StudentsMutationsService {
     private auditService: AuditService,
     private createHelpers: StudentsCreateHelpersService,
     private consentPolicy: ChildConsentPolicyService,
+    private entitlements: EntitlementsService,
   ) {}
 
   /** Parse a required date string; reject blank/Invalid Date with a clean 400. */
@@ -54,6 +56,18 @@ export class StudentsMutationsService {
         ErrorCode.TENANT_NOT_FOUND,
         'Tenant ID is required to create student',
       );
+
+    // Plan cap. checkQuotaAvailable/incrementUsage were reachable ONLY from the
+    // display endpoint, so max_students was shown on the usage screen and never
+    // applied — a tenant on a 100-student plan could create 5,000. Fails OPEN
+    // when the tenant has no configured cap, so tenants without a plan limit are
+    // unaffected.
+    await this.entitlements.enforceQuotaForCreate(
+      tenant_id,
+      'students_count',
+      1,
+      userId || null,
+    );
 
     const org = await this.prisma.organizations.findFirst({
       where: { tenant_id },

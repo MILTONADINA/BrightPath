@@ -29,6 +29,21 @@ export class EntitlementsService {
   getTenantEntitlements(tenantId: string) {
     return this.plans.getTenantEntitlements(tenantId);
   }
+  /** Enforcement entry point for creation flows — throws 403 when over cap. */
+  enforceQuotaForCreate(
+    tenantId: string,
+    counterKey: string,
+    increment = 1,
+    userId: string | null = null,
+  ) {
+    return this.quota.enforceQuotaForCreate(
+      tenantId,
+      counterKey,
+      increment,
+      userId,
+    );
+  }
+
   checkQuotaAvailable(
     tenantId: string,
     counterKey: string,

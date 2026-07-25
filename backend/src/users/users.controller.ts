@@ -30,6 +30,7 @@ import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
 interface AuthenticatedUser {
   sub: string;
   tenant_id?: string;
+  sessionId?: string | null;
 }
 
 @ApiTags('Users')
@@ -130,10 +131,14 @@ export class UsersController {
       }
     }
 
-    if (body?.currentSessionId) {
+    // Keep the CALLER'S OWN session alive: rotating a password ends every OTHER
+    // device. Blanket-terminating was a no-op while user_sessions was unwritten;
+    // now it would sign the user out the instant they set a new password.
+    const keepSessionId = body?.currentSessionId ?? user.sessionId ?? null;
+    if (keepSessionId) {
       await this.securityService.executeTerminateAllOtherSessions(
         user.sub,
-        body.currentSessionId,
+        keepSessionId,
       );
     } else {
       await this.securityService.terminateAllSessions(user.sub);

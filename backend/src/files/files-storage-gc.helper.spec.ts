@@ -229,7 +229,15 @@ describe('files-storage-gc.helper', () => {
   const makeReaperPrisma = (rows: typeof dueRow[], over: Record<string, jest.Mock> = {}) =>
     ({
       file_records: {
-        findMany: jest.fn().mockResolvedValue(rows),
+        // Honour the keyset cursor: the reaper now walks PAST unpurgeable rows,
+        // so a fake that ignores `id: { gt: cursor }` would loop forever.
+        findMany: jest.fn((args: { where?: { id?: { gt?: string } } }) => {
+          const after = args?.where?.id?.gt;
+          const start = after
+            ? rows.findIndex((r) => r.id === after) + 1
+            : 0;
+          return Promise.resolve(rows.slice(start));
+        }),
         findFirst: jest.fn().mockResolvedValue(null),
         delete: jest.fn().mockResolvedValue({}),
         update: jest.fn().mockResolvedValue({}),
@@ -315,9 +323,37 @@ describe('files-storage-gc.helper', () => {
 
     // Legacy rows predate assertSafeTenantPath (R74). Now that this code path
     // destroys bytes, an unvalidated stored path is a cross-tenant destruction
-    // primitive — refuse rather than remove.
+    // primitive — refuse rather than remove. It is SCREENED OUT rather than
+    // attempted, so it consumes no batch budget and is never deleted (the row is
+    // the only remaining pointer to bytes that still exist).
     expect(remove).not.toHaveBeenCalled();
-    expect(res.failed).toBe(1);
+    expect(res.scanned).toBe(0);
     expect(del).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('CANNOT be purged'),
+    );
+  });
+
+  // Head-of-line blocking: a permanently-unpurgeable row sorts FIRST by id, so
+  // under a single ordered page it filled the batch every run and every
+  // purgeable row behind it was starved forever — deleted PII retained
+  // indefinitely, which is precisely what this reaper exists to prevent.
+  it('does not let an unpurgeable row starve the purgeable rows behind it', async () => {
+    const rogue = { id: 'f0', path: '../escape.pdf', tenant_id: TENANT };
+    const good = { id: 'f1', path: PATH, tenant_id: TENANT };
+    const del = jest.fn().mockResolvedValue({});
+    const prisma = makeReaperPrisma([rogue, good], { delete: del });
+
+    const res = await purgeExpiredFileObjects({
+      prisma,
+      client,
+      logger,
+      bucket: BUCKET,
+      batchSize: 1,
+    });
+
+    expect(remove).toHaveBeenCalledWith([PATH]);
+    expect(res.purged).toBe(1);
+    expect(del).toHaveBeenCalledWith({ where: { id: 'f1' } });
   });
 });

@@ -138,6 +138,22 @@ export const FILE_PURGE_RETENTION_DAYS = 30;
 /** Max rows one reaper invocation will purge — bounded per CLAUDE.md. */
 export const FILE_PURGE_BATCH = 100;
 
+/** Bound on the keyset walk past unpurgeable rows — see purgeExpiredFileObjects. */
+export const FILE_PURGE_MAX_SCAN_PAGES = 20;
+
+/**
+ * Can this row's stored path be safely handed to storage.remove()? Deterministic
+ * and I/O-free, so screening a starved row costs nothing.
+ */
+export function isPurgeablePath(path: string, tenantId: string): boolean {
+  try {
+    assertSafeTenantPath(path, tenantId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Soft-delete a file record.
  *
@@ -210,12 +226,49 @@ export async function purgeExpiredFileObjects(args: {
   } = args;
 
   const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
-  const due = await prisma.file_records.findMany({
-    where: { deleted_at: { not: null, lt: cutoff } },
-    select: { id: true, path: true, tenant_id: true },
-    orderBy: { id: 'asc' },
-    take: batchSize,
-  });
+
+  // Keyset scan, NOT a single ordered page. A row whose stored path cannot be
+  // validated can never be purged (purgeStoredObject refuses it), and it also
+  // cannot be deleted here — the row is the only remaining pointer to bytes that
+  // still exist. Under `orderBy id asc, take: batchSize` such a row sits at the
+  // head of the page forever, so the same permanently-failing rows are retried
+  // every run and every purgeable row behind them is starved: deleted PII is
+  // retained indefinitely, which is the exact bug this reaper exists to fix.
+  // Rows that cannot be attempted no longer consume the batch budget; the scan
+  // walks past them (bounded) until batchSize rows have actually been attempted.
+  const due: Array<{ id: string; path: string; tenant_id: string }> = [];
+  let cursor: string | null = null;
+  let skipped = 0;
+  for (let page = 0; page < FILE_PURGE_MAX_SCAN_PAGES; page++) {
+    const rows: Array<{ id: string; path: string; tenant_id: string }> =
+      await prisma.file_records.findMany({
+      where: {
+        deleted_at: { not: null, lt: cutoff },
+        ...(cursor ? { id: { gt: cursor } } : {}),
+      },
+      select: { id: true, path: true, tenant_id: true },
+        orderBy: { id: 'asc' },
+        take: batchSize,
+      });
+    if (rows.length === 0) break;
+    cursor = rows[rows.length - 1].id;
+    for (const r of rows) {
+      if (!isPurgeablePath(r.path, r.tenant_id)) {
+        skipped++;
+        continue;
+      }
+      due.push(r);
+      if (due.length >= batchSize) break;
+    }
+    if (due.length >= batchSize || rows.length < batchSize) break;
+  }
+  if (skipped > 0) {
+    logger.error(
+      `${PURGE_FAILED_MARKER} ${skipped} soft-deleted file_record(s) hold a path ` +
+        `that is not a safe tenant-scoped key — their bytes CANNOT be purged ` +
+        `automatically and need manual review. They no longer block the queue.`,
+    );
+  }
 
   let purged = 0;
   let failed = 0;

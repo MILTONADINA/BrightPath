@@ -15,17 +15,22 @@ try {
   // checks were dead — only the unanchored secret-pattern check ever ran.
   // Normalise to a repo-relative posix path, the way god-files-guard.mjs does
   // (which is why that one actually fires).
-  const root = String(process.env.CLAUDE_PROJECT_DIR || process.cwd()).replace(
-    /\\/g,
-    '/',
-  );
+  // Repo-relative path, derived by anchoring on a known top-level directory
+  // rather than stripping a root prefix.
+  //
+  // Two bugs this replaces: (1) the original used the ABSOLUTE path directly,
+  // so every `^apps/...` / `^backend/...` anchor below never matched and five
+  // of the six checks were dead; (2) a bare startsWith(root) strip also matched
+  // a SIBLING worktree — /Users/x/BrightPath-edge/... starts with
+  // /Users/x/BrightPath — producing the mangled "-edge/backend/src/..." which
+  // matches nothing either. Anchoring works from any worktree or checkout name.
   const abs = String(
     input?.tool_input?.file_path ?? input?.tool_input?.filePath ?? '',
   ).replace(/\\/g, '/');
-  const p =
-    root && abs.startsWith(root)
-      ? abs.slice(root.length).replace(/^\/+/, '')
-      : abs;
+  const m = abs.match(
+    /(?:^|\/)((?:backend|apps|packages|supabase|scripts|docs)\/.*)$/,
+  );
+  const p = m ? m[1] : abs;
   const text = String(
     input?.tool_input?.content ?? input?.tool_input?.new_string ?? '',
   );

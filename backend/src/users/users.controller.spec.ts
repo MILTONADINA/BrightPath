@@ -232,9 +232,26 @@ describe('UsersController', () => {
       expect(mockUsersService.clearMustChangePassword).not.toHaveBeenCalled();
     });
 
-    it('should terminate all sessions when no currentSessionId', async () => {
+    // Rotating a password must end every OTHER device, never the one the user
+    // is currently using. While user_sessions was unwritten this branch was a
+    // harmless no-op; now that sessions are tracked and SupabaseStrategy rejects
+    // revoked ones, blanket-terminating signs the user out the instant they set
+    // a new password.
+    it('falls back to the caller OWN session id when the client sends none', async () => {
       const mockSecurity = (controller as any).securityService;
-      await controller.markPasswordChanged(mockUser, {});
+      await controller.markPasswordChanged(
+        { ...mockUser, sessionId: 'jwt-sess-9' },
+        {},
+      );
+      expect(
+        mockSecurity.executeTerminateAllOtherSessions,
+      ).toHaveBeenCalledWith('user-1', 'jwt-sess-9');
+      expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
+    });
+
+    it('terminates everything only when no session id is available at all', async () => {
+      const mockSecurity = (controller as any).securityService;
+      await controller.markPasswordChanged({ ...mockUser, sessionId: null }, {});
       expect(mockSecurity.terminateAllSessions).toHaveBeenCalledWith('user-1');
     });
   });

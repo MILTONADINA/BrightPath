@@ -63,8 +63,13 @@ describe('global guard allowlist precedence', () => {
   // first, and after that the flag is clear so these become reachable.
   it('MFA enrolment is MFA-exempt but still behind the password guard', () => {
     const p = proto(SecurityMfaController);
+    // enable/verify ONLY. The admin `mfa/:userId/status` route takes an
+    // arbitrary userId and is ADMIN/PRINCIPAL/OWNER-only — inspecting another
+    // user's status is not part of becoming compliant, and every exemption
+    // widens the surface that bypasses the MFA gate. Self-service status lives
+    // on /security/2fa/status.
     const enrolment = Object.getOwnPropertyNames(p).filter((m) =>
-      /enable|verify|status/i.test(m),
+      /^(enableMfa|verifyMfa)$/i.test(m),
     );
     expect(enrolment.length).toBeGreaterThan(0);
     for (const m of enrolment) {

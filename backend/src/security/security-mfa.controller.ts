@@ -49,7 +49,11 @@ export class SecurityMfaController {
   ) {}
 
   // MFA
-  @AllowWithoutMfa()
+  // NOT @AllowWithoutMfa: this route takes an arbitrary :userId and is
+  // ADMIN/PRINCIPAL/OWNER-only, so it is for inspecting OTHER users' status —
+  // not part of becoming compliant, and every exemption widens the surface that
+  // bypasses the MFA gate. Self-service status is GET /security/2fa/status
+  // (@SkipRoles + @AllowWithoutMfa), which every role can reach.
   @Get('mfa/:userId/status')
   @ApiOperation({ summary: 'Get MFA status for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)

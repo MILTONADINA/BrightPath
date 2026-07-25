@@ -57,6 +57,12 @@ describe('SecurityService', () => {
               findMany: jest.fn(),
               create: jest.fn(),
             },
+            // recordLoginAttempt resolves the row's tenant from the profile
+            // when the caller does not supply one — a row with tenant_id NULL
+            // is invisible to both security-console readers.
+            profiles: {
+              findUnique: jest.fn().mockResolvedValue({ tenant_id: 't-prof' }),
+            },
             backup_codes: {
               findFirst: jest.fn(),
               create: jest.fn(),
@@ -274,13 +280,16 @@ describe('SecurityService', () => {
     it('should create a login attempt record on success', async () => {
       prisma.login_attempts.create.mockResolvedValue({ id: 'la1' });
 
-      await service.recordLoginAttempt('u1', '192.168.1.1', true);
+      await service.recordLoginAttempt('u1', '192.168.1.1', true, 't1');
 
+      // tenant_id is REQUIRED: both readers filter on an exact match, so a
+      // NULL-tenant row never appears in the security console.
       expect(prisma.login_attempts.create).toHaveBeenCalledWith({
         data: {
           user_id: 'u1',
           ip_address: '192.168.1.1',
           success: true,
+          tenant_id: 't1',
         },
       });
     });
@@ -290,11 +299,13 @@ describe('SecurityService', () => {
 
       await service.recordLoginAttempt('u1', '10.0.0.1', false);
 
+      // No tenant supplied -> resolved from the profile rather than left NULL.
       expect(prisma.login_attempts.create).toHaveBeenCalledWith({
         data: {
           user_id: 'u1',
           ip_address: '10.0.0.1',
           success: false,
+          tenant_id: 't-prof',
         },
       });
     });

@@ -60,6 +60,9 @@ describe('AuthSessionController', () => {
         'u-1',
         '203.0.113.7',
         true,
+        // 4th arg: the JWT tenant. Without it the row lands with tenant_id NULL
+        // and is invisible to the security console (both readers match exactly).
+        't-1',
       );
       // SG-2 'auth' critical-action audit row, tenant/user from the JWT.
       expect(security.logSecurityEvent).toHaveBeenCalledWith(
@@ -95,6 +98,7 @@ describe('AuthSessionController', () => {
         'u-2',
         '10.0.0.9',
         true,
+        't-2',
       );
     });
   });

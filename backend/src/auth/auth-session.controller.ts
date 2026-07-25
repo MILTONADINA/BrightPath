@@ -80,7 +80,7 @@ export class AuthSessionController {
     const ip = clientIp(req as unknown as ExpressRequest);
     // login_attempts row — anchors the failed-login lockout window and gives the
     // security console a row for this successful login.
-    await this.security.recordLoginAttempt(userId, ip, true);
+    await this.security.recordLoginAttempt(userId, ip, true, tenantId);
     // security_audit_events 'auth' critical-action row (SG-2). Swallow any error
     // so a logging hiccup never blocks the session.
     try {

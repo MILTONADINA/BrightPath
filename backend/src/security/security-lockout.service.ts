@@ -12,14 +12,40 @@ export class SecurityLockoutService {
 
   constructor(private prisma: PrismaService) {}
 
-  /** Throws on DB error — caller is responsible for catching and logging */
+  /**
+   * Throws on DB error — caller is responsible for catching and logging.
+   *
+   * `tenantId` is REQUIRED for the row to be visible. `login_attempts.tenant_id`
+   * is nullable (schema.prisma: `tenant_id String? @db.Uuid`) and both readers in
+   * security-login-attempts.service.ts filter on an exact `tenant_id` match, so
+   * a row written without one is invisible forever: the security console's login
+   * history returned [] for every user and the failed-login counter sat at 0
+   * while the rows existed in the table. An incident responder reads that as
+   * "no logins recorded". Falls back to the caller's profile when the caller
+   * could not supply one, so the row is still attributable.
+   */
   async recordLoginAttempt(
     userId: string,
     ip: string,
     success: boolean,
+    tenantId?: string,
   ): Promise<void> {
+    const resolvedTenantId =
+      tenantId ||
+      (
+        await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        })
+      )?.tenant_id ||
+      null;
     await this.prisma.login_attempts.create({
-      data: { user_id: userId, ip_address: ip, success },
+      data: {
+        user_id: userId,
+        ip_address: ip,
+        success,
+        tenant_id: resolvedTenantId,
+      },
     });
   }
 

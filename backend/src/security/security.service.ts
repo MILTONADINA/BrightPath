@@ -101,9 +101,10 @@ export class SecurityService {
     userId: string,
     ip: string,
     success: boolean,
+    tenantId?: string,
   ): Promise<void> {
     try {
-      await this.lockout.recordLoginAttempt(userId, ip, success);
+      await this.lockout.recordLoginAttempt(userId, ip, success, tenantId);
     } catch (error) {
       this.logger.error(
         'recordLoginAttempt failed',

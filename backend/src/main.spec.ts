@@ -12,6 +12,9 @@ const mockApp = {
   useGlobalPipes: jest.fn(),
   setGlobalPrefix: jest.fn(),
   listen: jest.fn().mockResolvedValue(undefined),
+  // SWAGGER_EXPORT mode closes the app instead of listening, so the export
+  // command terminates instead of leaking a live server.
+  close: jest.fn().mockResolvedValue(undefined),
   getUrl: jest.fn().mockResolvedValue('http://localhost:3000'),
 };
 
@@ -203,6 +206,15 @@ describe('main.ts bootstrap', () => {
   it('should export OpenAPI spec when SWAGGER_EXPORT=true', async () => {
     process.env.SWAGGER_EXPORT = 'true';
     const fs = require('fs');
+    // Export mode terminates the process once the spec is written; without
+    // this stub the real process.exit(0) would kill the jest worker.
+    const exitSpy = jest
+      .spyOn(process, 'exit')
+      .mockImplementation((() => undefined) as never);
+    // mockApp is module-level and shared, so earlier bootstraps in this file
+    // have already called listen(); scope the assertions to THIS run.
+    mockApp.listen.mockClear();
+    mockApp.close.mockClear();
 
     jest.isolateModules(() => {
       require('./main');
@@ -213,6 +225,11 @@ describe('main.ts bootstrap', () => {
       './openapi.json',
       expect.any(String),
     );
+    // ...and it must not leave a server running behind it.
+    expect(mockApp.listen).not.toHaveBeenCalled();
+    expect(mockApp.close).toHaveBeenCalled();
+    expect(exitSpy).toHaveBeenCalledWith(0);
+    exitSpy.mockRestore();
   });
 
   it('should restrict CORS origins in production (F-073 function-origin callback)', async () => {

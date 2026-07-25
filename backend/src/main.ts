@@ -23,6 +23,29 @@ async function bootstrap() {
 
   configureApp(app);
 
+  // SWAGGER_EXPORT mode writes openapi.json inside configureApp() and has no
+  // reason to serve traffic. It used to fall through to app.listen() and run
+  // forever, so every `npm run swagger:export` leaked a live server that had to
+  // be found and killed by hand (and, if one was still holding :3000, the next
+  // export died on EADDRINUSE). Shut down and return instead; closing the app
+  // releases the Prisma pool and the other handles so the process exits on its
+  // own, with no process.exit() to truncate pending writes.
+  if (process.env.SWAGGER_EXPORT === 'true') {
+    await app.close();
+    logger.log('OpenAPI spec exported — exiting without starting the server');
+    // close() is NOT sufficient on its own: initialised SDK clients (Firebase
+    // Admin in particular) keep handles open, so the process sat idle forever
+    // and had to be killed by hand — and a leftover one holding :3000 made the
+    // NEXT export die on EADDRINUSE. Exiting explicitly is safe here because
+    // openapi.json is already on disk (writeFileSync in app-setup) before this
+    // line runs, so there is nothing pending to truncate.
+    process.exit(0);
+    // Unreachable in production, but process.exit is stubbed under test — and a
+    // bare exit call is not a control-flow guarantee to a reader either. Return
+    // so export mode can never fall through into app.listen().
+    return;
+  }
+
   const port = process.env.PORT ?? 3000;
   await app.listen(port, '0.0.0.0');
 

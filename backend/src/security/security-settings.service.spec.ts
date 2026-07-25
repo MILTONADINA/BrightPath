@@ -120,7 +120,7 @@ describe('SecuritySettingsService', () => {
         id: 's-1',
         user_id: 'u-1',
         tenant_id: 't-1',
-        session_token: 'tok',
+        session_token: 'sess-uuid',
         expires_at: new Date('2026-12-31T00:00:00Z'),
         started_at: new Date('2026-01-01T00:00:00Z'),
       });
@@ -129,7 +129,10 @@ describe('SecuritySettingsService', () => {
         id: 's-1',
         user_id: 'u-1',
         tenant_id: 't-1',
-        access_token: 'tok',
+        // Renamed: the column holds Supabase's session_id (an identifier), not
+        // a bearer token — exposing it as access_token invited callers to send
+        // a UUID in an Authorization header.
+        session_id: 'sess-uuid',
         expires_at: '2026-12-31T00:00:00.000Z',
         created_at: '2026-01-01T00:00:00.000Z',
       });

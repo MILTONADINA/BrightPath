@@ -164,7 +164,12 @@ export class SecuritySettingsService {
       id: session.id,
       user_id: session.user_id,
       tenant_id: session.tenant_id ?? '',
-      access_token: session.session_token,
+      // NOT a credential. user_sessions.session_token now holds Supabase's
+      // `session_id` claim (a UUID identifying the device session), because
+      // nothing ever wrote this table before and a session id is what
+      // revocation needs to target. Exposing it as `access_token` would invite
+      // a caller to send a UUID as a bearer token.
+      session_id: session.session_token,
       expires_at: session.expires_at.toISOString(),
       created_at: (session.started_at ?? new Date()).toISOString(),
     };

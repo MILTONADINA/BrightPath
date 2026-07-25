@@ -21,9 +21,16 @@ import { SecurityService } from '../security/security.service';
 import { UpdateSessionSettingsDto } from './dto/auth.dto';
 import { upsertSessionSettings } from './auth-session-settings.util';
 import type { Request as ExpressRequest } from 'express';
+import { recordSuccessfulLogin } from './session-tracking.helper';
 
 interface AuthenticatedRequest extends Request {
-  user: { sub: string; tenant_id?: string };
+  user: {
+    sub: string;
+    tenant_id?: string;
+    /** Supabase session_id claim + token expiry, for device-session tracking. */
+    sessionId?: string | null;
+    exp?: number;
+  };
 }
 
 /** First non-empty client IP from x-forwarded-for / x-real-ip, else socket. */
@@ -75,28 +82,19 @@ export class AuthSessionController {
   @HttpCode(204)
   @ApiOperation({ summary: 'Record a successful login for the current user' })
   async recordLogin(@Request() req: AuthenticatedRequest): Promise<void> {
-    const userId = req.user.sub;
-    const tenantId = req.user.tenant_id || '';
     const ip = clientIp(req as unknown as ExpressRequest);
-    // login_attempts row — anchors the failed-login lockout window and gives the
-    // security console a row for this successful login.
-    await this.security.recordLoginAttempt(userId, ip, true, tenantId);
-    // security_audit_events 'auth' critical-action row (SG-2). Swallow any error
-    // so a logging hiccup never blocks the session.
-    try {
-      await this.security.logSecurityEvent({
-        tenant_id: tenantId,
-        user_id: userId,
-        event_type: 'login_success',
-        severity: 'low',
-        description: 'User logged in successfully',
-        ip_address: ip,
-      });
-    } catch (error) {
-      this.logger.warn(
-        `recordLogin audit event failed for ${userId}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+    await recordSuccessfulLogin(
+      { prisma: this.prisma, logger: this.logger, security: this.security },
+      {
+        userId: req.user.sub,
+        tenantId: req.user.tenant_id || '',
+        ip,
+        userAgent:
+          (req as unknown as ExpressRequest).headers['user-agent'] ?? null,
+        sessionId: req.user.sessionId,
+        exp: req.user.exp,
+      },
+    );
   }
 
   @Patch('session-settings')

@@ -84,7 +84,8 @@ export interface AuthSession {
   id: string;
   user_id: string;
   tenant_id: string;
-  access_token: string;
+  /** Device-session identifier (Supabase `session_id`) — NOT a bearer token. */
+  session_id: string;
   refresh_token?: string;
   expires_at: string;
   created_at: string;

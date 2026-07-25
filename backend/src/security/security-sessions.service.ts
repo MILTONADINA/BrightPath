@@ -20,10 +20,10 @@ export class SecuritySessionsService {
       select: { id: true },
     });
     if (!target) return [];
-    // Explicit select EXCLUDING session_token: it is a live bearer credential
-    // (returned as access_token to the session's own owner in getCurrentSession).
-    // This admin/principal-facing listing must never serialize it, or a lower-
-    // privileged same-tenant caller could replay a higher-priv user's token.
+    // Explicit select EXCLUDING session_token. It holds Supabase's session_id
+    // claim — an identifier, not a credential — but it is still the handle
+    // revocation targets, so this admin/principal-facing listing does not
+    // serialize other users' session handles.
     return this.prisma.user_sessions.findMany({
       where: { user_id: userId, is_active: true },
       orderBy: { last_active_at: 'desc' },

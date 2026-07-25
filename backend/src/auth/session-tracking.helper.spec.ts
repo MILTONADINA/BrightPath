@@ -1,0 +1,189 @@
+import { Logger } from '@nestjs/common';
+import {
+  isSessionRevoked,
+  recordUserSession,
+  sessionIdFromPayload,
+} from './session-tracking.helper';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * public.user_sessions had 14 read/update sites across 6 files and NOT ONE
+ * insert anywhere in the repo. So the "active devices" screen was permanently
+ * empty, and every sign-out-everywhere / lockout / offboarding revocation
+ * updated 0 rows — a security control the UI presented as working.
+ */
+describe('session tracking', () => {
+  const logger = new Logger('test');
+  let prisma: {
+    user_sessions: {
+      updateMany: jest.Mock;
+      create: jest.Mock;
+      findFirst: jest.Mock;
+    };
+  };
+
+  beforeEach(() => {
+    prisma = {
+      user_sessions: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        create: jest.fn().mockResolvedValue({}),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    };
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  const p = (over: Record<string, unknown> = {}) => ({
+    session_id: 'sess-1',
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    ...over,
+  });
+
+  describe('sessionIdFromPayload', () => {
+    it('reads Supabase’s required session_id claim', () => {
+      expect(sessionIdFromPayload(p())).toBe('sess-1');
+    });
+
+    it('returns null for a missing or non-string claim', () => {
+      expect(sessionIdFromPayload({})).toBeNull();
+      expect(sessionIdFromPayload({ session_id: 42 })).toBeNull();
+      expect(sessionIdFromPayload({ session_id: '' })).toBeNull();
+    });
+  });
+
+  describe('recordUserSession', () => {
+    it('CREATES the row nothing in the codebase ever created', async () => {
+      await recordUserSession(prisma as unknown as PrismaService, logger, {
+        userId: 'u-1',
+        tenantId: 't-1',
+        payload: p(),
+        ip: '10.0.0.1',
+        userAgent: 'Flutter/1.0',
+      });
+
+      expect(prisma.user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          user_id: 'u-1',
+          tenant_id: 't-1',
+          session_token: 'sess-1',
+          ip_address: '10.0.0.1',
+          user_agent: 'Flutter/1.0',
+          is_active: true,
+        }),
+      });
+    });
+
+    it('derives expires_at from the token exp (column is NOT NULL)', async () => {
+      const exp = Math.floor(Date.now() / 1000) + 1800;
+      await recordUserSession(prisma as unknown as PrismaService, logger, {
+        userId: 'u-1',
+        tenantId: 't-1',
+        payload: p({ exp }),
+        ip: null,
+        userAgent: null,
+      });
+
+      const data = prisma.user_sessions.create.mock.calls[0][0].data;
+      expect(data.expires_at).toEqual(new Date(exp * 1000));
+    });
+
+    // Refresh rather than stack, or the device list fills with duplicates of
+    // the same session on every sign-in.
+    it('refreshes an existing row instead of creating a duplicate', async () => {
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 1 });
+
+      await recordUserSession(prisma as unknown as PrismaService, logger, {
+        userId: 'u-1',
+        tenantId: 't-1',
+        payload: p(),
+        ip: null,
+        userAgent: null,
+      });
+
+      expect(prisma.user_sessions.create).not.toHaveBeenCalled();
+      expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'u-1', session_token: 'sess-1' },
+        }),
+      );
+    });
+
+    it('does nothing when the token carries no session_id', async () => {
+      await recordUserSession(prisma as unknown as PrismaService, logger, {
+        userId: 'u-1',
+        tenantId: 't-1',
+        payload: {},
+        ip: null,
+        userAgent: null,
+      });
+      expect(prisma.user_sessions.create).not.toHaveBeenCalled();
+      expect(prisma.user_sessions.updateMany).not.toHaveBeenCalled();
+    });
+
+    // Best-effort: a telemetry write must never block a user from signing in.
+    it('never throws when the write fails', async () => {
+      prisma.user_sessions.updateMany.mockRejectedValue(new Error('db down'));
+      await expect(
+        recordUserSession(prisma as unknown as PrismaService, logger, {
+          userId: 'u-1',
+          tenantId: 't-1',
+          payload: p(),
+          ip: null,
+          userAgent: null,
+        }),
+      ).resolves.toBeUndefined();
+    });
+  });
+
+  describe('isSessionRevoked', () => {
+    it('reports an explicitly deactivated session as revoked', async () => {
+      prisma.user_sessions.findFirst.mockResolvedValue({
+        is_active: false,
+        ended_at: null,
+      });
+      await expect(
+        isSessionRevoked(prisma as unknown as PrismaService, 'u-1', 'sess-1'),
+      ).resolves.toBe(true);
+    });
+
+    it('reports an ended session as revoked', async () => {
+      prisma.user_sessions.findFirst.mockResolvedValue({
+        is_active: true,
+        ended_at: new Date(),
+      });
+      await expect(
+        isSessionRevoked(prisma as unknown as PrismaService, 'u-1', 'sess-1'),
+      ).resolves.toBe(true);
+    });
+
+    it('treats a live session as NOT revoked', async () => {
+      prisma.user_sessions.findFirst.mockResolvedValue({
+        is_active: true,
+        ended_at: null,
+      });
+      await expect(
+        isSessionRevoked(prisma as unknown as PrismaService, 'u-1', 'sess-1'),
+      ).resolves.toBe(false);
+    });
+
+    // FAIL-OPEN on absence is deliberate and load-bearing: every session that
+    // predates this tracking, and every client that never calls the login hook,
+    // has no row. Treating "no row" as revoked would sign out the entire user
+    // base on deploy.
+    it('treats a MISSING row as no-opinion, not revoked', async () => {
+      prisma.user_sessions.findFirst.mockResolvedValue(null);
+      await expect(
+        isSessionRevoked(prisma as unknown as PrismaService, 'u-1', 'sess-1'),
+      ).resolves.toBe(false);
+    });
+
+    it('skips the lookup entirely without a session id', async () => {
+      await expect(
+        isSessionRevoked(prisma as unknown as PrismaService, 'u-1', null),
+      ).resolves.toBe(false);
+      expect(prisma.user_sessions.findFirst).not.toHaveBeenCalled();
+    });
+  });
+});

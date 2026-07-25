@@ -797,6 +797,15 @@ describe('OrganizationService', () => {
       // (clearAllMocks resets calls, not implementations), so give this block its
       // own resolving stub rather than inheriting that leak.
       mockPrismaService.$executeRaw = jest.fn().mockResolvedValue(1);
+      // The init authz guard reads profiles.tenant_id to detect an account that
+      // is already tenant-bound (offboarding deletes user_roles but leaves the
+      // profile pointing at the school). `profiles.findUnique` is shared across
+      // this file and other blocks leave a tenant-bearing profile on it, which
+      // would make every initialize test 403. These cases model genuine
+      // first-time signup, so pin it to an unbound profile here.
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: null,
+      });
     });
 
     it('should throw NotFoundException when country preset not found', async () => {

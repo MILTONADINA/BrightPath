@@ -8,6 +8,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { Entitlement } from './entitlements.service';
+import {
+  lastKnownGoodEntitlements,
+  resolveEntitlementsFallback,
+} from './entitlements-failclosed.helper';
 
 @Injectable()
 export class EntitlementsPlansService {
@@ -27,21 +31,20 @@ export class EntitlementsPlansService {
     const { error } = response;
     const data = response.data as Entitlement[] | null;
 
+    // R79: this used to substitute a hardcoded all-enabled/unlimited set, so a
+    // single RPC blip turned the paywall off product-wide and dropped every
+    // quota cap. Never invent an entitlement — see
+    // entitlements-failclosed.helper.ts for the resolve-or-deny policy.
     if (error) {
-      return [
-        {
-          feature_key: 'student_management',
-          is_enabled: true,
-          limit_value: null,
-        },
-        { feature_key: 'academics', is_enabled: true, limit_value: null },
-        { feature_key: 'finance', is_enabled: true, limit_value: null },
-        { feature_key: 'communication', is_enabled: true, limit_value: null },
-        { feature_key: 'reports', is_enabled: true, limit_value: null },
-      ];
+      this.logger.error(
+        `Entitlement RPC get_tenant_entitlements_v2 FAILED for tenant ${tenantId}: ${error.message}`,
+      );
+      return resolveEntitlementsFallback(this.prisma, tenantId, this.logger);
     }
 
-    return data || [];
+    const resolved = data || [];
+    lastKnownGoodEntitlements.set(tenantId, resolved);
+    return resolved;
   }
 
   async getActivePlans() {

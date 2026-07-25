@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
 import { OrganizationOnboardingService } from './organization-onboarding.service';
 import { applyPostRpcConfiguration } from './organization-init.steps';
+import { resolveInitializationScope } from './organization-init-authz.guard';
 
 type RpcResult = {
   tenant_id?: string;
@@ -39,20 +40,26 @@ export class OrganizationInitService {
     const countryCode = countryPreset.id;
     const currencyCode = dto.currency || countryPreset.currency || 'KES';
 
+    // Fail-closed authorization. The route is @SkipRoles() so that genuine
+    // first-time signup (no tenant, no roles) works, but a caller who ALREADY
+    // belongs to a tenant must not be able to mint a new one, re-point his own
+    // profile at it and self-grant school_admin. Throws ForbiddenException for
+    // that case; returns the tenant to resume for a legitimate signup retry.
     // F-005 idempotency: resume an existing tenant rather than calling the RPC
     // again (which creates a second orphaned tenant) on a retry.
     let initData: RpcResult | null = null;
-    const existing = await this.prisma.user_roles.findFirst({
-      where: { user_id: userId, role: { in: ['owner', 'school_admin'] } },
-      select: { tenant_id: true },
-    });
-    if (existing?.tenant_id) {
+    const { resumeTenantId } = await resolveInitializationScope(
+      this.prisma,
+      userId,
+      this.logger,
+    );
+    if (resumeTenantId) {
       const org = await this.prisma.organizations.findFirst({
-        where: { tenant_id: existing.tenant_id },
+        where: { tenant_id: resumeTenantId },
         select: { id: true },
       });
       initData = {
-        tenant_id: existing.tenant_id,
+        tenant_id: resumeTenantId,
         organization_id: org?.id ?? undefined,
         message: 'resumed',
       };

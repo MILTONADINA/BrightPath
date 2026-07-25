@@ -49,6 +49,10 @@ export class AiSettingsStore {
 
   /**
    * Gate a paid AI invocation before it is made:
+   *  (0) 403 AI_TENANT_UNRESOLVED when the caller has no resolvable tenant.
+   *      Both gates below are per-tenant rows; with no tenant there is no
+   *      toggle to read and no counter to bill, so the ONLY safe answer is
+   *      "deny" — see the fail-closed note on the guard clause.
    *  (1) 403 AI_FEATURE_DISABLED when the tenant explicitly disabled this
    *      feature (absent settings default to enabled), and
    *  (2) 429 AI_DAILY_LIMIT_REACHED once the tenant has used its configured
@@ -60,8 +64,30 @@ export class AiSettingsStore {
     tenantId: string,
     feature: AiFeatureToggle,
   ): Promise<void> {
-    if (!tenantId) return;
-    const settings = await this.getSettings(tenantId);
+    // FAIL CLOSED on an unresolvable tenant. `profiles.tenant_id` is nullable
+    // (`String? @db.Uuid`), and AiController passes `req.user?.tenant_id ?? ''`,
+    // so a principal with no profile tenant arrives here with ''. This used to
+    // `return` — skipping BOTH the feature toggle AND the daily spend cap — so
+    // such a caller could bill unlimited paid Anthropic invocations to the
+    // platform with nothing recorded against any tenant. There is no legitimate
+    // tenant-less caller of these endpoints: every AI route is gated on a
+    // tenant-bound role (admin/principal/teacher/hod) and no platform-admin
+    // console path calls them. An unmeterable invocation is refused, loudly.
+    const tenant = typeof tenantId === 'string' ? tenantId.trim() : '';
+    if (!tenant) {
+      this.logger.warn(
+        `AI invocation DENIED (fail-closed): unresolved tenant context for ` +
+          `feature=${feature}. The caller has no profiles.tenant_id, so the ` +
+          `feature toggle and daily_limit cannot be evaluated and the paid ` +
+          `call cannot be metered.`,
+      );
+      throw new ForbiddenException({
+        code: 'AI_TENANT_UNRESOLVED',
+        message:
+          'Your account is not linked to an organization, so AI features are unavailable. Contact your administrator.',
+      });
+    }
+    const settings = await this.getSettings(tenant);
     if (settings && settings[feature] === false) {
       throw new ForbiddenException({
         code: 'AI_FEATURE_DISABLED',
@@ -74,7 +100,7 @@ export class AiSettingsStore {
     try {
       used = await this.prisma.resource_usage_logs.count({
         where: {
-          tenant_id: tenantId,
+          tenant_id: tenant,
           action: AI_USAGE_ACTION,
           created_at: { gte: startOfUtcDay() },
         },
@@ -103,12 +129,21 @@ export class AiSettingsStore {
     tenantId: string,
     feature: AiFeatureToggle,
   ): Promise<void> {
-    if (!tenantId) return;
+    const tenant = typeof tenantId === 'string' ? tenantId.trim() : '';
+    if (!tenant) {
+      // Unreachable via the service paths (assertAllowed already denied an
+      // unresolved tenant above), but a silently-unmetered paid call is
+      // exactly the hole this fix closes — so if it ever happens, say so.
+      this.logger.warn(
+        `AI invocation NOT metered: no tenant context (feature=${feature}).`,
+      );
+      return;
+    }
     try {
       await this.prisma.resource_usage_logs.create({
         data: {
-          tenant_id: tenantId,
-          resource_id: tenantId,
+          tenant_id: tenant,
+          resource_id: tenant,
           action: AI_USAGE_ACTION,
           metadata: { feature },
         },

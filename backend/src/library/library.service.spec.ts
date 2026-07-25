@@ -62,6 +62,12 @@ describe('LibraryService', () => {
     staff: {
       findFirst: jest.fn(),
     },
+    // R46-01 (fail-closed): reservation create/cancel now derive caller
+    // privilege from public.user_roles instead of inferring it from the absence
+    // of a students row. These facade tests exercise the STAFF path.
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([{ role: 'librarian' }]),
+    },
     // R42-02: createBook validates a client-supplied organization_id against
     // the caller's tenant via assertOrganizationInTenant.
     organizations: {

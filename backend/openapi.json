@@ -190,7 +190,10 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Queue health snapshot"
+          },
+          "403": {
+            "description": "Caller has no tenant context and is not a platform admin"
           }
         },
         "summary": "Queue health: pending/failed counts + last errors",

@@ -1,0 +1,204 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
+import { OrganizationInitService } from './organization-init.service';
+import { OrganizationOnboardingService } from './organization-onboarding.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { InitializeOrgDto, SetupType } from './dto/initialize-org.dto';
+
+type RoleRow = { tenant_id: string | null; role?: string } | null;
+
+const dto = (over: Partial<InitializeOrgDto> = {}): InitializeOrgDto =>
+  ({
+    setupType: SetupType.STANDALONE,
+    orgName: 'Attacker School',
+    slug: 'attacker-school',
+    countryPresetId: 'KE',
+    currency: 'KES',
+    timezone: 'Africa/Nairobi',
+    locale: 'en',
+    ...over,
+  }) as InitializeOrgDto;
+
+describe('OrganizationInitService — /organization/initialize authorization', () => {
+  let service: OrganizationInitService;
+  let prisma: {
+    country_presets: { findUnique: jest.Mock };
+    user_roles: { findFirst: jest.Mock; create: jest.Mock };
+    organizations: {
+      findFirst: jest.Mock;
+      findMany: jest.Mock;
+      update: jest.Mock;
+      count: jest.Mock;
+      create: jest.Mock;
+    };
+    tenants: { update: jest.Mock };
+    profiles: { upsert: jest.Mock; findUnique: jest.Mock };
+    onboarding_state: { findFirst: jest.Mock; create: jest.Mock };
+    $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
+  };
+
+  /** owning = answer to the tenant-owning-role query, membership = any tenant role */
+  const setRoles = (owning: RoleRow, membership: RoleRow) =>
+    prisma.user_roles.findFirst.mockImplementation(
+      (args: { where: { role?: { in: string[] } } }) =>
+        Promise.resolve(args.where.role ? owning : membership),
+    );
+
+  beforeEach(async () => {
+    prisma = {
+      country_presets: {
+        findUnique: jest.fn().mockResolvedValue({ id: 'KE', currency: 'KES' }),
+      },
+      user_roles: { findFirst: jest.fn(), create: jest.fn() },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'org-existing' }),
+        findMany: jest.fn().mockResolvedValue([]),
+        update: jest.fn(),
+        count: jest.fn().mockResolvedValue(1),
+        create: jest.fn(),
+      },
+      tenants: { update: jest.fn() },
+      // findUnique: the init authz guard reads profiles.tenant_id — a profile
+      // can be tenant-bound with every user_roles row deleted (offboarding).
+      // null here = genuine first-time signup.
+      profiles: {
+        upsert: jest.fn(),
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: null }),
+      },
+      onboarding_state: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'onb-1' }),
+      },
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { tenant_id: 'tenant-new', organization_id: 'org-new' },
+        ]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        OrganizationInitService,
+        OrganizationOnboardingService,
+        { provide: PrismaService, useValue: prisma },
+      ],
+    }).compile();
+
+    service = module.get(OrganizationInitService);
+  });
+
+  it('DENIES a student of an existing tenant: no tenant minted, no profile re-point, no self-granted admin role', async () => {
+    setRoles(null, { tenant_id: 'tenant-victim', role: 'student' });
+
+    await expect(
+      service.initializeOrganization(
+        dto(),
+        'student-1',
+        'student@school.test',
+        'Student One',
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    // The signup RPC (which mints the tenant + grants 'admin') never runs…
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    // …the caller profile is never re-pointed at another tenant…
+    expect(prisma.profiles.upsert).not.toHaveBeenCalled();
+    // …and no school_admin/owner row is created for the caller.
+    expect(prisma.user_roles.create).not.toHaveBeenCalled();
+  });
+
+  it('DENIES a teacher of an existing tenant', async () => {
+    setRoles(null, { tenant_id: 'tenant-victim', role: 'teacher' });
+
+    await expect(
+      service.initializeOrganization(
+        dto({ setupType: SetupType.GROUP }),
+        'teacher-1',
+        'teacher@school.test',
+        'Teacher One',
+      ),
+    ).rejects.toThrow(/already belongs to an organization/i);
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('ALLOWS genuine first-time signup (no tenant, no roles) — the flow portal auth-helpers/setupService drives', async () => {
+    setRoles(null, null);
+
+    const result = await service.initializeOrganization(
+      dto(),
+      'fresh-user',
+      'founder@school.test',
+      'Founder',
+    );
+
+    expect(result).toEqual({ success: true, tenant_id: 'tenant-new' });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.profiles.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'fresh-user' },
+      }),
+    );
+    expect(prisma.user_roles.create).toHaveBeenCalledWith({
+      data: {
+        user_id: 'fresh-user',
+        tenant_id: 'tenant-new',
+        role: 'school_admin',
+      },
+    });
+  });
+
+  it('RESUMES the caller own tenant when it already holds owner (group signup retry)', async () => {
+    setRoles({ tenant_id: 'tenant-mine', role: 'owner' }, null);
+
+    const result = await service.initializeOrganization(
+      dto({ setupType: SetupType.GROUP }),
+      'founder',
+      'founder@school.test',
+      'Founder',
+    );
+
+    expect(result).toEqual({ success: true, tenant_id: 'tenant-mine' });
+    // No second orphan tenant is minted on the retry.
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
+      where: { tenant_id: 'tenant-mine' },
+      select: { id: true },
+    });
+  });
+
+  it("RESUMES for the raw 'admin' role the standalone signup RPC actually grants (retry after a post-RPC crash)", async () => {
+    setRoles({ tenant_id: 'tenant-mine', role: 'admin' }, null);
+
+    const result = await service.initializeOrganization(
+      dto(),
+      'founder',
+      'founder@school.test',
+      'Founder',
+    );
+
+    expect(result).toEqual({ success: true, tenant_id: 'tenant-mine' });
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('queries the tenant-owning roles the signup path grants', async () => {
+    setRoles(null, null);
+
+    await service.initializeOrganization(
+      dto(),
+      'fresh-user',
+      'founder@school.test',
+      'Founder',
+    );
+
+    const owningQuery = prisma.user_roles.findFirst.mock.calls[0][0] as {
+      where: { role: { in: string[] } };
+    };
+    expect(owningQuery.where.role.in).toEqual(
+      expect.arrayContaining(['owner', 'school_admin', 'admin']),
+    );
+  });
+});

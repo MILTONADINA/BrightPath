@@ -11,6 +11,7 @@ import {
   assertBorrowerInTenant,
   findOrCreateActiveReservation,
 } from './library.helpers';
+import { resolveReservationCaller } from './library-reservation-authz.guard';
 
 @Injectable()
 export class LibraryCirculationService {
@@ -18,23 +19,6 @@ export class LibraryCirculationService {
     private prisma: PrismaService,
     private books: LibraryBooksService,
   ) {}
-
-  /**
-   * Resolve the caller's own `students` row, if any. STUDENT callers own a
-   * students row keyed by their profile id; staff/librarian callers do not.
-   * Returns the students.id or null. (R46-01)
-   */
-  private async resolveCallerStudentId(
-    userId: string,
-    tenantId: string,
-  ): Promise<string | null> {
-    if (!userId) return null;
-    const student = await this.prisma.students.findFirst({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    return student?.id ?? null;
-  }
 
   // ========== RESERVATIONS ==========
   async createReservation(data: {
@@ -47,14 +31,19 @@ export class LibraryCirculationService {
 
     // R46-01: object-level authz. The Prisma DB role bypasses RLS, so a STUDENT
     // JWT could otherwise reserve a book in another student's name by passing a
-    // foreign studentId. When the caller owns a `students` row, pin the borrower
-    // to the caller's own id (ignore a client studentId that is not the caller).
-    // Staff/librarian callers (no student record) keep the client-supplied id.
-    const callerStudentId = await this.resolveCallerStudentId(
+    // foreign studentId. Privilege is derived from the caller's ROLE, not from
+    // the existence of a students row — an end-user-tier caller is pinned to
+    // their own students.id, and one whose students row cannot be resolved is
+    // DENIED (previously that fell through to the privileged branch).
+    // Staff callers (admin/librarian/teacher) keep the client-supplied id.
+    const caller = await resolveReservationCaller(
+      this.prisma,
       data.userId,
       data.tenantId,
     );
-    const studentId = callerStudentId ?? data.studentId;
+    const studentId = caller.isEndUserOnly
+      ? (caller.ownStudentId as string)
+      : data.studentId;
 
     // R10-02: the reservation borrower FK is client-supplied and the DB role
     // bypasses RLS, so validate the student belongs to the caller's tenant
@@ -82,25 +71,36 @@ export class LibraryCirculationService {
    *
    * R46-01 object-level authz: the Prisma DB role bypasses RLS, so tenant-scope
    * alone would let a STUDENT JWT cancel ANY classmate's reservation by
-   * enumerated UUID. When the caller owns a `students` row we require
-   * reservation.student_id === that student's id before cancelling; otherwise
-   * (staff/librarian callers, who have no student record) the @Roles gate plus
-   * tenant-scope is sufficient. A mismatch throws 404 to avoid an enumeration
-   * oracle. Mirrors assignment-files removeSubmissionFile.
+   * enumerated UUID. Privilege is derived from the caller's ROLE: an
+   * end-user-tier (student/parent) caller must own the reservation
+   * (reservation.student_id === their students.id) and is DENIED outright when
+   * no live students row resolves; staff callers (admin/librarian/teacher) rely
+   * on the @Roles gate plus tenant-scope. The caller is resolved BEFORE the
+   * reservation read so an unresolvable identity yields 403 without leaking
+   * whether the id exists; an ownership mismatch yields 404 to avoid an
+   * enumeration oracle. Mirrors assignment-files removeSubmissionFile.
    */
   async cancelReservation(
     reservationId: string,
     tenantId: string,
     userId: string,
   ) {
+    const caller = await resolveReservationCaller(
+      this.prisma,
+      userId,
+      tenantId,
+    );
+
     const reservation = await this.prisma.library_reservations.findFirst({
       where: { id: reservationId, tenant_id: tenantId },
       select: { id: true, student_id: true },
     });
     if (!reservation) throw new NotFoundException('Reservation not found');
 
-    const callerStudentId = await this.resolveCallerStudentId(userId, tenantId);
-    if (callerStudentId && reservation.student_id !== callerStudentId) {
+    if (
+      caller.isEndUserOnly &&
+      reservation.student_id !== caller.ownStudentId
+    ) {
       throw new NotFoundException('Reservation not found');
     }
 
@@ -151,7 +151,9 @@ export class LibraryCirculationService {
     // the fine paid. Use an atomic guarded write; count===0 means the fine is no
     // longer pending (already paid/waived by the racing request).
     // paid_date is @db.Date: write the tenant-local calendar day (UTC-midnight).
-    const paidDate = new Date(await resolveTenantLocalDate(this.prisma, tenantId));
+    const paidDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
     const { count } = await this.prisma.library_fines.updateMany({
       where: { id: fineId, tenant_id: tenantId, status: 'pending' },
       data: { status: 'paid', paid_date: paidDate },

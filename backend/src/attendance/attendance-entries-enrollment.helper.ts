@@ -1,5 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * Enrolment guard for the DIRECT attendance-entry write endpoints
@@ -50,4 +53,67 @@ export async function assertEntriesEnrolledInRecordClasses(
   for (const [classId, studentIds] of studentsByClass) {
     await validateStudentEnrollments([...studentIds], classId, tenantId);
   }
+}
+
+/**
+ * Prisma-only enrolment validation, so a caller that does not (and should not)
+ * depend on AttendanceBulkService can run the SAME check. Mirrors
+ * AttendanceBulkService.validateStudentEnrollments exactly: student_enrollments
+ * keys on class_section_id, so the class's sections are resolved first —
+ * filtering class_section_id BY a classes.id matches nothing.
+ */
+export async function validateStudentEnrollmentsForClass(
+  prisma: PrismaService,
+  studentIds: string[],
+  classId: string,
+  tenantId: string,
+): Promise<void> {
+  if (!studentIds.length) return;
+  const sections = await prisma.class_sections.findMany({
+    where: { class_id: classId, tenant_id: tenantId },
+    select: { id: true },
+    take: 200,
+  });
+  const sectionIds = sections.map((s) => s.id);
+  const enrolled = sectionIds.length
+    ? await prisma.student_enrollments.findMany({
+        where: {
+          student_id: { in: studentIds },
+          class_section_id: { in: sectionIds },
+          tenant_id: tenantId,
+          status: { in: ENROLLED_STATUSES },
+          deleted_at: null,
+        },
+        select: { student_id: true },
+        distinct: ['student_id'],
+        take: studentIds.length,
+      })
+    : [];
+  const found = new Set(enrolled.map((e) => e.student_id));
+  const missing = studentIds.filter((id) => !found.has(id));
+  if (missing.length) {
+    throw new DomainException(
+      ErrorCode.STUDENT_NOT_ENROLLED,
+      `Student(s) not enrolled in this class: ${missing.join(', ')}`,
+    );
+  }
+}
+
+
+/**
+ * Single-entry convenience wrapper. Keeps AttendanceRecordsService under the
+ * 200-line cap while running exactly the same check as the bulk path.
+ */
+export async function assertSingleEntryEnrolled(
+  prisma: PrismaService,
+  entry: Prisma.attendance_entriesUncheckedCreateInput,
+  tenantId: string,
+): Promise<void> {
+  await assertEntriesEnrolledInRecordClasses(
+    prisma,
+    [entry],
+    tenantId,
+    (ids, classId, tenant) =>
+      validateStudentEnrollmentsForClass(prisma, ids, classId, tenant),
+  );
 }

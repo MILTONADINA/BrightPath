@@ -152,11 +152,24 @@ export class SecuritySettingsService {
     return 'desktop';
   }
 
-  /** Current active session for the caller, or null when none exists. */
-  async getCurrentSession(userId: string) {
+  /**
+   * The CALLER'S OWN session, identified by the `session_id` claim on their JWT.
+   *
+   * This used to return the user's most-recently-active row. That was harmless
+   * only while user_sessions was never written; once it is populated, a user
+   * signed in on two devices gets whichever device was active last — so a UI
+   * that uses this to mean "this device" would terminate the WRONG session,
+   * i.e. sign you out and leave the other one alive. Falls back to
+   * most-recently-active only for a token with no session_id (nothing to match).
+   */
+  async getCurrentSession(userId: string, sessionId?: string | null) {
     if (!userId) return null;
     const session = await this.prisma.user_sessions.findFirst({
-      where: { user_id: userId, is_active: true },
+      where: {
+        user_id: userId,
+        is_active: true,
+        ...(sessionId ? { session_token: sessionId } : {}),
+      },
       orderBy: { last_active_at: 'desc' },
     });
     if (!session) return null;

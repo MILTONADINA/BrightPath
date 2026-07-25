@@ -131,5 +131,12 @@ if [ -n "$STUBS" ]; then
   echo "FAIL: mutation-test stub left in source:"; echo "$STUBS"; fail=1
 else echo "PASS"; fi
 
+hr; echo "[11] Assertion-free spec ratchet. 2,461 blocks of the form"
+echo "     try { await x(); } catch (_) {} execute code, swallow every"
+echo "     exception and assert NOTHING — they inflate the 99/99/99/80 coverage"
+echo "     gate while protecting nothing. Count may only go DOWN."
+sh scripts/assertion-free-spec-ratchet.sh
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

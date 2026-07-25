@@ -196,7 +196,15 @@ pnpm --filter backend swagger:export # Generate OpenAPI spec (backend/openapi.js
   `*.controller.ts` ≤150, portal src ≤300, flutter lib ≤200. Specs are exempt.
   Over the cap → extract to a new `-helper.ts`/`-guard.ts` file (uncapped).
 - Semgrep rules live in `.claude/semgrep/` (`brightpath-invariants.yml`) — add new
-  invariant checks there, not as one-off scripts.
+  invariant checks there, not as one-off scripts. They are ENFORCED as a ratchet by
+  `scripts/semgrep-invariants-ratchet.sh` (gate 8 of `ci-local-gates.sh`, and a step in
+  `.github/workflows/security.yml`): the finding count may never exceed
+  `.semgrep-baseline`. Until 2026-07-25 nothing ran this file at all — the CI semgrep
+  job passed only registry rulesets and ended in `|| true`. When you drive the count
+  down, tighten it: `bash scripts/semgrep-invariants-ratchet.sh --update`.
+  The 54-finding baseline is 53 `no-float-money` hits (a regex that also matches
+  `amount: number` on already-converted values) plus one real
+  `no-supabase-from-in-clients` violation in the portal signup consent path.
 - `docs/audit/VERIFICATION.md` is the canonical verification battery. Re-run the relevant
   section (or `/verify`) before marking ANY finding or register entry CLOSED.
 - CI gate `openapi-freshness` (`.github/workflows/code-quality-gates.yml`) fails PRs that

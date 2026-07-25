@@ -27,6 +27,13 @@ jobs:
       - run: semgrep scan --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --json > semgrep-report.json || true
       - uses: actions/upload-artifact@v4
         with: { name: semgrep-report, path: semgrep-report.json }
+      # The repo's OWN invariant rules (.claude/semgrep/) were never run by this
+      # job — it passed registry rulesets only, and `|| true` meant nothing
+      # could fail anyway. This step DOES gate: it fails when the custom
+      # invariant count rises above the checked-in .semgrep-baseline.
+      - name: Custom invariant ratchet (.claude/semgrep/)
+        # `sh`, not `bash` — this job's container is Alpine-based.
+        run: sh scripts/semgrep-invariants-ratchet.sh
 
   secret-scan:
     # Skip on dependabot PRs — dependabot's GITHUB_TOKEN is read-only and

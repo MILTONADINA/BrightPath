@@ -88,5 +88,12 @@ sys.exit(1 if bad else 0)
 PY
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[8] Custom semgrep invariants (.claude/semgrep/) — ratchet."
+echo "    These rules are named in CLAUDE.md and as check S4 in VERIFICATION.md"
+echo "    but nothing ran them: the CI semgrep job passes only registry rulesets"
+echo "    and ends in '|| true'. Skips cleanly if semgrep is not installed."
+bash scripts/semgrep-invariants-ratchet.sh
+[ $? -ne 0 ] && fail=1
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

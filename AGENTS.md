@@ -186,6 +186,62 @@ pnpm --filter backend swagger        # Generate OpenAPI spec
 | `docs/architecture/ROUTE_CLASSIFICATION.md` | Route-level surface classification |
 | `docs/architecture/guardrails/SURFACE_GUARDRAILS.md` | Per-surface rules |
 
+### Audit guards (2026-06-10)
+
+- PreToolUse hooks in `.claude/hooks/` enforce edits mechanically: `god-files-guard.mjs`
+  (denies growing over-limit files), `guard-invariants.mjs` (architecture invariants),
+  `guard-dangerous-bash.mjs`. Don't fight a deny — fix the underlying violation.
+- God-file caps (plan edits UNDER them): backend `*.service.ts` ≤200 lines,
+  `*.controller.ts` ≤150, portal src ≤300, flutter lib ≤200. Specs are exempt.
+  Over the cap → extract to a new `-helper.ts`/`-guard.ts` file (uncapped).
+- Semgrep rules live in `.claude/semgrep/` (`brightpath-invariants.yml`) — add new
+  invariant checks there, not as one-off scripts. They are ENFORCED as a ratchet by
+  `scripts/semgrep-invariants-ratchet.sh` (gate 8 of `ci-local-gates.sh`, and a step in
+  `.github/workflows/security.yml`): the finding count may never exceed
+  `.semgrep-baseline`. Until 2026-07-25 nothing ran this file at all — the CI semgrep
+  job passed only registry rulesets and ended in `|| true`. When you drive the count
+  down, tighten it: `bash scripts/semgrep-invariants-ratchet.sh --update`.
+  The 54-finding baseline is 53 `no-float-money` hits (a regex that also matches
+  `amount: number` on already-converted values) plus one real
+  `no-supabase-from-in-clients` violation in the portal signup consent path.
+- `docs/audit/VERIFICATION.md` is the canonical verification battery. Re-run the relevant
+  section (or `/verify`) before marking ANY finding or register entry CLOSED.
+- CI gate `openapi-freshness` (`.github/workflows/code-quality-gates.yml`) fails PRs that
+  change controllers/DTOs without regenerating `backend/openapi.json`
+  (`cd backend && npm run swagger:export`) — keeps the Dart SDK contract honest.
+
+### Verification battery (run before claiming anything is fixed)
+
+- Backend (authoritative): check `docker info` FIRST — a dead daemon makes the run
+  "exit 0" with an empty log (false green); start with `open -a Docker`. Then:
+  `docker run --rm -v "$PWD/backend":/app -v bp_nm:/app/node_modules -v bp_npmcache:/root/.npm -w /app node:24 bash -c "npm run test:cov -- --maxWorkers=2"`
+  Mount `backend/`, NOT the repo root (`test:cov` lives in backend/package.json).
+  Named volumes bp_nm/bp_npmcache are required (npm registry flaky from macOS VM).
+  Coverage gate: 99/99/99/80 (lines/stmts/funcs/branches).
+- Fast local CI mirror: `bash scripts/ci-local-gates.sh` — 6 gates (god-files ×4,
+  unbounded findMany, tsc build). tsc gate matters: ts-jest is transpile-only, so
+  unit tests DON'T catch type errors that break the deploy build.
+- Edge functions: `deno test --no-lock --no-check --allow-all supabase/functions/<fn>/<test>.ts`
+  (`--no-check` required: `deno check` fails on a pre-existing npm:@types/node
+  resolution issue unrelated to your change).
+
+### Recurring correctness invariants (75 audit rounds keep re-finding these)
+
+- Backend Prisma connects as **service_role → BYPASSES RLS**. An explicit
+  `tenant_id` in every WHERE is the ONLY tenant isolation on the backend path.
+- supabase-js (edge functions) **resolves with `{ error }`, never throws** — an
+  unchecked `.insert()/.update()/.rpc()` silently swallows failures. Check every
+  write whose loss leaves money/auth/entitlement state inconsistent.
+- `@db.Decimal` serializes to a JSON **string**. Before any date/money fix,
+  verify the actual column type (`@db.Date` vs `@db.Timestamptz`) in
+  `backend/prisma/schema.prisma` — on the CORRECT model, not a same-named column.
+- Student soft-delete cascades ONLY to **active memberships** (enrolments, beds,
+  transport — see `student-soft-delete.helper.ts`). Financial and academic
+  history is retained BY DESIGN — do not "fix" withdrawn students out of
+  financial reports or grade exports.
+
+---
+
 ---
 
 ## Do / Don't Quick Reference

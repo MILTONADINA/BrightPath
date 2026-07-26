@@ -226,16 +226,17 @@ describe('files-storage-gc.helper', () => {
 
   const dueRow = { id: 'f1', path: PATH, tenant_id: TENANT };
 
-  const makeReaperPrisma = (rows: typeof dueRow[], over: Record<string, jest.Mock> = {}) =>
+  const makeReaperPrisma = (
+    rows: (typeof dueRow)[],
+    over: Record<string, jest.Mock> = {},
+  ) =>
     ({
       file_records: {
         // Honour the keyset cursor: the reaper now walks PAST unpurgeable rows,
         // so a fake that ignores `id: { gt: cursor }` would loop forever.
         findMany: jest.fn((args: { where?: { id?: { gt?: string } } }) => {
           const after = args?.where?.id?.gt;
-          const start = after
-            ? rows.findIndex((r) => r.id === after) + 1
-            : 0;
+          const start = after ? rows.findIndex((r) => r.id === after) + 1 : 0;
           return Promise.resolve(rows.slice(start));
         }),
         findFirst: jest.fn().mockResolvedValue(null),
@@ -260,8 +261,8 @@ describe('files-storage-gc.helper', () => {
     // The locator row goes too: it carries PII of its own (file_name, path)
     // and file_records has no purged_at column to mark instead.
     expect(
-      (prisma as unknown as { file_records: { delete: jest.Mock } }).file_records
-        .delete,
+      (prisma as unknown as { file_records: { delete: jest.Mock } })
+        .file_records.delete,
     ).toHaveBeenCalledWith({ where: { id: 'f1' } });
   });
 
@@ -310,7 +311,11 @@ describe('files-storage-gc.helper', () => {
   });
 
   it('REFUSES to remove a path that is not a safe tenant-scoped key', async () => {
-    const rogue = { id: 'f2', path: '../other-tenant/secret.pdf', tenant_id: TENANT };
+    const rogue = {
+      id: 'f2',
+      path: '../other-tenant/secret.pdf',
+      tenant_id: TENANT,
+    };
     const del = jest.fn();
     const prisma = makeReaperPrisma([rogue], { delete: del });
 

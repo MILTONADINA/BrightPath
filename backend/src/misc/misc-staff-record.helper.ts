@@ -2,10 +2,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { generateStaffNumber } from '../staff/staff-number.util';
 
-type StaffCreateData = Omit<
-  Prisma.staffUncheckedCreateInput,
-  'staff_number'
->;
+type StaffCreateData = Omit<Prisma.staffUncheckedCreateInput, 'staff_number'>;
 
 /**
  * Create the staff row, minting a high-entropy fallback staff_number when the

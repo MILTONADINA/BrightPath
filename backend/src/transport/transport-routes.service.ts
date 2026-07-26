@@ -48,7 +48,9 @@ export class TransportRoutesService {
         // withdrawn student keeps inflating the dashboard's rider total).
         _count: {
           select: {
-            transport_assignments: { where: { students: { deleted_at: null } } },
+            transport_assignments: {
+              where: { students: { deleted_at: null } },
+            },
           },
         },
       },

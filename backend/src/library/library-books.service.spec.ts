@@ -176,4 +176,3 @@ describe('LibraryBooksService — retirement (is_active) is an effective remedy'
     expect(where.category).toBe('fiction');
   });
 });
-

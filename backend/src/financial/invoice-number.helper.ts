@@ -25,11 +25,19 @@ function isInvoiceNumberCollision(e: unknown): boolean {
     return false;
   }
   const target = e.meta?.target;
-  const flat = Array.isArray(target) ? target.join(',') : String(target ?? '');
+  const flat =
+    typeof target === 'string'
+      ? target
+      : Array.isArray(target) &&
+          target.every((part): part is string => typeof part === 'string')
+        ? target.join(',')
+        : target == null
+          ? ''
+          : null;
   // Undefined target (some drivers omit it) is treated as an invoice_number
   // collision so the retry still fires; a different named unique constraint
   // (e.g. the client_request_id PK) must NOT be silently regenerated.
-  return flat === '' || flat.includes('invoice_number');
+  return flat !== null && (flat === '' || flat.includes('invoice_number'));
 }
 
 // Typed off PrismaClient so the real (overloaded) delegate and the test mock
@@ -55,9 +63,9 @@ export async function createInvoiceWithNumberRetry(
         options?.include !== undefined
           ? { data, include: options.include }
           : { data };
-      return (await delegate.create(
+      return await delegate.create(
         args as unknown as Prisma.invoicesCreateArgs,
-      )) as invoices;
+      );
     } catch (e) {
       if (isInvoiceNumberCollision(e)) {
         lastErr = e;

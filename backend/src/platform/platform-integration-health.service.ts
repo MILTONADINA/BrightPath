@@ -2,10 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type IntegrationHealthStatus =
-  | 'operational'
-  | 'degraded'
-  | 'down'
-  | 'not_configured';
+  'operational' | 'degraded' | 'down' | 'not_configured';
 
 export interface IntegrationHealth {
   id: string;

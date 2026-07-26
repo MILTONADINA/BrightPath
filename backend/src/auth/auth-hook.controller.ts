@@ -1,6 +1,12 @@
 import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+} from 'class-validator';
 import { Public } from './public.decorator';
 import { AllowWithoutMfa } from './allow-without-mfa.decorator';
 import { AuthHookSecretGuard } from './auth-hook-secret.guard';

@@ -40,7 +40,9 @@ export class IntegrationsCountryConfigService {
    * payment gateways configured for it. Returns null when the caller has no
    * tenant or the tenant row is missing (honest empty state).
    */
-  async countryConfig(userId: string): Promise<CountryIntegrationConfig | null> {
+  async countryConfig(
+    userId: string,
+  ): Promise<CountryIntegrationConfig | null> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return null;
 

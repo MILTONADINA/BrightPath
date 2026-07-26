@@ -37,7 +37,9 @@ describe('buildCreatedAtRange', () => {
 
 describe('csv', () => {
   it('splits a comma list into an in-filter and keeps a single token as equality', () => {
-    expect(csv('pending,processing')).toEqual({ in: ['pending', 'processing'] });
+    expect(csv('pending,processing')).toEqual({
+      in: ['pending', 'processing'],
+    });
     expect(csv('pending')).toBe('pending');
   });
 });

@@ -19,9 +19,7 @@ describe('buildInvitationEmailHtml', () => {
 
     // The raw payload must NOT appear verbatim — it must be entity-escaped.
     expect(html).not.toContain('<img src=x onerror=alert(1)>');
-    expect(html).toContain(
-      '&lt;img src=x onerror=alert(1)&gt;',
-    );
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
   });
 
   it('escapes injecting role and email fields', () => {

@@ -121,4 +121,3 @@ export function assertBookBorrowable(
     throw new BadRequestException('No copies available for borrowing');
   }
 }
-

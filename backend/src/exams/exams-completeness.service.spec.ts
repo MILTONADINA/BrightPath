@@ -26,17 +26,26 @@ describe('ExamsCompletenessService.getMissingGrades (R44 — full-set)', () => {
           {
             id: 'e1',
             student_id: 's1',
-            students: { admission_number: 'A1', profiles: { full_name: 'Ada' } },
+            students: {
+              admission_number: 'A1',
+              profiles: { full_name: 'Ada' },
+            },
           },
           {
             id: 'e2',
             student_id: 's2',
-            students: { admission_number: 'A2', profiles: { full_name: 'Bob' } },
+            students: {
+              admission_number: 'A2',
+              profiles: { full_name: 'Bob' },
+            },
           },
           {
             id: 'e3',
             student_id: 's3',
-            students: { admission_number: 'A3', profiles: { full_name: 'Cid' } },
+            students: {
+              admission_number: 'A3',
+              profiles: { full_name: 'Cid' },
+            },
           },
         ]),
       },
@@ -48,12 +57,14 @@ describe('ExamsCompletenessService.getMissingGrades (R44 — full-set)', () => {
     ]);
     expect((prisma as any).grades.groupBy).toHaveBeenCalledTimes(1);
     // groupBy where is tenant-scoped.
-    expect((prisma as any).grades.groupBy.mock.calls[0][0].where).toMatchObject({
-      tenant_id: 't1',
-      assessment_id: 'a1',
-      subject_id: 'sub1',
-      class_section_id: 'cs1',
-    });
+    expect((prisma as any).grades.groupBy.mock.calls[0][0].where).toMatchObject(
+      {
+        tenant_id: 't1',
+        assessment_id: 'a1',
+        subject_id: 'sub1',
+        class_section_id: 'cs1',
+      },
+    );
   });
 
   it('falls back to Unknown / empty admission when the student profile is missing', async () => {

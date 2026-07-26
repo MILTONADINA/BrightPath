@@ -86,11 +86,11 @@ export class FinancialPaymentsService {
         tenant_id: tenantId,
         student_id: studentId,
         amount,
-        payment_method: data.payment_method as string,
+        payment_method: data.payment_method,
         payment_date: paymentDate,
         status: 'completed',
         payment_reference: ref,
-        notes: data.notes as string | undefined,
+        notes: data.notes,
         invoice_id: invoiceId,
         processed_by: userId,
       });

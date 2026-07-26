@@ -107,7 +107,10 @@ describe('CheckConflictsDto', () => {
     const over = await validate(
       plainToInstance(UpcomingEventsQueryDto, { limit: '5000' }),
     );
-    expect(over.find((e: { property: string }) => e.property === 'limit')?.constraints?.max).toBeDefined();
+    expect(
+      over.find((e: { property: string }) => e.property === 'limit')
+        ?.constraints?.max,
+    ).toBeDefined();
   });
   it('should validate CreateAcademicYearCalendarDto terms', async () => {
     const { plainToInstance } = require('class-transformer');

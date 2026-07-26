@@ -54,7 +54,9 @@ describe('NotificationService', () => {
     // in-tenant AND published. Default: a published assessment so the happy
     // path proceeds; the not-found / not-published cases override per-test.
     assessments: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'assess-1', is_published: true }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'assess-1', is_published: true }),
     },
     public_users: {
       findUnique: jest.fn(),

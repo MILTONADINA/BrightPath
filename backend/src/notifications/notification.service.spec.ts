@@ -61,7 +61,9 @@ describe('NotificationService', () => {
     // in-tenant AND published. Default: a published assessment so the happy
     // path proceeds; not-found / not-published cases override per-test.
     assessments: {
-      findFirst: jest.fn().mockResolvedValue({ id: 'assess-1', is_published: true }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'assess-1', is_published: true }),
     },
     // fanOutGradeRelease resolves the FULL DISTINCT recipient set DB-side via
     // $queryRaw (SELECT DISTINCT s.profile_id …) with NO row cap — a large

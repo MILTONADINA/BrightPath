@@ -323,9 +323,9 @@ describe('CommunicationBroadcastDispatchService', () => {
     );
     // …and the dedup lookup includes that fingerprint, so staff is NOT matched
     // against the parent broadcast.
-    expect(
-      prisma.broadcast_logs.findFirst.mock.calls[1][0].where.subject,
-    ).toBe('role:teacher');
+    expect(prisma.broadcast_logs.findFirst.mock.calls[1][0].where.subject).toBe(
+      'role:teacher',
+    );
     // BOTH broadcasts dispatch — the second is never suppressed.
     expect(prisma.broadcast_logs.create).toHaveBeenCalledTimes(2);
     expect(notifications.createBulkNotifications).toHaveBeenCalledTimes(2);

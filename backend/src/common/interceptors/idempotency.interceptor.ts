@@ -98,7 +98,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
           tap((response) => {
             void this.complete(storageKey, response);
           }),
-          catchError((err) => {
+          catchError((err: unknown) => {
             // The mutation genuinely FAILED. Release our PENDING reservation so
             // a legitimate retry of the failed request is not misleadingly
             // 409'd for its 60s TTL. complete() runs only on success, so on
@@ -235,7 +235,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
         where: {
           key,
           response: {
-            equals: IdempotencyInterceptor.PENDING as Prisma.InputJsonValue,
+            equals: IdempotencyInterceptor.PENDING,
           },
         },
       });

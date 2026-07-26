@@ -15,9 +15,7 @@ describe('AdminCostMetricsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AdminCostMetricsController],
-      providers: [
-        { provide: AdminCostMetricsService, useValue: mockService },
-      ],
+      providers: [{ provide: AdminCostMetricsService, useValue: mockService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

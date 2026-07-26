@@ -126,13 +126,14 @@ describe('GradesTeacherStatsService', () => {
     ]);
     mockPrisma.assessments.count.mockResolvedValue(0);
     mockPrisma.assignment_submissions.count.mockResolvedValue(0);
-    mockPrisma.grades.aggregate.mockResolvedValue({ _avg: { percentage: null } });
+    mockPrisma.grades.aggregate.mockResolvedValue({
+      _avg: { percentage: null },
+    });
 
     await service.getAssessmentStats('user-1', 'tenant-1');
 
     // The upcoming-count is the SECOND assessments.count call.
-    const upcomingWhere =
-      mockPrisma.assessments.count.mock.calls[1][0].where;
+    const upcomingWhere = mockPrisma.assessments.count.mock.calls[1][0].where;
     const gte: Date = upcomingWhere.due_date.gte;
     // A date-only boundary sits at UTC midnight — the raw `new Date()` instant
     // would carry a non-zero time-of-day (this test would then fail).

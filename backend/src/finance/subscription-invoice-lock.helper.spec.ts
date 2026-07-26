@@ -87,9 +87,8 @@ describe('applySubscriptionCoverage', () => {
       total: 1000,
       now,
     });
-    const where = (
-      tx.subscription_payments.aggregate as unknown as jest.Mock
-    ).mock.calls[0][0].where;
+    const where = (tx.subscription_payments.aggregate as unknown as jest.Mock)
+      .mock.calls[0][0].where;
     expect(where).toEqual({
       tenant_id: 't1',
       invoice_id: 'inv-1',

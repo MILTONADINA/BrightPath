@@ -14,6 +14,7 @@ import {
 import { assertPatronInTenant } from './jss-clubs-fk-guard';
 import { assertClubHasNoMembers } from './jss-clubs-delete-guard';
 import { JssClubMembershipService } from './jss-club-membership.service';
+import { createClubIdempotently } from './jss-clubs-create.helper';
 
 @Injectable()
 export class JssClubsService {
@@ -53,7 +54,10 @@ export class JssClubsService {
       take: 100,
     });
     // R70: a soft-deleted patron keeps pointing here (no cascade) — hide them.
-    return clubs.map((c) => ({ ...c, staff: c.staff?.deleted_at ? null : c.staff }));
+    return clubs.map((c) => ({
+      ...c,
+      staff: c.staff?.deleted_at ? null : c.staff,
+    }));
   }
 
   async getClubMemberships(
@@ -117,31 +121,12 @@ export class JssClubsService {
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
     // R18-02: client patron_id (→staff) must be in-tenant; getClubs joins staff:true.
     await assertPatronInTenant(this.prisma, profile.tenant_id, data.patron_id);
-    // R92 idempotency: dedup identically-named clubs in the same scope so a
-    // double-submit / replay returns the prior row instead of a duplicate.
-    const existing = await this.prisma.student_clubs.findFirst({
-      where: {
-        tenant_id: profile.tenant_id,
-        organization_id: profile.organization_id ?? null,
-        name: data.name,
-      },
-    });
-    if (existing) return existing;
-    return this.prisma.student_clubs.create({
-      data: {
-        tenant_id: profile.tenant_id,
-        // Persist the scope the dedup keys on so a replay matches the prior row.
-        organization_id: profile.organization_id ?? null,
-        name: data.name,
-        category: data.category ?? null,
-        description: data.description ?? null,
-        patron_id: data.patron_id ?? null,
-        meeting_schedule: data.meeting_schedule ?? null,
-        meeting_location: data.meeting_location ?? null,
-        max_members: data.max_members ?? null,
-        requirements: data.requirements ?? null,
-      },
-    });
+    return createClubIdempotently(
+      this.prisma,
+      profile.tenant_id,
+      profile.organization_id ?? null,
+      data,
+    );
   }
 
   async updateClub(userId: string, clubId: string, data: UpdateClubDto) {

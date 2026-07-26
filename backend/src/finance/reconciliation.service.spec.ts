@@ -140,7 +140,9 @@ describe('ReconciliationService', () => {
       jest
         .spyOn(engine, 'reconcilePayment')
         .mockRejectedValue(
-          new Error('column "tenant_secret" violates constraint payments_secret_idx'),
+          new Error(
+            'column "tenant_secret" violates constraint payments_secret_idx',
+          ),
         );
 
       const result = await service.autoMatchAll('tenant-1');
@@ -541,7 +543,9 @@ describe('ReconciliationService', () => {
       );
       (mockPrismaService as any).credit_notes = {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        findFirst: jest.fn().mockResolvedValue({ remaining_balance: 0, currency: 'KES' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ remaining_balance: 0, currency: 'KES' }),
       };
       (mockPrismaService as any).credit_note_applications = {
         create: jest.fn().mockResolvedValue({}),
@@ -628,7 +632,9 @@ describe('ReconciliationService', () => {
       );
       (mockPrismaService as any).credit_notes = {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        findFirst: jest.fn().mockResolvedValue({ remaining_balance: 150, currency: 'KES' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ remaining_balance: 150, currency: 'KES' }),
       };
       (mockPrismaService as any).credit_note_applications = {
         create: jest.fn().mockResolvedValue({}),
@@ -681,7 +687,9 @@ describe('ReconciliationService', () => {
       );
       (mockPrismaService as any).credit_notes = {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        findFirst: jest.fn().mockResolvedValue({ remaining_balance: 10, currency: 'KES' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ remaining_balance: 10, currency: 'KES' }),
       };
       (mockPrismaService as any).credit_note_applications = {
         create: jest.fn().mockResolvedValue({}),
@@ -711,7 +719,9 @@ describe('ReconciliationService', () => {
       );
       (mockPrismaService as any).credit_notes = {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        findFirst: jest.fn().mockResolvedValue({ remaining_balance: 70, currency: 'KES' }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ remaining_balance: 70, currency: 'KES' }),
       };
       (mockPrismaService as any).credit_note_applications = {
         create: jest.fn().mockResolvedValue({}),

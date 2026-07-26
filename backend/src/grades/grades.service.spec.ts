@@ -2993,7 +2993,9 @@ describe('GradesService', () => {
       (mockPrismaService as any).$transaction = jest
         .fn()
         .mockImplementation(async (fn) =>
-          fn({ grades: { findFirst: jest.fn().mockResolvedValue(null), create } }),
+          fn({
+            grades: { findFirst: jest.fn().mockResolvedValue(null), create },
+          }),
         );
 
       const result = await service.importGrades(

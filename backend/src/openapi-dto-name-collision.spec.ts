@@ -11,7 +11,8 @@ function sourceFiles(directory: string): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const target = path.join(directory, entry.name);
     if (entry.isDirectory()) return sourceFiles(target);
-    if (!entry.name.endsWith('.ts') || entry.name.endsWith('.spec.ts')) return [];
+    if (!entry.name.endsWith('.ts') || entry.name.endsWith('.spec.ts'))
+      return [];
     return [target];
   });
 }

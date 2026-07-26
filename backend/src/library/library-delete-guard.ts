@@ -60,59 +60,59 @@ export async function assertNoActiveLibraryDependents(
     legacyLoans,
     reservations,
   ] = await Promise.all([
-      // A copy is still physically out (loan not yet returned).
-      prisma.library_borrowings.count({
-        where: { book_id: bookId, tenant_id: tenantId, returned_date: null },
-      }),
-      // Collectible overdue revenue: pending fines on any borrowing of this book.
-      prisma.library_fines.count({
-        where: {
-          tenant_id: tenantId,
-          status: 'pending',
-          library_borrowings: { book_id: bookId },
-        },
-      }),
-      // EVERY borrowing ever recorded for this book — returned ones included.
-      // These are the audit trail of who held the book and when.
-      prisma.library_borrowings.count({
-        where: { book_id: bookId, tenant_id: tenantId },
-      }),
-      // EVERY fine ever raised against this book in ANY status. status is a
-      // nullable VARCHAR(50) with no CHECK constraint (baseline.sql:3465) whose
-      // live values are 'pending' | 'paid' | 'waived' (library-circulation
-      // .service.ts:159, :179), so this deliberately filters on NOTHING but the
-      // tenant and the book — a NULL or future status must still block.
-      prisma.library_fines.count({
-        where: { tenant_id: tenantId, library_borrowings: { book_id: bookId } },
-      }),
-      // `book_loans` is a SECOND loan table that exists in the database with
-      //   book_id -> library_books.id ON DELETE CASCADE   (baseline.sql:11124)
-      //   fine_amount DECIMAL(10,2)                        (baseline.sql:954)
-      // but has NO model in schema.prisma, so Prisma cannot see it and every
-      // count above misses it. Deleting a book therefore still cascade-destroyed
-      // its book_loans rows — loan history AND collected fine amounts — silently,
-      // which is exactly the destruction this guard exists to prevent.
-      // Raw count until the model is introspected (tenant-scoped; the table is
-      // invisible to the typed client).
-      prisma.$queryRaw<Array<{ n: bigint }>>`
+    // A copy is still physically out (loan not yet returned).
+    prisma.library_borrowings.count({
+      where: { book_id: bookId, tenant_id: tenantId, returned_date: null },
+    }),
+    // Collectible overdue revenue: pending fines on any borrowing of this book.
+    prisma.library_fines.count({
+      where: {
+        tenant_id: tenantId,
+        status: 'pending',
+        library_borrowings: { book_id: bookId },
+      },
+    }),
+    // EVERY borrowing ever recorded for this book — returned ones included.
+    // These are the audit trail of who held the book and when.
+    prisma.library_borrowings.count({
+      where: { book_id: bookId, tenant_id: tenantId },
+    }),
+    // EVERY fine ever raised against this book in ANY status. status is a
+    // nullable VARCHAR(50) with no CHECK constraint (baseline.sql:3465) whose
+    // live values are 'pending' | 'paid' | 'waived' (library-circulation
+    // .service.ts:159, :179), so this deliberately filters on NOTHING but the
+    // tenant and the book — a NULL or future status must still block.
+    prisma.library_fines.count({
+      where: { tenant_id: tenantId, library_borrowings: { book_id: bookId } },
+    }),
+    // `book_loans` is a SECOND loan table that exists in the database with
+    //   book_id -> library_books.id ON DELETE CASCADE   (baseline.sql:11124)
+    //   fine_amount DECIMAL(10,2)                        (baseline.sql:954)
+    // but has NO model in schema.prisma, so Prisma cannot see it and every
+    // count above misses it. Deleting a book therefore still cascade-destroyed
+    // its book_loans rows — loan history AND collected fine amounts — silently,
+    // which is exactly the destruction this guard exists to prevent.
+    // Raw count until the model is introspected (tenant-scoped; the table is
+    // invisible to the typed client).
+    prisma.$queryRaw<Array<{ n: bigint }>>`
         SELECT COUNT(*)::bigint AS n
         FROM public.book_loans
         WHERE book_id = ${bookId}::uuid AND tenant_id = ${tenantId}::uuid
       `,
-      // library_reservations ALSO cascades from library_books
-      // (schema.prisma: onDelete: Cascade; baseline.sql:12306), and unlike
-      // book_loans it is fully visible to Prisma — the previous sweep simply
-      // did not count it. A reservation needs no borrowing, fine or book_loans
-      // row to exist (library.helpers.ts findOrCreateActiveReservation writes
-      // one from a bookId + studentId alone), so a book that was reserved but
-      // never lent read as "never lent" and its holds were cascade-deleted.
-      // Counts EVERY status: `status` is a nullable VARCHAR(50) with no CHECK
-      // constraint, so a NULL or future value must still block — the same
-      // reasoning the fineHistory count already applies.
-      prisma.library_reservations.count({
-        where: { book_id: bookId, tenant_id: tenantId },
-      }),
-    ]);
+    // library_reservations ALSO cascades from library_books
+    // (schema.prisma: onDelete: Cascade; baseline.sql:12306), and unlike
+    // book_loans it is fully visible to Prisma — the previous sweep simply
+    // did not count it. A reservation needs no borrowing, fine or book_loans
+    // row to exist (library.helpers.ts findOrCreateActiveReservation writes
+    // one from a bookId + studentId alone), so a book that was reserved but
+    // never lent read as "never lent" and its holds were cascade-deleted.
+    // Counts EVERY status: `status` is a nullable VARCHAR(50) with no CHECK
+    // constraint, so a NULL or future value must still block — the same
+    // reasoning the fineHistory count already applies.
+    prisma.library_reservations.count({
+      where: { book_id: bookId, tenant_id: tenantId },
+    }),
+  ]);
 
   if (activeLoans + pendingFines > 0) {
     throw new ConflictException(

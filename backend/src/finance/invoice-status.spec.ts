@@ -88,9 +88,9 @@ describe('invoice-status', () => {
     it.each(['draft', 'pending', 'partial', 'overdue'])(
       'blocks a fully-paid invoice from downgrading to %s',
       (to) => {
-        expect(() =>
-          assertGenericInvoiceTransition('paid', to, 1000),
-        ).toThrow(BadRequestException);
+        expect(() => assertGenericInvoiceTransition('paid', to, 1000)).toThrow(
+          BadRequestException,
+        );
       },
     );
 

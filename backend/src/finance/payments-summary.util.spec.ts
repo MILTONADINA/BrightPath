@@ -14,7 +14,9 @@ describe('sumCompletedPaymentsForStudent (R45 — unbounded completed total)', (
 
   it('sums COMPLETED payments, unbounded + tenant/student-scoped', async () => {
     const prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      },
       payments: {
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 150000 } }),
       },
@@ -33,7 +35,9 @@ describe('sumCompletedPaymentsForStudent (R45 — unbounded completed total)', (
 
   it('coerces a null aggregate (no completed payments) to 0', async () => {
     const prisma = {
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
+      },
       payments: {
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
       },

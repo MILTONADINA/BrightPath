@@ -50,10 +50,7 @@ export class CommunicationService {
         body,
         recipients,
         recipient_type: recipient_type as
-          | 'individual'
-          | 'role'
-          | 'class'
-          | 'all',
+          'individual' | 'role' | 'class' | 'all',
         priority: priority as 'low' | 'normal' | 'high' | 'urgent' | undefined,
       },
       sender_id,

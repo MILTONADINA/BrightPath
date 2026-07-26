@@ -1,0 +1,76 @@
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  BROADCAST_EXCLUDED_STATUSES,
+  collectPagedIds,
+} from './communication-broadcast-dispatch.util';
+
+/**
+ * Resolve the audience to a de-duplicated set of tenant-scoped user ids.
+ *
+ * A broadcast targets the WHOLE tenant, so we cursor-page the full result set
+ * (no audience-wide `take` cap) — otherwise every recipient past the cap is
+ * silently dropped from both recipient_count AND actual delivery. Each page is
+ * itself a bounded findMany, so there is no unbounded scan.
+ */
+export async function resolveBroadcastRecipients(
+  prisma: PrismaService,
+  tenantId: string,
+  type: string,
+  filterIds: string[],
+): Promise<string[]> {
+  if (type === 'all') {
+    return collectPagedIds(
+      (cursor, take) =>
+        prisma.profiles.findMany({
+          // Exclude deactivated/suspended/archived accounts — a disabled
+          // user must not be notified. `status` defaults to 'active';
+          // archived_at scopes out soft-archived rows.
+          // R76: KEYSET (id > cursor) — profiles are HARD-deleted, so a
+          // Prisma `cursor` pointing at a deleted boundary row returns []
+          // and silently truncates the broadcast audience mid-run.
+          where: {
+            tenant_id: tenantId,
+            status: { notIn: BROADCAST_EXCLUDED_STATUSES },
+            archived_at: null,
+            ...(cursor ? { id: { gt: cursor } } : {}),
+          },
+          select: { id: true },
+          orderBy: { id: 'asc' },
+          take,
+        }),
+      (r) => r.id,
+    );
+  }
+  if (type === 'role' && filterIds.length) {
+    const ids = await collectPagedIds(
+      (cursor, take) =>
+        prisma.user_roles.findMany({
+          where: {
+            tenant_id: tenantId,
+            role: { in: filterIds },
+            ...(cursor ? { id: { gt: cursor } } : {}),
+          },
+          select: { id: true, user_id: true },
+          orderBy: { id: 'asc' },
+          take,
+        }),
+      (r) => r.user_id,
+    );
+    // R69: user_roles has no status; exclude suspended/archived recipients so
+    // a deactivated parent/student doesn't still receive the broadcast — the
+    // sibling type==='all' branch applies the same profiles-status filter.
+    const active = await prisma.profiles.findMany({
+      // prisma-scan-allow-unbounded: bounded by the already-resolved id in-list
+      // (the role audience) — the status/archived filter must visit them all.
+      where: {
+        id: { in: [...new Set(ids)] },
+        status: { notIn: BROADCAST_EXCLUDED_STATUSES },
+        archived_at: null,
+      },
+      select: { id: true },
+    });
+    return active.map((p) => p.id);
+  }
+  // individual / explicit ids — re-validated against the tenant downstream.
+  return [...new Set(filterIds)];
+}

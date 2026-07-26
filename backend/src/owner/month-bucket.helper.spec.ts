@@ -23,11 +23,15 @@ import {
  */
 describe('utcMonthKey', () => {
   it('labels an instant by its UTC calendar month', () => {
-    expect(utcMonthKey(new Date('2026-07-26T08:00:00.000Z'), 0)).toBe('2026-07');
+    expect(utcMonthKey(new Date('2026-07-26T08:00:00.000Z'), 0)).toBe(
+      '2026-07',
+    );
   });
 
   it('does not slip a month just after the start-of-month boundary', () => {
-    expect(utcMonthKey(new Date('2026-07-01T00:30:00.000Z'), 0)).toBe('2026-07');
+    expect(utcMonthKey(new Date('2026-07-01T00:30:00.000Z'), 0)).toBe(
+      '2026-07',
+    );
   });
 
   it('walks backwards across a year boundary', () => {
@@ -47,16 +51,24 @@ describe('utcMonthKey', () => {
 
 describe('utcMonthStart', () => {
   it('is UTC midnight on the 1st', () => {
-    expect(utcMonthStart(new Date('2026-07-26T08:00:00.000Z'), 5).toISOString())
-      .toBe('2026-02-01T00:00:00.000Z');
+    expect(
+      utcMonthStart(new Date('2026-07-26T08:00:00.000Z'), 5).toISOString(),
+    ).toBe('2026-02-01T00:00:00.000Z');
   });
 });
 
 describe('trailingUtcMonthKeys', () => {
   it('returns the window oldest-first, ending in the current UTC month', () => {
-    expect(trailingUtcMonthKeys(new Date('2026-07-26T08:00:00.000Z'), 6)).toEqual(
-      ['2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07'],
-    );
+    expect(
+      trailingUtcMonthKeys(new Date('2026-07-26T08:00:00.000Z'), 6),
+    ).toEqual([
+      '2026-02',
+      '2026-03',
+      '2026-04',
+      '2026-05',
+      '2026-06',
+      '2026-07',
+    ]);
   });
 
   // Keys are matched against `to_char(date_trunc('month', ...), 'YYYY-MM')`
@@ -77,7 +89,10 @@ describe('trailingUtcMonthKeys', () => {
  * source is what makes the regression catchable everywhere.
  */
 describe('implementation uses UTC accessors only', () => {
-  const source = readFileSync(join(__dirname, 'month-bucket.helper.ts'), 'utf8');
+  const source = readFileSync(
+    join(__dirname, 'month-bucket.helper.ts'),
+    'utf8',
+  );
   const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); // strip comments
 
   it.each([

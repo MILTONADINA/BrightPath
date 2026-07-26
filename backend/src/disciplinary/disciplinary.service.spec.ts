@@ -661,7 +661,11 @@ describe('DisciplinaryService', () => {
       expect(
         mockPrismaService.disciplinary_sanctions.updateMany,
       ).toHaveBeenCalledWith({
-        where: { id: 's-1', tenant_id: 'tenant-1', status: { not: 'completed' } },
+        where: {
+          id: 's-1',
+          tenant_id: 'tenant-1',
+          status: { not: 'completed' },
+        },
         data: {
           status: 'completed',
           end_date: expect.any(Date),
@@ -692,9 +696,9 @@ describe('DisciplinaryService', () => {
         count: 0,
       });
 
-      await expect(
-        service.completeSanction('s-1', 'tenant-1'),
-      ).rejects.toThrow(ConflictException);
+      await expect(service.completeSanction('s-1', 'tenant-1')).rejects.toThrow(
+        ConflictException,
+      );
     });
 
     it('should work without notes', async () => {
@@ -969,7 +973,9 @@ describe('DisciplinaryService', () => {
           is_final: true,
         }),
       });
-      expect(mockPrismaService.disciplinary_hearings.update).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.disciplinary_hearings.update,
+      ).not.toHaveBeenCalled();
     });
 
     it('R71: 409s when the outcome has already been finalized (CAS miss)', async () => {
@@ -1000,7 +1006,8 @@ describe('DisciplinaryService', () => {
         sanctionRecommended: '3-day suspension',
       });
       const data =
-        mockPrismaService.disciplinary_hearings.updateMany.mock.calls[0][0].data;
+        mockPrismaService.disciplinary_hearings.updateMany.mock.calls[0][0]
+          .data;
       expect(data.decision_rationale).toContain('Clear evidence');
       expect(data.decision_rationale).toContain('3-day suspension');
     });

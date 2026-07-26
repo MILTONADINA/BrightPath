@@ -986,15 +986,19 @@ describe('StudentsService', () => {
       // R67: the cascade also releases the student's occupied boarding bed (so
       // the freed slot can be reallocated and occupancy stats correct) and
       // deactivates their transport assignments (route roster / passenger count).
-      expect(
-        mockPrismaService.bed_allocations.updateMany,
-      ).toHaveBeenCalledWith({
-        where: { student_id: 's-1', tenant_id: 'tenant-1', status: 'occupied' },
-        data: expect.objectContaining({
-          status: 'vacated',
-          deallocation_date: expect.anything(),
-        }),
-      });
+      expect(mockPrismaService.bed_allocations.updateMany).toHaveBeenCalledWith(
+        {
+          where: {
+            student_id: 's-1',
+            tenant_id: 'tenant-1',
+            status: 'occupied',
+          },
+          data: expect.objectContaining({
+            status: 'vacated',
+            deallocation_date: expect.anything(),
+          }),
+        },
+      );
       expect(
         mockPrismaService.transport_assignments.updateMany,
       ).toHaveBeenCalledWith({
@@ -1391,12 +1395,14 @@ describe('StudentsService', () => {
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
       };
-      mockPrismaService.$transaction = jest.fn().mockRejectedValue(
-        new Prisma.PrismaClientKnownRequestError(
-          'Unique constraint failed on the fields: (`admission_number`)',
-          { code: 'P2002', clientVersion: '5.0.0' },
-        ),
-      );
+      mockPrismaService.$transaction = jest
+        .fn()
+        .mockRejectedValue(
+          new Prisma.PrismaClientKnownRequestError(
+            'Unique constraint failed on the fields: (`admission_number`)',
+            { code: 'P2002', clientVersion: '5.0.0' },
+          ),
+        );
 
       const result = await service.bulkImport(
         [

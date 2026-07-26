@@ -101,7 +101,9 @@ describe('EnrollmentsService', () => {
     // bulk-enroll tests reassign it to a stripped tx inside their own body, and
     // that mutation would otherwise leak into later tests (e.g. the capacity-
     // gated single create now runs inside a $transaction).
-    mockPrismaService.$transaction = jest.fn((fn: any) => fn(mockPrismaService));
+    mockPrismaService.$transaction = jest.fn((fn: any) =>
+      fn(mockPrismaService),
+    );
   });
 
   afterEach(() => {
@@ -457,7 +459,9 @@ describe('EnrollmentsService', () => {
       });
 
       expect(result.status).toBe('enrolled');
-      expect(mockPrismaService.student_enrollments.count).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.student_enrollments.count,
+      ).not.toHaveBeenCalled();
       expect(mockPrismaService.student_enrollments.create).toHaveBeenCalled();
     });
 
@@ -1100,8 +1104,16 @@ describe('EnrollmentsService', () => {
             .fn()
             // 1) claimed-subset re-read: both rows flipped to completed
             .mockResolvedValueOnce([
-              { id: 'enroll-1', student_id: 'student-1', tenant_id: 'tenant-1' },
-              { id: 'enroll-2', student_id: 'student-2', tenant_id: 'tenant-1' },
+              {
+                id: 'enroll-1',
+                student_id: 'student-1',
+                tenant_id: 'tenant-1',
+              },
+              {
+                id: 'enroll-2',
+                student_id: 'student-2',
+                tenant_id: 'tenant-1',
+              },
             ])
             // 2) partial-overlap check: student-2 is already active in target
             .mockResolvedValueOnce([{ student_id: 'student-2' }])
@@ -1148,7 +1160,11 @@ describe('EnrollmentsService', () => {
           findMany: jest
             .fn()
             .mockResolvedValueOnce([
-              { id: 'enroll-1', student_id: 'student-1', tenant_id: 'tenant-1' },
+              {
+                id: 'enroll-1',
+                student_id: 'student-1',
+                tenant_id: 'tenant-1',
+              },
             ]) // 1) claimed subset
             .mockResolvedValueOnce([]) // 2) no pre-existing target rows
             .mockResolvedValueOnce([
@@ -2750,7 +2766,9 @@ describe('EnrollmentsService', () => {
           update: jest.fn().mockResolvedValue({}),
         },
       };
-      (mockPrismaService as any).$transaction = jest.fn((fn: any) => fn(mockTx));
+      (mockPrismaService as any).$transaction = jest.fn((fn: any) =>
+        fn(mockTx),
+      );
       await service.batchPromote('t1', ['e1'], 'cs', 'gl', 'ay');
       const arg = mockTx.student_enrollments.createMany.mock.calls[0][0];
       expect(arg.data[0].enrollment_date.toISOString()).toBe(EXPECTED_LOCAL);

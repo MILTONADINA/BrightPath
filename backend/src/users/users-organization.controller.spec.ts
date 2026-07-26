@@ -17,9 +17,7 @@ describe('UsersOrganizationController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UsersOrganizationController],
-      providers: [
-        { provide: UsersOrganizationService, useValue: mockService },
-      ],
+      providers: [{ provide: UsersOrganizationService, useValue: mockService }],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

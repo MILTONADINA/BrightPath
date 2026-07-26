@@ -213,9 +213,12 @@ describe('LeaveController', () => {
         status: 'approved',
       });
       controller.approve('lr-1', req);
-      expect(mockLeaveService.approve).toHaveBeenCalledWith('lr-1', 't1', 'u1', [
-        'principal',
-      ]);
+      expect(mockLeaveService.approve).toHaveBeenCalledWith(
+        'lr-1',
+        't1',
+        'u1',
+        ['principal'],
+      );
     });
   });
 

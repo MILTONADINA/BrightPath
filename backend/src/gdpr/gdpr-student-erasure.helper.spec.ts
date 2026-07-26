@@ -84,8 +84,6 @@ describe('anonymizeStudentRecords', () => {
   });
 
   it('does not carry a date_of_birth sentinel that leaks the birth year', () => {
-    expect(ERASED_DATE_OF_BIRTH.toISOString()).toBe(
-      '1970-01-01T00:00:00.000Z',
-    );
+    expect(ERASED_DATE_OF_BIRTH.toISOString()).toBe('1970-01-01T00:00:00.000Z');
   });
 });

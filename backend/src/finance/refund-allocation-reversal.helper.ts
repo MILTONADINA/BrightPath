@@ -39,7 +39,8 @@ const round2 = (n: unknown): number => Math.round((Number(n) || 0) * 100) / 100;
 export async function reverseRefundAcrossAllocations(
   tx: Tx,
   tenantId: string,
-  payment: { invoice_id?: string | null; metadata?: unknown } | null | undefined,
+  payment:
+    { invoice_id?: string | null; metadata?: unknown } | null | undefined,
   refundAmount: number,
 ): Promise<boolean> {
   const amount = round2(refundAmount);

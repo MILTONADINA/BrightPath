@@ -109,7 +109,8 @@ describe('DisciplinaryStatsService', () => {
       await service.getStudentBehaviorSummary('s-5', 'tenant-5');
 
       const where =
-        mockPrismaService.disciplinary_sanctions.findMany.mock.calls[0][0].where;
+        mockPrismaService.disciplinary_sanctions.findMany.mock.calls[0][0]
+          .where;
       expect(where.behavior_incidents).toEqual({ deleted_at: null });
     });
 

@@ -663,7 +663,9 @@ describe('AlumniService', () => {
 
     it('R65: reactivates a cancelled registration on re-register (not a fresh insert)', async () => {
       mockPrismaService.alumni.findFirst.mockResolvedValue({ id: 'alumni-1' });
-      mockPrismaService.alumni_events.findFirst.mockResolvedValue({ id: 'ev-1' });
+      mockPrismaService.alumni_events.findFirst.mockResolvedValue({
+        id: 'ev-1',
+      });
       mockPrismaService.alumni_event_registrations.findFirst.mockResolvedValue({
         id: 'reg-old',
         attendance_status: 'cancelled',

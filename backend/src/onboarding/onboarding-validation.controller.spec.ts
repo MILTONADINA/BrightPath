@@ -13,7 +13,9 @@ describe('OnboardingValidationController', () => {
     validate.mockReset();
     const moduleRef: TestingModule = await Test.createTestingModule({
       controllers: [OnboardingValidationController],
-      providers: [{ provide: OnboardingValidationService, useValue: { validate } }],
+      providers: [
+        { provide: OnboardingValidationService, useValue: { validate } },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

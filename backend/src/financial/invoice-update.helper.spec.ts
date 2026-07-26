@@ -77,7 +77,10 @@ describe('buildInvoiceUpdateData', () => {
       amount_paid: 1000,
     });
     await expect(
-      buildInvoiceUpdateData(prisma, T, ID, { status: 'draft', amount_paid: 0 }),
+      buildInvoiceUpdateData(prisma, T, ID, {
+        status: 'draft',
+        amount_paid: 0,
+      }),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 

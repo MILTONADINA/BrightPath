@@ -127,7 +127,11 @@ export async function transitionAssessmentStatus(
   // R66: 'submitted' must also write workflow_status (was only verified/released),
   // else it kept workflow_status='draft' and workflowStats bucketed the awaiting-
   // review assessment as 'pending' instead of 'inReview' on the HOD dashboard.
-  if (status === 'verified' || status === 'released' || status === 'submitted') {
+  if (
+    status === 'verified' ||
+    status === 'released' ||
+    status === 'submitted'
+  ) {
     data.workflow_status = status;
   }
 

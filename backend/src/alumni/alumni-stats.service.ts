@@ -94,9 +94,7 @@ export class AlumniStatsService {
       totalAmount,
       // Sent WITH the amount so the portal formats it rather than guessing.
       currency:
-        currencies.size === 0
-          ? DEFAULT_CURRENCY
-          : [...currencies].sort()[0],
+        currencies.size === 0 ? DEFAULT_CURRENCY : [...currencies].sort()[0],
       // totalAmount is a plain sum, so across two currencies it is not a real
       // amount of anything. Surfaced rather than silently presented.
       mixedCurrency: currencies.size > 1,

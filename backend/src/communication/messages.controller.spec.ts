@@ -60,7 +60,10 @@ describe('MessagesController (communication)', () => {
       // `:id` handlers, CommunicationMessagesReadController's
       // @Get('messages/:id') ParseUUIDPipe rejects "stats" with a 400 and the
       // portal's four KPI cards silently fall back to 0 again.
-      const src = readFileSync(join(__dirname, 'messages.controller.ts'), 'utf8');
+      const src = readFileSync(
+        join(__dirname, 'messages.controller.ts'),
+        'utf8',
+      );
       const statsAt = src.indexOf("@Get('stats')");
       expect(statsAt).toBeGreaterThan(-1);
       for (const idRoute of [

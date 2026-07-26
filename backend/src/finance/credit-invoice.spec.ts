@@ -60,7 +60,9 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     updateMany.mockResolvedValueOnce({ count: 0 }); // gte guard fails
     const status = await creditInvoice(tx as never, T, INV, -5000);
     expect(status).toBeNull();
-    expect(updateMany.mock.calls[0][0].where.amount_paid).toEqual({ gte: 5000 });
+    expect(updateMany.mock.calls[0][0].where.amount_paid).toEqual({
+      gte: 5000,
+    });
   });
 
   it('setInvoiceStatusFromCurrentPaid is unaffected (recomputes from post-credit total)', async () => {

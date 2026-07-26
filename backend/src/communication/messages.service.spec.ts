@@ -562,14 +562,14 @@ describe('Communication MessagesService', () => {
         .mockResolvedValueOnce(2);
       const delegate = jest.spyOn(statsService, 'getStats');
 
-      await expect(
-        service.getStats('caller-17', 'tenant-42'),
-      ).resolves.toEqual({
-        sent: 7,
-        received: 4,
-        unread: 2,
-        total: 11,
-      });
+      await expect(service.getStats('caller-17', 'tenant-42')).resolves.toEqual(
+        {
+          sent: 7,
+          received: 4,
+          unread: 2,
+          total: 11,
+        },
+      );
       expect(delegate).toHaveBeenCalledWith('caller-17', 'tenant-42');
     });
 

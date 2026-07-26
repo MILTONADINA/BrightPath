@@ -6,53 +6,15 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesCreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { GradesUpdateEnrollmentDto } from './dto/update-enrollment.dto';
-import { letterToPoints } from './grades-academic.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { insertEnrollmentIdempotent } from '../academic/student-course-enrollment-race.util';
+import {
+  ENROLLMENT_SELECT,
+  mapEnrollmentRow,
+} from './grades-enrollments-mapping.helper';
+import type { StudentEnrollmentRow } from './grades-enrollments-mapping.helper';
 
-type EnrollmentWithCourse = {
-  id: string;
-  student_id: string;
-  course_id: string;
-  status: string | null;
-  grade: string | null;
-  enrollment_date: Date | null;
-  courses: {
-    course_code: string;
-    course_name: string;
-    credit_hours: number;
-  } | null;
-};
-
-/** Shape consumed by apps/portal grades/academic.ts `StudentEnrollment`. */
-export interface StudentEnrollmentRow {
-  id: string;
-  student_id: string;
-  course_id: string;
-  course_name?: string;
-  course_code?: string;
-  credit_hours: number;
-  grade?: string;
-  grade_points?: number;
-  status: string;
-  enrolled_at: string;
-}
-
-const COURSE_SELECT = {
-  course_code: true,
-  course_name: true,
-  credit_hours: true,
-} as const;
-
-const ENROLLMENT_SELECT = {
-  id: true,
-  student_id: true,
-  course_id: true,
-  status: true,
-  grade: true,
-  enrollment_date: true,
-  courses: { select: COURSE_SELECT },
-} as const;
+export type { StudentEnrollmentRow } from './grades-enrollments-mapping.helper';
 
 /**
  * Course-enrollment reads/writes for the tertiary Course Credits surface,
@@ -70,22 +32,6 @@ export class GradesEnrollmentsService {
       select: { tenant_id: true },
     });
     return u?.tenant_id ?? null;
-  }
-
-  private map(e: EnrollmentWithCourse): StudentEnrollmentRow {
-    const points = letterToPoints(e.grade);
-    return {
-      id: e.id,
-      student_id: e.student_id,
-      course_id: e.course_id,
-      course_name: e.courses?.course_name,
-      course_code: e.courses?.course_code,
-      credit_hours: e.courses?.credit_hours ?? 0,
-      grade: e.grade ?? undefined,
-      grade_points: points ?? undefined,
-      status: e.status ?? 'enrolled',
-      enrolled_at: (e.enrollment_date ?? new Date()).toISOString(),
-    };
   }
 
   /** List a student's course enrollments, optionally filtered by semester. */
@@ -106,7 +52,7 @@ export class GradesEnrollmentsService {
       orderBy: { enrollment_date: 'desc' },
       take: 1000,
     });
-    return rows.map((r) => this.map(r));
+    return rows.map(mapEnrollmentRow);
   }
 
   /** Enrol a student in a course (staff only). */
@@ -153,23 +99,26 @@ export class GradesEnrollmentsService {
     });
     if (existing) {
       if (ENROLLED_STATUSES.includes(existing.status ?? ''))
-        return this.map(existing);
+        return mapEnrollmentRow(existing);
       const reactivated = await this.prisma.student_course_enrollments.update({
         where: { id: existing.id },
         data: { status: 'enrolled', updated_at: new Date() },
         select: ENROLLMENT_SELECT,
       });
-      return this.map(reactivated);
+      return mapEnrollmentRow(reactivated);
     }
     // Non-atomic findFirst→create races duplicate the enrolment (double-counted
     // GPA credit hours); resolve against the active-unique index — P2002 returns
     // the concurrent winner's row idempotently.
     const created = await insertEnrollmentIdempotent(
       this.prisma,
-      { data: { ...naturalKey, status: 'enrolled' }, select: ENROLLMENT_SELECT },
+      {
+        data: { ...naturalKey, status: 'enrolled' },
+        select: ENROLLMENT_SELECT,
+      },
       naturalKey,
     );
-    return this.map(created);
+    return mapEnrollmentRow(created);
   }
 
   /** Update an enrollment's letter grade (staff only, tenant-scoped). */
@@ -194,6 +143,6 @@ export class GradesEnrollmentsService {
       },
       select: ENROLLMENT_SELECT,
     });
-    return this.map(updated);
+    return mapEnrollmentRow(updated);
   }
 }

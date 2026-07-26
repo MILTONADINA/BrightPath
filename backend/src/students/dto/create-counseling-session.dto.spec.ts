@@ -12,7 +12,10 @@ describe('StudentCreateCounselingSessionDto', () => {
   };
 
   it('accepts the minimum required payload', async () => {
-    const dto = plainToInstance(StudentCreateCounselingSessionDto, validPayload);
+    const dto = plainToInstance(
+      StudentCreateCounselingSessionDto,
+      validPayload,
+    );
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });

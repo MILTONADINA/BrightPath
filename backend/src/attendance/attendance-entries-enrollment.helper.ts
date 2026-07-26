@@ -99,7 +99,6 @@ export async function validateStudentEnrollmentsForClass(
   }
 }
 
-
 /**
  * Single-entry convenience wrapper. Keeps AttendanceRecordsService under the
  * 200-line cap while running exactly the same check as the bulk path.

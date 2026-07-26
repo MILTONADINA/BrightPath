@@ -55,7 +55,9 @@ export class AuthHookSecretGuard implements CanActivate {
       !safeStringEqual(authorization, `Bearer ${secret}`)
     ) {
       this.logger.warn('Rejected unauthorized auth-hook request');
-      throw new UnauthorizedException('Invalid or missing auth-hook credentials');
+      throw new UnauthorizedException(
+        'Invalid or missing auth-hook credentials',
+      );
     }
     return true;
   }

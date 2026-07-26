@@ -276,7 +276,10 @@ describe('UsersController', () => {
 
     it('terminates everything only when no session id is available at all', async () => {
       const mockSecurity = (controller as any).securityService;
-      await controller.markPasswordChanged({ ...mockUser, sessionId: null }, {});
+      await controller.markPasswordChanged(
+        { ...mockUser, sessionId: null },
+        {},
+      );
       expect(mockSecurity.terminateAllSessions).toHaveBeenCalledWith('user-1');
     });
   });

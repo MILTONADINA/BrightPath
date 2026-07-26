@@ -13,9 +13,7 @@ const R = 'route-1';
 
 describe('createRouteStopWithNextOrder', () => {
   it('appends at MAX(stop_order)+1', async () => {
-    const aggregate = jest
-      .fn()
-      .mockResolvedValue({ _max: { stop_order: 2 } });
+    const aggregate = jest.fn().mockResolvedValue({ _max: { stop_order: 2 } });
     const create = jest
       .fn()
       .mockImplementation((a) => Promise.resolve({ id: 's', ...a.data }));
@@ -60,17 +58,15 @@ describe('createRouteStopWithNextOrder', () => {
   });
 
   it('does not retry a non-stop_order unique violation', async () => {
-    const aggregate = jest
-      .fn()
-      .mockResolvedValue({ _max: { stop_order: 0 } });
+    const aggregate = jest.fn().mockResolvedValue({ _max: { stop_order: 0 } });
     const create = jest.fn().mockRejectedValue(p2002(['id']));
 
     await expect(
-      createRouteStopWithNextOrder(
-        { aggregate, create } as never,
-        R,
-        { route_id: R, tenant_id: 't', stop_name: 'A' } as never,
-      ),
+      createRouteStopWithNextOrder({ aggregate, create } as never, R, {
+        route_id: R,
+        tenant_id: 't',
+        stop_name: 'A',
+      } as never),
     ).rejects.toBeInstanceOf(Prisma.PrismaClientKnownRequestError);
     expect(create).toHaveBeenCalledTimes(1);
   });

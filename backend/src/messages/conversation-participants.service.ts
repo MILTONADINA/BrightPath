@@ -128,7 +128,10 @@ export class ConversationParticipantsService {
         select: { created_by: true },
       }),
     ]);
-    if (participant?.role === 'admin' || conversation?.created_by === callerId) {
+    if (
+      participant?.role === 'admin' ||
+      conversation?.created_by === callerId
+    ) {
       return;
     }
     throw new DomainException(

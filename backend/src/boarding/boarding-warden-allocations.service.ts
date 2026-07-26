@@ -163,7 +163,9 @@ export class BoardingWardenAllocationsService {
     if (!updated) {
       // Distinguish an at-capacity rejection from a genuine not-found.
       if (target === 'active') {
-        const [stillPending] = await this.prisma.$queryRaw<Array<{ id: string }>>(
+        const [stillPending] = await this.prisma.$queryRaw<
+          Array<{ id: string }>
+        >(
           Prisma.sql`
             SELECT id FROM public.boarding_house_allocations
             WHERE id = ${allocationId}::uuid

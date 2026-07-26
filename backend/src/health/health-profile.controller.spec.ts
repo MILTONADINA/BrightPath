@@ -9,13 +9,11 @@ import type { AuthenticatedRequest } from '../auth/authenticated-request.interfa
 describe('HealthProfileController', () => {
   let controller: HealthProfileController;
   const service = {
-    getProfile: jest
-      .fn()
-      .mockResolvedValue({
-        clinicVisits: [],
-        immunizations: [],
-        medicalRecord: null,
-      }),
+    getProfile: jest.fn().mockResolvedValue({
+      clinicVisits: [],
+      immunizations: [],
+      medicalRecord: null,
+    }),
   };
   // R72: PHI reads are AWAITED-audited via logAwait (durable on serverless).
   const audit = { log: jest.fn(), logAwait: jest.fn() };

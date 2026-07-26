@@ -174,7 +174,12 @@ export async function runGenerateInvoice(
     if (existing) return { invoiceId: existing.id };
 
     const created = await tx.subscription_invoices.create({
-      data: buildPlanInvoiceData({ tenantId, instance, periodStart, periodEnd }),
+      data: buildPlanInvoiceData({
+        tenantId,
+        instance,
+        periodStart,
+        periodEnd,
+      }),
       select: { id: true },
     });
     return { invoiceId: created.id };

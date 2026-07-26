@@ -128,7 +128,9 @@ export class StudentsEnrollOpsService {
     // row committed with no replacement, orphaning the student from any class.
     // Mirror EnrollmentsMutationsService.transfer, which wraps the same shape.
     // enrollment_date is @db.Date: resolve tenant-local day (UTC-midnight) before the tx.
-    const enrollDate = new Date(await resolveTenantLocalDate(this.prisma, tenantId));
+    const enrollDate = new Date(
+      await resolveTenantLocalDate(this.prisma, tenantId),
+    );
     return this.prisma.$transaction(async (tx) => {
       // Close any other active enrollment so a student has a single active class.
       await tx.student_enrollments.updateMany({

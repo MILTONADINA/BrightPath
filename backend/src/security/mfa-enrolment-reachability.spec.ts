@@ -29,17 +29,13 @@ describe('MFA enrolment reachability under require_mfa', () => {
   const proto = (c: new (...a: never[]) => unknown) =>
     c.prototype as Record<string, () => void>;
 
-  const meta = <T,>(key: string, target: object, method: string) =>
+  const meta = <T>(key: string, target: object, method: string) =>
     reflector.getAllAndOverride<T>(key, [
       (target as Record<string, unknown>)[method] as () => void,
       target as never,
     ]);
 
-  const assertReachable = (
-    target: object,
-    method: string,
-    label: string,
-  ) => {
+  const assertReachable = (target: object, method: string, label: string) => {
     expect(typeof (target as Record<string, unknown>)[method]).toBe('function');
     // Must be exempt from the MFA block...
     expect(meta<boolean>(ALLOW_WITHOUT_MFA_KEY, target, method)).toBe(true);
@@ -47,9 +43,7 @@ describe('MFA enrolment reachability under require_mfa', () => {
     // subset are locked out of becoming compliant.
     const roles = meta<string[]>(ROLES_KEY, target, method);
     const skips = meta<boolean>(SKIP_ROLES_KEY, target, method);
-    expect(
-      skips === true || roles === undefined,
-    ).toBe(true);
+    expect(skips === true || roles === undefined).toBe(true);
     expect(label).toBeTruthy();
   };
 
@@ -87,9 +81,7 @@ describe('MFA enrolment reachability under require_mfa', () => {
 
   it('disable stays MFA-gated (it is not part of becoming compliant)', () => {
     const p = proto(SecurityMfaController);
-    const name = Object.getOwnPropertyNames(p).find((n) =>
-      /disable/i.test(n),
-    );
+    const name = Object.getOwnPropertyNames(p).find((n) => /disable/i.test(n));
     if (!name) throw new Error('disableMfa handler not found');
     expect(meta<boolean>(ALLOW_WITHOUT_MFA_KEY, p, name)).not.toBe(true);
   });

@@ -1,8 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
-import {
-  SecurityPreferencesService,
-} from './security-preferences.service';
+import { SecurityPreferencesService } from './security-preferences.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('SecurityPreferencesService', () => {
@@ -124,5 +122,4 @@ describe('SecurityPreferencesService', () => {
       expect(call.update.login_alerts_enabled).toBe(false);
     });
   });
-
 });

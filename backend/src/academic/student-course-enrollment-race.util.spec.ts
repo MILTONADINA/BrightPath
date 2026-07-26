@@ -27,7 +27,9 @@ describe('insertEnrollmentIdempotent (R45 — enrolment race)', () => {
     } as never;
     const r = await insertEnrollmentIdempotent(prisma, createArgs, naturalKey);
     expect(r).toEqual({ id: 'e1' });
-    expect((prisma as any).student_course_enrollments.findFirst).not.toHaveBeenCalled();
+    expect(
+      (prisma as any).student_course_enrollments.findFirst,
+    ).not.toHaveBeenCalled();
   });
 
   it('on P2002 returns the concurrent winner idempotently', async () => {
@@ -39,7 +41,9 @@ describe('insertEnrollmentIdempotent (R45 — enrolment race)', () => {
     } as never;
     const r = await insertEnrollmentIdempotent(prisma, createArgs, naturalKey);
     expect(r).toEqual({ id: 'winner' });
-    expect((prisma as any).student_course_enrollments.findFirst).toHaveBeenCalledWith({
+    expect(
+      (prisma as any).student_course_enrollments.findFirst,
+    ).toHaveBeenCalledWith({
       where: naturalKey,
       select: undefined,
     });

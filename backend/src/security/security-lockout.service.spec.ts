@@ -115,7 +115,10 @@ describe('SecurityLockoutService.recordLoginAttempt (tenant attribution)', () =>
 
     expect(prisma.login_attempts.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ tenant_id: 'tenant-2', success: false }),
+        data: expect.objectContaining({
+          tenant_id: 'tenant-2',
+          success: false,
+        }),
       }),
     );
   });

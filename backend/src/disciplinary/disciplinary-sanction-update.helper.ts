@@ -26,6 +26,8 @@ export function assertSanctionNotReopened(
 ): void {
   const target = targetStatusOf(data.status);
   if (currentStatus === 'completed' && target && target !== 'completed') {
-    throw new BadRequestException('Sanction is completed and cannot be reopened');
+    throw new BadRequestException(
+      'Sanction is completed and cannot be reopened',
+    );
   }
 }

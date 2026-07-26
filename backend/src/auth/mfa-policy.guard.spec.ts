@@ -61,9 +61,7 @@ describe('MfaPolicyGuard', () => {
   });
 
   it('surfaces a machine-readable MFA_REQUIRED code the clients can branch on', async () => {
-    await expect(
-      guard.canActivate(ctx(authedReq())),
-    ).rejects.toMatchObject({
+    await expect(guard.canActivate(ctx(authedReq()))).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'MFA_REQUIRED' }),
     });
   });
@@ -123,9 +121,7 @@ describe('MfaPolicyGuard', () => {
   // Answering 403 MFA_REQUIRED to an unauthenticated caller would disclose that
   // the tenant enforces MFA. Fall through to SupabaseGuard, which fails closed.
   it('defers to SupabaseGuard when there is no resolvable principal', async () => {
-    await expect(
-      guard.canActivate(ctx({ headers: {} })),
-    ).resolves.toBe(true);
+    await expect(guard.canActivate(ctx({ headers: {} }))).resolves.toBe(true);
     expect(prisma.tenant_security_settings.findUnique).not.toHaveBeenCalled();
   });
 

@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertBookBorrowable, assertBorrowerInTenant } from './library.helpers';
+import {
+  assertBookBorrowable,
+  assertBorrowerInTenant,
+} from './library.helpers';
 import {
   resolveTenantLocalDate,
   startOfTenantLocalDay,

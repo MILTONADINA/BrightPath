@@ -141,7 +141,9 @@ export async function findExistingInvoice(
       // Recency window: only a JUST-created identical invoice is a double-submit
       // replay; a legitimate re-bill of the same amount later must create (else
       // under-billing). Mirrors invoice-idempotency.helper.
-      created_at: { gte: new Date(Date.now() - INVOICE_CREATE_DEDUP_WINDOW_MS) },
+      created_at: {
+        gte: new Date(Date.now() - INVOICE_CREATE_DEDUP_WINDOW_MS),
+      },
     },
     include: { invoiceItems: true },
     orderBy: { created_at: 'desc' },

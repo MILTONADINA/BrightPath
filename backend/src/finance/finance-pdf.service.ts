@@ -117,7 +117,9 @@ export class FinancePdfService {
       doc.moveDown();
       doc.fontSize(13).text(`Subtotal: ${money(inv.amount)}`);
       doc.text(`Tax: ${money(inv.tax_amount)}`);
-      doc.text(`Total: ${inv.currency ?? PLATFORM_DEFAULT_CURRENCY} ${money(inv.total_amount)}`);
+      doc.text(
+        `Total: ${inv.currency ?? PLATFORM_DEFAULT_CURRENCY} ${money(inv.total_amount)}`,
+      );
     });
     return this.dataUrl(buf);
   }

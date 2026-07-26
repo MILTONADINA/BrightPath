@@ -119,10 +119,10 @@ describe('FinancePlatformWritesService', () => {
     const dto = { amount: 100, description: 'June', due_date: '2026-07-15' };
     await service.createTenantInvoice('tenant-9', dto, stamp);
     await service.createTenantInvoice('tenant-9', dto, stamp);
-    const a = prisma.subscription_invoices.create.mock.calls[0][0].data
-      .invoice_number;
-    const b = prisma.subscription_invoices.create.mock.calls[1][0].data
-      .invoice_number;
+    const a =
+      prisma.subscription_invoices.create.mock.calls[0][0].data.invoice_number;
+    const b =
+      prisma.subscription_invoices.create.mock.calls[1][0].data.invoice_number;
     expect(a).not.toBe(b);
   });
 

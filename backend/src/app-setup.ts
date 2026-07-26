@@ -34,8 +34,7 @@ export function configureApp(
   // logging key on the proxy IP, so every client shares one bucket — making
   // per-IP limits either useless or accidentally global. Trust exactly one hop.
   const expressInstance = app.getHttpAdapter?.()?.getInstance?.() as
-    | { set?: (k: string, v: unknown) => void }
-    | undefined;
+    { set?: (k: string, v: unknown) => void } | undefined;
   expressInstance?.set?.('trust proxy', 1);
 
   // HTTP security headers (Batch 1.1)

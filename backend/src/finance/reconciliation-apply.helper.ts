@@ -37,10 +37,7 @@ export async function applyPaymentToInvoiceRun(
   // that pollutes the ledger and falsely links A's cash to B. The auto-match
   // engine is immune because it derives candidates from payment.student_id; the
   // manual path takes a client-supplied invoiceId, so it must check here.
-  if (
-    payment.student_id &&
-    payment.student_id !== invoiceRecord.student_id
-  ) {
+  if (payment.student_id && payment.student_id !== invoiceRecord.student_id) {
     throw new BadRequestException(
       'Payment student does not match the invoice student',
     );

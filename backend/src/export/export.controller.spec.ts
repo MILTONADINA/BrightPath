@@ -37,7 +37,8 @@ describe('ExportController', () => {
         .fn()
         .mockResolvedValueOnce(returnValue)
         .mockResolvedValue({ data: [], error: null }),
-      then: (resolve: (v: unknown) => unknown) => Promise.resolve(returnValue).then(resolve),
+      then: (resolve: (v: unknown) => unknown) =>
+        Promise.resolve(returnValue).then(resolve),
     };
     chain.select.mockReturnValue(chain);
     chain.eq.mockReturnValue(chain);

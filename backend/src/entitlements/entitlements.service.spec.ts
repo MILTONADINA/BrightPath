@@ -628,7 +628,9 @@ describe('EntitlementsService', () => {
       await expect(
         service.subscribeToPlan('tenant-1', 'plan-1', false),
       ).rejects.toThrow(/only start a trial/i);
-      expect(mockPrismaService.tenant_subscription.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.tenant_subscription.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('R78: REFUSES a second trial when one already exists (no trial farming)', async () => {
@@ -647,7 +649,9 @@ describe('EntitlementsService', () => {
       await expect(
         service.subscribeToPlan('tenant-1', 'plan-2', true),
       ).rejects.toThrow(/already has a subscription/i);
-      expect(mockPrismaService.tenant_subscription.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.tenant_subscription.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('R78: REFUSES to self-clear a past_due subscription into a fresh trial', async () => {
@@ -666,7 +670,9 @@ describe('EntitlementsService', () => {
       await expect(
         service.subscribeToPlan('tenant-1', 'plan-1', true),
       ).rejects.toThrow(/past_due/i);
-      expect(mockPrismaService.tenant_subscription.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.tenant_subscription.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException for non-existent plan', async () => {

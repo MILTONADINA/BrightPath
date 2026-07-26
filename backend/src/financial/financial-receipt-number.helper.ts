@@ -26,10 +26,18 @@ function isReceiptCollision(e: unknown): boolean {
     return false;
   }
   const target = e.meta?.target;
-  const flat = Array.isArray(target) ? target.join(',') : String(target ?? '');
+  const flat =
+    typeof target === 'string'
+      ? target
+      : Array.isArray(target) &&
+          target.every((part): part is string => typeof part === 'string')
+        ? target.join(',')
+        : target == null
+          ? ''
+          : null;
   // Undefined target (some drivers omit it) is treated as a receipt collision
   // so the retry still fires; a different named unique constraint is not.
-  return flat === '' || flat.includes('receipt_number');
+  return flat !== null && (flat === '' || flat.includes('receipt_number'));
 }
 
 // Typed off PrismaClient so the real (overloaded) delegate — from either
@@ -60,9 +68,9 @@ export async function createPaymentWithReceiptRetry(
         options?.select !== undefined
           ? { data, select: options.select }
           : { data };
-      return (await delegate.create(
+      return await delegate.create(
         args as unknown as Prisma.paymentsCreateArgs,
-      )) as payments;
+      );
     } catch (e) {
       if (isReceiptCollision(e)) {
         lastErr = e;

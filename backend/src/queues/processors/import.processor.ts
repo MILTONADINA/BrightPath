@@ -60,7 +60,7 @@ export class ImportProcessor {
       `Processing ${data.entityType} import from ${data.fileUrl}`,
     );
 
-    let success = 0;
+    const success = 0;
     let failed = 0;
     const errors: ImportError[] = [];
 

@@ -3,11 +3,15 @@ import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceMomoService } from './finance-momo.service';
-import { buildStripeRefundRequest, refundStatusIsReversed } from './stripe-refund.util';
+import {
+  buildStripeRefundRequest,
+  refundStatusIsReversed,
+} from './stripe-refund.util';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolveCallerRoles } from './payments-roles.util';
 import { applyRefundToLedger } from './refund-invoice-reversal.helper';
 import { AirtelInitiateDto, StripeRefundDto } from './dto/payments-gateway.dto';
+import { findStripeRefundPayment } from './payments-gateway-refund-lookup.helper';
 
 type PaymentByReference = {
   id: string;
@@ -127,26 +131,7 @@ export class PaymentsGatewayService {
     const fail: RefundResult = { success: false, refund_id: '' };
     const t = await this.tenant(userId);
     if (!t) return fail;
-    const pay = await this.prisma.payments.findFirst({
-      where: {
-        tenant_id: t,
-        deleted_at: null,
-        OR: [
-          { id: dto.transactionId },
-          ...(dto.payment_intent_id
-            ? [{ payment_reference: dto.payment_intent_id }]
-            : []),
-        ],
-      },
-      select: {
-        id: true,
-        payment_reference: true,
-        currency: true,
-        amount: true,
-        invoice_id: true,
-        status: true,
-      },
-    });
+    const pay = await findStripeRefundPayment(this.prisma, t, dto);
     if (!pay) return fail;
     // A sequential double-submit against an already-reversed payment must be a
     // safe no-op, never a second disbursement.

@@ -1,4 +1,3 @@
-
 /**
  * The single-entry write path (AttendanceRecordsService.upsertEntry) must run
  * the SAME enrolment check as the bulk path. The guard was added for the bulk
@@ -10,9 +9,7 @@ describe('validateStudentEnrollmentsForClass (DI-free path)', () => {
   const makePrisma = (sections: string[], enrolled: string[]) =>
     ({
       class_sections: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue(sections.map((id) => ({ id }))),
+        findMany: jest.fn().mockResolvedValue(sections.map((id) => ({ id }))),
       },
       student_enrollments: {
         findMany: jest
@@ -22,9 +19,8 @@ describe('validateStudentEnrollmentsForClass (DI-free path)', () => {
     }) as never;
 
   it('rejects a student with no live enrolment in the class', async () => {
-    const { validateStudentEnrollmentsForClass } = await import(
-      './attendance-entries-enrollment.helper'
-    );
+    const { validateStudentEnrollmentsForClass } =
+      await import('./attendance-entries-enrollment.helper');
     await expect(
       validateStudentEnrollmentsForClass(
         makePrisma(['sec-1'], []),
@@ -36,9 +32,8 @@ describe('validateStudentEnrollmentsForClass (DI-free path)', () => {
   });
 
   it('accepts a student who is enrolled', async () => {
-    const { validateStudentEnrollmentsForClass } = await import(
-      './attendance-entries-enrollment.helper'
-    );
+    const { validateStudentEnrollmentsForClass } =
+      await import('./attendance-entries-enrollment.helper');
     await expect(
       validateStudentEnrollmentsForClass(
         makePrisma(['sec-1'], ['stu-1']),
@@ -52,9 +47,8 @@ describe('validateStudentEnrollmentsForClass (DI-free path)', () => {
   // student_enrollments keys on class_section_id, so a class with no sections
   // can have no enrolments — it must reject, not silently pass.
   it('rejects when the class has no sections at all', async () => {
-    const { validateStudentEnrollmentsForClass } = await import(
-      './attendance-entries-enrollment.helper'
-    );
+    const { validateStudentEnrollmentsForClass } =
+      await import('./attendance-entries-enrollment.helper');
     await expect(
       validateStudentEnrollmentsForClass(
         makePrisma([], ['stu-1']),

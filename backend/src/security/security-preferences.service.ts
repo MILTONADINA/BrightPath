@@ -35,9 +35,7 @@ export interface UserSecurityPreferencesView {
 }
 
 /** Writable subset — every field above is persisted. */
-export type UserSecurityPreferencesPatch = Partial<
-  UserSecurityPreferencesView
->;
+export type UserSecurityPreferencesPatch = Partial<UserSecurityPreferencesView>;
 
 const DEFAULTS: UserSecurityPreferencesView = {
   two_factor_enabled: false,

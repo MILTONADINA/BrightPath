@@ -803,9 +803,27 @@ describe('OwnerService', () => {
       // students/staff counts are org-wide; 3 schools under org-1 must NOT each
       // show 900 (a false 2700 total) — one row represents the organization.
       mockPrisma.schools.findMany.mockResolvedValue([
-        { id: 's1', name: 'A', is_active: true, organization_id: 'org-1', principal_id: null },
-        { id: 's2', name: 'B', is_active: true, organization_id: 'org-1', principal_id: null },
-        { id: 's3', name: 'C', is_active: true, organization_id: 'org-1', principal_id: null },
+        {
+          id: 's1',
+          name: 'A',
+          is_active: true,
+          organization_id: 'org-1',
+          principal_id: null,
+        },
+        {
+          id: 's2',
+          name: 'B',
+          is_active: true,
+          organization_id: 'org-1',
+          principal_id: null,
+        },
+        {
+          id: 's3',
+          name: 'C',
+          is_active: true,
+          organization_id: 'org-1',
+          principal_id: null,
+        },
       ]);
       mockPrisma.students.groupBy.mockResolvedValue([
         { organization_id: 'org-1', _count: { id: 900 } },

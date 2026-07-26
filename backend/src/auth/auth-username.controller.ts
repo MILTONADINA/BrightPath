@@ -97,7 +97,12 @@ export class AuthUsernameController {
     // throttle above. Return email:null (not an error) when not found so the
     // response shape is uniform.
     return {
-      email: await resolveUniqueUserEmail(this.prisma, this.logger, data.username, 'lookupEmail'),
+      email: await resolveUniqueUserEmail(
+        this.prisma,
+        this.logger,
+        data.username,
+        'lookupEmail',
+      ),
     };
   }
 
@@ -108,6 +113,13 @@ export class AuthUsernameController {
   async resolveUsername(@Param('username') username: string) {
     // GET alias the portal's username-login flow calls; same tenant-safe
     // resolution as POST username/lookup-email (see resolveUniqueUserEmail).
-    return { email: await resolveUniqueUserEmail(this.prisma, this.logger, username, 'resolveUsername') };
+    return {
+      email: await resolveUniqueUserEmail(
+        this.prisma,
+        this.logger,
+        username,
+        'resolveUsername',
+      ),
+    };
   }
 }

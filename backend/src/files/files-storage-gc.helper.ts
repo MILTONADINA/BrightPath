@@ -242,11 +242,11 @@ export async function purgeExpiredFileObjects(args: {
   for (let page = 0; page < FILE_PURGE_MAX_SCAN_PAGES; page++) {
     const rows: Array<{ id: string; path: string; tenant_id: string }> =
       await prisma.file_records.findMany({
-      where: {
-        deleted_at: { not: null, lt: cutoff },
-        ...(cursor ? { id: { gt: cursor } } : {}),
-      },
-      select: { id: true, path: true, tenant_id: true },
+        where: {
+          deleted_at: { not: null, lt: cutoff },
+          ...(cursor ? { id: { gt: cursor } } : {}),
+        },
+        select: { id: true, path: true, tenant_id: true },
         orderBy: { id: 'asc' },
         take: batchSize,
       });

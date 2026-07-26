@@ -78,13 +78,15 @@ describe('PrismaService', () => {
 
     expect(mockPoolOn).toHaveBeenCalledWith('error', expect.any(Function));
 
-    const listener = mockPoolOn.mock.calls.find((c) => c[0] === 'error')?.[1] as (
-      err: Error,
-    ) => void;
+    const listener = mockPoolOn.mock.calls.find(
+      (c) => c[0] === 'error',
+    )?.[1] as (err: Error) => void;
     const logSpy = jest
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);
-    const boom = new Error('terminating connection due to administrator command');
+    const boom = new Error(
+      'terminating connection due to administrator command',
+    );
 
     // Must not throw — the process has to survive an idle-client failure.
     expect(() => listener(boom)).not.toThrow();

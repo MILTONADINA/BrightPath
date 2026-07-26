@@ -89,7 +89,11 @@ async function resolveSubjectDeptIds(
   subjectId: string,
 ): Promise<string[]> {
   const teacherRows = await prisma.staff_subject_assignments.findMany({
-    where: { tenant_id: tenantId, subject_id: subjectId, staff: { deleted_at: null } },
+    where: {
+      tenant_id: tenantId,
+      subject_id: subjectId,
+      staff: { deleted_at: null },
+    },
     select: { staff_id: true },
     take: 500,
   });
@@ -135,7 +139,10 @@ export async function assertHodOwnsSubject(
     : [];
 
   if (mappedDeptIds.length === 0) {
-    await params.onUnmappedAllow?.({ subjectId, headshipDeptIds: [...headshipIds] });
+    await params.onUnmappedAllow?.({
+      subjectId,
+      headshipDeptIds: [...headshipIds],
+    });
     return;
   }
   if (!mappedDeptIds.some((d) => headshipIds.has(d))) {
@@ -176,8 +183,7 @@ export async function assertHodDepartmentAuthority(
     subjectId: assessment?.subject_id ?? null,
     roles,
     onUnmappedAllow: params.onUnmappedAllow
-      ? (info) =>
-          params.onUnmappedAllow!({ assessmentId, ...info })
+      ? (info) => params.onUnmappedAllow!({ assessmentId, ...info })
       : undefined,
   });
 }

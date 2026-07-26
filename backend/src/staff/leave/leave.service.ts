@@ -37,7 +37,12 @@ export class LeaveService {
     approverId: string,
     approverRoles?: readonly AppRole[],
   ) {
-    return this.requestsService.approve(id, tenantId, approverId, approverRoles);
+    return this.requestsService.approve(
+      id,
+      tenantId,
+      approverId,
+      approverRoles,
+    );
   }
 
   reject(

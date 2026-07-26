@@ -89,13 +89,9 @@ describe('readBoundedText', () => {
   // file would already be resident in memory.
   it('cancels the stream instead of draining it', async () => {
     let cancelled = false;
-    const res = makeResponse(
-      [bytes(600), bytes(600), bytes(600)],
-      null,
-      () => {
-        cancelled = true;
-      },
-    );
+    const res = makeResponse([bytes(600), bytes(600), bytes(600)], null, () => {
+      cancelled = true;
+    });
     await expect(readBoundedText(res, 1000)).rejects.toThrow();
     expect(cancelled).toBe(true);
   });

@@ -34,7 +34,12 @@ export const DEFAULT_LOCKOUT_POLICY: LockoutPolicy = {
  * not become a self-inflicted denial of service — and an absurdly large value
  * would make the control meaningless.
  */
-function clamp(value: number | null | undefined, fallback: number, min: number, max: number) {
+function clamp(
+  value: number | null | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.min(Math.max(Math.trunc(value), min), max);
 }

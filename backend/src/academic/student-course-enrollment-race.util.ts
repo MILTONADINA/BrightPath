@@ -25,12 +25,16 @@ export async function insertEnrollmentIdempotent<
       createArgs,
     )) as Prisma.student_course_enrollmentsGetPayload<A>;
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    if (
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === 'P2002'
+    ) {
       const winner = await prisma.student_course_enrollments.findFirst({
         where: naturalKey,
         select: createArgs.select ?? undefined,
       });
-      if (winner) return winner as Prisma.student_course_enrollmentsGetPayload<A>;
+      if (winner)
+        return winner as Prisma.student_course_enrollmentsGetPayload<A>;
     }
     throw e;
   }

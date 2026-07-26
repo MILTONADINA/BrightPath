@@ -135,10 +135,7 @@ export async function recordSuccessfulLogin(
   deps: {
     prisma: PrismaService;
     logger: Logger;
-    security: Pick<
-      SecurityService,
-      'recordLoginAttempt' | 'logSecurityEvent'
-    >;
+    security: Pick<SecurityService, 'recordLoginAttempt' | 'logSecurityEvent'>;
   },
   args: {
     userId: string;
@@ -179,4 +176,3 @@ export async function recordSuccessfulLogin(
     );
   }
 }
-

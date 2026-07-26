@@ -293,12 +293,16 @@ describe('GdprService', () => {
 
       expect(prisma.clinic_visits.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ student_id: { in: ['student-99'] } }),
+          where: expect.objectContaining({
+            student_id: { in: ['student-99'] },
+          }),
         }),
       );
       expect(prisma.immunization_records.deleteMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ student_id: { in: ['student-99'] } }),
+          where: expect.objectContaining({
+            student_id: { in: ['student-99'] },
+          }),
         }),
       );
       expect(result.counts.clinicVisitsErased).toBe(2);

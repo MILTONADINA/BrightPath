@@ -18,7 +18,12 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
     } as never;
   }
 
-  const base = { paymentId: 'p1', invoiceId: 'inv1', amount: 100, tenantId: 't1' };
+  const base = {
+    paymentId: 'p1',
+    invoiceId: 'inv1',
+    amount: 100,
+    tenantId: 't1',
+  };
 
   it('404s when the payment is not found', async () => {
     const tx = makeTx(null, { id: 'inv1' });

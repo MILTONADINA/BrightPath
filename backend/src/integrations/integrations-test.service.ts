@@ -93,8 +93,7 @@ export class IntegrationsTestService {
   ): Promise<TestResult> {
     const clientId = (creds.api_key ?? creds.client_id) as string | undefined;
     const clientSecret = (creds.api_secret ?? creds.client_secret) as
-      | string
-      | undefined;
+      string | undefined;
     if (!clientId || !clientSecret)
       return { success: false, error: 'Missing Airtel Money API credentials' };
     const baseUrl =

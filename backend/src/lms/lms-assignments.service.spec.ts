@@ -99,7 +99,7 @@ describe('LmsAssignmentsService', () => {
       });
     });
 
-    it('R67: rejects a create referencing another tenant\'s course (FK-tenant guard)', async () => {
+    it("R67: rejects a create referencing another tenant's course (FK-tenant guard)", async () => {
       const { ForbiddenException } = require('@nestjs/common');
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
       prisma.courses.findFirst.mockResolvedValueOnce(null); // foreign course

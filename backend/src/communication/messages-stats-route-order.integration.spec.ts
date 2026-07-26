@@ -149,10 +149,7 @@ describe('communication messages route resolution (stats vs :id)', () => {
   });
 
   it('GET /communication/messages/stats resolves to getStats (NOT the :id 400)', async () => {
-    const res = await injectGet(
-      app,
-      '/api/v1/communication/messages/stats',
-    );
+    const res = await injectGet(app, '/api/v1/communication/messages/stats');
 
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual(STATS);

@@ -33,16 +33,16 @@ describe('MiscEventsRsvpService', () => {
 
   it('throws Forbidden when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
-    await expect(
-      service.rsvp('u1', 'e1', { status: 'going' }),
-    ).rejects.toThrow(ForbiddenException);
+    await expect(service.rsvp('u1', 'e1', { status: 'going' })).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 
   it('404s when the event is not in the caller tenant', async () => {
     prisma.calendar_events.findFirst.mockResolvedValueOnce(null);
-    await expect(
-      service.rsvp('u1', 'e1', { status: 'going' }),
-    ).rejects.toThrow(NotFoundException);
+    await expect(service.rsvp('u1', 'e1', { status: 'going' })).rejects.toThrow(
+      NotFoundException,
+    );
     expect(prisma.calendar_events.findFirst).toHaveBeenCalledWith({
       where: { id: 'e1', tenant_id: 't1' },
       select: { id: true },
@@ -153,9 +153,9 @@ describe('MiscEventsRsvpService', () => {
   it('rethrows a non-P2002 create error', async () => {
     prisma.event_attendees.findFirst.mockResolvedValue(null);
     prisma.event_attendees.create.mockRejectedValueOnce(new Error('boom'));
-    await expect(
-      service.rsvp('u1', 'e1', { status: 'going' }),
-    ).rejects.toThrow('boom');
+    await expect(service.rsvp('u1', 'e1', { status: 'going' })).rejects.toThrow(
+      'boom',
+    );
   });
 
   it('maps a null responded_at to null rsvp_at', async () => {

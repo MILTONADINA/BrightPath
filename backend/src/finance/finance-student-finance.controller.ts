@@ -51,7 +51,10 @@ export class FinanceStudentFinanceController {
     // showed 0 owed after a manual refund (which decrements amount_paid but
     // leaves the payment 'completed') and inflated debt with cancelled/draft
     // invoices — contradicting getStatement for the same student.
-    const stmt = await this.studentsService.getStatement(req.user.sub, studentId);
+    const stmt = await this.studentsService.getStatement(
+      req.user.sub,
+      studentId,
+    );
     return {
       invoices: stmt.invoices,
       payments: stmt.payments,

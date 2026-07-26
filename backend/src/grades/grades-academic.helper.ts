@@ -80,11 +80,7 @@ export function letterToPoints(
 
 /** Academic-standing codes the portal renders (useCourseCredits.getStandingLabel). */
 export type AcademicStanding =
-  | 'president_list'
-  | 'dean_list'
-  | 'good'
-  | 'probation'
-  | 'suspension';
+  'president_list' | 'dean_list' | 'good' | 'probation' | 'suspension';
 
 /** Derive an academic-standing code from a cumulative GPA (0.0–4.0 scale). */
 export function standingFromGpa(gpa: number): AcademicStanding {

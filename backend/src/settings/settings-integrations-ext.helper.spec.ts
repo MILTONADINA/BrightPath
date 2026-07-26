@@ -29,6 +29,9 @@ describe('settings-integrations-ext.helper', () => {
         throw new Error('bad');
       };
       expect(() => decodeConfig(decrypt, 'garbage')).toThrow(
+        ServiceUnavailableException,
+      );
+      expect(() => decodeConfig(decrypt, 'garbage')).toThrow(
         /could not be decrypted/i,
       );
     });

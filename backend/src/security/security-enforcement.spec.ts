@@ -17,8 +17,11 @@ describe('security enforcement contract', () => {
 
   it('claims require_mfa — MfaPolicyGuard is registered as a global APP_GUARD', () => {
     expect(buildEnforcement().require_mfa).toBe(true);
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const guard = require('../auth/mfa-policy.guard') as Record<string, unknown>;
+
+    const guard = require('../auth/mfa-policy.guard') as Record<
+      string,
+      unknown
+    >;
     expect(typeof guard.MfaPolicyGuard).toBe('function');
   });
 
@@ -40,8 +43,10 @@ describe('security enforcement contract', () => {
   });
 
   it('reads the tenant thresholds rather than hardcoded constants', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const policy = require('./lockout-policy.helper') as Record<string, unknown>;
+    const policy = require('./lockout-policy.helper') as Record<
+      string,
+      unknown
+    >;
     expect(typeof policy.resolveLockoutPolicy).toBe('function');
   });
 

@@ -83,7 +83,11 @@ export class JssClubMembershipService {
           Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${`club-join:${clubId}:${studentId}`}))`,
         );
         const dup = await tx.club_memberships.findFirst({
-          where: { club_id: clubId, student_id: studentId, tenant_id: tenantId },
+          where: {
+            club_id: clubId,
+            student_id: studentId,
+            tenant_id: tenantId,
+          },
           select: { id: true },
         });
         if (dup) throw new ConflictException('Already a member');

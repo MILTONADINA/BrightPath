@@ -78,7 +78,9 @@ describe('InsightsService', () => {
   }) => {
     const o = opts ?? {};
     mockPrismaService.tenants = {
-      findUnique: jest.fn().mockResolvedValue({ currency: o.currency ?? 'KES' }),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ currency: o.currency ?? 'KES' }),
     };
     // Reassign the sub-objects wholesale so this is robust even when an earlier
     // test replaced e.g. `mockPrismaService.grades` with a bare {findMany}.

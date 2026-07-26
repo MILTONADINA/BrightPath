@@ -23,7 +23,9 @@ describe('resolveLockoutPolicy', () => {
   it('uses the tenant’s configured attempts and duration', async () => {
     const prisma = make();
     (
-      prisma as unknown as { tenant_security_settings: { findUnique: jest.Mock } }
+      prisma as unknown as {
+        tenant_security_settings: { findUnique: jest.Mock };
+      }
     ).tenant_security_settings.findUnique.mockResolvedValue({
       max_login_attempts: 3,
       lockout_duration_minutes: 60,
@@ -39,7 +41,9 @@ describe('resolveLockoutPolicy', () => {
   it('falls back to the defaults when the tenant has no settings row', async () => {
     const prisma = make();
     (
-      prisma as unknown as { tenant_security_settings: { findUnique: jest.Mock } }
+      prisma as unknown as {
+        tenant_security_settings: { findUnique: jest.Mock };
+      }
     ).tenant_security_settings.findUnique.mockResolvedValue(null);
 
     await expect(resolveLockoutPolicy(prisma, 'u1')).resolves.toEqual(
@@ -49,7 +53,9 @@ describe('resolveLockoutPolicy', () => {
 
   it('falls back for a principal with no tenant', async () => {
     const prisma = make({
-      profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: null }) },
+      profiles: {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: null }),
+      },
     });
     await expect(resolveLockoutPolicy(prisma, 'u1')).resolves.toEqual(
       DEFAULT_LOCKOUT_POLICY,
@@ -61,7 +67,9 @@ describe('resolveLockoutPolicy', () => {
   it('clamps a zero/negative attempt count away from instant lockout', async () => {
     const prisma = make();
     (
-      prisma as unknown as { tenant_security_settings: { findUnique: jest.Mock } }
+      prisma as unknown as {
+        tenant_security_settings: { findUnique: jest.Mock };
+      }
     ).tenant_security_settings.findUnique.mockResolvedValue({
       max_login_attempts: 0,
       lockout_duration_minutes: -5,
@@ -75,7 +83,9 @@ describe('resolveLockoutPolicy', () => {
   it('clamps an absurd duration to at most 24h', async () => {
     const prisma = make();
     (
-      prisma as unknown as { tenant_security_settings: { findUnique: jest.Mock } }
+      prisma as unknown as {
+        tenant_security_settings: { findUnique: jest.Mock };
+      }
     ).tenant_security_settings.findUnique.mockResolvedValue({
       max_login_attempts: 5,
       lockout_duration_minutes: 999_999,

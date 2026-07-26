@@ -281,11 +281,11 @@ describe('TransportAssignmentsService', () => {
         mockPrismaService.transport_assignments.create,
       ).not.toHaveBeenCalled();
       // Recount is scoped to ACTIVE (is_active) rows for this route + tenant.
-      expect(mockPrismaService.transport_assignments.count).toHaveBeenCalledWith(
-        {
-          where: { route_id: 'r1', is_active: true, tenant_id: 'tenant-1' },
-        },
-      );
+      expect(
+        mockPrismaService.transport_assignments.count,
+      ).toHaveBeenCalledWith({
+        where: { route_id: 'r1', is_active: true, tenant_id: 'tenant-1' },
+      });
     });
 
     it('allows assignment when the route has a free seat (count < capacity)', async () => {

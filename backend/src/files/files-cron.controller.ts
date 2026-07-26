@@ -4,10 +4,7 @@ import { CronSecretGuard } from '../common/guards/cron-secret.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { STORAGE_BUCKET } from './files-storage.service';
-import {
-  purgeExpiredFileObjects,
-  StorageRemoveClient,
-} from './files-storage-gc.helper';
+import { purgeExpiredFileObjects } from './files-storage-gc.helper';
 
 /**
  * Internal scheduled-task endpoint: destroy the storage objects of files that
@@ -42,7 +39,7 @@ export class FilesCronController {
   }> {
     const result = await purgeExpiredFileObjects({
       prisma: this.prisma,
-      client: this.supabase.getClient() as unknown as StorageRemoveClient,
+      client: this.supabase.getClient(),
       logger: this.logger,
       bucket: STORAGE_BUCKET,
     });

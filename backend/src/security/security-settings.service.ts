@@ -10,8 +10,6 @@ import {
 
 export type { SecuritySettingsView, TenantSessionSettingsView };
 
-
-
 /** Portal SessionWithDetails shape (UserSession + display fields). */
 export interface SessionWithDetailsView {
   id: string;
@@ -46,7 +44,8 @@ export class SecuritySettingsService {
   /** Tenant security settings, falling back to safe defaults. */
   async getSettings(userId: string): Promise<SecuritySettingsView> {
     const tenantId = await this.tenantOf(userId);
-    if (!tenantId) return { ...DEFAULT_SETTINGS, enforcement: buildEnforcement() };
+    if (!tenantId)
+      return { ...DEFAULT_SETTINGS, enforcement: buildEnforcement() };
     const row = await this.prisma.tenant_security_settings.findUnique({
       where: { tenant_id: tenantId },
     });

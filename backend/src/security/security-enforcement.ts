@@ -53,25 +53,25 @@ export interface SecurityEnforcementView {
 export function buildEnforcement(): SecurityEnforcementView {
   const lockout = isAuthHookConfigured();
   return {
-  require_mfa: true,
-  lockout,
-  password_policy: false,
-  ip_whitelist: false,
-  session_policy: false,
-  notes: [
-    lockout
-      ? 'Account lockout applies to failed sign-ins reported by the identity ' +
-        'provider. A locked account is refused API access immediately and ' +
-        'auto-unlocks after the configured duration.'
-      : 'Account lockout is NOT active: the identity provider is not yet ' +
-        'reporting failed sign-ins to this deployment, so the configured ' +
-        'attempt limit has no effect.',
-    'Password minimum length and special-character rules are enforced by ' +
-      'Supabase Auth project-wide, not per school.',
-    'IP allow-listing is stored but not yet enforced.',
-    'Session timeout and concurrency limits are stored but not yet enforced; ' +
-      'access-token lifetime is governed by Supabase Auth. Signed-in devices ' +
-      'ARE now tracked and can be revoked individually.',
-  ],
+    require_mfa: true,
+    lockout,
+    password_policy: false,
+    ip_whitelist: false,
+    session_policy: false,
+    notes: [
+      lockout
+        ? 'Account lockout applies to failed sign-ins reported by the identity ' +
+          'provider. A locked account is refused API access immediately and ' +
+          'auto-unlocks after the configured duration.'
+        : 'Account lockout is NOT active: the identity provider is not yet ' +
+          'reporting failed sign-ins to this deployment, so the configured ' +
+          'attempt limit has no effect.',
+      'Password minimum length and special-character rules are enforced by ' +
+        'Supabase Auth project-wide, not per school.',
+      'IP allow-listing is stored but not yet enforced.',
+      'Session timeout and concurrency limits are stored but not yet enforced; ' +
+        'access-token lifetime is governed by Supabase Auth. Signed-in devices ' +
+        'ARE now tracked and can be revoked individually.',
+    ],
   };
 }

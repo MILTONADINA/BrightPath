@@ -41,7 +41,10 @@ describe('AuthHookController', () => {
       '10.0.0.1',
       false,
     );
-    expect(security.checkAndLockAccount).toHaveBeenCalledWith('u-1', '10.0.0.1');
+    expect(security.checkAndLockAccount).toHaveBeenCalledWith(
+      'u-1',
+      '10.0.0.1',
+    );
   });
 
   it('records a success WITHOUT running the lockout check', async () => {
@@ -62,7 +65,9 @@ describe('AuthHookSecretGuard', () => {
 
   const ctx = (authorization?: string): ExecutionContext =>
     ({
-      switchToHttp: () => ({ getRequest: () => ({ headers: { authorization } }) }),
+      switchToHttp: () => ({
+        getRequest: () => ({ headers: { authorization } }),
+      }),
     }) as unknown as ExecutionContext;
 
   afterEach(() => {

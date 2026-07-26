@@ -32,7 +32,9 @@ describe('assertCanMarkClass', () => {
           .fn()
           .mockResolvedValue([{ id: 'sec-1', class_teacher_id: 'other' }]),
       },
-      class_subjects: { findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }) },
+      class_subjects: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
+      },
     });
     await assertCanMarkClass(prisma, 'subj-teacher', 'c-1', 't-1', ['teacher']);
   });

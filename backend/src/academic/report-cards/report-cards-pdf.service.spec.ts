@@ -1,12 +1,20 @@
 import PDFDocument from 'pdfkit';
-import { ReportCardsPdfService, ReportCardData } from './report-cards-pdf.service';
+import {
+  ReportCardsPdfService,
+  ReportCardData,
+} from './report-cards-pdf.service';
 
 // Capture every string handed to PDFDocument.text so we can assert on the
 // rendered "Generated on" footer without decompressing the PDF stream.
 function captureText(fn: () => Promise<Buffer>): Promise<string[]> {
   const texts: string[] = [];
   const spy = jest
-    .spyOn(PDFDocument.prototype as unknown as { text: (...a: unknown[]) => unknown }, 'text')
+    .spyOn(
+      PDFDocument.prototype as unknown as {
+        text: (...a: unknown[]) => unknown;
+      },
+      'text',
+    )
     .mockImplementation(function (this: unknown, ...args: unknown[]) {
       if (typeof args[0] === 'string') texts.push(args[0]);
       return this;

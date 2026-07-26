@@ -215,9 +215,9 @@ describe('grades-import.helper', () => {
     });
 
     it('does NOT report success on a partial failure', () => {
-      expect(buildImportResult(1, [{ row: 2, message: 'bad' }], 2).success).toBe(
-        false,
-      );
+      expect(
+        buildImportResult(1, [{ row: 2, message: 'bad' }], 2).success,
+      ).toBe(false);
     });
 
     it('an empty upload is a no-op success (nothing was submitted)', () => {

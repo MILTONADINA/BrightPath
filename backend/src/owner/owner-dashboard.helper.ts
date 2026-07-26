@@ -8,9 +8,9 @@
  * bucket. Keeping the first school per organization_id yields one honest row per
  * org. Mirrors the seenOrgs dedup in owner-analytics getSchoolComparison.
  */
-export function uniqueByOrganization<T extends { organization_id: string | null }>(
-  schools: T[],
-): T[] {
+export function uniqueByOrganization<
+  T extends { organization_id: string | null },
+>(schools: T[]): T[] {
   const seen = new Set<string | null>();
   return schools.filter((school) => {
     if (seen.has(school.organization_id)) return false;

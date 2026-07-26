@@ -788,7 +788,9 @@ describe('AcademicController', () => {
 
   it('findOneYear — forwards the EMPTY tenant, never a fabricated one', async () => {
     mockYearsService.findOne.mockResolvedValue(undefined as never);
-    await Promise.resolve(controller.findOneYear(YEAR_ID, EMPTY_PRINCIPAL)).catch(() => undefined);
+    await Promise.resolve(
+      controller.findOneYear(YEAR_ID, EMPTY_PRINCIPAL),
+    ).catch(() => undefined);
     expect(mockYearsService.findOne).toHaveBeenCalled();
     // The empty tenant must reach the service verbatim — a handler that
     // substituted a default here would silently cross tenant scope.
@@ -797,7 +799,9 @@ describe('AcademicController', () => {
 
   it('updateYear — forwards the EMPTY tenant, never a fabricated one', async () => {
     mockYearsService.update.mockResolvedValue(undefined as never);
-    await Promise.resolve(controller.updateYear(YEAR_ID, {} as any, EMPTY_PRINCIPAL)).catch(() => undefined);
+    await Promise.resolve(
+      controller.updateYear(YEAR_ID, {} as any, EMPTY_PRINCIPAL),
+    ).catch(() => undefined);
     expect(mockYearsService.update).toHaveBeenCalled();
     // The empty tenant must reach the service verbatim — a handler that
     // substituted a default here would silently cross tenant scope.
@@ -806,7 +810,9 @@ describe('AcademicController', () => {
 
   it('removeYear — forwards the EMPTY tenant, never a fabricated one', async () => {
     mockYearsService.remove.mockResolvedValue(undefined as never);
-    await Promise.resolve(controller.removeYear(YEAR_ID, EMPTY_PRINCIPAL)).catch(() => undefined);
+    await Promise.resolve(
+      controller.removeYear(YEAR_ID, EMPTY_PRINCIPAL),
+    ).catch(() => undefined);
     expect(mockYearsService.remove).toHaveBeenCalled();
     // The empty tenant must reach the service verbatim — a handler that
     // substituted a default here would silently cross tenant scope.

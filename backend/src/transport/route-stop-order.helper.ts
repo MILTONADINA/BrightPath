@@ -23,10 +23,18 @@ function isStopOrderCollision(e: unknown): boolean {
     return false;
   }
   const target = e.meta?.target;
-  const flat = Array.isArray(target) ? target.join(',') : String(target ?? '');
+  const flat =
+    typeof target === 'string'
+      ? target
+      : Array.isArray(target) &&
+          target.every((part): part is string => typeof part === 'string')
+        ? target.join(',')
+        : target == null
+          ? ''
+          : null;
   // Undefined target (some drivers omit it) is treated as a stop_order collision
   // so the retry still fires.
-  return flat === '' || flat.includes('stop_order');
+  return flat !== null && (flat === '' || flat.includes('stop_order'));
 }
 
 export async function createRouteStopWithNextOrder(

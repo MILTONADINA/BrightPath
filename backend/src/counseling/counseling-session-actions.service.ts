@@ -6,7 +6,10 @@ import {
 import { randomUUID } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { AddSessionNoteDto, CompleteSessionDto } from './dto/session-action.dto';
+import {
+  AddSessionNoteDto,
+  CompleteSessionDto,
+} from './dto/session-action.dto';
 import {
   toDateOnly,
   composeSession,
@@ -55,8 +58,12 @@ export class CounselingSessionActionsService {
     // state — reject rather than silently flip completed<->cancelled.
     if (allowedPriorStatuses) {
       const { count } = await this.prisma.counseling_sessions.updateMany({
-        where: { id, tenant_id: tenantId, status: { in: [...allowedPriorStatuses] } },
-        data: patch as Prisma.counseling_sessionsUpdateManyMutationInput,
+        where: {
+          id,
+          tenant_id: tenantId,
+          status: { in: [...allowedPriorStatuses] },
+        },
+        data: patch,
       });
       if (count === 0) {
         const current = await this.prisma.counseling_sessions.findFirst({

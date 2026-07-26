@@ -153,10 +153,8 @@ export class AdminCostMetricsService {
           PRICING.api.overage,
       ),
       realtime: round2(
-        Math.max(
-          0,
-          realtimeConnections.estimated - PRICING.realtime.included,
-        ) * PRICING.realtime.overage,
+        Math.max(0, realtimeConnections.estimated - PRICING.realtime.included) *
+          PRICING.realtime.overage,
       ),
     };
 

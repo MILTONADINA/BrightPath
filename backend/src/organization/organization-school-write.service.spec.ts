@@ -95,7 +95,9 @@ describe('OrganizationSchoolWriteService', () => {
       values: unknown[];
     };
     expect(sql.sql).toContain('||');
-    expect(sql.values).toContain(JSON.stringify({ suspension: { reason: 'x' } }));
+    expect(sql.values).toContain(
+      JSON.stringify({ suspension: { reason: 'x' } }),
+    );
     expect(sql.values).toContain('s1');
     expect(sql.values).toContain('t1');
   });

@@ -262,5 +262,16 @@ if [ -n "$IGNORED_SRC" ]; then
   fail=1
 else echo "PASS"; fi
 
+hr; echo "[15] Backend lint (the exact lint:ci command used by deploy CI)"
+# A CI-only lint check is precisely how backend lint rot accumulated unnoticed.
+# Gate on the real exit status, never grepped output: failure to start must fail.
+LINT_OUT=$( cd backend && npm run lint:ci 2>&1 )
+LINT_STATUS=$?
+if [ "$LINT_STATUS" -ne 0 ]; then
+  echo "FAIL: backend lint:ci (exit $LINT_STATUS):"
+  echo "$LINT_OUT"
+  fail=1
+else echo "PASS"; fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

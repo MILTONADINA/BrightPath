@@ -580,12 +580,7 @@ describe('SyncUpsertService', () => {
       updated_at: new Date('2026-05-01T00:00:00Z'),
       entered_by: USER,
     });
-    await service.upsert(
-      'grades',
-      { ...gradeRaw(), points: 7 },
-      USER,
-      TENANT,
-    );
+    await service.upsert('grades', { ...gradeRaw(), points: 7 }, USER, TENANT);
     expect(tx.grades.update.mock.calls[0][0].data.points).toBe(7);
   });
 

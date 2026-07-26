@@ -48,12 +48,13 @@ describe('AttendanceService', () => {
     // back as enrolled, so suites about OTHER concerns are unaffected; the
     // not-enrolled rejection is asserted by tests that override it.
     student_enrollments: {
-      findMany: jest.fn((args: { where?: { student_id?: { in?: string[] } } }) =>
-        Promise.resolve(
-          (args?.where?.student_id?.in ?? []).map((student_id: string) => ({
-            student_id,
-          })),
-        ),
+      findMany: jest.fn(
+        (args: { where?: { student_id?: { in?: string[] } } }) =>
+          Promise.resolve(
+            (args?.where?.student_id?.in ?? []).map((student_id: string) => ({
+              student_id,
+            })),
+          ),
       ),
     },
     class_sections: {

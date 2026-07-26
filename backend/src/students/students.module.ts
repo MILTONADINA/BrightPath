@@ -19,10 +19,9 @@ import { StudentsEnrollOpsService } from './students-enroll-ops.service';
 import { StudentsPagesController } from './students-pages.controller';
 import { StudentsPagesService } from './students-pages.service';
 import { MedicalRecordsEncryptionService } from '../medical-records/medical-records-encryption.service';
-import { EntitlementsModule } from '../entitlements/entitlements.module';
 
 @Module({
-  imports: [GuardiansModule, EntitlementsModule],
+  imports: [GuardiansModule],
   providers: [
     StudentsService,
     StudentsCreateWithProfileService,

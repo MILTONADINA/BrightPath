@@ -3,11 +3,14 @@ import { assertNoActiveLibraryDependents } from './library-delete-guard';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
- * The guard fires four counts, in this Promise.all order:
+ * The guard fires five counts, in this Promise.all order:
  *   0: library_borrowings — active loans   (returned_date: null)
  *   1: library_fines      — pending fines  (status: 'pending')
  *   2: library_borrowings — ALL loan history
  *   3: library_fines      — ALL fine history (any status, incl. paid/waived)
+ *   4: book_loans via $queryRaw — a SECOND loan table with a CASCADE FK to
+ *      library_books and a fine_amount column, which has NO Prisma model, so
+ *      the typed counts above cannot see it at all.
  *
  * makePrisma() dispatches per-model by call order so a test can say "no open
  * obligations, but 3 paid fines exist" — the exact state that used to let a
@@ -18,12 +21,16 @@ function makePrisma(counts: {
   pendingFines: number;
   loanHistory: number;
   fineHistory: number;
+  legacyLoans?: number;
 }) {
   const borrowingCalls: unknown[] = [];
   const fineCalls: unknown[] = [];
   const borrowingResults = [counts.activeLoans, counts.loanHistory];
   const fineResults = [counts.pendingFines, counts.fineHistory];
   const prisma = {
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([{ n: BigInt(counts.legacyLoans ?? 0) }]),
     library_borrowings: {
       count: jest.fn((args: unknown) => {
         borrowingCalls.push(args);
@@ -157,5 +164,75 @@ describe('assertNoActiveLibraryDependents', () => {
       where: { tenant_id: TENANT, library_borrowings: { book_id: BOOK } },
     });
     expect(fineCalls[1]).not.toHaveProperty('where.status');
+  });
+});
+
+/**
+ * book_loans is invisible to Prisma (no model in schema.prisma) yet carries
+ *   book_id -> library_books.id ON DELETE CASCADE   (baseline.sql:11124)
+ *   fine_amount DECIMAL(10,2)                        (baseline.sql:954)
+ * so a book with ONLY book_loans history looked completely clean to every typed
+ * count in this guard, and deleting it cascade-destroyed that history — loan
+ * records and collected fine amounts — silently. That is precisely the
+ * destruction the guard was written to prevent, reaching it through a table the
+ * ORM cannot see.
+ */
+describe('assertNoActiveLibraryDependents — the invisible book_loans table', () => {
+  it('blocks a delete when ONLY legacy book_loans history exists', async () => {
+    const { prisma } = makePrisma({
+      activeLoans: 0,
+      pendingFines: 0,
+      loanHistory: 0,
+      fineHistory: 0,
+      legacyLoans: 4,
+    });
+
+    await expect(
+      assertNoActiveLibraryDependents(
+        prisma as unknown as PrismaService,
+        'book-1',
+        'tenant-1',
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('counts legacy loans toward the history figure the operator is shown', async () => {
+    const { prisma } = makePrisma({
+      activeLoans: 0,
+      pendingFines: 0,
+      loanHistory: 2,
+      fineHistory: 0,
+      legacyLoans: 3,
+    });
+
+    await expect(
+      assertNoActiveLibraryDependents(
+        prisma as unknown as PrismaService,
+        'book-1',
+        'tenant-1',
+      ),
+    ).rejects.toThrow('5 borrowing record(s)');
+  });
+
+  it('scopes the raw count by BOTH book and tenant (service_role bypasses RLS)', async () => {
+    const { prisma } = makePrisma({
+      activeLoans: 0,
+      pendingFines: 0,
+      loanHistory: 0,
+      fineHistory: 0,
+      legacyLoans: 0,
+    });
+
+    await assertNoActiveLibraryDependents(
+      prisma as unknown as PrismaService,
+      'book-1',
+      'tenant-1',
+    );
+
+    const call = (prisma as unknown as { $queryRaw: jest.Mock }).$queryRaw.mock
+      .calls[0];
+    expect(call).toBeDefined();
+    // Tagged-template call: the values array carries the bound parameters.
+    expect(call.slice(1)).toEqual(['book-1', 'tenant-1']);
   });
 });

@@ -2362,3 +2362,46 @@ migrations 20260207000007 / 20260402000001). Decorating their endpoints would
 
 Adopting the subsystem is a product decision — which features are genuinely
 flag-gated, and what each flag's default should be — not an audit fix.
+
+## OPEN (2026-07-26) — plan student cap: enforcement written, then REVERTED
+
+`entitlements-quota-limit.helper.ts` resolves a cap and
+`enforceQuotaForCreate` is ready, but the create-path call was removed the same
+day. Enforcing it would have **blocked enrolment at every school**.
+
+Why: `tenants.max_students` is `Int? @default(100)` (schema.prisma model
+tenants). Every tenant therefore carries a 100 cap by SCHEMA DEFAULT, not by any
+plan decision, and the helper's "no cap configured → fail open" branch only fires
+when the column is NULL — which is rare. A 900-student secondary school could not
+enrol student #101.
+
+There is no trustworthy per-tenant limit source today: `plan_catalog` exposes
+only `features Json? @default("{}")` with no student limit, and nothing else
+reads `max_students` except a config screen that echoes it back.
+
+To make the paywall real, someone must first decide WHERE the cap lives —
+a structured column on the plan, or a documented key inside `plan_catalog.features`
+— and backfill existing tenants so the default no longer reads as a deliberate
+100-student limit. That is a product decision, not an audit fix.
+
+## OPEN (2026-07-26) — schema.prisma is missing tables that EXIST in the database
+
+`book_loans` is in the baseline migration with
+`book_id -> library_books.id ON DELETE CASCADE` and a `fine_amount DECIMAL(10,2)`,
+but has NO model in `backend/prisma/schema.prisma`. Consequence: every typed
+Prisma count is blind to it, so the library delete guard reported a book as
+"never lent" while deleting it cascade-destroyed real loan history and collected
+fine amounts. Patched with a tenant-scoped `$queryRaw` count, but that is a
+workaround for one table.
+
+The systemic problem: any cascade-safety reasoning built on schema.prisma is only
+as complete as the schema, and the schema does not cover every table the database
+actually has. Several guards added in this audit reason explicitly about
+`onDelete` relations (backup restore, transport, lab, library, files) — each is
+blind to whatever is missing.
+
+Next step: introspect the live database (`prisma db pull` against a copy) and
+diff the model list against the migrations, then re-derive the cascade closures
+in `backup-restore-guard.helper.ts` from the complete set. Do NOT regenerate
+schema.prisma blindly — it is hand-maintained in places and a full overwrite
+would churn relation names the code depends on.

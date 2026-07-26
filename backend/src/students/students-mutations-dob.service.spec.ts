@@ -6,7 +6,6 @@ import { ChildConsentPolicyService } from './child-consent-policy.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CreateStudentDto } from './dto/create-student.dto';
-import { EntitlementsService } from '../entitlements/entitlements.service';
 
 /**
  * Locking test: a future date_of_birth would persist a negative age. The guard
@@ -30,11 +29,6 @@ describe('StudentsMutationsService future date_of_birth guard', () => {
     {} as unknown as AuditService,
     {} as unknown as StudentsCreateHelpersService,
     consentPolicy as unknown as ChildConsentPolicyService,
-    // Plan-cap enforcement now runs on the create path; allow it here so this
-    // suite still tests the date_of_birth guard it is about.
-    {
-      enforceQuotaForCreate: jest.fn().mockResolvedValue({ allowed: true }),
-    } as unknown as EntitlementsService,
   );
 
   it('rejects a date_of_birth in the future', async () => {

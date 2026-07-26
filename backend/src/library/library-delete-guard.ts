@@ -51,7 +51,7 @@ export async function assertNoActiveLibraryDependents(
   bookId: string,
   tenantId: string,
 ): Promise<void> {
-  const [activeLoans, pendingFines, loanHistory, fineHistory] =
+  const [activeLoans, pendingFines, loanHistory, fineHistory, legacyLoans] =
     await Promise.all([
       // A copy is still physically out (loan not yet returned).
       prisma.library_borrowings.count({
@@ -78,6 +78,20 @@ export async function assertNoActiveLibraryDependents(
       prisma.library_fines.count({
         where: { tenant_id: tenantId, library_borrowings: { book_id: bookId } },
       }),
+      // `book_loans` is a SECOND loan table that exists in the database with
+      //   book_id -> library_books.id ON DELETE CASCADE   (baseline.sql:11124)
+      //   fine_amount DECIMAL(10,2)                        (baseline.sql:954)
+      // but has NO model in schema.prisma, so Prisma cannot see it and every
+      // count above misses it. Deleting a book therefore still cascade-destroyed
+      // its book_loans rows — loan history AND collected fine amounts — silently,
+      // which is exactly the destruction this guard exists to prevent.
+      // Raw count until the model is introspected (tenant-scoped; the table is
+      // invisible to the typed client).
+      prisma.$queryRaw<Array<{ n: bigint }>>`
+        SELECT COUNT(*)::bigint AS n
+        FROM public.book_loans
+        WHERE book_id = ${bookId}::uuid AND tenant_id = ${tenantId}::uuid
+      `,
     ]);
 
   if (activeLoans + pendingFines > 0) {
@@ -88,10 +102,12 @@ export async function assertNoActiveLibraryDependents(
     );
   }
 
-  if (loanHistory + fineHistory > 0) {
+  const legacyLoanCount = Number(legacyLoans[0]?.n ?? 0);
+  if (loanHistory + fineHistory + legacyLoanCount > 0) {
     throw new ConflictException(
-      `Cannot delete book: it has ${loanHistory} borrowing record(s) and ` +
-        `${fineHistory} fine record(s) in its history. Deleting the book would ` +
+      `Cannot delete book: it has ${loanHistory + legacyLoanCount} borrowing ` +
+        `record(s) and ${fineHistory} fine record(s) in its history. ` +
+        `Deleting the book would ` +
         `cascade-delete them, destroying settled (paid/waived) fines and the ` +
         `lending audit trail. Retire the book instead by setting is_active to ` +
         `false; its history stays intact.`,

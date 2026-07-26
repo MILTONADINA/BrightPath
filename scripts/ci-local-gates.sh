@@ -161,5 +161,24 @@ else
   echo "SKIP: deno not installed locally (CI's edge-function-tests job is the gate)"
 fi
 
+hr; echo "[13] Git hooks are EXECUTABLE. Git silently ignores a hook without the"
+echo "     +x bit — it prints a hint and proceeds. The exec bits were lost"
+echo "     moving this checkout Windows->macOS, so .husky/pre-commit had not"
+echo "     run on any commit since: that hook is the staged-secret scan (service"
+echo "     -role keys, live payment keys, private-key blocks) plus the backend"
+echo "     manifest/lock consistency check. A planted credential confirmed the"
+echo "     hook was inert, and confirmed it blocks again after chmod +x."
+HOOK_BAD=""
+HOOKS_DIR=$(git config core.hooksPath 2>/dev/null || echo ".git/hooks")
+for h in .husky/pre-commit "$HOOKS_DIR"/pre-commit; do
+  [ -f "$h" ] || continue
+  [ -x "$h" ] || HOOK_BAD="$HOOK_BAD $h"
+done
+if [ -n "$HOOK_BAD" ]; then
+  echo "FAIL: hook(s) present but NOT executable (git will skip them):$HOOK_BAD"
+  echo "  fix: chmod +x$HOOK_BAD"
+  fail=1
+else echo "PASS"; fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

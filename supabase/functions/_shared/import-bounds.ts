@@ -14,9 +14,17 @@
 //
 // Edge functions run on Deno and cannot import from backend/, so these constants
 // are replicated here. This module is dependency-free so it does not break the
-// edge bundle. Keep it in sync with the DTOs above — the bulk-import-execute
-// function uses the service-role key (RLS bypassed) and is the ONLY backstop
-// against domain-impossible numbers reaching the database on the import path.
+// edge bundle. Keep it in sync with the DTOs above.
+//
+// NOT CURRENTLY WIRED (verified 2026-07-26). The sentence that used to sit here
+// — that bulk-import-execute is "the ONLY backstop against domain-impossible
+// numbers reaching the database on the import path" — is false: that function
+// rejects grade and fee imports outright before reading any row
+// (bulk-import-execute/index.ts, `if (type === "grades" || type === "fees")`
+// -> 400), and a repo-wide search finds no other caller of validateGradeScore
+// or validateFeeAmount. These bounds are therefore DORMANT, kept ready for the
+// grades/fees import path when it lands. Do not read this module as evidence
+// that grade or fee imports are currently validated — they cannot happen.
 
 /**
  * Strict numeric coercion for imported cells.

@@ -93,7 +93,9 @@ describe('AlumniContributionsController', () => {
         {
           alumniId: 'al-1',
           fromDate: new Date('2025-01-01T00:00:00Z'),
-          toDate: new Date('2026-01-01T00:00:00Z'),
+          // Dec 31, not the next Jan 1: the filter applies toDate with `lte`,
+          // so the old bound made a Jan-1 gift match two consecutive years.
+          toDate: new Date('2025-12-31T00:00:00Z'),
         },
       );
     });
@@ -142,7 +144,7 @@ describe('AlumniContributionsController', () => {
       expect(mockAlumniService.findContributions).toHaveBeenCalledWith('', {
         alumniId: 'al-9',
         fromDate: new Date('2030-01-01T00:00:00Z'),
-        toDate: new Date('2031-01-01T00:00:00Z'),
+        toDate: new Date('2030-12-31T00:00:00Z'),
       });
     });
 

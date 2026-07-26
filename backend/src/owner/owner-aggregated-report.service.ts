@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { utcMonthKey, utcMonthStart } from './month-bucket.helper';
+import { OUTSTANDING_INVOICE_STATUSES } from '../finance/invoice-status';
 
 interface MonthBucketRow {
   month: string;
@@ -52,15 +54,26 @@ export class OwnerAggregatedReportService {
         tenant_id: tenantId,
         deleted_at: null,
         created_at: { gte: startDate, lte: endDate },
+        // Real obligations only. Without this the aggregate counted `draft`
+        // invoices (invoice-status.ts: "created, not yet issued to the payer" —
+        // every invoice is BORN draft) and `cancelled` ones ("voided / written
+        // off", which retain total_amount while amount_paid is reset to 0). Both
+        // inflate the denominator, so collection_rate read far below reality and
+        // CONTRADICTED the finance dashboard for the same tenant and window.
+        // financial-payments.service.ts and analytics/stats-trends.service.ts
+        // already filter for exactly this reason; owner did not.
+        status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
       },
       _sum: { amount_paid: true, total_amount: true },
     });
     const totalRevenue = Number(totalsAgg._sum.amount_paid ?? 0);
     const totalInvoiced = Number(totalsAgg._sum.total_amount ?? 0);
 
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5, 1);
-    sixMonthsAgo.setHours(0, 0, 0, 0);
+    // UTC, not local: the SQL below buckets with date_trunc in the database's
+    // timezone (UTC), so a local-midnight boundary selects the wrong window at
+    // any non-UTC offset. See month-bucket.helper.ts.
+    const now = new Date();
+    const sixMonthsAgo = utcMonthStart(now, 5);
 
     // R9-12-sib: the trailing-6-month enrollment/revenue trends were also
     // findMany({take:500}) + JS bucketing — the take:500 dropped activity beyond
@@ -100,10 +113,7 @@ export class OwnerAggregatedReportService {
     const enrollmentTrend: { month: string; count: number }[] = [];
     const revenueTrend: { month: string; amount: number }[] = [];
     for (let i = 5; i >= 0; i--) {
-      const monthStart = new Date();
-      monthStart.setMonth(monthStart.getMonth() - i, 1);
-      monthStart.setHours(0, 0, 0, 0);
-      const monthKey = monthStart.toISOString().slice(0, 7);
+      const monthKey = utcMonthKey(now, i);
       enrollmentTrend.push({
         month: monthKey,
         count: enrollmentsByMonth.get(monthKey) ?? 0,

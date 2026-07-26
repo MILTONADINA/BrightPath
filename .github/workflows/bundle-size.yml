@@ -19,7 +19,11 @@ on:
 jobs:
   bundle-size:
     runs-on: ubuntu-latest
-    continue-on-error: true
+    # `continue-on-error: true` used to sit HERE, at the job level, so the
+    # 20MB budget check below could exit 1 and the PR check still went green —
+    # the budget could be blown on every PR with nobody told. It belongs on the
+    # individual advisory steps (the PR comment), not on the job that owns the
+    # gate.
 
     steps:
       - uses: actions/checkout@v4

@@ -55,6 +55,10 @@ describe('OwnerAnalyticsService', () => {
           gte: new Date('2026-01-01'),
           lte: new Date('2026-01-31'),
         },
+        // Real obligations only — a `draft` (every invoice is born draft) or
+        // `cancelled` (written off, total_amount retained) invoice must not
+        // inflate the denominator behind collection_rate.
+        status: { in: ['pending', 'partial', 'overdue', 'paid'] },
       });
       // Total count scopes entries by the related record's attendance date.
       expect(

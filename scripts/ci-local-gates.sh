@@ -180,5 +180,23 @@ if [ -n "$HOOK_BAD" ]; then
   fail=1
 else echo "PASS"; fi
 
+hr; echo "[14] No .gitignore'd files inside SOURCE trees. A bare 'reports/' rule"
+echo "     (meant for generated output) matched every directory of that name,"
+echo "     silently swallowing apps/portal/src/components/reports/ and two whole"
+echo "     test suites. Files added BEFORE the rule stayed tracked so it looked"
+echo "     fine, while anything added after vanished: ClassReportCard.tsx"
+echo "     imported ./classReportExport, which was never committed — a clean"
+echo "     checkout could not build the portal. An ignore rule that hides source"
+echo "     fails silently and in the one place nobody looks."
+IGNORED_SRC=$(git status --porcelain --ignored \
+  apps/portal/src apps/marketing/src backend/src supabase/functions 2>/dev/null \
+  | grep '^!!' | grep -v node_modules | sed 's/^!! //')
+if [ -n "$IGNORED_SRC" ]; then
+  echo "FAIL: ignored path(s) inside a source tree — absent from a clean clone:"
+  echo "$IGNORED_SRC" | sed 's/^/  /'
+  echo "  Anchor the offending .gitignore rule (e.g. '/reports/' not 'reports/')."
+  fail=1
+else echo "PASS"; fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

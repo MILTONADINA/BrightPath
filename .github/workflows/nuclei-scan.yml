@@ -22,15 +22,29 @@ jobs:
       - name: Determine target URL
         id: target
         run: |
+          # `github.event.inputs` is populated ONLY on workflow_dispatch. On the
+          # weekly `schedule` run it interpolates to "", so the old code set
+          # skip=true and EVERY remaining step was skipped by
+          # `if: steps.target.outputs.skip != 'true'` — the job went green each
+          # Sunday having scanned nothing. A security scan that reports success
+          # without running is worse than no scan: it manufactures assurance.
+          #
+          # Falls back to the DAST_TARGET_URL repo variable. Deliberately NOT
+          # defaulted to the production URL — DAST belongs against LOCAL or
+          # STAGING targets (see the pentest-operator agent, which refuses
+          # production). If neither is configured this now FAILS loudly, which
+          # is an actionable red rather than a decorative green.
           TARGET="${{ github.event.inputs.target_url }}"
           if [ -z "$TARGET" ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "No target URL provided — skipping scan."
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-            echo "url=$TARGET" >> "$GITHUB_OUTPUT"
-            echo "Scanning target: $TARGET"
+            TARGET="${{ vars.DAST_TARGET_URL }}"
           fi
+          if [ -z "$TARGET" ]; then
+            echo "::error::No scan target. Set the DAST_TARGET_URL repository variable to a STAGING url (Settings -> Secrets and variables -> Actions -> Variables), or pass target_url when dispatching manually. Refusing to report success without scanning."
+            exit 1
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "url=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "Scanning target: $TARGET"
 
       - name: Install Nuclei
         if: steps.target.outputs.skip != 'true'

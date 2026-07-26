@@ -21,6 +21,11 @@ export class SecurityService {
   executeTerminateSession(sessionId: string, userId: string) {
     return this.sessions.executeTerminateSession(sessionId, userId);
   }
+  /** Keep one session alive by its Supabase session_id CLAIM (session_token). */
+  executeTerminateAllOtherSessionsByToken(userId: string, token: string) {
+    return this.sessions.executeTerminateAllOtherSessionsByToken(userId, token);
+  }
+
   executeTerminateAllOtherSessions(userId: string, currentSessionId: string) {
     return this.sessions.executeTerminateAllOtherSessions(
       userId,

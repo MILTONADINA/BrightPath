@@ -26,6 +26,7 @@ import { UpdateConsentsDto } from './dto/update-consents.dto';
 import { MarkPasswordChangedDto } from './dto/mark-password-changed.dto';
 import { PasswordPolicy } from '../auth/password-policy';
 import { AllowWithoutMfa } from '../auth/allow-without-mfa.decorator';
+import { terminateOtherSessionsPreservingCaller } from '../security/session-termination.helper';
 
 interface AuthenticatedUser {
   sub: string;
@@ -134,15 +135,11 @@ export class UsersController {
     // Keep the CALLER'S OWN session alive: rotating a password ends every OTHER
     // device. Blanket-terminating was a no-op while user_sessions was unwritten;
     // now it would sign the user out the instant they set a new password.
-    const keepSessionId = body?.currentSessionId ?? user.sessionId ?? null;
-    if (keepSessionId) {
-      await this.securityService.executeTerminateAllOtherSessions(
-        user.sub,
-        keepSessionId,
-      );
-    } else {
-      await this.securityService.terminateAllSessions(user.sub);
-    }
+    await terminateOtherSessionsPreservingCaller(this.securityService, {
+      userId: user.sub,
+      rowId: body?.currentSessionId ?? null,
+      sessionToken: user.sessionId ?? null,
+    });
 
     await this.usersService.clearMustChangePassword(user.sub);
     return { success: true };

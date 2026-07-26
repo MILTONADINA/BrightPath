@@ -72,6 +72,7 @@ describe('UsersController', () => {
           provide: SecurityService,
           useValue: {
             executeTerminateAllOtherSessions: jest.fn(),
+            executeTerminateAllOtherSessionsByToken: jest.fn(),
             terminateAllSessions: jest.fn(),
           },
         },
@@ -237,16 +238,40 @@ describe('UsersController', () => {
     // harmless no-op; now that sessions are tracked and SupabaseStrategy rejects
     // revoked ones, blanket-terminating signs the user out the instant they set
     // a new password.
-    it('falls back to the caller OWN session id when the client sends none', async () => {
+    // The JWT claim is a session_token value, NOT a user_sessions row id. The
+    // previous version of this test asserted only that the id-keyed method was
+    // CALLED with 'jwt-sess-9' — it could not detect that the identifier was the
+    // wrong KIND, and the code it green-lit deactivated the caller's own row
+    // (id: { not: <a token> } excludes nothing), signing the user out on every
+    // password change. The portal's only call sends no body, so that was the
+    // path every real user took.
+    it('uses the TOKEN-keyed filter for the JWT claim, never the id-keyed one', async () => {
       const mockSecurity = (controller as any).securityService;
       await controller.markPasswordChanged(
         { ...mockUser, sessionId: 'jwt-sess-9' },
         {},
       );
       expect(
-        mockSecurity.executeTerminateAllOtherSessions,
+        mockSecurity.executeTerminateAllOtherSessionsByToken,
       ).toHaveBeenCalledWith('user-1', 'jwt-sess-9');
+      expect(
+        mockSecurity.executeTerminateAllOtherSessions,
+      ).not.toHaveBeenCalled();
       expect(mockSecurity.terminateAllSessions).not.toHaveBeenCalled();
+    });
+
+    it('uses the ID-keyed filter when the client supplies a row id', async () => {
+      const mockSecurity = (controller as any).securityService;
+      await controller.markPasswordChanged(
+        { ...mockUser, sessionId: 'jwt-sess-9' },
+        { currentSessionId: 'row-uuid-1' },
+      );
+      expect(
+        mockSecurity.executeTerminateAllOtherSessions,
+      ).toHaveBeenCalledWith('user-1', 'row-uuid-1');
+      expect(
+        mockSecurity.executeTerminateAllOtherSessionsByToken,
+      ).not.toHaveBeenCalled();
     });
 
     it('terminates everything only when no session id is available at all', async () => {

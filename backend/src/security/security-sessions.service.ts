@@ -60,6 +60,7 @@ export class SecuritySessionsService {
     });
   }
 
+  /** Keep one session alive by ROW ID. See session-termination.helper. */
   async executeTerminateAllOtherSessions(
     userId: string,
     currentSessionId: string,
@@ -68,6 +69,21 @@ export class SecuritySessionsService {
       where: {
         user_id: userId,
         id: { not: currentSessionId },
+        is_active: true,
+      },
+      data: { is_active: false, ended_at: new Date() },
+    });
+  }
+
+  /** Keep one session alive by its Supabase session_id claim (session_token). */
+  async executeTerminateAllOtherSessionsByToken(
+    userId: string,
+    currentSessionToken: string,
+  ) {
+    return this.prisma.user_sessions.updateMany({
+      where: {
+        user_id: userId,
+        session_token: { not: currentSessionToken },
         is_active: true,
       },
       data: { is_active: false, ended_at: new Date() },

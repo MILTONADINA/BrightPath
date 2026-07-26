@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import { validateReconcileAmount } from './reconciliation-amount';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 /**
  * Apply a single payment to a single invoice inside an existing transaction.
@@ -49,7 +50,10 @@ export async function applyPaymentToInvoiceRun(
   // sameCurrencyWhere + exact-match currency check): crediting a KES payment
   // onto a USD invoice mis-values it (a 1000-USD invoice marked paid for ~7 USD
   // of KES). Treat a null currency as USD on both sides.
-  if ((payment.currency || 'USD') !== (invoiceRecord.currency || 'USD')) {
+  if (
+    (payment.currency || DEFAULT_CURRENCY) !==
+    (invoiceRecord.currency || DEFAULT_CURRENCY)
+  ) {
     throw new BadRequestException(
       'Payment currency does not match the invoice currency',
     );

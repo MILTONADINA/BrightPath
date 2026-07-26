@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { creditInvoiceOrFail } from './credit-note-apply.helper';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 @Injectable()
 export class ReconciliationCreditService {
@@ -97,7 +98,10 @@ export class ReconciliationCreditService {
             'Credit note student does not match the invoice student',
           );
         }
-        if ((creditNote.currency || 'USD') !== (invoice.currency || 'USD')) {
+        if (
+          (creditNote.currency || DEFAULT_CURRENCY) !==
+          (invoice.currency || DEFAULT_CURRENCY)
+        ) {
           throw new BadRequestException(
             'Credit note currency does not match the invoice currency',
           );

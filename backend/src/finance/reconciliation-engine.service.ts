@@ -6,6 +6,7 @@ import {
 } from './reconciliation-matching.service';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { invoiceRemainingBalance } from './reconciliation-multi-apply';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 /**
  * Payment-to-invoice matching and overpayment orchestration engine.
@@ -54,7 +55,7 @@ export class ReconciliationEngineService {
       }
 
       const paymentAmount = Number(payment.amount);
-      const paymentCurrency = payment.currency || 'USD';
+      const paymentCurrency = payment.currency || DEFAULT_CURRENCY;
 
       // Step 1: Exact amount match — compare the payment to the invoice's
       // REMAINING BALANCE (total - amount_paid), never the raw total. A
@@ -64,7 +65,7 @@ export class ReconciliationEngineService {
       const exactMatch = candidates.find(
         (inv) =>
           Math.abs(invoiceRemainingBalance(inv) - paymentAmount) < 0.01 &&
-          (inv.currency || 'USD') === paymentCurrency,
+          (inv.currency || DEFAULT_CURRENCY) === paymentCurrency,
       );
 
       if (exactMatch) {

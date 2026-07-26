@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import PDFDocument from 'pdfkit';
 import { PrismaService } from '../prisma/prisma.service';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 const money = (v: unknown) => Number(v ?? 0).toFixed(2);
 
@@ -116,7 +117,7 @@ export class FinancePdfService {
       doc.moveDown();
       doc.fontSize(13).text(`Subtotal: ${money(inv.amount)}`);
       doc.text(`Tax: ${money(inv.tax_amount)}`);
-      doc.text(`Total: ${inv.currency ?? 'USD'} ${money(inv.total_amount)}`);
+      doc.text(`Total: ${inv.currency ?? DEFAULT_CURRENCY} ${money(inv.total_amount)}`);
     });
     return this.dataUrl(buf);
   }

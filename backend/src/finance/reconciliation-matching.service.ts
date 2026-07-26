@@ -6,6 +6,7 @@ import { applyPaymentAcrossInvoices, invoiceRemainingBalance } from './reconcili
 import { sameCurrencyWhere } from './reconciliation-currency';
 import { applyPaymentToInvoiceRun } from './reconciliation-apply.helper';
 import { Prisma } from '@prisma/client';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 export interface ReconciliationResult {
   payment_id: string;
@@ -111,7 +112,7 @@ export class ReconciliationMatchingService {
         matched_invoices: [matchingInvoice.id],
         status: 'partial',
         confidence: 85,
-        notes: `Partial payment of ${payment.currency || 'USD'} ${paymentAmount.toFixed(2)} applied to invoice`,
+        notes: `Partial payment of ${payment.currency || DEFAULT_CURRENCY} ${paymentAmount.toFixed(2)} applied to invoice`,
       };
     }
     return null;

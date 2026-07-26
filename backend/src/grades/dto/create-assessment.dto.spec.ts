@@ -1,17 +1,17 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateAssessmentDto } from './create-assessment.dto';
+import { GradesCreateAssessmentDto } from './create-assessment.dto';
 
 /**
- * R8-31: the grades CreateAssessmentDto persisted enum-described status/type as
+ * R8-31: the grades DTO persisted enum-described status/type as
  * unbounded strings and weight/max_marks/name without bounds, so an out-of-enum
  * status silently broke the publish/verify transitions and report grouping that
  * key on assessments.status. This is the looser sibling of
  * assessments/dto/create-assessment.dto.ts which already uses @IsEnum + bounds.
  */
-describe('grades CreateAssessmentDto validation (R8-31)', () => {
+describe('GradesCreateAssessmentDto validation (R8-31)', () => {
   async function fieldErrors(field: string, value: unknown) {
-    const dto = plainToInstance(CreateAssessmentDto, {
+    const dto = plainToInstance(GradesCreateAssessmentDto, {
       name: 'Mid-Term Exam',
       [field]: value,
     });
@@ -20,7 +20,7 @@ describe('grades CreateAssessmentDto validation (R8-31)', () => {
   }
 
   it('accepts a fully valid assessment', async () => {
-    const dto = plainToInstance(CreateAssessmentDto, {
+    const dto = plainToInstance(GradesCreateAssessmentDto, {
       name: 'Mid-Term Exam',
       type: 'exam',
       status: 'draft',

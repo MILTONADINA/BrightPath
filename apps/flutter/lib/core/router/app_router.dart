@@ -37,18 +37,21 @@ const _roleGuards = <String, List<String>>{
 /// Pure redirect decision shared by the router and offline cold-start tests.
 @visibleForTesting
 String? redirectForAuthState(AuthState authState, String location) {
-  // Keep the platform deep link in place while secure offline identity is
-  // hydrating. Redirecting an unknown teacher to login/home loses their
-  // `/attendance` destination before cached roles can be restored.
-  if (authState.status == AuthStatus.unknown) return null;
+  final isHydratingSession =
+      authState.status == AuthStatus.unknown && authState.user != null;
+  // R89 only needs to retain the deep link when a real session has no roles to
+  // judge yet. A blanket `unknown` grant let signed-out users skip login and
+  // let every token refresh bypass role guards for its hydration window.
+  if (isHydratingSession && authState.roles.isEmpty) return null;
 
-  final isLoggedIn = authState.status == AuthStatus.authenticated;
+  final isLoggedIn =
+      authState.status == AuthStatus.authenticated || isHydratingSession;
   final isLoginRoute = location == '/login';
 
   if (!isLoggedIn && !isLoginRoute) return '/login';
   if (isLoggedIn && isLoginRoute) return '/home';
 
-  // Role-based guards — only enforce for authenticated users.
+  // Role guards also apply while a known session refreshes with retained roles.
   if (isLoggedIn) {
     for (final entry in _roleGuards.entries) {
       if (matchesRoute(location, entry.key)) {

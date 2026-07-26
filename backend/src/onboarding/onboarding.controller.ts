@@ -18,7 +18,7 @@ import { Public } from '../auth/public.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { SendOtpDto } from './dto/send-otp.dto';
+import { OnboardingSendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 
 interface AuthenticatedUser {
@@ -79,7 +79,7 @@ export class OnboardingController {
   // Defense-in-depth alongside the cross-instance RateLimitService in the
   // service; tightens the per-instance throttle for this abuse-prone route.
   @Throttle({ short: { limit: 3, ttl: 60000 } })
-  async sendOtp(@Body() dto: SendOtpDto, @Ip() ip: string) {
+  async sendOtp(@Body() dto: OnboardingSendOtpDto, @Ip() ip: string) {
     return this.onboardingService.sendOtp(dto.identifier, ip);
   }
 

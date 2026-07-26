@@ -22,7 +22,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
-import { TransferEnrollmentDto } from './dto/transfer-enrollment.dto';
+import { EnrollmentsTransferEnrollmentDto } from './dto/transfer-enrollment.dto';
 import { UpdateEnrollmentDto } from './dto/bulk-enroll.dto';
 
 @ApiTags('Enrollments')
@@ -95,7 +95,7 @@ export class EnrollmentsMutationsController {
   async transfer(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: TransferEnrollmentDto,
+    @Body() dto: EnrollmentsTransferEnrollmentDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.transfer(

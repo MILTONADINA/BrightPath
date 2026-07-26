@@ -24,7 +24,9 @@ const ASSESSMENT_TYPES = ['cat', 'exam', 'quiz', 'assignment', 'project'];
 // clampCreateAssessmentStatus.
 const CREATE_ALLOWED_STATUSES = ['draft', 'published'];
 
-export class CreateAssessmentDto {
+// Keep this name module-qualified: Swagger otherwise merged it with the
+// assessments DTO and hid grades-only max_marks/class_id request fields.
+export class GradesCreateAssessmentDto {
   @ApiPropertyOptional({
     description: 'Tenant ID (usually derived from JWT)',
     format: 'uuid',

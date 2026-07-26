@@ -4,8 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
-import { UpdateEnrollmentDto } from './dto/update-enrollment.dto';
+import { GradesCreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { GradesUpdateEnrollmentDto } from './dto/update-enrollment.dto';
 import { letterToPoints } from './grades-academic.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { insertEnrollmentIdempotent } from '../academic/student-course-enrollment-race.util';
@@ -113,7 +113,7 @@ export class GradesEnrollmentsService {
   async createEnrollment(
     userId: string,
     studentId: string,
-    dto: CreateEnrollmentDto,
+    dto: GradesCreateEnrollmentDto,
   ): Promise<StudentEnrollmentRow> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new ForbiddenException('No tenant context');
@@ -176,7 +176,7 @@ export class GradesEnrollmentsService {
   async updateEnrollment(
     userId: string,
     enrollmentId: string,
-    dto: UpdateEnrollmentDto,
+    dto: GradesUpdateEnrollmentDto,
   ): Promise<StudentEnrollmentRow> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new ForbiddenException('No tenant context');

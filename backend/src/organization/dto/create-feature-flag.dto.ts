@@ -22,8 +22,11 @@ import {
  * `tenant_feature_overrides` (id, tenant_id, feature_key, is_enabled,
  * created_at, updated_at) — they are accepted but not persisted; the response
  * surfaces metadata as an empty object and omits rollout_percentage.
+ *
+ * The qualified name keeps Swagger from publishing the platform flag-definition
+ * fields (key/name) for this tenant override route.
  */
-export class CreateFeatureFlagDto {
+export class OrganizationCreateFeatureFlagDto {
   @ApiPropertyOptional({
     description: 'Ignored — tenant is taken from the JWT',
   })

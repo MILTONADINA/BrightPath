@@ -17,7 +17,9 @@ import {
 
 // ============ INCIDENTS ============
 
-export class CreateIncidentDto {
+// Swagger otherwise advertised the security-ops title/location payload for this
+// student disciplinary route and omitted student_id/incident_date.
+export class DisciplinaryCreateIncidentDto {
   @ApiProperty({ description: 'Student ID involved', format: 'uuid' })
   @IsUUID()
   student_id!: string;

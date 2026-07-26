@@ -20,7 +20,6 @@ import {
   fetchDepartmentStaff,
   fetchDepartmentCourses,
   fetchDepartmentDelegations,
-  createDelegation,
   createDelegationSimple,
   revokeDelegation,
   fetchDepartmentGrades,
@@ -86,27 +85,6 @@ describe('api/hod', () => {
       mockGet.mockResolvedValue({ data: [] });
       await fetchDepartmentDelegations('d1');
       expect(mockGet).toHaveBeenCalledWith('/hod/department/d1/delegations');
-    });
-  });
-
-  describe('createDelegation', () => {
-    it('calls POST /hod/department/:id/delegations', async () => {
-      const input = {
-        departmentId: 'd1',
-        delegateId: 'u1',
-        delegationType: 'grading',
-        permissions: ['verify_grades'],
-        startDate: '2026-04-01',
-      };
-      await createDelegation(input);
-      expect(mockPost).toHaveBeenCalledWith('/hod/department/d1/delegations', {
-        delegate_id: 'u1',
-        delegation_type: 'grading',
-        permissions: ['verify_grades'],
-        start_date: '2026-04-01',
-        end_date: undefined,
-        reason: undefined,
-      });
     });
   });
 

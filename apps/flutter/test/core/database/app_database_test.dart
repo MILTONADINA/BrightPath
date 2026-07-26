@@ -104,6 +104,7 @@ void main() {
 
     test('migrates a populated v1 database to v2 without losing rows',
         () async {
+      await db.close();
       final directory =
           await Directory.systemTemp.createTemp('brightpath-drift-v1-');
       addTearDown(() => directory.delete(recursive: true));
@@ -170,7 +171,7 @@ void main() {
           },
         ),
       );
-      addTearDown(migrated.close);
+      db = migrated;
 
       final student = await migrated.studentsDao
           .getAllForTenant('tenant-1')

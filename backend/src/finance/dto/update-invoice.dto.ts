@@ -12,7 +12,9 @@ import {
   normalizeInvoiceStatus,
 } from '../invoice-status';
 
-export class UpdateInvoiceDto {
+// Swagger previously collapsed this documented PATCH payload into the
+// financial controller's undecorated schema, hiding due_date and status.
+export class FinanceUpdateInvoiceDto {
   @ApiPropertyOptional({
     description:
       'Invoice status. Terminal states (cancelled, refunded) must go through the dedicated cancel/void endpoints, not this generic PATCH.',

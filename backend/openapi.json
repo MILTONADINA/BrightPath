@@ -437,7 +437,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/IncrementUsageDto"
+                "$ref": "#/components/schemas/EntitlementsIncrementUsageDto"
               }
             }
           }
@@ -5710,7 +5710,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateGradeLevelDto"
+                "$ref": "#/components/schemas/AcademicCreateGradeLevelDto"
               }
             }
           }
@@ -5802,7 +5802,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateGradeLevelDto"
+                "$ref": "#/components/schemas/AcademicUpdateGradeLevelDto"
               }
             }
           }
@@ -6800,7 +6800,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateCourseMaterialDto"
+                "$ref": "#/components/schemas/AcademicCreateCourseMaterialDto"
               }
             }
           }
@@ -6940,7 +6940,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateEnrollmentDto"
+                "$ref": "#/components/schemas/AcademicCreateEnrollmentDto"
               }
             }
           }
@@ -7671,7 +7671,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateFeeStructureDto"
+                "$ref": "#/components/schemas/FinanceCreateFeeStructureDto"
               }
             }
           }
@@ -7822,7 +7822,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateFeeStructureDto"
+                "$ref": "#/components/schemas/FinanceUpdateFeeStructureDto"
               }
             }
           }
@@ -8109,7 +8109,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateInvoiceDto"
+                "$ref": "#/components/schemas/FinanceUpdateInvoiceDto"
               }
             }
           }
@@ -14055,7 +14055,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AssignHodDto"
+                "$ref": "#/components/schemas/PrincipalAssignHodDto"
               }
             }
           }
@@ -14525,7 +14525,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateCounselingSessionDto"
+                "$ref": "#/components/schemas/StudentCreateCounselingSessionDto"
               }
             }
           }
@@ -17813,7 +17813,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TrackOnboardingEventDto"
+                "$ref": "#/components/schemas/AnalyticsTrackOnboardingEventDto"
               }
             }
           }
@@ -19329,7 +19329,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateCounselingSessionDto"
+                "$ref": "#/components/schemas/CounselingCreateSessionDto"
               }
             }
           }
@@ -19436,7 +19436,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateCounselingSessionDto"
+                "$ref": "#/components/schemas/CounselingUpdateSessionDto"
               }
             }
           }
@@ -19605,7 +19605,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CancelSessionDto"
+                "$ref": "#/components/schemas/CounselingCancelSessionDto"
               }
             }
           }
@@ -21019,7 +21019,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateAssessmentDto"
+                "$ref": "#/components/schemas/GradesCreateAssessmentDto"
               }
             }
           }
@@ -21128,7 +21128,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateAssessmentDto"
+                "$ref": "#/components/schemas/GradesUpdateAssessmentDto"
               }
             }
           }
@@ -21223,7 +21223,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateAssessmentStatusDto"
+                "$ref": "#/components/schemas/GradesUpdateAssessmentStatusDto"
               }
             }
           }
@@ -21831,7 +21831,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateEnrollmentDto"
+                "$ref": "#/components/schemas/GradesCreateEnrollmentDto"
               }
             }
           }
@@ -21871,7 +21871,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateEnrollmentDto"
+                "$ref": "#/components/schemas/GradesUpdateEnrollmentDto"
               }
             }
           }
@@ -26237,7 +26237,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateIncidentDto"
+                "$ref": "#/components/schemas/DisciplinaryCreateIncidentDto"
               }
             }
           }
@@ -33863,7 +33863,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateFeatureFlagDto"
+                "$ref": "#/components/schemas/OrganizationCreateFeatureFlagDto"
               }
             }
           }
@@ -37750,7 +37750,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateDepartmentDto"
+                "$ref": "#/components/schemas/DepartmentsCreateDepartmentDto"
               }
             }
           }
@@ -37869,7 +37869,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateDepartmentDto"
+                "$ref": "#/components/schemas/DepartmentsUpdateDepartmentDto"
               }
             }
           }
@@ -44112,7 +44112,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SendOtpDto"
+                "$ref": "#/components/schemas/OnboardingSendOtpDto"
               }
             }
           }
@@ -45234,7 +45234,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GrantConsentDto"
+                "$ref": "#/components/schemas/ParentGrantConsentDto"
               }
             }
           }
@@ -46128,7 +46128,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TransferEnrollmentDto"
+                "$ref": "#/components/schemas/EnrollmentsTransferEnrollmentDto"
               }
             }
           }
@@ -53368,34 +53368,21 @@
           "message"
         ]
       },
-      "IncrementUsageDto": {
+      "EntitlementsIncrementUsageDto": {
         "type": "object",
         "properties": {
-          "tenantId": {
+          "counterKey": {
             "type": "string",
-            "description": "IGNORED. Tenant is always derived from the authenticated JWT (R6-05).",
-            "deprecated": true
+            "description": "Usage counter key to increment"
           },
-          "requestId": {
-            "type": "string",
-            "description": "Client correlation id (optional)."
-          },
-          "featureKey": {
-            "type": "string",
-            "description": "Feature key to increment",
-            "example": "bulk_import"
-          },
-          "increment": {
+          "incrementBy": {
             "type": "number",
-            "description": "Amount to increment by",
-            "example": 1,
-            "minimum": 1,
-            "maximum": 100000
+            "description": "Amount to increment by (defaults to 1)",
+            "minimum": 1
           }
         },
         "required": [
-          "featureKey",
-          "increment"
+          "counterKey"
         ]
       },
       "LogEntitlementDenialDto": {
@@ -55218,7 +55205,7 @@
           }
         }
       },
-      "CreateGradeLevelDto": {
+      "AcademicCreateGradeLevelDto": {
         "type": "object",
         "properties": {
           "organization_id": {
@@ -55229,21 +55216,30 @@
           "name": {
             "type": "string",
             "description": "Grade level name",
+            "example": "Grade 1",
             "maxLength": 100
           },
           "code": {
             "type": "string",
             "description": "Grade level code",
+            "example": "G1",
             "maxLength": 20
           },
           "level": {
             "type": "number",
-            "description": "Numeric level"
+            "description": "Numeric level",
+            "example": 1
           },
           "education_level": {
             "type": "string",
             "description": "Education level",
+            "example": "primary",
             "maxLength": 50
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the grade level is active",
+            "default": true
           }
         },
         "required": [
@@ -55253,7 +55249,7 @@
           "education_level"
         ]
       },
-      "UpdateGradeLevelDto": {
+      "AcademicUpdateGradeLevelDto": {
         "type": "object",
         "properties": {
           "organization_id": {
@@ -55279,6 +55275,10 @@
             "type": "string",
             "description": "Education level",
             "maxLength": 50
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the grade level is active"
           }
         }
       },
@@ -55746,77 +55746,63 @@
           }
         }
       },
-      "CreateCourseMaterialDto": {
+      "AcademicCreateCourseMaterialDto": {
         "type": "object",
         "properties": {
           "title": {
             "type": "string",
-            "maxLength": 500
+            "description": "Material title"
           },
           "description": {
-            "type": "string"
-          },
-          "material_type": {
             "type": "string",
-            "enum": [
-              "document",
-              "video",
-              "audio",
-              "link",
-              "image",
-              "other"
-            ]
-          },
-          "file_url": {
-            "type": "string"
-          },
-          "external_url": {
-            "type": "string"
+            "description": "Material description"
           },
           "course_id": {
             "type": "string",
+            "description": "Course identifier",
             "format": "uuid"
           },
           "subject_id": {
             "type": "string",
+            "description": "Subject identifier",
             "format": "uuid"
           },
           "class_id": {
             "type": "string",
+            "description": "Class identifier",
             "format": "uuid"
           },
-          "visibility": {
+          "category": {
             "type": "string",
-            "enum": [
-              "public",
-              "students_only",
-              "draft"
-            ]
+            "description": "Material category / type (e.g. document, video, link)"
           },
-          "file_size_bytes": {
-            "type": "number",
-            "minimum": 0
-          },
-          "duration_seconds": {
-            "type": "number",
-            "minimum": 0
-          },
-          "display_order": {
-            "type": "number",
-            "minimum": 0
-          },
-          "organization_id": {
+          "file_path": {
             "type": "string",
-            "format": "uuid"
+            "description": "Stored file path / URL"
           },
-          "uploaded_by": {
+          "external_url": {
             "type": "string",
-            "format": "uuid"
+            "description": "External URL (for link materials)"
+          },
+          "file_name": {
+            "type": "string",
+            "description": "Original file name"
+          },
+          "file_type": {
+            "type": "string",
+            "description": "File MIME type"
+          },
+          "file_size": {
+            "type": "number",
+            "description": "File size in bytes"
+          },
+          "is_published": {
+            "type": "boolean",
+            "description": "Whether the material is published to students"
           }
         },
         "required": [
-          "title",
-          "material_type"
+          "title"
         ]
       },
       "CreateAcademicYearCompatDto": {
@@ -55861,39 +55847,45 @@
           "end_date"
         ]
       },
-      "CreateEnrollmentDto": {
+      "AcademicCreateEnrollmentDto": {
         "type": "object",
         "properties": {
           "student_id": {
             "type": "string",
-            "description": "Student identifier",
+            "description": "Student id",
             "format": "uuid"
           },
-          "class_section_id": {
+          "class_id": {
             "type": "string",
-            "description": "Class section identifier",
+            "description": "Class id the student is placed into",
             "format": "uuid"
           },
-          "grade_level_id": {
+          "enrolled_at": {
             "type": "string",
-            "description": "Grade level identifier",
+            "description": "Enrollment timestamp (ISO-8601); defaults to now"
+          },
+          "is_repeat": {
+            "type": "boolean",
+            "description": "Whether this placement is a repeat year"
+          },
+          "is_transfer": {
+            "type": "boolean",
+            "description": "Whether this placement is a transfer"
+          },
+          "transfer_from_class_id": {
+            "type": "string",
+            "description": "Source class id when this placement is a transfer",
             "format": "uuid"
           },
-          "academic_year_id": {
+          "house": {
             "type": "string",
-            "description": "Academic year identifier",
-            "format": "uuid"
-          },
-          "enrollment_date": {
-            "type": "string",
-            "description": "Enrollment date in ISO 8601 format"
+            "description": "House / dormitory assignment",
+            "maxLength": 255
           }
         },
         "required": [
           "student_id",
-          "class_section_id",
-          "grade_level_id",
-          "academic_year_id"
+          "class_id"
         ]
       },
       "CreatePendingPaymentDto": {
@@ -56115,6 +56107,36 @@
           "key"
         ]
       },
+      "IncrementUsageDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "description": "IGNORED. Tenant is always derived from the authenticated JWT (R6-05).",
+            "deprecated": true
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Client correlation id (optional)."
+          },
+          "featureKey": {
+            "type": "string",
+            "description": "Feature key to increment",
+            "example": "bulk_import"
+          },
+          "increment": {
+            "type": "number",
+            "description": "Amount to increment by",
+            "example": 1,
+            "minimum": 1,
+            "maximum": 100000
+          }
+        },
+        "required": [
+          "featureKey",
+          "increment"
+        ]
+      },
       "CheckRateLimitDto": {
         "type": "object",
         "properties": {
@@ -56155,13 +56177,103 @@
           "count"
         ]
       },
-      "CreateFeeStructureDto": {
+      "FinanceCreateFeeStructureDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Fee structure name",
+            "example": "Tuition Fee - Term 1",
+            "maxLength": 255
+          },
+          "category": {
+            "type": "string",
+            "description": "Fee category",
+            "example": "tuition",
+            "maxLength": 50
+          },
+          "amount": {
+            "type": "number",
+            "description": "Fee amount",
+            "example": 25000
+          },
+          "billing_frequency": {
+            "type": "string",
+            "description": "Billing frequency (e.g. termly, monthly, annual)",
+            "example": "termly",
+            "maxLength": 50
+          },
+          "is_mandatory": {
+            "type": "boolean",
+            "description": "Whether the fee is mandatory for the scoped students",
+            "default": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the fee structure is active and can be assigned to students",
+            "default": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "description": "Academic year UUID",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "description": "Grade level UUID to scope the fee"
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "amount",
+          "billing_frequency",
+          "academic_year_id"
+        ]
       },
-      "UpdateFeeStructureDto": {
+      "FinanceUpdateFeeStructureDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Fee structure name",
+            "maxLength": 255
+          },
+          "category": {
+            "type": "string",
+            "description": "Fee category",
+            "maxLength": 50
+          },
+          "amount": {
+            "type": "number",
+            "description": "Total amount",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "billing_frequency": {
+            "type": "string",
+            "description": "Billing frequency",
+            "maxLength": 50
+          },
+          "is_mandatory": {
+            "type": "boolean",
+            "description": "Whether the fee is mandatory"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "description": "Academic year ID",
+            "format": "uuid"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "description": "Grade level ID",
+            "format": "uuid"
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the structure is active"
+          }
+        }
       },
       "InvoiceItemDto": {
         "type": "object",
@@ -56282,9 +56394,31 @@
           "due_date"
         ]
       },
-      "UpdateInvoiceDto": {
+      "FinanceUpdateInvoiceDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Invoice status. Terminal states (cancelled, refunded) must go through the dedicated cancel/void endpoints, not this generic PATCH.",
+            "example": "paid",
+            "enum": [
+              "draft",
+              "pending",
+              "partial",
+              "paid",
+              "overdue"
+            ]
+          },
+          "due_date": {
+            "type": "string",
+            "description": "Due date (ISO string)"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Notes",
+            "maxLength": 1000
+          }
+        }
       },
       "CreatePaymentDto": {
         "type": "object",
@@ -57916,23 +58050,25 @@
           "htmlContent"
         ]
       },
-      "AssignHodDto": {
+      "PrincipalAssignHodDto": {
         "type": "object",
         "properties": {
-          "hodId": {
+          "department_id": {
             "type": "string",
-            "format": "uuid",
-            "description": "HOD-role user id to assign"
+            "description": "Department to assign the HOD to."
           },
-          "departmentId": {
+          "hod_id": {
             "type": "string",
-            "format": "uuid",
-            "description": "Target department id"
+            "description": "User to make Head of Department."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the assignment (audit only)."
           }
         },
         "required": [
-          "hodId",
-          "departmentId"
+          "department_id",
+          "hod_id"
         ]
       },
       "CreateStudentWithProfileDto": {
@@ -58269,45 +58405,39 @@
           "status"
         ]
       },
-      "CreateCounselingSessionDto": {
+      "StudentCreateCounselingSessionDto": {
         "type": "object",
         "properties": {
           "student_id": {
             "type": "string",
-            "description": "Student ID",
-            "format": "uuid"
+            "description": "Student ID"
           },
-          "reason": {
+          "counselor_id": {
             "type": "string",
-            "description": "Reason for counseling session"
+            "description": "Counselor staff ID"
           },
           "session_date": {
             "type": "string",
-            "description": "Session date"
+            "description": "Session date (ISO 8601)"
           },
           "session_type": {
             "type": "string",
-            "description": "Session type",
-            "example": "individual"
+            "description": "Type of counseling session"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the session"
           },
           "notes": {
             "type": "string",
-            "description": "Session notes"
-          },
-          "recommendations": {
-            "type": "string",
-            "description": "Recommendations"
-          },
-          "status": {
-            "type": "string",
-            "description": "Status",
-            "example": "scheduled"
+            "description": "Additional notes"
           }
         },
         "required": [
           "student_id",
-          "reason",
-          "session_date"
+          "counselor_id",
+          "session_date",
+          "reason"
         ]
       },
       "BulkImportStudentsDto": {
@@ -59070,6 +59200,70 @@
           "academicYearId"
         ]
       },
+      "CreateGradeLevelDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "Organization ID",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Grade level name",
+            "maxLength": 100
+          },
+          "code": {
+            "type": "string",
+            "description": "Grade level code",
+            "maxLength": 20
+          },
+          "level": {
+            "type": "number",
+            "description": "Numeric level"
+          },
+          "education_level": {
+            "type": "string",
+            "description": "Education level",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "name",
+          "code",
+          "level",
+          "education_level"
+        ]
+      },
+      "UpdateGradeLevelDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "description": "Organization ID",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Grade level name",
+            "maxLength": 100
+          },
+          "code": {
+            "type": "string",
+            "description": "Grade level code",
+            "maxLength": 20
+          },
+          "level": {
+            "type": "number",
+            "description": "Numeric level"
+          },
+          "education_level": {
+            "type": "string",
+            "description": "Education level",
+            "maxLength": 50
+          }
+        }
+      },
       "CreateClassDto": {
         "type": "object",
         "properties": {
@@ -59405,39 +59599,20 @@
           }
         }
       },
-      "TrackOnboardingEventDto": {
+      "AnalyticsTrackOnboardingEventDto": {
         "type": "object",
         "properties": {
-          "eventType": {
+          "event": {
             "type": "string",
-            "description": "Type of onboarding event",
-            "maxLength": 100,
-            "example": "step_completed"
-          },
-          "stepName": {
-            "type": "string",
-            "description": "Name of the onboarding step",
-            "maxLength": 100,
-            "example": "school_info"
-          },
-          "startedAt": {
-            "type": "string",
-            "description": "When the step started (ISO)"
-          },
-          "completedAt": {
-            "type": "string",
-            "description": "When the step completed (ISO)"
+            "description": "Event name"
           },
           "metadata": {
             "type": "object",
-            "description": "Additional metadata for the event",
-            "example": {
-              "duration_ms": 3200
-            }
+            "description": "Event metadata"
           }
         },
         "required": [
-          "eventType"
+          "event"
         ]
       },
       "ReportTemplateBodyDto": {
@@ -59926,32 +60101,194 @@
           "administration_date"
         ]
       },
-      "UpdateCounselingSessionDto": {
+      "CounselingCreateSessionDto": {
         "type": "object",
         "properties": {
-          "session_type": {
+          "student_id": {
             "type": "string",
-            "description": "Session type"
+            "description": "Student UUID",
+            "format": "uuid"
+          },
+          "counselor_id": {
+            "type": "object",
+            "description": "Assigned counselor (staff) UUID. May be null when unassigned.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Full ISO datetime; split into session_date + session_time.",
+            "example": "2026-06-04T14:30:00.000Z"
+          },
+          "type": {
+            "type": "string",
+            "description": "Session category (alias of session_type).",
+            "example": "academic"
           },
           "session_date": {
             "type": "string",
-            "description": "Session date"
+            "description": "Session date (YYYY-MM-DD).",
+            "example": "2026-06-04"
           },
-          "notes": {
+          "session_time": {
             "type": "string",
-            "description": "Session notes"
+            "description": "Session time (HH:mm or HH:mm:ss).",
+            "example": "14:30"
           },
-          "recommendations": {
+          "session_type": {
             "type": "string",
-            "description": "Recommendations"
+            "description": "Session category.",
+            "example": "behavioral"
+          },
+          "duration_minutes": {
+            "type": "number",
+            "description": "Planned duration in minutes.",
+            "example": 45
+          },
+          "summary": {
+            "type": "string",
+            "description": "Session summary (alias of reason)."
           },
           "reason": {
             "type": "string",
-            "description": "Reason"
+            "description": "Reason / presenting concern."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Free-form notes."
+          },
+          "recommendations": {
+            "type": "string",
+            "description": "Counselor recommendations."
+          },
+          "follow_up_required": {
+            "type": "boolean",
+            "description": "Whether a follow-up is required."
+          },
+          "follow_up_date": {
+            "type": "string",
+            "description": "Follow-up date (YYYY-MM-DD).",
+            "example": "2026-06-18"
+          },
+          "confidential": {
+            "type": "boolean",
+            "description": "Confidential flag (alias is_confidential). Defaults true."
+          },
+          "is_confidential": {
+            "type": "boolean",
+            "description": "Confidential flag (alias of confidential)."
+          },
+          "parent_notified": {
+            "type": "boolean",
+            "description": "Whether the parent was notified."
           },
           "status": {
             "type": "string",
-            "description": "Status"
+            "description": "Session status.",
+            "enum": [
+              "scheduled",
+              "completed",
+              "cancelled",
+              "no_show"
+            ],
+            "default": "scheduled"
+          }
+        },
+        "required": [
+          "student_id"
+        ]
+      },
+      "CounselingUpdateSessionDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "description": "Student UUID",
+            "format": "uuid"
+          },
+          "counselor_id": {
+            "type": "object",
+            "description": "Assigned counselor (staff) UUID. May be null when unassigned.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Full ISO datetime; split into session_date + session_time.",
+            "example": "2026-06-04T14:30:00.000Z"
+          },
+          "type": {
+            "type": "string",
+            "description": "Session category (alias of session_type).",
+            "example": "academic"
+          },
+          "session_date": {
+            "type": "string",
+            "description": "Session date (YYYY-MM-DD).",
+            "example": "2026-06-04"
+          },
+          "session_time": {
+            "type": "string",
+            "description": "Session time (HH:mm or HH:mm:ss).",
+            "example": "14:30"
+          },
+          "session_type": {
+            "type": "string",
+            "description": "Session category.",
+            "example": "behavioral"
+          },
+          "duration_minutes": {
+            "type": "number",
+            "description": "Planned duration in minutes.",
+            "example": 45
+          },
+          "summary": {
+            "type": "string",
+            "description": "Session summary (alias of reason)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason / presenting concern."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Free-form notes."
+          },
+          "recommendations": {
+            "type": "string",
+            "description": "Counselor recommendations."
+          },
+          "follow_up_required": {
+            "type": "boolean",
+            "description": "Whether a follow-up is required."
+          },
+          "follow_up_date": {
+            "type": "string",
+            "description": "Follow-up date (YYYY-MM-DD).",
+            "example": "2026-06-18"
+          },
+          "confidential": {
+            "type": "boolean",
+            "description": "Confidential flag (alias is_confidential). Defaults true."
+          },
+          "is_confidential": {
+            "type": "boolean",
+            "description": "Confidential flag (alias of confidential)."
+          },
+          "parent_notified": {
+            "type": "boolean",
+            "description": "Whether the parent was notified."
+          },
+          "status": {
+            "type": "string",
+            "description": "Session status.",
+            "enum": [
+              "scheduled",
+              "completed",
+              "cancelled",
+              "no_show"
+            ],
+            "default": "scheduled"
           }
         }
       },
@@ -59968,17 +60305,14 @@
           }
         }
       },
-      "CancelSessionDto": {
+      "CounselingCancelSessionDto": {
         "type": "object",
         "properties": {
           "reason": {
             "type": "string",
-            "description": "Reason for cancellation"
+            "description": "Reason for cancellation (audit only)."
           }
-        },
-        "required": [
-          "reason"
-        ]
+        }
       },
       "AddSessionNoteDto": {
         "type": "object",
@@ -60355,150 +60689,150 @@
           "grades"
         ]
       },
-      "CreateAssessmentDto": {
+      "GradesCreateAssessmentDto": {
         "type": "object",
         "properties": {
           "tenant_id": {
             "type": "string",
-            "description": "Tenant identifier (ignored; resolved server-side)",
+            "description": "Tenant ID (usually derived from JWT)",
             "format": "uuid"
           },
           "name": {
             "type": "string",
-            "description": "Assessment name"
-          },
-          "description": {
-            "type": "string",
-            "description": "Assessment description"
+            "description": "Assessment name",
+            "example": "Mid-Term Exam"
           },
           "type": {
             "type": "string",
+            "description": "Assessment type",
+            "example": "exam",
             "enum": [
+              "cat",
               "exam",
               "quiz",
               "assignment",
-              "project",
-              "cat",
-              "midterm",
-              "final"
-            ],
-            "description": "Type of assessment"
-          },
-          "subject_id": {
-            "type": "string",
-            "description": "Subject identifier",
-            "format": "uuid"
-          },
-          "class_section_id": {
-            "type": "string",
-            "description": "Class section identifier",
-            "format": "uuid"
-          },
-          "term_id": {
-            "type": "string",
-            "description": "Term identifier",
-            "format": "uuid"
-          },
-          "total_marks": {
-            "type": "number",
-            "description": "Total marks for the assessment",
-            "minimum": 1,
-            "maximum": 1000
+              "project"
+            ]
           },
           "weight": {
             "type": "number",
-            "description": "Weight of assessment in final grade"
+            "description": "Weight in final grade (0-100)",
+            "example": 30
+          },
+          "max_marks": {
+            "type": "number",
+            "description": "Maximum possible marks",
+            "example": 100
           },
           "due_date": {
             "type": "string",
-            "description": "Due date in ISO 8601 format"
+            "description": "Due date",
+            "example": "2026-04-15"
           },
           "status": {
             "type": "string",
+            "description": "Initial status (draft|published only; verified/released are set via the role-gated approval chain)",
             "enum": [
               "draft",
               "published"
-            ],
-            "description": "Initial assessment status (draft|published only; verified/released are set via the role-gated approval chain)"
-          }
-        },
-        "required": [
-          "name",
-          "type"
-        ]
-      },
-      "UpdateAssessmentDto": {
-        "type": "object",
-        "properties": {
-          "tenant_id": {
-            "type": "string",
-            "description": "Tenant identifier (ignored; resolved server-side)",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "description": "Assessment name"
-          },
-          "description": {
-            "type": "string",
-            "description": "Assessment description"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "exam",
-              "quiz",
-              "assignment",
-              "project",
-              "cat",
-              "midterm",
-              "final"
-            ],
-            "description": "Type of assessment"
+            ]
           },
           "subject_id": {
             "type": "string",
-            "description": "Subject identifier",
+            "description": "Subject ID",
             "format": "uuid"
           },
           "class_section_id": {
             "type": "string",
-            "description": "Class section identifier",
+            "description": "Class section ID",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "description": "Class ID",
             "format": "uuid"
           },
           "term_id": {
             "type": "string",
-            "description": "Term identifier",
+            "description": "Term ID",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "GradesUpdateAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "description": "Tenant ID (usually derived from JWT)",
             "format": "uuid"
           },
-          "total_marks": {
-            "type": "number",
-            "description": "Total marks for the assessment",
-            "minimum": 1,
-            "maximum": 1000
+          "name": {
+            "type": "string",
+            "description": "Assessment name",
+            "example": "Mid-Term Exam"
+          },
+          "type": {
+            "type": "string",
+            "description": "Assessment type",
+            "example": "exam",
+            "enum": [
+              "cat",
+              "exam",
+              "quiz",
+              "assignment",
+              "project"
+            ]
           },
           "weight": {
             "type": "number",
-            "description": "Weight of assessment in final grade"
+            "description": "Weight in final grade (0-100)",
+            "example": 30
+          },
+          "max_marks": {
+            "type": "number",
+            "description": "Maximum possible marks",
+            "example": 100
           },
           "due_date": {
             "type": "string",
-            "description": "Due date in ISO 8601 format"
+            "description": "Due date",
+            "example": "2026-04-15"
           },
           "status": {
             "type": "string",
+            "description": "Initial status (draft|published only; verified/released are set via the role-gated approval chain)",
             "enum": [
               "draft",
-              "published",
-              "submitted",
-              "verified",
-              "released"
-            ],
-            "description": "Assessment status"
+              "published"
+            ]
+          },
+          "subject_id": {
+            "type": "string",
+            "description": "Subject ID",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "description": "Class section ID",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "description": "Class ID",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "description": "Term ID",
+            "format": "uuid"
           }
         }
       },
-      "UpdateAssessmentStatusDto": {
+      "GradesUpdateAssessmentStatusDto": {
         "type": "object",
         "properties": {
           "status": {
@@ -60507,7 +60841,6 @@
             "enum": [
               "draft",
               "published",
-              "submitted",
               "verified",
               "released"
             ]
@@ -60751,26 +61084,34 @@
           "points"
         ]
       },
-      "UpdateEnrollmentDto": {
+      "GradesCreateEnrollmentDto": {
         "type": "object",
         "properties": {
-          "status": {
+          "courseId": {
             "type": "string",
-            "description": "New enrollment status",
-            "enum": [
-              "enrolled",
-              "withdrawn",
-              "completed",
-              "transferred"
-            ]
+            "description": "Course to enrol the student in",
+            "format": "uuid"
           },
-          "withdrawal_date": {
+          "termId": {
             "type": "string",
-            "description": "Date of withdrawal"
+            "description": "Semester/term to enrol under (validated against the tenant)",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "courseId"
+        ]
+      },
+      "GradesUpdateEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "grade": {
+            "type": "string",
+            "description": "Letter grade, e.g. \"A\""
           },
-          "withdrawal_reason": {
-            "type": "string",
-            "description": "Reason for withdrawal"
+          "gradePoints": {
+            "type": "number",
+            "description": "Grade points (not persisted; derived)"
           }
         }
       },
@@ -62817,54 +63158,52 @@
           "status"
         ]
       },
-      "CreateIncidentDto": {
+      "DisciplinaryCreateIncidentDto": {
         "type": "object",
         "properties": {
-          "id": {
+          "student_id": {
             "type": "string",
-            "format": "uuid",
-            "description": "Client-supplied id (offline idempotency)"
+            "description": "Student ID involved",
+            "format": "uuid"
           },
           "incident_type": {
             "type": "string",
-            "description": "Incident type"
-          },
-          "severity": {
-            "type": "string",
-            "enum": [
-              "low",
-              "medium",
-              "high",
-              "critical"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 255
+            "description": "Type of incident",
+            "example": "fighting"
           },
           "description": {
             "type": "string",
-            "maxLength": 5000
+            "description": "Incident description"
+          },
+          "severity": {
+            "type": "string",
+            "description": "Severity level",
+            "example": "major"
+          },
+          "incident_date": {
+            "type": "string",
+            "description": "Date of the incident"
+          },
+          "status": {
+            "type": "string",
+            "description": "Incident status",
+            "example": "reported"
           },
           "location": {
             "type": "string",
-            "maxLength": 255
+            "description": "Location of incident"
           },
-          "occurred_at": {
+          "witnesses": {
             "type": "string",
-            "format": "date-time",
-            "description": "When the incident occurred (defaults to now)"
-          },
-          "action_taken": {
-            "type": "string"
+            "description": "Witnesses"
           }
         },
         "required": [
+          "student_id",
           "incident_type",
-          "severity",
-          "title",
           "description",
-          "location"
+          "severity",
+          "incident_date"
         ]
       },
       "UpdateIncidentDto": {
@@ -63172,6 +63511,76 @@
           "notes": {
             "type": "string",
             "description": "Completion notes"
+          }
+        }
+      },
+      "CreateCounselingSessionDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "description": "Student ID",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for counseling session"
+          },
+          "session_date": {
+            "type": "string",
+            "description": "Session date"
+          },
+          "session_type": {
+            "type": "string",
+            "description": "Session type",
+            "example": "individual"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Session notes"
+          },
+          "recommendations": {
+            "type": "string",
+            "description": "Recommendations"
+          },
+          "status": {
+            "type": "string",
+            "description": "Status",
+            "example": "scheduled"
+          }
+        },
+        "required": [
+          "student_id",
+          "reason",
+          "session_date"
+        ]
+      },
+      "UpdateCounselingSessionDto": {
+        "type": "object",
+        "properties": {
+          "session_type": {
+            "type": "string",
+            "description": "Session type"
+          },
+          "session_date": {
+            "type": "string",
+            "description": "Session date"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Session notes"
+          },
+          "recommendations": {
+            "type": "string",
+            "description": "Recommendations"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason"
+          },
+          "status": {
+            "type": "string",
+            "description": "Status"
           }
         }
       },
@@ -63907,6 +64316,18 @@
             "description": "Status → outcome column"
           }
         }
+      },
+      "CancelSessionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Reason for cancellation"
+          }
+        },
+        "required": [
+          "reason"
+        ]
       },
       "SessionAttendeeDto": {
         "type": "object",
@@ -65747,6 +66168,41 @@
           }
         }
       },
+      "TrackOnboardingEventDto": {
+        "type": "object",
+        "properties": {
+          "eventType": {
+            "type": "string",
+            "description": "Type of onboarding event",
+            "maxLength": 100,
+            "example": "step_completed"
+          },
+          "stepName": {
+            "type": "string",
+            "description": "Name of the onboarding step",
+            "maxLength": 100,
+            "example": "school_info"
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "When the step started (ISO)"
+          },
+          "completedAt": {
+            "type": "string",
+            "description": "When the step completed (ISO)"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Additional metadata for the event",
+            "example": {
+              "duration_ms": 3200
+            }
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
       "SaveTenantConfigDto": {
         "type": "object",
         "properties": {
@@ -66023,32 +66479,34 @@
           "inAppEnabled"
         ]
       },
-      "CreateFeatureFlagDto": {
+      "OrganizationCreateFeatureFlagDto": {
         "type": "object",
         "properties": {
-          "key": {
+          "tenant_id": {
             "type": "string",
-            "description": "Unique key for the feature flag (kebab-case)",
-            "example": "new-dashboard"
+            "description": "Ignored — tenant is taken from the JWT"
           },
-          "name": {
+          "feature_key": {
             "type": "string",
-            "description": "Human-readable name",
-            "example": "New Dashboard"
+            "description": "Feature flag key (kebab-case)",
+            "maxLength": 100
           },
-          "description": {
-            "type": "string",
-            "description": "Description of what this flag controls"
-          },
-          "default_enabled": {
+          "is_enabled": {
             "type": "boolean",
-            "description": "Whether the flag is enabled by default for all tenants",
-            "default": false
+            "description": "Enabled state for this tenant"
+          },
+          "rollout_percentage": {
+            "type": "number",
+            "description": "Not persisted (no backing column)"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Not persisted (no backing column)"
           }
         },
         "required": [
-          "key",
-          "name"
+          "feature_key",
+          "is_enabled"
         ]
       },
       "ToggleFeatureFlagDto": {
@@ -66622,6 +67080,25 @@
           "enabled"
         ]
       },
+      "AssignHodDto": {
+        "type": "object",
+        "properties": {
+          "hodId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "HOD-role user id to assign"
+          },
+          "departmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Target department id"
+          }
+        },
+        "required": [
+          "hodId",
+          "departmentId"
+        ]
+      },
       "ClassStudentCountsDto": {
         "type": "object",
         "properties": {
@@ -66683,6 +67160,28 @@
           "subject_id"
         ]
       },
+      "TeacherGradeEntryDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "description": "Student ID",
+            "format": "uuid"
+          },
+          "marks": {
+            "type": "number",
+            "description": "Marks scored"
+          },
+          "grade": {
+            "type": "string",
+            "description": "Letter grade (e.g. A, B+)"
+          }
+        },
+        "required": [
+          "student_id",
+          "marks"
+        ]
+      },
       "SaveGradesDto": {
         "type": "object",
         "properties": {
@@ -66690,7 +67189,7 @@
             "description": "List of student grade entries (max 100)",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/GradeEntryDto"
+              "$ref": "#/components/schemas/TeacherGradeEntryDto"
             }
           }
         },
@@ -66747,39 +67246,203 @@
           "subject_id"
         ]
       },
-      "CreateDepartmentDto": {
+      "CreateAssessmentDto": {
         "type": "object",
         "properties": {
+          "tenant_id": {
+            "type": "string",
+            "description": "Tenant identifier (ignored; resolved server-side)",
+            "format": "uuid"
+          },
           "name": {
             "type": "string",
-            "description": "Department name",
-            "maxLength": 200
-          },
-          "code": {
-            "type": "string",
-            "description": "Department code (uppercase letters and numbers only)",
-            "maxLength": 20
-          },
-          "faculty_id": {
-            "type": "string",
-            "description": "Faculty identifier",
-            "format": "uuid"
+            "description": "Assessment name"
           },
           "description": {
             "type": "string",
-            "description": "Department description",
-            "maxLength": 1000
+            "description": "Assessment description"
           },
-          "chair_id": {
+          "type": {
             "type": "string",
-            "description": "Department chair identifier",
+            "enum": [
+              "exam",
+              "quiz",
+              "assignment",
+              "project",
+              "cat",
+              "midterm",
+              "final"
+            ],
+            "description": "Type of assessment"
+          },
+          "subject_id": {
+            "type": "string",
+            "description": "Subject identifier",
             "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "description": "Class section identifier",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "description": "Term identifier",
+            "format": "uuid"
+          },
+          "total_marks": {
+            "type": "number",
+            "description": "Total marks for the assessment",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "weight": {
+            "type": "number",
+            "description": "Weight of assessment in final grade"
+          },
+          "due_date": {
+            "type": "string",
+            "description": "Due date in ISO 8601 format"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "description": "Initial assessment status (draft|published only; verified/released are set via the role-gated approval chain)"
           }
         },
         "required": [
           "name",
-          "code",
-          "faculty_id"
+          "type"
+        ]
+      },
+      "UpdateAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "description": "Tenant identifier (ignored; resolved server-side)",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Assessment name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Assessment description"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "exam",
+              "quiz",
+              "assignment",
+              "project",
+              "cat",
+              "midterm",
+              "final"
+            ],
+            "description": "Type of assessment"
+          },
+          "subject_id": {
+            "type": "string",
+            "description": "Subject identifier",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "description": "Class section identifier",
+            "format": "uuid"
+          },
+          "term_id": {
+            "type": "string",
+            "description": "Term identifier",
+            "format": "uuid"
+          },
+          "total_marks": {
+            "type": "number",
+            "description": "Total marks for the assessment",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "weight": {
+            "type": "number",
+            "description": "Weight of assessment in final grade"
+          },
+          "due_date": {
+            "type": "string",
+            "description": "Due date in ISO 8601 format"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "submitted",
+              "verified",
+              "released"
+            ],
+            "description": "Assessment status"
+          }
+        }
+      },
+      "UpdateAssessmentStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "New status for the assessment",
+            "enum": [
+              "draft",
+              "published",
+              "submitted",
+              "verified",
+              "released"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "DepartmentsCreateDepartmentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Department name"
+          },
+          "code": {
+            "type": "string",
+            "description": "Department code"
+          },
+          "description": {
+            "type": "string",
+            "description": "Department description"
+          },
+          "head_of_department_id": {
+            "type": "string",
+            "description": "Head of department staff ID"
+          },
+          "school_id": {
+            "type": "string",
+            "description": "School ID for multi-school tenants"
+          },
+          "budget_allocated": {
+            "type": "number",
+            "description": "Budget allocated to the department"
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the department is active",
+            "default": true
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "BulkDepartmentItemDto": {
@@ -66838,38 +67501,37 @@
           "departments"
         ]
       },
-      "UpdateDepartmentDto": {
+      "DepartmentsUpdateDepartmentDto": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
-            "description": "Department name",
-            "maxLength": 200
+            "description": "Department name"
           },
           "code": {
             "type": "string",
-            "description": "Department code (uppercase letters and numbers only)",
-            "maxLength": 20
-          },
-          "faculty_id": {
-            "type": "string",
-            "description": "Faculty identifier",
-            "format": "uuid"
+            "description": "Department code"
           },
           "description": {
             "type": "string",
-            "description": "Department description",
-            "maxLength": 1000
+            "description": "Department description"
           },
-          "chair_id": {
-            "type": "object",
-            "description": "Department chair identifier",
-            "format": "uuid",
-            "nullable": true
+          "head_of_department_id": {
+            "type": "string",
+            "description": "Head of department staff ID"
+          },
+          "school_id": {
+            "type": "string",
+            "description": "School ID for multi-school tenants"
+          },
+          "budget_allocated": {
+            "type": "number",
+            "description": "Budget allocated to the department"
           },
           "is_active": {
             "type": "boolean",
-            "description": "Whether the department is active"
+            "description": "Whether the department is active",
+            "default": true
           }
         }
       },
@@ -67456,6 +68118,76 @@
           "is_active": {
             "type": "boolean",
             "description": "Whether the faculty is active"
+          }
+        }
+      },
+      "CreateDepartmentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Department name",
+            "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "description": "Department code (uppercase letters and numbers only)",
+            "maxLength": 20
+          },
+          "faculty_id": {
+            "type": "string",
+            "description": "Faculty identifier",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "description": "Department description",
+            "maxLength": 1000
+          },
+          "chair_id": {
+            "type": "string",
+            "description": "Department chair identifier",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "name",
+          "code",
+          "faculty_id"
+        ]
+      },
+      "UpdateDepartmentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Department name",
+            "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "description": "Department code (uppercase letters and numbers only)",
+            "maxLength": 20
+          },
+          "faculty_id": {
+            "type": "string",
+            "description": "Faculty identifier",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "description": "Department description",
+            "maxLength": 1000
+          },
+          "chair_id": {
+            "type": "object",
+            "description": "Department chair identifier",
+            "format": "uuid",
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether the department is active"
           }
         }
       },
@@ -68947,24 +69679,16 @@
           "billingPeriodEnd"
         ]
       },
-      "SendOtpDto": {
+      "OnboardingSendOtpDto": {
         "type": "object",
         "properties": {
-          "parent_id": {
+          "identifier": {
             "type": "string",
-            "format": "uuid"
-          },
-          "method": {
-            "type": "string",
-            "enum": [
-              "phone",
-              "email"
-            ]
+            "description": "Phone number or email to send OTP to"
           }
         },
         "required": [
-          "parent_id",
-          "method"
+          "identifier"
         ]
       },
       "VerifyOtpDto": {
@@ -69160,7 +69884,19 @@
         "type": "object",
         "properties": {}
       },
+      "CreateFeeStructureDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateFeeStructureDto": {
+        "type": "object",
+        "properties": {}
+      },
       "CreateInvoiceDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateInvoiceDto": {
         "type": "object",
         "properties": {}
       },
@@ -69180,21 +69916,27 @@
           "response"
         ]
       },
-      "GrantConsentDto": {
+      "ParentGrantConsentDto": {
         "type": "object",
         "properties": {
-          "type": {
+          "studentId": {
             "type": "string",
-            "description": "Consent type (e.g. analytics, marketing, data_processing)"
+            "description": "Student identifier",
+            "format": "uuid"
           },
-          "version": {
+          "consentType": {
             "type": "string",
-            "description": "Consent version",
-            "default": "1.0"
+            "description": "Type of consent being granted"
+          },
+          "granted": {
+            "type": "boolean",
+            "description": "Whether consent is granted or revoked"
           }
         },
         "required": [
-          "type"
+          "studentId",
+          "consentType",
+          "granted"
         ]
       },
       "BulkEnrollmentItemDto": {
@@ -69348,6 +70090,64 @@
           "reason"
         ]
       },
+      "CreateEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "description": "Student identifier",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "description": "Class section identifier",
+            "format": "uuid"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "description": "Grade level identifier",
+            "format": "uuid"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "description": "Academic year identifier",
+            "format": "uuid"
+          },
+          "enrollment_date": {
+            "type": "string",
+            "description": "Enrollment date in ISO 8601 format"
+          }
+        },
+        "required": [
+          "student_id",
+          "class_section_id",
+          "grade_level_id",
+          "academic_year_id"
+        ]
+      },
+      "UpdateEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "New enrollment status",
+            "enum": [
+              "enrolled",
+              "withdrawn",
+              "completed",
+              "transferred"
+            ]
+          },
+          "withdrawal_date": {
+            "type": "string",
+            "description": "Date of withdrawal"
+          },
+          "withdrawal_reason": {
+            "type": "string",
+            "description": "Reason for withdrawal"
+          }
+        }
+      },
       "WithdrawEnrollmentDto": {
         "type": "object",
         "properties": {
@@ -69361,36 +70161,22 @@
           "reason"
         ]
       },
-      "TransferEnrollmentDto": {
+      "EnrollmentsTransferEnrollmentDto": {
         "type": "object",
         "properties": {
-          "student_id": {
+          "newClassSectionId": {
             "type": "string",
+            "description": "Target class section identifier",
             "format": "uuid"
           },
-          "from_class_id": {
+          "newGradeLevelId": {
             "type": "string",
+            "description": "Target grade level identifier",
             "format": "uuid"
-          },
-          "to_class_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "exit_reason": {
-            "type": "string",
-            "description": "Reason the old placement is closed"
-          },
-          "transfer_date": {
-            "type": "string",
-            "description": "Transfer date",
-            "example": "2026-04-10"
           }
         },
         "required": [
-          "student_id",
-          "from_class_id",
-          "to_class_id",
-          "exit_reason"
+          "newClassSectionId"
         ]
       },
       "CreateConsentDto": {
@@ -69735,6 +70521,23 @@
           "message"
         ]
       },
+      "GrantConsentDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Consent type (e.g. analytics, marketing, data_processing)"
+          },
+          "version": {
+            "type": "string",
+            "description": "Consent version",
+            "default": "1.0"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
       "RevokeConsentDto": {
         "type": "object",
         "properties": {
@@ -69943,6 +70746,79 @@
             "format": "uuid"
           }
         }
+      },
+      "CreateCourseMaterialDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string"
+          },
+          "material_type": {
+            "type": "string",
+            "enum": [
+              "document",
+              "video",
+              "audio",
+              "link",
+              "image",
+              "other"
+            ]
+          },
+          "file_url": {
+            "type": "string"
+          },
+          "external_url": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "students_only",
+              "draft"
+            ]
+          },
+          "file_size_bytes": {
+            "type": "number",
+            "minimum": 0
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "display_order": {
+            "type": "number",
+            "minimum": 0
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "title",
+          "material_type"
+        ]
       },
       "SubmitAssignmentDto": {
         "type": "object",
@@ -70726,6 +71602,34 @@
           "action"
         ]
       },
+      "CreateFeatureFlagDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Unique key for the feature flag (kebab-case)",
+            "example": "new-dashboard"
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable name",
+            "example": "New Dashboard"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of what this flag controls"
+          },
+          "default_enabled": {
+            "type": "boolean",
+            "description": "Whether the flag is enabled by default for all tenants",
+            "default": false
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ]
+      },
       "UpdateFeatureFlagDto": {
         "type": "object",
         "properties": {
@@ -70791,6 +71695,56 @@
         },
         "required": [
           "checkpoint"
+        ]
+      },
+      "CreateIncidentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-supplied id (offline idempotency)"
+          },
+          "incident_type": {
+            "type": "string",
+            "description": "Incident type"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the incident occurred (defaults to now)"
+          },
+          "action_taken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_type",
+          "severity",
+          "title",
+          "description",
+          "location"
         ]
       },
       "UpdateDocumentDto": {
@@ -71533,6 +72487,38 @@
           "status"
         ]
       },
+      "TransferEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from_class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "to_class_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "exit_reason": {
+            "type": "string",
+            "description": "Reason the old placement is closed"
+          },
+          "transfer_date": {
+            "type": "string",
+            "description": "Transfer date",
+            "example": "2026-04-10"
+          }
+        },
+        "required": [
+          "student_id",
+          "from_class_id",
+          "to_class_id",
+          "exit_reason"
+        ]
+      },
       "RepeatEnrollmentDto": {
         "type": "object",
         "properties": {
@@ -71631,6 +72617,26 @@
           "parent_id",
           "student_id",
           "verification_method"
+        ]
+      },
+      "SendOtpDto": {
+        "type": "object",
+        "properties": {
+          "parent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "email"
+            ]
+          }
+        },
+        "required": [
+          "parent_id",
+          "method"
         ]
       },
       "ValidateOtpDto": {

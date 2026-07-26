@@ -31,8 +31,11 @@ export class CompleteSessionDto {
   recommendations?: string;
 }
 
-/** Body for POST /counseling/sessions/:id/cancel. */
-export class CancelSessionDto {
+/**
+ * Body for POST /counseling/sessions/:id/cancel. The qualified name prevents
+ * Swagger from incorrectly publishing the activities route's required reason.
+ */
+export class CounselingCancelSessionDto {
   @ApiPropertyOptional({ description: 'Reason for cancellation (audit only).' })
   @IsOptional()
   @IsString()

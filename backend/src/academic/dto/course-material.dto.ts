@@ -14,8 +14,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
  * The storage upload happens client-side; this records the metadata row.
  * `tenant_id` / `uploaded_by` in the body are IGNORED — both are derived from
  * the caller's JWT in the service.
+ * The qualified name prevents Swagger from replacing these category/file_path
+ * fields with the LMS route's material_type/file_url contract.
  */
-export class CreateCourseMaterialDto {
+export class AcademicCreateCourseMaterialDto {
   @ApiProperty({ description: 'Material title' })
   @IsString()
   @MaxLength(500)

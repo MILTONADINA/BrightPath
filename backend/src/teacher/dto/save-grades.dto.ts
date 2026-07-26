@@ -14,7 +14,9 @@ import {
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-export class GradeEntryDto {
+// Qualified so Swagger keeps marks/grade for teacher bulk saves instead of the
+// grades import DTO's score-only entry schema.
+export class TeacherGradeEntryDto {
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
   student_id!: string;
@@ -38,12 +40,12 @@ export class GradeEntryDto {
 export class SaveGradesDto {
   @ApiProperty({
     description: 'List of student grade entries (max 100)',
-    type: [GradeEntryDto],
+    type: [TeacherGradeEntryDto],
   })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(100)
   @ValidateNested({ each: true })
-  @Type(() => GradeEntryDto)
-  grades!: GradeEntryDto[];
+  @Type(() => TeacherGradeEntryDto)
+  grades!: TeacherGradeEntryDto[];
 }

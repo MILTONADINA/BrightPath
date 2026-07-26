@@ -4,8 +4,8 @@ import { plainToInstance } from 'class-transformer';
 import {
   BatchOperationsQueryDto,
   CreateBatchOperationDto,
-  CreateEnrollmentDto,
   ExitEnrollmentDto,
+  MiscCreateEnrollmentDto,
   RepeatEnrollmentDto,
   TransferEnrollmentDto,
 } from './misc-enrollment.dto';
@@ -152,9 +152,9 @@ describe('BatchOperationsQueryDto', () => {
   });
 });
 
-describe('CreateEnrollmentDto', () => {
+describe('MiscCreateEnrollmentDto', () => {
   it('passes with required ids and optional fields', async () => {
-    const dto = plainToInstance(CreateEnrollmentDto, {
+    const dto = plainToInstance(MiscCreateEnrollmentDto, {
       student_id: UUID,
       class_id: UUID,
       enrolled_at: '2026-01-15T00:00:00Z',
@@ -164,7 +164,7 @@ describe('CreateEnrollmentDto', () => {
   });
 
   it('rejects an invalid enrolled_at and non-object metadata', async () => {
-    const dto = plainToInstance(CreateEnrollmentDto, {
+    const dto = plainToInstance(MiscCreateEnrollmentDto, {
       student_id: UUID,
       class_id: UUID,
       enrolled_at: 'bad',
@@ -176,6 +176,6 @@ describe('CreateEnrollmentDto', () => {
   });
 
   it('plain instantiation does not throw', () => {
-    expect(() => new CreateEnrollmentDto()).not.toThrow();
+    expect(() => new MiscCreateEnrollmentDto()).not.toThrow();
   });
 });

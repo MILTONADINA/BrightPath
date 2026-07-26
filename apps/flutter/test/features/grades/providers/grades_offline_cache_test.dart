@@ -78,6 +78,7 @@ void main() {
     addTearDown(db.close);
     final api = _GradesApi();
     final container = ProviderContainer(
+      retry: (_, __) => null,
       overrides: [
         apiClientProvider.overrideWithValue(api),
         gradesDaoProvider.overrideWithValue(db.gradesDao),
@@ -139,12 +140,51 @@ void main() {
     expect(otherTenant, isNull);
   });
 
+  test('provider scopes same-tenant feeds by the authenticated user', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final api = _GradesApi();
+    final userA = ProviderContainer(
+      retry: (_, __) => null,
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        gradesDaoProvider.overrideWithValue(db.gradesDao),
+        authProvider.overrideWith(() => _StaffAuth('user-a')),
+      ],
+    );
+    final userASubscription = userA.listen(gradesProvider, (_, __) {});
+    await userA.read(gradesProvider.future);
+    userASubscription.close();
+    userA.dispose();
+
+    api.offline = true;
+    final userB = ProviderContainer(
+      retry: (_, __) => null,
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        gradesDaoProvider.overrideWithValue(db.gradesDao),
+        authProvider.overrideWith(() => _StaffAuth('user-b')),
+      ],
+    );
+    addTearDown(userB.dispose);
+    final userBSubscription = userB.listen(gradesProvider, (_, __) {});
+    addTearDown(userBSubscription.close);
+
+    // The provider must derive a user-specific scope; otherwise user B sees
+    // user A's marks after a direct account replacement in the same school.
+    await expectLater(
+      userB.read(gradesProvider.future),
+      throwsA(isA<DioException>()),
+    );
+  });
+
   test('a successfully synced empty grade feed remains empty offline',
       () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final api = _GradesApi(rows: const []);
     final container = ProviderContainer(
+      retry: (_, __) => null,
       overrides: [
         apiClientProvider.overrideWithValue(api),
         gradesDaoProvider.overrideWithValue(db.gradesDao),

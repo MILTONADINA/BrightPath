@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { CreateAssessmentDto } from './dto/create-assessment.dto';
-import { UpdateAssessmentDto } from './dto/update-assessment.dto';
+import { GradesCreateAssessmentDto } from './dto/create-assessment.dto';
+import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 import { GradesCrudService } from './grades-crud.service';
 import { GradesOwnershipService } from './grades-ownership.service';
@@ -28,7 +28,7 @@ export class GradesAssessmentsService {
     private ownership: GradesOwnershipService,
   ) {}
 
-  async createAssessment(data: CreateAssessmentDto, userId: string) {
+  async createAssessment(data: GradesCreateAssessmentDto, userId: string) {
     // R8-12: ignore body tenant_id (mass-assignment); resolve + FK-validate.
     const { tenantId, classSectionId } = await scopeAssessmentToCaller(
       this.prisma,
@@ -75,7 +75,7 @@ export class GradesAssessmentsService {
   async updateAssessment(
     id: string,
     tenantId: string,
-    data: UpdateAssessmentDto,
+    data: GradesUpdateAssessmentDto,
     caller?: AssessmentCaller,
   ) {
     const a = await this.findAssessmentById(id, tenantId);

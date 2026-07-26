@@ -10,7 +10,7 @@ interface AuthRequest {
   userId?: string;
 }
 
-serve(async (req: Request) => {
+const handleWebauthnAuthenticate = async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
   }
@@ -107,7 +107,14 @@ serve(async (req: Request) => {
       }
     );
   }
-});
+};
+
+// Only bind the HTTP listener when run as the function entrypoint. Importing
+// persistAuthChallenge in tests must not bind 0.0.0.0:8000: sibling test
+// imports otherwise collide on that port, and restricted sandboxes reject it.
+if (import.meta.main) {
+  serve(handleWebauthnAuthenticate);
+}
 
 // Persist the issued challenge, CONFIRMING the write landed.
 // supabase-js RESOLVES with { error } and never throws, so the original

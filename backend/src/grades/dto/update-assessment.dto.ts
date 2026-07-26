@@ -1,4 +1,8 @@
 import { PartialType } from '@nestjs/swagger';
-import { CreateAssessmentDto } from './create-assessment.dto';
+import { GradesCreateAssessmentDto } from './create-assessment.dto';
 
-export class UpdateAssessmentDto extends PartialType(CreateAssessmentDto) {}
+// Without a qualified name, Swagger published the assessments module's update
+// fields instead of this grades module's max_marks/class_id payload.
+export class GradesUpdateAssessmentDto extends PartialType(
+  GradesCreateAssessmentDto,
+) {}

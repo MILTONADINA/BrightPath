@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { UpdateInvoiceDto } from './update-invoice.dto';
+import { FinanceUpdateInvoiceDto } from './update-invoice.dto';
 
-describe('UpdateInvoiceDto', () => {
+describe('FinanceUpdateInvoiceDto', () => {
   it('accepts a canonical status', async () => {
-    const dto = plainToInstance(UpdateInvoiceDto, { status: 'paid' });
+    const dto = plainToInstance(FinanceUpdateInvoiceDto, { status: 'paid' });
     expect(await validate(dto)).toHaveLength(0);
     expect(dto.status).toBe('paid');
   });
@@ -17,14 +17,16 @@ describe('UpdateInvoiceDto', () => {
   // update — they must go through the fail-closed cancel/void endpoints. The
   // @Transform still coerces the synonym, but @IsIn(PATCHABLE) then rejects it.
   it("coerces 'canceled'→'cancelled' but REJECTS it as non-PATCHable", async () => {
-    const dto = plainToInstance(UpdateInvoiceDto, { status: 'canceled' });
+    const dto = plainToInstance(FinanceUpdateInvoiceDto, {
+      status: 'canceled',
+    });
     const errors = await validate(dto);
     expect(dto.status).toBe('cancelled');
     expect(errors.find((e) => e.property === 'status')).toBeDefined();
   });
 
   it('rejects the VOID→cancelled terminal transition on the generic PATCH', async () => {
-    const dto = plainToInstance(UpdateInvoiceDto, { status: 'VOID' });
+    const dto = plainToInstance(FinanceUpdateInvoiceDto, { status: 'VOID' });
     expect(dto.status).toBe('cancelled');
     expect(
       (await validate(dto)).find((e) => e.property === 'status'),
@@ -32,30 +34,36 @@ describe('UpdateInvoiceDto', () => {
   });
 
   it('still accepts a mutable status like paid', async () => {
-    const dto = plainToInstance(UpdateInvoiceDto, { status: 'completed' });
+    const dto = plainToInstance(FinanceUpdateInvoiceDto, {
+      status: 'completed',
+    });
     expect(dto.status).toBe('paid');
     expect(await validate(dto)).toHaveLength(0);
   });
 
   it('still rejects a genuinely unknown status', async () => {
-    const dto = plainToInstance(UpdateInvoiceDto, { status: 'banana' });
+    const dto = plainToInstance(FinanceUpdateInvoiceDto, {
+      status: 'banana',
+    });
     const errors = await validate(dto);
     expect(errors.find((e) => e.property === 'status')).toBeDefined();
   });
 
   it('leaves a non-string status untouched (no coercion crash)', async () => {
-    const dto = plainToInstance(UpdateInvoiceDto, { status: 123 as never });
+    const dto = plainToInstance(FinanceUpdateInvoiceDto, {
+      status: 123 as never,
+    });
     const errors = await validate(dto);
     // 123 is not in the @IsIn set → rejected, but the transform must not throw.
     expect(errors.find((e) => e.property === 'status')).toBeDefined();
   });
 
   it('allows status to be omitted (optional)', async () => {
-    const dto = plainToInstance(UpdateInvoiceDto, { notes: 'hi' });
+    const dto = plainToInstance(FinanceUpdateInvoiceDto, { notes: 'hi' });
     expect(await validate(dto)).toHaveLength(0);
   });
 
   it('plain instantiation does not throw', () => {
-    expect(() => new UpdateInvoiceDto()).not.toThrow();
+    expect(() => new FinanceUpdateInvoiceDto()).not.toThrow();
   });
 });

@@ -30,14 +30,26 @@ class AuthNotifier extends Notifier<AuthState> {
   @protected
   FlutterSecureStorage get secureStorage => _defaultStorage;
 
+  @protected
+  Session? get currentSession => Supabase.instance.client.auth.currentSession;
+
   @override
   AuthState build() {
-    _init();
-    return const AuthState();
+    final session = currentSession;
+    // Defer until Riverpod has installed the returned state. Starting inline
+    // reads `state` too early and can leave an offline cold start stuck on the
+    // splash screen before cached roles can admit the teacher to attendance.
+    Future<void>.microtask(initializeAuth);
+    // Expose the already-known user synchronously so GoRouter retains an
+    // /attendance cold-start deep link while cached roles are still hydrating.
+    return AuthState(user: session?.user);
   }
 
+  @protected
+  Future<void> initializeAuth() => _init();
+
   Future<void> _init() async {
-    final session = Supabase.instance.client.auth.currentSession;
+    final session = currentSession;
     if (session != null) {
       await hydrateSession(session);
     } else {
@@ -160,12 +172,22 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> _clearTokens() async {
+    // Capture the id before deleting the sync fence; otherwise the namespaced
+    // role/tenant blob cannot be addressed and stale authority survives an
+    // explicit sign-out or 401 hard-out at rest.
+    final userId = await secureStorage.read(key: syncUserIdKey);
     await secureStorage.delete(key: 'access_token');
     await secureStorage.delete(key: 'refresh_token');
     // F-008: drop the fencing identity on logout so the background isolate
     // pauses draining until the next user signs in.
     await secureStorage.delete(key: syncUserIdKey);
+    if (userId != null) {
+      await secureStorage.delete(key: 'auth_identity_$userId');
+    }
   }
+
+  @visibleForTesting
+  Future<void> clearTokensForTesting() => _clearTokens();
 }
 
 final authProvider =

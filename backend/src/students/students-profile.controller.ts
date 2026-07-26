@@ -16,7 +16,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request as ExpressRequest } from 'express';
-import { CreateCounselingSessionDto } from './dto/create-counseling-session.dto';
+import { StudentCreateCounselingSessionDto } from './dto/create-counseling-session.dto';
 import { BulkImportStudentsDto } from './dto/bulk-import-students.dto';
 import { StudentsService } from './students.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -119,7 +119,7 @@ export class StudentsProfileController {
   @ApiOperation({ summary: 'Create a counseling session for a student' })
   @ApiResponse({ status: 201, description: 'Counseling session created' })
   createCounselingSession(
-    @Body() dto: CreateCounselingSessionDto,
+    @Body() dto: StudentCreateCounselingSessionDto,
     @Request() req: ExpressRequest,
   ) {
     auditCounseling(this.auditService, req, 'CREATE', 'create', dto.student_id);

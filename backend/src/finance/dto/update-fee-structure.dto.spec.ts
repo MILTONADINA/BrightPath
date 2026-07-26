@@ -1,16 +1,16 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { UpdateFeeStructureDto } from './update-fee-structure.dto';
+import { FinanceUpdateFeeStructureDto } from './update-fee-structure.dto';
 
 /**
  * Regression guard for audit finding R41-02 (HIGH): the portal sends a Partial
  * of the full fee-structure row on PATCH, which may include billing_frequency
  * and is_mandatory. Under forbidNonWhitelisted those would 400 unless declared.
- * They are now optional, validated properties on UpdateFeeStructureDto.
+ * They are now optional, validated properties on FinanceUpdateFeeStructureDto.
  */
-describe('UpdateFeeStructureDto billing_frequency / is_mandatory (R41-02)', () => {
+describe('FinanceUpdateFeeStructureDto billing fields (R41-02)', () => {
   async function errorsFor(payload: Record<string, unknown>) {
-    return validate(plainToInstance(UpdateFeeStructureDto, payload));
+    return validate(plainToInstance(FinanceUpdateFeeStructureDto, payload));
   }
 
   it('accepts a PATCH carrying billing_frequency + is_mandatory', async () => {

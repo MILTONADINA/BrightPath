@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { AcademicCreateEnrollmentDto } from './dto/create-enrollment.dto';
 
 /**
  * Creates an initial class-placement row (enrollment_history) — the bare
@@ -54,7 +54,7 @@ export class AcademicEnrollmentCreateService {
     return klass.capacity;
   }
 
-  async create(userId: string, dto: CreateEnrollmentDto) {
+  async create(userId: string, dto: AcademicCreateEnrollmentDto) {
     const tenantId = await this.resolveTenant(userId);
     await this.assertStudent(dto.student_id, tenantId);
     const capacity = await this.assertClass(dto.class_id, tenantId);

@@ -1,6 +1,5 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
 import { timetableTimeToDate } from './timetable-time-coerce';
 
 /**
@@ -120,7 +119,7 @@ function overlapWhere(
  * conflict against itself (a no-op save would otherwise 409).
  */
 export async function assertNoTimetableConflicts(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   entries: EntryLike[],
   excludeId?: string,

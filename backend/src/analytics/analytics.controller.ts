@@ -23,8 +23,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { DASHBOARD_STATS_ROLES } from './dashboard-stats-roles';
-
-export class TrackOnboardingEventDto {
+// Qualified so Swagger publishes event/metadata, not organization eventType/stepName.
+export class AnalyticsTrackOnboardingEventDto {
   @ApiProperty({ description: 'Event name' })
   @IsString()
   @IsNotEmpty()

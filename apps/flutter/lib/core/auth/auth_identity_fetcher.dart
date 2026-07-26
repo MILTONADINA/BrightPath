@@ -18,6 +18,15 @@ import '../offline/offline_error.dart';
 /// from `GET /auth/roles` and `GET /users/me/profile`.
 typedef IdentityGet = Future<dynamic> Function(String path);
 
+/// A week keeps a 3G-dead campus usable across several school days, while
+/// bounding the concrete symptoms: a revoked role must not keep passing route
+/// guards, nor an old tenant keep selecting offline caches, for an entire term.
+const offlineAuthIdentityMaxAge = Duration(days: 7);
+
+typedef UtcNow = DateTime Function();
+
+DateTime _utcNow() => DateTime.now().toUtc();
+
 class AuthIdentity {
   final List<String> roles;
   final String? tenantId;
@@ -58,13 +67,16 @@ class AuthIdentityFetcher {
   final IdentityGet _get;
   final FlutterSecureStorage? _storage;
   final String? _userId;
+  final UtcNow _now;
 
   AuthIdentityFetcher(
     this._get, {
     FlutterSecureStorage? storage,
     String? userId,
+    UtcNow? now,
   })  : _storage = storage,
-        _userId = userId;
+        _userId = userId,
+        _now = now ?? _utcNow;
 
   /// Fetches roles and tenant id. Returns [AuthIdentity.empty] on
   /// failure — auth context is missing, but the caller should keep the
@@ -109,6 +121,7 @@ class AuthIdentityFetcher {
         value: jsonEncode({
           'roles': identity.roles,
           'tenant_id': identity.tenantId,
+          'saved_at': _now().toUtc().toIso8601String(),
         }),
       );
     } catch (error) {
@@ -126,6 +139,14 @@ class AuthIdentityFetcher {
       if (raw == null) return null;
       final data = jsonDecode(raw);
       if (data is! Map || data['roles'] is! List) return null;
+      final savedAtRaw = data['saved_at'];
+      if (savedAtRaw is! String) return null;
+      final savedAt = DateTime.tryParse(savedAtRaw);
+      if (savedAt == null ||
+          _now().toUtc().difference(savedAt.toUtc()) >
+              offlineAuthIdentityMaxAge) {
+        return null;
+      }
       return AuthIdentity(
         roles: (data['roles'] as List).map((role) => role.toString()).toList(),
         tenantId: data['tenant_id']?.toString(),

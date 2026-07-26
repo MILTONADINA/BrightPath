@@ -18,7 +18,7 @@ interface ProcessRequest {
   dry_run?: boolean;
 }
 
-serve(async (req: Request) => {
+const handleProcessFeeReminders = async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders(req.headers.get("origin")),
@@ -257,7 +257,14 @@ serve(async (req: Request) => {
       },
     );
   }
-});
+};
+
+// Only bind the HTTP listener when run as the function entrypoint. Importing
+// persistReminderLog in tests must not bind 0.0.0.0:8000: sibling test
+// imports otherwise collide on that port, and restricted sandboxes reject it.
+if (import.meta.main) {
+  serve(handleProcessFeeReminders);
+}
 
 interface InvoiceWithStudent {
   id: string;

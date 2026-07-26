@@ -1,9 +1,9 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateFeeStructureDto } from './create-fee-structure.dto';
+import { FinanceCreateFeeStructureDto } from './create-fee-structure.dto';
 
 /**
- * Regression guard for audit finding R41-02 (HIGH): CreateFeeStructureDto
+ * Regression guard for audit finding R41-02 (HIGH): the fee structure DTO
  * omitted billing_frequency (a NOT-NULL VarChar(50) column the wired portal
  * hook always POSTs) and is_mandatory, so under the global forbidNonWhitelisted
  * ValidationPipe every "Create Fee Structure" request 400'd on the
@@ -11,12 +11,12 @@ import { CreateFeeStructureDto } from './create-fee-structure.dto';
  * declared, required property (and is_mandatory an optional boolean), so the
  * portal payload validates and the column is satisfied.
  */
-describe('CreateFeeStructureDto billing_frequency / is_mandatory (R41-02)', () => {
+describe('FinanceCreateFeeStructureDto billing fields (R41-02)', () => {
   const ACADEMIC_YEAR_ID = '22222222-2222-4222-8222-222222222222';
   const GRADE_LEVEL_ID = '33333333-3333-4333-8333-333333333333';
 
   function build(overrides: Record<string, unknown> = {}) {
-    return plainToInstance(CreateFeeStructureDto, {
+    return plainToInstance(FinanceCreateFeeStructureDto, {
       name: 'Tuition Fee - Term 1',
       category: 'tuition',
       amount: 25000,

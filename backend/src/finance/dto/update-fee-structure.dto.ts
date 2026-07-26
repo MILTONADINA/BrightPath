@@ -10,7 +10,9 @@ import {
   MaxLength,
 } from 'class-validator';
 
-export class UpdateFeeStructureDto {
+// Swagger previously collapsed this documented PATCH payload into the
+// financial controller's undecorated schema, publishing no editable fields.
+export class FinanceUpdateFeeStructureDto {
   @ApiPropertyOptional({ description: 'Fee structure name', maxLength: 255 })
   @IsOptional()
   @IsString()

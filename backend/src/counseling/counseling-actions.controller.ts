@@ -18,7 +18,7 @@ import { Request } from 'express';
 import { CounselingSessionActionsService } from './counseling-session-actions.service';
 import {
   CompleteSessionDto,
-  CancelSessionDto,
+  CounselingCancelSessionDto,
   FollowUpDto,
   AddSessionNoteDto,
 } from './dto/session-action.dto';
@@ -68,7 +68,7 @@ export class CounselingActionsController {
   @ApiParam({ name: 'id', description: 'Session UUID' })
   cancel(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() _dto: CancelSessionDto,
+    @Body() _dto: CounselingCancelSessionDto,
     @Req() req: Request,
   ) {
     const tenantId = this.tenantOrThrow(req);

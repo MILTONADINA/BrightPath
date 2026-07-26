@@ -1,6 +1,5 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
 import { timetableTimeToDate } from './timetable-time-coerce';
 
 /**
@@ -48,7 +47,7 @@ function mergedNullable(
 }
 
 export async function assertNoConflictsForUpdate(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   existing: CommittedEntry,
   data: Prisma.timetable_entriesUncheckedUpdateInput,

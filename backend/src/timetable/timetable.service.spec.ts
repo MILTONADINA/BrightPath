@@ -61,6 +61,9 @@ describe('TimetableService', () => {
     // Finding[9]: the single-active transition is now ONE atomic UPDATE issued
     // via $executeRaw, then a findFirstOrThrow read-back for the return shape.
     $executeRaw: jest.fn(),
+    // Timetable entry writes take a tenant-scoped FOR UPDATE lock on the stable
+    // timetable parent before their overlap count.
+    $queryRaw: jest.fn().mockResolvedValue([]),
     // Run the activation transaction callback against the same mock prisma
     // client (mirrors academic-years.service.spec) so the delegated
     // TimetableActivationService writes land on the timetables mock above.
@@ -934,7 +937,7 @@ describe('TimetableService', () => {
 
       expect(result.day_of_week).toBe('wednesday');
       expect(mockPrismaService.timetable_entries.update).toHaveBeenCalledWith({
-        where: { id: 'entry-1' },
+        where: { id: 'entry-1', tenant_id: 'tenant-1' },
         data: expect.objectContaining({
           day_of_week: 'wednesday',
           updated_at: expect.any(Date),

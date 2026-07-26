@@ -11,7 +11,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { PrincipalService } from './principal.service';
 import { PrincipalHodService } from './principal-hod.service';
-import { AssignHodDto } from './dto/assign-hod.dto';
+import { PrincipalAssignHodDto } from './dto/assign-hod.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -45,7 +45,7 @@ export class PrincipalHodController {
     UserRole.PLATFORM_ADMIN,
   )
   @ApiOperation({ summary: 'Assign a user as Head of Department' })
-  async assignHod(@Body() dto: AssignHodDto, @Req() req: AuthedReq) {
+  async assignHod(@Body() dto: PrincipalAssignHodDto, @Req() req: AuthedReq) {
     const tenantId = await this.principal.resolveTenantId(
       req.user?.tenant_id,
       req.user?.sub,

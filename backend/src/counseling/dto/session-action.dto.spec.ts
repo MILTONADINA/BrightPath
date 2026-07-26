@@ -2,7 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import {
   CompleteSessionDto,
-  CancelSessionDto,
+  CounselingCancelSessionDto,
   FollowUpDto,
   AddSessionNoteDto,
 } from './session-action.dto';
@@ -32,11 +32,11 @@ describe('session-action DTOs', () => {
     ).toEqual([]);
   });
 
-  it('CancelSessionDto accepts empty and an optional reason', async () => {
-    expect(await errorsFor(CancelSessionDto, {})).toEqual([]);
-    expect(await errorsFor(CancelSessionDto, { reason: 'no show' })).toEqual(
-      [],
-    );
+  it('CounselingCancelSessionDto accepts empty and an optional reason', async () => {
+    expect(await errorsFor(CounselingCancelSessionDto, {})).toEqual([]);
+    expect(
+      await errorsFor(CounselingCancelSessionDto, { reason: 'no show' }),
+    ).toEqual([]);
   });
 
   it('FollowUpDto requires an ISO followUpDate', async () => {

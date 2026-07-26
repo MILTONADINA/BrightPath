@@ -60,7 +60,8 @@ export class OrganizationFeatureFlagsService {
    * Create (upsert) a per-tenant feature-flag override and return the persisted
    * row shaped as a TenantFeatureFlag. `rollout_percentage`/`metadata` have no
    * backing column on `tenant_feature_overrides`, so metadata is surfaced as an
-   * empty object and rollout_percentage is omitted (see CreateFeatureFlagDto).
+   * empty object and rollout_percentage is omitted (see
+   * OrganizationCreateFeatureFlagDto).
    */
   async createTenantFlag(
     tenantId: string,

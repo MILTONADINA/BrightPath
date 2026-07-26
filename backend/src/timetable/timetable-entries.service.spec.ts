@@ -34,7 +34,9 @@ describe('TimetableEntriesService — updateEntry conflict guard', () => {
         count: jest.fn().mockResolvedValue(0),
         update: jest.fn().mockResolvedValue({ id: 'entry-1' }),
       },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
+    prisma.$transaction = jest.fn((callback: any) => callback(prisma));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TimetableEntriesService,
@@ -103,7 +105,9 @@ describe('TimetableEntriesService — updateEntry conflict guard', () => {
     ).resolves.toEqual({ id: 'entry-1' });
     expect(prisma.timetable_entries.count).toHaveBeenCalledTimes(1);
     expect(prisma.timetable_entries.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'entry-1' } }),
+      expect.objectContaining({
+        where: { id: 'entry-1', tenant_id: 't-1' },
+      }),
     );
   });
 });

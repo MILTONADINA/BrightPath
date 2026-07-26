@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { CreateMessageDto } from './dto/create-message.dto';
+import { CommunicationCreateMessageDto } from './dto/create-message.dto';
 import { MessagesThreadService } from './messages-thread.service';
 import { MessagesStatsService } from './messages-stats.service';
 
@@ -24,7 +24,7 @@ export class MessagesService {
     private statsService: MessagesStatsService,
   ) {}
 
-  async create(data: CreateMessageDto, senderId: string) {
+  async create(data: CommunicationCreateMessageDto, senderId: string) {
     const { subject, body, recipients } = data;
 
     const sender = await this.prisma.profiles.findUnique({

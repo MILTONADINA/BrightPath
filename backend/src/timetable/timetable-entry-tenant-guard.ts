@@ -1,6 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * R9-01 tenant guard for the timetable-entry create / bulk-create paths.
@@ -40,7 +39,7 @@ const uniq = (ids: (string | null | undefined)[]): string[] => [
  * batch. Used for both the single-create (one entry) and bulk-create paths.
  */
 export async function assertTimetableEntryFksInTenant(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   entries: EntryFks[],
 ): Promise<void> {

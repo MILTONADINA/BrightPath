@@ -15,7 +15,7 @@ interface MTNCallback {
   amount?: number | string;
 }
 
-serve(async (req) => {
+const handleMtnWebhook = async (req: Request) => {
   // Webhooks accept POST only — no OPTIONS preflight needed.
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
@@ -366,7 +366,14 @@ serve(async (req) => {
       headers: JSON_HEADERS,
     });
   }
-});
+};
+
+// Only bind the HTTP listener when run as the function entrypoint. Importing
+// reconcileSubscription in tests must not bind 0.0.0.0:8000: sibling test
+// imports otherwise collide on that port, and restricted sandboxes reject it.
+if (import.meta.main) {
+  serve(handleMtnWebhook);
+}
 
 // Reconcile an owner-subscription payment (subscription_payments). Only real
 // columns are written (no metadata / student_id / payment_allocations on the

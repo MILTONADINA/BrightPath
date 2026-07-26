@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateCounselingSessionDto } from './dto/create-counseling-session.dto';
-import { UpdateCounselingSessionDto } from './dto/update-counseling-session.dto';
+import { CounselingCreateSessionDto } from './dto/create-counseling-session.dto';
+import { CounselingUpdateSessionDto } from './dto/update-counseling-session.dto';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import {
   SessionRow,
@@ -50,7 +50,7 @@ export class CounselingSessionsService {
     return rows.map((r) => toSessionResponse(r, map.get(r.student_id) ?? null));
   }
 
-  async create(tenantId: string, dto: CreateCounselingSessionDto) {
+  async create(tenantId: string, dto: CounselingCreateSessionDto) {
     await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
     if (dto.counselor_id)
       await assertStaffInTenant(this.prisma, tenantId, dto.counselor_id);
@@ -124,7 +124,7 @@ export class CounselingSessionsService {
     return this.withStudents(tenantId, rows);
   }
 
-  async update(tenantId: string, id: string, dto: UpdateCounselingSessionDto) {
+  async update(tenantId: string, id: string, dto: CounselingUpdateSessionDto) {
     await assertSessionExists(this.prisma, tenantId, id);
     if (dto.counselor_id)
       await assertStaffInTenant(this.prisma, tenantId, dto.counselor_id);

@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateCourseMaterialDto } from './dto/course-material.dto';
+import { AcademicCreateCourseMaterialDto } from './dto/course-material.dto';
 import { assertCourseMaterialOwner } from './course-material-ownership.helper';
 
 /**
@@ -16,7 +16,7 @@ export class CourseMaterialsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(
-    dto: CreateCourseMaterialDto,
+    dto: AcademicCreateCourseMaterialDto,
     tenantId: string,
     uploadedBy: string,
   ) {

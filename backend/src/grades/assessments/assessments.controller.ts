@@ -13,9 +13,9 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { GradesService } from '../grades.service';
-import { CreateAssessmentDto } from '../dto/create-assessment.dto';
-import { UpdateAssessmentDto } from '../dto/update-assessment.dto';
-import { UpdateAssessmentStatusDto } from '../dto/update-assessment-status.dto';
+import { GradesCreateAssessmentDto } from '../dto/create-assessment.dto';
+import { GradesUpdateAssessmentDto } from '../dto/update-assessment.dto';
+import { GradesUpdateAssessmentStatusDto } from '../dto/update-assessment-status.dto';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
@@ -32,7 +32,7 @@ export class AssessmentsController {
   @ApiOperation({ summary: 'Create an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   create(
-    @Body() createDto: CreateAssessmentDto,
+    @Body() createDto: GradesCreateAssessmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const userId = req.user.sub;
@@ -84,7 +84,7 @@ export class AssessmentsController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() updateDto: UpdateAssessmentDto,
+    @Body() updateDto: GradesUpdateAssessmentDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
@@ -127,7 +127,7 @@ export class AssessmentsController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateAssessmentStatusDto,
+    @Body() dto: GradesUpdateAssessmentStatusDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';

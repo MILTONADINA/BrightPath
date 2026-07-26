@@ -154,17 +154,6 @@ export async function fetchDelegationsWithProfiles(departmentId: string): Promis
   return data;
 }
 
-export async function createDelegation(delegation: {
-  departmentId: string; delegateId: string; delegationType: string; permissions: string[];
-  startDate: string; endDate?: string | null; reason?: string | null;
-}): Promise<DepartmentDelegation> {
-  const { data } = await backendApi.post<DepartmentDelegation>(
-    `/hod/department/${delegation.departmentId}/delegations`,
-    { delegate_id: delegation.delegateId, delegation_type: delegation.delegationType, permissions: delegation.permissions, start_date: delegation.startDate, end_date: delegation.endDate, reason: delegation.reason }
-  );
-  return data;
-}
-
 export async function revokeDelegation(delegationId: string): Promise<void> {
   await backendApi.patch(`/hod/delegations/${delegationId}/revoke`);
 }

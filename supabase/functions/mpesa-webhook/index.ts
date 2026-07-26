@@ -201,7 +201,7 @@ function isValidMpesaCallback(value: unknown): value is MpesaCallback {
 // Main handler
 // ---------------------------------------------------------------------------
 
-serve(async (req) => {
+const handleMpesaWebhook = async (req: Request) => {
     // --- Defense-in-depth layer 1: out-of-band shared secret ----------------
     // Daraja does not cryptographically sign its callbacks, so the IP allowlist
     // below is not sufficient on its own (x-forwarded-for can be spoofed when
@@ -402,7 +402,14 @@ serve(async (req) => {
             { status: 200, headers: JSON_HEADERS }
         )
     }
-})
+}
+
+// Only bind the HTTP listener when run as the function entrypoint. Importing
+// settleFeePayment or logError in tests must not bind 0.0.0.0:8000: sibling
+// test imports otherwise collide on that port, and restricted sandboxes reject it.
+if (import.meta.main) {
+    serve(handleMpesaWebhook)
+}
 
 // ---------------------------------------------------------------------------
 // Payment processing

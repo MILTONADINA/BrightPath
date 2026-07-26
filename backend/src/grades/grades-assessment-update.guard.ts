@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertMaxMarksNotBelowGrades } from '../assessments/assessment-max-marks-guard';
 import { assertAssessmentRefsInTenant } from '../assessments/assessment-tenant-guard';
-import { UpdateAssessmentDto } from './dto/update-assessment.dto';
+import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 
 /**
  * Pre-update domain guards for the grades/ assessment update twin — kept in
@@ -19,7 +19,7 @@ export async function assertAssessmentUpdatable(
   assessmentId: string,
   tenantId: string,
   current: { status?: string | null; max_marks?: number | null },
-  data: UpdateAssessmentDto,
+  data: GradesUpdateAssessmentDto,
 ): Promise<void> {
   if (current.status === 'released' || current.status === 'verified') {
     throw new BadRequestException(

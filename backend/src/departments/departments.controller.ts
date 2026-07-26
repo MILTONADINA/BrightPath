@@ -19,8 +19,8 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { DepartmentsService } from './departments.service';
-import { CreateDepartmentDto } from './dto/create-department.dto';
-import { UpdateDepartmentDto } from './dto/update-department.dto';
+import { DepartmentsCreateDepartmentDto } from './dto/create-department.dto';
+import { DepartmentsUpdateDepartmentDto } from './dto/update-department.dto';
 import { BulkCreateDepartmentsDto } from './dto/bulk-create-departments.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -39,7 +39,7 @@ export class DepartmentsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a department' })
   @ApiResponse({ status: 201, description: 'Department created' })
-  create(@Body() dto: CreateDepartmentDto, @Req() req: Request) {
+  create(@Body() dto: DepartmentsCreateDepartmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.departmentsService.create(dto, tenantId);
   }
@@ -81,7 +81,7 @@ export class DepartmentsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateDepartmentDto,
+    @Body() dto: DepartmentsUpdateDepartmentDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';

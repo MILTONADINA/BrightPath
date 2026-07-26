@@ -20,7 +20,6 @@ import 'package:brightpath/core/database/app_database.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
   late Directory dir;
@@ -35,44 +34,38 @@ void main() {
     if (await dir.exists()) await dir.delete(recursive: true);
   });
 
-  /// Build the v1 schema by hand and seed one row per migrated table.
-  void seedV1() {
-    final db = sqlite.sqlite3.open(dbFile.path);
-    db.execute('''
-      CREATE TABLE cached_students (
-        id TEXT NOT NULL,
-        data TEXT NOT NULL,
-        tenant_id TEXT NOT NULL,
-        synced_at INTEGER NULL,
-        PRIMARY KEY (tenant_id, id)
+  /// Build the real v1 shape before Drift compares `user_version` and runs the
+  /// production migration. This avoids depending directly on transitive sqlite3.
+  NativeDatabase v1Executor() => NativeDatabase(
+        dbFile,
+        setup: (raw) {
+          if (raw.userVersion != 0) return;
+          raw.execute('''
+            CREATE TABLE cached_students (
+              id TEXT NOT NULL PRIMARY KEY,
+              data TEXT NOT NULL,
+              tenant_id TEXT NOT NULL,
+              synced_at INTEGER NULL,
+              locally_modified INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE cached_grades (
+              id TEXT NOT NULL PRIMARY KEY,
+              data TEXT NOT NULL,
+              tenant_id TEXT NOT NULL,
+              synced_at INTEGER NULL,
+              locally_modified INTEGER NOT NULL DEFAULT 0
+            );
+            INSERT INTO cached_students (id, data, tenant_id)
+              VALUES ('s1', '{"id":"s1"}', 't1');
+            INSERT INTO cached_grades (id, data, tenant_id)
+              VALUES ('g1', '{"id":"g1"}', 't1');
+          ''');
+          raw.userVersion = 1;
+        },
       );
-    ''');
-    db.execute('''
-      CREATE TABLE cached_grades (
-        id TEXT NOT NULL,
-        data TEXT NOT NULL,
-        tenant_id TEXT NOT NULL,
-        synced_at INTEGER NULL,
-        locally_modified INTEGER NOT NULL DEFAULT 0,
-        PRIMARY KEY (tenant_id, id)
-      );
-    ''');
-    db.execute(
-      "INSERT INTO cached_students (id, data, tenant_id) "
-      "VALUES ('s1', '{\"id\":\"s1\"}', 't1');",
-    );
-    db.execute(
-      "INSERT INTO cached_grades (id, data, tenant_id) "
-      "VALUES ('g1', '{\"id\":\"g1\"}', 't1');",
-    );
-    db.userVersion = 1;
-    db.dispose();
-  }
 
   test('v1 -> v2 adds cached_classes without destroying v1 rows', () async {
-    seedV1();
-
-    final db = AppDatabase(NativeDatabase(dbFile));
+    final db = AppDatabase(v1Executor());
     addTearDown(db.close);
     // Any query forces the migration to run.
     await db.customSelect('SELECT 1').get();
@@ -94,36 +87,31 @@ void main() {
   });
 
   test('v1 -> v2 adds the nullable discriminator columns', () async {
-    seedV1();
-
-    final db = AppDatabase(NativeDatabase(dbFile));
+    final db = AppDatabase(v1Executor());
     addTearDown(db.close);
     await db.customSelect('SELECT 1').get();
 
     // Nullability matters: a NOT NULL addColumn against existing rows fails the
     // migration outright, so the columns must be nullable to be addable at all.
-    final studentRow = await db
-        .customSelect('SELECT class_id FROM cached_students WHERE id = ?',
-            variables: [Variable.withString('s1')])
-        .getSingle();
+    final studentRow = await db.customSelect(
+      'SELECT class_id FROM cached_students WHERE id = ?',
+      variables: [Variable.withString('s1')],
+    ).getSingle();
     expect(studentRow.read<String?>('class_id'), isNull);
 
-    final gradeRow = await db
-        .customSelect('SELECT feed_scope FROM cached_grades WHERE id = ?',
-            variables: [Variable.withString('g1')])
-        .getSingle();
+    final gradeRow = await db.customSelect(
+      'SELECT feed_scope FROM cached_grades WHERE id = ?',
+      variables: [Variable.withString('g1')],
+    ).getSingle();
     expect(gradeRow.read<String?>('feed_scope'), isNull);
   });
 
   test('the migrated database reports schemaVersion 2', () async {
-    seedV1();
-
-    final db = AppDatabase(NativeDatabase(dbFile));
+    final db = AppDatabase(v1Executor());
     addTearDown(db.close);
-    await db.customSelect('SELECT 1').get();
+    final version = await db.customSelect('PRAGMA user_version').getSingle();
 
-    final raw = sqlite.sqlite3.open(dbFile.path);
-    addTearDown(raw.dispose);
     expect(db.schemaVersion, 2);
+    expect(version.read<int>('user_version'), 2);
   });
 }

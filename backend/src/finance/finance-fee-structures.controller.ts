@@ -16,8 +16,8 @@ import { FeeStructuresService } from './fee-structures.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateFeeStructureDto } from './dto/create-fee-structure.dto';
-import { UpdateFeeStructureDto } from './dto/update-fee-structure.dto';
+import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
+import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 interface AuthenticatedRequest {
@@ -36,7 +36,7 @@ export class FinanceFeeStructuresController {
   @Roles(UserRole.ADMIN)
   createFeeStructure(
     @Request() req: AuthenticatedRequest,
-    @Body() data: CreateFeeStructureDto,
+    @Body() data: FinanceCreateFeeStructureDto,
   ) {
     return this.feeService.create(req.user.sub, data);
   }
@@ -71,7 +71,7 @@ export class FinanceFeeStructuresController {
   updateFeeStructure(
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() data: UpdateFeeStructureDto,
+    @Body() data: FinanceUpdateFeeStructureDto,
   ) {
     return this.feeService.update(req.user.sub, id, data);
   }

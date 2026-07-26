@@ -1,6 +1,6 @@
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
-import { CreateDepartmentDto } from './create-department.dto';
+import { DepartmentsCreateDepartmentDto } from './create-department.dto';
 
 /**
  * Regression guard: budget_allocated shipped with a bare `@IsNumber()` and no
@@ -8,9 +8,9 @@ import { CreateDepartmentDto } from './create-department.dto';
  * the departments ledger. It must now be bounded (0 .. 1,000,000,000, max 2
  * decimal places), mirroring finance/dto/create-payment.dto.ts.
  */
-describe('CreateDepartmentDto.budget_allocated bounds', () => {
+describe('DepartmentsCreateDepartmentDto.budget_allocated bounds', () => {
   async function hasError(value: unknown) {
-    const dto = plainToInstance(CreateDepartmentDto, {
+    const dto = plainToInstance(DepartmentsCreateDepartmentDto, {
       name: 'Sciences',
       budget_allocated: value,
     });
@@ -35,7 +35,9 @@ describe('CreateDepartmentDto.budget_allocated bounds', () => {
   });
 
   it('accepts an omitted (optional) budget_allocated', async () => {
-    const dto = plainToInstance(CreateDepartmentDto, { name: 'Arts' });
+    const dto = plainToInstance(DepartmentsCreateDepartmentDto, {
+      name: 'Arts',
+    });
     expect(await validate(dto)).toHaveLength(0);
   });
 });

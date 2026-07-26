@@ -2472,3 +2472,118 @@ is guarded at its source by the `openapi-freshness` gate instead.
   cannot fail, and CI calls the bare `test:e2e` rather than `test:e2e:full`,
   skipping the prerequisite check that would have caught the silent-skip problem
   above.
+
+---
+
+## R91 — `packages/dart-sdk` is an orphaned generated package (ARCHITECTURE DECISION NEEDED)
+
+Measured 2026-07-26, and it is a documented rule being violated rather than a bug:
+
+**CLAUDE.md says** (lines 43, 66, 253): "`packages/dart-sdk/` — Dart package
+**consumed by Flutter app**, generated/derived from the same backend API spec",
+"Flutter apps use `packages/dart-sdk` (Dio/http + JWT)", and in the Do/Don't
+table: "Generate Dart API client from OpenAPI | **Don't** hand-write duplicate
+API wrappers".
+
+**Reality:**
+- `packages/dart-sdk` is **not listed in `apps/flutter/pubspec.yaml`** at all.
+- **Zero** files under `apps/flutter/lib` or `apps/flutter/test` import
+  `package:brightpath_api`.
+- The app hand-rolls `apps/flutter/lib/core/api/api_client.dart` (Dio + a single
+  `AuthInterceptor`) — i.e. exactly the "hand-write duplicate API wrappers"
+  the rule forbids.
+- The generated package is **~69% stale**: `backend/openapi.json` declares 634
+  schemas; `packages/dart-sdk/lib` contains 200 model files. 438 spec schemas
+  have no corresponding Dart model.
+- Its test directory is 262 generated `*_test.dart` stubs with **zero**
+  `expect()` calls (see `packages/dart-sdk/test/README.md`).
+- The `openapi-freshness` CI gate only verifies `backend/openapi.json` was
+  regenerated when controllers/DTOs change. It does **not** check the SDK, so
+  the SDK can rot indefinitely without any signal — the
+  "verification-wired-to-nothing" class again.
+
+**Why this surfaced now:** R90 renamed 22 colliding DTO classes and regenerated
+the spec (607 -> 634 schemas). That widened the gap by 27, but the drift is
+long-standing and predates it. Nothing broke, because nothing consumes the SDK.
+
+**This is a product/architecture call, not an audit fix.** Three coherent options:
+
+1. **Adopt it** — make the Flutter app depend on the SDK and replace the
+   hand-rolled `ApiClient`. Honours CLAUDE.md and gives one source of truth for
+   the contract, but it is a large refactor of every Flutter data call, and the
+   SDK must first be regenerated and its 262 stub tests dealt with.
+2. **Retire it** — delete `packages/dart-sdk`, drop the Dart-SDK row from the
+   architecture tables in CLAUDE.md/AGENTS.md, and state that the Flutter app
+   owns a hand-rolled client. Smallest change; removes a rotting artifact and a
+   false claim from the docs. Loses the generated-contract benefit.
+3. **Keep it and gate it** — regenerate the SDK in the same step as the spec and
+   extend `openapi-freshness` to fail when the SDK is stale. Keeps the option
+   open without adopting it yet, at the cost of maintaining a package nothing
+   uses.
+
+Recommendation: **(2) or (3)**, not (1) — until the Flutter app actually needs
+the generated types, (1) buys a large refactor for no user-visible gain.
+Deliberately NOT actioned unilaterally: options 1 and 2 both change a documented
+architectural commitment.
+
+---
+
+## R91 — `invoices.balance`: Prisma declares a default the database cannot express (DESIGN DECISION NEEDED)
+
+Found and partially fixed 2026-07-26. The data is repaired; the structural choice is not made.
+
+**The disagreement.** `backend/prisma/schema.prisma` declares:
+
+```prisma
+balance Decimal? @default(dbgenerated("(total_amount - amount_paid)"))
+```
+
+`dbgenerated` tells Prisma "the DATABASE produces this value", so Prisma **omits
+the column from its INSERT statements**. But the live column was verified as
+`is_generated = NEVER`, `column_default = NULL` — the database produces nothing.
+Every Prisma-created invoice therefore landed as `balance = NULL`.
+
+**That annotation can never be satisfied by a column DEFAULT**: Postgres DEFAULT
+expressions cannot reference other columns. So the schema is describing something
+that does not and cannot exist as written.
+
+**Why it cost money.** `supabase/functions/process-fee-reminders` selects overdue
+invoices with `.gt("balance", 0)`. In SQL `NULL > 0` evaluates to NULL, not true,
+so every NULL-balance row was **excluded** from the reminder query. Measured live:
+all 10 invoices had `balance IS NULL`, including **6 with `status='pending'` owing
+100.00–5000.00** — families who would silently never have been reminded.
+
+**Already done:** backfilled all 10 rows to `total_amount - COALESCE(amount_paid,0)`
+(migration `20260726170000`). 6 rows are now visible to the reminder query; 1 is
+legitimately negative (an over-credited fixture: total 0.00, paid 5000.00).
+Deliberately did **not** add a literal column DEFAULT — a default of 0 would be
+actively worse, making a new unpaid invoice report a ZERO balance, which both looks
+settled in the UI and still fails `.gt("balance", 0)`.
+
+**Still open — pick one.** Eight backend files write `balance:` explicitly
+(`invoice-balance.helper`, `payment-recredit`, `reconciliation-credit`,
+`finance-gateway-invoice`, `invoice-create.helper`, `financial-mpesa-charge.guard`,
+`finance-bank-accounts`, `integrations-messaging-test`), which constrains the options:
+
+1. **`GENERATED ALWAYS AS (total_amount - COALESCE(amount_paid,0)) STORED`** —
+   semantically correct and always accurate on INSERT *and* UPDATE. But a generated
+   column cannot be written, so all eight explicit writers must be removed first.
+   Largest change, best end state.
+2. **A `BEFORE INSERT OR UPDATE` trigger** computing the same expression. Keeps
+   `balance` correct through updates and tolerates the existing writers (it
+   overrides them, which is arguably right — any explicit value that differs from
+   total − paid is a bug). Adds hidden behaviour, which this codebase otherwise
+   avoids.
+3. **Drop the misleading `dbgenerated` annotation** so Prisma stops omitting the
+   column, and require every write path to set it. Smallest schema change; relies on
+   discipline, which is exactly what failed here.
+
+Recommendation: **(2)**, with the trigger documented in the migration — it is the
+only option that keeps the column correct on UPDATE without a large refactor. Note
+that a DEFAULT alone would NOT have fixed updates even if it were expressible.
+
+**Independently of the choice above**, readers should stop trusting the column:
+`invoices-analytics.service.ts` already derives `total - paid` and carries the
+comment "`balance` is a NULL-heavy generated column". The fee-reminder cron and
+`send-payment-reminder` should do the same, so a future NULL or stale value cannot
+suppress a reminder again. That code change is tracked with the R91 fix batch.

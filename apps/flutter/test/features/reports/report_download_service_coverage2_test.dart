@@ -116,6 +116,10 @@ class _FakePathProviderPlatform extends PathProviderPlatform
   Future<String?> getApplicationSupportPath() async => docsPath;
 }
 
+/// No-op opener: the real one shells out to the OS viewer (macOS `open`), which
+/// popped a Preview error dialog for every test that reached it.
+Future<void> _noopOpen(String _) async {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -149,7 +153,7 @@ void main() {
           _FakePathProviderPlatform(missingDir(), null);
 
       final api = _ResolvingApiClient(bytes: const [37, 80, 68, 70]); // %PDF
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       // Past the 404 + empty-body guards, into the dir/filename/write region.
       // The missing parent directory makes writeAsBytes throw a
@@ -193,7 +197,7 @@ void main() {
           _FakePathProviderPlatform(missingChild, null);
 
       final api = _ResolvingApiClient(bytes: const [1, 2, 3, 4, 5]);
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       FileSystemException? caught;
       try {
@@ -240,7 +244,7 @@ void main() {
           _FakePathProviderPlatform('${root.path}/missing', null);
 
       final api = _ResolvingApiClient(bytes: const [9]);
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       FileSystemException? caught;
       try {
@@ -267,7 +271,7 @@ void main() {
       PathProviderPlatform.instance = _FakePathProviderPlatform(null, null);
 
       final api = _ResolvingApiClient(bytes: const [10, 20, 30]);
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       // The empty-body guard passed (non-empty bytes); the failure now comes
       // from getApplicationDocumentsDirectory(), proving we are past the guard

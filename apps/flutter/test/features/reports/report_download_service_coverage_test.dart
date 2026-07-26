@@ -83,6 +83,10 @@ class _ResolvingApiClient extends ApiClient {
   final List<Map<String, dynamic>> requestedQueries = [];
 }
 
+/// No-op opener: the real one shells out to the OS viewer (macOS `open`), which
+/// popped a Preview error dialog for every test that reached it.
+Future<void> _noopOpen(String _) async {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -119,7 +123,7 @@ void main() {
   group('ReportDownloadService construction', () {
     test('can be constructed with an ApiClient', () {
       final api = _ResolvingApiClient(statusCode: 200, bytes: const [1, 2, 3]);
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
       expect(service, isA<ReportDownloadService>());
     });
   });
@@ -130,7 +134,7 @@ void main() {
   group('downloadAndOpenReportCard — not found (404)', () {
     test('throws ReportNotFoundException with the default term message', () {
       final api = _ResolvingApiClient(statusCode: 404, bytes: null);
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       expect(
         () => service.downloadAndOpenReportCard(
@@ -157,7 +161,7 @@ void main() {
         statusCode: 404,
         bytes: const [9, 9, 9],
       );
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       expect(
         () => service.downloadAndOpenReportCard(
@@ -178,7 +182,7 @@ void main() {
 
     test('requests the correct report-card path and query params', () async {
       final api = _ResolvingApiClient(statusCode: 404, bytes: null);
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       await expectLater(
         service.downloadAndOpenReportCard(
@@ -201,7 +205,7 @@ void main() {
   group('downloadAndOpenReportCard — empty body', () {
     test('throws "Empty report received" when body is null (HTTP 200)', () {
       final api = _ResolvingApiClient(statusCode: 200, bytes: null);
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       expect(
         () => service.downloadAndOpenReportCard(
@@ -222,7 +226,7 @@ void main() {
 
     test('throws "Empty report received" when body is an empty list', () {
       final api = _ResolvingApiClient(statusCode: 200, bytes: const <int>[]);
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       expect(
         () => service.downloadAndOpenReportCard(
@@ -246,7 +250,7 @@ void main() {
       // Some responses (e.g. resolved without an explicit code) may not carry
       // a 404; an empty body must still be rejected.
       final api = _ResolvingApiClient(statusCode: 200, bytes: Uint8List(0));
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       expect(
         () => service.downloadAndOpenReportCard(
@@ -261,7 +265,7 @@ void main() {
 
     test('still hits the endpoint before rejecting an empty body', () async {
       final api = _ResolvingApiClient(statusCode: 200, bytes: const <int>[]);
-      final service = ReportDownloadService(api);
+      final service = ReportDownloadService(api, openFile: _noopOpen);
 
       await expectLater(
         service.downloadAndOpenReportCard(

@@ -9,10 +9,25 @@ class ReportNotFoundException implements Exception {
   ReportNotFoundException([this.message = 'Report not available for this term']);
 }
 
+/// Hands a finished file to the OS viewer.
+///
+/// Injectable because the real implementation SPAWNS AN OS PROCESS: on desktop
+/// `open_filex` shells out (macOS `open`), so a unit test that reached this line
+/// launched Preview with the 4-byte `%PDF` fixture the test had just written —
+/// a real error dialog on the developer's screen, once per test, on every run.
+/// A try/catch around the call cannot prevent it; the process is already gone.
+typedef ReportFileOpener = Future<void> Function(String path);
+
+Future<void> _openWithOs(String path) => OpenFilex.open(path);
+
 class ReportDownloadService {
   final ApiClient _api;
+  final ReportFileOpener _open;
 
-  ReportDownloadService(this._api);
+  /// [openFile] defaults to the real OS opener; tests pass a no-op so no
+  /// viewer process is spawned.
+  ReportDownloadService(this._api, {ReportFileOpener openFile = _openWithOs})
+      : _open = openFile;
 
   /// Downloads a student report card PDF and opens it.
   /// Returns the file path on success.
@@ -60,8 +75,8 @@ class ReportDownloadService {
     final file = File('${dir.path}/$fileName');
     await file.writeAsBytes(bytes);
 
-    // Open the PDF
-    await OpenFilex.open(file.path);
+    // Open the PDF (injected — see ReportFileOpener).
+    await _open(file.path);
 
     return file.path;
   }

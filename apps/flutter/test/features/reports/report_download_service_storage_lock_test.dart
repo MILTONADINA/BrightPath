@@ -58,6 +58,10 @@ class _ResolvingApiClient extends ApiClient {
   }
 }
 
+/// No-op opener: the real one shells out to the OS viewer (macOS `open`), which
+/// popped a Preview error dialog for the 4-byte %PDF fixture below.
+Future<void> _noopOpen(String _) async {}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -70,10 +74,12 @@ void main() {
 
     final service = ReportDownloadService(
       _ResolvingApiClient(const [0x25, 0x50, 0x44, 0x46]), // %PDF
+      openFile: _noopOpen,
     );
 
-    // The OpenFilex.open step at the tail shells out via Process on the desktop
-    // test host; the PII bytes are already on disk by then, so ignore its result.
+    // The opener is injected as a no-op, so nothing is handed to the OS viewer.
+    // The try/catch stays only because an unrelated platform-channel failure
+    // must not mask the assertion about WHERE the bytes landed.
     try {
       await service.downloadAndOpenReportCard(
         studentId: 'stu-1',
@@ -108,5 +114,36 @@ void main() {
 
     await docsDir.delete(recursive: true);
     await externalDir.delete(recursive: true);
+  });
+
+  // Regression guard for the developer-visible bug: the opener used to be a
+  // hard-coded OpenFilex call, which shells out to the OS viewer on desktop. Any
+  // test that reached it launched macOS Preview with the 4-byte %PDF fixture and
+  // showed a "damaged file" dialog — up to 8 windows per `flutter test` run.
+  // Asserting the injected opener receives the path keeps that seam in place; if
+  // someone inlines OpenFilex again, this fails instead of popping a window.
+  test('hands the written path to the INJECTED opener, not the OS viewer',
+      () async {
+    final docsDir = await Directory.systemTemp.createTemp('bp_docs_open_');
+    final externalDir = await Directory.systemTemp.createTemp('bp_ext_open_');
+    PathProviderPlatform.instance =
+        _FakePathProvider(docsDir.path, externalDir.path);
+
+    final opened = <String>[];
+    final service = ReportDownloadService(
+      _ResolvingApiClient(const [0x25, 0x50, 0x44, 0x46]),
+      openFile: (path) async => opened.add(path),
+    );
+
+    await service.downloadAndOpenReportCard(
+      studentId: 'stu-1',
+      studentName: 'Alice Mwangi',
+      termId: 'term-uuid-1',
+      academicYear: 2026,
+    );
+
+    expect(opened, hasLength(1));
+    expect(opened.single, endsWith('report-Alice_Mwangi-2026.pdf'));
+    expect(opened.single, startsWith(docsDir.path));
   });
 }

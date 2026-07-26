@@ -12,6 +12,7 @@ import 'grade_save_service.dart';
 // Re-export the state class so existing imports of grade_entry_provider.dart
 // still resolve `GradeEntryState`.
 export 'grade_entry_state.dart' show GradeEntryState;
+export 'grade_classes_provider.dart' show gradeClassesProvider;
 
 class GradeEntryNotifier extends Notifier<GradeEntryState> {
   late ApiClient _api;
@@ -189,10 +190,3 @@ final gradeEntryProvider =
     NotifierProvider.autoDispose<GradeEntryNotifier, GradeEntryState>(
   GradeEntryNotifier.new,
 );
-
-/// Classes provider reused from attendance -- teacher's assigned classes.
-final gradeClassesProvider =
-    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  final response = await ref.read(apiClientProvider).get<dynamic>('/classes');
-  return unwrapList(response.data);
-});

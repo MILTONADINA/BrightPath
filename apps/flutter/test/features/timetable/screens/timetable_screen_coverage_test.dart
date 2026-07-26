@@ -37,6 +37,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/features/timetable/data/timetable_cache.dart';
 import 'package:brightpath/features/timetable/screens/timetable_screen.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -67,7 +68,9 @@ Widget _app({required List<Override> overrides}) => ProviderScope(
 /// Build with the timetable FutureProvider returning [entries] directly.
 Widget _appWithData(List<Map<String, dynamic>> entries) => _app(
       overrides: [
-        timetableProvider.overrideWith((ref) async => entries),
+        timetableFeedProvider.overrideWith(
+          (ref) async => TimetableFeed.live(entries),
+        ),
       ],
     );
 
@@ -107,17 +110,19 @@ void main() {
 
       // An uncompleted Completer keeps the provider's future pending without
       // scheduling a Timer (which would trip the pending-timer teardown check).
-      final pending = Completer<List<Map<String, dynamic>>>();
+      final pending = Completer<TimetableFeed>();
       addTearDown(() {
         if (!pending.isCompleted) {
-          pending.complete(const <Map<String, dynamic>>[]);
+          pending.complete(
+            const TimetableFeed.live(<Map<String, dynamic>>[]),
+          );
         }
       });
 
       await tester.pumpWidget(
         _app(
           overrides: [
-            timetableProvider.overrideWith((ref) => pending.future),
+            timetableFeedProvider.overrideWith((ref) => pending.future),
           ],
         ),
       );

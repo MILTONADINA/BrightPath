@@ -26,6 +26,7 @@
 // SyncStatusIndicator. A GoRouter is supplied so context.push works.
 
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // flutter_riverpod 3.x does not re-export the `Override` type from its main
@@ -36,6 +37,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:brightpath/features/attendance/screens/attendance_list_screen.dart';
@@ -82,13 +86,28 @@ class _ThrowingApiClient extends ApiClient {
   }
 }
 
-List<Override> _baseOverrides(ApiClient client) => [
-      apiClientProvider.overrideWithValue(client),
-      isOnlineProvider.overrideWithValue(true),
-      syncStateProvider.overrideWithValue(
-        const SyncState(pendingCount: 0, failedCount: 0),
-      ),
-    ];
+class _FakeAuth extends AuthNotifier {
+  @override
+  AuthState build() => const AuthState(
+        status: AuthStatus.authenticated,
+        roles: ['teacher'],
+        tenantId: 'tenant-1',
+      );
+}
+
+List<Override> _baseOverrides(ApiClient client) {
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  return [
+    apiClientProvider.overrideWithValue(client),
+    classesDaoProvider.overrideWithValue(db.classesDao),
+    authProvider.overrideWith(_FakeAuth.new),
+    isOnlineProvider.overrideWithValue(true),
+    syncStateProvider.overrideWithValue(
+      const SyncState(pendingCount: 0, failedCount: 0),
+    ),
+  ];
+}
 
 /// Wraps the screen in a GoRouter so context.push('/attendance/mark') resolves.
 Widget _routedScreen(ApiClient client) {
@@ -219,7 +238,8 @@ void main() {
   // 5. Tablet layout branch + onClassSelected (setState) callback.
   // -----------------------------------------------------------------------
   group('tablet master-detail layout', () {
-    testWidgets('renders AttendanceMasterDetailView (extended:false) and '
+    testWidgets(
+        'renders AttendanceMasterDetailView (extended:false) and '
         'selecting a class updates the detail pane', (tester) async {
       // Tablet width: >= 600 and < 1024.
       await tester.binding.setSurfaceSize(const Size(800, 1200));
@@ -255,7 +275,8 @@ void main() {
   // 6. Desktop layout branch + onClassSelected (setState) callback.
   // -----------------------------------------------------------------------
   group('desktop master-detail layout', () {
-    testWidgets('renders AttendanceMasterDetailView (extended:true) and '
+    testWidgets(
+        'renders AttendanceMasterDetailView (extended:true) and '
         'selecting a marked class shows already-marked panel', (tester) async {
       // Desktop width: >= 1024.
       await tester.binding.setSurfaceSize(const Size(1300, 1400));

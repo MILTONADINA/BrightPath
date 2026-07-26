@@ -7,7 +7,12 @@
 /// without a Riverpod ProviderScope.
 library;
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../offline/offline_error.dart';
 
 /// One-shot fetch of the user's identity. The two raw response payloads
 /// from `GET /auth/roles` and `GET /users/me/profile`.
@@ -51,8 +56,15 @@ String? parseTenantId(dynamic data) {
 
 class AuthIdentityFetcher {
   final IdentityGet _get;
+  final FlutterSecureStorage? _storage;
+  final String? _userId;
 
-  AuthIdentityFetcher(this._get);
+  AuthIdentityFetcher(
+    this._get, {
+    FlutterSecureStorage? storage,
+    String? userId,
+  })  : _storage = storage,
+        _userId = userId;
 
   /// Fetches roles and tenant id. Returns [AuthIdentity.empty] on
   /// failure — auth context is missing, but the caller should keep the
@@ -61,13 +73,66 @@ class AuthIdentityFetcher {
     try {
       final rolesData = await _get('/auth/roles');
       final profileData = await _get('/users/me/profile');
-      return AuthIdentity(
+      final identity = AuthIdentity(
         roles: parseRoles(rolesData),
         tenantId: parseTenantId(profileData),
       );
+      await _persist(identity);
+      return identity;
     } catch (e) {
       debugPrint('[Auth] Failed to fetch roles/profile: $e');
+      if (isOfflineDioError(e)) {
+        final cached = await _readPersisted();
+        if (cached != null) {
+          // Without this fallback an offline cold start has roles=[] and
+          // tenantId=null: the router redirects a teacher away from Attendance,
+          // and every tenant-keyed class/roster cache lookup becomes empty.
+          return cached;
+        }
+      }
       return AuthIdentity.empty;
+    }
+  }
+
+  String? get _cacheKey {
+    final userId = _userId;
+    return userId == null ? null : 'auth_identity_$userId';
+  }
+
+  Future<void> _persist(AuthIdentity identity) async {
+    final key = _cacheKey;
+    final storage = _storage;
+    if (key == null || storage == null) return;
+    try {
+      await storage.write(
+        key: key,
+        value: jsonEncode({
+          'roles': identity.roles,
+          'tenant_id': identity.tenantId,
+        }),
+      );
+    } catch (error) {
+      // Secure-storage trouble must not discard a valid live backend identity.
+      debugPrint('[Auth] Failed to persist offline identity: $error');
+    }
+  }
+
+  Future<AuthIdentity?> _readPersisted() async {
+    final key = _cacheKey;
+    final storage = _storage;
+    if (key == null || storage == null) return null;
+    try {
+      final raw = await storage.read(key: key);
+      if (raw == null) return null;
+      final data = jsonDecode(raw);
+      if (data is! Map || data['roles'] is! List) return null;
+      return AuthIdentity(
+        roles: (data['roles'] as List).map((role) => role.toString()).toList(),
+        tenantId: data['tenant_id']?.toString(),
+      );
+    } catch (error) {
+      debugPrint('[Auth] Failed to read offline identity: $error');
+      return null;
     }
   }
 }

@@ -67,6 +67,21 @@ final attendanceDaoProvider = Provider((ref) {
   return ref.watch(appDatabaseProvider).attendanceDao;
 });
 
+/// Shared `/classes` cache used by attendance and teacher grade entry.
+final classesDaoProvider = Provider((ref) {
+  return ref.watch(appDatabaseProvider).classesDao;
+});
+
+/// Cached student records used by attendance rosters and clinic lookup.
+final studentsDaoProvider = Provider((ref) {
+  return ref.watch(appDatabaseProvider).studentsDao;
+});
+
+/// Cached grades used by the offline student, parent, and staff feeds.
+final gradesDaoProvider = Provider((ref) {
+  return ref.watch(appDatabaseProvider).gradesDao;
+});
+
 /// Convenience provider exposing the [TimetableDao] so the timetable feed can
 /// cache its last-synced schedule for offline daily reference (CLAUDE.md rule 6).
 final timetableDaoProvider = Provider((ref) {

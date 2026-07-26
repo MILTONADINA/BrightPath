@@ -81,4 +81,23 @@ void main() {
       expect(records, isEmpty);
     });
   });
+
+  group('offline read DAOs', () {
+    test('class, student, grade, and timetable providers share the database',
+        () {
+      final db = _inMemoryDb();
+      final container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await db.close();
+      });
+
+      expect(container.read(classesDaoProvider), same(db.classesDao));
+      expect(container.read(studentsDaoProvider), same(db.studentsDao));
+      expect(container.read(gradesDaoProvider), same(db.gradesDao));
+      expect(container.read(timetableDaoProvider), same(db.timetableDao));
+    });
+  });
 }

@@ -22,7 +22,10 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   buildIdempotencyKey,
+  type DeleteResult,
+  IN_FLIGHT_LEASE_MS,
   type InsertResult,
+  releaseIdempotency,
   reserveIdempotency,
   type SelectResult,
   UNIQUE_VIOLATION,
@@ -42,6 +45,77 @@ function fakeInsert(result: InsertResult) {
 function fakeSelect(result: SelectResult) {
   return () => Promise.resolve(result);
 }
+function fakeDelete(result: DeleteResult) {
+  return () => Promise.resolve(result);
+}
+
+const noDelete = fakeDelete({ data: null, error: null });
+
+Deno.test("release deletes an unfinished in-flight reservation", async () => {
+  let stored: { key: string; response: unknown } | null = {
+    key: row.key,
+    response: null,
+  };
+  const released = await releaseIdempotency(
+    {
+      // Models the production response-null DELETE guard.
+      deleteInFlight: (key) => {
+        if (stored?.key === key && stored.response === null) {
+          const data = { key: stored.key };
+          stored = null;
+          return Promise.resolve({ data, error: null });
+        }
+        return Promise.resolve({ data: null, error: null });
+      },
+    },
+    row.key,
+  );
+
+  assertEquals(released, true);
+  assertEquals(stored, null);
+});
+
+Deno.test("release refuses to delete a completed reservation", async () => {
+  const completed = { success: true, created: 3 };
+  let stored: { key: string; response: unknown } | null = {
+    key: row.key,
+    response: completed,
+  };
+  const released = await releaseIdempotency(
+    {
+      // A completed replay must survive cleanup, or retrying duplicates rows.
+      deleteInFlight: (key) => {
+        if (stored?.key === key && stored.response === null) {
+          const data = { key: stored.key };
+          stored = null;
+          return Promise.resolve({ data, error: null });
+        }
+        return Promise.resolve({ data: null, error: null });
+      },
+    },
+    row.key,
+  );
+
+  assertEquals(released, false);
+  assertEquals(stored?.response, completed);
+});
+
+Deno.test("release checks a resolved Supabase DELETE error", async () => {
+  await assertRejects(
+    () =>
+      releaseIdempotency(
+        {
+          deleteInFlight: fakeDelete({
+            data: null,
+            error: { message: "database unavailable" },
+          }),
+        },
+        row.key,
+      ),
+    Error,
+    "database unavailable",
+  );
+});
 
 Deno.test("buildIdempotencyKey namespaces by tenant so tenants never collide", () => {
   // The key gained entityType + mapping segments (see the collision tests at
@@ -66,6 +140,7 @@ Deno.test("a fresh key inserts cleanly and returns reserved (proceed with import
         selectCalled = true;
         return Promise.resolve({ data: null, error: null });
       },
+      deleteInFlight: noDelete,
     },
     row,
   );
@@ -87,9 +162,14 @@ Deno.test("a completed key (PK conflict + stored response) replays it verbatim",
     {
       insert: fakeInsert({ error: { code: UNIQUE_VIOLATION } }),
       select: fakeSelect({
-        data: { response: firstResult, status_code: 200 },
+        data: {
+          response: firstResult,
+          status_code: 200,
+          created_at: new Date().toISOString(),
+        },
         error: null,
       }),
+      deleteInFlight: noDelete,
     },
     row,
   );
@@ -106,9 +186,14 @@ Deno.test("a concurrent in-flight key (conflict, response still null) yields in_
     {
       insert: fakeInsert({ error: { code: UNIQUE_VIOLATION } }),
       select: fakeSelect({
-        data: { response: null, status_code: null },
+        data: {
+          response: null,
+          status_code: null,
+          created_at: new Date().toISOString(),
+        },
         error: null,
       }),
+      deleteInFlight: noDelete,
     },
     row,
   );
@@ -125,6 +210,7 @@ Deno.test("a non-conflict insert error throws (fail closed, do NOT double-proces
             error: { code: "42501", message: "permission denied" },
           }),
           select: fakeSelect({ data: null, error: null }),
+          deleteInFlight: noDelete,
         },
         row,
       ),
@@ -143,12 +229,87 @@ Deno.test("a lookup error after a conflict throws rather than silently proceedin
             data: null,
             error: { message: "connection reset" },
           }),
+          deleteInFlight: noDelete,
         },
         row,
       ),
     Error,
     "connection reset",
   );
+});
+
+Deno.test("a stale unfinished reservation is reclaimed and reserved again", async () => {
+  const nowMs = Date.parse("2026-07-26T12:00:00.000Z");
+  const staleCreatedAt = new Date(
+    nowMs - IN_FLIGHT_LEASE_MS - 1,
+  ).toISOString();
+  let insertCalls = 0;
+  let deleteCalls = 0;
+
+  const outcome = await reserveIdempotency(
+    {
+      insert: () => {
+        insertCalls++;
+        return Promise.resolve({
+          error: insertCalls === 1 ? { code: UNIQUE_VIOLATION } : null,
+        });
+      },
+      select: fakeSelect({
+        data: {
+          response: null,
+          status_code: null,
+          created_at: staleCreatedAt,
+        },
+        error: null,
+      }),
+      deleteInFlight: (key, expectedCreatedAt) => {
+        deleteCalls++;
+        assertEquals(key, row.key);
+        assertEquals(expectedCreatedAt, staleCreatedAt);
+        return Promise.resolve({ data: { key }, error: null });
+      },
+    },
+    row,
+    nowMs,
+  );
+
+  assertEquals(outcome.status, "reserved");
+  assertEquals(insertCalls, 2);
+  assertEquals(deleteCalls, 1);
+});
+
+Deno.test("a fresh unfinished reservation remains in_flight", async () => {
+  const nowMs = Date.parse("2026-07-26T12:00:00.000Z");
+  let insertCalls = 0;
+  let deleteCalled = false;
+  const outcome = await reserveIdempotency(
+    {
+      insert: () => {
+        insertCalls++;
+        return Promise.resolve({
+          error: insertCalls === 1 ? { code: UNIQUE_VIOLATION } : null,
+        });
+      },
+      select: fakeSelect({
+        data: {
+          response: null,
+          status_code: null,
+          created_at: new Date(nowMs - IN_FLIGHT_LEASE_MS + 1).toISOString(),
+        },
+        error: null,
+      }),
+      deleteInFlight: () => {
+        deleteCalled = true;
+        return Promise.resolve({ data: { key: row.key }, error: null });
+      },
+    },
+    row,
+    nowMs,
+  );
+
+  assertEquals(outcome.status, "in_flight");
+  assertEquals(insertCalls, 1);
+  assertEquals(deleteCalled, false);
 });
 
 // --- wiring: prove index.ts actually calls the short-circuit before the loop ---
@@ -170,6 +331,50 @@ Deno.test("index.ts short-circuits a cached key and a 409 on an in-flight key", 
   assertStringIncludes(src, '"cached"');
   assertStringIncludes(src, "status: 409");
   assertStringIncludes(src, "idempotency_keys");
+});
+
+Deno.test("index.ts release DELETE is guarded against completed and replacement rows", () => {
+  const helperAt = src.indexOf("function deleteInFlightKey(");
+  assert(helperAt >= 0, "index.ts must define the guarded DELETE adapter");
+  const helper = src.slice(helperAt, helperAt + 1_100);
+  assert(
+    /\.delete\(\)[\s\S]*?\.eq\("key", key\)[\s\S]*?\.is\("response", null\)/
+      .test(helper),
+    "reservation DELETE must guard on response IS NULL",
+  );
+  assert(
+    /openRow\.eq\("created_at", expectedCreatedAt\)/.test(helper),
+    "stale reclamation must guard against deleting a newer reservation",
+  );
+  assert(
+    /return \{ data, error \}/.test(helper),
+    "the adapter must return Supabase's resolved write error for checking",
+  );
+});
+
+Deno.test("index.ts releases its unfinished reservation on request failure", () => {
+  const helperAt = src.indexOf("function deleteInFlightKey(");
+  const requestBody = src.slice(0, helperAt);
+  const catchAt = requestBody.lastIndexOf("} catch (error) {");
+  assert(catchAt >= 0, "request catch path must exist");
+  const catchBlock = requestBody.slice(catchAt);
+  assert(
+    /if \(releaseReservation\)[\s\S]*?await releaseReservation\(\)/
+      .test(catchBlock),
+    "request catch must release an unfinished reservation before returning 500",
+  );
+});
+
+Deno.test("index.ts releases before its handled missing-organization failure", () => {
+  const failureAt = src.indexOf("if (organizationId === null");
+  assert(failureAt >= 0, "missing-organization failure path must exist");
+  const failureBlock = src.slice(failureAt, failureAt + 1_000);
+  const releaseAt = failureBlock.indexOf("await releaseReservation()");
+  const responseAt = failureBlock.indexOf("return new Response(");
+  assert(
+    releaseAt >= 0 && responseAt > releaseAt,
+    "handled 400 failure must release the reservation before responding",
+  );
 });
 
 Deno.test("index.ts persists the tallied response onto the reserved key", () => {

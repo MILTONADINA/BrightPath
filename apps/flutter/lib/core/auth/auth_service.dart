@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import '../api/api_client.dart';
 import '../notifications/push_unregister.dart';
 import '../monitoring/sentry_service.dart';
@@ -13,61 +13,22 @@ import '../../features/grades/screens/grades_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
 import 'auth_identity_fetcher.dart';
+import 'auth_state.dart';
+
+export 'auth_state.dart' show AuthState, AuthStatus;
 
 /// Secure-storage key holding the signed-in user's id (fences the sync drain, F-008).
 const syncUserIdKey = 'sync_user_id';
 
-/// Auth state
-enum AuthStatus { unknown, authenticated, unauthenticated }
-
-class AuthState {
-  final AuthStatus status;
-  final User? user;
-  final String? tenantId;
-  final List<String> roles;
-
-  const AuthState({
-    this.status = AuthStatus.unknown,
-    this.user,
-    this.tenantId,
-    this.roles = const [],
-  });
-
-  /// R7-04: a plain `field ?? this.field` copyWith can NEVER clear a nullable
-  /// field — passing `user: null` is a no-op, so logout could not actually null
-  /// out [user]/[tenantId] (the previous user/tenant survived). The dedicated
-  /// [clearUser]/[clearTenant] flags force the field to null so the sign-out
-  /// path can structurally reset the live auth state the sync-fence (F-008) and
-  /// tenant-scoping both depend on. Keep them last so existing positional-free
-  /// callers are unaffected.
-  AuthState copyWith({
-    AuthStatus? status,
-    User? user,
-    String? tenantId,
-    List<String>? roles,
-    bool clearUser = false,
-    bool clearTenant = false,
-  }) =>
-      AuthState(
-        status: status ?? this.status,
-        user: clearUser ? null : (user ?? this.user),
-        tenantId: clearTenant ? null : (tenantId ?? this.tenantId),
-        roles: roles ?? this.roles,
-      );
-
-  /// R7-04: canonical signed-out state — user + tenant forced to null so the
-  /// F-008 sync fence (`sessionUser == null → drain nothing`) actually holds.
-  AuthState signedOut() => copyWith(
-        status: AuthStatus.unauthenticated,
-        roles: [],
-        clearUser: true,
-        clearTenant: true,
-      );
-}
-
 /// Auth notifier using Riverpod Notifier (v2 pattern)
 class AuthNotifier extends Notifier<AuthState> {
-  final _storage = const FlutterSecureStorage();
+  final FlutterSecureStorage _defaultStorage = const FlutterSecureStorage();
+  int _hydrationGeneration = 0;
+
+  /// Overridable only so cold-start tests exercise this notifier without a
+  /// platform secure-storage channel.
+  @protected
+  FlutterSecureStorage get secureStorage => _defaultStorage;
 
   @override
   AuthState build() {
@@ -78,12 +39,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> _init() async {
     final session = Supabase.instance.client.auth.currentSession;
     if (session != null) {
-      await _storeTokens(session);
-      state = state.copyWith(
-        status: AuthStatus.authenticated,
-        user: session.user,
-      );
-      await _fetchRolesAndTenant();
+      await hydrateSession(session);
     } else {
       state = state.copyWith(status: AuthStatus.unauthenticated);
     }
@@ -91,19 +47,18 @@ class AuthNotifier extends Notifier<AuthState> {
     Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
       final session = data.session;
       if (session != null) {
-        await _storeTokens(session);
-        state = state.copyWith(
-          status: AuthStatus.authenticated,
-          user: session.user,
-        );
-        await _fetchRolesAndTenant();
-        SentryService.setUser(
-          id: session.user.id,
-          email: session.user.email,
-          tenantId: state.tenantId,
-          roles: state.roles,
-        );
+        await hydrateSession(session);
+        if (state.status == AuthStatus.authenticated &&
+            state.user?.id == session.user.id) {
+          SentryService.setUser(
+            id: session.user.id,
+            email: session.user.email,
+            tenantId: state.tenantId,
+            roles: state.roles,
+          );
+        }
       } else {
+        _hydrationGeneration++;
         await _clearTokens();
         // R45: cached-READ wipe only — NOT the unsynced queue (F-008 fence).
         await wipeOfflineData(ref);
@@ -115,27 +70,41 @@ class AuthNotifier extends Notifier<AuthState> {
     });
   }
 
-  /// Fetch the user's roles and tenant ID from the backend after authentication.
-  /// Network + parsing logic lives in [AuthIdentityFetcher] so it can be
-  /// unit-tested without a Riverpod ProviderScope.
-  Future<void> _fetchRolesAndTenant() async {
+  /// Hydrates tokens and identity before publishing `authenticated`.
+  ///
+  /// Publishing the session first with roles=[] made the router redirect an
+  /// offline teacher from `/attendance` to `/home`; the later cached identity
+  /// could not recover that lost destination.
+  @visibleForTesting
+  Future<void> hydrateSession(Session session) async {
+    final generation = ++_hydrationGeneration;
+    final sameUser = state.user?.id == session.user.id;
+    state = AuthState(
+      status: AuthStatus.unknown,
+      user: session.user,
+      roles: sameUser ? state.roles : const [],
+      tenantId: sameUser ? state.tenantId : null,
+    );
+    await _storeTokens(session);
+    final identity = await _fetchIdentity(session.user.id);
+    if (generation != _hydrationGeneration) return;
+    state = AuthState(
+      status: AuthStatus.authenticated,
+      user: session.user,
+      roles: identity.roles,
+      tenantId: identity.tenantId,
+    );
+  }
+
+  /// Network + parsing logic lives in [AuthIdentityFetcher] for focused tests.
+  Future<AuthIdentity> _fetchIdentity(String userId) async {
     final api = ref.read(apiClientProvider);
     final fetcher = AuthIdentityFetcher(
       (path) async => (await api.get<dynamic>(path)).data,
+      storage: secureStorage,
+      userId: userId,
     );
-    final identity = await fetcher.fetch();
-    // R8-24: a SIGNED_IN/TOKEN_REFRESHED event can resolve to a DIFFERENT user
-    // without an intervening SIGNED_OUT (which clears via clearTenant). If the
-    // post-switch identity fetch fails it returns AuthIdentity.empty (tenantId
-    // null); a plain `tenantId ?? this.tenantId` would then NO-OP and retain the
-    // PREVIOUS user's tenantId. Force-clear when the fetched tenant is null so a
-    // failed fetch can never bleed the prior user's tenant context onto the new
-    // session.
-    state = state.copyWith(
-      roles: identity.roles,
-      tenantId: identity.tenantId,
-      clearTenant: identity.tenantId == null,
-    );
+    return fetcher.fetch();
   }
 
   Future<void> signIn({required String email, required String password}) async {
@@ -179,20 +148,23 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> _storeTokens(Session session) async {
-    await _storage.write(key: 'access_token', value: session.accessToken);
-    await _storage.write(key: 'refresh_token', value: session.refreshToken);
+    await secureStorage.write(key: 'access_token', value: session.accessToken);
+    await secureStorage.write(
+      key: 'refresh_token',
+      value: session.refreshToken,
+    );
     // F-008: persist the session user id so the background-sync isolate (a
     // separate isolate with no Supabase session object) can fence its drain to
     // this user and never replay another user's ops under a stale token.
-    await _storage.write(key: syncUserIdKey, value: session.user.id);
+    await secureStorage.write(key: syncUserIdKey, value: session.user.id);
   }
 
   Future<void> _clearTokens() async {
-    await _storage.delete(key: 'access_token');
-    await _storage.delete(key: 'refresh_token');
+    await secureStorage.delete(key: 'access_token');
+    await secureStorage.delete(key: 'refresh_token');
     // F-008: drop the fencing identity on logout so the background isolate
     // pauses draining until the next user signs in.
-    await _storage.delete(key: syncUserIdKey);
+    await secureStorage.delete(key: syncUserIdKey);
   }
 }
 

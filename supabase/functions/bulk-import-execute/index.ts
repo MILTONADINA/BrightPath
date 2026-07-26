@@ -16,6 +16,7 @@ import { MAX_IMPORT_ROWS } from "../_shared/batch-limits.ts";
 import {
   buildIdempotencyKey,
   IDEMPOTENCY_TTL_MS,
+  releaseIdempotency,
   reserveIdempotency,
 } from "../_shared/import-idempotency.ts";
 
@@ -25,6 +26,11 @@ import {
 // this limit lived here as a local constant. See _shared/batch-limits.ts.
 
 serve(async (req: Request) => {
+  // Kept outside the request try so an exception after reservation can remove
+  // the unfinished key; otherwise the teacher/admin sees a misleading 409
+  // "Import already in progress" on every retry until the 24-hour TTL expires.
+  let releaseReservation: (() => Promise<boolean>) | null = null;
+
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders(req.headers.get("origin")),
@@ -211,9 +217,10 @@ serve(async (req: Request) => {
           select: async (k) =>
             await supabase
               .from("idempotency_keys")
-              .select("response, status_code")
+              .select("response, status_code, created_at")
               .eq("key", k)
               .maybeSingle(),
+          deleteInFlight: deleteInFlightKey(supabase),
         },
         {
           key: candidate,
@@ -245,6 +252,11 @@ serve(async (req: Request) => {
         );
       }
       scopedKey = candidate;
+      releaseReservation = () =>
+        releaseIdempotency(
+          { deleteInFlight: deleteInFlightKey(supabase) },
+          candidate,
+        );
     }
 
     const results = {
@@ -264,6 +276,13 @@ serve(async (req: Request) => {
         : null;
     if (organizationId === null && !options.dry_run &&
       (type === "students" || type === "staff")) {
+      // This is a handled failure rather than an exception, so release here as
+      // well: retaining the open key would turn a configuration error into 24
+      // hours of misleading "Import already in progress" responses.
+      if (releaseReservation) {
+        await releaseReservation();
+        releaseReservation = null;
+      }
       return new Response(
         JSON.stringify({ error: "No organization for tenant" }),
         {
@@ -375,6 +394,15 @@ serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Import error:", error);
+    if (releaseReservation) {
+      try {
+        await releaseReservation();
+      } catch (releaseError) {
+        // Cleanup failure must be visible to operators. supabase-js resolves
+        // DELETE failures via { error }, which releaseIdempotency checks.
+        console.error("Idempotency reservation release failed:", releaseError);
+      }
+    }
     return new Response(
       JSON.stringify({ error: "Import failed" }),
       {
@@ -387,6 +415,29 @@ serve(async (req: Request) => {
     );
   }
 });
+
+/**
+ * Build the only allowed reservation DELETE.
+ *
+ * `response IS NULL` is the critical guard: a completed row is the durable
+ * replay result, and deleting it would let a retry duplicate already-imported
+ * students. The optional timestamp makes stale reclamation compare-and-delete,
+ * so it cannot remove a newer invocation's live reservation.
+ */
+function deleteInFlightKey(supabase: SupabaseClient) {
+  return async (key: string, expectedCreatedAt?: string) => {
+    const openRow = supabase
+      .from("idempotency_keys")
+      .delete()
+      .eq("key", key)
+      .is("response", null);
+    const exactRow = expectedCreatedAt
+      ? openRow.eq("created_at", expectedCreatedAt)
+      : openRow;
+    const { data, error } = await exactRow.select("key").maybeSingle();
+    return { data, error };
+  };
+}
 
 /**
  * Resolve the (single) organization for a tenant. students/staff both carry a

@@ -4,7 +4,10 @@
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/features/grades/providers/grades_view_provider.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show User;
@@ -38,9 +41,12 @@ ProviderContainer _container(
   List<String> roles = const [],
   String? userId,
 }) {
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
   final container = ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(api),
+      gradesDaoProvider.overrideWithValue(db.gradesDao),
       authProvider.overrideWith(() => _FakeAuth(roles: roles, userId: userId)),
     ],
   );
@@ -52,7 +58,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('gradesProvider', () {
-    test('staff role reads real grade rows from GET /grades (not the '
+    test(
+        'staff role reads real grade rows from GET /grades (not the '
         'assessment catalog) and flattens them', () async {
       // Real backend shape: the service returns {data, meta} and the global
       // interceptor wraps it AGAIN, so rows live at data.data. Each row is a

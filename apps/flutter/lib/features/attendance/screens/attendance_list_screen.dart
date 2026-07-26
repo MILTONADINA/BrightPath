@@ -2,34 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/api/api_client.dart';
 import '../../../core/responsive/responsive_builder.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
+import '../providers/attendance_classes_provider.dart';
 import 'attendance_class_card.dart';
 import 'attendance_master_detail_view.dart';
 import 'attendance_models.dart';
 
-/// Today's classes from GET /classes (scoped to teacher's tenant).
-final attendanceClassesProvider =
-    FutureProvider.autoDispose<List<AttendanceClassItem>>((ref) async {
-  final api = ref.read(apiClientProvider);
-  final response = await api.get<dynamic>('/classes');
-  final data = response.data;
-  final list = data is List
-      ? data
-      : (data is Map && data['data'] is List ? data['data'] as List : <dynamic>[]);
-  return list.map((c) {
-    final m = c as Map<String, dynamic>;
-    return AttendanceClassItem(
-      id: m['id'] as String? ?? '',
-      name: m['name'] as String? ?? 'Class',
-      subject: m['code'] as String? ?? '',
-      students: (m['capacity'] as num?)?.toInt() ?? 0,
-      time: '',
-      marked: false,
-    );
-  }).toList();
-});
+export '../providers/attendance_classes_provider.dart'
+    show attendanceClassesProvider;
 
 /// Attendance list -- shows teacher's classes for today.
 /// Per UX_SPEC.md Section 3.1: "All present by default, tap absentees"

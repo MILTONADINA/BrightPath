@@ -17,6 +17,11 @@ class CachedStudents extends Table {
   /// Tenant this record belongs to (multi-tenant isolation).
   TextColumn get tenantId => text()();
 
+  /// Attendance roster ownership. Kept outside [data] so a clinic lookup for
+  /// the same student cannot overwrite the class discriminator and make that
+  /// student disappear from the roster on the next offline classroom visit.
+  TextColumn get classId => text().nullable()();
+
   /// Timestamp of the last successful sync from the server. Null when the
   /// record was created locally and has not yet been pushed.
   DateTimeColumn get syncedAt => dateTime().nullable()();
@@ -28,6 +33,19 @@ class CachedStudents extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Cached classes so attendance and grade entry can open after a cold start
+/// without connectivity. Class rows are tenant-scoped because both screens
+/// use the same `/classes` feed.
+class CachedClasses extends Table {
+  TextColumn get id => text()();
+  TextColumn get data => text()();
+  TextColumn get tenantId => text()();
+  DateTimeColumn get syncedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {tenantId, id};
 }
 
 /// Cached attendance records (sessions + marks) for offline mark-taking.
@@ -48,6 +66,11 @@ class CachedGrades extends Table {
   TextColumn get id => text()();
   TextColumn get data => text()();
   TextColumn get tenantId => text()();
+
+  /// User-and-role feed identity. Tenant scope alone can expose the previous
+  /// student's grades after a direct same-school account replacement.
+  TextColumn get feedScope => text().nullable()();
+
   DateTimeColumn get syncedAt => dateTime().nullable()();
   BoolColumn get locallyModified =>
       boolean().withDefault(const Constant(false))();
@@ -110,8 +133,7 @@ class SyncOperations extends Table {
   TextColumn get payload => text()();
 
   /// Wall-clock time at which this operation was enqueued locally.
-  DateTimeColumn get createdAt => dateTime()
-      .withDefault(currentDateAndTime)();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   /// Number of failed upload attempts. Reset to 0 on success.
   IntColumn get retryCount => integer().withDefault(const Constant(0))();
@@ -120,8 +142,7 @@ class SyncOperations extends Table {
   /// "pending"    — waiting to be uploaded.
   /// "processing" — currently being sent (in-flight guard).
   /// "failed"     — exhausted retries; requires manual intervention or discard.
-  TextColumn get status =>
-      text().withDefault(const Constant('pending'))();
+  TextColumn get status => text().withDefault(const Constant('pending'))();
 
   @override
   Set<Column> get primaryKey => {id};

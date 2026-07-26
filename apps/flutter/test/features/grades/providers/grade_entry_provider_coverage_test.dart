@@ -26,11 +26,14 @@
 //                         (so build() never calls Supabase.instance)
 
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
 import 'package:brightpath/core/offline/connectivity_monitor.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_service.dart';
@@ -137,10 +140,13 @@ Future<
   final api = _FakeApiClient();
   final queue = SyncQueueManager(storage: FakeSecureStorage());
   await queue.init();
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
 
   final container = ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(api),
+      classesDaoProvider.overrideWithValue(db.classesDao),
       isOnlineProvider.overrideWithValue(isOnline),
       syncQueueProvider.overrideWithValue(queue),
       authProvider.overrideWith(() => _FakeAuthNotifier(tenantId)),

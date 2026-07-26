@@ -1,0 +1,161 @@
+import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/auth/auth_service.dart';
+import 'package:brightpath/core/database/app_database.dart';
+import 'package:brightpath/core/database/database_provider.dart';
+import 'package:brightpath/features/grades/data/grades_cache.dart';
+import 'package:brightpath/features/grades/providers/grades_view_provider.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
+
+import '../../../helpers/fake_secure_storage.dart';
+
+class _StaffAuth extends AuthNotifier {
+  final String userId;
+
+  _StaffAuth([this.userId = 'user-1']);
+
+  @override
+  AuthState build() => AuthState(
+        status: AuthStatus.authenticated,
+        user: User(
+          id: userId,
+          appMetadata: const {},
+          userMetadata: const {},
+          aud: 'authenticated',
+          createdAt: '2026-07-26T00:00:00Z',
+        ),
+        roles: const ['teacher'],
+        tenantId: 'tenant-1',
+      );
+}
+
+class _GradesApi extends ApiClient {
+  _GradesApi({this.rows}) : super(storage: FakeSecureStorage());
+
+  bool offline = false;
+  final List<Map<String, dynamic>>? rows;
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    if (offline) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
+      );
+    }
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+      data: {
+        'data': {
+          'data': rows ??
+              [
+                {
+                  'id': 'grade-1',
+                  'marks_obtained': '42.00',
+                  'max_marks': 50,
+                  'subjects': {'name': 'Mathematics'},
+                },
+              ],
+        },
+      } as T,
+    );
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('last successful grades feed is returned after connectivity loss',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final api = _GradesApi();
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        gradesDaoProvider.overrideWithValue(db.gradesDao),
+        authProvider.overrideWith(_StaffAuth.new),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    // gradesProvider is autoDispose, and a bare `read` registers no listener —
+    // so after invalidate() the provider was torn down while still loading and
+    // the test died with "disposed during loading state" instead of exercising
+    // the cache. An open subscription keeps it alive across the invalidation.
+    final sub = container.listen(gradesProvider, (_, __) {});
+    addTearDown(sub.close);
+
+    final online = await container.read(gradesProvider.future);
+    expect(online.single['score'], 42);
+
+    api.offline = true;
+    container.invalidate(gradesProvider);
+    final offline = await container.read(gradesProvider.future);
+
+    // Removing either the success cache write or the offline catch makes this
+    // throw rather than showing the student's last-synced results.
+    expect(offline.single['id'], 'grade-1');
+    expect(offline.single['subject_name'], 'Mathematics');
+    expect(offline.single['score'], 42);
+  });
+
+  // Asserted at the CACHE layer, not through gradesProvider. The provider is
+  // autoDispose, and driving two successive containers through it made the test
+  // hang on a provider reaped mid-load — a harness artefact that told us nothing
+  // about the invariant. The invariant itself is that a cached feed is readable
+  // ONLY under the feedScope that wrote it, so that a second user on the same
+  // device (same tenant) cannot read the first user's grades offline.
+  test('a cached grade feed is unreadable under a different feedScope',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await cacheGradeRows(db.gradesDao, 'tenant-1', 'user-a', [
+      {'id': 'grade-1', 'subject_name': 'Mathematics', 'score': 42},
+    ]);
+
+    // User A gets their own feed back.
+    final asUserA = await readCachedGrades(db.gradesDao, 'tenant-1', 'user-a');
+    expect(asUserA, isNotNull);
+    expect(asUserA!.rows.single['id'], 'grade-1');
+
+    // User B on the same device and tenant reads NOTHING — null means "never
+    // synced for you", which makes the provider surface the connectivity error
+    // instead of another user's marks.
+    final asUserB = await readCachedGrades(db.gradesDao, 'tenant-1', 'user-b');
+    expect(asUserB, isNull);
+
+    // And a different tenant is likewise isolated.
+    final otherTenant =
+        await readCachedGrades(db.gradesDao, 'tenant-2', 'user-a');
+    expect(otherTenant, isNull);
+  });
+
+  test('a successfully synced empty grade feed remains empty offline',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final api = _GradesApi(rows: const []);
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        gradesDaoProvider.overrideWithValue(db.gradesDao),
+        authProvider.overrideWith(_StaffAuth.new),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(await container.read(gradesProvider.future), isEmpty);
+    api.offline = true;
+    container.invalidate(gradesProvider);
+    expect(await container.read(gradesProvider.future), isEmpty);
+  });
+}

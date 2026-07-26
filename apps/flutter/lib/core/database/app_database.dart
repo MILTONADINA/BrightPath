@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'tables.dart';
 import 'daos/attendance_dao.dart';
+import 'daos/classes_dao.dart';
 import 'daos/grades_dao.dart';
 import 'daos/messages_dao.dart';
 import 'daos/students_dao.dart';
@@ -33,6 +34,7 @@ part 'app_database.g.dart';
 @DriftDatabase(
   tables: [
     CachedStudents,
+    CachedClasses,
     CachedAttendanceRecords,
     CachedGrades,
     CachedTimetableSlots,
@@ -41,6 +43,7 @@ part 'app_database.g.dart';
   ],
   daos: [
     AttendanceDao,
+    ClassesDao,
     GradesDao,
     MessagesDao,
     StudentsDao,
@@ -53,18 +56,27 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (Migrator m) async {
-      await m.createAll();
-    },
-    onUpgrade: (Migrator m, int from, int to) async {
-      // Future migrations go here, e.g.:
-      // if (from < 2) { await m.addColumn(cachedStudents, cachedStudents.someNewColumn); }
-    },
-  );
+        onCreate: (Migrator m) async {
+          await m.createAll();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            // A persisted class feed prevents the user-visible dead end where a
+            // teacher opens Attendance offline and sees only "Failed to load
+            // classes", with no way to reach a roster or the offline save queue.
+            await m.createTable(cachedClasses);
+            // These nullable discriminators preserve existing v1 rows while
+            // preventing clinic writes from erasing roster membership and
+            // preventing one same-tenant user from seeing another user's grades.
+            await m.addColumn(cachedStudents, cachedStudents.classId);
+            await m.addColumn(cachedGrades, cachedGrades.feedScope);
+          }
+        },
+      );
 
   // ---------------------------------------------------------------------------
   // Database factory

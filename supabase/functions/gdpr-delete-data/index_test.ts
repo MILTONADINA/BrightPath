@@ -65,6 +65,32 @@ Deno.test("R9-21: the gdpr_requests INSERT result is error-checked", async () =>
   );
 });
 
+Deno.test("audit ordering: a failed request insert leaves the profile unarchived", async () => {
+  const src = await readSrc();
+  const requestInsertIdx = src.indexOf('.from("gdpr_requests")');
+  const requestGuardIdx = src.indexOf("if (requestError)", requestInsertIdx);
+  const profileArchiveIdx = src.indexOf("const { error: profileError }");
+
+  assert(requestInsertIdx > -1, "expected a gdpr_requests insert");
+  assert(
+    requestGuardIdx > requestInsertIdx,
+    "the request insert must be followed by its fail-closed error guard",
+  );
+  assert(
+    profileArchiveIdx > requestGuardIdx,
+    "the request insert and guard must run before profiles is archived",
+  );
+
+  // The guard's return occurs before the archive call, so PostgREST returning
+  // { error } for the insert cannot leave an inactive profile with no durable
+  // compliance audit record.
+  const requestFailurePath = src.slice(requestGuardIdx, profileArchiveIdx);
+  assert(
+    requestFailurePath.includes("return new Response"),
+    "a failed request insert must return before the profile archive executes",
+  );
+});
+
 Deno.test("R9-21: a failed durable write returns a 500 (fires the portal onError)", async () => {
   const src = await readSrc();
   // Both fail-closed branches must respond with status 500 so the portal's

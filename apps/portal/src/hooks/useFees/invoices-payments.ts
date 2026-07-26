@@ -8,6 +8,7 @@ import { reconcilePayment } from '@/lib/api/finance';
 import { useAuth } from '@/contexts/AuthContext';
 import { logPaymentProcessing, logAuditEvent } from '@/lib/audit/auditLogger';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { toast } from 'sonner';
 import type { CreateInvoiceInput, RecordPaymentInput } from './types';
 
 /**
@@ -58,6 +59,11 @@ export function useCreateInvoice() {
             queryClient.invalidateQueries({ queryKey: ['invoices'] });
             queryClient.invalidateQueries({ queryKey: ['fee-stats'] });
             queryClient.invalidateQueries({ queryKey: ['finance-stats'] });
+        },
+        onError: (error: Error) => {
+            // A rejected create used to leave the dialog open with no explanation,
+            // so finance staff could not tell that the invoice was never created.
+            toast.error(`Failed to create invoice: ${error.message}`);
         },
     });
 }
@@ -148,7 +154,7 @@ export function usePayments(filters?: { invoice_id?: string; payment_method?: st
 
 export function useRecordPayment() {
     const queryClient = useQueryClient();
-    const { profile, user } = useAuth();
+    const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async (input: RecordPaymentInput) => {

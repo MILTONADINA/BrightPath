@@ -153,7 +153,7 @@ describe('FinancialPaymentsService', () => {
       // The status is recomputed from the fresh post-increment read.
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 
@@ -187,7 +187,7 @@ describe('FinancialPaymentsService', () => {
 
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
     });
 
@@ -235,7 +235,7 @@ describe('FinancialPaymentsService', () => {
       // from 60/100 would have wrongly stamped 'partial'.
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 
@@ -358,7 +358,7 @@ describe('FinancialPaymentsService', () => {
       });
       expect(tx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 

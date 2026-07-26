@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { InvoicesService } from './invoices.service';
 import { InvoicesQueryService } from './invoices-query.service';
 import { InvoicesAnalyticsService } from './invoices-analytics.service';
@@ -283,6 +284,10 @@ describe('InvoicesService', () => {
       expect(callData.subtotal).toBe(30000);
       expect(callData.discount_amount).toBe(5000);
       expect(callData.total_amount).toBe(25000);
+      // The live column is not generated; this explicit Decimal is what keeps
+      // a fresh owing invoice visible to reminder processing.
+      expect(callData.balance).toBeInstanceOf(Prisma.Decimal);
+      expect(callData.balance.toString()).toBe('25000');
     });
 
     it('rejects a client total_amount that is inconsistent with items - discount (under-billing)', async () => {
@@ -675,7 +680,7 @@ describe('InvoicesService', () => {
           tenant_id: tenantId,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 

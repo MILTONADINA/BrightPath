@@ -204,7 +204,7 @@ describe('PaymentCleanupService', () => {
       });
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 

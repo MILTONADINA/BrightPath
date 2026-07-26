@@ -8,10 +8,15 @@ import {
 import { corsHeaders } from "../_shared/cors.ts";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
 import {
+  buildScheduledFeeReminderMessage,
+  invoicesWithOutstandingAmount,
+} from "../_shared/fee-reminder-content.ts";
+import {
   aggregateInvoiceStatus,
   type DeliveryOutcome,
   deliveryOutcomeFromInvoke,
 } from "./delivery-result.ts";
+import { fetchAllReminderInvoiceCandidates } from "./invoice-pagination.ts";
 
 interface ProcessRequest {
   tenant_id?: string;
@@ -91,27 +96,46 @@ const handleProcessFeeReminders = async (req: Request) => {
         // Find unpaid invoices for this rule's due_date window. The canonical
         // outstanding set is status IN ('pending','partial','overdue') (NOT
         // 'draft'/'paid'; 'sent' is a fee_reminder_logs status, never an
-        // invoice status) AND a positive remaining `balance` (the real Decimal
-        // column on invoices).
-        const { data: invoices } = await supabase
-          .from("invoices")
-          .select(
-            `
-            *,
-            student:students(
-              first_name,
-              last_name,
-              guardian_phone,
-              guardian_email,
-              profile:profiles(email, phone)
+        // invoice status). The live database does NOT generate or maintain the
+        // nullable `balance` column, so filtering it with `balance > 0` silently
+        // drops real debtors whose stored value is NULL. Fetch the maintained
+        // ledger columns and apply total_amount - COALESCE(amount_paid, 0)
+        // below instead.
+        // Page in stable id order: PostgREST caps one response at max_rows=1000,
+        // and derived filtering must not let zero-debt rows consume that cap and
+        // hide a later real debtor. The helper uses 100-row pages and surfaces
+        // resolved `{ error }` values.
+        const invoiceRows = await fetchAllReminderInvoiceCandidates<
+          InvoiceWithStudent
+        >((from, to) =>
+          supabase
+            .from("invoices")
+            .select(
+              `
+              id,
+              tenant_id,
+              total_amount,
+              amount_paid,
+              currency,
+              due_date,
+              student_id,
+              student:students(
+                first_name,
+                last_name,
+                guardian_phone,
+                guardian_email,
+                profile:profiles(email, phone)
+              )
+            `,
             )
-          `,
-          )
-          .eq("tenant_id", rule.tenant_id)
-          .is("deleted_at", null)
-          .in("status", ["pending", "partial", "overdue"])
-          .gt("balance", 0)
-          .eq("due_date", targetDueDate);
+            .eq("tenant_id", rule.tenant_id)
+            .is("deleted_at", null)
+            .in("status", ["pending", "partial", "overdue"])
+            .eq("due_date", targetDueDate)
+            .order("id", { ascending: true })
+            .range(from, to)
+        );
+        const invoices = invoicesWithOutstandingAmount(invoiceRows || []);
 
         // Start-of-today (UTC) — the idempotency window for the same-day re-fire
         // guard below. fee_reminder_logs has no unique constraint, so this is the
@@ -268,7 +292,8 @@ if (import.meta.main) {
 
 interface InvoiceWithStudent {
   id: string;
-  balance?: number | null;
+  total_amount: number | string;
+  amount_paid?: number | string | null;
   currency?: string | null;
   due_date?: string | null;
   student_id: string;
@@ -379,18 +404,19 @@ async function sendReminder(
     invoice.student?.last_name || ""
   }`.trim();
   // Overdue when the rule fires AFTER the due date (days_after_due is set and
-  // no days_before_due). The real remaining amount is the `balance` column.
-  // Guard against a missing balance so the message never renders
-  // "KES undefined".
+  // no days_before_due). The real remaining amount comes from the maintained
+  // total_amount/amount_paid ledger fields; the nullable stored balance is not
+  // generated or updated in the live database.
   const isOverdue = rule.days_after_due != null && rule.days_before_due == null;
-  const balance = invoice.balance ?? 0;
   // 54-country platform: use the invoice's OWN stored currency, not a hardcoded
   // 'KES'. Fall back to 'KES' only when the column is null.
   const currency = invoice.currency || "KES";
-  const message =
-    `Dear Parent, this is a reminder that ${studentName}'s school fee of ${currency} ${balance} is ${
-      isOverdue ? "overdue" : "due"
-    }. Please make payment to avoid any inconvenience.`;
+  const message = buildScheduledFeeReminderMessage({
+    studentName,
+    currency,
+    invoice,
+    isOverdue,
+  });
 
   if (channel === "sms") {
     // Fee reminders are for the fee-payer: prefer the guardian's phone and

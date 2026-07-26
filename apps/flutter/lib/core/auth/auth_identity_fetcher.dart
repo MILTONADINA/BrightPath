@@ -23,6 +23,10 @@ typedef IdentityGet = Future<dynamic> Function(String path);
 /// guards, nor an old tenant keep selecting offline caches, for an entire term.
 const offlineAuthIdentityMaxAge = Duration(days: 7);
 
+/// Five minutes permits ordinary manual/NTP drift around save and reload, while
+/// treating an RTC reset or a materially future cache timestamp as expired.
+const offlineAuthIdentityClockSkewTolerance = Duration(minutes: 5);
+
 typedef UtcNow = DateTime Function();
 
 DateTime _utcNow() => DateTime.now().toUtc();
@@ -142,9 +146,10 @@ class AuthIdentityFetcher {
       final savedAtRaw = data['saved_at'];
       if (savedAtRaw is! String) return null;
       final savedAt = DateTime.tryParse(savedAtRaw);
-      if (savedAt == null ||
-          _now().toUtc().difference(savedAt.toUtc()) >
-              offlineAuthIdentityMaxAge) {
+      if (savedAt == null) return null;
+      final age = _now().toUtc().difference(savedAt.toUtc());
+      if (age > offlineAuthIdentityMaxAge ||
+          age < -offlineAuthIdentityClockSkewTolerance) {
         return null;
       }
       return AuthIdentity(

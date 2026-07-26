@@ -27,10 +27,13 @@
 // Run: deno test supabase/functions/mpesa-webhook/settle-fee-payment_test.ts
 import {
   assertEquals,
+  assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
+  type FeeClaimRevertClient,
   type FeeSettlementClient,
   type PendingFeePayment,
+  revertClaimedFeePayment,
   settleFeePayment,
 } from "./index.ts";
 
@@ -234,4 +237,55 @@ Deno.test("R8-14: a numeric-string stored amount is coerced for the credit", asy
   );
 
   assertEquals(rpcCalls[0].args.p_amount, 200.25);
+});
+
+function fakeRevertClient(error: unknown) {
+  const calls: UpdateCall[] = [];
+  const client: FeeClaimRevertClient = {
+    from(table: string) {
+      return {
+        update(values: Record<string, unknown>) {
+          const call: UpdateCall = { table, values, filters: [] };
+          calls.push(call);
+          return {
+            eq(column: string, value: unknown) {
+              call.filters.push([column, value]);
+              return {
+                eq(secondColumn: string, secondValue: unknown) {
+                  call.filters.push([secondColumn, secondValue]);
+                  return Promise.resolve({ error });
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+  return { client, calls };
+}
+
+Deno.test("failed-credit recovery reverts only its completed payment claim", async () => {
+  const { client, calls } = fakeRevertClient(null);
+
+  await revertClaimedFeePayment(client, "pay-1");
+
+  assertEquals(calls.length, 1);
+  assertEquals(calls[0].table, "payments");
+  assertEquals(calls[0].values.status, "pending");
+  assertEquals(typeof calls[0].values.updated_at, "string");
+  assertEquals(calls[0].filters, [
+    ["id", "pay-1"],
+    ["status", "completed"],
+  ]);
+});
+
+Deno.test("failed-credit recovery rejects a supabase-js resolved revert error", async () => {
+  const { client } = fakeRevertClient({ message: "database unavailable" });
+
+  await assertRejects(
+    () => revertClaimedFeePayment(client, "pay-1"),
+    Error,
+    "Payment claim revert failed for pay-1",
+  );
 });

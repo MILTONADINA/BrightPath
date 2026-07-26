@@ -238,7 +238,7 @@ describe('PaymentsService', () => {
     });
     expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'inv-1', tenant_id: tenantId },
-      data: { status: 'partial' },
+      data: expect.objectContaining({ status: 'partial' }),
     });
   });
 
@@ -317,7 +317,7 @@ describe('PaymentsService', () => {
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: tenantId },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 
@@ -348,7 +348,7 @@ describe('PaymentsService', () => {
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: tenantId },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
     });
 

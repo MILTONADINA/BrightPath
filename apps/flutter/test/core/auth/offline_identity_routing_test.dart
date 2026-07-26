@@ -138,7 +138,7 @@ void main() {
     expect(location, '/attendance');
   });
 
-  test('persisted teacher identity admits an offline cold start to attendance',
+  test('within-window identity admits an offline cold start to attendance',
       () async {
     final storage = FakeSecureStorage();
     final now = DateTime(2026, 7, 26, 12);
@@ -165,7 +165,7 @@ void main() {
       ),
       storage: storage,
       userId: 'user-1',
-      now: () => now,
+      now: () => now.add(const Duration(days: 6)),
     );
     final identity = await offline.fetch();
     final auth = AuthState(
@@ -215,6 +215,57 @@ void main() {
       ),
       '/home',
     );
+  });
+
+  test('future-dated identity beyond clock-skew tolerance is rejected',
+      () async {
+    final storage = FakeSecureStorage();
+    final now = DateTime.utc(2026, 7, 26, 12);
+    storage.seed(
+      'auth_identity_user-1',
+      jsonEncode({
+        'roles': ['teacher'],
+        'tenant_id': 'tenant-1',
+        'saved_at': now.add(const Duration(hours: 1)).toIso8601String(),
+      }),
+    );
+    final identity = await AuthIdentityFetcher(
+      (path) async => throw DioException(
+        requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
+      ),
+      storage: storage,
+      userId: 'user-1',
+      now: () => now,
+    ).fetch();
+
+    expect(identity.roles, isEmpty);
+    expect(identity.tenantId, isNull);
+  });
+
+  test('small future clock skew remains within the accepted window', () async {
+    final storage = FakeSecureStorage();
+    final now = DateTime.utc(2026, 7, 26, 12);
+    storage.seed(
+      'auth_identity_user-1',
+      jsonEncode({
+        'roles': ['teacher'],
+        'tenant_id': 'tenant-1',
+        'saved_at': now.add(const Duration(minutes: 2)).toIso8601String(),
+      }),
+    );
+    final identity = await AuthIdentityFetcher(
+      (path) async => throw DioException(
+        requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
+      ),
+      storage: storage,
+      userId: 'user-1',
+      now: () => now,
+    ).fetch();
+
+    expect(identity.roles, ['teacher']);
+    expect(identity.tenantId, 'tenant-1');
   });
 
   test('pre-upgrade identity without saved_at is rejected', () async {

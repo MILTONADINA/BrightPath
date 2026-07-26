@@ -68,10 +68,12 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
   it('setInvoiceStatusFromCurrentPaid is unaffected (recomputes from post-credit total)', async () => {
     const status = await setInvoiceStatusFromCurrentPaid(tx as never, T, INV);
     expect(status).toBe('partial'); // 500 of 1000
-    expect(updateMany).toHaveBeenCalledWith({
-      where: { id: INV, tenant_id: T },
-      data: { status: 'partial' },
-    });
+    const postWrite = updateMany.mock.calls.at(-1)![0];
+    expect(postWrite.where).toEqual({ id: INV, tenant_id: T });
+    expect(postWrite.data.status).toBe('partial');
+    // Every direct increment/decrement caller funnels through this write, so
+    // the stored balance is repaired even when the pre-existing value was NULL.
+    expect(postWrite.data.balance.toString()).toBe('500');
   });
 
   // R77: over-credit backstop (concurrent credits push amount_paid past total).

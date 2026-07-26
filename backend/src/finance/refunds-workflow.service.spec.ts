@@ -317,7 +317,7 @@ describe('RefundsWorkflowService', () => {
       // 700 of 1000 -> partial, derived from the re-read (not the pre-read).
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: tenantId },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
     });
 
@@ -340,7 +340,7 @@ describe('RefundsWorkflowService', () => {
 
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-2', tenant_id: tenantId },
-        data: { status: 'pending' },
+        data: expect.objectContaining({ status: 'pending' }),
       });
     });
 
@@ -369,14 +369,18 @@ describe('RefundsWorkflowService', () => {
 
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-5', tenant_id: tenantId },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       // Never a stale partial/pending.
       expect(mockTx.invoices.updateMany).not.toHaveBeenCalledWith(
-        expect.objectContaining({ data: { status: 'partial' } }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'partial' }),
+        }),
       );
       expect(mockTx.invoices.updateMany).not.toHaveBeenCalledWith(
-        expect.objectContaining({ data: { status: 'pending' } }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'pending' }),
+        }),
       );
     });
 

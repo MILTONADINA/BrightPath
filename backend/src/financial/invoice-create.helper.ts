@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { generateInvoiceNumber } from './invoice-number.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { deriveInvoiceBalance } from './invoice-balance.helper';
 
 /**
  * R21-02: builds the tenant-scoped Prisma `create` payload for
@@ -76,7 +77,9 @@ export async function buildInvoiceCreateData(
     status: 'pending',
     created_by: userId,
     total_amount: totalAmount,
-    balance: totalAmount,
+    // Use the same Decimal derivation as /finance invoice creation. The live
+    // column has no generated default, so omission leaves a reminder-invisible NULL.
+    balance: deriveInvoiceBalance(totalAmount),
     invoiceItems: {
       create: [
         {

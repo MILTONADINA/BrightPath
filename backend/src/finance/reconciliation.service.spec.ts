@@ -664,7 +664,7 @@ describe('ReconciliationService', () => {
       // ...then the status is derived from the post-increment re-read (100/100 → paid).
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 'tenant-1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       // The increment update never carries a status field (would be stale).
       expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalledWith(
@@ -706,10 +706,12 @@ describe('ReconciliationService', () => {
 
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 'tenant-1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       expect(mockPrismaService.invoices.updateMany).not.toHaveBeenCalledWith(
-        expect.objectContaining({ data: { status: 'partial' } }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'partial' }),
+        }),
       );
     });
 
@@ -1432,7 +1434,7 @@ describe('ReconciliationService', () => {
       // ...status derived from the post-increment re-read (100/100 → paid).
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 'tenant-1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
   });

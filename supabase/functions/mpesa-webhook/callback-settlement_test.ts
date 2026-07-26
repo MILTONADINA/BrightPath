@@ -1,0 +1,303 @@
+// Regression coverage for a successful Daraja callback whose
+// CallbackMetadata is absent, null, or unusable.
+//
+// ResultCode 0 alone is not enough to credit a student-fee invoice: without
+// CallbackMetadata there is no provider amount to validate. The payment must
+// remain pending for stale-payment reconciliation, while a checked
+// webhook_logs error record makes the anomaly operator-visible. Normal
+// metadata-bearing callbacks and concurrent replays must still credit exactly
+// once through the pending->completed compare-and-set.
+//
+// Run:
+// deno test --no-lock --no-check --allow-all supabase/functions/mpesa-webhook/callback-settlement_test.ts
+import {
+  assert,
+  assertEquals,
+} from "https://deno.land/std@0.220.0/assert/mod.ts";
+import { processCallback } from "./index.ts";
+
+type PaymentRow = {
+  id: string;
+  status: string;
+  tenant_id: string;
+  invoice_id: string;
+  amount: number;
+  payment_reference: string;
+};
+
+type UpdateAttempt = {
+  values: Record<string, unknown>;
+  filters: Array<[string, unknown]>;
+};
+
+const TENANT = "11111111-1111-1111-1111-111111111111";
+const INVOICE = "22222222-2222-2222-2222-222222222222";
+const CHECKOUT = "ws_CO_260720261200001234567890";
+
+type MetadataMode =
+  | "valid"
+  | "absent"
+  | "null"
+  | "empty"
+  | "amount_without_receipt"
+  | "zero_amount"
+  | "negative_amount";
+
+function callback(metadataMode: MetadataMode) {
+  const callbackMetadata = metadataMode === "valid"
+    ? {
+      Item: [
+        { Name: "Amount", Value: 150.5 },
+        { Name: "MpesaReceiptNumber", Value: "TGP7ABC123" },
+        { Name: "TransactionDate", Value: 20260726120000 },
+        { Name: "PhoneNumber", Value: 254700000001 },
+      ],
+    }
+    : metadataMode === "amount_without_receipt"
+    ? {
+      // Deliberately mismatched: usability must be checked before the amount
+      // mismatch branch, because no receipt means this success is unverified.
+      Item: [{ Name: "Amount", Value: 999 }],
+    }
+    : metadataMode === "zero_amount" || metadataMode === "negative_amount"
+    ? {
+      // A receipt cannot make a non-positive provider amount real money.
+      Item: [
+        {
+          Name: "Amount",
+          Value: metadataMode === "zero_amount" ? 0 : -150.5,
+        },
+        { Name: "MpesaReceiptNumber", Value: "TGP7ABC123" },
+      ],
+    }
+    : metadataMode === "empty"
+    ? { Item: [] }
+    : null;
+
+  return {
+    Body: {
+      stkCallback: {
+        MerchantRequestID: "merchant-1",
+        CheckoutRequestID: CHECKOUT,
+        ResultCode: 0,
+        ResultDesc: "The service request is processed successfully.",
+        ...(metadataMode === "absent"
+          ? {}
+          : { CallbackMetadata: callbackMetadata }),
+      },
+    },
+  } as Parameters<typeof processCallback>[1];
+}
+
+/**
+ * Stateful fake for processCallback. Selects return snapshots, while the
+ * update applies its filters against current state when maybeSingle executes.
+ * Thus Promise.all can model two deliveries that both read "pending" before
+ * only one wins the database compare-and-set.
+ */
+function fakeSupabase(options: { webhookInsertError?: unknown } = {}) {
+  const payment: PaymentRow = {
+    id: "payment-1",
+    status: "pending",
+    tenant_id: TENANT,
+    invoice_id: INVOICE,
+    amount: 150.5,
+    payment_reference: CHECKOUT,
+  };
+  const updates: UpdateAttempt[] = [];
+  const rpcCalls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+  const webhookLogs: Record<string, unknown>[] = [];
+
+  const matchesPayment = (filters: Array<[string, unknown]>) =>
+    filters.every(([column, value]) =>
+      (payment as unknown as Record<string, unknown>)[column] === value
+    );
+
+  const client = {
+    from(table: string) {
+      if (table === "payments") {
+        return {
+          select(columns: string) {
+            const filters: Array<[string, unknown]> = [];
+            const query = {
+              eq(column: string, value: unknown) {
+                filters.push([column, value]);
+                return query;
+              },
+              // deno-lint-ignore require-await
+              async maybeSingle() {
+                if (!matchesPayment(filters)) {
+                  return { data: null, error: null };
+                }
+                const snapshot = { ...payment };
+                return {
+                  data: columns === "tenant_id"
+                    ? { tenant_id: snapshot.tenant_id }
+                    : snapshot,
+                  error: null,
+                };
+              },
+            };
+            return query;
+          },
+          update(values: Record<string, unknown>) {
+            const attempt: UpdateAttempt = { values, filters: [] };
+            updates.push(attempt);
+            const query = {
+              eq(column: string, value: unknown) {
+                attempt.filters.push([column, value]);
+                return query;
+              },
+              select(_columns: string) {
+                return query;
+              },
+              // deno-lint-ignore require-await
+              async maybeSingle() {
+                if (!matchesPayment(attempt.filters)) {
+                  return { data: null, error: null };
+                }
+                Object.assign(payment, values);
+                return { data: { id: payment.id }, error: null };
+              },
+            };
+            return query;
+          },
+        };
+      }
+
+      if (table === "subscription_payments") {
+        return {
+          select(_columns: string) {
+            const query = {
+              eq(_column: string, _value: unknown) {
+                return query;
+              },
+              // deno-lint-ignore require-await
+              async maybeSingle() {
+                return { data: null, error: null };
+              },
+            };
+            return query;
+          },
+        };
+      }
+
+      if (table === "webhook_logs") {
+        return {
+          // deno-lint-ignore require-await
+          async insert(row: Record<string, unknown>) {
+            webhookLogs.push(row);
+            return {
+              data: null,
+              error: options.webhookInsertError ?? null,
+            };
+          },
+        };
+      }
+
+      throw new Error(`Unexpected table: ${table}`);
+    },
+    // deno-lint-ignore require-await
+    async rpc(fn: string, args: Record<string, unknown>) {
+      rpcCalls.push({ fn, args });
+      return { data: null, error: null };
+    },
+  };
+
+  return { client, payment, updates, rpcCalls, webhookLogs };
+}
+
+Deno.test("ResultCode 0 with CallbackMetadata claims and credits exactly once", async () => {
+  const fake = fakeSupabase();
+
+  await processCallback(
+    fake.client,
+    callback("valid"),
+    "196.201.214.200",
+  );
+
+  assertEquals(fake.payment.status, "completed");
+  assertEquals(fake.updates.length, 1);
+  assertEquals(fake.updates[0].filters, [
+    ["id", "payment-1"],
+    ["status", "pending"],
+  ]);
+  assertEquals(fake.updates[0].values.receipt_number, "TGP7ABC123");
+  assertEquals(fake.rpcCalls, [{
+    fn: "credit_invoice_amount_paid",
+    args: {
+      p_invoice_id: INVOICE,
+      p_tenant_id: TENANT,
+      p_amount: 150.5,
+    },
+  }]);
+});
+
+for (
+  const metadataMode of [
+    "absent",
+    "null",
+    "empty",
+    "amount_without_receipt",
+    "zero_amount",
+    "negative_amount",
+  ] as const
+) {
+  Deno.test(`ResultCode 0 with ${metadataMode} CallbackMetadata stays pending, does not credit, and records the anomaly`, async () => {
+    const fake = fakeSupabase();
+    const errors: unknown[][] = [];
+    const originalError = console.error;
+    console.error = (...args: unknown[]) => {
+      errors.push(args);
+    };
+
+    try {
+      await processCallback(
+        fake.client,
+        callback(metadataMode),
+        "196.201.214.200",
+      );
+    } finally {
+      console.error = originalError;
+    }
+
+    assertEquals(fake.payment.status, "pending");
+    assertEquals(fake.updates.length, 0);
+    assertEquals(fake.rpcCalls.length, 0);
+    assertEquals(fake.webhookLogs.length, 1);
+    assertEquals(fake.webhookLogs[0].provider, "mpesa");
+    assertEquals(fake.webhookLogs[0].status, "error");
+    assert(
+      String(fake.webhookLogs[0].error_message).includes(
+        "ResultCode 0 without usable CallbackMetadata",
+      ),
+    );
+    assert(
+      errors.some((args) =>
+        String(args[0]).includes("SUCCESS CALLBACK NOT CREDITABLE")
+      ),
+      "the anomaly must emit a loud console.error",
+    );
+  });
+}
+
+Deno.test("concurrent ResultCode 0 replays still produce exactly one invoice credit", async () => {
+  const fake = fakeSupabase();
+
+  await Promise.all([
+    processCallback(fake.client, callback("valid"), "196.201.214.200"),
+    processCallback(fake.client, callback("valid"), "196.201.214.200"),
+  ]);
+
+  assertEquals(fake.payment.status, "completed");
+  assertEquals(fake.updates.length, 2);
+  assert(
+    fake.updates.every((attempt) =>
+      attempt.filters.some(([column, value]) =>
+        column === "status" && value === "pending"
+      )
+    ),
+    "both competing claims must be guarded by status='pending'",
+  );
+  assertEquals(fake.rpcCalls.length, 1);
+});

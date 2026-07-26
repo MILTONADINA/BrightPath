@@ -6,7 +6,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import React from 'react';
 
 const mockPost = vi.fn().mockResolvedValue({ data: { id: 'es-new' } });
 vi.mock('@/lib/api/backendApi', () => ({
@@ -140,5 +139,50 @@ describe('ExamSessionManagement (R9-27)', () => {
     await waitFor(() =>
       expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Exam session created' }))
     );
+  });
+
+  it('shows a destructive toast when publishing a draft session is rejected', async () => {
+    mockSessions = [{
+      id: 'es-draft',
+      name: 'Mid-Term',
+      start_date: '2026-03-25',
+      end_date: '2026-04-05',
+      status: 'draft',
+    }];
+    mockPublish.mockImplementationOnce((
+      _id: string,
+      callbacks: { onError: (error: Error) => void },
+    ) => callbacks.onError(new Error('Publish service unavailable')));
+    renderPage();
+
+    fireEvent.click(screen.getByText('Publish'));
+
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith({
+      title: 'Failed to publish exam session',
+      description: 'Publish service unavailable',
+      variant: 'destructive',
+    }));
+  });
+
+  it('shows publish success only after the publish mutation succeeds', async () => {
+    mockSessions = [{
+      id: 'es-draft',
+      name: 'Mid-Term',
+      start_date: '2026-03-25',
+      end_date: '2026-04-05',
+      status: 'draft',
+    }];
+    let settlePublish: (() => void) | undefined;
+    mockPublish.mockImplementationOnce((
+      _id: string,
+      callbacks: { onSuccess: () => void },
+    ) => { settlePublish = callbacks.onSuccess; });
+    renderPage();
+
+    fireEvent.click(screen.getByText('Publish'));
+    expect(mockToast).not.toHaveBeenCalled();
+
+    settlePublish?.();
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith({ title: 'Exam session published' }));
   });
 });

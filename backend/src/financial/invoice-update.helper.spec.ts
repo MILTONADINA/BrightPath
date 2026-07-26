@@ -35,7 +35,8 @@ describe('buildInvoiceUpdateData', () => {
     const data = await buildInvoiceUpdateData(prisma, T, ID, {
       amount_paid: 1000,
     });
-    expect(data.amount_paid).toBe(1000);
+    expect(String(data.amount_paid)).toBe('1000');
+    expect(String(data.balance)).toBe('0');
     expect(data.status).toBe('paid');
   });
 
@@ -114,7 +115,8 @@ describe('buildInvoiceUpdateData', () => {
     const data = await buildInvoiceUpdateData(prisma, T, ID, {
       amount_paid: 5000,
     });
-    expect(data.amount_paid).toBe(100);
+    expect(String(data.amount_paid)).toBe('100');
+    expect(String(data.balance)).toBe('0');
     expect(data.status).toBe('paid');
   });
 
@@ -123,6 +125,7 @@ describe('buildInvoiceUpdateData', () => {
     const data = await buildInvoiceUpdateData(prisma, T, ID, {
       amount_paid: 250,
     });
-    expect(data.amount_paid).toBe(250);
+    expect(String(data.amount_paid)).toBe('250');
+    expect(String(data.balance)).toBe('-250');
   });
 });

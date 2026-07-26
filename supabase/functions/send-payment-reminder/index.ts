@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { buildManualPaymentReminderMessage } from "../_shared/fee-reminder-content.ts";
 import { deliveryOutcomeFromInvoke } from "../process-fee-reminders/delivery-result.ts";
 
 interface ReminderRequest {
@@ -123,7 +124,13 @@ serve(async (req: Request) => {
       .from("invoices")
       .select(
         `
-        *,
+        id,
+        tenant_id,
+        student_id,
+        total_amount,
+        amount_paid,
+        currency,
+        due_date,
         student:students(
           first_name,
           last_name,
@@ -166,9 +173,12 @@ serve(async (req: Request) => {
     const invoiceCurrency = invoice.currency || "KES";
     const message =
       custom_message ||
-      `Dear Parent, this is a reminder that ${studentName}'s school fee of ${invoiceCurrency} ${Number(invoice.balance ?? 0).toLocaleString()} is due on ${new Date(
-        invoice.due_date
-      ).toLocaleDateString()}. Please make payment at your earliest convenience.`;
+      buildManualPaymentReminderMessage({
+        studentName,
+        currency: invoiceCurrency,
+        invoice,
+        dueDate: new Date(invoice.due_date).toLocaleDateString(),
+      });
 
     let result;
 

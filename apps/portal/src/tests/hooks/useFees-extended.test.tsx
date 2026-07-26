@@ -80,9 +80,14 @@ vi.mock('@/hooks/usePdf', () => ({
   useGenerateReceiptPDF: vi.fn(),
 }));
 
+vi.mock('sonner', () => ({
+  toast: { error: vi.fn() },
+}));
+
 // ---------- imports ----------
 
 import * as financialApi from '@/lib/api/financial';
+import { toast } from 'sonner';
 
 import {
   useReconcilePayment,
@@ -259,6 +264,20 @@ describe('useFees extended hooks', () => {
       items: [{ description: 'Tuition', amount: 5000, quantity: 1 }],
     });
     expect(financialApi.createInvoiceFromHook).toHaveBeenCalled();
+  });
+
+  it('useCreateInvoice shows an error toast when invoice creation is rejected', async () => {
+    vi.mocked(financialApi.createInvoiceFromHook).mockRejectedValueOnce(new Error('API unavailable'));
+    const { result } = renderHook(() => useCreateInvoice(), { wrapper: createWrapper() });
+
+    await expect(result.current.mutateAsync({
+      student_id: 's1', due_date: '2026-12-31', school_id: 'school1', academic_year_id: 'ay1',
+      items: [{ description: 'Tuition', amount: 5000, quantity: 1 }],
+    })).rejects.toThrow('API unavailable');
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Failed to create invoice: API unavailable');
+    });
   });
 
   it('useDeleteInvoice cancels invoice', async () => {

@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/table";
 import { RubricFormDialog, DeleteRubricDialog } from "./RubricFormDialog";
 import { useRubrics, useCreateRubric, useUpdateRubric, useDeleteRubric } from "@/hooks/useRubrics";
-import { toast } from "sonner";
 
 import Box from "@mui/material/Box";
 
@@ -235,8 +234,11 @@ export default function RubricsManagement() {
                             description: rubric.description || "",
                             max_points: rubric.max_points,
                             is_template: rubric.is_template,
+                            toastMessages: {
+                              success: `Duplicated "${rubric.name}"`,
+                              error: `Failed to duplicate "${rubric.name}"`,
+                            },
                           });
-                          toast.success(`Duplicated "${rubric.name}"`);
                         }} aria-label={`Duplicate ${rubric.name}`}>
                           <ContentCopyIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>

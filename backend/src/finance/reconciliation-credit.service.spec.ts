@@ -95,7 +95,7 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
     // post-increment status recompute persisted (50/200 → partial)
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
       where: { id: 'inv-1', tenant_id: 'tenant-1' },
-      data: { status: 'partial' },
+      data: expect.objectContaining({ status: 'partial' }),
     });
   });
 });

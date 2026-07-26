@@ -223,7 +223,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: {
@@ -235,7 +235,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i2', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       // 2 invoices × (increment + status) = 4 invoice writes.
       expect(tx.invoices.updateMany).toHaveBeenCalledTimes(4);
@@ -306,7 +306,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
     });
 
@@ -393,7 +393,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'A', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
         where: {
@@ -693,7 +693,7 @@ describe('ReconciliationMatchingService', () => {
       // ...then the status is derived from the re-read post-increment total.
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 
@@ -711,11 +711,13 @@ describe('ReconciliationMatchingService', () => {
       await service.applyPaymentToInvoice('p2', 'i2', 40, 't1');
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i2', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       // Never a stale 'partial'.
       expect(prisma.invoices.updateMany).not.toHaveBeenCalledWith(
-        expect.objectContaining({ data: { status: 'partial' } }),
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'partial' }),
+        }),
       );
     });
 
@@ -748,7 +750,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
     });
 
@@ -772,7 +774,7 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'i1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
 

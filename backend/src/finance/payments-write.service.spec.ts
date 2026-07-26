@@ -151,7 +151,7 @@ describe('PaymentsWriteService', () => {
       // ...then status from the post-increment re-read (partial).
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: tenantId },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
     });
 
@@ -415,7 +415,7 @@ describe('PaymentsWriteService', () => {
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: tenantId },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
     });
 
@@ -445,7 +445,7 @@ describe('PaymentsWriteService', () => {
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: tenantId },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
       expect(auditLog).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'UPDATE', resourceType: 'Payment' }),
@@ -521,7 +521,7 @@ describe('PaymentsWriteService', () => {
       });
       expect(mockPrisma.invoices.updateMany).toHaveBeenCalledWith({
         where: { id: 'inv1', tenant_id: tenantId },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
     });
   });

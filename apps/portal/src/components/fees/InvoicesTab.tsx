@@ -34,6 +34,7 @@ import { useNavigate } from "react-router-dom";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { prodConsole } from "@/lib/production-logger";
+import { toast } from "sonner";
 
 // Keep this boundary aligned with the row mapper so a renamed money field
 // cannot silently make settled invoices look wholly unpaid again.
@@ -71,9 +72,7 @@ export function InvoicesTab() {
   const deleteMutation = useDeleteInvoice();
   const navigate = useNavigate();
 
-  const handleDelete = async (id: string) => {
-    setDeleteConfirmation({ open: true, id });
-  };
+  const handleDelete = (id: string) => setDeleteConfirmation({ open: true, id });
 
   const confirmDelete = async () => {
     if (deleteConfirmation.id) {
@@ -83,6 +82,9 @@ export function InvoicesTab() {
         },
         onError: (error) => {
             prodConsole.error("Failed to delete invoice:", error);
+            // The cancel request previously failed behind a console-only error,
+            // leaving the finance user with no indication that the invoice stayed active.
+            toast.error(`Failed to cancel invoice: ${error instanceof Error ? error.message : "Unknown error"}`);
         }
       });
     }

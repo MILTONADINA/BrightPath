@@ -13,6 +13,7 @@ import { FinancialMpesaService } from './financial-mpesa.service';
 import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
+import { Prisma } from '@prisma/client';
 
 describe('FinancialService', () => {
   let service: FinancialService;
@@ -356,7 +357,7 @@ describe('FinancialService', () => {
           academic_year_id: 'ay-current',
           // total_amount equals the DTO amount (was always 0 before the fix).
           total_amount: 55000,
-          balance: 55000,
+          balance: expect.any(Prisma.Decimal),
           status: 'pending',
           created_by: 'user-1',
           invoiceItems: {
@@ -378,6 +379,7 @@ describe('FinancialService', () => {
       const createArg = mockPrismaService.invoices.create.mock.calls[0][0];
       expect(createArg.data.academic_year_id).toBe('ay-current');
       expect(createArg.data).not.toHaveProperty('term_id');
+      expect(createArg.data.balance.toString()).toBe('55000');
     });
 
     it('rounds a fractional amount to cents and defaults description/due_date', async () => {
@@ -391,7 +393,7 @@ describe('FinancialService', () => {
       expect(mockPrismaService.invoices.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           total_amount: 1500.56,
-          balance: 1500.56,
+          balance: expect.any(Prisma.Decimal),
           invoiceItems: {
             create: [
               expect.objectContaining({
@@ -405,6 +407,8 @@ describe('FinancialService', () => {
         }),
         include: { invoiceItems: true },
       });
+      const createArg = mockPrismaService.invoices.create.mock.calls[0][0];
+      expect(createArg.data.balance.toString()).toBe('1500.56');
     });
 
     it('404s a foreign student_id BEFORE any create (no cross-tenant invoice / PII join)', async () => {
@@ -644,7 +648,8 @@ describe('FinancialService', () => {
       await service.updateInvoice('t1', 'inv-1', { amount_paid: 5000 });
 
       const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
-      expect(data.amount_paid).toBe(5000);
+      expect(String(data.amount_paid)).toBe('5000');
+      expect(String(data.balance)).toBe('0');
       expect(data).not.toHaveProperty('paid_amount');
     });
 
@@ -661,7 +666,8 @@ describe('FinancialService', () => {
       await service.updateInvoice('t1', 'inv-1', { amount_paid: 1000 });
 
       const data = mockPrismaService.invoices.updateMany.mock.calls[0][0].data;
-      expect(data.amount_paid).toBe(1000);
+      expect(String(data.amount_paid)).toBe('1000');
+      expect(String(data.balance)).toBe('4000');
       expect(data.status).toBe('partial');
     });
 
@@ -793,8 +799,11 @@ describe('FinancialService', () => {
       });
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: { status: 'paid' },
+        data: expect.objectContaining({ status: 'paid' }),
       });
+      expect(
+        String(mockTx.invoices.updateMany.mock.calls[1][0].data.balance),
+      ).toBe('0');
     });
 
     it('should set invoice status to partial when not fully paid', async () => {
@@ -837,8 +846,11 @@ describe('FinancialService', () => {
       });
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: 't1' },
-        data: { status: 'partial' },
+        data: expect.objectContaining({ status: 'partial' }),
       });
+      expect(
+        String(mockTx.invoices.updateMany.mock.calls[1][0].data.balance),
+      ).toBe('40000');
     });
 
     it('rejects a provided invoice_id that does not resolve in-tenant (anti-IDOR)', async () => {
@@ -1727,7 +1739,7 @@ describe('FinancialService', () => {
         // ...status is derived from the fresh post-increment total.
         expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
           where: { id: 'inv-1', tenant_id: 't1' },
-          data: { status: 'paid' },
+          data: expect.objectContaining({ status: 'paid' }),
         });
 
         fetchSpy.mockRestore();
@@ -1777,7 +1789,7 @@ describe('FinancialService', () => {
         });
         expect(livePrisma.invoices.updateMany).toHaveBeenCalledWith({
           where: { id: 'inv-1', tenant_id: 't1' },
-          data: { status: 'partial' },
+          data: expect.objectContaining({ status: 'partial' }),
         });
 
         fetchSpy.mockRestore();

@@ -22,6 +22,7 @@ import {
 } from './invoice-idempotency.helper';
 import { updateInvoice } from './invoice-update.helper';
 import { assertInvoiceLinesCoherent } from './invoice-line-coherence';
+import { deriveInvoiceBalance } from '../financial/invoice-balance.helper';
 
 @Injectable()
 export class InvoicesService {
@@ -108,6 +109,9 @@ export class InvoicesService {
         subtotal,
         discount_amount,
         total_amount,
+        // The live balance column is not generated: omitting this writes NULL,
+        // which makes fee-reminder reads silently skip a genuinely owing family.
+        balance: deriveInvoiceBalance(total_amount),
         issue_date: new Date(invoiceData.issue_date),
         due_date: dueDate,
         academic_year_id,

@@ -1,14 +1,25 @@
 import { Prisma } from '@prisma/client';
 
 /**
- * R77: the `invoices.balance` column is a create-time generated DEFAULT
- * `(total_amount - amount_paid)` that the Prisma payment paths NEVER decrement —
- * payments only `increment` `amount_paid`. So reading the stored `balance`
- * OVERSTATES what is owed: a fully-paid invoice still reports its full original
- * balance. The maintained ledger is `amount_paid`; outstanding is ALWAYS
- * `total_amount - amount_paid` (Decimal math, no JS float drift), clamped at 0
- * for overpayment. Mirrors the platform-revenue outstanding fix (R74,
- * platform-revenue-billing.service.ts) and the invoices-analytics pattern.
+ * Exact Decimal balance used by invoice creates and every amount_paid writer.
+ *
+ * The live `invoices.balance` column has no generated expression/default, so
+ * omitting it creates NULL and fee-reminder queries silently miss the family.
+ * Keep the subtraction in Prisma.Decimal because @db.Decimal values serialize
+ * as strings and JS float arithmetic can lose cents.
+ */
+export function deriveInvoiceBalance(
+  totalAmount: Prisma.Decimal | number | string,
+  amountPaid: Prisma.Decimal | number | string | null = 0,
+): Prisma.Decimal {
+  return new Prisma.Decimal(totalAmount).minus(amountPaid ?? 0);
+}
+
+/**
+ * R77: derive reads from the authoritative ledger as well as maintaining the
+ * stored balance on writes. This keeps legacy NULL/stale rows correct until all
+ * reads have crossed an application write. Outstanding is always total_amount
+ * - amount_paid (Decimal math, no JS float drift), clamped at 0 for overpayment.
  *
  * Returns a shallow copy of each invoice row with `balance` overwritten by the
  * recomputed outstanding, so EVERY client (Flutter parent fee view, portal,
@@ -21,8 +32,9 @@ export function withRecomputedBalance<
     amount_paid?: Prisma.Decimal | number | null;
   },
 >(invoice: T): T & { balance: number } {
-  const outstanding = new Prisma.Decimal(invoice.total_amount).minus(
-    invoice.amount_paid ?? 0,
+  const outstanding = deriveInvoiceBalance(
+    invoice.total_amount,
+    invoice.amount_paid,
   );
   return {
     ...invoice,

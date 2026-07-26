@@ -100,16 +100,37 @@ export interface FeeSettlementClient {
     ): Promise<unknown>
 }
 
+/** Narrow client surface used to undo a completed claim after credit fails. */
+export interface FeeClaimRevertClient {
+    from(table: string): {
+        update(values: Record<string, unknown>): {
+            eq(column: string, value: unknown): {
+                eq(
+                    column: string,
+                    value: unknown,
+                ): PromiseLike<{ error: unknown }>
+            }
+        }
+    }
+}
+
 /** Outcome of a settlement attempt — drives logging + the caller's no-op path. */
-export type SettlementResult = 'claimed-and-credited' | 'claimed' | 'already-processed'
+export type SettlementResult =
+    | 'claimed-and-credited'
+    | 'claimed'
+    | 'deferred-non-creditable'
+    | 'already-processed'
 
 /**
  * Atomically claim a still-pending fee payment and credit its invoice exactly
  * once. Returns:
  *  - 'already-processed' when the compare-and-set claim transitioned no row
  *    (a concurrent/replayed callback won) — NO credit is issued;
+ *  - 'deferred-non-creditable' when Daraja reports success without the
+ *    CallbackMetadata needed to validate/credit it — the row stays pending for
+ *    stale-payment reconciliation and the caller records a durable anomaly;
  *  - 'claimed' when this invocation won the claim but the payment is not a
- *    creditable completion (non-completed status / no invoice / no metadata);
+ *    creditable completion (non-completed status / no invoice / no tenant);
  *  - 'claimed-and-credited' when this invocation won the claim AND issued the
  *    single credit RPC for the validated stored amount.
  */
@@ -120,6 +141,16 @@ export async function settleFeePayment(
     receiptNumber: string | undefined,
     isCreditableCompletion: boolean,
 ): Promise<SettlementResult> {
+    // ResultCode 0 without CallbackMetadata is not safe to settle: there is no
+    // provider amount/receipt to validate and therefore no invoice credit can
+    // follow. Crucially, do this BEFORE the pending->completed compare-and-set.
+    // Leaving the row pending keeps it visible to stale-payment reconciliation;
+    // the caller also writes a checked, durable webhook_logs anomaly while
+    // still ACKing Daraja so provider retries remain stopped.
+    if (status === 'completed' && !isCreditableCompletion) {
+        return 'deferred-non-creditable'
+    }
+
     const { data: claimedPayment, error: claimError } = await client
         .from('payments')
         .update({
@@ -173,6 +204,30 @@ export async function settleFeePayment(
     }
 
     return 'claimed'
+}
+
+/**
+ * Re-arm reconciliation after the invoice credit RPC fails. Supabase writes
+ * resolve with `{ error }`, so awaiting this update without inspecting the
+ * result would silently leave the payment completed and suppress every retry.
+ */
+export async function revertClaimedFeePayment(
+    client: FeeClaimRevertClient,
+    paymentId: string,
+): Promise<void> {
+    const { error } = await client
+        .from('payments')
+        .update({ status: 'pending', updated_at: new Date().toISOString() })
+        .eq('id', paymentId)
+        .eq('status', 'completed')
+
+    if (error) {
+        throw new Error(
+            `Payment claim revert failed for ${paymentId}: ${
+                error instanceof Error ? error.message : String(error)
+            }`,
+        )
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -415,7 +470,7 @@ if (import.meta.main) {
 // Payment processing
 // ---------------------------------------------------------------------------
 
-async function processCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {
+export async function processCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {
     const { stkCallback } = callback.Body
     const { CheckoutRequestID, ResultCode } = stkCallback
 
@@ -436,6 +491,26 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
 
     if (pendingPayment) {
         // --- Student-fee flow -------------------------------------------------
+        const hasUsableMetadata = hasUsableFeeMetadata(details)
+        if (status === 'completed' && !hasUsableMetadata) {
+            const anomaly = new Error(
+                `ResultCode 0 without usable CallbackMetadata for pending payment ${pendingPayment.id} ` +
+                `(CheckoutRequestID ${CheckoutRequestID}); left pending for reconciliation`,
+            )
+            // Check usability before amount mismatch handling: an amount with
+            // no receipt previously marked the payment failed instead of
+            // leaving the unverified success pending for reconciliation.
+            console.error('[M-Pesa Webhook] SUCCESS CALLBACK NOT CREDITABLE:', anomaly.message)
+            const persisted = await logError(supabase, callback, sourceIP, anomaly)
+            if (!persisted) {
+                console.error(
+                    '[M-Pesa Webhook] Anomaly log persistence failed; payment remains pending:',
+                    pendingPayment.id,
+                )
+            }
+            return
+        }
+
         // --- Amount validation (defence-in-depth) ----------------------------
         // The callback reports its own amount; never trust it to credit the
         // invoice. Verify it matches the stored pending amount (within 0.01
@@ -455,11 +530,20 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
                 'CheckoutRequestID:',
                 CheckoutRequestID,
             )
-            await supabase
+            const { error: mismatchUpdateError } = await supabase
                 .from('payments')
                 .update({ status: 'failed', updated_at: new Date().toISOString() })
                 .eq('id', pendingPayment.id)
                 .eq('status', 'pending')
+            if (mismatchUpdateError) {
+                throw new Error(
+                    `Failed to mark amount-mismatched payment ${pendingPayment.id}: ${
+                        mismatchUpdateError instanceof Error
+                            ? mismatchUpdateError.message
+                            : String(mismatchUpdateError)
+                    }`,
+                )
+            }
 
             await logCallback(supabase, callback, sourceIP)
             return
@@ -489,7 +573,7 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
                 pendingPayment as PendingFeePayment,
                 status,
                 details?.mpesaReceiptNumber,
-                details !== null,
+                hasUsableMetadata,
             )
         } catch (creditErr) {
             // The credit failed AFTER the claim flipped the row to 'completed'.
@@ -503,11 +587,22 @@ async function processCallback(supabase: any, callback: MpesaCallback, sourceIP:
                 pendingPayment.id,
                 creditErr,
             )
-            await supabase
-                .from('payments')
-                .update({ status: 'pending', updated_at: new Date().toISOString() })
-                .eq('id', pendingPayment.id)
-                .eq('status', 'completed')
+            try {
+                await revertClaimedFeePayment(supabase, pendingPayment.id)
+            } catch (revertError) {
+                console.error(
+                    '[M-Pesa Webhook] CRITICAL: failed to revert completed->pending for',
+                    pendingPayment.id,
+                    revertError,
+                )
+                throw new Error(
+                    `Invoice credit failed and payment claim revert failed for ${pendingPayment.id}: ${
+                        revertError instanceof Error
+                            ? revertError.message
+                            : String(revertError)
+                    }`,
+                )
+            }
             throw creditErr
         }
 
@@ -627,9 +722,28 @@ function parsePaymentStatus(resultCode: number): string {
     }
 }
 
+function hasUsableFeeMetadata(details: ReturnType<typeof extractMetadata>): boolean {
+    if (!details) return false
+
+    const amount = details.amount
+    const receipt = details.mpesaReceiptNumber
+
+    // A present-but-empty metadata envelope is no safer than a missing one:
+    // without a finite provider amount and receipt, marking the fee completed
+    // would show money as settled even though no captured amount was verified.
+    return (
+        (typeof amount === 'number' || typeof amount === 'string') &&
+        String(amount).trim().length > 0 &&
+        Number.isFinite(Number(amount)) &&
+        Number(amount) > 0 &&
+        typeof receipt === 'string' &&
+        receipt.trim().length > 0
+    )
+}
+
 function extractMetadata(callback: MpesaCallback) {
     const metadata = callback.Body.stkCallback.CallbackMetadata
-    if (!metadata) return null
+    if (!metadata || !Array.isArray(metadata.Item)) return null
 
     const getValue = (name: string) => {
         const item = metadata.Item.find(i => i.Name === name)

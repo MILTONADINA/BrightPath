@@ -12,6 +12,7 @@ import type * as ExamTypes from '@/lib/api/exams';
 import type * as _HealthTypes from '@/lib/api/health';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { toast } from 'sonner';
 
 type BehaviorIncidentParams = Record<string, string | boolean | undefined>;
 type IncidentStatus = 'pending' | 'investigating' | 'resolved' | 'dismissed';
@@ -33,10 +34,12 @@ export function useCreateHouse() {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "houses");
       const result = await createHouse(house);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "house.created", entityType: "house", entityId: result?.id, details: { name: house.house_name } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "house.created", entityType: "house", entityId: result?.id, details: { name: house.name } });
       return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    // Both house screens previously swallowed create failures, leaving the dialog as the only signal.
+    onError: (error: Error) => { toast.error(error.message || 'Failed to create house'); },
   });
 }
 
@@ -52,6 +55,8 @@ export function useAwardHousePoints() {
       return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: behaviorKeys.all }); },
+    // Award failures were rejected from mutateAsync with no user-visible feedback.
+    onError: (error: Error) => { toast.error(error.message || 'Failed to award house points'); },
   });
 }
 

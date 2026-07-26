@@ -40,6 +40,11 @@ describe('FinancePlatformWritesService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
     };
+    // settleSubscriptionPayment takes a FOR UPDATE row lock on the invoice
+    // before recomputing coverage (see subscription-invoice-lock.helper) — two
+    // concurrent partials otherwise each miss the other's insert and leave a
+    // fully-covered invoice 'partial' forever.
+    prisma.$queryRaw = jest.fn().mockResolvedValue([]);
     prisma.$transaction = jest.fn((cb: any) => cb(prisma));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -279,5 +284,39 @@ describe('FinancePlatformWritesService', () => {
       transactionId: 'TX-9',
     });
     expect(res).toEqual({ paymentId: 'sp-winner' });
+  });
+
+  // A lock taken AFTER the coverage read serializes nothing: the aggregate has
+  // already observed the stale payment set by then. Assert the ordering, not
+  // merely that a lock happened.
+  it('locks the invoice row BEFORE reading it for settlement', async () => {
+    const order: string[] = [];
+    prisma.$queryRaw = jest.fn(() => {
+      order.push('lock');
+      return Promise.resolve([]);
+    });
+    prisma.subscription_invoices.findFirst = jest.fn(() => {
+      order.push('read');
+      return Promise.resolve({ id: 'si-1', tenant_id: T, total_amount: 100 });
+    });
+    prisma.subscription_payments.aggregate = jest.fn(() => {
+      order.push('aggregate');
+      return Promise.resolve({ _sum: { amount: 100 } });
+    });
+
+    await service.recordSubscriptionPayment('u-1', 'si-1', {
+      amount: 100,
+      method: 'card',
+      transactionId: 'TX-ORDER',
+    } as any);
+
+    // recordSubscriptionPayment does an OUTER read first to resolve the tenant
+    // billed on the invoice; that one legitimately precedes the lock. What
+    // matters is that inside the settlement transaction the lock precedes both
+    // the invoice read it settles from and the coverage aggregate.
+    expect(order.indexOf('lock')).toBeLessThan(order.indexOf('aggregate'));
+    expect(order.indexOf('lock')).toBeLessThan(order.lastIndexOf('read'));
+    const sql = (prisma.$queryRaw as jest.Mock).mock.calls[0][0];
+    expect(JSON.stringify(sql.strings)).toMatch(/FOR UPDATE/i);
   });
 });

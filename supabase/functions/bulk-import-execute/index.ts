@@ -129,9 +129,8 @@ serve(async (req: Request) => {
     // (with the legacy { type, data, options } shape as a fallback). Reading the
     // wrong keys is what made every import 400 "Missing required fields".
     const body = (await req.json()) as Record<string, unknown>;
-    const { type, data, options, idempotencyKey } = normalizeImportEnvelope(
-      body,
-    );
+    const { type, data, options, idempotencyKey, mapping } =
+      normalizeImportEnvelope(body);
 
     // R48: cap the batch (parity with the backend @ArrayMaxSize) — an unbounded
     // array runs thousands of sequential account-creates, exceeds the edge
@@ -194,7 +193,16 @@ serve(async (req: Request) => {
     // gates the response-store step after the loop.
     let scopedKey: string | null = null;
     if (idempotencyKey && !options.dry_run) {
-      const candidate = buildIdempotencyKey(tenantId, idempotencyKey);
+      // entityType + mapping are part of the key: the portal passes the raw
+      // FILE hash, so re-importing the same file as a different entity, or
+      // after CORRECTING a wrong column mapping, replayed the earlier
+      // response and silently skipped the work.
+      const candidate = buildIdempotencyKey(
+        tenantId,
+        idempotencyKey,
+        type,
+        mapping,
+      );
       const outcome = await reserveIdempotency(
         {
           insert: async (r) => ({

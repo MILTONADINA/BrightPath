@@ -65,9 +65,48 @@ export type ReserveOutcome =
   | { status: "cached"; response: unknown; statusCode: number }
   | { status: "in_flight" };
 
-/** Namespaced key so distinct tenants / clients never collide on the shared PK. */
-export function buildIdempotencyKey(tenantId: string, rawKey: string): string {
-  return `bulk-import:${tenantId}:${rawKey}`;
+/**
+ * Stable, order-independent digest of the column mapping.
+ *
+ * Object key order is insertion order in JS, so `JSON.stringify(mapping)`
+ * alone would produce different strings for the same mapping depending on how
+ * the UI happened to build it — turning a replay into a re-run at random.
+ * Sorting the entries first makes the digest depend on the mapping's meaning
+ * rather than on its construction order.
+ */
+function mappingFingerprint(mapping: Record<string, unknown> | undefined): string {
+  if (!mapping) return "-";
+  return Object.entries(mapping)
+    .map(([k, v]) => `${k}=${String(v ?? "")}`)
+    .sort()
+    .join(",");
+}
+
+/**
+ * Namespaced key so distinct tenants / clients never collide on the shared PK.
+ *
+ * `entityType` and the column mapping are part of the key, not just the file
+ * digest. The portal passed the raw FILE hash as the whole key, so two
+ * genuinely different imports collided:
+ *
+ *  - The same CSV imported as `students` and then as `staff` produced one key.
+ *    The second import replayed the first's stored response and wrote nothing,
+ *    while reporting the first import's success counts.
+ *  - The fix-and-retry flow was broken outright: map a column wrong, import,
+ *    see the failures, correct the mapping, re-import the SAME file — same
+ *    key, so the corrected mapping was never applied and the caller was handed
+ *    the stale response as if it had succeeded.
+ *
+ * Deriving the key here rather than trusting the client's means no caller can
+ * reintroduce the collision.
+ */
+export function buildIdempotencyKey(
+  tenantId: string,
+  rawKey: string,
+  entityType?: string,
+  mapping?: Record<string, unknown>,
+): string {
+  return `bulk-import:${tenantId}:${entityType ?? "-"}:${mappingFingerprint(mapping)}:${rawKey}`;
 }
 
 /**

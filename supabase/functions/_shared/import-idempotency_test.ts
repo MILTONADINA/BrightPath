@@ -16,6 +16,7 @@
 import {
   assert,
   assertEquals,
+  assertNotEquals,
   assertRejects,
   assertStringIncludes,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
@@ -43,9 +44,12 @@ function fakeSelect(result: SelectResult) {
 }
 
 Deno.test("buildIdempotencyKey namespaces by tenant so tenants never collide", () => {
+  // The key gained entityType + mapping segments (see the collision tests at
+  // the bottom of this file). Absent values collapse to "-", so the shape is
+  // stable and greppable in idempotency_keys.
   assertEquals(
     buildIdempotencyKey("tenant-1", "req-abc"),
-    "bulk-import:tenant-1:req-abc",
+    "bulk-import:tenant-1:-:-:req-abc",
   );
   // Same raw key, different tenants → distinct PKs.
   assert(
@@ -173,5 +177,54 @@ Deno.test("index.ts persists the tallied response onto the reserved key", () => 
   assert(
     /update\(\{\s*response:\s*responseBody/.test(src),
     "index.ts must store responseBody onto the reserved idempotency row",
+  );
+});
+
+/**
+ * The portal passes the raw FILE hash as the whole idempotency key, so two
+ * genuinely different imports of the same file collided. The key now folds in
+ * entityType and the column mapping, derived server-side so no caller can
+ * reintroduce the collision.
+ */
+Deno.test("idempotency key: same file, different entityType => different key", () => {
+  const a = buildIdempotencyKey("t1", "filehash", "students", undefined);
+  const b = buildIdempotencyKey("t1", "filehash", "staff", undefined);
+  assertNotEquals(a, b);
+});
+
+Deno.test("idempotency key: same file, CORRECTED mapping => different key", () => {
+  // The fix-and-retry flow: import, see failures caused by a wrong column
+  // mapping, correct it, re-import the same file. Sharing a key here meant the
+  // correction was never applied and the stale response was replayed as success.
+  const wrong = buildIdempotencyKey("t1", "filehash", "students", {
+    admission_number: "Column A",
+  });
+  const fixed = buildIdempotencyKey("t1", "filehash", "students", {
+    admission_number: "Column B",
+  });
+  assertNotEquals(wrong, fixed);
+});
+
+Deno.test("idempotency key: mapping digest ignores key ORDER", () => {
+  // Object key order is insertion order, so an order-sensitive digest would
+  // turn a legitimate replay into a re-run depending on how the UI built the
+  // object — non-deterministic double-processing.
+  const one = buildIdempotencyKey("t1", "f", "students", { a: "1", b: "2" });
+  const two = buildIdempotencyKey("t1", "f", "students", { b: "2", a: "1" });
+  assertEquals(one, two);
+});
+
+Deno.test("idempotency key: identical import still replays (idempotency intact)", () => {
+  const m = { admission_number: "Column A" };
+  assertEquals(
+    buildIdempotencyKey("t1", "f", "students", m),
+    buildIdempotencyKey("t1", "f", "students", { ...m }),
+  );
+});
+
+Deno.test("idempotency key: still tenant-scoped", () => {
+  assertNotEquals(
+    buildIdempotencyKey("t1", "f", "students", undefined),
+    buildIdempotencyKey("t2", "f", "students", undefined),
   );
 });

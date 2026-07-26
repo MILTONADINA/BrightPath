@@ -93,4 +93,33 @@ describe('MFA enrolment reachability under require_mfa', () => {
     if (!name) throw new Error('disableMfa handler not found');
     expect(meta<boolean>(ALLOW_WITHOUT_MFA_KEY, p, name)).not.toBe(true);
   });
+
+  /**
+   * The mirror-image invariant. An audit pass flagged the ADMIN-only
+   * `GET /security/mfa/:userId/status` as "missing @AllowWithoutMfa", reasoning
+   * that a status endpoint should be reachable pre-enrolment. It should not:
+   * that route takes an ARBITRARY :userId and exists to inspect OTHER users, so
+   * exempting it widens the set of routes reachable without MFA for no benefit.
+   * The pre-enrolment need is already met by GET /security/2fa/status, which is
+   * @SkipRoles + @AllowWithoutMfa and covered above.
+   *
+   * Locked in both directions: the self-service route must stay exempt (or
+   * enrolment is unreachable), and the admin route must stay gated (or the
+   * bypass surface grows).
+   */
+  it('the ADMIN :userId status route is NOT MFA-exempt (self-service covers enrolment)', () => {
+    const p = proto(SecurityMfaController);
+    const name = Object.getOwnPropertyNames(p).find(
+      (n) => n.toLowerCase() === 'getmfastatus',
+    );
+    expect(name).toBeDefined();
+    expect(meta<boolean>(ALLOW_WITHOUT_MFA_KEY, p, name as string)).not.toBe(
+      true,
+    );
+  });
+
+  it('the self-service 2fa status route IS MFA-exempt', () => {
+    const p = proto(Security2faController);
+    expect(meta<boolean>(ALLOW_WITHOUT_MFA_KEY, p, 'status')).toBe(true);
+  });
 });

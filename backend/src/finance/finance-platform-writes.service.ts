@@ -16,6 +16,10 @@ import {
   findSubscriptionPaymentByReference,
 } from './subscription-payment-idempotency.helper';
 import { assertPlatformAdminCaller } from './credit-note-apply.helper';
+import {
+  applySubscriptionCoverage,
+  lockSubscriptionInvoice,
+} from './subscription-invoice-lock.helper';
 
 /**
  * Fee-profile creation (tenant-scoped) + platform-admin subscription writes
@@ -148,6 +152,11 @@ export class FinancePlatformWritesService {
     dto: RecordSubscriptionPaymentDto,
   ) {
     return this.prisma.$transaction(async (tx) => {
+      // Serialize concurrent settlements of the SAME invoice: the coverage
+      // recompute below is READ COMMITTED, so two partials each miss the
+      // other's insert and leave a fully-covered invoice 'partial' forever.
+      // Taken BEFORE the read. See subscription-invoice-lock.helper.ts.
+      await lockSubscriptionInvoice(tx, invoiceId, t);
       const inv = await tx.subscription_invoices.findFirst({
         where: { id: invoiceId, tenant_id: t },
         select: { id: true, total_amount: true },
@@ -176,22 +185,11 @@ export class FinancePlatformWritesService {
         },
         select: { id: true },
       });
-      // Recompute coverage from ALL completed payments (not just this one) so a
-      // sequence of partials correctly settles the invoice exactly when covered.
-      const agg = await tx.subscription_payments.aggregate({
-        where: { tenant_id: t, invoice_id: invoiceId, status: 'completed' },
-        _sum: { amount: true },
-      });
-      const paid = Number(agg._sum.amount ?? 0);
-      const total = Number(inv.total_amount ?? 0);
-      const settled = paid + 1e-9 >= total;
-      await tx.subscription_invoices.updateMany({
-        where: { id: invoiceId, tenant_id: t },
-        data: {
-          status: settled ? 'paid' : 'partial',
-          paid_at: settled ? now : null,
-          updated_at: now,
-        },
+      await applySubscriptionCoverage(tx, {
+        tenantId: t,
+        invoiceId,
+        total: inv.total_amount,
+        now,
       });
       return { paymentId: payment.id };
     });

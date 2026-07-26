@@ -2587,3 +2587,79 @@ that a DEFAULT alone would NOT have fixed updates even if it were expressible.
 comment "`balance` is a NULL-heavy generated column". The fee-reminder cron and
 `send-payment-reminder` should do the same, so a future NULL or stale value cannot
 suppress a reminder again. That code change is tracked with the R91 fix batch.
+
+---
+
+## R91 — the backend Lint CI step has been failing, so eslint/prettier enforce NOTHING (wired-to-nothing #6)
+
+Measured 2026-07-26 with the exact CI command, real exit code (no pipe):
+
+```
+cd backend && ./node_modules/.bin/eslint "{src,apps,libs,test}/**/*.ts" --max-warnings=0
+→ REAL EXIT: 1
+→ 412 problems (408 errors, 4 warnings) across 169 files
+→ 401 errors auto-fixable with --fix
+```
+
+`.github/workflows/backend-deploy.yml:50` runs `npm run lint:ci`, which is exactly
+that command. So the step has been red, and no PR has been gated on backend lint or
+formatting for a long time. Memory records `lint 0/0` back in May
+(`handoff_session_2026-05-04`), so this rotted after that point.
+
+This is the **sixth** instance of the highest-yield class in this audit, after:
+portal vitest wired to nothing, `--frozen-lockfile` not enforced, semgrep custom
+rules never run, the entire Deno edge suite unrun (5 red tests), and
+`.husky/pre-commit` skipped for want of a +x bit.
+
+**Attribution, measured not assumed:** of the 169 dirty files, **158 were not
+touched by the last 6 commits** — the rot is overwhelmingly pre-existing. 11 were
+touched by this session's rounds and are mine to clean.
+
+### Why this is NOT a one-command fix
+
+`npm run lint` is `eslint --fix`, and prettier reflows long lines into multi-line
+form, which ADDS lines. Ten files sit close enough to their god-file cap that
+formatting pushes them over, converting a lint error into a CI **gate** failure:
+
+| file | now | after --fix | cap | over |
+|---|---|---|---|---|
+| `enrollments/enrollments-mutations.service.ts` | 200 | 210 | 200 | +10 |
+| `boarding/boarding-exeat.service.ts` | 200 | 206 | 200 | +6 |
+| `departments/departments.service.ts` | 200 | 204 | 200 | +4 |
+| `entitlements/entitlements-quota.service.ts` | 200 | 204 | 200 | +4 |
+| `grades/grades-enrollments.service.ts` | 199 | 202 | 200 | +2 |
+| `institution/services/jss-clubs.service.ts` | 199 | 202 | 200 | +2 |
+| `finance/payments-gateway.service.ts` | 199 | 202 | 200 | +2 |
+| `communication/communication-broadcast-dispatch.service.ts` | 199 | 202 | 200 | +2 |
+| `assets/assets.service.ts` | 200 | 202 | 200 | +2 |
+| `students/students-profile.service.ts` | 198 | 201 | 200 | +1 |
+
+So a naive `npm run lint` today turns a dead check into a broken build. Each of
+those ten needs the CLAUDE.md extraction treatment (move a cohesive block into a new
+uncapped `-helper.ts`), NOT comment deletion — several of those comments document
+live invariants.
+
+### Recommended sequence
+
+1. Extract the ten files above so each has headroom, verifying gate [1] of
+   `scripts/ci-local-gates.sh` after each.
+2. Run one `prettier --write` sweep over `backend/src`, then re-check every
+   `*.service.ts`/`*.controller.ts` line count (more files may land at their cap
+   once formatting shifts).
+3. Fix the ~7 non-prettier errors individually (including
+   `timetable-conflict-guard.ts` `excludeId` — see the separate note below).
+4. Only then is `lint:ci` a real gate. Add it to `scripts/ci-local-gates.sh` so it
+   is checked locally too, since a CI-only check is how this rotted unnoticed.
+
+### Related, smaller, and worth fixing with it
+
+`backend/src/timetable/timetable-conflict-guard.ts` declares an `excludeId`
+parameter that the function body never reads, while its own docstring claims
+"`excludeId` is the UPDATE path's own row — it must not be counted as a conflict
+against itself (a no-op save would otherwise 409)." That claim is false for this
+function. The real self-exclusion lives in
+`timetable-update-conflict-guard.ts` (`id: { not: excludeId }`), so there is **no
+live bug** — but a future caller passing `excludeId` here would reasonably believe
+self-exclusion happens and it would not. Either thread the parameter into
+`overlapWhere` or delete it and the false docstring sentence. Predates R90
+(present at HEAD~2).

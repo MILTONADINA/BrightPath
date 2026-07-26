@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformRevenueSeriesService } from './platform-revenue-series.service';
+import { PlatformRevenueFxService } from './platform-revenue-fx.service';
+import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('PlatformRevenueSeriesService', () => {
@@ -10,6 +12,9 @@ describe('PlatformRevenueSeriesService', () => {
     payments: { findMany: jest.Mock; groupBy: jest.Mock };
     country_presets: { findMany: jest.Mock };
   };
+  // The REAL fx service is used (only its rate SOURCE is mocked) so these tests
+  // exercise the actual currency grouping/conversion, not a stub of it.
+  let rates: { getRate: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -18,10 +23,13 @@ describe('PlatformRevenueSeriesService', () => {
       payments: { findMany: jest.fn(), groupBy: jest.fn() },
       country_presets: { findMany: jest.fn() },
     };
+    rates = { getRate: jest.fn().mockResolvedValue({ rate: null }) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformRevenueSeriesService,
+        PlatformRevenueFxService,
+        { provide: BillingCurrencyRatesService, useValue: rates },
         { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
@@ -84,6 +92,52 @@ describe('PlatformRevenueSeriesService', () => {
       const result = await service.getMonthlyRevenue();
       expect(result).toHaveLength(12);
       expect(result.every((r) => r.revenue === 0)).toBe(true);
+      expect(result.every((r) => r.currency === 'KES')).toBe(true);
+    });
+
+    it('converts a month that mixes currencies instead of summing them raw', async () => {
+      const now = new Date();
+      const thisMonth = new Date(now.getFullYear(), now.getMonth(), 15);
+      prisma.payments.findMany.mockResolvedValue([
+        { amount: 500000, currency: 'KES', payment_date: thisMonth },
+        { amount: 500000, currency: 'NGN', payment_date: thisMonth },
+      ]);
+      rates.getRate.mockImplementation(({ from }: { from: string }) =>
+        Promise.resolve({ rate: from === 'NGN' ? 0.0836 : null }),
+      );
+
+      const result = await service.getMonthlyRevenue();
+      const last = result[result.length - 1];
+
+      // 500,000 KES + 41,800 KES, NOT 1,000,000 of no currency.
+      expect(last.revenue).toBe(541800);
+      expect(last.currency).toBe('KES');
+      expect(last.mixedCurrency).toBe(true);
+      expect(last.byCurrency).toEqual([
+        { currency: 'KES', revenue: 500000 },
+        { currency: 'NGN', revenue: 500000 },
+      ]);
+      // currency must be SELECTED — the bug was that it was not.
+      expect(prisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          select: { amount: true, payment_date: true, currency: true },
+        }),
+      );
+    });
+
+    it('reports a month whose currency has no rate instead of assuming parity', async () => {
+      const now = new Date();
+      const thisMonth = new Date(now.getFullYear(), now.getMonth(), 2);
+      prisma.payments.findMany.mockResolvedValue([
+        { amount: 900000, currency: 'GHS', payment_date: thisMonth },
+      ]);
+      rates.getRate.mockResolvedValue({ rate: null });
+
+      const last = (await service.getMonthlyRevenue()).at(-1)!;
+
+      expect(last.revenue).toBe(0);
+      expect(last.unconvertedCurrencies).toEqual(['GHS']);
+      expect(last.byCurrency).toEqual([{ currency: 'GHS', revenue: 900000 }]);
     });
   });
 
@@ -218,6 +272,64 @@ describe('PlatformRevenueSeriesService', () => {
       const result = await service.getRevenueByCountry();
       expect(result[0].revenue).toBe(0);
       expect(result[0].percentage).toBe(0);
+    });
+
+    it('compares countries in one currency so `percentage` is real arithmetic', async () => {
+      // Kenya collected 500,000 KES (~USD 3,850); Nigeria collected 500,000 NGN
+      // (~USD 320). The raw sum made them a 50/50 split of platform revenue.
+      prisma.payments.groupBy.mockResolvedValue([
+        { tenant_id: 'tke', currency: 'KES', _sum: { amount: 500000 } },
+        { tenant_id: 'tng', currency: 'NGN', _sum: { amount: 500000 } },
+      ]);
+      prisma.tenants.findMany.mockResolvedValue([
+        { id: 'tke', country_code: 'KE' },
+        { id: 'tng', country_code: 'NG' },
+      ]);
+      prisma.country_presets.findMany.mockResolvedValue([
+        { id: 'KE', name: 'Kenya' },
+        { id: 'NG', name: 'Nigeria' },
+      ]);
+      rates.getRate.mockImplementation(({ from }: { from: string }) =>
+        Promise.resolve({ rate: from === 'NGN' ? 0.0836 : null }),
+      );
+
+      const result = await service.getRevenueByCountry();
+      const kenya = result.find((r) => r.country_code === 'KE');
+      const nigeria = result.find((r) => r.country_code === 'NG');
+
+      expect(kenya).toMatchObject({ revenue: 500000, currency: 'KES' });
+      expect(nigeria).toMatchObject({
+        revenue: 41800,
+        currency: 'KES',
+        byCurrency: [{ currency: 'NGN', revenue: 500000 }],
+        unconvertedCurrencies: [],
+      });
+      // 41,800 / 541,800 = 7.72%, not 50%.
+      expect(nigeria?.percentage).toBe(7.72);
+      expect(kenya?.percentage).toBe(92.28);
+    });
+
+    it('flags a country whose currency has no rate', async () => {
+      prisma.payments.groupBy.mockResolvedValue([
+        { tenant_id: 'tgh', currency: 'GHS', _sum: { amount: 900000 } },
+      ]);
+      prisma.tenants.findMany.mockResolvedValue([
+        { id: 'tgh', country_code: 'GH' },
+      ]);
+      prisma.country_presets.findMany.mockResolvedValue([]);
+      rates.getRate.mockResolvedValue({ rate: null });
+
+      const result = await service.getRevenueByCountry();
+
+      expect(result[0]).toMatchObject({
+        country_code: 'GH',
+        revenue: 0,
+        currency: 'KES',
+        unconvertedCurrencies: ['GHS'],
+      });
+      expect(result[0].byCurrency).toEqual([
+        { currency: 'GHS', revenue: 900000 },
+      ]);
     });
   });
 });

@@ -180,16 +180,80 @@ if [ -n "$HOOK_BAD" ]; then
   fail=1
 else echo "PASS"; fi
 
-hr; echo "[14] No .gitignore'd files inside SOURCE trees. A bare 'reports/' rule"
-echo "     (meant for generated output) matched every directory of that name,"
-echo "     silently swallowing apps/portal/src/components/reports/ and two whole"
-echo "     test suites. Files added BEFORE the rule stayed tracked so it looked"
-echo "     fine, while anything added after vanished: ClassReportCard.tsx"
-echo "     imported ./classReportExport, which was never committed — a clean"
-echo "     checkout could not build the portal. An ignore rule that hides source"
-echo "     fails silently and in the one place nobody looks."
+hr; echo "[14] No .gitignore rule can hide files inside SOURCE trees. A bare"
+echo "     'reports/' rule swallowed report components and tests, leaving the"
+echo "     portal unable to build from a clean checkout."
+echo "     [14a] CI rule audit (works in a fresh checkout):"
+# CI cannot observe an ignored file that was never committed. Feed the tracked
+# source inventory through Git's own ignore matcher instead: an unanchored rule
+# colliding with an existing source path would also silently hide new siblings,
+# recreating the missing report components that broke clean-clone portal builds.
+python3 - <<'PY'
+import re
+import subprocess
+import sys
+
+source_path = re.compile(
+    rb"^(?:apps/[^/]+/src|backend/src|packages/[^/]+/src|supabase/functions)(?:/|$)"
+)
+
+try:
+    tracked = subprocess.run(
+        ["git", "ls-files", "-z"],
+        check=True,
+        stdout=subprocess.PIPE,
+    ).stdout.split(b"\0")
+    candidates = [path for path in tracked if path and source_path.match(path)]
+    result = subprocess.run(
+        ["git", "check-ignore", "--no-index", "--verbose", "-z", "--stdin"],
+        input=b"\0".join(candidates) + (b"\0" if candidates else b""),
+        stdout=subprocess.PIPE,
+    )
+except (OSError, subprocess.CalledProcessError) as error:
+    print(f"FAIL: could not audit .gitignore rules: {error}")
+    sys.exit(1)
+
+# git check-ignore returns 1 when no candidate is ignored; only values above 1
+# mean the audit itself failed.
+if result.returncode not in (0, 1):
+    print(f"FAIL: git check-ignore exited {result.returncode}")
+    sys.exit(1)
+
+fields = result.stdout.split(b"\0")
+if fields and fields[-1] == b"":
+    fields.pop()
+if len(fields) % 4:
+    print("FAIL: unexpected git check-ignore --verbose output")
+    sys.exit(1)
+
+collisions = {}
+for index in range(0, len(fields), 4):
+    origin, line_number, pattern, path = (
+        field.decode("utf-8", "surrogateescape")
+        for field in fields[index : index + 4]
+    )
+    # Comments and blank lines never reach Git's matcher. A leading "!" is an
+    # exception, while an escaped "\\!" remains a real (and unanchored) pattern.
+    if not origin.endswith(".gitignore") or pattern.startswith(("!", "/")):
+        continue
+    collisions.setdefault((origin, line_number, pattern), path)
+
+if collisions:
+    print("FAIL: unanchored .gitignore rule(s) match tracked source paths:")
+    for (origin, line_number, pattern), path in sorted(collisions.items()):
+        print(f"  {origin}:{line_number}: {pattern!r} matches {path}")
+    print("  Anchor repository-output rules at '/' (for example, '/reports/').")
+    sys.exit(1)
+
+print("PASS")
+PY
+[ $? -ne 0 ] && fail=1
+
+echo "     [14b] LOCAL ONLY working-tree audit (useful before pushing):"
+# This half catches ignored, untracked files that exist on a developer machine,
+# but it is necessarily empty in CI when the ignore rule prevented checkout.
 IGNORED_SRC=$(git status --porcelain --ignored \
-  apps/portal/src apps/marketing/src backend/src supabase/functions 2>/dev/null \
+  -- apps/*/src backend/src packages/*/src supabase/functions 2>/dev/null \
   | grep '^!!' | grep -v node_modules | sed 's/^!! //')
 if [ -n "$IGNORED_SRC" ]; then
   echo "FAIL: ignored path(s) inside a source tree — absent from a clean clone:"

@@ -14,6 +14,8 @@ import { PlatformInsightsService } from './platform-insights.service';
 import { PlatformRevenueService } from './platform-revenue.service';
 import { PlatformRevenueSeriesService } from './platform-revenue-series.service';
 import { PlatformRevenueBillingService } from './platform-revenue-billing.service';
+import { PlatformRevenueFxService } from './platform-revenue-fx.service';
+import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformTenantPrincipalService } from './platform-tenant-principal.service';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
@@ -52,6 +54,12 @@ import { PrismaModule } from '../prisma/prisma.module';
     PlatformRevenueService,
     PlatformRevenueSeriesService,
     PlatformRevenueBillingService,
+    PlatformRevenueFxService,
+    // Registered locally rather than imported from BillingModule: it is a
+    // stateless read-only reader over currency_rates, so a module-scoped
+    // instance is equivalent and the platform module stays decoupled from the
+    // whole billing subsystem (controllers, Stripe wiring, …).
+    BillingCurrencyRatesService,
     PlatformTenantsService,
     PlatformTenantPrincipalService,
     PlatformTenantAnalyticsService,

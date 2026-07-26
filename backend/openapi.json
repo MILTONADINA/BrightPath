@@ -11864,6 +11864,37 @@
         ]
       }
     },
+    "/api/v1/communication/messages/stats": {
+      "get": {
+        "description": "Tenant- and caller-scoped counts: sent, received (excluding deleted), unread, and total. Powers the portal messaging dashboard KPI cards.",
+        "operationId": "MessagesController_getStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Message counters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommMessageStatsResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller has no tenant context"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Message counters for the authenticated user's own mailbox",
+        "tags": [
+          "Messages"
+        ]
+      }
+    },
     "/api/v1/communication/messages/{id}/read": {
       "patch": {
         "operationId": "MessagesController_markAsRead",
@@ -23018,6 +23049,19 @@
             "required": true,
             "in": "query",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "serviceDue",
+            "required": false,
+            "in": "query",
+            "description": "Only vehicles whose next service date has arrived or passed",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
               "type": "string"
             }
           }
@@ -57206,6 +57250,41 @@
         "required": [
           "paymentId",
           "invoiceId"
+        ]
+      },
+      "CommMessageStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "number",
+            "description": "Messages the caller sent (messages.sender_id = caller)",
+            "example": 12,
+            "minimum": 0
+          },
+          "received": {
+            "type": "number",
+            "description": "Messages addressed to the caller and not deleted-for-them (message_recipients rows with deleted_at IS NULL)",
+            "example": 34,
+            "minimum": 0
+          },
+          "unread": {
+            "type": "number",
+            "description": "Subset of `received` the caller has not opened (read_at IS NULL)",
+            "example": 5,
+            "minimum": 0
+          },
+          "total": {
+            "type": "number",
+            "description": "sent + received",
+            "example": 46,
+            "minimum": 0
+          }
+        },
+        "required": [
+          "sent",
+          "received",
+          "unread",
+          "total"
         ]
       },
       "CommCreateMessageDto": {

@@ -43,7 +43,7 @@ import {
   AlumniDirectory,
   DonationsTable,
   AlumniEvents,
-  MentorsList,
+  CareerNetworkList,
 } from '@/pages/alumni/AlumniTabContent';
 import type { AlumnusRecord, DonationRecord, EventRecord } from '@/pages/alumni/AlumniTabContent';
 
@@ -57,15 +57,20 @@ function Wrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Shaped like a row that has been through lib/api/alumni-mapper: occupation /
+// company / location / degree are DERIVED (they are not columns), and the only
+// real consent flag is is_contactable. No is_willing_to_mentor / bio — those
+// columns do not exist.
 const sampleAlumnus: AlumnusRecord = {
   id: 'a1',
+  full_name: 'John Doe',
   graduation_year: 2020,
+  degree_earned: 'BSc Engineering',
   current_occupation: 'Engineer',
   current_company: 'Acme',
-  current_location: 'Nairobi',
-  is_willing_to_mentor: true,
+  current_location: 'Nairobi, KE',
+  is_contactable: true,
   linkedin_url: 'https://linkedin.com/in/test',
-  bio: 'Passionate engineer',
   students: { first_name: 'John', last_name: 'Doe' },
 };
 
@@ -97,16 +102,38 @@ describe('AlumniDirectory', () => {
     expect(document.body).toBeTruthy();
   });
 
-  it('renders alumni cards', () => {
+  it('renders the derived occupation, company, location and degree in the card body', () => {
+    // Regression: these four came from columns that do not exist, so every
+    // guard short-circuited and each card was a name plus "Class of YYYY" with
+    // a completely empty body.
     render(<AlumniDirectory alumni={[sampleAlumnus]} />, { wrapper: Wrapper });
-    expect(screen.getByText(/John/)).toBeTruthy();
-    expect(screen.getByText(/Engineer/)).toBeTruthy();
-    expect(screen.getByText('Available for Mentorship')).toBeTruthy();
+    expect(screen.getByText(/John Doe/)).toBeTruthy();
+    expect(screen.getByText(/Engineer$/)).toBeTruthy();
+    expect(screen.getByText(/Acme/)).toBeTruthy();
+    expect(screen.getByText(/Nairobi, KE/)).toBeTruthy();
+    expect(screen.getByText(/BSc Engineering/)).toBeTruthy();
   });
 
   it('renders class year', () => {
     render(<AlumniDirectory alumni={[sampleAlumnus]} />, { wrapper: Wrapper });
     expect(screen.getByText(/Class of 2020/)).toBeTruthy();
+  });
+
+  it('badges an opt-out, and does NOT badge the default-true contactable case', () => {
+    // is_contactable is NOT NULL DEFAULT true, so badging the true case (as the
+    // old "Available for Mentorship" badge would have, had that column existed)
+    // would label every alumnus. Only the opt-out is actionable.
+    render(<AlumniDirectory alumni={[sampleAlumnus]} />, { wrapper: Wrapper });
+    expect(screen.queryByText('Opted out of contact')).toBeNull();
+    expect(screen.queryByText('Available for Mentorship')).toBeNull();
+  });
+
+  it('warns when an alumnus opted out of contact', () => {
+    render(
+      <AlumniDirectory alumni={[{ ...sampleAlumnus, is_contactable: false }]} />,
+      { wrapper: Wrapper },
+    );
+    expect(screen.getByText('Opted out of contact')).toBeTruthy();
   });
 });
 
@@ -143,15 +170,24 @@ describe('AlumniEvents', () => {
   });
 });
 
-describe('MentorsList', () => {
-  it('renders without crashing with empty list', () => {
-    render(<MentorsList alumni={[]} />, { wrapper: Wrapper });
-    expect(document.body).toBeTruthy();
+describe('CareerNetworkList', () => {
+  it('explains itself when empty instead of rendering a blank grid', () => {
+    render(<CareerNetworkList alumni={[]} />, { wrapper: Wrapper });
+    expect(screen.getByText('No career profiles yet')).toBeTruthy();
   });
 
-  it('renders mentor cards with LinkedIn link', () => {
-    render(<MentorsList alumni={[sampleAlumnus]} />, { wrapper: Wrapper });
+  it('renders career cards with the derived employment and a LinkedIn link', () => {
+    render(<CareerNetworkList alumni={[sampleAlumnus]} />, { wrapper: Wrapper });
+    expect(screen.getByText(/John Doe/)).toBeTruthy();
+    expect(screen.getByText(/Acme/)).toBeTruthy();
     expect(screen.getByText('LinkedIn Profile')).toBeTruthy();
-    expect(screen.getByText('Passionate engineer')).toBeTruthy();
+  });
+
+  it('does not render a link for a javascript: linkedin_url', () => {
+    render(
+      <CareerNetworkList alumni={[{ ...sampleAlumnus, linkedin_url: 'javascript:alert(1)' }]} />,
+      { wrapper: Wrapper },
+    );
+    expect(screen.queryByText('LinkedIn Profile')).toBeNull();
   });
 });

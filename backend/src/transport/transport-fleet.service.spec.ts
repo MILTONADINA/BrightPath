@@ -16,6 +16,11 @@ describe('TransportFleetService (vehicle delete guard)', () => {
   let service: TransportFleetService;
 
   const mockPrismaService = {
+    // Vehicle reads derive `service_due` from next_service_due against the
+    // TENANT-LOCAL calendar day, which reads tenants.timezone.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     transport_vehicles: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -150,5 +155,74 @@ describe('TransportFleetService (vehicle delete guard)', () => {
       mockPrismaService.transport_vehicles.findMany.mock.calls[0][0].include
         .driver_vehicle_assignments.where,
     ).toEqual({ end_date: null });
+  });
+
+  /**
+   * The portal fleet card guards its "Service due" warning on
+   * `vehicle.service_due`, and its "vehicles due service" view sends
+   * ?serviceDue=true. Neither existed on this path: there is no service_due
+   * column, and findAllVehicles read only status/search — so the warning could
+   * never render and the filtered view returned the WHOLE fleet.
+   */
+  describe('service_due (derived) and the ?serviceDue filter', () => {
+    // Africa/Nairobi is UTC+3; at 09:00 UTC the tenant-local day is 2026-07-26.
+    const at = new Date('2026-07-26T09:00:00.000Z');
+    const localDayStart = new Date('2026-07-26T00:00:00.000Z');
+
+    beforeEach(() => jest.useFakeTimers().setSystemTime(at));
+    afterEach(() => jest.useRealTimers());
+
+    it('derives service_due per row on the list read', async () => {
+      mockPrismaService.transport_vehicles.findMany.mockResolvedValue([
+        { id: 'v1', next_service_due: new Date('2026-07-20T00:00:00.000Z') },
+        { id: 'v2', next_service_due: new Date('2026-07-26T00:00:00.000Z') },
+        { id: 'v3', next_service_due: new Date('2026-08-20T00:00:00.000Z') },
+        { id: 'v4', next_service_due: null },
+      ]);
+
+      const rows = await service.findAllVehicles('tenant-1');
+
+      // overdue, due today (inclusive), future, never scheduled
+      expect(rows.map((r) => r.service_due)).toEqual([
+        true,
+        true,
+        false,
+        false,
+      ]);
+    });
+
+    it('filters server-side on the tenant-local day when serviceDue is set', async () => {
+      mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
+
+      await service.findAllVehicles('tenant-1', { serviceDue: true });
+
+      expect(
+        mockPrismaService.transport_vehicles.findMany.mock.calls[0][0].where,
+      ).toEqual({
+        tenant_id: 'tenant-1',
+        next_service_due: { not: null, lte: localDayStart },
+      });
+    });
+
+    it('does not constrain the due date when the filter is absent', async () => {
+      mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
+
+      await service.findAllVehicles('tenant-1');
+
+      expect(
+        mockPrismaService.transport_vehicles.findMany.mock.calls[0][0].where,
+      ).toEqual({ tenant_id: 'tenant-1' });
+    });
+
+    it('carries service_due on the detail read too', async () => {
+      mockPrismaService.transport_vehicles.findFirst.mockResolvedValue({
+        id: 'v1',
+        next_service_due: new Date('2026-07-01T00:00:00.000Z'),
+      });
+
+      const vehicle = await service.findVehicleById('v1', 'tenant-1');
+
+      expect(vehicle.service_due).toBe(true);
+    });
   });
 });

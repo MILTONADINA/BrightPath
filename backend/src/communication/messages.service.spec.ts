@@ -2,10 +2,12 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { MessagesService } from './messages.service';
 import { MessagesThreadService } from './messages-thread.service';
+import { MessagesStatsService } from './messages-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('Communication MessagesService', () => {
   let service: MessagesService;
+  let statsService: MessagesStatsService;
 
   const mockPrismaService = {
     messages: {
@@ -20,6 +22,7 @@ describe('Communication MessagesService', () => {
       createMany: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
+      count: jest.fn(),
     },
     profiles: {
       findUnique: jest.fn(),
@@ -33,11 +36,13 @@ describe('Communication MessagesService', () => {
       providers: [
         MessagesService,
         MessagesThreadService,
+        MessagesStatsService,
         { provide: PrismaService, useValue: mockPrismaService },
       ],
     }).compile();
 
     service = module.get<MessagesService>(MessagesService);
+    statsService = module.get<MessagesStatsService>(MessagesStatsService);
   });
 
   afterEach(() => {
@@ -544,6 +549,62 @@ describe('Communication MessagesService', () => {
       });
       expect(replyRecipientSelect.email).toBeUndefined();
       expect(repliesArg.include.users.select.email).toBe(true);
+    });
+  });
+
+  // ========== GET STATS ==========
+
+  describe('getStats', () => {
+    it('delegates to MessagesStatsService and returns its mailbox counters', async () => {
+      mockPrismaService.messages.count.mockResolvedValue(7);
+      mockPrismaService.message_recipients.count
+        .mockResolvedValueOnce(4)
+        .mockResolvedValueOnce(2);
+      const delegate = jest.spyOn(statsService, 'getStats');
+
+      await expect(
+        service.getStats('caller-17', 'tenant-42'),
+      ).resolves.toEqual({
+        sent: 7,
+        received: 4,
+        unread: 2,
+        total: 11,
+      });
+      expect(delegate).toHaveBeenCalledWith('caller-17', 'tenant-42');
+    });
+
+    it('threads the caller and tenant through every delegated count query', async () => {
+      mockPrismaService.messages.count.mockResolvedValue(3);
+      mockPrismaService.message_recipients.count
+        .mockResolvedValueOnce(5)
+        .mockResolvedValueOnce(1);
+
+      await service.getStats('caller-23', 'tenant-84');
+
+      // Prisma bypasses RLS: losing either value here makes the dashboard show
+      // another tenant's mailbox totals to the signed-in user.
+      expect(mockPrismaService.messages.count).toHaveBeenCalledWith({
+        where: { tenant_id: 'tenant-84', sender_id: 'caller-23' },
+      });
+      expect(
+        mockPrismaService.message_recipients.count,
+      ).toHaveBeenNthCalledWith(1, {
+        where: {
+          recipient_id: 'caller-23',
+          deleted_at: null,
+          messages: { tenant_id: 'tenant-84' },
+        },
+      });
+      expect(
+        mockPrismaService.message_recipients.count,
+      ).toHaveBeenNthCalledWith(2, {
+        where: {
+          recipient_id: 'caller-23',
+          deleted_at: null,
+          read_at: null,
+          messages: { tenant_id: 'tenant-84' },
+        },
+      });
     });
   });
 

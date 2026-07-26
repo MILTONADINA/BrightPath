@@ -70,7 +70,7 @@ describe('TransportController', () => {
       controller.findAllVehicles(mockReq(), 'active', 'bus');
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
-        { status: 'active', search: 'bus' },
+        { status: 'active', search: 'bus', serviceDue: false },
       );
     });
 
@@ -78,7 +78,26 @@ describe('TransportController', () => {
       controller.findAllVehicles(mockReq());
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
         'tenant-1',
-        { status: undefined, search: undefined },
+        { status: undefined, search: undefined, serviceDue: false },
+      );
+    });
+
+    // The portal's "vehicles due service" view sends ?serviceDue=true. The param
+    // was undeclared here, so it was dropped and the endpoint answered with the
+    // ENTIRE fleet — every vehicle looked overdue for service.
+    it('forwards ?serviceDue=true as a real filter', () => {
+      controller.findAllVehicles(mockReq(), undefined, undefined, 'true');
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
+        'tenant-1',
+        { status: undefined, search: undefined, serviceDue: true },
+      );
+    });
+
+    it('treats any other ?serviceDue value as unfiltered', () => {
+      controller.findAllVehicles(mockReq(), undefined, undefined, 'yes');
+      expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith(
+        'tenant-1',
+        { status: undefined, search: undefined, serviceDue: false },
       );
     });
   });
@@ -129,6 +148,7 @@ describe('TransportController', () => {
       expect(mockTransportService.findAllVehicles).toHaveBeenCalledWith('', {
         status: undefined,
         search: undefined,
+        serviceDue: false,
       });
     });
     it('findVehicle with missing tenant_id', () => {

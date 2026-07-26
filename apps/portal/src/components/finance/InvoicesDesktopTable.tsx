@@ -30,7 +30,7 @@ interface InvoicesDesktopTableProps {
     invoice_number: string;
     student_id: string;
     total_amount: number;
-    amount_paid?: number | null;
+    paid_amount: number;
     due_date?: string | null;
     status: string;
     students?: {
@@ -89,7 +89,9 @@ export function InvoicesDesktopTable({
         <TableBody>
           {invoices?.length > 0 ? (
             invoices.map((invoice) => {
-              const balance = invoice.total_amount - (invoice.amount_paid || 0);
+              // The normalized field prevents settled rows from showing their
+              // face value as due and re-enabling M-Pesa/Card payment actions.
+              const balance = invoice.total_amount - invoice.paid_amount;
               const hasBalance = balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
 
               return (
@@ -106,7 +108,7 @@ export function InvoicesDesktopTable({
                   </TableCell>
                   <TableCell>${invoice.total_amount.toLocaleString()}</TableCell>
                   <TableCell>
-                    ${(invoice.amount_paid || 0).toLocaleString()}
+                    ${invoice.paid_amount.toLocaleString()}
                   </TableCell>
                   <TableCell>
                     ${balance.toLocaleString()}

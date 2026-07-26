@@ -3,6 +3,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { assertVehicleHasNoHistory } from './transport-delete-guard.helper';
+import {
+  buildVehicleWhere,
+  resolveServiceDueCutoff,
+  withServiceDue,
+  withServiceDueList,
+  VehicleListFilters,
+} from './vehicle-service-due.helper';
 
 // Shared by findAllVehicles + findVehicleById (identical projection); hoisted so
 // the two call sites can't drift and the file stays under the 200-line cap.
@@ -37,28 +44,12 @@ export class TransportFleetService {
     });
   }
 
-  async findAllVehicles(
-    tenantId: string,
-    filters?: { status?: string; search?: string },
-  ) {
-    const where: Prisma.transport_vehiclesWhereInput = { tenant_id: tenantId };
-
-    if (filters?.status) where.status = filters.status;
-    if (filters?.search) {
-      where.OR = [
-        {
-          vehicle_registration: {
-            contains: filters.search,
-            mode: 'insensitive',
-          },
-        },
-        { make: { contains: filters.search, mode: 'insensitive' } },
-        { model: { contains: filters.search, mode: 'insensitive' } },
-      ];
-    }
-
-    return this.prisma.transport_vehicles.findMany({
-      where,
+  async findAllVehicles(tenantId: string, filters?: VehicleListFilters) {
+    // `service_due` is DERIVED, not a column, and the ?serviceDue= filter used to
+    // be dropped silently — see vehicle-service-due.helper.ts for both.
+    const cutoff = await resolveServiceDueCutoff(this.prisma, tenantId);
+    const vehicles = await this.prisma.transport_vehicles.findMany({
+      where: buildVehicleWhere(tenantId, cutoff, filters),
       include: {
         driver_vehicle_assignments: {
           where: { end_date: null },
@@ -70,6 +61,7 @@ export class TransportFleetService {
       orderBy: { vehicle_registration: 'asc' },
       take: 100,
     });
+    return withServiceDueList(vehicles, cutoff);
   }
 
   async findVehicleById(id: string, tenantId: string) {
@@ -84,7 +76,10 @@ export class TransportFleetService {
       },
     });
     if (!vehicle) throw new NotFoundException('Vehicle not found');
-    return vehicle;
+    // Detail reads carry the same derived flag as the list, so the fleet card and
+    // the vehicle drawer can't disagree about whether a service is due.
+    const cutoff = await resolveServiceDueCutoff(this.prisma, tenantId);
+    return withServiceDue(vehicle, cutoff);
   }
 
   async updateVehicle(

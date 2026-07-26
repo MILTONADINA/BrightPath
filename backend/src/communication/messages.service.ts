@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { MessagesThreadService } from './messages-thread.service';
+import { MessagesStatsService } from './messages-stats.service';
 
 /**
  * Communication Messages Service
@@ -20,6 +21,7 @@ export class MessagesService {
   constructor(
     private prisma: PrismaService,
     private threadService: MessagesThreadService,
+    private statsService: MessagesStatsService,
   ) {}
 
   async create(data: CreateMessageDto, senderId: string) {
@@ -172,5 +174,11 @@ export class MessagesService {
 
   getThread(parentMessageId: string, userId: string, tenantId: string) {
     return this.threadService.getThread(parentMessageId, userId, tenantId);
+  }
+
+  // ── Delegated to MessagesStatsService ──
+
+  getStats(userId: string, tenantId: string) {
+    return this.statsService.getStats(userId, tenantId);
   }
 }

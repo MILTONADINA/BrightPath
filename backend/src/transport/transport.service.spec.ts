@@ -207,7 +207,8 @@ describe('TransportService', () => {
 
       const result = await service.findAllVehicles('tenant-1');
 
-      expect(result).toEqual(vehicles);
+      // Each row carries the derived service_due flag (no such column exists).
+      expect(result).toEqual([{ ...vehicles[0], service_due: false }]);
       expect(
         mockPrismaService.transport_vehicles.findMany,
       ).toHaveBeenCalledWith(
@@ -275,11 +276,13 @@ describe('TransportService', () => {
   });
 
   describe('findVehicleById', () => {
-    it('should return vehicle when found', async () => {
+    it('should return vehicle when found, carrying the derived service_due flag', async () => {
       const vehicle = { id: 'v-1', tenant_id: 'tenant-1' };
       mockPrismaService.transport_vehicles.findFirst.mockResolvedValue(vehicle);
       const result = await service.findVehicleById('v-1', 'tenant-1');
-      expect(result).toEqual(vehicle);
+      // service_due is DERIVED (no such column); the portal fleet card guards its
+      // "Service due" warning on it, so it must be present on detail reads too.
+      expect(result).toEqual({ ...vehicle, service_due: false });
     });
 
     it('should throw NotFoundException when vehicle not found', async () => {

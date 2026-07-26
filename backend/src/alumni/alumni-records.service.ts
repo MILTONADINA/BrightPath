@@ -49,12 +49,12 @@ export class AlumniRecordsService {
         { current_email: { contains: filters.search, mode: 'insensitive' } },
       ];
     }
-
     return this.prisma.alumni.findMany({
       where,
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
-        alumni_employment: { orderBy: { start_date: 'desc' }, take: 1 },
+        // Prefer current jobs and real dates; otherwise the directory shows a stale employer.
+        alumni_employment: { orderBy: [{ is_current: 'desc' }, { start_date: { sort: 'desc', nulls: 'last' } }], take: 1 },
       },
       orderBy: { graduation_year: 'desc' },
       take: 100,

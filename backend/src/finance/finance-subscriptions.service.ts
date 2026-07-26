@@ -1,14 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 
 const n = (v: unknown) => Number(v ?? 0);
 
 type InvRow = {
   id: string;
   tenant_id: string;
+  invoice_number: string;
   amount: unknown;
   total_amount: unknown;
+  currency: string | null;
   status: string | null;
   due_date: Date | null;
   paid_at: Date | null;
@@ -35,7 +38,15 @@ export class FinanceSubscriptionsService {
     return {
       id: i.id,
       tenant_id: i.tenant_id,
+      // The portal Billing Dashboard renders an "Invoice" column; without this
+      // field it was blank on every row (the DTO omitted it even though
+      // subscription_invoices.invoice_number is NOT NULL, and billingHistory
+      // below already surfaces it).
+      invoice_number: i.invoice_number,
       amount: n(i.total_amount ?? i.amount),
+      // Without the invoice's denomination, KES/NGN subscription rows were
+      // rendered with a "$" in the Billing Dashboard and misstated what was due.
+      currency: i.currency ?? PLATFORM_DEFAULT_CURRENCY,
       status: i.status ?? 'pending',
       due_date: i.due_date,
       paid_date: i.paid_at ?? undefined,

@@ -102,4 +102,35 @@ describe('PlatformDashboard', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/platform-admin/subscriptions');
     expect(mockNavigate).not.toHaveBeenCalledWith('/platform-admin/revenue?filter=issues');
   });
+
+  it('formats the revenue tile in the currency the backend reports', async () => {
+    // The tile used to call formatCurrency() with no currency, which defaults to
+    // KES — so a converted/mixed-currency platform total was always labelled KES.
+    const { formatCurrency } = await import('@/lib/utils');
+    mockPlatformData = {
+      ...mockPlatformData,
+      platformMetrics: {
+        totalTenants: 2, totalActiveUsers: 0, totalStudentsManaged: 0,
+        revenueThisMonth: 541800, revenueCurrency: 'KES',
+        revenueMixedCurrency: true, revenueUnconvertedCurrencies: [],
+      },
+    };
+    wrap(<PlatformDashboard />);
+    expect(formatCurrency).toHaveBeenCalledWith(541800, 'KES');
+  });
+
+  it('warns which currencies were excluded for want of an exchange rate', () => {
+    mockPlatformData = {
+      ...mockPlatformData,
+      platformMetrics: {
+        totalTenants: 2, totalActiveUsers: 0, totalStudentsManaged: 0,
+        revenueThisMonth: 500000, revenueCurrency: 'KES',
+        revenueMixedCurrency: true, revenueUnconvertedCurrencies: ['GHS', 'NGN'],
+      },
+    };
+    wrap(<PlatformDashboard />);
+    // Silently dropping the money would understate revenue; folding it in at
+    // parity would overstate it. The page says so instead.
+    expect(screen.getAllByText(/Excludes GHS, NGN — no exchange rate on file/).length).toBeGreaterThan(0);
+  });
 });

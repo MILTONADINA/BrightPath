@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { uniqueByOrganization } from './owner-dashboard.helper';
+import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
 
 @Injectable()
 export class OwnerDashboardService {
@@ -98,7 +99,7 @@ export class OwnerDashboardService {
     // ordering that makes it correct. groupBy aggregates the WHOLE set.
     const invoiceSums = await this.prisma.invoices.groupBy({
       by: ['organization_id'],
-      where: { tenant_id: tenantId, deleted_at: null },
+      where: buildOwnerInvoiceWhere(tenantId),
       _sum: { total_amount: true, amount_paid: true },
     });
 

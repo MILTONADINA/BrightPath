@@ -78,15 +78,14 @@ describe('InvoicesTab', () => {
     expect(container).toBeTruthy();
   });
 
-  it('passes the remaining balance (total - amount_paid), not the full total, to ManualPaymentDialog', () => {
-    // Partially-paid invoice: total 10000, amount_paid 4000 → remaining balance 6000
+  it('passes the paid_amount remainder, not the face value, to ManualPaymentDialog', () => {
     invoicesState.isLoading = false;
     invoicesState.data = [
       {
         id: 'inv-1',
         invoice_number: 'INV-001',
-        total_amount: 10000,
-        amount_paid: 4000,
+        total_amount: 50000,
+        paid_amount: 40000,
         status: 'partial',
         due_date: '2026-01-01',
         students: { id: 's1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'A1' },
@@ -96,12 +95,11 @@ describe('InvoicesTab', () => {
     manualPaymentProps.last = null;
 
     const { getByTitle } = wrap(<InvoicesTab />);
-    // Open the manual-payment dialog for the partially-paid invoice
     fireEvent.click(getByTitle('Record Manual Payment'));
 
     expect(manualPaymentProps.last).toBeTruthy();
-    // Must reflect the true remaining balance (6000), NOT the full invoice total (10000)
-    expect(manualPaymentProps.last.outstandingAmount).toBe(6000);
+    // The 10,000 remainder prevents an already-paid 40,000 from being charged again.
+    expect(manualPaymentProps.last.outstandingAmount).toBe(10000);
     expect(manualPaymentProps.last.invoiceId).toBe('inv-1');
     expect(manualPaymentProps.last.studentId).toBe('s1');
   });

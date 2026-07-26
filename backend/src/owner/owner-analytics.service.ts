@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { OUTSTANDING_INVOICE_STATUSES } from '../finance/invoice-status';
+import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
 
 @Injectable()
 export class OwnerAnalyticsService {
@@ -44,8 +44,7 @@ export class OwnerAnalyticsService {
 
     const invoiceTotals = await this.prisma.invoices.aggregate({
       where: {
-        tenant_id: tenantId,
-        deleted_at: null,
+        ...buildOwnerInvoiceWhere(tenantId),
         created_at: { gte: startDate, lte: endDate },
         // Real obligations only. Without this the aggregate counted `draft`
         // invoices (invoice-status.ts: "created, not yet issued to the payer" —
@@ -55,7 +54,6 @@ export class OwnerAnalyticsService {
         // CONTRADICTED the finance dashboard for the same tenant and window.
         // financial-payments.service.ts and analytics/stats-trends.service.ts
         // already filter for exactly this reason; owner did not.
-        status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
       },
       _sum: { total_amount: true, amount_paid: true },
     });

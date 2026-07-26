@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AnnouncementsService } from './announcements.service';
 import { MessagesService } from './messages.service';
 import { MessagesThreadService } from './messages-thread.service';
+import { MessagesStatsService } from './messages-stats.service';
 import { MessagesController } from './messages.controller';
 import { CommunicationService } from './communication.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
@@ -42,6 +43,7 @@ import { PrincipalModule } from '../principal/principal.module';
     AnnouncementsService,
     MessagesService,
     MessagesThreadService,
+    MessagesStatsService,
     CommunicationService,
     CommunicationBroadcastDispatchService,
     CommunicationSettingsService,

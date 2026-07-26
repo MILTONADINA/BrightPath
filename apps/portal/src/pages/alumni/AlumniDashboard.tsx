@@ -23,8 +23,9 @@ import {
     useAlumniStatistics,
 } from '@/hooks/queries/useDocumentsAlumni';
 import Box from "@mui/material/Box";
-import { AlumniDirectory, DonationsTable, AlumniEvents, MentorsList } from './AlumniTabContent';
+import { AlumniDirectory, DonationsTable, AlumniEvents, CareerNetworkList } from './AlumniTabContent';
 import { RecordDonationDialog, CreateAlumniEventDialog } from './AlumniDialogs';
+import { selectCareerNetwork } from '@/lib/api/alumni-mapper';
 
 export function AlumniDashboardPage() {
     const [donationDialogOpen, setDonationDialogOpen] = useState(false);
@@ -35,6 +36,12 @@ export function AlumniDashboardPage() {
     const { data: donationStats } = useAlumniDonationStats(new Date().getFullYear());
     const { data: events } = useAlumniEvents({ isPublished: true });
     const { data: stats } = useAlumniStatistics();
+
+    // Was `alumni.filter(a => a.is_willing_to_mentor)`. There is no such column
+    // on the alumni table, so the predicate was undefined for every row and the
+    // tab rendered its empty state however many alumni existed.
+    const careerNetwork = selectCareerNetwork(alumni);
+    const graduationDecades = Object.keys(stats?.byDecade ?? {}).length;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
@@ -66,8 +73,13 @@ export function AlumniDashboardPage() {
                     </CardHeader>
                     <CardContent>
                         <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.total || 0}</Box>
+                        {/* Was "{stats.publicProfiles} public profiles" — there
+                            is no is_public_profile column, and the backend
+                            hard-codes publicProfiles: 0, so this line read
+                            "0 public profiles" forever. byDecade IS computed
+                            from real graduation_year rows. */}
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            {stats?.publicProfiles || 0} public profiles
+                            across {graduationDecades} graduation {graduationDecades === 1 ? 'decade' : 'decades'}
                         </Box>
                     </CardContent>
                 </Card>
@@ -93,13 +105,18 @@ export function AlumniDashboardPage() {
                     <CardHeader sx={{ pb: 1.5 }}>
                         <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
                             <WorkIcon sx={{ height: 16, width: 16 }} />
-                            Mentors Available
+                            Career Network
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.mentors || 0}</Box>
+                        {/* Was `stats.mentors` — the backend reports mentors: 0
+                            unconditionally because mentorship is not modelled,
+                            so this card read 0 for every school forever. Counted
+                            from the directory rows actually loaded, which is
+                            exactly the list the Career Network tab below shows. */}
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{careerNetwork.length}</Box>
                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                            Willing to mentor students
+                            Contactable, with an employer on file
                         </Box>
                     </CardContent>
                 </Card>
@@ -126,7 +143,7 @@ export function AlumniDashboardPage() {
                     <TabsTrigger value="directory">Alumni Directory</TabsTrigger>
                     <TabsTrigger value="donations">Donations</TabsTrigger>
                     <TabsTrigger value="events">Events</TabsTrigger>
-                    <TabsTrigger value="mentors">Mentors</TabsTrigger>
+                    <TabsTrigger value="career-network">Career Network</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="directory">
@@ -141,8 +158,8 @@ export function AlumniDashboardPage() {
                     <AlumniEvents events={events || []} />
                 </TabsContent>
 
-                <TabsContent value="mentors">
-                    <MentorsList alumni={alumni?.filter(a => a.is_willing_to_mentor) || []} />
+                <TabsContent value="career-network">
+                    <CareerNetworkList alumni={careerNetwork} />
                 </TabsContent>
             </Tabs>
 

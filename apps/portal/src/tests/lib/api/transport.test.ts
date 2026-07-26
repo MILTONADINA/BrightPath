@@ -295,14 +295,19 @@ describe('Transport API', () => {
   // ============================================================================
 
   describe('fetchVehicles', () => {
-    it('fetches all vehicles', async () => {
+    // The mock now carries the REAL wire shape. It used to assert against
+    // registration_number/type — names the backend never sends (the columns are
+    // vehicle_registration/vehicle_type) — so it passed while the fleet card
+    // rendered a blank number plate in production.
+    it('fetches all vehicles and maps the wire columns onto the portal names', async () => {
       const vehicles = [
-        { id: 'v1', registration_number: 'KAA 123A', type: 'bus', capacity: 50, status: 'available' },
+        { id: 'v1', vehicle_registration: 'KAA 123A', vehicle_type: 'bus', capacity: 50, status: 'available' },
       ];
       mockGet.mockResolvedValue({ data: vehicles });
       const result = await fetchVehicles();
       expect(mockGet).toHaveBeenCalledWith('/transport/vehicles');
       expect(result[0].registration_number).toBe('KAA 123A');
+      expect(result[0].type).toBe('bus');
     });
   });
 
@@ -316,19 +321,28 @@ describe('Transport API', () => {
   });
 
   describe('createVehicle', () => {
-    it('creates a new vehicle', async () => {
+    // CreateVehicleDto declares vehicle_registration/vehicle_type (+ a required
+    // organization_id) and the global ValidationPipe runs forbidNonWhitelisted,
+    // so posting the portal's own field names 400'd the whole request.
+    it('creates a new vehicle using the DTO field names', async () => {
       const input = {
         registration_number: 'KBB 456B',
         type: 'van' as const,
         capacity: 14,
         status: 'available' as const,
-        created_at: '',
-        updated_at: '',
+        organization_id: 'org-1',
       };
-      const created = { id: 'v2', tenant_id: 't1', ...input };
-      mockPost.mockResolvedValue({ data: created });
+      mockPost.mockResolvedValue({
+        data: { id: 'v2', tenant_id: 't1', vehicle_registration: 'KBB 456B', vehicle_type: 'van', capacity: 14, status: 'available' },
+      });
       const result = await createVehicle('tenant-1', input);
-      expect(mockPost).toHaveBeenCalledWith('/transport/vehicles', input);
+      expect(mockPost).toHaveBeenCalledWith('/transport/vehicles', {
+        vehicle_registration: 'KBB 456B',
+        vehicle_type: 'van',
+        capacity: 14,
+        status: 'available',
+        organization_id: 'org-1',
+      });
       expect(result.registration_number).toBe('KBB 456B');
     });
   });

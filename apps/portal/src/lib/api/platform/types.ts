@@ -22,6 +22,22 @@ export interface Tenant {
     subscription_tier?: string;
 }
 
+/**
+ * A cross-tenant money total plus the currency it is denominated in.
+ *
+ * Platform figures span tenants billing in KES/UGX/TZS/RWF/ETB/NGN/GHS/ZAR, so a
+ * bare number was a sum of unlike currencies. `unconvertedCurrencies` names any
+ * currency the backend could not convert (no rate row) — its money is reported
+ * in `byCurrency` but deliberately NOT included in `revenue`.
+ */
+export interface PlatformRevenueTotal {
+    revenue: number;
+    currency: string;
+    byCurrency: { currency: string; revenue: number }[];
+    mixedCurrency: boolean;
+    unconvertedCurrencies: string[];
+}
+
 /** One tenant's figures on the platform Tenant Analytics Comparison table. */
 export interface TenantAnalyticsComparisonRow {
     id: string;
@@ -29,7 +45,11 @@ export interface TenantAnalyticsComparisonRow {
     level: string;
     students: number;
     staff: number;
+    /** Converted into `revenueCurrency` so tenants are actually comparable. */
     revenue: number;
+    revenueCurrency?: string;
+    revenueByCurrency?: { currency: string; revenue: number }[];
+    revenueUnconvertedCurrencies?: string[];
     engagement: number;
 }
 

@@ -886,7 +886,13 @@ describe('OwnerService', () => {
       expect(mockPrisma.invoices.groupBy).toHaveBeenCalledWith(
         expect.objectContaining({
           by: ['organization_id'],
-          where: { tenant_id: mockTenantId, deleted_at: null },
+          // Draft/cancelled rows previously made this dashboard show 25% while
+          // owner analytics showed 50% for the same tenant.
+          where: {
+            tenant_id: mockTenantId,
+            deleted_at: null,
+            status: { in: ['pending', 'partial', 'overdue', 'paid'] },
+          },
           _sum: { total_amount: true, amount_paid: true },
         }),
       );

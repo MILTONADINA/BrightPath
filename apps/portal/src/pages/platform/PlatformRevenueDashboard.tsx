@@ -217,7 +217,15 @@ export default function PlatformRevenueDashboard() {
                     <TableCell>{tenant.country}</TableCell>
                     <TableCell sx={{ textTransform: 'capitalize' }}>{tenant.level}</TableCell>
                     <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                      KES {(tenant.monthlyRevenue ?? 0).toLocaleString()}
+                      {/* Was hardcoded "KES": the ranking is now computed on
+                          CONVERTED revenue and the row says which currency that
+                          is, plus any currency with no rate that is excluded. */}
+                      {tenant.currency ?? "KES"} {(tenant.monthlyRevenue ?? 0).toLocaleString()}
+                      {tenant.unconvertedCurrencies && tenant.unconvertedCurrencies.length > 0 && (
+                        <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', color: 'warning.main', fontWeight: 400 }}>
+                          + {tenant.unconvertedCurrencies.join(', ')} not converted (no rate)
+                        </Box>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

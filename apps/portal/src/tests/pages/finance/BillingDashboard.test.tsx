@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,8 +13,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+// Mutable so individual tests can feed real DTO rows through the page.
+const hookState = vi.hoisted(() => ({
+  value: { stats: undefined, recentActivity: undefined, upcomingDue: undefined, isLoading: false, error: null } as any,
+}));
 vi.mock('@/hooks/useBillingDashboard', () => ({
-  useBillingDashboard: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useBillingDashboard: () => hookState.value,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -53,9 +57,57 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
+// Exactly what invoiceDto in backend/src/finance/finance-subscriptions.service.ts
+// puts on the wire for /finance/subscription-invoices/{recent,upcoming} — no
+// total_amount, no paid_amount, no created_at.
+const dtoRow = {
+  id: 'inv-1',
+  tenant_id: 't1',
+  invoice_number: 'SUB-2026-0042',
+  amount: 1234.5,
+  currency: 'KES',
+  status: 'pending' as const,
+  due_date: '2026-08-01T00:00:00.000Z',
+};
+
 describe('BillingDashboard', () => {
+  beforeEach(() => {
+    hookState.value = { stats: undefined, recentActivity: undefined, upcomingDue: undefined, isLoading: false, error: null };
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<BillingDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the invoice number and the DTO amount field in Recent Activity', () => {
+    hookState.value = { ...hookState.value, recentActivity: [dtoRow] };
+    const { container } = wrap(<BillingDashboard />);
+    // Regression: the page read inv.invoice_number/inv.total_amount off a local
+    // interface the API never returns, so this column was blank and the amount
+    // rendered as a bare currency prefix.
+    expect(container.textContent).toContain('SUB-2026-0042');
+    expect(container.textContent).toContain('KSh 1,234.5');
+  });
+
+  it('renders the amount due in Upcoming Due from the DTO amount field', () => {
+    hookState.value = { ...hookState.value, upcomingDue: [dtoRow] };
+    const { container } = wrap(<BillingDashboard />);
+    expect(container.textContent).toContain('SUB-2026-0042');
+    // Previously computed (total_amount || 0) - (paid_amount || 0), so the amount
+    // due always rendered as zero no matter what the invoice was worth.
+    expect(container.textContent).toContain('KSh 1,234.5');
+  });
+
+  it('does not label a KES-denominated subscription invoice as dollars', () => {
+    hookState.value = { ...hookState.value, recentActivity: [dtoRow] };
+    const { getByText } = wrap(<BillingDashboard />);
+    const invoiceRow = getByText('SUB-2026-0042').closest('[data-testid="tablerow"]');
+
+    // The previous hardcoded "$" made a KES 1,234.50 invoice visibly claim a
+    // USD denomination. Scope the negative assertion to its row because the KPI
+    // aggregate has no currency contract yet and deliberately remains unchanged.
+    expect(invoiceRow?.textContent).toContain('KSh 1,234.5');
+    expect(invoiceRow?.textContent).not.toContain('$');
   });
 });

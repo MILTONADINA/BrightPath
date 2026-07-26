@@ -61,6 +61,25 @@ describe('useBillingDashboard', () => {
     expect((result.current.error as Error).message).toBe('boom');
   });
 
+  it('calls the invoice endpoints with the row count / day window only', async () => {
+    // Regression: the hook passed (tenant_id, profile_id, 10) / (tenant_id,
+    // profile_id, 7, 5). The helpers take only (limit) / (days), so the tenant
+    // UUID was sent as ?limit and ?days and the backend parseInt'd it — "Last 10
+    // invoices" showed an arbitrary number of rows and "Due in next 7 days"
+    // queried an arbitrary window.
+    const { result } = renderHook(() => useBillingDashboard(), { wrapper });
+    await waitFor(() =>
+      expect(financialApi.fetchRecentSubscriptionInvoices).toHaveBeenCalled()
+    );
+    await waitFor(() =>
+      expect(financialApi.fetchUpcomingDueInvoices).toHaveBeenCalled()
+    );
+    expect(financialApi.fetchRecentSubscriptionInvoices).toHaveBeenCalledWith(10);
+    expect(financialApi.fetchUpcomingDueInvoices).toHaveBeenCalledWith(7);
+    expect(financialApi.fetchAllSubscriptionInvoices).toHaveBeenCalledWith();
+    expect(result.current).toBeDefined();
+  });
+
   it('isLoading is boolean', () => {
     const { result } = renderHook(() => useBillingDashboard(), { wrapper });
     expect(typeof result.current.isLoading).toBe('boolean');

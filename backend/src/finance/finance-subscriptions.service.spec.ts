@@ -47,6 +47,67 @@ describe('FinanceSubscriptionsService', () => {
     expect(res[0].paid_date).toBeInstanceOf(Date);
   });
 
+  it('invoiceDto exposes invoice_number on both list and upcoming rows', async () => {
+    // The portal Billing Dashboard renders an "Invoice" column from this field;
+    // while the DTO omitted it, every row showed a blank invoice reference.
+    const row = {
+      id: 'i3',
+      tenant_id: T,
+      invoice_number: 'SUB-INV-0042',
+      amount: 10,
+      total_amount: 120,
+      status: 'pending',
+      due_date: new Date('2026-08-01T00:00:00.000Z'),
+      paid_at: null,
+      created_at: null,
+    };
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([row]);
+    const listed = await service.listInvoices(U);
+    expect(listed[0].invoice_number).toBe('SUB-INV-0042');
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([row]);
+    const upcoming = await service.upcomingInvoices(U, 7);
+    expect(upcoming[0].invoice_number).toBe('SUB-INV-0042');
+    expect(upcoming[0].amount).toBe(120);
+  });
+
+  it('invoiceDto preserves the denomination and defaults a null platform currency to USD', async () => {
+    // A missing currency on the wire made a real KES subscription invoice look
+    // like a dollar debt in both invoice tables on the Billing Dashboard.
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'i-kes',
+        tenant_id: T,
+        invoice_number: 'SUB-KES-1',
+        amount: 1000,
+        total_amount: 1160,
+        currency: 'KES',
+        status: 'pending',
+        due_date: new Date('2026-08-01T00:00:00.000Z'),
+        paid_at: null,
+        created_at: null,
+      },
+      {
+        id: 'i-default',
+        tenant_id: T,
+        invoice_number: 'SUB-USD-1',
+        amount: 10,
+        total_amount: 10,
+        currency: null,
+        status: 'pending',
+        due_date: new Date('2026-08-02T00:00:00.000Z'),
+        paid_at: null,
+        created_at: null,
+      },
+    ]);
+
+    const result = await service.listInvoices(U);
+
+    expect(result.map(({ id, currency }) => ({ id, currency }))).toEqual([
+      { id: 'i-kes', currency: 'KES' },
+      { id: 'i-default', currency: 'USD' },
+    ]);
+  });
+
   it('upcomingInvoices filters not-paid within the day window', async () => {
     await service.upcomingInvoices(U, 15);
     const where =

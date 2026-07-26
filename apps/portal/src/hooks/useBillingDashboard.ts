@@ -3,8 +3,23 @@ import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { startOfMonth, endOfMonth } from "date-fns";
 
+import type { SubscriptionInvoice } from "@/lib/api/financial";
+
 // Re-export types
-export type { SubscriptionInvoice } from "@/lib/api/financial";
+export type { SubscriptionInvoice };
+
+/**
+ * A row from /finance/subscription-invoices/{all,recent,upcoming}. The backend
+ * projection (invoiceDto in finance-subscriptions.service.ts) also returns the
+ * invoice number and denomination, which the shared SubscriptionInvoice
+ * interface predates. The number remains optional for older deployments, while
+ * currency is required because the current backend normalizes a null database
+ * value to the platform USD default.
+ */
+export type BillingInvoice = SubscriptionInvoice & {
+  invoice_number?: string;
+  currency: string;
+};
 
 export function useBillingDashboard() {
   const { profile } = useAuth();
@@ -13,10 +28,12 @@ export function useBillingDashboard() {
   const { data: stats, isLoading: statsLoading, error: statsError } = useQuery({
     queryKey: ["billing-dashboard-stats", profile?.tenant_id],
     queryFn: async () => {
-      const allInvoices = await financialApi.fetchAllSubscriptionInvoices(
-        profile?.tenant_id,
-        profile?.id
-      );
+      // These endpoints take their tenant from the JWT, so the helpers accept no
+      // ids. Passing (tenant_id, id) here — and below — shifted every argument by
+      // two: fetchRecent/fetchUpcoming sent the tenant UUID as ?limit / ?days, and
+      // the backend parseInt'd it into a junk row count / due-date window.
+      const allInvoices =
+        (await financialApi.fetchAllSubscriptionInvoices()) as BillingInvoice[];
 
       const now = new Date();
       const thisMonthStart = startOfMonth(now);
@@ -61,12 +78,8 @@ export function useBillingDashboard() {
   // Recent activity (limited, no pagination needed)
   const { data: recentActivity, error: activityError } = useQuery({
     queryKey: ["billing-recent-activity", profile?.tenant_id],
-    queryFn: async () => {
-      return financialApi.fetchRecentSubscriptionInvoices(
-        profile?.tenant_id,
-        profile?.id,
-        10
-      );
+    queryFn: async (): Promise<BillingInvoice[]> => {
+      return (await financialApi.fetchRecentSubscriptionInvoices(10)) as BillingInvoice[];
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
@@ -74,13 +87,9 @@ export function useBillingDashboard() {
   // Upcoming due dates (limited, no pagination needed)
   const { data: upcomingDue, error: upcomingError } = useQuery({
     queryKey: ["billing-upcoming-due", profile?.tenant_id],
-    queryFn: async () => {
-      return financialApi.fetchUpcomingDueInvoices(
-        profile?.tenant_id,
-        profile?.id,
-        7,
-        5
-      );
+    queryFn: async (): Promise<BillingInvoice[]> => {
+      // 7 = the "Due in next 7 days" window the card advertises.
+      return (await financialApi.fetchUpcomingDueInvoices(7)) as BillingInvoice[];
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });

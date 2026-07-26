@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
+import { PlatformRevenueFxService } from './platform-revenue-fx.service';
+import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('PlatformTenantAnalyticsService', () => {
@@ -11,6 +13,9 @@ describe('PlatformTenantAnalyticsService', () => {
     payments: { groupBy: jest.Mock };
     plan_catalog: { findMany: jest.Mock };
   };
+  // The REAL fx service is used (only its rate SOURCE is mocked) so these tests
+  // exercise the actual currency grouping/conversion, not a stub of it.
+  let rates: { getRate: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -20,10 +25,13 @@ describe('PlatformTenantAnalyticsService', () => {
       payments: { groupBy: jest.fn() },
       plan_catalog: { findMany: jest.fn() },
     };
+    rates = { getRate: jest.fn().mockResolvedValue({ rate: null }) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PlatformTenantAnalyticsService,
+        PlatformRevenueFxService,
+        { provide: BillingCurrencyRatesService, useValue: rates },
         { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
@@ -63,6 +71,11 @@ describe('PlatformTenantAnalyticsService', () => {
           students: 10,
           staff: 3,
           revenue: 1500.5,
+          // A NULL payments.currency is the column DEFAULT, which is KES
+          // (schema.prisma model payments), so it needs no rate and converts 1:1.
+          revenueCurrency: 'KES',
+          revenueByCurrency: [{ currency: 'KES', revenue: 1500.5 }],
+          revenueUnconvertedCurrencies: [],
           engagement: 80,
         },
         {
@@ -72,9 +85,91 @@ describe('PlatformTenantAnalyticsService', () => {
           students: 0,
           staff: 0,
           revenue: 0,
+          revenueCurrency: 'KES',
+          revenueByCurrency: [{ currency: 'KES', revenue: 0 }],
+          revenueUnconvertedCurrencies: [],
           engagement: 0, // no students -> honest zero, never divide-by-zero
         },
       ]);
+    });
+
+    it('converts each tenant to ONE currency so the comparison is comparable', async () => {
+      // The bug: a Nigerian school collecting 500,000 NGN (~USD 320) was listed
+      // as EQUAL to a Kenyan school collecting 500,000 KES (~USD 3,850), and the
+      // page's "above average revenue" highlight compared the two directly.
+      prisma.tenants.findMany.mockResolvedValue([
+        { id: 'ke', name: 'Nairobi Academy', type: 'k12' },
+        { id: 'ng', name: 'Lagos College', type: 'k12' },
+      ]);
+      prisma.students.groupBy.mockResolvedValue([]);
+      prisma.staff.groupBy.mockResolvedValue([]);
+      prisma.payments.groupBy.mockResolvedValue([
+        { tenant_id: 'ke', currency: 'KES', _sum: { amount: 500000 } },
+        { tenant_id: 'ng', currency: 'NGN', _sum: { amount: 500000 } },
+      ]);
+      // 1 NGN = 0.0836 KES
+      rates.getRate.mockImplementation(({ from }: { from: string }) =>
+        Promise.resolve({ rate: from === 'NGN' ? 0.0836 : null }),
+      );
+
+      const result = await service.getTenantAnalyticsComparison();
+
+      expect(result[0]).toMatchObject({
+        id: 'ke',
+        revenue: 500000,
+        revenueCurrency: 'KES',
+      });
+      expect(result[1]).toMatchObject({
+        id: 'ng',
+        revenue: 41800, // 500,000 NGN in KES — NOT 500,000
+        revenueCurrency: 'KES',
+        revenueByCurrency: [{ currency: 'NGN', revenue: 500000 }],
+        revenueUnconvertedCurrencies: [],
+      });
+      expect(result[1].revenue).toBeLessThan(result[0].revenue);
+    });
+
+    it('excludes an unconvertible currency from the total and names it', async () => {
+      prisma.tenants.findMany.mockResolvedValue([
+        { id: 'gh', name: 'Accra High', type: 'k12' },
+      ]);
+      prisma.students.groupBy.mockResolvedValue([]);
+      prisma.staff.groupBy.mockResolvedValue([]);
+      prisma.payments.groupBy.mockResolvedValue([
+        { tenant_id: 'gh', currency: 'KES', _sum: { amount: 1000 } },
+        { tenant_id: 'gh', currency: 'GHS', _sum: { amount: 2000 } },
+      ]);
+      // No rate row in either direction for GHS.
+      rates.getRate.mockResolvedValue({ rate: null });
+
+      const result = await service.getTenantAnalyticsComparison();
+
+      // 1 GHS is NEVER treated as 1 KES: the GHS money is reported separately.
+      expect(result[0]).toMatchObject({
+        revenue: 1000,
+        revenueCurrency: 'KES',
+        revenueUnconvertedCurrencies: ['GHS'],
+      });
+      expect(result[0].revenueByCurrency).toEqual([
+        { currency: 'GHS', revenue: 2000 },
+        { currency: 'KES', revenue: 1000 },
+      ]);
+    });
+
+    it('excludes soft-deleted payments from collected revenue', async () => {
+      prisma.tenants.findMany.mockResolvedValue([]);
+      prisma.students.groupBy.mockResolvedValue([]);
+      prisma.staff.groupBy.mockResolvedValue([]);
+      prisma.payments.groupBy.mockResolvedValue([]);
+
+      await service.getTenantAnalyticsComparison();
+
+      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          by: ['tenant_id', 'currency'],
+          where: { status: 'completed', deleted_at: null },
+        }),
+      );
     });
 
     it('only sums completed payments and never fabricates figures', async () => {
@@ -95,11 +190,18 @@ describe('PlatformTenantAnalyticsService', () => {
           students: 0,
           staff: 0,
           revenue: 0,
+          // A tenant with no payments has no currency of its own; the reporting
+          // currency is still declared so the portal never guesses.
+          revenueCurrency: 'KES',
+          revenueByCurrency: [],
+          revenueUnconvertedCurrencies: [],
           engagement: 0,
         },
       ]);
       expect(prisma.payments.groupBy).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { status: 'completed' } }),
+        expect.objectContaining({
+          where: { status: 'completed', deleted_at: null },
+        }),
       );
     });
   });

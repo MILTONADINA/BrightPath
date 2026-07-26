@@ -113,11 +113,22 @@ export default function PlatformDashboard() {
     },
   ];
 
+  // Money the backend could NOT convert into the reporting currency (no rate row
+  // for that pair). Surfacing it beats a silently under-stated headline figure —
+  // and both beat the old behaviour of adding NGN to KES as if 1 NGN = 1 KES.
+  const unconverted = platformMetrics?.revenueUnconvertedCurrencies ?? [];
+  const unconvertedNote = unconverted.length > 0
+    ? `Excludes ${unconverted.join(', ')} — no exchange rate on file`
+    : "";
+
   const metricCards = [
     { title: "Total Tenants", value: platformMetrics?.totalTenants || 0, sub: "Active schools/networks", icon: BusinessIcon, color: "primary.main" },
     { title: "Total Active Users", value: platformMetrics?.totalActiveUsers || 0, sub: "Across all tenants", icon: PeopleIcon, color: "secondary.main" },
     { title: "Total Students", value: platformMetrics?.totalStudentsManaged || 0, sub: "Managed across platform", icon: PeopleIcon, color: "primary.main" },
-    { title: "Revenue (This Month)", value: formatCurrency(platformMetrics?.revenueThisMonth || 0), sub: "Monthly recurring revenue", icon: AttachMoneyIcon, color: "success.main" },
+    // formatCurrency defaults to KES; the backend now says which currency this
+    // converted cross-tenant total is in, and names any currency it had to leave
+    // out (no rate row) instead of adding it in at parity.
+    { title: "Revenue (This Month)", value: formatCurrency(platformMetrics?.revenueThisMonth || 0, platformMetrics?.revenueCurrency), sub: unconvertedNote || "Monthly recurring revenue", icon: AttachMoneyIcon, color: "success.main" },
   ];
 
   return (
@@ -191,7 +202,10 @@ export default function PlatformDashboard() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly Recurring Revenue</Box>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(platformMetrics?.revenueThisMonth || 0)}</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(platformMetrics?.revenueThisMonth || 0, platformMetrics?.revenueCurrency)}</Box>
+                {unconvertedNote && (
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'warning.main' }}>{unconvertedNote}</Box>
+                )}
               </Box>
               <Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Active Subscriptions</Box>

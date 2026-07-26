@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { utcMonthKey, utcMonthStart } from './month-bucket.helper';
-import { OUTSTANDING_INVOICE_STATUSES } from '../finance/invoice-status';
+import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
 
 interface MonthBucketRow {
   month: string;
@@ -47,12 +47,11 @@ export class OwnerAggregatedReportService {
     // mid-size tenant easily exceeds that over a 180-day window) and counted
     // soft-deleted invoices. Replace with an unbounded, tenant+date-scoped
     // aggregate that excludes soft-deleted rows. amount_paid/total_amount are
-    // invoice-level settled fields (balance is generated as total - paid), so no
-    // payment-status filter is needed here.
+    // invoice-level settled fields (balance is generated as total - paid), while
+    // the shared obligation scope keeps non-collectible lifecycle rows out.
     const totalsAgg = await this.prisma.invoices.aggregate({
       where: {
-        tenant_id: tenantId,
-        deleted_at: null,
+        ...buildOwnerInvoiceWhere(tenantId),
         created_at: { gte: startDate, lte: endDate },
         // Real obligations only. Without this the aggregate counted `draft`
         // invoices (invoice-status.ts: "created, not yet issued to the payer" —
@@ -62,7 +61,6 @@ export class OwnerAggregatedReportService {
         // CONTRADICTED the finance dashboard for the same tenant and window.
         // financial-payments.service.ts and analytics/stats-trends.service.ts
         // already filter for exactly this reason; owner did not.
-        status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
       },
       _sum: { amount_paid: true, total_amount: true },
     });

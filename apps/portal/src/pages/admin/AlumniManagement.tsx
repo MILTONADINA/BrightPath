@@ -24,10 +24,16 @@ import { fetchStudentsBasicList } from "@/lib/api/students";
 
 import Box from "@mui/material/Box";
 
+// Field names must match what lib/api/alumni-mapper derives. `current_employer`
+// and `location` were invented names for columns that do not exist anywhere, so
+// the Employer and Location cells printed "-" on every row and the Employed
+// card counted 0 — the real values are the joined alumni_employment company_name
+// and current_city + current_country, exposed as current_company /
+// current_location.
 interface Alumni {
-  id: string; full_name: string; email?: string; phone?: string;
-  graduation_year: number; current_occupation?: string; current_employer?: string;
-  location?: string; status: string;
+  id: string; full_name?: string | null; current_email?: string | null; current_phone?: string | null;
+  graduation_year: number; current_occupation?: string | null; current_company?: string | null;
+  current_location?: string | null; status?: string | null;
 }
 
 const emptyForm = { student_id: "", current_email: "", graduation_year: new Date().getFullYear() };
@@ -105,7 +111,7 @@ export default function AlumniManagement() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Employed</CardTitle>
             <WorkIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedAlumni.filter(a => a.current_employer).length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedAlumni.filter(a => a.current_company).length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -130,12 +136,12 @@ export default function AlumniManagement() {
               <TableBody>
                 {typedAlumni.map((a) => (
                   <TableRow key={a.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{a.full_name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{a.full_name || "-"}</TableCell>
                     <TableCell>{a.graduation_year}</TableCell>
                     <TableCell>{a.current_occupation || "-"}</TableCell>
-                    <TableCell>{a.current_employer || "-"}</TableCell>
-                    <TableCell>{a.location || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={a.status === "active" ? "default" : "secondary"}>{a.status}</Badge></TableCell>
+                    <TableCell>{a.current_company || "-"}</TableCell>
+                    <TableCell>{a.current_location || "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={a.status === "active" ? "default" : "secondary"}>{a.status || "active"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

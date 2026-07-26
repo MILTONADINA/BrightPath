@@ -65,7 +65,12 @@ export function TransportTabContent({
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                       <div>
                         <Box component="h4" sx={{ fontWeight: 500 }}>{vehicle.registration_number}</Box>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{vehicle.type} &bull; {vehicle.make} {vehicle.model}</Box>
+                        {/* make/model are NULLABLE columns (schema.prisma model
+                            transport_vehicles: `make String? @db.VarChar(100)`),
+                            so a fixed "type • make model" template rendered a
+                            dangling bullet and a stray space on any vehicle
+                            registered without them. Join only what exists. */}
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{[vehicle.type, [vehicle.make, vehicle.model].filter(Boolean).join(" ")].filter(Boolean).join(" • ")}</Box>
                       </div>
                       <Badge variant={vehicle.status === "available" ? "default" : "secondary"}>
                         {vehicle.status}

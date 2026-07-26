@@ -31,7 +31,11 @@ export default function TenantAnalyticsComparison() {
   // Calculate averages
   const avgStudents = Math.round((analytics?.reduce((sum, t) => sum + t.students, 0) || 0) / (analytics?.length || 1));
   const avgStaff = Math.round((analytics?.reduce((sum, t) => sum + t.staff, 0) || 0) / (analytics?.length || 1));
+  // Averaging revenue across tenants is only valid because the backend converts
+  // every tenant into ONE reporting currency; it used to average raw KES + NGN
+  // + UGX sums, so the "above average" highlight below was meaningless.
   const avgRevenue = Math.round((analytics?.reduce((sum, t) => sum + t.revenue, 0) || 0) / (analytics?.length || 1));
+  const reportingCurrency = analytics?.find((t) => t.revenueCurrency)?.revenueCurrency ?? "KES";
   const avgEngagement = Math.round((analytics?.reduce((sum, t) => sum + t.engagement, 0) || 0) / (analytics?.length || 1));
 
   // Get top performers for chart
@@ -99,7 +103,7 @@ export default function TenantAnalyticsComparison() {
               <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {(avgRevenue ?? 0).toLocaleString()}</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{reportingCurrency} {(avgRevenue ?? 0).toLocaleString()}</Box>
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>monthly</Box>
             </CardContent>
           </Card>
@@ -200,7 +204,10 @@ export default function TenantAnalyticsComparison() {
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <span className={tenant.revenue > avgRevenue ? "text-green-600" : ""}>
-                        KES {tenant.revenue.toLocaleString()}
+                        {/* Was hardcoded "KES": the backend converts every
+                            tenant into one reporting currency and now names it,
+                            so a Nigerian school is no longer labelled KES. */}
+                        {tenant.revenueCurrency ?? "KES"} {tenant.revenue.toLocaleString()}
                       </span>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>

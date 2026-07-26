@@ -111,7 +111,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 const makeInvoice = (over: Record<string, unknown> = {}) => ({
   id: 'inv1', invoice_number: 'INV-001', student_id: 's1', term_id: 't1',
-  total_amount: 100, amount_paid: 0, status: 'overdue', due_date: '2026-01-01',
+  total_amount: 100, paid_amount: 0, status: 'overdue', due_date: '2026-01-01',
   created_at: '2026-01-01', updated_at: '2026-01-01', created_by: null, notes: null,
   students: { first_name: 'A', last_name: 'B', admission_number: 'ADM-1' },
   ...over,

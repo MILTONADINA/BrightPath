@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
+import { PlatformRevenueFxService } from './platform-revenue-fx.service';
+import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
 import { PlatformTenantsService } from './platform-tenants.service';
 import { PlatformBillingService } from './platform-billing.service';
 import { PlatformSystemService } from './platform-system.service';
@@ -23,6 +25,13 @@ describe('PlatformService', () => {
       providers: [
         PlatformService,
         PlatformStatsService,
+        // The REAL fx service: platform revenue is grouped by payments.currency
+        // and converted, so only the rate SOURCE is stubbed.
+        PlatformRevenueFxService,
+        {
+          provide: BillingCurrencyRatesService,
+          useValue: { getRate: jest.fn().mockResolvedValue({ rate: null }) },
+        },
         PlatformTenantsService,
         PlatformBillingService,
         PlatformSystemService,
@@ -45,7 +54,7 @@ describe('PlatformService', () => {
               update: jest.fn(),
             },
             profiles: { count: jest.fn() },
-            payments: { aggregate: jest.fn() },
+            payments: { aggregate: jest.fn(), groupBy: jest.fn() },
             students: { count: jest.fn() },
             staff: { count: jest.fn() },
             class_sections: { count: jest.fn() },
@@ -95,17 +104,28 @@ describe('PlatformService', () => {
   });
 
   describe('getPlatformRevenue', () => {
-    it('should return total completed payment amount', async () => {
-      prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 50000 } });
+    it('should return the completed payment total WITH its currency', async () => {
+      prisma.payments.groupBy.mockResolvedValue([
+        { currency: 'KES', _sum: { amount: 50000 } },
+      ]);
 
       const result = await service.getPlatformRevenue(
         '2026-01-01',
         '2026-12-31',
       );
 
-      expect(result).toBe(50000);
-      expect(prisma.payments.aggregate).toHaveBeenCalledWith(
+      // No longer a bare number: a cross-tenant money figure must say what
+      // currency it is in (payments.currency is per-row, default KES).
+      expect(result).toEqual({
+        revenue: 50000,
+        currency: 'KES',
+        byCurrency: [{ currency: 'KES', revenue: 50000 }],
+        mixedCurrency: false,
+        unconvertedCurrencies: [],
+      });
+      expect(prisma.payments.groupBy).toHaveBeenCalledWith(
         expect.objectContaining({
+          by: ['currency'],
           where: expect.objectContaining({
             status: 'completed',
             deleted_at: null,
@@ -115,30 +135,33 @@ describe('PlatformService', () => {
     });
 
     it('should return 0 when no payments exist', async () => {
-      prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: null } });
+      prisma.payments.groupBy.mockResolvedValue([]);
 
       const result = await service.getPlatformRevenue(
         '2026-01-01',
         '2026-12-31',
       );
 
-      expect(result).toBe(0);
+      expect(result.revenue).toBe(0);
+      expect(result.currency).toBe('KES');
     });
 
     it('rejects a malformed startDate with a 400 instead of a 500', async () => {
       await expect(
         service.getPlatformRevenue('not-a-date', '2026-12-31'),
       ).rejects.toBeInstanceOf(BadRequestException);
-      expect(prisma.payments.aggregate).not.toHaveBeenCalled();
+      expect(prisma.payments.groupBy).not.toHaveBeenCalled();
     });
 
     it('defaults to a year-to-date range when dates are absent', async () => {
-      prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 42 } });
+      prisma.payments.groupBy.mockResolvedValue([
+        { currency: 'KES', _sum: { amount: 42 } },
+      ]);
 
       const result = await service.getPlatformRevenue();
 
-      expect(result).toBe(42);
-      const arg = prisma.payments.aggregate.mock.calls[0][0];
+      expect(result.revenue).toBe(42);
+      const arg = prisma.payments.groupBy.mock.calls[0][0];
       const { gte, lte } = arg.where.payment_date;
       expect(gte).toBeInstanceOf(Date);
       expect(lte).toBeInstanceOf(Date);
@@ -488,7 +511,9 @@ describe('PlatformService', () => {
   describe('getAnalytics (getPlatformMetrics)', () => {
     it('should aggregate all platform metrics', async () => {
       prisma.tenants.count.mockResolvedValueOnce(10).mockResolvedValueOnce(8);
-      prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: 120000 } });
+      prisma.payments.groupBy.mockResolvedValue([
+        { currency: 'KES', _sum: { amount: 120000 } },
+      ]);
       // MRR derives from ACTIVE subscriptions' plan prices (cents), not revenue/12.
       prisma.tenant_subscription.findMany.mockResolvedValue([
         { plan_catalog: { monthly_price_cents: 500000 } }, // $5,000
@@ -507,6 +532,7 @@ describe('PlatformService', () => {
       expect(result.total_students).toBe(300);
       expect(result.total_staff).toBe(50);
       expect(result.total_revenue).toBe(120000);
+      expect(result.total_revenue_currency).toBe('KES');
       // MRR = ($5,000 + $3,000) = $8,000 from active subscriptions; ARR = MRR*12.
       expect(result.mrr).toBe(8000);
       expect(result.arr).toBe(96000);
@@ -516,9 +542,9 @@ describe('PlatformService', () => {
       // Large YTD revenue but only a small active-subscription base: the buggy
       // path would report mrr = revenue/12 (100000) and arr = revenue (1200000).
       prisma.tenants.count.mockResolvedValueOnce(3).mockResolvedValueOnce(3);
-      prisma.payments.aggregate.mockResolvedValue({
-        _sum: { amount: 1200000 },
-      });
+      prisma.payments.groupBy.mockResolvedValue([
+        { currency: 'KES', _sum: { amount: 1200000 } },
+      ]);
       prisma.tenant_subscription.findMany.mockResolvedValue([
         { plan_catalog: { monthly_price_cents: 100000 } }, // $1,000/mo
       ]);
@@ -537,7 +563,7 @@ describe('PlatformService', () => {
     it('should handle zero revenue', async () => {
       prisma.tenants.count.mockResolvedValue(0);
       prisma.profiles.count.mockResolvedValue(0);
-      prisma.payments.aggregate.mockResolvedValue({ _sum: { amount: null } });
+      prisma.payments.groupBy.mockResolvedValue([]);
       prisma.tenant_subscription.findMany.mockResolvedValue([]);
       prisma.students.count.mockResolvedValue(0);
       prisma.staff.count.mockResolvedValue(0);
@@ -1170,9 +1196,35 @@ describe('PlatformService', () => {
       expect(result[0].issue_type).toBe('failed');
       expect(result[0].amount).toBe(5000);
       expect(result[0].tenant_name).toBe('School A');
+      // A NULL currency column is the KES default (schema.prisma model payments).
+      expect(result[0].currency).toBe('KES');
       expect(prisma.payments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { status: 'failed', deleted_at: null },
+        }),
+      );
+    });
+
+    it('labels each failed payment with ITS OWN currency, not the default', async () => {
+      // The portal formats these with a KES-defaulting formatter, so a failed
+      // 500,000 NGN charge was displayed to platform admins as "KES 500,000".
+      prisma.payments.findMany = jest.fn().mockResolvedValue([
+        {
+          id: 'p1',
+          amount: 500000,
+          currency: 'NGN',
+          created_at: new Date(),
+          tenant_id: 't1',
+          tenants: { name: 'Lagos College' },
+        },
+      ]);
+
+      const result = await service.getPaymentIssues();
+
+      expect(result[0].currency).toBe('NGN');
+      expect(prisma.payments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          select: expect.objectContaining({ currency: true }),
         }),
       );
     });

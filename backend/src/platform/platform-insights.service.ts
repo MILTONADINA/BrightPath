@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlatformStatsService } from './platform-stats.service';
+import { PlatformRevenueFxService } from './platform-revenue-fx.service';
+import { ConvertedRevenue } from './platform-revenue-currency.helper';
 import { SearchAuditLogsDto } from './dto/search-audit-logs.dto';
 
 /**
@@ -18,11 +20,12 @@ export class PlatformInsightsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly stats: PlatformStatsService,
+    private readonly fx: PlatformRevenueFxService,
   ) {}
 
   /** GET /platform/dashboard/metrics — counts from tenants/profiles/students + MTD revenue. */
   async getDashboardMetrics() {
-    const [totalTenants, revenueThisMonth] = await Promise.all([
+    const [totalTenants, revenue] = await Promise.all([
       this.prisma.tenants.count(),
       this.getMonthToDateRevenue(),
     ]);
@@ -31,22 +34,27 @@ export class PlatformInsightsService {
       totalTenants,
       totalActiveUsers: Number(stats.total_staff ?? 0),
       totalStudentsManaged: Number(stats.total_students ?? 0),
-      revenueThisMonth,
+      // Denominated in revenueCurrency. This used to be a bare sum of
+      // payments.amount across tenants billing in DIFFERENT currencies, so a
+      // Kenyan school's 500,000 KES plus a Nigerian school's 500,000 NGN was
+      // reported as "1,000,000" and rendered by PlatformDashboard as
+      // "KES 1,000,000" — a figure in no currency at all.
+      revenueThisMonth: revenue.revenue,
+      revenueCurrency: revenue.currency,
+      revenueByCurrency: revenue.byCurrency,
+      revenueMixedCurrency: revenue.mixedCurrency,
+      revenueUnconvertedCurrencies: revenue.unconvertedCurrencies,
     };
   }
 
-  private async getMonthToDateRevenue(): Promise<number> {
+  private getMonthToDateRevenue(): Promise<ConvertedRevenue> {
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
-    const result = await this.prisma.payments.aggregate({
-      _sum: { amount: true },
-      where: {
-        status: 'completed',
-        deleted_at: null,
-        payment_date: { gte: start, lte: now },
-      },
+    return this.fx.paymentRevenue({
+      status: 'completed',
+      deleted_at: null,
+      payment_date: { gte: start, lte: now },
     });
-    return Number(result._sum.amount || 0);
   }
 
   /** GET /platform/audit-logs/search — filtered query over the audit_logs table. */
@@ -125,30 +133,32 @@ export class PlatformInsightsService {
       (sum, s) => sum + (s.plan_catalog?.monthly_price_cents ?? 0) / 100,
       0,
     );
-    const previousMrr = await this.getPreviousMonthRevenue();
+    // previous_mrr comes from last month's COLLECTED payments, which are
+    // per-tenant currencies — converted to one reporting currency here so the
+    // growth-rate denominator is a real amount and not a cross-currency sum.
+    const previous = await this.getPreviousMonthRevenue();
+    const previousMrr = previous.revenue;
     const growthRate =
       previousMrr > 0 ? ((currentMrr - previousMrr) / previousMrr) * 100 : 0;
     return {
       current_mrr: Math.round(currentMrr * 100) / 100,
       previous_mrr: Math.round(previousMrr * 100) / 100,
+      previous_mrr_currency: previous.currency,
+      previous_mrr_unconverted_currencies: previous.unconvertedCurrencies,
       growth_rate: Math.round(growthRate * 100) / 100,
       projected_arr: Math.round(currentMrr * 12 * 100) / 100,
     };
   }
 
-  private async getPreviousMonthRevenue(): Promise<number> {
+  private getPreviousMonthRevenue(): Promise<ConvertedRevenue> {
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const end = new Date(now.getFullYear(), now.getMonth(), 0);
-    const result = await this.prisma.payments.aggregate({
-      _sum: { amount: true },
-      where: {
-        status: 'completed',
-        deleted_at: null,
-        payment_date: { gte: start, lte: end },
-      },
+    return this.fx.paymentRevenue({
+      status: 'completed',
+      deleted_at: null,
+      payment_date: { gte: start, lte: end },
     });
-    return Number(result._sum.amount || 0);
   }
 
   /**

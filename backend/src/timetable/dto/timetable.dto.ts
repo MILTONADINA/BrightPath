@@ -5,6 +5,8 @@ import {
   type ArgumentMetadata,
 } from '@nestjs/common';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsString,
   IsUUID,
   IsOptional,
@@ -16,8 +18,9 @@ import {
   Min,
   MaxLength,
   Matches,
+  validateSync,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { plainToInstance, Type } from 'class-transformer';
 
 // ============ TIMETABLE CRUD ============
 
@@ -237,6 +240,21 @@ export class CreateTimetableEntryDto {
 export const MAX_BULK_TIMETABLE_ENTRIES = 1000;
 
 /**
+ * Internal validation envelope for the route's backwards-compatible top-level
+ * array body. The pipe unwraps it again before the controller sees the value.
+ */
+export class BulkCreateTimetableEntriesDto {
+  @IsArray()
+  // A full multi-class school week fits within 1,000 rows. The cap prevents a
+  // larger request from extending the parent FOR UPDATE lock until Prisma hits
+  // P2028, blocking every other writer to the same timetable behind it.
+  @ArrayMaxSize(MAX_BULK_TIMETABLE_ENTRIES, {
+    message: `Bulk timetable payload exceeds the ${MAX_BULK_TIMETABLE_ENTRIES}-row limit`,
+  })
+  entries!: unknown[];
+}
+
+/**
  * Validation pipe for POST /timetables/entries/bulk.
  *
  * The body is a top-level array (`@Body() dtos: CreateTimetableEntryDto[]`),
@@ -266,10 +284,14 @@ export class BulkTimetableEntriesArrayPipe extends ParseArrayPipe {
     value: unknown,
     metadata: ArgumentMetadata,
   ): Promise<CreateTimetableEntryDto[]> {
-    if (Array.isArray(value) && value.length > MAX_BULK_TIMETABLE_ENTRIES) {
-      throw new BadRequestException(
-        `Bulk timetable payload exceeds the ${MAX_BULK_TIMETABLE_ENTRIES}-row limit (received ${value.length})`,
+    if (Array.isArray(value)) {
+      const sizeErrors = validateSync(
+        plainToInstance(BulkCreateTimetableEntriesDto, { entries: value }),
       );
+      const maxSizeMessage = sizeErrors[0]?.constraints?.arrayMaxSize;
+      if (maxSizeMessage) {
+        throw new BadRequestException(maxSizeMessage);
+      }
     }
     return (await super.transform(
       value,

@@ -44,6 +44,7 @@ describe('TimetableEntriesService — transactional conflict lock ordering', () 
           start_time: new Date('1970-01-01T08:00:00Z'),
           end_time: new Date('1970-01-01T09:00:00Z'),
         }),
+        findMany: record('candidates', []),
         count: record('count', 0),
         create: record('create', { id: 'entry-1' }),
         createMany: record('createMany', { count: 2 }),
@@ -65,13 +66,16 @@ describe('TimetableEntriesService — transactional conflict lock ordering', () 
     service = new TimetableEntriesService(prisma);
   });
 
-  function expectLockCountWriteOrder(write: string) {
-    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  function expectLockConflictWriteOrder(write: string) {
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      maxWait: 2_000,
+      timeout: 10_000,
+    });
     expect(events.indexOf('lock')).toBeGreaterThan(
       events.indexOf('transaction'),
     );
-    expect(events.indexOf('lock')).toBeLessThan(events.indexOf('count'));
-    expect(events.indexOf('count')).toBeLessThan(events.indexOf(write));
+    expect(events.indexOf('lock')).toBeLessThan(events.indexOf('candidates'));
+    expect(events.indexOf('candidates')).toBeLessThan(events.indexOf(write));
 
     const sql = tx.$queryRaw.mock.calls[0][0];
     expect(JSON.stringify(sql.strings)).toMatch(
@@ -80,13 +84,13 @@ describe('TimetableEntriesService — transactional conflict lock ordering', () 
     expect(sql.values).toContain('tenant-1');
   }
 
-  it('locks inside createEntry transaction before count and create', async () => {
+  it('locks inside createEntry transaction before candidate query and create', async () => {
     await service.createEntry(entry as any, 'tenant-1');
 
-    expectLockCountWriteOrder('create');
+    expectLockConflictWriteOrder('create');
   });
 
-  it('locks every bulk scope inside the transaction before count and createMany', async () => {
+  it('locks every bulk scope before one candidate query and createMany', async () => {
     await service.bulkCreateEntries(
       [
         entry,
@@ -100,13 +104,13 @@ describe('TimetableEntriesService — transactional conflict lock ordering', () 
       'tenant-1',
     );
 
-    expectLockCountWriteOrder('createMany');
+    expectLockConflictWriteOrder('createMany');
     expect(tx.$queryRaw.mock.calls[0][0].values).toEqual(
       expect.arrayContaining(['tt-1', 'tt-2']),
     );
   });
 
-  it('locks the merged update scope before count and update', async () => {
+  it('locks the merged update scope before candidate query and update', async () => {
     await service.updateEntry('entry-1', 'tenant-1', {
       room: 'Lab 2',
     });
@@ -115,8 +119,10 @@ describe('TimetableEntriesService — transactional conflict lock ordering', () 
     // The first find only discovers the parent; the second is the authoritative
     // merge snapshot and must occur after the lock has serialized PATCHes.
     expect(events.indexOf('lock')).toBeLessThan(events.lastIndexOf('find'));
-    expect(events.lastIndexOf('find')).toBeLessThan(events.indexOf('count'));
-    expectLockCountWriteOrder('update');
+    expect(events.lastIndexOf('find')).toBeLessThan(
+      events.indexOf('candidates'),
+    );
+    expectLockConflictWriteOrder('update');
     expect(tx.timetable_entries.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'entry-1', tenant_id: 'tenant-1' },
@@ -150,10 +156,15 @@ describe('TimetableEntriesService — transactional conflict lock ordering', () 
       teacher_id: 'teacher-2',
     });
 
-    const where = tx.timetable_entries.count.mock.calls[0][0].where;
-    expect(where.day_of_week).toBe('tuesday');
+    const where = tx.timetable_entries.findMany.mock.calls[0][0].where;
+    expect(where.OR).toContainEqual({
+      timetable_id: 'tt-1',
+      day_of_week: 'tuesday',
+    });
     expect(where.AND[0].OR).toContainEqual({ teacher_id: 'teacher-2' });
     expect(events.indexOf('lock')).toBeLessThan(events.lastIndexOf('find'));
-    expect(events.lastIndexOf('find')).toBeLessThan(events.indexOf('count'));
+    expect(events.lastIndexOf('find')).toBeLessThan(
+      events.indexOf('candidates'),
+    );
   });
 });

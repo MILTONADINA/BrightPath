@@ -19,8 +19,8 @@ const ENTRY_INCLUDE = {
 
 /**
  * Create one entry inside the caller's transaction. The parent lock MUST stay
- * before the conflict count: taking it after the read would still let two
- * requests both observe count=0 and double-book a teacher or room.
+ * before the committed-candidate query: taking it after the read would still
+ * let two requests both observe no conflict and double-book a teacher or room.
  */
 export async function createTimetableEntryInTransaction(
   tx: Prisma.TransactionClient,
@@ -73,7 +73,7 @@ export async function updateTimetableEntryInTransaction(
   ]);
   // Re-read AFTER the parent lock. Without this, two partial PATCHes can merge
   // against the same stale row, then combine (for example Tuesday + teacher B)
-  // into a double-booking neither stale conflict count examined.
+  // into a double-booking neither stale conflict check examined.
   const existing = await tx.timetable_entries.findFirst({
     where: { id, tenant_id: tenantId },
   });
@@ -98,8 +98,8 @@ export async function updateTimetableEntryInTransaction(
     await assertTimetableEntryFksInTenant(tx, tenantId, [presentFks]);
   }
 
-  // The merged-row count excludes this entry, but still has to run after the
-  // parent lock or concurrent PATCH/create requests can both pass it.
+  // The merged-row candidate query excludes this entry, but still has to run
+  // after the parent lock or concurrent PATCH/create requests can both pass it.
   await assertNoConflictsForUpdate(tx, tenantId, existing, data, id);
   return tx.timetable_entries.update({
     // tenant_id remains explicit even after the scoped read because service_role

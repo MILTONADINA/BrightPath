@@ -16,8 +16,8 @@ import { timetableTimeToDate } from './timetable-time-coerce';
 
 /**
  * The minimal fields of a create/bulk entry the overlap check reads. The times
- * are the raw HH:MM wire strings (this guard runs BEFORE coerceSlotTimes), but
- * the Prisma create-input type widens them to `string | Date`, so accept both.
+ * are raw HH:MM wire strings on create and Prisma @db.Time Dates in committed
+ * rows / the merged update path, so the comparator accepts both.
  */
 export type EntryLike = {
   timetable_id?: string | null;
@@ -43,80 +43,125 @@ function roomKey(e: EntryLike): string | null {
   return r.length > 0 ? r : null;
 }
 
-/** Narrow a time field to its HH:MM string form (this guard runs pre-coercion). */
-function timeStr(v?: string | Date | null): string | null {
-  return typeof v === 'string' ? v : null;
+/** Time-of-day -> UTC milliseconds since midnight, or null when unparseable. */
+function timeOfDay(value?: string | Date | null): number | null {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    // Prisma returns @db.Time(6) as an epoch-day Date. Use UTC because create
+    // coercion also fixes timetable times on 1970-01-01 UTC.
+    return (
+      value.getUTCHours() * 3_600_000 +
+      value.getUTCMinutes() * 60_000 +
+      value.getUTCSeconds() * 1_000 +
+      value.getUTCMilliseconds()
+    );
+  }
+  if (typeof value !== 'string') return null;
+  const match = /^(\d{1,2}):(\d{2})/.exec(value);
+  if (!match) return null;
+  return Number(match[1]) * 3_600_000 + Number(match[2]) * 60_000;
 }
 
-/** HH:MM -> minutes-since-midnight, or null when unparseable. */
-function toMinutes(hhmm: string | null): number | null {
-  if (!hhmm) return null;
-  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm);
-  if (!m) return null;
-  return Number(m[1]) * 60 + Number(m[2]);
-}
-
-/** True when two same-tenant entries would double-book a teacher or a class. */
-function entriesOverlap(a: EntryLike, b: EntryLike): boolean {
+/**
+ * True when two same-tenant entries double-book a teacher, class, or room.
+ *
+ * Intra-batch rooms are both normalised because neither row is committed yet.
+ * For a committed row, compare its raw room to the normalised incoming room,
+ * exactly as the previous Prisma `{ room }` predicate did. Trimming a fetched
+ * committed room could create a new false conflict when another batch resource
+ * caused that row to be included in the shared candidate set.
+ */
+function entriesOverlap(
+  a: EntryLike,
+  b: EntryLike,
+  bIsCommitted = false,
+): boolean {
   if (!a.timetable_id || !b.timetable_id || a.timetable_id !== b.timetable_id)
     return false;
   if (!a.day_of_week || a.day_of_week !== b.day_of_week) return false;
   const roomA = roomKey(a);
+  const roomB =
+    bIsCommitted && typeof b.room === 'string' ? b.room : roomKey(b);
   const sameResource =
     (!!a.class_section_id && a.class_section_id === b.class_section_id) ||
     (!!a.teacher_id && a.teacher_id === b.teacher_id) ||
     // R78: same physical room (only when both actually name one) — keeps this
-    // in-memory check in lock-step with overlapWhere's room predicate.
-    (!!roomA && roomA === roomKey(b));
+    // in-memory check in lock-step with the old Prisma room predicate.
+    (!!roomA && roomA === roomB);
   if (!sameResource) return false;
   if (a.period_number && b.period_number && a.period_number === b.period_number)
     return true;
-  const as = toMinutes(timeStr(a.start_time));
-  const ae = toMinutes(timeStr(a.end_time));
-  const bs = toMinutes(timeStr(b.start_time));
-  const be = toMinutes(timeStr(b.end_time));
+  const as = timeOfDay(a.start_time);
+  const ae = timeOfDay(a.end_time);
+  const bs = timeOfDay(b.start_time);
+  const be = timeOfDay(b.end_time);
   if (as == null || ae == null || bs == null || be == null) return false;
   // Half-open [start,end): touching boundaries (back-to-back) do NOT conflict.
   return as < be && bs < ae;
 }
 
-/** Prisma where matching a committed entry that overlaps `e`. */
-function overlapWhere(
-  tenantId: string,
-  e: EntryLike,
-): Prisma.timetable_entriesWhereInput | null {
-  const start = timeStr(e.start_time);
-  const end = timeStr(e.end_time);
-  if (!e.timetable_id || !e.day_of_week || !start || !end) return null;
-  const resource: Prisma.timetable_entriesWhereInput[] = [];
-  if (e.class_section_id)
-    resource.push({ class_section_id: e.class_section_id });
-  if (e.teacher_id) resource.push({ teacher_id: e.teacher_id });
-  const room = roomKey(e);
-  if (room) resource.push({ room });
-  if (resource.length === 0) return null; // nothing to conflict on
-  const timeOrPeriod: Prisma.timetable_entriesWhereInput[] = [
-    {
-      start_time: { lt: timetableTimeToDate(end) },
-      end_time: { gt: timetableTimeToDate(start) },
-    },
-  ];
-  if (e.period_number) timeOrPeriod.push({ period_number: e.period_number });
+type ConflictScope = {
+  timetable_id: string;
+  day_of_week: string;
+};
+
+function hasQueryTime(value?: string | Date | null): boolean {
+  if (typeof value === 'string') {
+    if (value.length === 0) return false;
+    // Preserve overlapWhere's pre-query validation: DTO format alone admits
+    // out-of-range values such as 25:00, which must 400 rather than reach SQL.
+    timetableTimeToDate(value);
+    return true;
+  }
+  return value instanceof Date && !Number.isNaN(value.getTime());
+}
+
+/**
+ * The old per-entry overlapWhere skipped rows without a complete scope, time
+ * range, or shared-resource predicate. Keep those eligibility rules while
+ * building the set query.
+ */
+function conflictScope(e: EntryLike): ConflictScope | null {
+  if (
+    !e.timetable_id ||
+    !e.day_of_week ||
+    !hasQueryTime(e.start_time) ||
+    !hasQueryTime(e.end_time)
+  ) {
+    return null;
+  }
+  if (!e.class_section_id && !e.teacher_id && !roomKey(e)) return null;
   return {
-    tenant_id: tenantId,
     timetable_id: e.timetable_id,
     day_of_week: e.day_of_week,
-    OR: timeOrPeriod,
-    AND: [{ OR: resource }],
   };
+}
+
+function resourceWhere(
+  entries: EntryLike[],
+): Prisma.timetable_entriesWhereInput[] {
+  const sections = new Set<string>();
+  const teachers = new Set<string>();
+  const rooms = new Set<string>();
+  for (const entry of entries) {
+    if (entry.class_section_id) sections.add(entry.class_section_id);
+    if (entry.teacher_id) teachers.add(entry.teacher_id);
+    const room = roomKey(entry);
+    if (room) rooms.add(room);
+  }
+  return [
+    ...[...sections].map((class_section_id) => ({ class_section_id })),
+    ...[...teachers].map((teacher_id) => ({ teacher_id })),
+    ...[...rooms].map((room) => ({ room })),
+  ];
 }
 
 /**
  * Throw ConflictException if any of `entries` overlaps another entry in the same
  * batch, or an already-committed entry, for the caller's tenant.
  *
- * `excludeId` is the UPDATE path's own row — it must not be counted as a
- * conflict against itself (a no-op save would otherwise 409).
+ * `excludeId` is the UPDATE path's own row — it must not be fetched as a
+ * conflict candidate against itself (a no-op save would otherwise 409).
  */
 export async function assertNoTimetableConflicts(
   prisma: Prisma.TransactionClient,
@@ -132,13 +177,67 @@ export async function assertNoTimetableConflicts(
         );
     }
   }
-  for (const e of entries) {
-    const where = overlapWhere(tenantId, e);
-    if (!where) continue;
-    const count = await prisma.timetable_entries.count({ where });
-    if (count > 0)
+
+  const checkable = entries
+    .map((entry) => ({ entry, scope: conflictScope(entry) }))
+    .filter(
+      (
+        item,
+      ): item is {
+        entry: EntryLike;
+        scope: ConflictScope;
+      } => item.scope !== null,
+    );
+  if (checkable.length === 0) return;
+
+  const scopes = [
+    ...new Map(
+      checkable.map(({ scope }) => [
+        `${scope.timetable_id}\u0000${scope.day_of_week}`,
+        scope,
+      ]),
+    ).values(),
+  ];
+  const resources = resourceWhere(checkable.map(({ entry }) => entry));
+  const committed = await prisma.timetable_entries.findMany({
+    where: {
+      tenant_id: tenantId,
+      ...(excludeId ? { id: { not: excludeId } } : {}),
+      OR: scopes,
+      AND: [{ OR: resources }],
+    },
+    select: {
+      timetable_id: true,
+      class_section_id: true,
+      teacher_id: true,
+      day_of_week: true,
+      period_number: true,
+      start_time: true,
+      end_time: true,
+      room: true,
+    },
+    // prisma-scan-allow-unbounded: the 1,000-row DTO cap bounds scopes/resources
+    // and intra-batch work, but not previously committed rows. A `take` could
+    // hide the one conflicting row and permit a real double-booking.
+  });
+
+  const committedByScope = new Map<string, EntryLike[]>();
+  for (const row of committed) {
+    const key = `${row.timetable_id}\u0000${row.day_of_week}`;
+    const rows = committedByScope.get(key);
+    if (rows) rows.push(row);
+    else committedByScope.set(key, [row]);
+  }
+  for (const { entry, scope } of checkable) {
+    const key = `${scope.timetable_id}\u0000${scope.day_of_week}`;
+    if (
+      committedByScope
+        .get(key)
+        ?.some((committedEntry) => entriesOverlap(entry, committedEntry, true))
+    ) {
       throw new ConflictException(
         'Timetable slot conflicts with an existing entry (teacher, class or room double-booked)',
       );
+    }
   }
 }

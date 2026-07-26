@@ -97,6 +97,9 @@ describe('TimetableService', () => {
     mockPrismaService.class_sections.findMany.mockImplementation(echoEntryFks);
     mockPrismaService.subjects.findMany.mockImplementation(echoEntryFks);
     mockPrismaService.staff.findMany.mockImplementation(echoEntryFks);
+    // Write-path conflict checks read all committed candidates in one query.
+    // Individual read-path tests override this default as needed.
+    mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
     // R9-01-sib timetable-create FK guard defaults: the academic_year / term the
     // create|update supplies resolve as in-tenant. Cross-tenant reject tests
     // below override these to return null.
@@ -662,10 +665,20 @@ describe('TimetableService', () => {
     });
 
     it('R63: rejects a teacher/class double-booking (overlap conflict) before create', async () => {
-      // An existing entry overlaps this slot (checkConflicts count > 0), so the
-      // write path must 409 — the DB @@unique alone would let it through.
-      // Once() so the conflict count doesn't leak into later create tests.
-      mockPrismaService.timetable_entries.count.mockResolvedValueOnce(1);
+      // An existing candidate overlaps this slot, so the write path must 409 —
+      // the DB @@unique alone would let the cross-section teacher clash through.
+      mockPrismaService.timetable_entries.findMany.mockResolvedValueOnce([
+        {
+          timetable_id: 'tt-1',
+          class_section_id: 'cs-2',
+          teacher_id: 'teach-1',
+          day_of_week: 'monday',
+          period_number: 2,
+          start_time: new Date('1970-01-01T09:00:00Z'),
+          end_time: new Date('1970-01-01T10:00:00Z'),
+          room: null,
+        },
+      ]);
       await expect(
         service.createEntry(
           {
@@ -681,9 +694,7 @@ describe('TimetableService', () => {
           'tenant-1',
         ),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect(
-        mockPrismaService.timetable_entries.create,
-      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.timetable_entries.create).not.toHaveBeenCalled();
     });
 
     // Regression: start_time/end_time are @db.Time(6) columns — the validated

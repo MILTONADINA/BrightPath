@@ -8,6 +8,19 @@ import {
   updateTimetableEntryInTransaction,
 } from './timetable-entry-write.helper';
 
+/**
+ * A legal 1,000-row import bounds request-side work to four parallel FK reads,
+ * one parent lock, one committed-candidate read, at most 499,500 intra-batch
+ * comparisons, and one createMany. Ten seconds gives the normal bounded batch
+ * headroom without inheriting Prisma's 5s default (which surfaced as P2028),
+ * but still cuts off an unusually large committed candidate set; maxWait fails
+ * promptly under pool saturation instead of starting another lock-holder late.
+ */
+const TIMETABLE_WRITE_TRANSACTION_OPTIONS = {
+  maxWait: 2_000,
+  timeout: 10_000,
+} as const;
+
 @Injectable()
 export class TimetableEntriesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -26,8 +39,9 @@ export class TimetableEntriesService {
     data: Prisma.timetable_entriesUncheckedCreateInput,
     tenantId: string,
   ) {
-    return this.prisma.$transaction((tx) =>
-      createTimetableEntryInTransaction(tx, data, tenantId),
+    return this.prisma.$transaction(
+      (tx) => createTimetableEntryInTransaction(tx, data, tenantId),
+      TIMETABLE_WRITE_TRANSACTION_OPTIONS,
     );
   }
 
@@ -84,8 +98,9 @@ export class TimetableEntriesService {
     tenantId: string,
     data: Prisma.timetable_entriesUncheckedUpdateInput,
   ) {
-    return this.prisma.$transaction((tx) =>
-      updateTimetableEntryInTransaction(tx, id, tenantId, data),
+    return this.prisma.$transaction(
+      (tx) => updateTimetableEntryInTransaction(tx, id, tenantId, data),
+      TIMETABLE_WRITE_TRANSACTION_OPTIONS,
     );
   }
 
@@ -100,8 +115,9 @@ export class TimetableEntriesService {
     entries: Prisma.timetable_entriesUncheckedCreateInput[],
     tenantId: string,
   ) {
-    return this.prisma.$transaction((tx) =>
-      bulkCreateTimetableEntriesInTransaction(tx, entries, tenantId),
+    return this.prisma.$transaction(
+      (tx) => bulkCreateTimetableEntriesInTransaction(tx, entries, tenantId),
+      TIMETABLE_WRITE_TRANSACTION_OPTIONS,
     );
   }
 

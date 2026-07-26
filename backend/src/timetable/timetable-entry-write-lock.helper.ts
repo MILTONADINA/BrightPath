@@ -3,13 +3,13 @@ import { Prisma } from '@prisma/client';
 /**
  * Serialize timetable-entry conflict checks on stable parent rows.
  *
- * The concrete failure this prevents is two concurrent requests both counting
- * zero overlapping entries and then booking the same teacher or room. The new
- * timetable_entries rows cannot be locked because they do not exist yet, so the
- * containing timetable is the natural stable row shared by every conflicting
- * write. Bulk imports lock every affected timetable in deterministic id order
- * so two multi-timetable imports cannot deadlock by taking the parents in
- * opposite orders.
+ * The concrete failure this prevents is two concurrent requests both finding
+ * no overlapping committed entry and then booking the same teacher or room.
+ * The new timetable_entries rows cannot be locked because they do not exist
+ * yet, so the containing timetable is the natural stable row shared by every
+ * conflicting write. Bulk imports lock every affected timetable in
+ * deterministic id order so two multi-timetable imports cannot deadlock by
+ * taking the parents in opposite orders.
  *
  * tenant_id is mandatory because backend Prisma uses service_role and bypasses
  * RLS; an id-only raw lock could otherwise serialize against another tenant.

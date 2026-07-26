@@ -74,6 +74,18 @@ describe('BulkTimetableEntriesArrayPipe (R18-07)', () => {
     expect(result).toHaveLength(MAX_BULK_TIMETABLE_ENTRIES);
   });
 
+  it('keeps the array-shape error for a non-array body', async () => {
+    try {
+      await pipe.transform({ entries: [validEntry()] }, meta);
+      throw new Error('expected non-array timetable payload rejection');
+    } catch (error) {
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect((error as Error).message).not.toContain(
+        `exceeds the ${MAX_BULK_TIMETABLE_ENTRIES}-row limit`,
+      );
+    }
+  });
+
   // R39-04: period_number + class_section_id back NOT-NULL columns and must be
   // REQUIRED. These assertions fail against the pre-fix DTO, where both were
   // omitted/@IsOptional and a missing value silently rode through to a DB 500.

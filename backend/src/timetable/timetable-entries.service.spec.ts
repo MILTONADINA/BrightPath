@@ -31,6 +31,7 @@ describe('TimetableEntriesService — updateEntry conflict guard', () => {
     prisma = {
       timetable_entries: {
         findFirst: jest.fn().mockResolvedValue(existing),
+        findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
         update: jest.fn().mockResolvedValue({ id: 'entry-1' }),
       },
@@ -47,7 +48,18 @@ describe('TimetableEntriesService — updateEntry conflict guard', () => {
   });
 
   it('409s when the moved slot double-books another committed entry', async () => {
-    prisma.timetable_entries.count.mockResolvedValue(1); // conflicting row
+    prisma.timetable_entries.findMany.mockResolvedValue([
+      {
+        timetable_id: 'tt-1',
+        class_section_id: 'sec-1',
+        teacher_id: 'teach-1',
+        day_of_week: 'monday',
+        period_number: 3,
+        start_time: new Date('1970-01-01T10:00:00Z'),
+        end_time: new Date('1970-01-01T11:00:00Z'),
+        room: null,
+      },
+    ]);
 
     await expect(
       service.updateEntry('entry-1', 't-1', {
@@ -64,46 +76,71 @@ describe('TimetableEntriesService — updateEntry conflict guard', () => {
     ).resolves.toEqual({ id: 'entry-1' });
 
     // The guard ran, tenant-scoped, over the merged (== committed) row, with
-    // the entry's own id excluded from the committed-conflict count.
-    expect(prisma.timetable_entries.count).toHaveBeenCalledWith({
-      where: expect.objectContaining({
+    // the entry's own id excluded by the set-based candidate query.
+    expect(prisma.timetable_entries.findMany).toHaveBeenCalledWith({
+      where: {
         tenant_id: 't-1',
         id: { not: 'entry-1' },
-        timetable_id: 'tt-1',
-        day_of_week: 'monday',
-      }),
+        OR: [{ timetable_id: 'tt-1', day_of_week: 'monday' }],
+        AND: [
+          {
+            OR: [{ class_section_id: 'sec-1' }, { teacher_id: 'teach-1' }],
+          },
+        ],
+      },
+      select: {
+        timetable_id: true,
+        class_section_id: true,
+        teacher_id: true,
+        day_of_week: true,
+        period_number: true,
+        start_time: true,
+        end_time: true,
+        room: true,
+      },
     });
     expect(prisma.timetable_entries.update).toHaveBeenCalled();
   });
 
   it('checks conflicts against MERGED values (patched day, committed times)', async () => {
-    prisma.timetable_entries.count.mockResolvedValue(1);
+    prisma.timetable_entries.findMany.mockResolvedValue([
+      {
+        timetable_id: 'tt-1',
+        class_section_id: 'sec-2',
+        teacher_id: 'teach-1',
+        day_of_week: 'tuesday',
+        period_number: 3,
+        start_time: new Date('1970-01-01T09:30:00Z'),
+        end_time: new Date('1970-01-01T10:30:00Z'),
+        room: null,
+      },
+    ]);
 
     await expect(
       service.updateEntry('entry-1', 't-1', { day_of_week: 'tuesday' }),
     ).rejects.toThrow(ConflictException);
-    const where = prisma.timetable_entries.count.mock.calls[0][0].where;
-    expect(where.day_of_week).toBe('tuesday'); // patch value wins
-    // committed @db.Time Dates are used directly for the overlap window
-    expect(where.OR[0]).toEqual({
-      start_time: { lt: existing.end_time },
-      end_time: { gt: existing.start_time },
-    });
-    // same-resource predicate: section always, teacher when assigned
+    const where = prisma.timetable_entries.findMany.mock.calls[0][0].where;
+    expect(where.OR).toEqual([
+      {
+        timetable_id: 'tt-1',
+        day_of_week: 'tuesday',
+      },
+    ]); // patch value wins
     expect(where.AND[0].OR).toEqual([
       { class_section_id: 'sec-1' },
       { teacher_id: 'teach-1' },
     ]);
   });
 
-  it('proceeds with the update when no conflict exists (count 0)', async () => {
+  it('proceeds with the update when no candidate conflicts', async () => {
     await expect(
       service.updateEntry('entry-1', 't-1', {
         start_time: '11:00',
         end_time: '12:00',
       }),
     ).resolves.toEqual({ id: 'entry-1' });
-    expect(prisma.timetable_entries.count).toHaveBeenCalledTimes(1);
+    expect(prisma.timetable_entries.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.timetable_entries.count).not.toHaveBeenCalled();
     expect(prisma.timetable_entries.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'entry-1', tenant_id: 't-1' },

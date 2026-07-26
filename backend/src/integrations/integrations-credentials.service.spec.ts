@@ -220,4 +220,26 @@ describe('IntegrationsCredentialsService', () => {
       expect(await service.getCredentials('t1', 'sms', 'at')).toBeNull();
     });
   });
+
+  // CHARACTERIZATION tests, not guards: Node 24 already refuses every
+  // truncated GCM tag, so these pass with or without the explicit length check
+  // in the service (confirmed by mutation). They are kept because they pin the
+  // property the code depends on — if a future runtime or algorithm change
+  // started accepting short tags, these would catch it.
+  describe('GCM authentication tag length', () => {
+    it('refuses a truncated auth tag instead of accepting it', () => {
+      const plaintext = 'super-secret-api-key';
+      const encrypted = service.encrypt(plaintext);
+      const [iv, tag, ct] = encrypted.split(':');
+      expect(Buffer.from(tag, 'hex')).toHaveLength(16);
+
+      const truncated = [iv, tag.slice(0, 8), ct].join(':'); // 4-byte tag
+      expect(() => service.decrypt(truncated)).toThrow();
+    });
+
+    it('still round-trips a correctly tagged value', () => {
+      const plaintext = 'super-secret-api-key';
+      expect(service.decrypt(service.encrypt(plaintext))).toBe(plaintext);
+    });
+  });
 });

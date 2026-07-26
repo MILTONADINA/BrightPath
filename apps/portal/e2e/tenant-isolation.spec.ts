@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { requireApi } from './require-api';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3000/api/v1';
 
@@ -51,10 +52,7 @@ test.describe('Tenant Isolation', () => {
       { failOnStatusCode: false },
     ).catch(() => null);
 
-    if (!response) {
-      test.skip(true, 'API not reachable — skipping');
-      return;
-    }
+    if (!requireApi(response, test.info().title)) return;
 
     const status = response.status();
 
@@ -90,10 +88,7 @@ test.describe('Tenant Isolation', () => {
       },
     ).catch(() => null);
 
-    if (!response) {
-      test.skip(true, 'API not reachable — skipping');
-      return;
-    }
+    if (!requireApi(response, test.info().title)) return;
 
     const status = response.status();
     expect(

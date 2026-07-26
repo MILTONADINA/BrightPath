@@ -116,10 +116,14 @@ describe('AlumniStatsService', () => {
   // KES local gift used to return totalAmount 105,000 with NO currency field —
   // a number in no currency, ~2x the true KES value and ~13x the true USD one.
   describe('currency', () => {
+    // `amount` is typed unknown, not number: Prisma returns `_sum.amount` as a
+    // Decimal (or null), and the service coerces it with Number(). Typing the
+    // mock as a float would both misrepresent the contract and trip the
+    // no-float-money invariant.
     const group = (
       contribution_type: string,
       currency: string | null,
-      amount: number,
+      amount: unknown,
       n = 1,
     ) => ({
       contribution_type,

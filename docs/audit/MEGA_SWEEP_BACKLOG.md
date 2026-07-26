@@ -2405,3 +2405,70 @@ diff the model list against the migrations, then re-derive the cascade closures
 in `backup-restore-guard.helper.ts` from the complete set. Do NOT regenerate
 schema.prisma blindly — it is hand-maintained in places and a full overwrite
 would churn relation names the code depends on.
+
+---
+
+## R87 — verification-wired-to-nothing sweep (2026-07-26)
+
+Fourteen instances of "a check that exists but never runs" were found by a
+dedicated sweep. Most are fixed in the R87 commits; these are the ones that are
+NOT code fixes and need an owner decision or infrastructure.
+
+### OWNER ACTION — `DAST_TARGET_URL` repository variable
+
+`zap-scan.yml` and `nuclei-scan.yml` ran weekly and skipped **every** step,
+because `github.event.inputs.target_url` is populated only on
+`workflow_dispatch` and is empty on a `schedule` run. Both jobs reported green
+each Sunday having scanned nothing. They now fail loudly when no target is
+configured. Set the repo variable `DAST_TARGET_URL` (Settings → Secrets and
+variables → Actions → Variables) to a **staging** URL.
+
+Deliberately not defaulted to production: DAST belongs against local/staging,
+and the repo's own `pentest-operator` agent refuses production targets. Until
+the variable is set, the weekly runs will fail — that is the intended, visible
+state, and strictly better than the silent green they produced before.
+
+### OWNER ACTION — backend for the security E2E suite
+
+`apps/portal/e2e/security.spec.ts` and `tenant-isolation.spec.ts` contain the
+auth-bypass, IDOR and tenant-isolation assertions. The CI e2e job starts only
+the Vite dev server, never the NestJS backend, and never sets `API_URL` — so
+every one of those assertions took a silent skip branch and the job went green
+having verified none of the controls it is named after.
+
+The skip is now centralised in `e2e/require-api.ts`: with
+`E2E_REQUIRE_API=true` an unreachable API is a FAILURE; otherwise it skips with
+a "NOT VERIFIED" annotation instead of a reassuring "skipping". To make these
+real, point the e2e job at a reachable API (`API_URL`) and set
+`E2E_REQUIRE_API=true`.
+
+Same for `e2e/student-enrollment.spec.ts`: four tests were unconditionally
+`.skip`ped with the stated unblock condition "the moment Render is unsuspended".
+Render was decommissioned (the backend moved to Vercel), so that condition could
+never arrive. They are now gated on `E2E_BACKEND_URL` — set it and they run.
+
+### NOT FIXED BY DESIGN — `packages/dart-sdk/test`
+
+262 generated `*_test.dart` files, 0 containing an `expect()`. Wiring them into
+CI would produce a green check that reads as SDK coverage while asserting
+nothing. See `packages/dart-sdk/test/README.md` for the measurement and for what
+would have to be true before a `dart test` job is worth adding. The SDK contract
+is guarded at its source by the `openapi-freshness` gate instead.
+
+### Remaining, lower value
+
+- Portal vitest coverage thresholds run only on a weekly cron
+  (`portal-coverage.yml`), never on a PR, so a coverage regression merges freely
+  and is reported the following Monday on main where it cannot block anything.
+- `flutter analyze` is non-fatal (`|| echo`) in android-build, ios-build and
+  flutter-macos-build; `flutter-ci.yml` does gate on it, but the release-artifact
+  workflows do not. `dart run build_runner build` is `|| echo`'d in six
+  workflows, so codegen failure is invisible and the build proceeds against
+  stale generated files.
+- Dead package.json scripts in apps/portal that no workflow invokes
+  (`test:coverage`, `check:env`, `validate:deployment`, `test:web-vitals`,
+  `performance:baseline`, `test:e2e:check`/`test:e2e:full`). Two are actively
+  misleading: `test:web-vitals` ends in `|| echo "not yet implemented"` so it
+  cannot fail, and CI calls the bare `test:e2e` rather than `test:e2e:full`,
+  skipping the prerequisite check that would have caught the silent-skip problem
+  above.

@@ -30,7 +30,7 @@ vi.mock('@/components/ui/button', () => ({
 }));
 vi.mock('@/components/ui/badge', () => ({ Badge: ({ children }: any) => <span>{children}</span> }));
 
-import { TeamsIntegration } from './TeamsIntegration';
+import { TeamsIntegration } from '@/integrations/teams/TeamsIntegration';
 
 const wrap = (ui: React.ReactElement) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

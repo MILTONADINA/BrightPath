@@ -9,7 +9,13 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/tests/setup/setup-tests.ts'],
     include: ['src/tests/**/*.test.{ts,tsx}'],
-    // Standard exclusions only - exclude e2e Playwright tests
+    // Playwright specs live in e2e/ and are excluded here. `src/tests/e2e/**`
+    // is kept as a guard: that directory previously held BOTH a vitest file
+    // (smoke.test.ts — matched the include but was killed by this exclude) and
+    // a playwright file (offline.spec.ts — outside playwright's testDir), so
+    // neither ran under any runner. They now live where their runner looks
+    // (src/tests/ and e2e/ respectively) and the directory is gone; the pattern
+    // stays so re-creating it cannot silently swallow a suite again.
     exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', 'playwright-report/**', 'src/tests/e2e/**'],
     testTimeout: 30000, // 30 seconds default timeout (increased for complex async tests)
     hookTimeout: 10000, // 10 seconds for hooks (increased to handle async cleanup)

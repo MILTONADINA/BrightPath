@@ -62,3 +62,14 @@ jobs:
           # Next.js telemetry is noise in CI; disable it for clean logs.
           NEXT_TELEMETRY_DISABLED: '1'
           NODE_OPTIONS: '--max-old-space-size=4096'
+
+      # apps/marketing/playwright.config.ts and apps/marketing/e2e/ existed but
+      # marketing had no `test` script and no workflow ever ran playwright for
+      # this surface, so the config and its spec were dead files that read as
+      # coverage. Runs after Build so the suite exercises the built site.
+      - name: Install Playwright browsers
+        run: pnpm --filter marketing exec playwright install --with-deps chromium
+      - name: E2E
+        run: pnpm --filter marketing test:e2e
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'

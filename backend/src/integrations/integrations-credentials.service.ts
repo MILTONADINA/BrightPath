@@ -8,6 +8,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 
+/** Full-length GCM authentication tag, in bytes. Truncated tags are refused. */
+const AUTH_TAG_BYTES = 16;
+
 @Injectable()
 export class IntegrationsCredentialsService {
   private readonly logger = new Logger(IntegrationsCredentialsService.name);
@@ -86,10 +89,24 @@ export class IntegrationsCredentialsService {
     if (textParts.length === 2) {
       const authTag = Buffer.from(textParts[0], 'hex');
       const encryptedText = Buffer.from(textParts[1], 'hex');
+      // Defence in depth, NOT a vulnerability fix — measured, not assumed.
+      // The GCM spec permits truncated authentication tags (4/8/12–16 bytes),
+      // and a 32-bit tag is brute-forceable, so a scanner flags a
+      // createDecipheriv with no authTagLength. On this runtime that concern
+      // does not apply: Node 24 defaults GCM to a 16-byte tag and setAuthTag
+      // rejects 4, 8, 12, 13, 14 and 15-byte tags outright (verified
+      // empirically). The pin and the explicit length check therefore change
+      // no behaviour today — they state the invariant in the code rather than
+      // relying on a runtime default, and keep the scanner's finding at zero
+      // instead of parked in a baseline where a real one could hide behind it.
+      if (authTag.length !== AUTH_TAG_BYTES) {
+        throw new BadRequestException('Invalid encrypted text format');
+      }
       const decipher = crypto.createDecipheriv(
         this.algorithm,
         this.encryptionKey,
         iv,
+        { authTagLength: AUTH_TAG_BYTES },
       );
       decipher.setAuthTag(authTag);
       let decrypted = decipher.update(encryptedText);

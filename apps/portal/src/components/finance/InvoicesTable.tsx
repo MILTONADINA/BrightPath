@@ -94,7 +94,7 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
       student_id: inv.student_id,
       term_id: inv.term_id || "",
       total_amount: inv.total_amount,
-      paid_amount: inv.amount_paid || 0,
+      paid_amount: inv.paid_amount,
       status: inv.status as Invoice["status"],
       due_date: inv.due_date,
       created_at: inv.created_at,
@@ -122,7 +122,7 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
       <>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {invoices?.map((invoice) => {
-            const balance = invoice.total_amount - (invoice.amount_paid || 0);
+            const balance = invoice.total_amount - invoice.paid_amount;
             const hasBalance = balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
             
             return (
@@ -130,7 +130,6 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
                 key={invoice.id}
                 invoice={{
                   ...invoice,
-                  paid_amount: invoice.amount_paid,
                   // @ts-expect-error - Handling compat with InvoiceCard type
                   student: invoice.students,
                   balance

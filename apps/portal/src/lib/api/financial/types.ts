@@ -37,7 +37,23 @@ export interface Invoice {
     total_amount: number;
     amount_paid: number;
     balance: number; // Auto-calculated
-    status: 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'canceled';
+    /**
+     * Canonical backend vocabulary (backend/src/finance/invoice-status.ts,
+     * enforced by the `invoices_status_check` DB constraint). This previously
+     * declared the LEGACY SYNONYMS — 'issued', 'partially_paid', 'canceled' —
+     * which `normalizeInvoiceStatus` rewrites to 'pending', 'partial' and
+     * 'cancelled' before anything is stored. The backend therefore never sends
+     * them, so any code comparing against those three could not match, while a
+     * comparison against the real 'cancelled' was a type error.
+     */
+    status:
+        | 'draft'
+        | 'pending'
+        | 'partial'
+        | 'paid'
+        | 'overdue'
+        | 'cancelled'
+        | 'refunded';
     notes?: string | null;
     created_by: string;
     created_at: string;

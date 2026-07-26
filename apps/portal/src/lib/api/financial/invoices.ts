@@ -9,6 +9,9 @@ import type {
   StudentFeeSearchResult, StudentBasicInfo, FinancialReportByTerm,
   FinanceSummaryStats,
 } from './types';
+import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
+export { fetchStudentStatement } from './student-statement';
+
 
 /**
  * Create invoice for a student
@@ -31,14 +34,6 @@ export async function fetchStudentInvoices(studentId: string) {
 /**
  * Fetch detailed student statement (invoices + payments)
  */
-export async function fetchStudentStatement(studentId: string) {
-    const { data } = await backendApi.get<{
-        invoices: Invoice[];
-        payments: import('./types').Payment[];
-        summary: { totalInvoiced: number; totalPaid: number; totalOutstanding: number };
-    }>(`/finance/students/${studentId}/statement`);
-    return data;
-}
 
 /**
  * Fetch students for statement generation
@@ -188,8 +183,9 @@ export async function fetchInvoices(params?: {
   term_id?: string;
   limit?: number;
 }) {
-  const { data } = await backendApi.get('/finance/invoices', { params });
-  return data;
+  // Raw rows: column is `amount_paid`, portal type says `paid_amount`.
+  const { data } = await backendApi.get<RawInvoiceWireRow[]>('/finance/invoices', { params });
+  return mapInvoiceRows(data);
 }
 
 export async function fetchInvoicesForExport(params?: { fromDate?: string; toDate?: string }) {
@@ -229,8 +225,8 @@ export async function searchStudentsForFees(
  * Fetch invoices for a student (with terms relation)
  */
 export async function fetchStudentFeeInvoices(studentId: string) {
-  const { data } = await backendApi.get(`/finance/students/${studentId}/invoices`);
-  return data;
+  const { data } = await backendApi.get<RawInvoiceWireRow[]>(`/finance/students/${studentId}/invoices`);
+  return mapInvoiceRows(data);
 }
 
 /**

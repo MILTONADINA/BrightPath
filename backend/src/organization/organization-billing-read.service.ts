@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { DEFAULT_CURRENCY } from '../finance/currency-default';
+import { PLATFORM_DEFAULT_CURRENCY } from '../finance/currency-default';
 
 export interface InvoiceRecord {
   id: string;
@@ -83,7 +83,7 @@ export class OrganizationBillingReadService {
       tenant_id: r.tenant_id,
       invoice_number: r.invoice_number,
       amount: Number(r.total_amount ?? r.amount),
-      currency: r.currency ?? DEFAULT_CURRENCY,
+      currency: r.currency ?? PLATFORM_DEFAULT_CURRENCY,
       status: r.status ?? 'draft',
       due_date: iso(r.due_date),
       ...(r.paid_at ? { paid_at: iso(r.paid_at) } : {}),

@@ -3,7 +3,7 @@ import PDFDocument from 'pdfkit';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePaymentMethodDto } from './dto/create-payment-method.dto';
 import { PaymentMethodRecord } from './organization-billing-read.service';
-import { DEFAULT_CURRENCY } from '../finance/currency-default';
+import { PLATFORM_DEFAULT_CURRENCY } from '../finance/currency-default';
 
 const money = (v: unknown): string => Number(v ?? 0).toFixed(2);
 const iso = (d: Date | null | undefined): string => d?.toISOString() ?? '';
@@ -117,7 +117,7 @@ export class OrganizationBillingWriteService {
         doc.moveDown();
         doc.fontSize(13).text(`Subtotal: ${money(inv.amount)}`);
         doc.text(`Tax: ${money(inv.tax_amount)}`);
-        doc.text(`Total: ${inv.currency ?? DEFAULT_CURRENCY} ${money(inv.total_amount)}`);
+        doc.text(`Total: ${inv.currency ?? PLATFORM_DEFAULT_CURRENCY} ${money(inv.total_amount)}`);
         doc.end();
       } catch (e) {
         reject(e instanceof Error ? e : new Error('PDF generation failed'));

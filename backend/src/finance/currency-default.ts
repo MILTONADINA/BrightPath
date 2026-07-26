@@ -20,3 +20,18 @@
  * column-level fallback.
  */
 export const DEFAULT_CURRENCY = 'KES';
+
+/**
+ * Default for the PLATFORM-BILLING surface, which is a different model with a
+ * different default: `subscription_invoices.currency` is
+ * `String? @default("USD")` (schema.prisma; baseline migration line 6103:
+ * `"currency" TEXT DEFAULT 'USD'`), and `credit_notes.currency` is
+ * `String @default("USD")`.
+ *
+ * These are BrightPath's own invoices to its tenants, priced in USD — not a
+ * school's invoices to its parents, which are KES. Same column name, different
+ * model, different default: coalescing a platform invoice to KES would misstate
+ * what the tenant owes BrightPath just as badly as the USD bug misstated what a
+ * parent owes a school.
+ */
+export const PLATFORM_DEFAULT_CURRENCY = 'USD';

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
-import { DEFAULT_CURRENCY } from './currency-default';
+import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 
 /**
  * Receipt email delivery via nodemailer. SMTP config comes from env
@@ -121,7 +121,7 @@ export class FinanceEmailService {
         'no-reply@brightpath.africa',
       to: recipientEmail,
       subject: `Subscription Invoice ${inv.invoice_number}`,
-      text: `Invoice: ${inv.invoice_number}\nAmount: ${inv.currency ?? DEFAULT_CURRENCY} ${Number(inv.total_amount).toFixed(2)}\nDue: ${inv.due_date.toISOString().slice(0, 10)}\nStatus: ${inv.status ?? 'pending'}`,
+      text: `Invoice: ${inv.invoice_number}\nAmount: ${inv.currency ?? PLATFORM_DEFAULT_CURRENCY} ${Number(inv.total_amount).toFixed(2)}\nDue: ${inv.due_date.toISOString().slice(0, 10)}\nStatus: ${inv.status ?? 'pending'}`,
     });
     return { sent: true };
   }

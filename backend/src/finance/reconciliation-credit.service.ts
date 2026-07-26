@@ -7,7 +7,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { creditInvoiceOrFail } from './credit-note-apply.helper';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
-import { DEFAULT_CURRENCY } from './currency-default';
+import {
+  DEFAULT_CURRENCY,
+  PLATFORM_DEFAULT_CURRENCY,
+} from './currency-default';
 
 @Injectable()
 export class ReconciliationCreditService {
@@ -98,8 +101,13 @@ export class ReconciliationCreditService {
             'Credit note student does not match the invoice student',
           );
         }
+        // Different models, different defaults: credit_notes.currency is
+        // `String @default("USD")` (NOT NULL, so the fallback never fires) and
+        // invoices.currency is `String? @default("KES")`. Coalescing both to one
+        // constant would make a legacy null-currency (KES) invoice compare equal
+        // to a USD credit note, or unequal to a KES one.
         if (
-          (creditNote.currency || DEFAULT_CURRENCY) !==
+          (creditNote.currency || PLATFORM_DEFAULT_CURRENCY) !==
           (invoice.currency || DEFAULT_CURRENCY)
         ) {
           throw new BadRequestException(

@@ -44,6 +44,8 @@ describe('LibraryService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      // The delete guard counts reservations: they cascade from library_books.
+      count: jest.fn().mockResolvedValue(0),
     },
     library_fines: {
       findMany: jest.fn(),

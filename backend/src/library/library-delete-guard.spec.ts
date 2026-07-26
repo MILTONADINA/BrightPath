@@ -11,6 +11,8 @@ import { PrismaService } from '../prisma/prisma.service';
  *   4: book_loans via $queryRaw — a SECOND loan table with a CASCADE FK to
  *      library_books and a fine_amount column, which has NO Prisma model, so
  *      the typed counts above cannot see it at all.
+ *   5: library_reservations — ALSO cascades from library_books, and unlike
+ *      book_loans is fully Prisma-visible; it was simply never counted.
  *
  * makePrisma() dispatches per-model by call order so a test can say "no open
  * obligations, but 3 paid fines exist" — the exact state that used to let a
@@ -22,12 +24,16 @@ function makePrisma(counts: {
   loanHistory: number;
   fineHistory: number;
   legacyLoans?: number;
+  reservations?: number;
 }) {
   const borrowingCalls: unknown[] = [];
   const fineCalls: unknown[] = [];
   const borrowingResults = [counts.activeLoans, counts.loanHistory];
   const fineResults = [counts.pendingFines, counts.fineHistory];
   const prisma = {
+    library_reservations: {
+      count: jest.fn().mockResolvedValue(counts.reservations ?? 0),
+    },
     $queryRaw: jest
       .fn()
       .mockResolvedValue([{ n: BigInt(counts.legacyLoans ?? 0) }]),
@@ -234,5 +240,61 @@ describe('assertNoActiveLibraryDependents — the invisible book_loans table', (
     expect(call).toBeDefined();
     // Tagged-template call: the values array carries the bound parameters.
     expect(call.slice(1)).toEqual(['book-1', 'tenant-1']);
+  });
+});
+
+/**
+ * library_reservations cascades from library_books too
+ * (schema.prisma: onDelete: Cascade; baseline.sql:12306) — and unlike
+ * book_loans it is fully Prisma-visible; the previous sweep simply never
+ * counted it. A reservation requires no borrowing, fine or book_loans row to
+ * exist (findOrCreateActiveReservation writes one from a bookId + studentId
+ * alone), so a book that was RESERVED but never LENT read as "never lent" and
+ * its holds were cascade-deleted with no record they existed.
+ */
+describe('assertNoActiveLibraryDependents — reservations also cascade', () => {
+  it('blocks a delete when ONLY reservations exist (never lent, never fined)', async () => {
+    const { prisma } = makePrisma({
+      activeLoans: 0,
+      pendingFines: 0,
+      loanHistory: 0,
+      fineHistory: 0,
+      legacyLoans: 0,
+      reservations: 2,
+    });
+
+    await expect(
+      assertNoActiveLibraryDependents(
+        prisma as unknown as PrismaService,
+        'book-1',
+        'tenant-1',
+      ),
+    ).rejects.toThrow('2 reservation(s)');
+  });
+
+  // `status` is a nullable VARCHAR(50) with no CHECK constraint, so filtering on
+  // status:'active' would let a NULL or future value through — the same
+  // reasoning the fineHistory count already applies.
+  it('counts EVERY reservation status, not just active ones', async () => {
+    const { prisma } = makePrisma({
+      activeLoans: 0,
+      pendingFines: 0,
+      loanHistory: 0,
+      fineHistory: 0,
+      legacyLoans: 0,
+      reservations: 0,
+    });
+
+    await assertNoActiveLibraryDependents(
+      prisma as unknown as PrismaService,
+      'book-1',
+      'tenant-1',
+    );
+
+    const call = (
+      prisma as unknown as { library_reservations: { count: jest.Mock } }
+    ).library_reservations.count.mock.calls[0][0];
+    expect(call.where).toEqual({ book_id: 'book-1', tenant_id: 'tenant-1' });
+    expect(call.where.status).toBeUndefined();
   });
 });

@@ -5,6 +5,23 @@ on:
     branches: [main]
 
 jobs:
+  edge-function-tests:
+    name: Edge functions (Deno)
+    # The supabase/functions Deno suite (554 tests) was never executed by ANY
+    # workflow or script. Five tests were red and had been for some time —
+    # among them an assertion anchored on a table name that does not exist in
+    # the schema, and one pinned to a migration filename that was renumbered.
+    # A suite nothing runs reads as coverage while protecting nothing, so it
+    # gates here now.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      # --no-check: `deno check` fails on a pre-existing npm:@types/node
+      # resolution issue unrelated to any change under test.
+      - run: deno test --no-lock --no-check --allow-all supabase/functions/
+
   openapi-freshness:
     name: OpenAPI spec freshness
     # Audit finding BDB-10: controllers landed without a spec regen, so the

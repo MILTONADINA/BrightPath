@@ -68,9 +68,10 @@ export class EntitlementsQuotaService {
    * DomainException (QUOTA.STUDENTS_LIMIT / QUOTA.EXCEEDED) when the tenant's
    * configured quota would be exceeded, resolves with the status otherwise.
    * A tenant with no configured cap fails OPEN and is never blocked.
-   * Creation flows (StudentsMutationsService.create and its bulkImport loop)
-   * are the intended callers — until they call this, the plan cap remains
-   * advisory-only (GET /entitlements/quota/check).
+   * NOT CALLED BY ANY CREATION PATH (2026-07-26): wired in and reverted the
+   * same day, because tenants.max_students is `Int? @default(100)` so enforcing
+   * it blocks enrolment at every school. Kept ready for a real cap source —
+   * see MEGA_SWEEP_BACKLOG.md. Do not wire it to max_students again.
    */
   async enforceQuotaForCreate(
     tenantId: string,

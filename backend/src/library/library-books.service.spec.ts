@@ -48,6 +48,8 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
       // book_loans is a SECOND loan table with a CASCADE FK to library_books and
       // no Prisma model, so the guard counts it with $queryRaw. Default: none.
       $queryRaw: jest.fn().mockResolvedValue([{ n: BigInt(0) }]),
+      // library_reservations cascades from library_books too; default none.
+      library_reservations: { count: jest.fn().mockResolvedValue(0) },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

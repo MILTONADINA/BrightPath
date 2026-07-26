@@ -5,6 +5,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { canInviteRole, getRoleLevel } from "../_shared/invitation-roles.ts";
+import {
+  batchTooLargeMessage,
+  MAX_BULK_ACCOUNTS,
+} from "../_shared/batch-limits.ts";
 
 interface UserRecord {
   email: string;
@@ -132,6 +136,28 @@ serve(async (req: Request) => {
     // Parse request body
     const body: BulkCreateRequest = await req.json();
     const { users, send_invitation_email = false } = body;
+
+    // The loop below is SEQUENTIAL and each iteration is an Auth Admin
+    // createUser round-trip plus (optionally) an invitation email. With no
+    // upper bound a large array does not fail cleanly: it exceeds the edge
+    // function's wall clock PART WAY THROUGH, leaving some accounts created,
+    // some not, and no report of where it stopped. The sibling
+    // bulk-import-execute got this cap in R48; this function has the same
+    // unbounded loop and was missed.
+    if (Array.isArray(users) && users.length > MAX_BULK_ACCOUNTS) {
+      return new Response(
+        JSON.stringify({
+          error: batchTooLargeMessage(MAX_BULK_ACCOUNTS, "account"),
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     if (!users || !Array.isArray(users) || users.length === 0) {
       return new Response(

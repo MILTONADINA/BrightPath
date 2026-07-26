@@ -104,11 +104,13 @@ describe('InvoicesService', () => {
       mockPrismaService.invoices.create.mockResolvedValue({
         id: 'inv-1',
         invoice_number: 'INV-001',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         invoiceItems: [{ id: 'item-1' }],
       });
 
       const dto = {
         invoice_number: 'INV-001',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -154,6 +156,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-FOREIGN',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'foreign-stu',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -176,6 +179,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-FOREIGN-AY',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'foreign-ay',
           issue_date: '2026-03-01',
@@ -195,6 +199,7 @@ describe('InvoicesService', () => {
 
       await service.create(userId, {
         invoice_number: 'INV-OK',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -223,6 +228,7 @@ describe('InvoicesService', () => {
 
       const dto = {
         invoice_number: 'INV-002',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -241,6 +247,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-X',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -259,6 +266,7 @@ describe('InvoicesService', () => {
 
       await service.create(userId, {
         invoice_number: 'INV-D',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -285,6 +293,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-UB',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -304,6 +313,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-SB',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -325,6 +335,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-INCO',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -350,6 +361,7 @@ describe('InvoicesService', () => {
 
       await service.create(userId, {
         invoice_number: 'INV-CO',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -375,6 +387,7 @@ describe('InvoicesService', () => {
       await expect(
         service.create(userId, {
           invoice_number: 'INV-DG',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           student_id: 'stu-1',
           academic_year_id: 'ay-1',
           issue_date: '2026-03-01',
@@ -397,6 +410,7 @@ describe('InvoicesService', () => {
 
       const result = await service.create(userId, {
         invoice_number: 'INV-REPLAY',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         client_request_id: 'idem-key-1',
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
@@ -427,6 +441,7 @@ describe('InvoicesService', () => {
 
       const result = await service.create(userId, {
         invoice_number: 'INV-NK',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
         issue_date: '2026-03-01',
@@ -459,6 +474,7 @@ describe('InvoicesService', () => {
 
       await service.create(userId, {
         invoice_number: 'INV-STAMP',
+        due_date: new Date('2026-07-26T00:00:00.000Z'),
         client_request_id: 'idem-key-2',
         student_id: 'stu-1',
         academic_year_id: 'ay-1',
@@ -1124,6 +1140,7 @@ describe('InvoicesService', () => {
         {
           id: 'i1',
           invoice_number: 'INV-1',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           total_amount: 10000,
           amount_paid: 4000,
           status: 'partial',
@@ -1137,6 +1154,7 @@ describe('InvoicesService', () => {
         {
           id: 'i2',
           invoice_number: 'INV-2',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
           total_amount: 5000,
           amount_paid: 5000,
           status: 'paid',

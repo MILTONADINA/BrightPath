@@ -138,5 +138,28 @@ echo "     gate while protecting nothing. Count may only go DOWN."
 sh scripts/assertion-free-spec-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
+hr; echo "[12] Edge-function (Deno) test suite. NOTHING ran these — not CI, not"
+echo "     this script — so 5 of the 554 tests were red and unnoticed, including"
+echo "     one asserting a table name that does not exist and one pinned to a"
+echo "     renamed migration. An unrun test suite is worse than no suite: it"
+echo "     reads as coverage while protecting nothing."
+echo "     --no-check is required: 'deno check' fails on a pre-existing"
+echo "     npm:@types/node resolution issue unrelated to any change."
+if command -v deno >/dev/null 2>&1; then
+  DENO_OUT=$(deno test --no-lock --no-check --allow-all supabase/functions/ 2>&1)
+  DENO_STATUS=$?
+  # Gate on the real exit status, not on grepping the output — the pattern that
+  # let gate [6] pass when tsc could not run at all.
+  if [ "$DENO_STATUS" -ne 0 ]; then
+    echo "FAIL: deno test (exit $DENO_STATUS):"
+    echo "$DENO_OUT" | grep -E "FAILED|error:|AssertionError" | head -20
+    fail=1
+  else
+    echo "PASS ($(echo "$DENO_OUT" | grep -oE '[0-9]+ passed' | tail -1))"
+  fi
+else
+  echo "SKIP: deno not installed locally (CI's edge-function-tests job is the gate)"
+fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

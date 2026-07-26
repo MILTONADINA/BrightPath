@@ -12,6 +12,7 @@ import {
   resolveDisplayName,
   resolvePersonName,
 } from "../_shared/import-contract.ts";
+import { MAX_IMPORT_ROWS } from "../_shared/batch-limits.ts";
 import {
   buildIdempotencyKey,
   IDEMPOTENCY_TTL_MS,
@@ -20,7 +21,8 @@ import {
 
 // R48: server-side batch cap (parity with the backend @ArrayMaxSize(500)) — an
 // unbounded roster times the edge function out mid-loop and wedges the key.
-const MAX_IMPORT_ROWS = 500;
+// Now shared: the identical loop in bulk-create-users was left uncapped because
+// this limit lived here as a local constant. See _shared/batch-limits.ts.
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {

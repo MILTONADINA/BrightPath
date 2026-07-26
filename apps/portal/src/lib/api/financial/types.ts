@@ -246,26 +246,7 @@ export interface PaymentHistoryItem {
   status: string;
 }
 
-export interface FinancialReportByTerm {
-  totalExpected: number;
-  totalCollected: number;
-  totalOutstanding: number;
-  collectionRate: string;
-  paidCount: number;
-  pendingCount: number;
-  overdueCount: number;
-  invoices: Array<{
-    id: string;
-    total_amount: number;
-    paid_amount: number;
-    status: string;
-    due_date: string;
-    student_id: string;
-    students?: {
-      profiles?: { full_name: string } | null;
-    } | null;
-  }>;
-}
+export type { FinancialReportByTerm } from './report-types';
 
 export interface FinanceSummaryStats {
   totalRevenue: number;

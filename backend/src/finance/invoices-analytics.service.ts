@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { foldLedgerGroups, toReportRow } from './report-currency.helper';
+import { DEFAULT_CURRENCY } from './currency-default';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { n, round2 } from './finance-analytics.util';
 
@@ -69,6 +71,10 @@ export class InvoicesAnalyticsService {
       paidCount: 0,
       pendingCount: 0,
       overdueCount: 0,
+      // Same shape as the populated path — an omitted field means guesswork.
+      currency: DEFAULT_CURRENCY,
+      mixedCurrency: false,
+      collectionRate: '0.0',
       invoices: [] as unknown[],
     };
     if (!user?.tenant_id) return base;
@@ -82,6 +88,7 @@ export class InvoicesAnalyticsService {
           amount_paid: true,
           status: true,
           student_id: true,
+          due_date: true,
           students: {
             select: {
               first_name: true,
@@ -94,7 +101,9 @@ export class InvoicesAnalyticsService {
       }),
       // Status-grouped aggregates (unbounded) — not a reduce over the display array.
       this.prisma.invoices.groupBy({
-        by: ['status'],
+        // `currency` joins the key so the denomination returns WITH the numbers
+        // (and a two-currency term is detectable, not silently summed).
+        by: ['status', 'currency'],
         // Exclude non-owing (cancelled/draft/refunded) — else a written-off/
         // not-yet-issued invoice inflates totals + pendingCount (getSummaryStats parity).
         where: {
@@ -107,36 +116,20 @@ export class InvoicesAnalyticsService {
         _count: { _all: true },
       }),
     ]);
-    let totalExpected = 0;
-    let totalCollected = 0;
-    let paidCount = 0;
-    let pendingCount = 0;
-    let overdueCount = 0;
-    for (const g of groups) {
-      totalExpected += Number(g._sum.total_amount ?? 0);
-      totalCollected += Number(g._sum.amount_paid ?? 0);
-      if (g.status === 'paid') paidCount += g._count._all;
-      else if (g.status === 'overdue') overdueCount += g._count._all;
-      else pendingCount += g._count._all;
-    }
+    const f = foldLedgerGroups(groups);
     return {
-      totalExpected: round2(totalExpected),
-      totalCollected: round2(totalCollected),
-      totalOutstanding: round2(totalExpected - totalCollected),
-      paidCount,
-      pendingCount,
-      overdueCount,
-      invoices: rows.map((inv) => ({
-        id: inv.id,
-        invoice_number: inv.invoice_number,
-        total_amount: Number(inv.total_amount ?? 0),
-        amount_paid: Number(inv.amount_paid ?? 0),
-        status: inv.status,
-        student_name: inv.students
-          ? `${inv.students.first_name} ${inv.students.last_name}`
-          : '',
-        admission_number: inv.students?.admission_number ?? '',
-      })),
+      totalExpected: round2(f.totalExpected),
+      totalCollected: round2(f.totalCollected),
+      totalOutstanding: round2(f.totalExpected - f.totalCollected),
+      paidCount: f.paidCount,
+      pendingCount: f.pendingCount,
+      overdueCount: f.overdueCount,
+      // Amounts with no currency made the portal guess USD on a KES ledger;
+      // collectionRate was never sent at all and rendered as "undefined%".
+      currency: f.currency,
+      mixedCurrency: f.mixedCurrency,
+      collectionRate: f.collectionRate,
+      invoices: rows.map(toReportRow),
     };
   }
 

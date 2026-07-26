@@ -35,8 +35,9 @@ import { PrismaService } from '../prisma/prisma.service';
  * with is_active=false, which keeps the row the borrowings and fines point at.
  *
  * A book with no circulation history whatsoever is still hard-deletable — that
- * is the data-entry-mistake path (a title catalogued in error, never lent), and
- * deleting it destroys nothing.
+ * is the data-entry-mistake path: a title catalogued in error with NO borrowing,
+ * fine, legacy book_loans or reservation attached to it. Anything else cascades,
+ * so anything else blocks.
  *
  * The two open-obligation counts are kept as their own queries so the 409 can
  * tell the librarian which situation they are in: an OPEN obligation is
@@ -51,8 +52,14 @@ export async function assertNoActiveLibraryDependents(
   bookId: string,
   tenantId: string,
 ): Promise<void> {
-  const [activeLoans, pendingFines, loanHistory, fineHistory, legacyLoans] =
-    await Promise.all([
+  const [
+    activeLoans,
+    pendingFines,
+    loanHistory,
+    fineHistory,
+    legacyLoans,
+    reservations,
+  ] = await Promise.all([
       // A copy is still physically out (loan not yet returned).
       prisma.library_borrowings.count({
         where: { book_id: bookId, tenant_id: tenantId, returned_date: null },
@@ -92,6 +99,19 @@ export async function assertNoActiveLibraryDependents(
         FROM public.book_loans
         WHERE book_id = ${bookId}::uuid AND tenant_id = ${tenantId}::uuid
       `,
+      // library_reservations ALSO cascades from library_books
+      // (schema.prisma: onDelete: Cascade; baseline.sql:12306), and unlike
+      // book_loans it is fully visible to Prisma — the previous sweep simply
+      // did not count it. A reservation needs no borrowing, fine or book_loans
+      // row to exist (library.helpers.ts findOrCreateActiveReservation writes
+      // one from a bookId + studentId alone), so a book that was reserved but
+      // never lent read as "never lent" and its holds were cascade-deleted.
+      // Counts EVERY status: `status` is a nullable VARCHAR(50) with no CHECK
+      // constraint, so a NULL or future value must still block — the same
+      // reasoning the fineHistory count already applies.
+      prisma.library_reservations.count({
+        where: { book_id: bookId, tenant_id: tenantId },
+      }),
     ]);
 
   if (activeLoans + pendingFines > 0) {
@@ -103,11 +123,11 @@ export async function assertNoActiveLibraryDependents(
   }
 
   const legacyLoanCount = Number(legacyLoans[0]?.n ?? 0);
-  if (loanHistory + fineHistory + legacyLoanCount > 0) {
+  if (loanHistory + fineHistory + legacyLoanCount + reservations > 0) {
     throw new ConflictException(
       `Cannot delete book: it has ${loanHistory + legacyLoanCount} borrowing ` +
-        `record(s) and ${fineHistory} fine record(s) in its history. ` +
-        `Deleting the book would ` +
+        `record(s), ${fineHistory} fine record(s) and ${reservations} ` +
+        `reservation(s). Deleting the book would ` +
         `cascade-delete them, destroying settled (paid/waived) fines and the ` +
         `lending audit trail. Retire the book instead by setting is_active to ` +
         `false; its history stays intact.`,

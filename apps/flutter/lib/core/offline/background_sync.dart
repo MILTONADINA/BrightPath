@@ -43,7 +43,7 @@ Future<int> runQueueFlush({
     queue: queue,
     currentUserId: currentUserId,
     currentTenantId: currentTenantId,
-    // WorkManager/tray runs outside an interactive account-recovery flow;
+    // WorkManager runs outside an interactive account-recovery flow;
     // unknown-owner legacy writes must never be guessed onto the active account.
     allowLegacyUnownedOperations: false,
     uploadReplay: uploadReplay ?? _backgroundUploadReplay(api, queue),

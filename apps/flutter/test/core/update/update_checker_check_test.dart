@@ -113,7 +113,7 @@ void main() {
     test('forwards platform label to fetch', () async {
       String? capturedPlatform;
       final checker = _build(
-        platform: 'macos',
+        platform: 'ios',
         cache: _FakeCache(),
         fetch: (platform, _) async {
           capturedPlatform = platform;
@@ -127,7 +127,7 @@ void main() {
       );
 
       await checker.check();
-      expect(capturedPlatform, 'macos');
+      expect(capturedPlatform, 'ios');
     });
   });
 

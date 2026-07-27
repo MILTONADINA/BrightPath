@@ -9,8 +9,8 @@ const syncUserIdKey = 'sync_user_id';
 /// can otherwise be accepted into the new tenant and disappear from the old one.
 const syncTenantIdKey = 'sync_tenant_id';
 
-/// In-isolate mirror for foreground timers/tray callbacks that need a
-/// synchronous scope resolver. Storage remains canonical across isolates.
+/// In-isolate mirror for foreground timers that need a synchronous scope
+/// resolver. Storage remains canonical across isolates.
 class SyncSessionFence {
   const SyncSessionFence._();
 

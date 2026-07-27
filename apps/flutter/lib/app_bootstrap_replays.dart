@@ -4,8 +4,8 @@ import 'core/services/file_upload_service.dart';
 import 'features/messaging/data/message_replay.dart' show MessageReplay;
 import 'features/messaging/repositories/messages_repository.dart';
 
-/// R6-02: builds the `file_uploads` replay for SyncService instances created
-/// outside the Riverpod scope (deferred startup + desktop tray). Without it,
+/// R6-02: builds the `file_uploads` replay for the SyncService instance created
+/// outside the Riverpod scope during deferred startup. Without it,
 /// `SyncService._executeOperation` null-crashes on `_uploadReplay!` for a queued
 /// `file_uploads` op, which `processQueue` burns to permanent `failed` — silently
 /// dropping the attachment despite the "will retry when connected" promise.

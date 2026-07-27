@@ -1,14 +1,11 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:window_manager/window_manager.dart';
 import 'app_bootstrap_replays.dart';
 import 'core/api/api_client.dart';
 import 'core/auth/secure_supabase_local_storage.dart';
 import 'core/auth/sync_session_fence.dart';
-import 'core/desktop/tray_service.dart';
 import 'core/notifications/push_notification_service.dart';
 import 'core/offline/sync_queue.dart';
 import 'core/offline/sync_service.dart';
@@ -20,12 +17,12 @@ export 'app_bootstrap_replays.dart'
     show bootstrapMessageReplay, bootstrapUploadReplay;
 
 /// Critical initialization that must complete before the first frame is
-/// rendered. Keeps main.dart small by centralising the Supabase and window
-/// boot-up sequence.
+/// rendered. Keeps main.dart small by centralising the Supabase boot-up
+/// sequence.
 Future<void> initCritical() async {
   markSyncSessionFenceHydrating();
-  // Lock orientation to portrait on mobile — saves layout recalculation cost
-  // on low-end devices. Desktop remains unrestricted.
+  // Lock orientation to portrait on supported mobile targets — saves layout
+  // recalculation cost on low-end devices.
   if (defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS) {
     await SystemChrome.setPreferredOrientations([
@@ -58,26 +55,6 @@ Future<void> initCritical() async {
       ),
     ),
   );
-
-  // Desktop window configuration (Windows / macOS / Linux)
-  if (defaultTargetPlatform == TargetPlatform.windows ||
-      defaultTargetPlatform == TargetPlatform.macOS ||
-      defaultTargetPlatform == TargetPlatform.linux) {
-    await windowManager.ensureInitialized();
-
-    const windowOptions = WindowOptions(
-      size: Size(1280, 800),
-      minimumSize: Size(960, 600),
-      center: true,
-      title: 'BrightPath',
-      titleBarStyle: TitleBarStyle.normal,
-    );
-
-    await windowManager.waitUntilReadyToShow(windowOptions, () async {
-      await windowManager.show();
-      await windowManager.focus();
-    });
-  }
 }
 
 /// Initialise services that are NOT required for the first rendered frame.
@@ -119,9 +96,9 @@ Future<void> deferredInit(SyncQueueManager syncQueue) async {
     debugPrint('[Startup] Sync service init failed (non-fatal): $e');
   }
 
-  // Background sync — a WorkManager periodic task flushes the offline queue even
-  // when the app is backgrounded or killed (mobile only; desktop uses the tray
-  // sync below). The foreground 30s timer above covers the in-use case.
+  // Background sync — a WorkManager periodic task flushes the offline queue
+  // even when the app is backgrounded or killed. The foreground 30s timer above
+  // covers the in-use case.
   if (Platform.isAndroid || Platform.isIOS) {
     try {
       await registerBackgroundSync();
@@ -138,29 +115,6 @@ Future<void> deferredInit(SyncQueueManager syncQueue) async {
     await PushNotificationService.registerToken(ApiClient());
   } catch (e) {
     debugPrint('[Startup] Push notification init failed (non-fatal): $e');
-  }
-
-  // Desktop: system tray icon + minimize-to-tray on close
-  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
-    try {
-      await TrayService.instance.initialize(
-        // R6-02: route the tray "Sync now" through runQueueFlush so the
-        // SyncService is built WITH an upload replay (runQueueFlush wires one
-        // when omitted). Constructing a bare SyncService here dropped the
-        // replay, so a queued `file_uploads` op null-crashed and was burned to
-        // permanent `failed` on every manual sync.
-        onSyncRequested: () => runQueueFlush(
-          api: ApiClient(),
-          queue: syncQueue,
-          currentUserId: currentUserId,
-          currentTenantId: currentTenantId,
-        ),
-      );
-      windowManager.addListener(TrayWindowListener());
-      await windowManager.setPreventClose(true);
-    } catch (e) {
-      debugPrint('[Startup] Tray init failed (non-fatal): $e');
-    }
   }
 
   // Performance frame tracking — debug/profile only, no-op in release.

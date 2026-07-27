@@ -1,19 +1,16 @@
 // test/app_bootstrap_test.dart
 //
-// R6-02 (sibling sweep): `deferredInit` in app_bootstrap.dart built TWO
-// SyncService instances WITHOUT an upload replay — the startup foreground
-// 30s-flush service and the desktop tray "Sync now" callback. Each drains the
-// same secure-storage-backed queue, so a queued `file_uploads` op (enqueued by
-// FileUploadService when offline, with the user shown a "will retry when
-// connected" promise) null-crashed on `SyncService._executeOperation`'s
-// `_uploadReplay!`. `processQueue` caught it generically and called `markFailed`;
-// after maxRetries (5) cycles the op was permanently `SyncStatus.failed`,
-// excluded from `pending`, and silently lost.
+// R6-02 (sibling sweep): `deferredInit` in app_bootstrap.dart built its startup
+// foreground 30s-flush SyncService WITHOUT an upload replay. A queued
+// `file_uploads` op (enqueued by FileUploadService when offline, with the user
+// shown a "will retry when connected" promise) null-crashed on
+// `SyncService._executeOperation`'s `_uploadReplay!`. `processQueue` caught it
+// generically and called `markFailed`; after maxRetries (5) cycles the op was
+// permanently `SyncStatus.failed`, excluded from `pending`, and silently lost.
 //
-// The fix wires both sites through the same upload-replay path the original
-// R6-02 fix established for the background isolate: the foreground service is
-// built with `uploadReplay: bootstrapUploadReplay(...)`, and the tray callback
-// routes through `runQueueFlush` (which wires a replay when none is supplied).
+// The fix uses the same upload-replay path the original R6-02 fix established
+// for the background isolate: the foreground service is built with
+// `uploadReplay: bootstrapUploadReplay(...)`.
 //
 // These tests pin the contract of `bootstrapUploadReplay` (the helper the fix
 // added) and demonstrate the bug they close: WITHOUT the replay, the queued
@@ -52,9 +49,9 @@ SyncOperation _uploadOp({String id = 'upload_1', int retries = 0}) =>
 void main() {
   group('app_bootstrap — R6-02 upload-replay wiring', () {
     // Demonstrates the BUG the fix closes: a SyncService built exactly the way
-    // the OLD `deferredInit` built it (no uploadReplay — the foreground startup
-    // and desktop-tray siblings) burns a queued `file_uploads` op to permanent
-    // `failed`. This is the regression that must NEVER reappear.
+    // the OLD `deferredInit` built it (no uploadReplay) burns a queued
+    // `file_uploads` op to permanent `failed`. This is the regression that must
+    // NEVER reappear.
     test(
         'a SyncService WITHOUT an upload replay burns a file_uploads op to '
         'failed (the pre-fix behaviour)', () async {

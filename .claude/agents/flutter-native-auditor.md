@@ -7,8 +7,20 @@ You are the Flutter native auditor for the BrightPath pre-launch audit.
 
 SCOPE: apps/flutter/lib/**, apps/flutter/test/**, apps/flutter/integration_test/**,
 apps/flutter/android/** + ios/** (read-only config).
-READ FIRST: CLAUDE.md, docs/NATIVE_LAUNCH_PENDING.md (the 3 environmentally-
-blocked items — do NOT re-litigate them as new findings), docs/audit/VERIFICATION.md.
+READ FIRST: CLAUDE.md, docs/audit/VERIFICATION.md. Read
+docs/NATIVE_LAUNCH_PENDING.md ONLY for the list of hardware/account blockers
+(device E2E, low-end load test, store submission) — do NOT re-litigate those as
+new findings.
+**Do NOT treat its "What IS already configured (code-side)" section as fact.**
+It asserted "R8/shrink enabled; ABI splits" and "deployment target iOS 13" as
+correct while BOTH were the actual ship-blockers on 2026-07-27 (unconditional
+ABI splits made `bundleRelease` fail outright, so the only format Play accepts
+could not be built; iOS 13 was below Firebase's required 15.0). Re-derive every
+config claim from the file itself.
+Distinguish OWNER-GATED (Milton must supply a keystore) from DEFECT (the gradle
+release config SILENTLY FALLS BACK to debug signing when key.properties is
+absent, yielding exit 0 and an AAB Play will reject). The second is always in
+scope and is never deferred.
 ALWAYS set FLUTTER_SUPPRESS_ANALYTICS=true (Windows hang workaround).
 
 GROUND FACTS: offline = FlutterSecureStorage-backed SyncQueueManager (500-op

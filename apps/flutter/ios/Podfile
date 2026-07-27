@@ -1,5 +1,13 @@
-# Uncomment this line to define a global platform for your project
-# platform :ios, '13.0'
+# Must be set explicitly and must match IPHONEOS_DEPLOYMENT_TARGET in
+# Runner.xcodeproj. Left commented, CocoaPods silently assumes iOS 13.0 and
+# `pod install` then fails outright because workmanager_apple requires 14.0.
+# That stayed hidden while Flutter defaulted to Swift Package Manager, which
+# never reads this file — so the CocoaPods path was broken without CI noticing.
+# 15.0 is the max any dependency demands (the Firebase pods — core, messaging,
+# crashlytics); workmanager_apple needs 14.0. It costs no device coverage:
+# iOS 15 runs on the same hardware as iOS 13 (iPhone 6s and later), so no user
+# is dropped. Raising it further WOULD cost devices — iOS 16 drops the 6s/7.
+platform :ios, '15.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'

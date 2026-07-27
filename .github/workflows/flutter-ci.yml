@@ -88,7 +88,16 @@ jobs:
       # (https://issuetracker.google.com/402800800). The app could not be
       # uploaded to Play at all while this job reported green.
       #
-      # --debug keeps this signing-independent, so it runs without the release
-      # keystore in CI. It verifies the bundle TASK, which is what regressed.
+      # MUST be --release. An earlier version of this step used --debug and was
+      # INERT: build.gradle.kts sets debug{isMinifyEnabled=false;
+      # isShrinkResources=false}, and the break it exists to catch is
+      # "Multiple shrunk-resources files found" — an error only the shrinker
+      # can emit. A --debug bundle never reaches R8, so that gate could not
+      # fail for the reason it was written. This repo has six prior instances
+      # of a check wired to nothing; that step was the seventh.
+      #
+      # --release needs no keystore here: build.gradle.kts falls back to debug
+      # signing when android/key.properties is absent, so CI still exercises
+      # the real R8 + resource-shrinking path.
       - name: Build App Bundle (the format Play actually requires)
-        run: flutter build appbundle --debug --no-pub
+        run: flutter build appbundle --release --no-pub

@@ -80,3 +80,15 @@ jobs:
 
       - name: Build APK (verify compilability)
         run: flutter build apk --debug --no-pub
+
+      # The AAB is the ONLY format Play accepts for new apps, and it is built by
+      # a different Gradle task than the APK. Only `flutter build apk` ever ran
+      # here, so `bundleRelease` stayed broken and invisible: unconditional ABI
+      # splits made it emit one shrunk-resources file per ABI and fail outright
+      # (https://issuetracker.google.com/402800800). The app could not be
+      # uploaded to Play at all while this job reported green.
+      #
+      # --debug keeps this signing-independent, so it runs without the release
+      # keystore in CI. It verifies the bundle TASK, which is what regressed.
+      - name: Build App Bundle (the format Play actually requires)
+        run: flutter build appbundle --debug --no-pub

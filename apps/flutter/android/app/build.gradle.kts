@@ -113,11 +113,24 @@ android {
     }
 
     // ── APK splits — one APK per CPU architecture ──────────────────────────
-    // This reduces Play Store download sizes significantly.
-    // Universal APK is still built for sideloading / direct distribution.
+    // For DIRECT distribution (sideloading, APK download) only. Play delivers
+    // from the AAB, whose bundle{} block below already splits per-ABI — so
+    // these splits do nothing for Play Store download size despite what an
+    // earlier version of this comment claimed.
+    //
+    // They MUST be off when assembling a bundle. Left enabled, `bundleRelease`
+    // emits one shrunk-resources file per ABI and dies with
+    //   "Multiple shrunk-resources files found ... Please disable building
+    //    multiple APKs when building an Android app bundle"
+    // (https://issuetracker.google.com/402800800). That made `flutter build
+    // appbundle` impossible, i.e. the app could not be uploaded to Play at all,
+    // while `flutter build apk` kept working — so nothing caught it.
+    val isBundleBuild = gradle.startParameter.taskNames.any {
+        it.contains("bundle", ignoreCase = true)
+    }
     splits {
         abi {
-            isEnable = true
+            isEnable = !isBundleBuild
             reset()
             include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = true // also produce a fat APK for sideloading

@@ -279,5 +279,28 @@ if [ "$LINT_STATUS" -ne 0 ]; then
   fail=1
 else echo "PASS"; fi
 
+hr; echo "[16] No credentials or unguarded auth seeding in supabase/migrations."
+# 2026-07-27: 20260208001000_seed_all_test_users.sql shipped 56 auth.users all
+# sharing ONE password written in cleartext in its own header, every account
+# email_confirmed_at=now(), including an UNSCOPED platform_admin — and it
+# reached PRODUCTION, because migrations/ is the only sanctioned DB path and the
+# file had no environment guard. Nothing had ever read these files: no candidate
+# generator globs them, every semgrep rule is `languages: [ts]`, and
+# guard-invariants.mjs classifies .sql as a doc. This gate is that missing eye.
+CRED_HITS=$(grep -rniE \
+  "crypt\([\"'][^\"']+[\"']|password[[:space:]]*=[[:space:]]*[\"'][^\"']+[\"']|encrypted_password[[:space:]]*,?[[:space:]]*[\"'][^\"']{6,}[\"']" \
+  supabase/migrations/ 2>/dev/null | grep -v "^\s*--" | grep -viE "justified:|gen_random_uuid|:'[a-z_]+'" || true)
+AUTH_SEED=$(grep -rlniE "INSERT[[:space:]]+INTO[[:space:]]+auth\.users" supabase/migrations/ 2>/dev/null || true)
+if [ -n "$CRED_HITS" ]; then
+  echo "FAIL: credential literal in a migration — migrations RUN IN PRODUCTION:"
+  echo "$CRED_HITS" | head -10 | sed 's/^/  /'
+  echo "  Move seeds to scripts/dev-seed/ and pass secrets as psql variables."
+  fail=1
+elif [ -n "$AUTH_SEED" ]; then
+  echo "FAIL: migration writes auth.users directly — this creates real logins in prod:"
+  echo "$AUTH_SEED" | sed 's/^/  /'
+  fail=1
+else echo "PASS"; fi
+
 hr
 if [ "$fail" -ne 0 ]; then echo "GATES: FAILED"; exit 1; else echo "GATES: ALL PASS"; fi

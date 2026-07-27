@@ -27,7 +27,7 @@
     "swagger:export": "SWAGGER_EXPORT=true nest start --watch=false"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.104.2",
+    "@anthropic-ai/sdk": "^0.115.0",
     "@google/generative-ai": "^0.24.1",
     "@nestjs/axios": "^4.0.1",
     "@nestjs/common": "^11.1.28",
@@ -41,7 +41,7 @@
     "@prisma/adapter-pg": "^7.9.0",
     "@prisma/client": "^7.9.0",
     "@prisma/client-runtime-utils": "^7.9.0",
-    "@sentry/node": "^10.67.0",
+    "@sentry/node": "^10.68.0",
     "@supabase/supabase-js": "^2.110.8",
     "africastalking": "^0.8.0",
     "axios": "^1.18.1",
